@@ -503,6 +503,11 @@ export class Subscriptions {
    * Persons (never a vacancy) with their state now: out for good (`staff_out_for_good`, 0024),
    * out on today's date (`staff_out_on`), and inactive (on leave) today, each in the time zone of
    * the person's main branch (review finding 5 of the plan; decision 16).
+   * The inactive state is read from the status rows and the main branch link directly: no
+   * SECURITY DEFINER function answers it by staff record (`staff_account_blocked` needs an
+   * account). That is safe here because `run` lets only a Super Admin in and puts every branch in
+   * the transaction, so the membership filter hides no link of the person (`.claude/rules/
+   * database.md`, a function that tells whether a row is out of service).
    */
   private async people(
     transaction: Transaction,

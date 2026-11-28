@@ -35,7 +35,9 @@ describe('subscriptions in the database', () => {
       await work;
       return undefined;
     } catch (error) {
-      return (error as { code?: string }).code;
+      // A check names itself, so a test proves which rule refused (code review, should-fix 5).
+      const { code, constraint } = error as { code?: string; constraint?: string };
+      return code === CHECK_VIOLATION ? constraint : code;
     }
   };
 
@@ -89,26 +91,32 @@ describe('subscriptions in the database', () => {
   });
 
   it('refuses a next renewal on or before the start, one missing for monthly, and one for one-time (03)', async () => {
-    expect(await codeOf(insert({ next_renewal_on: '2026-09-01' }))).toBe(CHECK_VIOLATION);
-    expect(await codeOf(insert({ next_renewal_on: '2026-08-01' }))).toBe(CHECK_VIOLATION);
-    expect(await codeOf(insert({ next_renewal_on: null }))).toBe(CHECK_VIOLATION);
-    expect(await codeOf(insert({ billing: 'yearly', next_renewal_on: null }))).toBe(
-      CHECK_VIOLATION,
+    expect(await codeOf(insert({ next_renewal_on: '2026-09-01' }))).toBe(
+      'subscriptions_next_renewal_check',
     );
-    expect(await codeOf(insert({ billing: 'one_time' }))).toBe(CHECK_VIOLATION);
-    expect(await codeOf(insert({ billing: 'weekly' }))).toBe(CHECK_VIOLATION);
+    expect(await codeOf(insert({ next_renewal_on: '2026-08-01' }))).toBe(
+      'subscriptions_next_renewal_check',
+    );
+    expect(await codeOf(insert({ next_renewal_on: null }))).toBe(
+      'subscriptions_next_renewal_check',
+    );
+    expect(await codeOf(insert({ billing: 'yearly', next_renewal_on: null }))).toBe(
+      'subscriptions_next_renewal_check',
+    );
+    expect(await codeOf(insert({ billing: 'one_time' }))).toBe('subscriptions_next_renewal_check');
+    expect(await codeOf(insert({ billing: 'weekly' }))).toBe('subscriptions_billing_check');
   });
 
   it('keeps the price whole, 0 or more, up to the shared bound, in UZS or USD', async () => {
     expect(await codeOf(insert({ price_minor: '0' }))).toBeUndefined();
-    expect(await codeOf(insert({ price_minor: '-1' }))).toBe(CHECK_VIOLATION);
+    expect(await codeOf(insert({ price_minor: '-1' }))).toBe('subscriptions_price_minor_check');
     expect(
       await codeOf(insert({ price_minor: String(SUBSCRIPTION_PRICE_MINOR_MAX) })),
     ).toBeUndefined();
     expect(await codeOf(insert({ price_minor: String(SUBSCRIPTION_PRICE_MINOR_MAX + 1) }))).toBe(
-      CHECK_VIOLATION,
+      'subscriptions_price_minor_check',
     );
-    expect(await codeOf(insert({ currency: 'EUR' }))).toBe(CHECK_VIOLATION);
+    expect(await codeOf(insert({ currency: 'EUR' }))).toBe('subscriptions_currency_check');
     // A bigint: a decimal is no price here.
     expect(await codeOf(insert({ price_minor: '10.5' }))).not.toBeUndefined();
   });
@@ -123,9 +131,9 @@ describe('subscriptions in the database', () => {
     ];
     for (const [column, max] of bounds) {
       expect(await codeOf(insert({ [column]: 'x'.repeat(max) })), column).toBeUndefined();
-      expect(await codeOf(insert({ [column]: 'x'.repeat(max + 1) })), column).toBe(CHECK_VIOLATION);
-      expect(await codeOf(insert({ [column]: ' x' })), column).toBe(CHECK_VIOLATION);
-      expect(await codeOf(insert({ [column]: '' })), column).toBe(CHECK_VIOLATION);
+      expect(await codeOf(insert({ [column]: 'x'.repeat(max + 1) })), column).toBe(`subscriptions_${column}_check`);
+      expect(await codeOf(insert({ [column]: ' x' })), column).toBe(`subscriptions_${column}_check`);
+      expect(await codeOf(insert({ [column]: '' })), column).toBe(`subscriptions_${column}_check`);
     }
     const site = 'https://example.com/';
     expect(
@@ -137,8 +145,8 @@ describe('subscriptions in the database', () => {
       await codeOf(
         insert({ website: site + 'x'.repeat(SUBSCRIPTION_WEBSITE_MAX_LENGTH - site.length + 1) }),
       ),
-    ).toBe(CHECK_VIOLATION);
-    expect(await codeOf(insert({ website: 'example.com' }))).toBe(CHECK_VIOLATION);
+    ).toBe('subscriptions_website_check');
+    expect(await codeOf(insert({ website: 'example.com' }))).toBe('subscriptions_website_check');
     const mail = '@example.com';
     expect(
       await codeOf(
@@ -151,11 +159,15 @@ describe('subscriptions in the database', () => {
           account_email: 'x'.repeat(SUBSCRIPTION_EMAIL_MAX_LENGTH - mail.length + 1) + mail,
         }),
       ),
-    ).toBe(CHECK_VIOLATION);
-    expect(await codeOf(insert({ account_email: 'office' }))).toBe(CHECK_VIOLATION);
-    expect(await codeOf(insert({ seats: 0 }))).toBe(CHECK_VIOLATION);
+    ).toBe('subscriptions_account_email_check');
+    expect(await codeOf(insert({ account_email: 'office' }))).toBe(
+      'subscriptions_account_email_check',
+    );
+    expect(await codeOf(insert({ seats: 0 }))).toBe('subscriptions_seats_check');
     expect(await codeOf(insert({ seats: SUBSCRIPTION_SEATS_MAX }))).toBeUndefined();
-    expect(await codeOf(insert({ seats: SUBSCRIPTION_SEATS_MAX + 1 }))).toBe(CHECK_VIOLATION);
+    expect(await codeOf(insert({ seats: SUBSCRIPTION_SEATS_MAX + 1 }))).toBe(
+      'subscriptions_seats_check',
+    );
   });
 
   it('holds a cancel as an end date and a moment together, the end not before the start', async () => {
@@ -164,13 +176,13 @@ describe('subscriptions in the database', () => {
       transactions.run([], (transaction) =>
         sql.raw(`update subscriptions set ${set} where id = '${id}'`).execute(transaction),
       );
-    expect(await codeOf(update(`ended_on = '2026-11-28'`))).toBe(CHECK_VIOLATION);
-    expect(await codeOf(update(`archived_at = now()`))).toBe(CHECK_VIOLATION);
+    expect(await codeOf(update(`ended_on = '2026-11-28'`))).toBe('subscriptions_archived_check');
+    expect(await codeOf(update(`archived_at = now()`))).toBe('subscriptions_archived_check');
     expect(await codeOf(update(`ended_on = '2026-08-31', archived_at = now()`))).toBe(
-      CHECK_VIOLATION,
+      'subscriptions_archived_check',
     );
     expect(await codeOf(update(`ended_on = '2026-09-01', archived_at = now()`))).toBeUndefined();
-    expect(await codeOf(update(`version = 0`))).toBe(CHECK_VIOLATION);
+    expect(await codeOf(update(`version = 0`))).toBe('subscriptions_version_check');
   });
 
   it('lets the application delete nothing and change no author or create moment', async () => {

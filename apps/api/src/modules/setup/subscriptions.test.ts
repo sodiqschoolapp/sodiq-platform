@@ -692,10 +692,10 @@ describe('the school’s subscriptions', () => {
           .get(`/api/audit/entries?scope=${scope}&from=2026-11-01&to=2026-11-30`)
           .set('Cookie', browser.cookie)
           .set(BRANCH_HEADER, north);
-        if (response.status === 200) {
-          expect(JSON.stringify(response.body)).not.toContain('subscription.');
-        } else {
-          expect(response.status).toBe(403);
+        // The branch log is theirs to read, the school-wide scopes the Super Admin's alone.
+        expect(response.status, `${role} ${scope}`).toBe(scope === 'branch' ? 200 : 403);
+        if (scope === 'branch') {
+          expect(JSON.stringify(response.body)).not.toContain('subscription');
         }
       }
     }
@@ -706,6 +706,25 @@ describe('the school’s subscriptions', () => {
       .set(BRANCH_HEADER, north);
     expect(own.status).toBe(200);
     expect(JSON.stringify(own.body)).toContain('subscription.create');
+  });
+
+  it('names the actions in the Audit log and finds them under the group Subscriptions, not under another', async () => {
+    const made = await create();
+    ok(await call('post', `/${made.id}/renewed`).send({ version: 1 }));
+    const read = async (group: string) => {
+      const response = await request(server)
+        .get(
+          `/api/audit/entries?scope=school&from=2026-11-01&to=2026-11-30&group=${group}&recordType=subscription&recordId=${made.id}`,
+        )
+        .set('Cookie', admin)
+        .set(BRANCH_HEADER, north);
+      expect(response.status).toBe(200);
+      return (response.body as { entries: { action: string }[] }).entries
+        .map((one) => one.action)
+        .sort();
+    };
+    expect(await read('subscriptions')).toEqual(['subscription.create', 'subscription.renew']);
+    expect(await read('setup')).toEqual([]);
   });
 
   it('keeps the rows in the database checks (a held price in cents, the renewal rule)', async () => {
