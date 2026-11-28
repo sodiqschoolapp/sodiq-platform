@@ -118,6 +118,12 @@ export const ASSISTANT_REVERSES: Readonly<Record<string, Reverse>> = {
     route: 'POST /api/people/vacancies/:id/close',
     path: SAME_ID,
   },
+  // A subscription cancelled, and restored (task 11.28). A restore has no reverse here: the cancel
+  // it would propose needs an end date, which the restore does not carry (build decision 3).
+  'POST /api/setup/subscriptions/:id/cancel': {
+    route: 'POST /api/setup/subscriptions/:id/restore',
+    path: SAME_ID,
+  },
   // An account locked, and unlocked.
   'POST /api/people/staff/:id/account/lock': {
     route: 'POST /api/people/staff/:id/account/unlock',

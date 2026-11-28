@@ -1187,11 +1187,14 @@ describe('the catalog checks', () => {
 
       // Each name is a decision: assignments (0.7b), notifications (0.9), assignment_subjects
       // (decision 2 of pull request #63, Look first).
-      it('hold exactly the assignments, their subjects and the notifications', () => {
+      // Task 11.28 adds the subscriptions (review correction 1 of the plan of pull request #406,
+      // Look first).
+      it('hold exactly the assignments, their subjects, the notifications and the subscriptions', () => {
         expect(Object.keys(SCHOOL_WIDE_WITH_BRANCH)).toEqual([
           'assignments',
           'assignment_subjects',
           'notifications',
+          'subscriptions',
         ]);
       });
 

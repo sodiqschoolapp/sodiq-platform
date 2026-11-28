@@ -403,6 +403,7 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
             "announcements",
             "feedback",
             "integration_keys",
+            "subscriptions",
             "assistant",
             "shows"
           ]
@@ -3003,6 +3004,18 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
         }
       }
     ]
+  },
+  "GET /api/setup/subscriptions": {
+    "name": "SubscriptionsController_list",
+    "method": "GET",
+    "path": "/api/setup/subscriptions",
+    "parameters": []
+  },
+  "GET /api/setup/subscriptions/choices": {
+    "name": "SubscriptionsController_choices",
+    "method": "GET",
+    "path": "/api/setup/subscriptions/choices",
+    "parameters": []
   },
   "GET /api/setup/travel-times": {
     "name": "TravelTimesController_list",
@@ -17378,6 +17391,222 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       "additionalProperties": false
     }
   },
+  "POST /api/setup/subscriptions": {
+    "name": "SubscriptionsController_create",
+    "method": "POST",
+    "path": "/api/setup/subscriptions",
+    "parameters": [],
+    "body": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "provider": {
+          "nullable": true,
+          "type": "string",
+          "maxLength": 100
+        },
+        "website": {
+          "nullable": true,
+          "type": "string",
+          "maxLength": 500
+        },
+        "purpose": {
+          "nullable": true,
+          "type": "string",
+          "maxLength": 500
+        },
+        "branchId": {
+          "nullable": true,
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "planName": {
+          "nullable": true,
+          "type": "string",
+          "maxLength": 100
+        },
+        "seats": {
+          "nullable": true,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "currency": {
+          "type": "string",
+          "enum": [
+            "UZS",
+            "USD"
+          ]
+        },
+        "price": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "billing": {
+          "type": "string",
+          "enum": [
+            "monthly",
+            "yearly",
+            "one_time"
+          ]
+        },
+        "startsOn": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        },
+        "nextRenewalOn": {
+          "nullable": true,
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        },
+        "autoRenews": {
+          "type": "boolean"
+        },
+        "responsibleStaffId": {
+          "nullable": true,
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "accountEmail": {
+          "nullable": true,
+          "type": "string",
+          "maxLength": 254
+        },
+        "notes": {
+          "nullable": true,
+          "type": "string",
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "name",
+        "provider",
+        "website",
+        "purpose",
+        "branchId",
+        "planName",
+        "seats",
+        "currency",
+        "price",
+        "billing",
+        "startsOn",
+        "nextRenewalOn",
+        "autoRenews",
+        "responsibleStaffId",
+        "accountEmail",
+        "notes"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "POST /api/setup/subscriptions/:id/cancel": {
+    "name": "SubscriptionsController_cancel",
+    "method": "POST",
+    "path": "/api/setup/subscriptions/:id/cancel",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "endedOn": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        }
+      },
+      "required": [
+        "version",
+        "endedOn"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "POST /api/setup/subscriptions/:id/renewed": {
+    "name": "SubscriptionsController_renewed",
+    "method": "POST",
+    "path": "/api/setup/subscriptions/:id/renewed",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "POST /api/setup/subscriptions/:id/restore": {
+    "name": "SubscriptionsController_restore",
+    "method": "POST",
+    "path": "/api/setup/subscriptions/:id/restore",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "version"
+      ],
+      "additionalProperties": false
+    }
+  },
   "POST /api/timetable/absences": {
     "name": "AbsencesController_create",
     "method": "POST",
@@ -23808,6 +24037,140 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
     "method": "PUT",
     "path": "/api/setup/subjects/imports",
     "parameters": []
+  },
+  "PUT /api/setup/subscriptions/:id": {
+    "name": "SubscriptionsController_edit",
+    "method": "PUT",
+    "path": "/api/setup/subscriptions/:id",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "provider": {
+          "nullable": true,
+          "type": "string",
+          "maxLength": 100
+        },
+        "website": {
+          "nullable": true,
+          "type": "string",
+          "maxLength": 500
+        },
+        "purpose": {
+          "nullable": true,
+          "type": "string",
+          "maxLength": 500
+        },
+        "branchId": {
+          "nullable": true,
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "planName": {
+          "nullable": true,
+          "type": "string",
+          "maxLength": 100
+        },
+        "seats": {
+          "nullable": true,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "currency": {
+          "type": "string",
+          "enum": [
+            "UZS",
+            "USD"
+          ]
+        },
+        "price": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "billing": {
+          "type": "string",
+          "enum": [
+            "monthly",
+            "yearly",
+            "one_time"
+          ]
+        },
+        "startsOn": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        },
+        "nextRenewalOn": {
+          "nullable": true,
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        },
+        "autoRenews": {
+          "type": "boolean"
+        },
+        "responsibleStaffId": {
+          "nullable": true,
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "accountEmail": {
+          "nullable": true,
+          "type": "string",
+          "maxLength": 254
+        },
+        "notes": {
+          "nullable": true,
+          "type": "string",
+          "maxLength": 1000
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "name",
+        "provider",
+        "website",
+        "purpose",
+        "branchId",
+        "planName",
+        "seats",
+        "currency",
+        "price",
+        "billing",
+        "startsOn",
+        "nextRenewalOn",
+        "autoRenews",
+        "responsibleStaffId",
+        "accountEmail",
+        "notes",
+        "version"
+      ],
+      "additionalProperties": false
+    }
   },
   "PUT /api/setup/travel-times": {
     "name": "TravelTimesController_set",

@@ -14,6 +14,8 @@ function readById(route: string, clockKeys?: readonly string[]): ChangeBasis {
   };
 }
 
+const SUBSCRIPTION_OUTDATED = ['subscription_changed'] as const;
+
 /** The keys of `GET /api/setup/settings` (`branchSettingsSchema`). */
 const SETTINGS_KEYS = [
   'editDays',
@@ -333,6 +335,57 @@ export const SETUP_LINES: Readonly<Record<string, AssistantRouteLine>> = {
       'Withdraws a whole saved upload of past marks, with a reason: its marks are kept and no longer shown to parents; the same file may then be imported again.',
     basis: readById('GET /api/setup/past-marks/imports'),
     outdatedCodes: ['past_marks_not_standing'],
+  },
+
+  // The school's subscriptions (task 11.28; `03`, Subscriptions): the Super Admin's alone.
+  'GET /api/setup/subscriptions': {
+    group: 'setup',
+    description:
+      'The school’s subscriptions (software, services, hosting, licences): name, provider, branch or the whole school, plan and seats, the price per period (priceMinor in so’m or cents, and price as text), billing, start date, next renewal with the days left and the due-soon or overdue mark, auto-renews, the responsible person, the account email, notes, active or cancelled with the end date, the version; and the yearly totals per currency (minor units). A record only: nothing is paid.',
+  },
+  'GET /api/setup/subscriptions/choices': {
+    group: 'setup',
+    description:
+      'The branches and the active staff of every branch that a subscription may name.',
+  },
+  'POST /api/setup/subscriptions': {
+    kind: 'change',
+    group: 'setup',
+    description:
+      'Adds a subscription: name, provider, website, purpose, branchId (null for the whole school), planName, seats, currency (UZS whole so’m or USD with at most two decimals after a point), price as text, billing (monthly, yearly, one_time), startsOn, nextRenewalOn (after the start; null for one_time), autoRenews, responsibleStaffId, accountEmail, notes. Never a password, key or card number.',
+    basis: { kind: 'create' },
+    records: [],
+  },
+  'PUT /api/setup/subscriptions/:id': {
+    kind: 'change',
+    group: 'setup',
+    description:
+      'Changes a subscription that is not cancelled: every field as for an add, and its version as the list gave it. Made one-time, its next renewal is cleared.',
+    basis: { kind: 'own' },
+    outdatedCodes: [...SUBSCRIPTION_OUTDATED, 'subscription_cancelled'],
+  },
+  'POST /api/setup/subscriptions/:id/renewed': {
+    kind: 'change',
+    group: 'setup',
+    description:
+      'Marks a monthly or yearly subscription renewed: its next renewal moves one billing period forward (a day past the end of the month becomes its last day). Send its version.',
+    basis: { kind: 'own' },
+    outdatedCodes: [...SUBSCRIPTION_OUTDATED, 'subscription_cancelled'],
+  },
+  'POST /api/setup/subscriptions/:id/cancel': {
+    kind: 'change',
+    group: 'setup',
+    description:
+      'Cancels a subscription with an end date (endedOn, not before its start): it leaves the yearly totals and the renewal marks and can be restored. Send its version.',
+    basis: { kind: 'own' },
+    outdatedCodes: [...SUBSCRIPTION_OUTDATED, 'subscription_cancelled'],
+  },
+  'POST /api/setup/subscriptions/:id/restore': {
+    kind: 'change',
+    group: 'setup',
+    description: 'Restores a cancelled subscription. Send its version.',
+    basis: { kind: 'own' },
+    outdatedCodes: [...SUBSCRIPTION_OUTDATED, 'subscription_active'],
   },
 
   // The parents' digest and the demo time (school-wide, the Super Admin).
