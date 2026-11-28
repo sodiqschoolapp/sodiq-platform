@@ -1374,6 +1374,8 @@ export const en = {
       download: 'Download {{name}}',
       recordingFile: 'Recording',
       tooMany: 'A question can carry at most 5 files. Remove one first.',
+      pasteUnreadable:
+        'The browser did not let this pasted file be read. Attach it with the paperclip.',
       noRecorder: 'This browser cannot record. Type the question instead.',
       microphoneRefused:
         'The microphone is not allowed. Allow it in the browser, or type the question.',

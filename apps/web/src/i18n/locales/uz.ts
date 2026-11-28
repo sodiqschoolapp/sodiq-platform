@@ -1396,6 +1396,8 @@ export const uz: Texts<'one' | 'other'> = {
       download: '{{name}} ni yuklab olish',
       recordingFile: 'Ovozli yozuv',
       tooMany: 'Bitta savolga koʻpi bilan 5 ta fayl biriktiriladi. Avval bittasini olib tashlang.',
+      pasteUnreadable:
+        'Brauzer qoʻyilgan faylni oʻqishga ruxsat bermadi. Uni qisqich tugmasi bilan biriktiring.',
       noRecorder: 'Bu brauzer ovoz yozolmaydi. Savolni yozib yuboring.',
       microphoneRefused:
         'Mikrofonga ruxsat berilmagan. Brauzerda ruxsat bering yoki savolni yozing.',

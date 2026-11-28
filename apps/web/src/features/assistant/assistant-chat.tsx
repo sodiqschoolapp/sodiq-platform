@@ -47,6 +47,7 @@ import {
   DraftChips,
   MessageFiles,
   MicButton,
+  heldPastedFiles,
   pastedFiles,
   useAttachFiles,
   useDraftFiles,
@@ -439,7 +440,14 @@ export function AssistantChat({
                   const files = pastedFiles(event.clipboardData);
                   if (files.length === 0) return;
                   event.preventDefault();
-                  void attach.add(files);
+                  // Read now, while the paste lasts (Safari), and upload the copies.
+                  void heldPastedFiles(files).then((held) => {
+                    if (held === 'pasteUnreadable') {
+                      setFileFailure(held);
+                      return;
+                    }
+                    return attach.add(held);
+                  });
                 }}
               />
               <Button
