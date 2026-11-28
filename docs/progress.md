@@ -2,6 +2,19 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 28 November 2026: task 11.28, the school's subscriptions
+
+- **0192**: `subscriptions`, school-wide with an optional branch; the price in whole minor units with UZS or USD; checks for `03`'s rules (the next renewal, the end date of a cancel, the bounds of `packages/shared`); a record version. A table only.
+- **Routes** `/api/setup/subscriptions` (list with today, days left, marks and yearly totals; choices; create; edit; renewed; cancel; restore), area `subscriptions` for the Super Admin alone, `branch: 'request'` for the time zone; audited `subscription.*` in the school log only. On the assistant's lists (switches on), cancel reversed by restore, `accountEmail` in the contact group.
+- **Web**: Setup, Subscriptions: the yearly cost per currency, the list (active · cancelled), branch filter, bulk Cancel, the side panel with Renewed, Cancel and Restore; the handbook section in `02-school-setup.md`.
+
+Left out: renewal reminders (`03`, for later) and an export (`docs/spec-changes.md`, 28 November 2026: "an export are for later").
+
+The next sessions must know:
+
+- Money is whole minor units with its currency: `priceMinorOf` reads typed text, `priceTextOf` and `moneyText` write it; never a JS number with decimals.
+- A school-wide record of the Super Admin's whose branch readers must not see its changes writes its audit entries with `branchId: null` and no branch in `details`.
+
 ## 28 November 2026: the owner's feedback of 27 November (outside the build plan)
 
 Built on `claude/period-numbers-migration-qo0m2u`. Decisions are in `docs/decisions.md` (28 November). Spec wording is in `docs/proposals/spec-change-owner-feedback-28-november.md`, for `/spec-change`.
