@@ -265,7 +265,7 @@ describe('a proposal of many entries, and a secret shown once', () => {
     fireEvent.click(card.getByRole('button', { name: en.assistant.proposal.confirm }));
     const region = await panel.findByRole('region', { name: en.assistant.proposal.secretTitle });
     const secret = within(region);
-    // As the screen's slip shows it: two groups of five (owner, 28 November 2026).
+    // As the screen's slip shows it: one word (owner, 28 November 2026).
     expect(generatedPasswordsIn(region)).toEqual(['sntnq7pa5s']);
     fireEvent.click(secret.getByRole('button', { name: en.assistant.proposal.secretClose }));
     await waitFor(() => {

@@ -4,6 +4,8 @@ import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it } from 'vitest';
 import { createI18n } from '@/i18n/i18n';
 import { en } from '@/i18n/locales/en';
+import { ru } from '@/i18n/locales/ru';
+import { uz } from '@/i18n/locales/uz';
 import { CHECKBOX_TARGET } from '@/components/ui/control';
 import {
   CheckboxField,
@@ -13,6 +15,7 @@ import {
   listValues,
   NumberField,
   OrderedListField,
+  PasswordField,
   PhoneField,
   SelectField,
   TextAreaField,
@@ -286,5 +289,61 @@ describe('the mark of a required field', () => {
     const plain = draw(group(false));
     expect(plain.container.querySelector('[data-required-mark]')).toBeNull();
     expect(plain.container.textContent).not.toContain(en.form.requiredWord);
+  });
+});
+
+// Owner, 28 November 2026 (`12`, the eye in every password field): a button at the end of the
+// field, always there, shows or hides what is typed; it starts hidden and is a toggle.
+describe('a password field', () => {
+  function Typed() {
+    const [value, setValue] = useState('');
+    return (
+      <PasswordField
+        label="New password"
+        name="new-password"
+        value={value}
+        onChange={(event) => {
+          setValue(event.target.value);
+        }}
+      />
+    );
+  }
+
+  it('starts hidden, shows and hides what is typed with its eye, and keeps the value', () => {
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <Typed />
+      </I18nextProvider>,
+    );
+    const input = screen.getByLabelText<HTMLInputElement>('New password');
+    fireEvent.change(input, { target: { value: 'kp7wq2mz' } });
+    expect(input.type).toBe('password');
+    const show = screen.getByRole('button', { name: en.password.show });
+    expect(show.getAttribute('aria-pressed')).toBe('false');
+    expect(show.getAttribute('aria-controls')).toBe(input.id);
+    expect(show.getAttribute('type')).toBe('button');
+
+    fireEvent.click(show);
+    expect(input.type).toBe('text');
+    const hide = screen.getByRole('button', { name: en.password.hide });
+    expect(hide.getAttribute('aria-pressed')).toBe('true');
+    expect(input.value).toBe('kp7wq2mz');
+
+    fireEvent.click(hide);
+    expect(input.type).toBe('password');
+    expect(input.value).toBe('kp7wq2mz');
+  });
+
+  it('names the eye in Russian and Uzbek too', () => {
+    for (const language of ['ru', 'uz'] as const) {
+      const view = render(
+        <I18nextProvider i18n={createI18n(language)}>
+          <Typed />
+        </I18nextProvider>,
+      );
+      const names = { ru: ru.password.show, uz: uz.password.show };
+      expect(screen.getByRole('button', { name: names[language] })).toBeDefined();
+      view.unmount();
+    }
   });
 });

@@ -20,11 +20,15 @@ describe('the request of a password reset by email', () => {
 describe('the new password chosen with a link', () => {
   const token = 'A'.repeat(43);
 
-  it('needs at least ten characters', () => {
-    expect(passwordResetConfirmSchema.safeParse({ token, newPassword: '123456789' }).success).toBe(
+  // Owner, 28 November 2026: at least eight characters, and no rule of capitals, digits or symbols.
+  it('needs at least eight characters and nothing else', () => {
+    expect(passwordResetConfirmSchema.safeParse({ token, newPassword: 'abcdefg' }).success).toBe(
       false,
     );
-    expect(passwordResetConfirmSchema.safeParse({ token, newPassword: '1234567890' }).success).toBe(
+    expect(passwordResetConfirmSchema.safeParse({ token, newPassword: 'abcdefgh' }).success).toBe(
+      true,
+    );
+    expect(passwordResetConfirmSchema.safeParse({ token, newPassword: '12345678' }).success).toBe(
       true,
     );
   });

@@ -485,7 +485,7 @@ describe('sign-in, sessions and the password change', () => {
         .send({ currentPassword, newPassword });
 
     // Edge cases, "Accounts and sign-in": staff change their own password with
-    // the current one; passwords have at least ten characters.
+    // the current one; passwords have at least eight characters.
     it('refuses a change with a wrong current password', async () => {
       const { account, cookie } = await firstSession('Rano', 'Davronova');
 
@@ -497,16 +497,17 @@ describe('sign-in, sessions and the password change', () => {
       expect(errorCode(await probe(cookie))).toBe('password_change_required');
     });
 
-    it('refuses a new password of 9 characters and accepts one of 10', async () => {
+    // Owner, 28 November 2026: at least eight characters, letters alone allowed.
+    it('refuses a new password of 7 characters and accepts one of 8 letters', async () => {
       const { account, cookie } = await firstSession('Sardor', 'Davronov');
 
-      const short = await change(cookie, account.firstPassword, 'nine-char');
+      const short = await change(cookie, account.firstPassword, 'sevench');
       expect(short.status).toBe(400);
       expect(errorCode(short)).toBe('validation_failed');
-      expect(JSON.stringify(short.body)).not.toContain('nine-char');
+      expect(JSON.stringify(short.body)).not.toContain('sevench');
       expect(errorCode(await probe(cookie))).toBe('password_change_required');
 
-      expect((await change(cookie, account.firstPassword, 'ten-chars!')).status).toBe(204);
+      expect((await change(cookie, account.firstPassword, 'eightchs')).status).toBe(204);
     });
 
     it('refuses a changing route too while the first password is in use', async () => {

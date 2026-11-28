@@ -5,7 +5,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { answerOf } from '@/api/failure';
-import { Field } from '@/components/field';
+import { Field, PasswordField } from '@/components/field';
 import { requiredOf } from '@/components/form/use-record-form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -96,11 +96,10 @@ export function SignInPage() {
             setLogin(event.target.value);
           }}
         />
-        <Field
+        <PasswordField
           large
           label={t('signIn.password')}
           name="password"
-          type="password"
           autoComplete="current-password"
           value={password}
           error={passwordError}

@@ -1,4 +1,4 @@
-import type { FirstPasswordSlip as Slip } from '@sodiq/shared';
+import { PASSWORD_MIN_LENGTH, type FirstPasswordSlip as Slip } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -26,7 +26,7 @@ const PRINTING = 'slip';
 /**
  * The slip itself (docs/design-system.md, This app, Printouts): the
  * letterhead, the person, the three steps to sign in at the site's address,
- * and a box with the login, the password (in two groups of five, owner, 28
+ * and a box with the login, the password (one word, owner, 28
  * November 2026) and the date of issue; a cut line below. One slip per
  * person (answer 15). Both dates have the long month
  * (issue #39, hand test of 13 October 2026, finding 23); "Valid until" is a
@@ -64,7 +64,7 @@ export function FirstPasswordSlipCard({
       <ol className={`grid list-decimal gap-1 pl-5 ${compact ? 'text-xs' : 'text-sm'}`}>
         <li>{t('people.account.slipStepOpen', { address })}</li>
         <li>{t('people.account.slipStepSignIn')}</li>
-        <li>{t('people.account.slipStepChange')}</li>
+        <li>{t('people.account.slipStepChange', { min: PASSWORD_MIN_LENGTH })}</li>
       </ol>
       <dl
         className={`grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border-2 border-current ${compact ? 'p-2 text-xs' : 'p-4 text-sm'}`}

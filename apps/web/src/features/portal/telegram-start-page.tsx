@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { ApiFailure, answerOf } from '@/api/failure';
 import { FailureAlert } from '@/components/failure-alert';
-import { Field } from '@/components/field';
+import { Field, PasswordField } from '@/components/field';
 import { requiredOf } from '@/components/form/use-record-form';
 import { LoadingOutline } from '@/components/states';
 import { Button } from '@/components/ui/button';
@@ -117,11 +117,10 @@ export function TelegramStartPage(): React.JSX.Element {
               setLogin(event.target.value);
             }}
           />
-          <Field
+          <PasswordField
             large
             label={t('signIn.password')}
             name="password"
-            type="password"
             autoComplete="current-password"
             value={password}
             required={requiredOf(passwordSignInSchema, { login, password }, 'password')}

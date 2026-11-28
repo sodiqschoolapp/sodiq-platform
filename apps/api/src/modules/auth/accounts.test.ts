@@ -153,7 +153,7 @@ describe('accounts', () => {
       const first = await create('Dilnoza', 'Yusupova');
       const second = await create('Davron', 'Yusupov');
 
-      // Owner, 28 November 2026: ten lowercase letters and digits without look-alikes.
+      // Owner, 28 November 2026: eight lowercase letters and digits without look-alikes (ten before the change of that day).
       expect(first.firstPassword).toHaveLength(SIGN_IN_PASSWORD_LENGTH);
       expect(first.firstPassword).toMatch(/^[a-hjkmnp-z2-9]+$/);
       expect(second.firstPassword).not.toBe(first.firstPassword);

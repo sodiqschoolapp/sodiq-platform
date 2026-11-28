@@ -12,7 +12,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { answerOf } from '@/api/failure';
-import { Field } from '@/components/field';
+import { PasswordField } from '@/components/field';
 import { PageHeader } from '@/components/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -50,7 +50,7 @@ function OwnPasswordFrame({
 /**
  * docs/spec/02-roles-and-access.md, Rules: staff must change the password at
  * first sign-in. Edge cases, "Accounts and sign-in": staff change their own
- * password with the current one; passwords have at least ten characters; after
+ * password with the current one; passwords have at least eight characters; after
  * a reset the person sees "your password was reset by X".
  *
  * One page for both: forced, while a first or reset password is in use, at
@@ -155,10 +155,9 @@ export function PasswordPage() {
         </Alert>
       )}
       <form className={cn(PANEL, 'grid max-w-md gap-4')} onSubmit={submit} noValidate>
-        <Field
+        <PasswordField
           label={forced ? t('password.currentOneTime') : t('password.current')}
           name="current-password"
-          type="password"
           autoComplete="current-password"
           autoFocus
           large={forced}
@@ -169,11 +168,11 @@ export function PasswordPage() {
             setCurrent(event.target.value);
           }}
         />
-        <Field
+        <PasswordField
           label={t('password.new')}
           name="new-password"
+          note={t('password.rule', { min: PASSWORD_MIN_LENGTH })}
           large={forced}
-          type="password"
           autoComplete="new-password"
           value={next}
           error={nextError}
@@ -182,11 +181,10 @@ export function PasswordPage() {
             setNext(event.target.value);
           }}
         />
-        <Field
+        <PasswordField
           label={t('password.repeat')}
           name="new-password-again"
           large={forced}
-          type="password"
           autoComplete="new-password"
           value={repeat}
           error={repeatError}

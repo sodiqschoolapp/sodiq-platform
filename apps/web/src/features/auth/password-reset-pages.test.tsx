@@ -81,8 +81,10 @@ describe('the page of the reset link', () => {
     });
     expect(shell.router.state.location.pathname).toBe('/reset-password');
 
-    type(en.password.new, 'short');
-    expect(await screen.findByText(en.password.tooShort.replace('{{min}}', '10'))).toBeDefined();
+    // Owner, 28 November 2026: the rule is shown before anything is typed; at least eight.
+    expect(screen.getByText('At least 8 characters.')).toBeDefined();
+    type(en.password.new, 'sevench');
+    expect(await screen.findByText(en.password.tooShort.replace('{{min}}', '8'))).toBeDefined();
     type(en.password.new, CHOSEN);
     type(en.password.repeat, `${CHOSEN}x`);
     press(en.reset.submit);

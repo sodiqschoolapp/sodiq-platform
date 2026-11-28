@@ -65,6 +65,15 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 28 November 2026: shorter passwords, no space, the eye (outside the build plan)
+
+| Decision | Reason |
+| --- | --- |
+| The eye is a ghost button of the `icon-sm` size (32, 44 on a phone) inside the end of the field, with `aria-pressed` and `aria-controls`; its name says what it will do ("Show the password", "Hide the password") | A 40 × 40 button does not fit inside a 40-high field. A toggle that names its next action is read correctly by a screen reader. |
+| The browser's own reveal button (`::-ms-reveal`, Edge) is hidden | It is the eye that disappears when the field loses the focus, and it would stand beside the app's own. |
+| Sign-in does not remove spaces from a typed password | A password may hold a space. A slip printed before the change shows a gap that is spacing, not a typed character, and the new slips have none. |
+| Tests that pinned ten characters (`generated-passwords.test.ts`, the slips' format in `account-access`, `parent-accounts`, `staff-imports`, the browser tests of `people` and `setup`) now pin eight. **Look first**: tests changed because the requirement changed | The owner's spec change of 28 November 2026. |
+
 ## 28 November 2026: CI faster, the same tests (outside the build plan)
 
 The owner asked to make CI "as fast as possible without losing any quality". On the CI run of pull request #403 the API parts took 5 to 18 minutes: `apps/api/test-durations.json` was last refreshed on 18 November, and 88 of the 478 test files were missing from it. A missing file counts as the median, so the slowest one (`homework-move.test.ts`, 12 minutes) went into a full part.

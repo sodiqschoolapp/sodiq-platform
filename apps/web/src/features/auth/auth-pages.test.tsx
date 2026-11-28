@@ -54,6 +54,22 @@ describe('the sign-in page', () => {
     expect(document.querySelector('[required]')).toBeNull();
   });
 
+  // Owner, 28 November 2026: the eye stays at the end of the password field, also after the
+  // field loses the focus, and shows what is typed.
+  it('has an eye on the password that stays and shows what is typed', async () => {
+    fakeApi({ 'GET /api/auth/session': signedOut });
+
+    renderApp('/sign-in');
+    await heading(en.signIn.title);
+
+    const password = screen.getByLabelText<HTMLInputElement>(en.signIn.password);
+    fireEvent.change(password, { target: { value: 'kp7wq2mz' } });
+    fireEvent.blur(password);
+    fireEvent.click(screen.getByRole('button', { name: en.password.show }));
+    expect(password.type).toBe('text');
+    expect(password.value).toBe('kp7wq2mz');
+  });
+
   // A login is compared exactly: the field must not change what is typed.
   it('keeps the browser from changing the login', async () => {
     fakeApi({ 'GET /api/auth/session': signedOut });
@@ -267,7 +283,22 @@ describe('the password page', () => {
     type(en.password.repeat, repeat);
   };
 
-  // Edge cases: passwords have at least ten characters; the new one differs
+  // Owner, 28 November 2026: the rule is shown under the new password before anything is
+  // typed, and every password field has its eye.
+  it('shows the rule of eight characters before anything is typed, and an eye on each field', async () => {
+    fakeApi({
+      'GET /api/auth/session': () => json(sessionOf({ mustChangePassword: true })),
+    });
+    renderApp('/password');
+    await heading(en.password.titleForced);
+
+    const next = screen.getByLabelText(en.password.new);
+    const rule = screen.getByText('At least 8 characters.');
+    expect(next.getAttribute('aria-describedby')).toContain(rule.id);
+    expect(screen.getAllByRole('button', { name: en.password.show })).toHaveLength(3);
+  });
+
+  // Edge cases: passwords have at least eight characters; the new one differs
   // from the current one. Checked as typed, before anything is sent.
   it('says what to fix as it is typed and sends nothing', async () => {
     const calls = fakeApi({
@@ -277,7 +308,7 @@ describe('the password page', () => {
     await heading(en.password.titleForced);
 
     type(en.password.new, 'short');
-    expect(screen.getByText('The password needs at least 10 characters.')).toBeDefined();
+    expect(screen.getByText('The password needs at least 8 characters.')).toBeDefined();
 
     type(en.password.new, 'x'.repeat(129));
     expect(screen.getByText('The password can have at most 128 characters.')).toBeDefined();

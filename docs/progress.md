@@ -2,6 +2,19 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 28 November 2026: shorter passwords, no space, the eye (outside the build plan)
+
+The owner's spec change of the day (`docs/spec-changes.md`, shorter passwords). Built on `claude/hopeful-bell-ll2xu7`.
+
+- **Generated passwords**: 8 characters (`SIGN_IN_PASSWORD_LENGTH`), same alphabet. `GeneratedPassword` shows them as one word; `passwordGroups` is gone.
+- **Own password**: at least 8 (`PASSWORD_MIN_LENGTH`), no other rule. "At least 8 characters." is shown under every new-password field before typing (`password.rule`). The slips' step text takes the number from the constant.
+- **The eye**: `PasswordField` (`apps/web/src/components/field.tsx`) is used by every password field: sign-in, change password, reset, Telegram sign-in. The browser's own reveal button is hidden in `index.css`.
+
+The next sessions must know:
+
+- A new password field is a `PasswordField`, never a `Field` with `type="password"`.
+- Slips printed before this change hold 10-character passwords and stay valid until they expire.
+
 ## 28 November 2026: CI faster, the same tests (outside the build plan)
 
 Built on `claude/hopeful-bell-ll2xu7` (pull request #403, with the subscriptions spec change). Decisions are in `docs/decisions.md` (28 November, CI faster).

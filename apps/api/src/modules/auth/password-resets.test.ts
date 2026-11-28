@@ -83,7 +83,7 @@ describe('a password reset by an administrator', () => {
     const { account } = await kit.fullSession('Barno', 'Maxmudova');
 
     const first = await reset(account.id, administrator.id);
-    // Owner, 28 November 2026: ten characters easy to copy by hand from the slip.
+    // Owner, 28 November 2026: eight characters easy to copy by hand from the slip.
     expect(first).toHaveLength(SIGN_IN_PASSWORD_LENGTH);
     expect([...first].every((character) => SIGN_IN_PASSWORD_ALPHABET.includes(character))).toBe(
       true,
