@@ -2,6 +2,16 @@
 
 The spec in `docs/spec/` was taken from the full spec document on 3 October 2026 (revision 88). Every later change to a spec file is listed here, newest first, with the date, what changed, why, and the files touched. Changes are made only with the `/spec-change` skill and the owner's approval.
 
+## 28 November 2026: shorter passwords, no space, the eye in every password field
+
+- What changed:
+  1. **Generated passwords** (first passwords and resets, staff and parents) have eight characters instead of ten, from the same letters and digits without look-alikes. They are printed and shown as one word, without the space between two groups of five.
+  2. **A password a person chooses** has at least eight characters instead of ten, and no other rule. The rule is shown under the field before anything is typed.
+  3. **Every password field** has an eye button, always visible, that shows or hides what is typed.
+- Why: the owner, 28 November 2026, in chat: printed passwords were long, the space on slips confused people, the browser's own eye disappeared, and ten characters were too many for a person's own password. The owner chose eight for both and confirmed the proposal the same day. The proposal is `docs/proposals/spec-change-passwords.md`.
+- Not changed: the alphabet of generated passwords, how long they are valid (7 days for staff and resets, 30 days on a parent's class slip), the change at first sign-in, the attempt limit, the maximum of 128 characters, recovery codes. Passwords already stored and slips already printed stay valid until they expire.
+- Files: `docs/spec/edge-cases/people-roles-accounts.md` (the attempt limit; 400 first passwords), `docs/spec/10-portal-notifications-release-2.md` (Signing in, First password), `docs/spec/edge-cases/close-relatives.md` (first passwords of a class), `docs/spec/12-ux-standards.md` (the line after the red asterisk).
+
 ## 28 November 2026: the school's subscriptions
 
 - What changed: a new record kept by the Super Admin alone: the list of what the school pays for regularly (software, online services, hosting, licences). Each subscription has a name, an optional provider, website, purpose, plan and seats, a branch or the whole school, a price in UZS (whole so'm) or USD (at most two decimal places) per billing period (monthly, yearly or one-time), a start date, a next renewal (monthly and yearly only, after the start), auto-renews, an optional responsible person, account email and notes; never a password, key or card number. The list opens on the active subscriptions sorted by the next renewal, marks renewals due in 30 days and overdue ones, filters by branch and searches by name or provider, and shows the yearly cost per currency (monthly × 12, yearly once, one-time not counted; currencies never added together). "Renewed" moves the next renewal one billing period forward; "Cancel" archives with an end date and can be restored; every change is audited. No other role sees it. It is a record, not finance: the platform pays nothing and nothing else reads it.

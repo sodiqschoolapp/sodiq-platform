@@ -1,6 +1,6 @@
 # Spec change proposal: shorter passwords, no space, the eye in every password field
 
-Requested by the owner, 28 November 2026, in chat. Status: **proposed; waiting for the owner.** Nothing under `docs/spec/` is changed by this file; the owner runs `/spec-change` when they agree.
+Requested by the owner, 28 November 2026, in chat. Status: **approved by the owner in full on 28 November 2026 and applied** (`docs/spec-changes.md`, 28 November 2026, shorter passwords).
 
 ## 1. The request
 
