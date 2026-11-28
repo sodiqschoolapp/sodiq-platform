@@ -1178479,15 +1178479,7 @@
                             "nullable": true,
                             "type": "string"
                           },
-                          "topicCode": {
-                            "nullable": true,
-                            "type": "string"
-                          },
                           "title": {
-                            "nullable": true,
-                            "type": "string"
-                          },
-                          "code": {
                             "nullable": true,
                             "type": "string"
                           },
@@ -1178546,9 +1178538,7 @@
                           "givenOn",
                           "subject",
                           "topic",
-                          "topicCode",
                           "title",
-                          "code",
                           "number",
                           "description",
                           "files"
@@ -1180850,10 +1180840,6 @@
                                   "nullable": true,
                                   "type": "string"
                                 },
-                                "code": {
-                                  "nullable": true,
-                                  "type": "string"
-                                },
                                 "position": {
                                   "type": "integer",
                                   "minimum": 1,
@@ -1180894,7 +1180880,6 @@
                                 "date",
                                 "kind",
                                 "title",
-                                "code",
                                 "position",
                                 "score",
                                 "total",

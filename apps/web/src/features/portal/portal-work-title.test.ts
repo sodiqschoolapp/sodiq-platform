@@ -7,7 +7,6 @@ const score = (kind: PortalScore['kind'], title: string | null): PortalScore => 
   date: '2026-11-17',
   kind,
   title,
-  code: null,
   position: 2,
   score: 9,
   total: 10,
@@ -33,11 +32,10 @@ describe('the name of a work in the portal', () => {
     );
   });
 
-  it('puts a code before the title (task 11.27)', () => {
+  // Owner, 29 November 2026 (`09`, Codes, Parents): parents see the name alone, never a code.
+  it('shows the title alone, never a code', () => {
     const en = createI18n('en').t;
-    expect(workTitle({ ...score('classwork', 'Fractions'), code: 'F1' }, en)).toBe(
-      'Classwork · F1 · Fractions',
-    );
+    expect(workTitle(score('classwork', 'Fractions'), en)).toBe('Classwork · Fractions');
   });
 
   it('names a work without a title by its kind and number only', () => {

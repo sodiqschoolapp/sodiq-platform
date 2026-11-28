@@ -41,7 +41,9 @@ Not written yet for most of the plans: plans and their items, shared plans, the 
 4. A code is changed under the same rules as the topic or title beside it: freely while the row is open, through an edit request after the window, with "edited after the lesson" on a lesson already held, never in a closed quarter. Each change is in the plan's history.
 5. Codes are copied with a plan (from another class, another teacher or last year) and from a master plan, and a changed code shows as "master updated".
 
-**Switching off.** Switching a subject's codes off hides every code of that subject: in the journal, the lesson card, the plan, reports, exports and prints, the parent portal, the Audit log, the assistant and integration keys. The codes are kept, and switching on again shows them unchanged. While a subject's codes are off, no code can be set in it. Other subjects are not affected.
+**Parents never see a code.** The parent portal and the digest show the topic and the work by name alone, whether or not a code is filled and whether the codes are on or off.
+
+**Switching off.** Switching a subject's codes off hides every code of that subject: in the journal, the lesson card, the plan, reports, exports and prints, the Audit log, the assistant and integration keys. The codes are kept, and switching on again shows them unchanged. While a subject's codes are off, no code can be set in it. Other subjects are not affected.
 
 **Edge cases.**
 

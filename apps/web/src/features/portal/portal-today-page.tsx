@@ -1,9 +1,4 @@
-import {
-  codedName,
-  type PortalMark,
-  type PortalScore,
-  type PortalSubjectGrades,
-} from '@sodiq/shared';
+import { type PortalMark, type PortalScore, type PortalSubjectGrades } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import type { TFunction } from 'i18next';
@@ -240,8 +235,8 @@ export function workTitle(score: PortalScore, t: TFunction): string {
   }
   return t('portal.grades.kindTitle', {
     kind: t(`portal.grades.kinds.${score.kind}`),
-    // Task 11.27 (`09`, Codes: "in the parent portal"): the code first, "code · title".
-    title: codedName(score.code, score.title),
+    // Parents see the name alone, never a code (owner, 29 November 2026; `09`, Codes).
+    title: score.title,
   });
 }
 

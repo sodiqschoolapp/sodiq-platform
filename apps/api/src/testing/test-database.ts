@@ -44,16 +44,23 @@ export function templateOf(runPrefix: string): string {
   return `${runPrefix}template`;
 }
 
+/**
+ * Drops the test databases `shouldDrop` names. Each waits until its last backend is gone, as the
+ * drop at the end of a file does (`dropDatabaseOnceUnused`): a backend of the application user
+ * that is still closing cannot be terminated by the owner, and the forced drop failed the whole
+ * part after every test had passed ("permission denied to terminate process", CI of #409,
+ * 28 November 2026).
+ */
 async function dropWhere(shouldDrop: (name: string) => boolean): Promise<void> {
-  await onServer(async (client) => {
-    const found = await client.query<{ datname: string }>(
+  const found = await onServer((client) =>
+    client.query<{ datname: string }>(
       'select datname from pg_database where starts_with(datname, $1)',
       [PREFIX],
-    );
-    for (const row of found.rows.filter((candidate) => shouldDrop(candidate.datname))) {
-      await client.query(`drop database if exists ${escapeIdentifier(row.datname)} with (force)`);
-    }
-  });
+    ),
+  );
+  for (const row of found.rows.filter((candidate) => shouldDrop(candidate.datname))) {
+    await dropDatabaseOnceUnused(row.datname);
+  }
 }
 
 /** At the end of a run: its template and whatever a failed file left behind. */

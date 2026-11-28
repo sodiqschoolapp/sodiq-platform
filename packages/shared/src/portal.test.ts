@@ -74,7 +74,6 @@ describe('the portal schemas of grades and attendance (task 11.3)', () => {
       date: '2026-10-12',
       kind: 'classwork',
       title: null,
-      code: null,
       position: 1,
       score: 12,
       total: 30,
@@ -90,6 +89,9 @@ describe('the portal schemas of grades and attendance (task 11.3)', () => {
     expect(portalScoreSchema.safeParse({ ...score, savedAt: '12 October' }).success).toBe(false);
     expect(portalScoreSchema.safeParse({ ...score, workId: ID }).success).toBe(false);
     expect(portalScoreSchema.safeParse({ ...score, visibility: 'staff' }).success).toBe(false);
+    // Owner, 29 November 2026 (`09`, Codes, Parents): a score carries no code.
+    expect(portalScoreSchema.safeParse({ ...score, code: 'F1' }).success).toBe(false);
+    expect(portalScoreSchema.safeParse({ ...score, code: null }).success).toBe(false);
     const grades = {
       subject,
       final: false,

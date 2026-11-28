@@ -2,6 +2,14 @@
 
 The spec in `docs/spec/` was taken from the full spec document on 3 October 2026 (revision 88). Every later change to a spec file is listed here, newest first, with the date, what changed, why, and the files touched. Changes are made only with the `/spec-change` skill and the owner's approval.
 
+## 29 November 2026: parents see names, never codes
+
+- What changed: parents never see a code. The parent portal, the digest and every message to families show a topic and a classwork or homework by name alone, whether or not a code is filled. Before, the portal showed a filled code first, with the name beside it ("F1 · Fractions").
+- Why: the owner, 29 November 2026, in chat: "when both topic codes or CW HW codes and their names available, parents should only see the names. not codes"; confirmed the wording the same day.
+- Not changed: codes on staff screens, in reports, exports and prints, through the assistant and integration keys; the switch on a subject. The digest already showed names alone (task 11.27, plan decision 7).
+- Built: the portal's Grades and Homework answers carry no code field (`packages/shared/src/portal.ts`), and the Homework and Today pages show the names.
+- Files: `docs/spec/09-lesson-plans.md` (Codes: Where it shows; new line Parents).
+
 ## 28 November 2026: shorter passwords, no space, the eye in every password field
 
 - What changed:

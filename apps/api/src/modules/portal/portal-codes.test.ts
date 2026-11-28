@@ -19,12 +19,12 @@ import { saveCells } from '../journal/cells.js';
 /** Tuesday 27 October 2026, noon in Tashkent: the Monday 26 October is held. */
 const MOMENT = '2026-10-27T12:00:00+05:00';
 
-// All names are invented. Task 11.27 (pull request #399, review round 1, finding 2): the portal's
-// Grades (also read by Today, which shows the latest scores of the grades route) and Homework
-// answer a code only while its subject's codes are on (`09`, Codes: "in the parent portal";
-// "Switching codes off for a subject hides every code of that subject everywhere … and keeps
-// them"), and another subject is not affected.
-describe('the codes in the parent portal (task 11.27)', () => {
+// All names are invented. The owner, 29 November 2026 (`09`, Codes, Parents): "Parents never see
+// a code: the parent portal … show the topic and the work by name alone, whether or not a code is
+// filled". The portal's Grades (also read by Today, which shows the latest scores of the grades
+// route) and Homework answer the names, and no code, with every subject's codes on and filled.
+// Task 11.27 answered them while a subject's codes were on.
+describe('the codes in the parent portal', () => {
   let t: DayTemplatesKit;
   let load: LoadKit;
   let parents: ParentsKit;
@@ -53,28 +53,28 @@ describe('the codes in the parent portal (task 11.27)', () => {
     }
   }
 
-  const gradesOf = async (): Promise<PortalGrades> =>
-    portalGradesSchema.parse(ok(await get(`/api/portal/children/${child}/grades`)));
-
-  const homeworkOf = async (): Promise<PortalHomeworkWeek> =>
-    portalHomeworkWeekSchema.parse(
+  /** The answers as they came: a schema that drops unknown keys would hide a code sent. */
+  const answers = async (): Promise<{ grades: string; homework: string }> => ({
+    grades: JSON.stringify(ok(await get(`/api/portal/children/${child}/grades`))),
+    homework: JSON.stringify(
       ok(await get(`/api/portal/children/${child}/homework?date=2026-10-26`)),
-    );
+    ),
+  });
 
-  /** Each subject's scores as [title, code], and its homework as [topic, topic code, title, code]. */
+  /** Each subject's scores as [kind, title], and its homework as [topic, title], as parsed. */
   async function shown() {
-    const grades = await gradesOf();
-    const homework = await homeworkOf();
+    const { grades: gradesText, homework: homeworkText } = await answers();
+    const grades: PortalGrades = portalGradesSchema.parse(JSON.parse(gradesText));
+    const homework: PortalHomeworkWeek = portalHomeworkWeekSchema.parse(JSON.parse(homeworkText));
     const scoresOf = (subjectId: string) =>
       (grades.subjects.find((one) => one.subject.id === subjectId)?.scores ?? []).map((one) => [
         one.kind,
         one.title,
-        one.code,
       ]);
     const homeworkOfSubject = (subjectId: string) =>
       homework.homework
         .filter((one) => one.subject.id === subjectId)
-        .map((one) => [one.topic, one.topicCode, one.title, one.code]);
+        .map((one) => [one.topic, one.title]);
     return {
       maths: { scores: scoresOf(s.subject), homework: homeworkOfSubject(s.subject) },
       second: { scores: scoresOf(second), homework: homeworkOfSubject(second) },
@@ -236,68 +236,44 @@ describe('the codes in the parent portal (task 11.27)', () => {
     await t.close();
   });
 
-  const codedMaths = {
-    scores: [
-      ['classwork', 'Quiz on fractions', 'Q1'],
-      ['homework', 'Exercise 5', 'H1'],
-    ],
-    homework: [['Fractions', 'F1', 'Exercise 5', 'H1']],
-  };
-  const codedSecond = {
-    scores: [
-      ['classwork', 'Map of rivers', 'GM'],
-      ['homework', 'Essay on rivers', 'GE'],
-    ],
-    homework: [['Rivers', 'G7', 'Essay on rivers', 'GE']],
-  };
+  const CODES = ['F1', 'Q1', 'H1', 'G7', 'GM', 'GE'];
 
-  it('answers the codes while on, hides one subject’s while off and keeps the other’s, and shows them again unchanged when on', async () => {
-    expect(await shown()).toEqual({ maths: codedMaths, second: codedSecond });
+  it('answers the names and no code, with every subject’s codes on and filled', async () => {
+    expect(await shown()).toEqual({
+      maths: {
+        scores: [
+          ['classwork', 'Quiz on fractions'],
+          ['homework', 'Exercise 5'],
+        ],
+        homework: [['Fractions', 'Exercise 5']],
+      },
+      second: {
+        scores: [
+          ['classwork', 'Map of rivers'],
+          ['homework', 'Essay on rivers'],
+        ],
+        homework: [['Rivers', 'Essay on rivers']],
+      },
+    });
+    // The answers as they came carry no code and no code field.
+    const { grades, homework } = await answers();
+    for (const text of [grades, homework]) {
+      for (const code of CODES) expect(text).not.toContain(`"${code}"`);
+      expect(text).not.toContain('"code"');
+      expect(text).not.toContain('"topicCode"');
+    }
+  });
 
+  it('answers no code with a subject’s codes off either, the names unchanged', async () => {
     await setCodes(t.database.migrator, s.subject, false);
     try {
-      // Off: the titles and topic stay, every code of maths is `null`; the second subject keeps
-      // its codes (Done when: "another subject is not affected").
-      expect(await shown()).toEqual({
-        maths: {
-          scores: [
-            ['classwork', 'Quiz on fractions', null],
-            ['homework', 'Exercise 5', null],
-          ],
-          homework: [['Fractions', null, 'Exercise 5', null]],
-        },
-        second: codedSecond,
-      });
-      // The whole answer of maths carries none of its codes (nothing else names them).
-      const grades = await gradesOf();
-      const mathsGrades = JSON.stringify(
-        grades.subjects.find((one) => one.subject.id === s.subject),
-      );
-      for (const code of ['"Q1"', '"H1"']) expect(mathsGrades).not.toContain(code);
+      const { grades, homework } = await answers();
+      for (const text of [grades, homework]) {
+        for (const code of CODES) expect(text).not.toContain(`"${code}"`);
+      }
+      expect((await shown()).maths.homework).toEqual([['Fractions', 'Exercise 5']]);
     } finally {
       await setCodes(t.database.migrator, s.subject, true);
     }
-
-    // On again: the codes kept are back unchanged.
-    expect(await shown()).toEqual({ maths: codedMaths, second: codedSecond });
-  });
-
-  it('hides the second subject’s codes while its own switch is off, maths unaffected', async () => {
-    await setCodes(t.database.migrator, second, false);
-    try {
-      expect(await shown()).toEqual({
-        maths: codedMaths,
-        second: {
-          scores: [
-            ['classwork', 'Map of rivers', null],
-            ['homework', 'Essay on rivers', null],
-          ],
-          homework: [['Rivers', null, 'Essay on rivers', null]],
-        },
-      });
-    } finally {
-      await setCodes(t.database.migrator, second, true);
-    }
-    expect(await shown()).toEqual({ maths: codedMaths, second: codedSecond });
   });
 });
