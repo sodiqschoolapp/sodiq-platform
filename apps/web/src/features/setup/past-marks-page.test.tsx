@@ -154,6 +154,21 @@ describe('the import of past marks', () => {
 });
 
 describe('the uploads of past marks', () => {
+  // Owner, 29 November 2026: the file name was not clickable, so nothing on the screen opened
+  // the upload's panel and its Withdraw. The name opens it, as in every list.
+  it('opens an upload from its file name, with Withdraw', async () => {
+    open('/setup/past-marks', 'academic_vice_principal');
+    await screen.findByRole('heading', { name: en.setup.pastMarks.title });
+    await waitFor(() => {
+      expect(rows()).toHaveLength(1);
+    });
+    const name = rows()[0]?.querySelector('td button');
+    expect(name?.textContent).toBe(LIST.uploads[0]?.fileName);
+    if (name === null || name === undefined) throw new Error('The file name is no button.');
+    fireEvent.click(name);
+    expect(await screen.findByRole('button', { name: en.setup.pastMarks.withdraw })).toBeDefined();
+  });
+
   it('lists the uploads and withdraws one with a reason', async () => {
     const calls = open(`/setup/past-marks?open=${UPLOAD}`, 'academic_vice_principal', {
       [`POST /api/setup/past-marks/imports/${UPLOAD}/withdraw`]: () =>
