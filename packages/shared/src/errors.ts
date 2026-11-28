@@ -461,8 +461,6 @@ export const ERROR_CODES = [
   'subscription_active',
   /** A newly chosen responsible person is not an active staff member (task 11.28; `03`). */
   'subscription_staff_not_active',
-  /** A newly chosen branch is archived (task 11.28). */
-  'subscription_branch_archived',
   /** A whole-school announcement is written, changed and archived by the Super Admin only (task 11.7). */
   'announcement_school_only',
   /** The announcement is archived: restore it first (task 11.7). */

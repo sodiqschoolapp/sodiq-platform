@@ -277,11 +277,13 @@ export const subscriptionPersonSchema = z.object({
 
 export type SubscriptionPerson = z.infer<typeof subscriptionPersonSchema>;
 
-/** The branch of a subscription (`03`: "Its subscriptions keep the branch, shown with the archived mark"). */
+/**
+ * The branch of a subscription. Branches are never archived in this platform (no route archives
+ * one), so `03`'s case "A branch is archived" holds as the branch is simply kept (build decision 1).
+ */
 export const subscriptionBranchSchema = z.object({
   id: z.uuid(),
   name: z.string(),
-  archived: z.boolean(),
 });
 
 export type SubscriptionBranch = z.infer<typeof subscriptionBranchSchema>;
@@ -337,7 +339,7 @@ export const subscriptionListSchema = z.object({
 
 export type SubscriptionList = z.infer<typeof subscriptionListSchema>;
 
-/** What the side panel offers: branches not archived, active staff of every branch (plan decisions 10 and 16). */
+/** What the side panel offers: the school's branches (not the hidden monitoring one) and active staff of every branch (plan decisions 10 and 16). */
 export const subscriptionChoicesSchema = z.object({
   branches: z.array(z.object({ id: z.uuid(), name: z.string() })),
   people: z.array(subscriptionPersonSchema),

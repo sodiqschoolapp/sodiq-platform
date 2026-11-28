@@ -341,7 +341,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     subscription_active: 'Эта подписка не отменена, восстанавливать нечего.',
     subscription_staff_not_active:
       'Выбранный человек не является действующим сотрудником. Выберите того, кто сейчас работает в школе.',
-    subscription_branch_archived: 'Выбранный филиал в архиве. Выберите другой филиал или всю школу.',
     announcement_changed:
       'Кто-то только что изменил это объявление. Обновите его и внесите изменение снова.',
     announcement_school_only:

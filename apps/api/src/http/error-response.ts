@@ -249,7 +249,6 @@ const MESSAGE: Record<ErrorCode, string> = {
   subscription_cancelled: 'The subscription is cancelled.',
   subscription_active: 'The subscription is not cancelled.',
   subscription_staff_not_active: 'The responsible person chosen is not an active staff member.',
-  subscription_branch_archived: 'The branch chosen is archived.',
   announcement_school_only: 'A whole-school announcement is for the Super Admin only.',
   announcement_archived: 'The announcement is archived.',
   announcement_class_unavailable: 'A class of the audience is archived or of a closed year.',

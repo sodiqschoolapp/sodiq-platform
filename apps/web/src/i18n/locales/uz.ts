@@ -351,7 +351,6 @@ export const uz: Texts<'one' | 'other'> = {
     subscription_active: 'Bu obuna bekor qilinmagan, tiklanadigan narsa yoʻq.',
     subscription_staff_not_active:
       'Tanlangan kishi faol xodim emas. Hozir maktabda ishlayotgan kishini tanlang.',
-    subscription_branch_archived: 'Tanlangan filial arxivda. Boshqa filialni yoki butun maktabni tanlang.',
     announcement_changed:
       'Kimdir bu eʼlonni hozirgina oʻzgartirdi. Uni qayta yuklang va oʻzgarishni yana kiriting.',
     announcement_school_only:

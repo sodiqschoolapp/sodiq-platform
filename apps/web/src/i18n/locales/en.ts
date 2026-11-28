@@ -342,7 +342,6 @@ export const en = {
     subscription_active: 'This subscription is not cancelled, so there is nothing to restore.',
     subscription_staff_not_active:
       'The person chosen is not an active staff member. Choose someone who works at the school now.',
-    subscription_branch_archived: 'The branch chosen is archived. Choose another branch or the whole school.',
     announcement_changed:
       'Someone changed this announcement a moment ago. Reload it, then make the change again.',
     announcement_school_only:
