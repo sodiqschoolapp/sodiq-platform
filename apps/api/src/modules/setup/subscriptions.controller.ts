@@ -44,8 +44,8 @@ export class SubscriptionsController {
   @Get('subscriptions/choices')
   @Requires('subscriptions', 'view')
   @Returns(subscriptionChoicesSchema)
-  choices(): Promise<SubscriptionChoices> {
-    return this.subscriptions.choices();
+  choices(@CurrentAccess() access: Access): Promise<SubscriptionChoices> {
+    return this.subscriptions.choices(access);
   }
 
   @Post('subscriptions')

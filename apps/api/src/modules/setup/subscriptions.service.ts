@@ -172,7 +172,16 @@ export class Subscriptions {
     );
   }
 
-  private async run<T>(work: (transaction: Transaction) => Promise<T>): Promise<T> {
+  /**
+   * Every branch in the transaction, for the Super Admin only: checked here again from every
+   * current assignment before the widening, as the Audit log's school-wide reads do, so that a
+   * later change of the permission table cannot open every branch by itself (permission review
+   * of the code, finding 4).
+   */
+  private async run<T>(access: Access, work: (transaction: Transaction) => Promise<T>): Promise<T> {
+    if (!access.assignments.some((assignment) => assignment.role === 'super_admin')) {
+      throw new ApiException('permission_denied', 403);
+    }
     return this.transactions.run(await this.everyBranch(), work);
   }
 
@@ -193,7 +202,7 @@ export class Subscriptions {
   }
 
   async list(access: Access): Promise<SubscriptionList> {
-    return this.run(async (transaction) => {
+    return this.run(access, async (transaction) => {
       const now = await transactionMoment(transaction);
       const today = await this.today(transaction, access, now);
       // `03`: "sorted by the next renewal, one-time purchases last" (review finding 10 of the plan).
@@ -232,8 +241,8 @@ export class Subscriptions {
   }
 
   /** The school's branches (not the hidden monitoring one) and the active staff of every branch. */
-  async choices(): Promise<SubscriptionChoices> {
-    return this.run(async (transaction) => {
+  async choices(access: Access): Promise<SubscriptionChoices> {
+    return this.run(access, async (transaction) => {
       const now = await transactionMoment(transaction);
       const branches = await transaction
         .selectFrom('branches')
@@ -264,7 +273,7 @@ export class Subscriptions {
     record: SubscriptionRecord,
     requestId: string,
   ): Promise<Subscription> {
-    return this.run(async (transaction) => {
+    return this.run(access, async (transaction) => {
       const now = await transactionMoment(transaction);
       const values = valuesOfRecord(record);
       await this.checkChoices(transaction, values, null, now);
@@ -292,7 +301,7 @@ export class Subscriptions {
     change: SubscriptionEdit,
     requestId: string,
   ): Promise<Subscription> {
-    return this.run(async (transaction) => {
+    return this.run(access, async (transaction) => {
       const now = await transactionMoment(transaction);
       const row = await this.locked(transaction, id, change.version);
       if (row.archived_at !== null) {
@@ -330,7 +339,7 @@ export class Subscriptions {
     version: number,
     requestId: string,
   ): Promise<Subscription> {
-    return this.run(async (transaction) => {
+    return this.run(access, async (transaction) => {
       const now = await transactionMoment(transaction);
       const row = await this.locked(transaction, id, version);
       if (row.archived_at !== null) {
@@ -369,7 +378,7 @@ export class Subscriptions {
     body: SubscriptionCancel,
     requestId: string,
   ): Promise<Subscription> {
-    return this.run(async (transaction) => {
+    return this.run(access, async (transaction) => {
       const now = await transactionMoment(transaction);
       const row = await this.locked(transaction, id, body.version);
       if (row.archived_at !== null) {
@@ -409,7 +418,7 @@ export class Subscriptions {
     version: number,
     requestId: string,
   ): Promise<Subscription> {
-    return this.run(async (transaction) => {
+    return this.run(access, async (transaction) => {
       const now = await transactionMoment(transaction);
       const row = await this.locked(transaction, id, version);
       if (row.archived_at === null) {

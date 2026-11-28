@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../../database/database.js';
 import { insertBranch } from '../../testing/branch-filter-sql.js';
 import { ClassesKit } from '../../testing/classes-kit.js';
+import { LoadKit } from '../../testing/load-kit.js';
 import { createTestApp } from '../../testing/create-test-app.js';
 import { FixedClock } from '../../testing/fixed-clock.js';
 import { errorCode, signInKit, type SignInKit } from '../../testing/sign-in-kit.js';
@@ -43,7 +44,9 @@ const refused = (response: Response, status: number, code: string): void => {
 };
 
 const fieldsOf = (response: Response): string[] =>
-  ((response.body as { error: { details?: { path: string }[] } }).error.details ?? []).map((one) => one.path);
+  ((response.body as { error: { details?: { path: string }[] } }).error.details ?? []).map(
+    (one) => one.path,
+  );
 
 const record = (changes: Partial<SubscriptionRecordInput> = {}): SubscriptionRecordInput => ({
   name: 'Office suite',
@@ -471,9 +474,10 @@ describe('the school’s subscriptions', () => {
       const before = await everything();
       const response = await call('post', '').send(record({ responsibleStaffId: chosen }));
       refused(response, 409, 'subscription_staff_not_active');
-      expect((response.body as { error: { details: { recordId?: string }[] } }).error.details[0]?.recordId).toBe(
-        chosen,
-      );
+      expect(
+        (response.body as { error: { details: { recordId?: string }[] } }).error.details[0]
+          ?.recordId,
+      ).toBe(chosen);
       expect(await everything()).toEqual(before);
     }
     // The choices offer active persons only, of every branch.
@@ -495,20 +499,51 @@ describe('the school’s subscriptions', () => {
     expect((await listed(made.id))?.responsible).toMatchObject({ left: false, inactive: true });
   });
 
-  it('refuses a vacancy or an unknown record as the responsible person', async () => {
-    const before = await everything();
-    refused(
-      await call('post', '').send(record({ responsibleStaffId: UNKNOWN })),
-      409,
-      'subscription_staff_not_active',
-    );
-    expect(await everything()).toEqual(before);
+  /** The record id a refusal names, from its first detail. */
+  const recordIdOf = (response: Response): string | undefined =>
+    (response.body as { error: { details?: { recordId?: string }[] } }).error.details?.[0]
+      ?.recordId;
+
+  it('refuses a vacancy or an unknown record as the responsible person, on a create and on an edit, naming it', async () => {
+    const vacancy = await new LoadKit(database.migrator).vacancy(north);
+    const made = await create();
+    const left = await person();
+    await status(left, 'left', '2026-11-20');
+    for (const chosen of [vacancy, UNKNOWN, left]) {
+      const before = await everything();
+      const created = await call('post', '').send(record({ responsibleStaffId: chosen }));
+      refused(created, 409, 'subscription_staff_not_active');
+      expect(recordIdOf(created)).toBe(chosen);
+      const edited = await call('put', `/${made.id}`).send({
+        ...record({ responsibleStaffId: chosen }),
+        version: 1,
+      });
+      refused(edited, 409, 'subscription_staff_not_active');
+      expect(recordIdOf(edited)).toBe(chosen);
+      expect(await everything()).toEqual(before);
+    }
   });
 
-  it('refuses an unknown branch, named on the field', async () => {
-    const response = await call('post', '').send(record({ branchId: UNKNOWN }));
-    refused(response, 400, 'validation_failed');
-    expect(fieldsOf(response)).toEqual(['branchId']);
+  it('refuses an unknown branch and the hidden monitoring branch, on a create and on an edit, named on the field', async () => {
+    const monitoring = await insertBranch(database.migrator, 'Monitoring');
+    await database.migrator
+      .updateTable('branches')
+      .set({ purpose: 'monitoring' })
+      .where('id', '=', monitoring)
+      .execute();
+    const made = await create();
+    for (const branchId of [UNKNOWN, monitoring]) {
+      const before = await everything();
+      const created = await call('post', '').send(record({ branchId }));
+      refused(created, 400, 'validation_failed');
+      expect(fieldsOf(created)).toEqual(['branchId']);
+      const edited = await call('put', `/${made.id}`).send({ ...record({ branchId }), version: 1 });
+      refused(edited, 400, 'validation_failed');
+      expect(fieldsOf(edited)).toEqual(['branchId']);
+      expect(await everything()).toEqual(before);
+    }
+    const choices = subscriptionChoicesSchema.parse(ok(await call('get', '/choices')));
+    expect(choices.branches.map((one) => one.id)).not.toContain(monitoring);
   });
 
   it('cancels with an end date, leaves the marks, shows it with its end date, and restores it (03)', async () => {
