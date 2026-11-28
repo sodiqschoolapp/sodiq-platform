@@ -34,6 +34,8 @@ export const SCHOOL_RECORDS: readonly string[] = [
   'feedback report',
   // Task 10.9 (decision 1 of pull request #368, Look first): a key is of the whole school (0175).
   'integration key',
+  // Task 11.28 (decision 1 of pull request #406, Look first): a subscription is of the whole school (0192).
+  'subscription',
 ];
 
 /** One id of a route. */

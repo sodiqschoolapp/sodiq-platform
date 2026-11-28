@@ -136,6 +136,11 @@ export const UNREAD_FILTERS: Readonly<
     kind: 'number',
     reason: 'The options are the grades of the master plans read.',
   },
+  'features/setup/subscriptions-page.tsx#branch': {
+    kind: 'id',
+    reason:
+      'The options are the branches of the rows and the choices read (an id), and "school" for the whole school.',
+  },
   'features/setup/subjects-page.tsx#department': {
     kind: 'id',
     reason: "The options are the departments of the branch's divisions, read through a memo.",

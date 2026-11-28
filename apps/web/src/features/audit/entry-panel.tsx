@@ -56,6 +56,8 @@ const RECORD_TYPES = [
   'assistant_file',
   // Task 11.26: an upload of past marks from before go-live.
   'past_mark_upload',
+  // Task 11.28: a subscription of the school.
+  'subscription',
 ] as const;
 
 /** The name of a kind of record; a kind the list does not hold shows as stored. */

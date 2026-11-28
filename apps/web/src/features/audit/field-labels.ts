@@ -210,6 +210,26 @@ const LABELS: Record<string, Record<string, ParseKeys>> = {
     endsOn: 'integrationKeys.endsOn',
     revokedAt: 'integrationKeys.state_revoked',
   },
+  // Task 11.28: the fields of a subscription, as its form names them.
+  subscription: {
+    name: 'setup.subscriptions.name',
+    provider: 'setup.subscriptions.provider',
+    website: 'setup.subscriptions.website',
+    purpose: 'setup.subscriptions.purpose',
+    branchId: 'setup.subscriptions.branch',
+    planName: 'setup.subscriptions.planName',
+    seats: 'setup.subscriptions.seats',
+    currency: 'setup.subscriptions.currency',
+    priceMinor: 'setup.subscriptions.price',
+    billing: 'setup.subscriptions.billing',
+    startsOn: 'setup.subscriptions.startsOn',
+    nextRenewalOn: 'setup.subscriptions.nextRenewal',
+    autoRenews: 'setup.subscriptions.autoRenews',
+    responsibleStaffId: 'setup.subscriptions.responsible',
+    accountEmail: 'setup.subscriptions.accountEmail',
+    notes: 'setup.subscriptions.notes',
+    endedOn: 'setup.subscriptions.endedOn',
+  },
   // Task 11.12: the assistant's settings (an entry with no record, named by its action) and a
   // conversation's restore.
   assistant_settings: {

@@ -138,12 +138,12 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 
 ## The routes in numbers
 
-- Routes of the application: 567, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
-- Without sign-in: 5. For the own account: 24. The parent portal: 8. With a permission of the table: 529.
+- Routes of the application: 574, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
+- Without sign-in: 5. For the own account: 24. The parent portal: 8. With a permission of the table: 536.
 - Open to integration keys: 97 (tasks 10.10 and 10.11).
 - Routes with a limit inside the route: 166.
-- Routes that take an id: 434, with 884 ids (branch 760, school 79, own 20, none 25).
-- Areas of the permission table: 68.
+- Routes that take an id: 439, with 892 ids (branch 760, school 85, own 20, none 27).
+- Areas of the permission table: 69.
 
 ## Routes without a role
 
@@ -1337,6 +1337,11 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `POST /api/setup/subjects/export` | `body:ids` | subject | school | `src/modules/setup/exports.test.ts > answers 404 for an unknown id, with nothing changed` |
 | `POST /api/setup/subjects/imports/:id/confirm` | `path:id` | subject import | branch | `src/modules/setup/subject-imports.test.ts > answers 404 for an import of another branch and an unknown one on the preview and the confirm, changing nothing` |
 | `POST /api/setup/subjects/imports/:id/preview` | `path:id` | subject import | branch | `src/modules/setup/subject-imports.test.ts > answers 404 for an import of another branch and an unknown one on the preview and the confirm, changing nothing` |
+| `POST /api/setup/subscriptions` | `body:branchId` | branch | school | `src/modules/setup/subscriptions.test.ts > refuses an unknown branch and the hidden monitoring branch, on a create and on an edit, named on the field` |
+| `POST /api/setup/subscriptions` | `body:responsibleStaffId` | staff record | none | task 11.28, decision 2 of pull request #406: the Super Admin names an active staff member of any branch; a vacancy, one who left and an unknown one are 409 (src/modules/setup/subscriptions.test.ts > refuses a vacancy or an unknown record as the responsible person, on a create and on an edit, naming it) |
+| `POST /api/setup/subscriptions/:id/cancel` | `path:id` | subscription | school | `src/modules/setup/subscriptions.test.ts > answers 404 for an unknown subscription on each route, and writes nothing` |
+| `POST /api/setup/subscriptions/:id/renewed` | `path:id` | subscription | school | `src/modules/setup/subscriptions.test.ts > answers 404 for an unknown subscription on each route, and writes nothing` |
+| `POST /api/setup/subscriptions/:id/restore` | `path:id` | subscription | school | `src/modules/setup/subscriptions.test.ts > answers 404 for an unknown subscription on each route, and writes nothing` |
 | `POST /api/timetable/absences` | `body:staffId` | staff | branch | `src/modules/timetable/absences.test.ts > answers 404 for another branch’s absence, an unknown one and a person not of the branch, and 422 for a vacancy` |
 | `POST /api/timetable/absences/:id/journal-substitute` | `path:id` | absence | branch | `src/modules/timetable/journal-substitutions.test.ts > answers 404 for another branch's or an unknown absence, journal, teacher and vacancy, and changes nothing`<br>`repeat: src/modules/timetable/journal-substitutions.test.ts > keeps a used key to its account, its branch and its role (request keys)` |
 | `POST /api/timetable/absences/:id/journal-substitute` | `body:journalId` | journal | branch | `src/modules/timetable/journal-substitutions.test.ts > answers 404 for another branch's or an unknown absence, journal, teacher and vacancy, and changes nothing`<br>`repeat: src/modules/timetable/journal-substitutions.test.ts > keeps a used key to its account, its branch and its role (request keys)` |
@@ -1568,6 +1573,9 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `PUT /api/setup/subjects/:id/codes` | `path:id` | subject | school | `src/modules/setup/subject-codes.test.ts > answers 404 for an unknown subject, changing nothing` |
 | `PUT /api/setup/subjects/:id/quarter-weights/:quarterId` | `path:id` | subject | school | `src/modules/results/grade-changes.test.ts > answers 404 to the writes of weights for another branch’s and an unknown quarter and year, and an unknown subject, with no notice and every row unchanged` |
 | `PUT /api/setup/subjects/:id/quarter-weights/:quarterId` | `path:quarterId` | quarter | branch | `src/modules/results/grade-changes.test.ts > answers 404 to the writes of weights for another branch’s and an unknown quarter and year, and an unknown subject, with no notice and every row unchanged`<br>`src/modules/setup/subjects.test.ts > of another branch's quarter or year, or an unknown one, are not found; nothing is written` |
+| `PUT /api/setup/subscriptions/:id` | `path:id` | subscription | school | `src/modules/setup/subscriptions.test.ts > answers 404 for an unknown subscription on each route, and writes nothing` |
+| `PUT /api/setup/subscriptions/:id` | `body:branchId` | branch | school | `src/modules/setup/subscriptions.test.ts > refuses an unknown branch and the hidden monitoring branch, on a create and on an edit, named on the field` |
+| `PUT /api/setup/subscriptions/:id` | `body:responsibleStaffId` | staff record | none | task 11.28, decision 2 of pull request #406: the Super Admin names an active staff member of any branch; a vacancy, one who left and an unknown one are 409 (src/modules/setup/subscriptions.test.ts > refuses a vacancy or an unknown record as the responsible person, on a create and on an edit, naming it) |
 | `PUT /api/setup/travel-times` | `body:otherBranchId` | branch | school | 03, travel times: a pair of the school's branches; the Super Admin works in every branch, so another branch is the partner, not a refusal |
 | `PUT /api/timetable/exams/:id` | `path:id` | exam | branch | `src/modules/timetable/exams.test.ts > answers 404 for every id of the path and the body, as the Super Admin, and changes nothing`<br>`repeat: src/modules/timetable/exams.test.ts > answers 404 for every id of the path and the body, as the Super Admin, and changes nothing`<br>`repeat: src/modules/timetable/exams.test.ts > repeats a save with its key, refuses the key of another account, and checks a repeat before its answer` |
 | `PUT /api/timetable/exams/:id` | `body:subjectId` | subject | school | `src/modules/timetable/exams.test.ts > answers 404 for every id of the path and the body, as the Super Admin, and changes nothing` |
@@ -2187,6 +2195,12 @@ Every area of `PERMISSIONS` (`packages/shared/src/permissions.ts`), the table th
 | super_admin | yes | yes | yes | yes | yes |
 | principal | yes |  |  |  | yes |
 | academic_vice_principal | yes | yes | yes | yes | yes |
+
+### `subscriptions`
+
+| Role | view | create | edit | archive | export |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| super_admin | yes | yes | yes | yes |  |
 
 ### `timetable`
 

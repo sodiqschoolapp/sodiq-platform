@@ -508,6 +508,15 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
     branch: 'request',
     roles: PAST_MARK_IMPORTERS,
   },
+  // Task 11.28: the school's subscriptions (`subscriptions`, the owner's approval of 28 November
+  // 2026, stop-list item 5): the Super Admin alone, for the branch of the request (its time zone).
+  'GET /api/setup/subscriptions': { branch: 'request', roles: ['super_admin'] },
+  'GET /api/setup/subscriptions/choices': { branch: 'request', roles: ['super_admin'] },
+  'POST /api/setup/subscriptions': { branch: 'request', roles: ['super_admin'] },
+  'PUT /api/setup/subscriptions/:id': { branch: 'request', roles: ['super_admin'] },
+  'POST /api/setup/subscriptions/:id/renewed': { branch: 'request', roles: ['super_admin'] },
+  'POST /api/setup/subscriptions/:id/cancel': { branch: 'request', roles: ['super_admin'] },
+  'POST /api/setup/subscriptions/:id/restore': { branch: 'request', roles: ['super_admin'] },
   'GET /api/setup/subjects/import-template': { branch: 'request', roles: SUBJECT_WRITERS },
   'PUT /api/setup/subjects/imports': { branch: 'request', roles: SUBJECT_WRITERS },
   'POST /api/setup/subjects/imports/:id/preview': { branch: 'request', roles: SUBJECT_WRITERS },

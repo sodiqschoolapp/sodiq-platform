@@ -226,6 +226,20 @@ describe('the School setup entry', () => {
     expect(link?.getAttribute('href') ?? null).toBe(shown ? '/integration-keys' : null);
   });
 
+  // Task 11.28: the school's subscriptions are the Super Admin's alone (`03`, "No other role sees it").
+  it.each([
+    ['super_admin', true],
+    ['principal', false],
+    ['academic_vice_principal', false],
+    ['teacher', false],
+  ] as const)('links the subscriptions for the %s: %s', async (role, shown) => {
+    fakeApi({ 'GET /api/auth/session': () => json(sessionAs(role)) });
+    renderApp('/setup');
+    await screen.findByRole('heading', { name: en.setup.title });
+    const link = screen.queryByRole('link', { name: en.setup.subscriptionsLink });
+    expect(link?.getAttribute('href') ?? null).toBe(shown ? '/setup/subscriptions' : null);
+  });
+
   it('says that a role without setup rights has no setup pages', async () => {
     fakeApi({ 'GET /api/auth/session': () => json(sessionAs('teacher')) });
     renderApp('/setup');

@@ -66,6 +66,11 @@ describe('the reverses of Undo', () => {
     expect(ASSISTANT_REVERSES['POST /api/timetable/lessons/:id/cancel']?.route).toBe(
       'POST /api/timetable/lessons/:id/restore',
     );
+    // Task 11.28: a cancelled subscription is restored; a restore has none (build decision 3).
+    expect(ASSISTANT_REVERSES['POST /api/setup/subscriptions/:id/cancel']?.route).toBe(
+      'POST /api/setup/subscriptions/:id/restore',
+    );
+    expect(ASSISTANT_REVERSES['POST /api/setup/subscriptions/:id/restore']).toBeUndefined();
     // A one-day move or room change has no action that removes it: named, never reversed
     // (plan decision 10; review of the code, must fix 4).
     expect(ASSISTANT_REVERSES['POST /api/timetable/lessons/:id/move']).toBeUndefined();

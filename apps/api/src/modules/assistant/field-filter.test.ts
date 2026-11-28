@@ -272,6 +272,21 @@ describe('the fields of the groups switched off', () => {
       });
     });
 
+    // Task 11.28, plan decision 3 (Look first): the email a subscription's account signs in with
+    // is contact data.
+    it('removes the account email of a subscription with Contact off, and keeps it with Contact on', () => {
+      const noContact = new ModelFilter(
+        ASSISTANT_DATA_GROUPS.filter((group) => group !== 'contact'),
+      );
+      const read = {
+        rows: [{ name: 'Office suite', accountEmail: 'sentinel@example.com' }],
+        yearlyTotals: [],
+      };
+      expect(JSON.stringify(noContact.read(read))).not.toContain('sentinel@example.com');
+      expect(JSON.stringify(noContact.read(read))).toContain('Office suite');
+      expect(OPEN_FILTER.read(read)).toEqual(read);
+    });
+
     it('takes the secrets of an answer out for the person, each with its slip', () => {
       const slip = {
         firstName: 'Dilnoza',

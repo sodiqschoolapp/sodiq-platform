@@ -496,6 +496,72 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Opens the Deleted for good page of School setup (/forced-deletes).',
   'features/setup/setup-page.tsx#tab:setup.feedbackReportsLink':
     'Opens the Feedback reports page of School setup (/feedback-reports).',
+  'features/setup/setup-page.tsx#tab:setup.subscriptionsLink':
+    'Opens the school’s subscriptions, for the Super Admin.',
+  'features/setup/subscriptions-page.tsx#button:setup.subscriptions.add':
+    'Opens the form of a new subscription in the side panel.',
+  'features/setup/subscriptions-page.tsx#panel:setup.subscriptions.cancelTitle':
+    'The dialog of a cancel: the end date, today by default and not before the start, and the button that cancels.',
+  'features/setup/subscriptions-page.tsx#button:setup.subscriptions.cancel':
+    'Opens the dialog of a cancel with its end date; the cancel leaves the yearly cost and the renewal marks and can be restored.',
+  'features/setup/subscriptions-page.tsx#button:setup.subscriptions.renewed':
+    'Marks a monthly or yearly subscription renewed, after naming the new date: the next renewal moves one billing period forward (a day past the end of the month becomes its last day).',
+  'features/setup/subscriptions-page.tsx#button:setup.subscriptions.restore':
+    'Restores a cancelled subscription, after a confirmation.',
+  'features/setup/subscriptions-page.tsx#button:form.cancel':
+    'Closes the form of a new subscription without saving.',
+  'features/setup/subscriptions-page.tsx#column:setup.subscriptions.name':
+    'Shows the name of the subscription; selecting it opens the subscription in the side panel.',
+  'features/setup/subscriptions-page.tsx#column:setup.subscriptions.provider':
+    'Shows who provides the service.',
+  'features/setup/subscriptions-page.tsx#column:setup.subscriptions.branch':
+    'Shows the branch the subscription is for, or the whole school.',
+  'features/setup/subscriptions-page.tsx#column:setup.subscriptions.planAndSeats':
+    'Shows the plan name and the number of seats.',
+  'features/setup/subscriptions-page.tsx#column:setup.subscriptions.price':
+    'Shows the price per billing period with its currency, and the billing (monthly, yearly or one-time).',
+  'features/setup/subscriptions-page.tsx#column:setup.subscriptions.nextRenewal':
+    'Shows the next renewal with the days left, and Due soon (within 30 days) or Overdue (past).',
+  'features/setup/subscriptions-page.tsx#column:setup.subscriptions.autoRenews':
+    'Shows whether the subscription renews by itself.',
+  'features/setup/subscriptions-page.tsx#column:setup.subscriptions.responsible':
+    'Shows the responsible person, marked when they left the school or are inactive.',
+  'features/setup/subscriptions-page.tsx#column:setup.subscriptions.state':
+    'Shows whether the subscription is active or cancelled, with its end date.',
+  'features/setup/subscriptions-page.tsx#field:setup.subscriptions.name':
+    'The name of the subscription, at most 100 characters.',
+  'features/setup/subscriptions-page.tsx#field:setup.subscriptions.provider':
+    'Who provides the service.',
+  'features/setup/subscriptions-page.tsx#field:setup.subscriptions.website':
+    'The web address of the service, starting with http:// or https://.',
+  'features/setup/subscriptions-page.tsx#field:setup.subscriptions.purpose':
+    'What the subscription is used for.',
+  'features/setup/subscriptions-page.tsx#field:setup.subscriptions.branch':
+    'The branch the subscription is for, or the whole school.',
+  'features/setup/subscriptions-page.tsx#field:setup.subscriptions.planName':
+    'The name of the plan bought.',
+  'features/setup/subscriptions-page.tsx#field:setup.subscriptions.seats':
+    'How many seats the plan has, a whole number of at least 1.',
+  'features/setup/subscriptions-page.tsx#field:setup.subscriptions.currency':
+    'The currency of the price: UZS or USD.',
+  'features/setup/subscriptions-page.tsx#field:setup.subscriptions.price':
+    'The price per billing period: whole so’m for UZS, at most two decimals after a point for USD.',
+  'features/setup/subscriptions-page.tsx#field:setup.subscriptions.billing':
+    'How often it is paid: monthly, yearly or one-time.',
+  'features/setup/subscriptions-page.tsx#field:setup.subscriptions.startsOn':
+    'The date the subscription started.',
+  'features/setup/subscriptions-page.tsx#field:setup.subscriptions.nextRenewal':
+    'The date of the next renewal, after the start date; a one-time purchase has none.',
+  'features/setup/subscriptions-page.tsx#field:setup.subscriptions.autoRenews':
+    'Whether the subscription renews by itself.',
+  'features/setup/subscriptions-page.tsx#field:setup.subscriptions.responsible':
+    'The staff member responsible for it; only active staff are offered.',
+  'features/setup/subscriptions-page.tsx#field:setup.subscriptions.accountEmail':
+    'The email the account is signed in with; never a password, key or card number.',
+  'features/setup/subscriptions-page.tsx#field:setup.subscriptions.notes':
+    'Notes, at most 1,000 characters; never a password, key or card number.',
+  'features/setup/subscriptions-page.tsx#field:setup.subscriptions.endedOn':
+    'In the dialog of a cancel, the end date it gives the subscription, today by default and not before the start.',
   'features/setup/setup-page.tsx#tab:setup.integrationKeysLink':
     'Opens the Integration keys page of School setup (/integration-keys).',
   'features/setup/setup-page.tsx#tab:setup.assistantConversationsLink':

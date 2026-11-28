@@ -103,6 +103,8 @@ export const GROUP_KEYS: Readonly<Record<AssistantDataGroup, ReadonlySet<string>
     'phones',
     'extraPhones',
     'emails',
+    // Task 11.28: the email a subscription's account signs in with (plan decision 3, Look first).
+    'accountEmail',
   ]),
   identity: lower(
     [

@@ -2703,3 +2703,4 @@ export * from './assistant-files.js';
 export * from './assistant-switches.js';
 export * from './platform-map.js';
 export * from './required-when.js';
+export * from './subscriptions.js';

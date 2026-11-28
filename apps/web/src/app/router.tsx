@@ -17,6 +17,7 @@ import { ForcedDeletesPage } from '@/features/audit/forced-deletes-page';
 import { FeedbackReportsPage } from '@/features/feedback/feedback-reports-page';
 import { AssistantConversationsPage } from '@/features/assistant/assistant-conversations-page';
 import { AssistantPage, assistantSearch } from '@/features/assistant/assistant-page';
+import { SubscriptionsPage } from '@/features/setup/subscriptions-page';
 import { IntegrationKeysPage } from '@/features/access/integration-keys-page';
 import { SystemStatusPage } from '@/features/feedback/system-status-page';
 import { CodePage } from '@/features/auth/code-page';
@@ -455,6 +456,14 @@ const pastMarksRoute = createRoute({
   path: '/setup/past-marks',
   validateSearch: listSearch,
   component: guarded('past_marks', PastMarksPage),
+});
+
+/** The school's subscriptions, the Super Admin's alone (task 11.28). */
+const subscriptionsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/setup/subscriptions',
+  validateSearch: listSearch,
+  component: guarded('subscriptions', SubscriptionsPage),
 });
 
 /** The import of past marks from the system's template (task 11.26). */
@@ -1102,6 +1111,7 @@ const routeTree = rootRoute.addChildren([
     subjectsRoute,
     subjectImportRoute,
     pastMarksRoute,
+    subscriptionsRoute,
     pastMarkImportRoute,
     classesRoute,
     groupsRoute,
