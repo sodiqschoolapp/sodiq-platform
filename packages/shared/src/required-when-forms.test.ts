@@ -11,6 +11,11 @@ import { expectTiedTo } from './required-when-kit.js';
 import { roomRecordRequiredWhen, roomRecordSchema } from './setup.js';
 import { staffTeachingRequiredWhen, staffTeachingSchema } from './staff.js';
 import {
+  subscriptionEditSchema,
+  subscriptionRecordRequiredWhen,
+  subscriptionRecordSchema,
+} from './subscriptions.js';
+import {
   loadRowRecordRequiredWhen,
   loadRowRecordSchema,
   loadRowTeacherNeeded,
@@ -38,6 +43,38 @@ describe('requiredWhen beside the schemas of the forms (task 11.18)', () => {
       roomRecordSchema,
       [room, { ...room, shared: true, maxSimultaneousLessons: 3 }],
       roomRecordRequiredWhen,
+    );
+  });
+
+  it('a subscription: the next renewal of a monthly or yearly one (task 11.28)', () => {
+    const monthly = {
+      name: 'Office suite',
+      provider: 'Example Soft',
+      website: 'https://example.com',
+      purpose: 'Documents',
+      branchId: ID(1),
+      planName: 'Business',
+      seats: 5,
+      currency: 'USD',
+      price: '10.50',
+      billing: 'monthly',
+      startsOn: '2026-09-01',
+      nextRenewalOn: '2026-10-01',
+      autoRenews: true,
+      responsibleStaffId: ID(2),
+      accountEmail: 'office@example.com',
+      notes: 'Invented.',
+    };
+    const samples = [
+      monthly,
+      { ...monthly, billing: 'yearly' },
+      { ...monthly, billing: 'one_time', nextRenewalOn: null },
+    ];
+    expectTiedTo(subscriptionRecordSchema, samples, subscriptionRecordRequiredWhen);
+    expectTiedTo(
+      subscriptionEditSchema,
+      samples.map((one) => ({ ...one, version: 1 })),
+      subscriptionRecordRequiredWhen,
     );
   });
 

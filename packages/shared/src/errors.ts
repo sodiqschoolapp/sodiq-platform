@@ -451,6 +451,16 @@ export const ERROR_CODES = [
   'class_changed',
   /** The announcement changed since it was read: read it again (task 11.7). */
   'announcement_changed',
+  /** The subscription changed since it was read: read it again (task 11.28; `03`, "Renewed" pressed twice). */
+  'subscription_changed',
+  /** "Renewed" on a one-time purchase, which has no renewal (task 11.28). */
+  'subscription_one_time',
+  /** The subscription is cancelled: restore it before an edit, "Renewed" or a cancel (task 11.28). */
+  'subscription_cancelled',
+  /** A restore of a subscription that is not cancelled (task 11.28). */
+  'subscription_active',
+  /** A newly chosen responsible person is not an active staff member (task 11.28; `03`). */
+  'subscription_staff_not_active',
   /** A whole-school announcement is written, changed and archived by the Super Admin only (task 11.7). */
   'announcement_school_only',
   /** The announcement is archived: restore it first (task 11.7). */

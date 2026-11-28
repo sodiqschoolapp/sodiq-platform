@@ -166,6 +166,60 @@ async function checkSuperAdminPages(page: Page): Promise<void> {
   await expect(page.getByRole('row').filter({ hasText: 'Browser test platform' })).toContainText(
     en.integrationKeys.state_revoked,
   );
+  // Task 11.28: the Super Admin adds a monthly subscription in USD, sees the yearly cost (12
+  // times the price), marks it renewed and cancels it; the cancelled one leaves the total.
+  await page.goto('/setup/subscriptions');
+  await expect(heading(page, en.setup.subscriptions.title)).toBeVisible();
+  const addSubscription = page.getByRole('button', {
+    name: en.setup.subscriptions.add,
+    exact: true,
+  });
+  await expect(addSubscription.first()).toBeEnabled();
+  await addSubscription.first().click();
+  const subscriptionForm = page.getByRole('form', { name: en.setup.subscriptions.add });
+  await subscriptionForm
+    .getByLabel(en.setup.subscriptions.name, { exact: true })
+    .fill('Browser test hosting');
+  await subscriptionForm
+    .getByLabel(en.setup.subscriptions.currency, { exact: true })
+    .selectOption('USD');
+  await subscriptionForm.getByLabel(en.setup.subscriptions.price, { exact: true }).fill('10.50');
+  const startsOn = await subscriptionForm
+    .getByLabel(en.setup.subscriptions.startsOn, { exact: true })
+    .inputValue();
+  const [startYear = 2026, startMonth = 1] = startsOn.split('-').map(Number);
+  const renewal = `${String(startYear + (startMonth === 12 ? 1 : 0))}-${String((startMonth % 12) + 1).padStart(2, '0')}-15`;
+  await subscriptionForm
+    .getByLabel(en.setup.subscriptions.nextRenewal, { exact: true })
+    .fill(renewal);
+  await checkPage(page, 'subscriptions-new');
+  await subscriptionForm.getByRole('button', { name: en.form.save, exact: true }).click();
+  await expect(page.getByRole('region', { name: en.setup.subscriptions.yearly })).toContainText(
+    '126.00 USD',
+  );
+  const subscriptionPanel = page.getByRole('complementary');
+  await expect(subscriptionPanel).toBeVisible();
+  await checkPage(page, 'subscriptions-record');
+  await (await panelAction(subscriptionPanel, en.setup.subscriptions.renewed)).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: en.setup.subscriptions.renewed, exact: true })
+    .click();
+  await expect(page.getByRole('alertdialog')).toBeHidden();
+  await (await panelAction(subscriptionPanel, en.setup.subscriptions.cancel)).click();
+  const cancelDialog = page.getByRole('dialog');
+  await expect(
+    cancelDialog.getByLabel(en.setup.subscriptions.endedOn, { exact: true }),
+  ).toBeVisible();
+  await cancelDialog
+    .getByRole('button', { name: en.setup.subscriptions.cancel, exact: true })
+    .click();
+  await expect(cancelDialog).toBeHidden();
+  // The list opens on the active ones: the cancelled one is shown with "All".
+  await showEveryRow(page, en.setup.subscriptions.state);
+  await expect(page.getByRole('row').filter({ hasText: 'Browser test hosting' })).toContainText(
+    en.setup.subscriptions.state_cancelled,
+  );
   await page.goto('/system-status');
   await expect(heading(page, en.systemStatus.title)).toBeVisible();
   await expect(page.getByRole('region', { name: en.systemStatus.own })).toBeVisible();

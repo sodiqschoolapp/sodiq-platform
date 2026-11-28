@@ -45,6 +45,17 @@ const PAST_MARKS_404 = `src/modules/setup/past-marks.test.ts > answers 404 for a
 const SUBJECT_CODES = `src/modules/setup/subject-codes.test.ts > answers 404 for an unknown subject, changing nothing`;
 const SUBJECT_QUARTERS = `${S} > of another branch's quarter or year, or an unknown one, are not found; nothing is written`;
 
+const SUB = 'src/modules/setup/subscriptions.test.ts';
+const SUBSCRIPTION_404 = `${SUB} > answers 404 for an unknown subscription on each route, and writes nothing`;
+const SUBSCRIPTION_BRANCH = `${SUB} > refuses an unknown branch and the hidden monitoring branch, on a create and on an edit, named on the field`;
+const SUBSCRIPTION_PERSON = `${SUB} > refuses a vacancy or an unknown record as the responsible person, on a create and on an edit, naming it`;
+const SUBSCRIPTION_RULE =
+  "db/migrations/0192: a subscription is of the whole school, the Super Admin's alone";
+/** An active staff member of any branch, by design (plan decision 2); the refusals are in `SUBSCRIPTION_PERSON`. */
+const SUBSCRIPTION_PERSON_RULE = `task 11.28, decision 2 of pull request #406: the Super Admin names an active staff member of any branch; a vacancy, one who left and an unknown one are 409 (${SUBSCRIPTION_PERSON})`;
+const SUBSCRIPTION_CHOICE =
+  '03, Subscriptions: one branch or the whole school, and an active staff member of any branch; the Super Admin works in every branch';
+
 const PATH = '.claude/rules/api.md, task 1.3';
 const BODY = '.claude/rules/api.md, task 1.5';
 const CHOICE =
@@ -257,6 +268,38 @@ export const SETUP_IDS: RouteIds = {
   ],
   'POST /api/setup/past-marks/imports/:id/withdraw': [
     branch('path:id', 'past-mark upload', PATH, [PAST_MARKS_404]),
+  ],
+  // Task 11.28: a subscription is of the whole school (0192), read with every branch; an unknown
+  // one is 404. A branch and a person in the body are any of the school's (plan decisions 1, 2).
+  'POST /api/setup/subscriptions': [
+    school('body:branchId', 'branch', SUBSCRIPTION_CHOICE, [SUBSCRIPTION_BRANCH]),
+    {
+      id: 'body:responsibleStaffId',
+      record: 'staff record',
+      kind: 'none',
+      rule: SUBSCRIPTION_PERSON_RULE,
+      refusedIn: [],
+    },
+  ],
+  'PUT /api/setup/subscriptions/:id': [
+    school('path:id', 'subscription', SUBSCRIPTION_RULE, [SUBSCRIPTION_404]),
+    school('body:branchId', 'branch', SUBSCRIPTION_CHOICE, [SUBSCRIPTION_BRANCH]),
+    {
+      id: 'body:responsibleStaffId',
+      record: 'staff record',
+      kind: 'none',
+      rule: SUBSCRIPTION_PERSON_RULE,
+      refusedIn: [],
+    },
+  ],
+  'POST /api/setup/subscriptions/:id/renewed': [
+    school('path:id', 'subscription', SUBSCRIPTION_RULE, [SUBSCRIPTION_404]),
+  ],
+  'POST /api/setup/subscriptions/:id/cancel': [
+    school('path:id', 'subscription', SUBSCRIPTION_RULE, [SUBSCRIPTION_404]),
+  ],
+  'POST /api/setup/subscriptions/:id/restore': [
+    school('path:id', 'subscription', SUBSCRIPTION_RULE, [SUBSCRIPTION_404]),
   ],
   'POST /api/setup/subjects/imports/:id/preview': [
     branch('path:id', 'subject import', PATH, [SUBJECT_IMPORT]),

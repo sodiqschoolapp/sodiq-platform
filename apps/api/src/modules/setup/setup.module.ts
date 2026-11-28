@@ -42,6 +42,9 @@ import { PlansModule } from '../plans/plans.module.js';
  * the forced delete of a building, floor or room (task 5.8c); the demo time of the test
  * environment (task 10.5); the import of past marks from before go-live (task 11.26).
  */
+import { SubscriptionsController } from './subscriptions.controller.js';
+import { Subscriptions } from './subscriptions.service.js';
+
 @Module({
   imports: [AccessModule, TimetableModule, PlansModule, NotificationsModule],
   controllers: [
@@ -58,6 +61,7 @@ import { PlansModule } from '../plans/plans.module.js';
     TravelTimesController,
     SubjectsController,
     PastMarksController,
+    SubscriptionsController,
   ],
   providers: [
     Branches,
@@ -76,6 +80,7 @@ import { PlansModule } from '../plans/plans.module.js';
     Subjects,
     SubjectImports,
     PastMarks,
+    Subscriptions,
   ],
 })
 export class SetupModule {}

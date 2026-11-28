@@ -77,7 +77,9 @@ export type CountKind =
   | 'voided'
   | 'restorable'
   | 'restored'
-  | 'expired';
+  | 'expired'
+  // Task 11.28: a cancelled subscription.
+  | 'cancelled';
 
 /** One number of the counts: the filter value that shows its rows, and its words. */
 export interface CountOf {

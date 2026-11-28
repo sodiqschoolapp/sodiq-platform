@@ -437,6 +437,16 @@ export const PERMISSIONS = freezeTable({
   subject_codes: rows({
     super_admin: ['edit'],
   }),
+  /**
+   * `subscriptions` (task 11.28; `03`, Subscriptions: "The Super Admin keeps one list of what the
+   * school pays for regularly. … No other role sees it"; `02`, Super Admin "keeps the list of the
+   * school's subscriptions"). A new area for new routes, approved by the owner in chat on 28
+   * November 2026 (stop-list item 5, build plan 11.28): view, create, edit (edit and "Renewed") and
+   * archive (cancel and restore) for the Super Admin alone. No role gains a right.
+   */
+  subscriptions: rows({
+    super_admin: ['view', 'create', 'edit', 'archive'],
+  }),
   subjects: rows({
     super_admin: ['view', 'create', 'edit', 'archive', 'export'],
     principal: ['view', 'export'],

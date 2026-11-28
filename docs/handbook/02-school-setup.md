@@ -260,3 +260,36 @@ Not built yet: the mark on the timetable itself (task 5.4a).
 - A row with a comma: "Classwork: score: write a point, not a comma."
 - A row on the go-live date or later: "Date: the date must be before the go-live date."
 - A changed go-live date across a past mark: "Past marks from before go-live would fall on or after this date. Withdraw the uploads named first, or choose a later date."
+
+## The school's subscriptions
+
+<!-- Sources: spec 03 (Subscriptions, with its cases), 02 (Super Admin), 11 (Not planned); the owner's spec change of 28 November 2026; task 11.28, plan decisions 1 to 16 and review correction 1 -->
+
+**Who can use it.**
+
+| Role | What the role may do | Where |
+| --- | --- | --- |
+| Super Admin | See the list, add, change, mark renewed, cancel and restore | The whole school |
+| Every other role | Nothing | |
+
+**What it is.** The Super Admin keeps one list of what the school pays for regularly: software, online services, hosting and licences. It is under Setup, Subscriptions. It is a record only: the platform pays nothing, contacts no provider, and no other screen reads the list.
+
+**What a subscription holds.** A name (required), the provider, the website, what it is used for, the branch it is for or the whole school, the plan and the number of seats, the price per billing period in UZS (whole so'm) or USD (at most two decimals after a point), the billing (monthly, yearly or one-time), the start date, the next renewal (for monthly and yearly, after the start date), whether it renews by itself, the responsible person (an active staff member), the email the account signs in with, and notes. A password, a key or a card number never goes in; the form says so under the email and the notes.
+
+**The list.** It opens on the active subscriptions, sorted by the next renewal, one-time purchases last. Each row shows the days left to the renewal; one within 30 days is marked Due soon, a past one Overdue. Today is the day in the branch chosen in the top bar. The list can be filtered by branch or the whole school, and searched by name or provider. Above it is the yearly cost of the active subscriptions, one total per currency: a monthly price counts 12 times, a yearly price once, a one-time purchase not at all. UZS and USD are never added together, and the totals are those of the whole school whatever the branch filter shows.
+
+**Renewed, cancel and restore.** "Renewed" moves the next renewal one month or one year forward. Cancel ends the subscription with an end date (today by default); it leaves the yearly cost and the marks, and shows under Cancelled with its end date. Restore brings it back. Several ticked subscriptions can be cancelled at once. Every add, change, renewal, cancel and restore is in the audit log, which only the Super Admin reads for this list. Reminders before a renewal come later.
+
+**What happens if…**
+
+| Case | What happens |
+| --- | --- |
+| A monthly or yearly subscription with the next renewal on or before the start date | Refused. |
+| A one-time purchase with a next renewal | Refused; the field is hidden for a one-time purchase. |
+| A monthly subscription is changed to one-time | Its next renewal is cleared in the same save. |
+| A USD price with three decimals, or a UZS price with any | Refused, on the price. |
+| "Renewed" on a subscription renewing on 31 January | The next renewal moves to the last day of February. The next "Renewed" moves it to the 28th of March: the day is not remembered. |
+| "Renewed" pressed in two tabs | The second is refused as changed meanwhile, so the date moves once. |
+| The responsible person leaves the school or goes on leave | The subscription keeps them, marked "left the school" or "inactive"; a new choice offers active staff only. |
+| A cancelled subscription | It cannot be changed or renewed until restored. |
+| Any other role, through a screen, the API, an integration key or the assistant | Refused. |

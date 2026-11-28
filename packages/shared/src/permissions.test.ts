@@ -843,12 +843,17 @@ describe('a frozen permission table', () => {
       'students',
       'subject_codes',
       'subjects',
+      'subscriptions',
       'timetable',
       'timetable_load',
       'timetable_views',
       'vacancies',
     ]);
     expect(PERMISSIONS.branches.super_admin).toEqual(['view', 'create', 'edit']);
+    // Task 11.28: the Super Admin alone, as the owner approved; every other role has nothing.
+    expect(
+      Object.entries(PERMISSIONS.subscriptions).filter(([, actions]) => actions.length > 0),
+    ).toEqual([['super_admin', ['view', 'create', 'edit', 'archive']]]);
     // Task 11.2: the portal for the parent only, view only, as the owner approved; no staff role.
     expect(Object.entries(PERMISSIONS.portal).filter(([, actions]) => actions.length > 0)).toEqual([
       ['parent', ['view']],

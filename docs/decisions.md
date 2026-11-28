@@ -65,6 +65,31 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 28 November 2026: the school's subscriptions (task 11.28)
+
+Plan approved on pull request #406 with correction 1. Flagged on issue #42.
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** `subscriptions` is school-wide, in `SCHOOL_WIDE_TABLES` and `SCHOOL_WIDE_WITH_BRANCH` (an optional `branch_id` referencing `branches`, no row security, no policy) | `03`: "One branch, or the whole school (the default)"; a whole-school row has no branch for a filter to read, and only the Super Admin reads it (decision 1, review correction 1) |
+| **Look first.** The responsible-person choice reads the active staff of every branch, for the Super Admin only; the routes run with every branch in their transaction | `02`: the Super Admin works in every branch (decision 2) |
+| **Look first.** `accountEmail` is in the assistant's contact group (`field-filter.ts`) | `02`, Personal data and the model: "contact (phones, emails, addresses)" (decision 3) |
+| The price is `price_minor bigint` (so'm for UZS, cents for USD) with its currency, typed as decimal text and read digit by digit (`priceMinorOf`) | Build plan 11.28; `CLAUDE.md`, money is whole numbers (decision 4) |
+| The yearly totals are summed in SQL over whole numbers and answered as text of minor units, not in `packages/calc`; a currency with no active subscription has no total | Build plan 11.28: "not a result" (decision 5) |
+| Today is the date in the time zone of the request's branch (routes `branch: 'request'`); overdue before today, due soon from today to today + 30 | Build plan 11.28; `03` (decision 6) |
+| "Renewed" moves the stored date one month or one year, the day cut to the month's last; no memory of an earlier day; refused on one-time (`subscription_one_time`) and cancelled (`subscription_cancelled`) | `03` and its 31 January case (decision 7) |
+| Cancel takes an end date (today by default, not before the start), archives with the clock's moment; restore clears both; a cancelled one is not edited or renewed | `03`; `12` (decision 8) |
+| A record version on the row; a stale one is 409 `subscription_changed` | `03`, the two-tabs case (decision 9) |
+| A branch or person kept unchanged stays; a new person must be an active person (not out today, not out for good, not inactive); a vacancy or unknown id is `subscription_staff_not_active`; an unknown branch is `validation_failed` on `branchId` | `03`, the two cases (decisions 10 and 16) |
+| Bounds not in `03`: provider and plan 100, purpose and website 500, email 254 with one `@`, seats 1 to 100,000, price up to 999,999,999,999 minor units, a website starting with http(s):// | Decision 11 |
+| No pattern check for passwords or card numbers; a hint under the email and the notes | Build plan 11.28 (decision 12) |
+| The assistant's switches for the seven routes start on | `02`, Switches (decision 13) |
+| The totals cover every active subscription, whatever the branch filter shows | `03`, "the yearly cost of the active subscriptions" (decision 15) |
+| Every audit entry goes to the school log with no branch | `03`, "No other role sees it": the branch log is read by the Principal and the Academic Vice Principal (plan review finding 1) |
+| **Build decision.** Branches are never archived in this platform (no route archives one), so `03`'s case "A branch is archived" holds as the branch is simply kept; no `archived` mark and no `subscription_branch_archived` code. The hidden monitoring branch is not offered | The plan's decision 10 named a refusal of an archived branch; there is no such state |
+| **Build decision.** The assistant proposes Restore as the reverse of a cancel; a restore has no reverse, since the cancel it would propose needs an end date the restore does not carry | `02`, Reading and proposing: "where an action exists that reverses it" |
+| **Build decision.** A bulk Cancel of ticked rows ends each today (its start date when that is later), each through its own route with its version; the refused names are listed above the list | `12`, Lists |
+
 ## 28 November 2026: CI faster, the same tests (outside the build plan)
 
 The owner asked to make CI "as fast as possible without losing any quality". On the CI run of pull request #403 the API parts took 5 to 18 minutes: `apps/api/test-durations.json` was last refreshed on 18 November, and 88 of the 478 test files were missing from it. A missing file counts as the median, so the slowest one (`homework-move.test.ts`, 12 minutes) went into a full part.
