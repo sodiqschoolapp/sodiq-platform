@@ -161,6 +161,61 @@ describe('files pasted into the question box', () => {
     expect(upload?.query).toContain('name=image.png');
   });
 
+  // Owner, 29 November 2026: in Safari a file pasted from the Finder can be read only while the
+  // paste lasts; read later by the upload, the request failed ("The server did not answer").
+  it('reads a pasted file while the paste lasts and uploads that copy (Safari)', async () => {
+    const calls = fakeApi({
+      'GET /api/auth/session': () => json(admin()),
+      'GET /api/assistant/status': () => json(ON),
+      'GET /api/assistant/conversations': () => json({ conversations: [] }),
+      'PUT /api/assistant/files': () => json(stored(10, 'marks.xlsx')),
+    });
+    renderApp('/', 'en');
+    const panel = await openPanel();
+    const box = await panel.findByLabelText(en.assistant.question);
+    const excel = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const file = new File(['PK'], 'marks.xlsx', { type: excel });
+    // As Safari: readable during the paste only.
+    let pasting = false;
+    let readWhilePasting = false;
+    const read = file.arrayBuffer.bind(file);
+    Object.defineProperty(file, 'arrayBuffer', {
+      value: () => {
+        if (!pasting) return Promise.reject(new DOMException('Gone', 'NotReadableError'));
+        readWhilePasting = true;
+        return read();
+      },
+    });
+    pasting = true;
+    expect(paste(box, { files: [file] })).toBe(false);
+    pasting = false;
+    expect(readWhilePasting).toBe(true);
+    const chips = await panel.findByRole('list', { name: en.assistant.files.attached });
+    expect(within(chips).getByText('marks.xlsx')).toBeTruthy();
+    const upload = calls.find((call) => call.route === 'PUT /api/assistant/files');
+    expect(upload?.query).toContain('name=marks.xlsx');
+  });
+
+  it('says so plainly when the browser does not let a pasted file be read, and uploads nothing', async () => {
+    const calls = fakeApi({
+      'GET /api/auth/session': () => json(admin()),
+      'GET /api/assistant/status': () => json(ON),
+      'GET /api/assistant/conversations': () => json({ conversations: [] }),
+    });
+    renderApp('/', 'en');
+    const panel = await openPanel();
+    const box = await panel.findByLabelText(en.assistant.question);
+    const file = new File(['PK'], 'marks.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    Object.defineProperty(file, 'arrayBuffer', {
+      value: () => Promise.reject(new DOMException('Gone', 'NotReadableError')),
+    });
+    expect(paste(box, { files: [file] })).toBe(false);
+    expect((await panel.findByRole('alert')).textContent).toBe(en.assistant.files.pasteUnreadable);
+    expect(calls.some((call) => call.route === 'PUT /api/assistant/files')).toBe(false);
+  });
+
   it('refuses a pasted file of a type not taken with the paperclip’s words, before any upload', async () => {
     const calls = fakeApi({
       'GET /api/auth/session': () => json(admin()),

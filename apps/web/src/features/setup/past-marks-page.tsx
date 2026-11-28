@@ -61,6 +61,9 @@ export function PastMarksPage(): React.JSX.Element {
         cell: (row) => row.fileName,
         sortValue: (row) => row.fileName,
         searchText: (row) => row.fileName,
+        // The file name opens the upload in the side panel, with Withdraw (owner, 29 November
+        // 2026: the name was not clickable, so an upload could not be withdrawn from the list).
+        opens: true,
       },
       {
         key: 'by',

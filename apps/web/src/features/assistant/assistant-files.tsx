@@ -2,6 +2,7 @@ import {
   ASSISTANT_ATTACHMENT_TYPES,
   ASSISTANT_FILES_PER_QUESTION,
   ASSISTANT_QUESTION_FILES_MAX_BYTES,
+  ASSISTANT_UPLOAD_MAX_BYTES,
   ASSISTANT_VOICE_MAX_SECONDS,
   assistantFileMaxBytes,
   assistantTypeFits,
@@ -53,7 +54,8 @@ export function useDraftFiles(): readonly [
 }
 
 /** What the person is told when a file is not taken: a refusal of the API, or one of the browser. */
-export type FileFailure = ApiFailure | 'tooMany' | 'noRecorder' | 'microphoneRefused';
+export type FileFailure =
+  ApiFailure | 'tooMany' | 'noRecorder' | 'microphoneRefused' | 'pasteUnreadable';
 
 /** The text of a failure of a file. */
 export function useFileFailureText(): (failure: FileFailure) => string {
@@ -144,6 +146,29 @@ export function pastedFiles(data: DataTransfer | null): File[] {
     const ending = type.split('/')[1] ?? 'bin';
     return new File([file], `image.${ending}`, { type: file.type });
   });
+}
+
+/**
+ * The files of a paste, read at once into copies held by the page (owner, 29 November 2026:
+ * pasting a file in Safari failed with "The server did not answer", while the paperclip and a
+ * paste in Chrome worked). Safari lets a file pasted from the Finder be read only while the
+ * paste lasts; the upload read it later and the request failed. So the reading of each file
+ * starts here, inside the paste event, and the copy is what is checked and uploaded. A file
+ * larger than any upload allows is not read: the checks of `useAttachFiles` refuse it by its
+ * size as before. When a file still cannot be read, the answer is `pasteUnreadable`.
+ */
+export function heldPastedFiles(files: readonly File[]): Promise<File[] | 'pasteUnreadable'> {
+  const reads = files.map((file) =>
+    file.size > ASSISTANT_UPLOAD_MAX_BYTES
+      ? Promise.resolve(file)
+      : file
+          .arrayBuffer()
+          .then(
+            (bytes) =>
+              new File([bytes], file.name, { type: file.type, lastModified: file.lastModified }),
+          ),
+  );
+  return Promise.all(reads).catch(() => 'pasteUnreadable' as const);
 }
 
 /** The paperclip: chooses files and adds them through `useAttachFiles` of the chat. */
