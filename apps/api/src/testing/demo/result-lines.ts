@@ -62,13 +62,13 @@ export async function studentResultLines(
  * while the application answers another. The lines are sorted at the end, so the order the
  * answers arrive in changes nothing (CI time, owner, 28 November 2026).
  */
-const READS_AT_ONCE = 6;
+export const READS_AT_ONCE = 6;
 
 /**
  * `work` for every item, at most `limit` at a time. The first failure fails the whole, and no
  * item starts after it, so nothing is still asking the application when the test closes it.
  */
-async function eachAtOnce<T>(
+export async function eachAtOnce<T>(
   items: readonly T[],
   limit: number,
   work: (item: T) => Promise<void>,

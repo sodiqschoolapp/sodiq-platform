@@ -7,6 +7,7 @@ import { createTestDatabase, type TestDatabase } from '../test-database.js';
 import { SETUP_MOMENT } from './data.js';
 import { fillJournals } from './journal.js';
 import { SignIns } from './people.js';
+import { eachAtOnce, READS_AT_ONCE } from './result-lines.js';
 import { buildDemoSchool, type DemoSchool } from './school.js';
 
 // Task 11.17, Done when: "a test computes every quarter result of the demo school before and after
@@ -104,7 +105,8 @@ describe('the quarter results of the demo school', () => {
         .where('branch_id', '=', branch.id)
         .orderBy('name')
         .execute();
-      for (const one of classes) {
+      // A few classes at a time (`eachAtOnce`); the lines are sorted at the end.
+      await eachAtOnce(classes, READS_AT_ONCE, async (one) => {
         const table = await caller(
           branch.id,
           `/api/results/reports/results-table?quarterId=${quarter.id}&classId=${one.id}`,
@@ -123,7 +125,7 @@ describe('the quarter results of the demo school', () => {
             );
           }
         }
-      }
+      });
     }
     return lines.sort();
   }
@@ -187,5 +189,8 @@ describe('the quarter results of the demo school', () => {
 
     const withDaily = await resultLines();
     expect(withDaily).toEqual(without);
-  });
+    // It reads the whole school twice, as the other demo tests read it inside a test, so it has
+    // their limit, not the 30 s of a small test (it passed 30 s on a busy CI machine twice on 28
+    // and 29 November 2026, and takes about 16 s otherwise).
+  }, 600_000);
 });
