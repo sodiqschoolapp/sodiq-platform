@@ -51,6 +51,8 @@ const SUBSCRIPTION_BRANCH = `${SUB} > refuses an unknown branch and the hidden m
 const SUBSCRIPTION_PERSON = `${SUB} > refuses a vacancy or an unknown record as the responsible person, on a create and on an edit, naming it`;
 const SUBSCRIPTION_RULE =
   "db/migrations/0192: a subscription is of the whole school, the Super Admin's alone";
+/** An active staff member of any branch, by design (plan decision 2); the refusals are in `SUBSCRIPTION_PERSON`. */
+const SUBSCRIPTION_PERSON_RULE = `task 11.28, decision 2 of pull request #406: the Super Admin names an active staff member of any branch; a vacancy, one who left and an unknown one are 409 (${SUBSCRIPTION_PERSON})`;
 const SUBSCRIPTION_CHOICE =
   '03, Subscriptions: one branch or the whole school, and an active staff member of any branch; the Super Admin works in every branch';
 
@@ -271,12 +273,24 @@ export const SETUP_IDS: RouteIds = {
   // one is 404. A branch and a person in the body are any of the school's (plan decisions 1, 2).
   'POST /api/setup/subscriptions': [
     school('body:branchId', 'branch', SUBSCRIPTION_CHOICE, [SUBSCRIPTION_BRANCH]),
-    school('body:responsibleStaffId', 'staff record', SUBSCRIPTION_CHOICE, [SUBSCRIPTION_PERSON]),
+    {
+      id: 'body:responsibleStaffId',
+      record: 'staff record',
+      kind: 'none',
+      rule: SUBSCRIPTION_PERSON_RULE,
+      refusedIn: [],
+    },
   ],
   'PUT /api/setup/subscriptions/:id': [
     school('path:id', 'subscription', SUBSCRIPTION_RULE, [SUBSCRIPTION_404]),
     school('body:branchId', 'branch', SUBSCRIPTION_CHOICE, [SUBSCRIPTION_BRANCH]),
-    school('body:responsibleStaffId', 'staff record', SUBSCRIPTION_CHOICE, [SUBSCRIPTION_PERSON]),
+    {
+      id: 'body:responsibleStaffId',
+      record: 'staff record',
+      kind: 'none',
+      rule: SUBSCRIPTION_PERSON_RULE,
+      refusedIn: [],
+    },
   ],
   'POST /api/setup/subscriptions/:id/renewed': [
     school('path:id', 'subscription', SUBSCRIPTION_RULE, [SUBSCRIPTION_404]),
