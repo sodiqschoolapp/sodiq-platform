@@ -131,8 +131,12 @@ describe('subscriptions in the database', () => {
     ];
     for (const [column, max] of bounds) {
       expect(await codeOf(insert({ [column]: 'x'.repeat(max) })), column).toBeUndefined();
-      expect(await codeOf(insert({ [column]: 'x'.repeat(max + 1) })), column).toBe(`subscriptions_${column}_check`);
-      expect(await codeOf(insert({ [column]: ' x' })), column).toBe(`subscriptions_${column}_check`);
+      expect(await codeOf(insert({ [column]: 'x'.repeat(max + 1) })), column).toBe(
+        `subscriptions_${column}_check`,
+      );
+      expect(await codeOf(insert({ [column]: ' x' })), column).toBe(
+        `subscriptions_${column}_check`,
+      );
       expect(await codeOf(insert({ [column]: '' })), column).toBe(`subscriptions_${column}_check`);
     }
     const site = 'https://example.com/';

@@ -403,7 +403,9 @@ describe('the subscriptions page', () => {
     for (const box of document.querySelectorAll('tbody input[type="checkbox"]')) {
       fireEvent.click(box);
     }
-    const [bulk] = await screen.findAllByRole('button', { name: en.setup.subscriptions.bulkCancel });
+    const [bulk] = await screen.findAllByRole('button', {
+      name: en.setup.subscriptions.bulkCancel,
+    });
     if (bulk === undefined) throw new Error('No bulk Cancel');
     fireEvent.click(bulk);
     const dialog = await screen.findByRole('alertdialog');
