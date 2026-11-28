@@ -668,6 +668,8 @@ const MAPS: Readonly<Record<string, readonly string[]>> = {
   scholarshipSchema: ['scholarshipRequiredWhen'],
   staffTeachingSchema: ['staffTeachingRequiredWhen'],
   studentCreateSchema: ['studentCreateRequiredWhen'],
+  subscriptionRecordSchema: ['subscriptionRecordRequiredWhen'],
+  subscriptionEditSchema: ['subscriptionRecordRequiredWhen'],
   studentRecordSchema: ['studentRecordRequiredWhen', 'studentCreateRequiredWhen'],
   vacancyRecordSchema: ['vacancyRecordRequiredWhen'],
 };

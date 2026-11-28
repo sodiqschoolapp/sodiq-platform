@@ -161,6 +161,13 @@ export function SetupPage() {
       area: 'integration_keys',
     },
     {
+      // Task 11.28: the school's subscriptions.
+      key: 'subscriptions',
+      to: '/setup/subscriptions',
+      title: t('setup.subscriptionsLink'),
+      area: 'subscriptions',
+    },
+    {
       // Task 11.12: every conversation of the assistant, archived ones too.
       key: 'assistantConversations',
       to: '/assistant-conversations',

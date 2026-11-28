@@ -247,7 +247,14 @@ export class Subscriptions {
       );
       return {
         branches,
-        people: people.map(({ activeToday: _, ...person }) => person),
+        people: people.map((person) => ({
+          staffRecordId: person.staffRecordId,
+          staffId: person.staffId,
+          firstName: person.firstName,
+          lastName: person.lastName,
+          left: person.left,
+          inactive: person.inactive,
+        })),
       };
     });
   }
@@ -291,9 +298,8 @@ export class Subscriptions {
       if (row.archived_at !== null) {
         throw new ApiException('subscription_cancelled', 409);
       }
-      const { version: _, ...record } = change;
       const before = valuesOfRow(row);
-      const after = valuesOfRecord(record);
+      const after = valuesOfRecord(change);
       await this.checkChoices(transaction, after, before, now);
       const changes = changesOf({ ...before }, { ...after });
       if (changes !== null) {

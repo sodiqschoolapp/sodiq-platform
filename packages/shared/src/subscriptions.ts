@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { schoolDateSchema } from './academic-year.js';
+import type { RequiredWhen } from './required-when.js';
 
 /**
  * The school's subscriptions (`docs/spec/03-school-setup.md`, Subscriptions; task 11.28, pull
@@ -238,6 +239,11 @@ export const subscriptionRecordSchema = z.strictObject(subscriptionFields).super
 
 export type SubscriptionRecord = z.infer<typeof subscriptionRecordSchema>;
 export type SubscriptionRecordInput = z.input<typeof subscriptionRecordSchema>;
+
+/** What the subscription schemas require only in some states (task 11.18): the next renewal of a monthly or yearly one. */
+export const subscriptionRecordRequiredWhen: RequiredWhen = {
+  nextRenewalOn: (values) => values.billing === 'monthly' || values.billing === 'yearly',
+};
 
 /** An edit: the whole record and the version read (plan decision 9). */
 export const subscriptionEditSchema = z
