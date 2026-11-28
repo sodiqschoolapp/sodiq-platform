@@ -243,10 +243,17 @@ describe('availability and vacancies in the database', () => {
         from: '2026-10-13',
         ranges: [{ weekday: 1, start: 9 * 60, end: 10 * 60 }],
       });
+      // The refusal is caught as soon as it comes: it may come while `first` is still being
+      // awaited, and a rejection with no handler yet is reported as an unhandled error (CI on
+      // main, 28 November 2026).
+      const refused = second.then(
+        () => null,
+        (error: unknown) => error,
+      );
       await expect.poll(waitingForALock, { timeout: 20_000, interval: 50 }).toBe(1);
       releaseFirst();
       await first;
-      await expect(second).rejects.toMatchObject({
+      expect(await refused).toMatchObject({
         code: EXCLUSION_VIOLATION,
         constraint: 'staff_availability_ranges_no_overlap',
       });
