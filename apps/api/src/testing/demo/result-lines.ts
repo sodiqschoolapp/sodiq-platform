@@ -34,10 +34,9 @@ export async function studentResultLines(
       .where('branch_id', '=', branch.id)
       .orderBy('uid')
       .execute();
-    for (const student of students) {
-      const results = await admin.caller
-        .in(branch.id)
-        .get<StudentResults>(`/api/results/students/${student.id}`);
+    const caller = admin.caller.in(branch.id);
+    await eachAtOnce(students, READS_AT_ONCE, async (student) => {
+      const results = await caller.get<StudentResults>(`/api/results/students/${student.id}`);
       const numbers = new Map(results.quarters.map((one) => [one.id, one.number]));
       for (const subject of results.subjects) {
         for (const quarter of subject.quarters) {
@@ -53,7 +52,40 @@ export async function studentResultLines(
           );
         }
       }
-    }
+    });
   }
   return lines.sort();
+}
+
+/**
+ * Reads at once: the same route for every student, a few in flight, so the database works
+ * while the application answers another. The lines are sorted at the end, so the order the
+ * answers arrive in changes nothing (CI time, owner, 28 November 2026).
+ */
+const READS_AT_ONCE = 6;
+
+/**
+ * `work` for every item, at most `limit` at a time. The first failure fails the whole, and no
+ * item starts after it, so nothing is still asking the application when the test closes it.
+ */
+async function eachAtOnce<T>(
+  items: readonly T[],
+  limit: number,
+  work: (item: T) => Promise<void>,
+): Promise<void> {
+  let next = 0;
+  let failed = false;
+  const lane = async (): Promise<void> => {
+    while (!failed && next < items.length) {
+      const item = items[next] as T; // `next` is below the length, so the item exists.
+      next += 1;
+      try {
+        await work(item);
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, lane));
 }

@@ -1,40 +1,41 @@
 #!/usr/bin/env node
-// Writes apps/api/test-durations.json from the logs of the API parts of a CI run, so
-// the parts stay of the same time as files are added (apps/api/src/testing/
-// duration-sequencer.ts). Download the log of each "tests (api n/6)" job, of one run or
-// of several (a file's time swings from run to run with what runs beside it, so the
-// mean of a few runs splits better), then:
+// Writes the seconds of each API test file from the logs of the API parts of CI runs, so the
+// parts stay of the same time as files are added (apps/api/src/testing/duration-sequencer.ts).
+// A file's time swings from run to run with what runs beside it, so the mean of a few runs
+// splits better.
 //
-//   node scripts/test-durations.mjs run1-part1.log … run2-part4.log
+// CI does this itself since 28 November 2026: the job `api-split` reads the logs of the last
+// runs on main and hands the times to every part (.github/workflows/ci.yml).
+// apps/api/test-durations.json is what it falls back to when no log is found; refresh it by
+// hand with the logs of the "tests (api n/6)" jobs of a run:
 //
-// A file missing from the logs counts as the median until the next refresh.
+//   node scripts/test-durations.mjs run1-part1.log … run2-part6.log
+//   node scripts/test-durations.mjs --out <file> <logs>
+//
+// A file missing from the logs counts as the median.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { durationsOf } from './ci/api-parts.mjs';
 
-const logs = process.argv.slice(2);
-if (logs.length === 0) {
-  console.error('Give the log files of the API parts of one CI run.');
+const args = process.argv.slice(2);
+let target = resolve(import.meta.dirname, '../apps/api/test-durations.json');
+if (args[0] === '--out') {
+  const out = args[1];
+  if (out === undefined) {
+    console.error('Give the file after --out.');
+    process.exit(1);
+  }
+  target = resolve(out);
+  args.splice(0, 2);
+}
+if (args.length === 0) {
+  console.error('Give the log files of the API parts of one CI run or more.');
   process.exit(1);
 }
-const line = /(?:✓|×|❯) (src\/\S+\.test\.ts) \([^)]*\) (\d+)ms/;
-const runs = {};
-for (const log of logs) {
-  // Colours of the CI log are dropped first.
-  const text = readFileSync(log, 'utf8').replace(
-    new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g'),
-    '',
-  );
-  for (const row of text.split('\n')) {
-    const found = line.exec(row);
-    if (found) (runs[found[1]] ??= []).push(Number(found[2]) / 1000);
-  }
+const sorted = durationsOf(args.map((log) => readFileSync(log, 'utf8')));
+if (Object.keys(sorted).length === 0) {
+  console.error('No test file found in the logs; nothing written.');
+  process.exit(1);
 }
-// The mean of every run that has the file, in whole seconds, at least 1.
-const seconds = Object.entries(runs).map(([file, times]) => [
-  file,
-  Math.max(1, Math.round(times.reduce((sum, time) => sum + time, 0) / times.length)),
-]);
-const sorted = Object.fromEntries(seconds.sort(([a], [b]) => (a < b ? -1 : 1)));
-const target = resolve(import.meta.dirname, '../apps/api/test-durations.json');
 writeFileSync(target, `${JSON.stringify(sorted, null, 2)}\n`);
 console.log(`${String(Object.keys(sorted).length)} files written to ${target}`);
