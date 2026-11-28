@@ -2,6 +2,7 @@ import { PAST_MARK_COLUMNS, PAST_MARK_SHEET, type PastMarkColumn } from '@sodiq/
 import ExcelJS from 'exceljs';
 import { FIRST_DATA_ROW } from '../modules/people/student-import-read.js';
 import { writePastMarkTemplate } from '../modules/setup/past-mark-import-template.js';
+import { withFixedZipTimes } from './fixed-zip-times.js';
 
 /** One row to type into the template of past marks: a text, a number or a date cell per column. */
 export type PastMarkTemplateRow = Partial<Record<PastMarkColumn, string | number | Date>>;
@@ -31,8 +32,9 @@ export async function filledPastMarkTemplate(
     line.commit();
   });
   edit?.(sheet);
-  // The same rows give the same bytes (ExcelJS writes the moment of writing otherwise): one file.
+  // The same rows give the same bytes (ExcelJS writes the moment of writing otherwise, in the
+  // workbook and in each entry of the zip): one file.
   workbook.created = new Date('2026-09-01T00:00:00Z');
   workbook.modified = new Date('2026-09-01T00:00:00Z');
-  return Buffer.from(await workbook.xlsx.writeBuffer());
+  return withFixedZipTimes(Buffer.from(await workbook.xlsx.writeBuffer()));
 }
