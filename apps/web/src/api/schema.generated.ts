@@ -208345,9 +208345,7 @@ export interface operations {
                                 colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
                             };
                             topic: string | null;
-                            topicCode: string | null;
                             title: string | null;
-                            code: string | null;
                             number: number;
                             description: string | null;
                             files: {
@@ -208742,7 +208740,6 @@ export interface operations {
                                 /** @enum {string} */
                                 kind: "classwork" | "homework";
                                 title: string | null;
-                                code: string | null;
                                 position: number;
                                 score: number;
                                 total: number;
