@@ -15,6 +15,19 @@ The next sessions must know:
 - Money is whole minor units with its currency: `priceMinorOf` reads typed text, `priceTextOf` and `moneyText` write it; never a JS number with decimals.
 - A school-wide record of the Super Admin's whose branch readers must not see its changes writes its audit entries with `branchId: null` and no branch in `details`.
 
+## 28 November 2026: CI faster, the same tests (outside the build plan)
+
+Built on `claude/hopeful-bell-ll2xu7` (pull request #403, with the subscriptions spec change). Decisions are in `docs/decisions.md` (28 November, CI faster).
+
+- **Fresh times for the API parts**: the job `api-split` reads the logs of the last two green runs on `main`; `apps/api/test-durations.json` (now all 478 files, from the run of 28 November) is only the fallback.
+- **Every file in exactly one part**: the job `api-parts` (in `checks`) checks the logs of the six parts with `scripts/ci/api-parts-check.mjs`; its rules are tested by `scripts/ci/api-parts.test.mjs` (job lint-types).
+- **Demo tests**: `studentResultLines` reads 6 students at a time.
+
+The next sessions must know:
+
+- No one refreshes the times by hand any more. `node scripts/test-durations.mjs <logs>` still writes the fallback file.
+- A new job that runs API test files must keep its log as `api-log-<n>`, or `api-parts` turns red. If the number of API parts changes, change the 6 in `api-split` and in `api-parts` too.
+
 ## 28 November 2026: the owner's feedback of 27 November (outside the build plan)
 
 Built on `claude/period-numbers-migration-qo0m2u`. Decisions are in `docs/decisions.md` (28 November). Spec wording is in `docs/proposals/spec-change-owner-feedback-28-november.md`, for `/spec-change`.

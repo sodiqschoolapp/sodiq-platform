@@ -64,11 +64,62 @@ jobs:
         run: pnpm lint
       - name: Type-check
         run: pnpm typecheck
-      - name: Tests of the loop's scripts (heartbeat and watchdog)
-        run: node --test scripts/loop/task-state.test.mjs
+      - name: Tests of the loop's scripts (heartbeat and watchdog) and of the CI parts
+        run: node --test scripts/loop/task-state.test.mjs scripts/ci/api-parts.test.mjs
+
+  # The seconds of each API test file, from the logs of the last two green runs on main
+  # (owner, 28 November 2026: CI as fast as possible without losing any quality). Before
+  # this, apps/api/test-durations.json was refreshed by hand and went stale: 88 of 478
+  # files were missing on 28 November, and the slowest part took 18 minutes against 5 for
+  # the fastest. One job reads the times and hands the same list to every part, so every
+  # part splits the files the same way; with no log found, the committed file is used.
+  # `api-parts` below proves that every file ran in exactly one part.
+  api-split:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      durations: ${{ steps.times.outputs.durations }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            scripts
+            apps/api/test-durations.json
+          sparse-checkout-cone-mode: false
+      - name: The times of the last runs on main
+        id: times
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # A run whose logs cannot be read is skipped; the step never fails for it.
+        run: |
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=10" --jq '.workflow_runs[].id' || true)
+          found=0
+          for run in $runs; do
+            if gh run download "$run" --repo "$GITHUB_REPOSITORY" --pattern 'api-log-*' --dir "logs/$run" 2>/dev/null \
+              && [ "$(find "logs/$run" -name '*.log' | wc -l)" -eq 6 ]; then
+              found=$((found + 1))
+            else
+              rm -rf "logs/$run"
+            fi
+            [ "$found" -ge 2 ] && break
+          done
+          if [ "$found" -gt 0 ]; then
+            node scripts/test-durations.mjs --out apps/api/test-durations.json $(find logs -name '*.log' | sort)
+          else
+            echo "No log of an earlier run on main: the committed apps/api/test-durations.json."
+          fi
+          {
+            echo 'durations<<END_OF_DURATIONS'
+            cat apps/api/test-durations.json
+            echo 'END_OF_DURATIONS'
+          } >> "$GITHUB_OUTPUT"
 
   tests:
     name: tests (${{ matrix.part }})
+    needs: [api-split]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -84,16 +135,22 @@ jobs:
           # other on one machine slow each other; six spread them further.
           # Everything else (web and the packages) in a seventh.
           - part: api 1/6
+            log: api-log-1
             command: pnpm --filter @sodiq/api exec vitest run --shard=1/6
           - part: api 2/6
+            log: api-log-2
             command: pnpm --filter @sodiq/api exec vitest run --shard=2/6
           - part: api 3/6
+            log: api-log-3
             command: pnpm --filter @sodiq/api exec vitest run --shard=3/6
           - part: api 4/6
+            log: api-log-4
             command: pnpm --filter @sodiq/api exec vitest run --shard=4/6
           - part: api 5/6
+            log: api-log-5
             command: pnpm --filter @sodiq/api exec vitest run --shard=5/6
           - part: api 6/6
+            log: api-log-6
             command: pnpm --filter @sodiq/api exec vitest run --shard=6/6
           - part: web and packages
             command: pnpm turbo run test --filter=!@sodiq/api
@@ -139,11 +196,53 @@ jobs:
         # What `turbo run test` builds first (its ^build): the API imports the
         # built dist of the shared packages.
         run: pnpm turbo run build --filter=@sodiq/api^...
+      - name: The times of the parts
+        # The same list in every part (job api-split).
+        if: matrix.log
+        env:
+          DURATIONS: ${{ needs.api-split.outputs.durations }}
+        run: |
+          if [ -z "$DURATIONS" ]; then echo "::error::No times from api-split."; exit 1; fi
+          printf '%s\n' "$DURATIONS" > apps/api/test-durations.json
       - name: Unit and API tests (${{ matrix.part }})
-        run: ${{ matrix.command }}
+        run: |
+          set -o pipefail
+          ${{ matrix.command }} 2>&1 | tee test-part.log
+      - name: Keep the log of the part
+        # Read by api-parts in this run, and by api-split in later runs for the times.
+        if: always() && matrix.log
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ matrix.log }}
+          path: test-part.log
+          retention-days: 14
+          overwrite: true
+          if-no-files-found: ignore
+
+  # Every API test file ran in exactly one part: the parts split by times from earlier
+  # runs, so this proves no file was left out or run twice (owner, 28 November 2026).
+  api-parts:
+    needs: [tests]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            scripts
+            apps/api/src
+      - name: Every API test file ran in exactly one part
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'api-log-*' --dir logs
+          node scripts/ci/api-parts-check.mjs 6 $(find logs -name '*.log' | sort)
 
   checks:
-    needs: [lint-types, tests]
+    needs: [lint-types, tests, api-parts]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -152,10 +251,12 @@ jobs:
         env:
           LINT: ${{ needs.lint-types.result }}
           TESTS: ${{ needs.tests.result }}
+          PARTS: ${{ needs.api-parts.result }}
         run: |
           echo "lint-types: $LINT"
           echo "tests: $TESTS"
-          if [ "$LINT" != "success" ] || [ "$TESTS" != "success" ]; then
+          echo "api-parts: $PARTS"
+          if [ "$LINT" != "success" ] || [ "$TESTS" != "success" ] || [ "$PARTS" != "success" ]; then
             echo "::error::A part of the checks did not pass; its job above names the failure."
             exit 1
           fi

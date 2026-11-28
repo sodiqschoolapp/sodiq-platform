@@ -90,6 +90,18 @@ Plan approved on pull request #406 with correction 1. Flagged on issue #42.
 | **Build decision.** The assistant proposes Restore as the reverse of a cancel; a restore has no reverse, since the cancel it would propose needs an end date the restore does not carry | `02`, Reading and proposing: "where an action exists that reverses it" |
 | **Build decision.** A bulk Cancel of ticked rows ends each today (its start date when that is later), each through its own route with its version; the refused names are listed above the list | `12`, Lists |
 
+## 28 November 2026: CI faster, the same tests (outside the build plan)
+
+The owner asked to make CI "as fast as possible without losing any quality". On the CI run of pull request #403 the API parts took 5 to 18 minutes: `apps/api/test-durations.json` was last refreshed on 18 November, and 88 of the 478 test files were missing from it. A missing file counts as the median, so the slowest one (`homework-move.test.ts`, 12 minutes) went into a full part.
+
+| Decision | Reason |
+| --- | --- |
+| The job `api-split` reads the logs of the API parts of the last two green runs on `main`, writes the times with `scripts/test-durations.mjs` and hands the same list to every part as a job output. With no log found, the committed `apps/api/test-durations.json` is used | The times stay fresh without a person refreshing them. One job computes the list so every part has the same one. If each part read the latest run itself, a run on `main` that finished between two parts' reads could give them different lists, and a file could run twice or not at all. |
+| Each API part keeps its log as the artifact `api-log-<n>` (14 days, replaced on a re-run) | These logs are the source of the times for later runs and of the check below. |
+| The job `api-parts` proves that every test file of `apps/api` ran in exactly one part, and is part of `checks` | The parts now split by times that change from run to run. This check makes a file left out or run twice red, whatever the times were. Before, nothing checked this at all. |
+| `studentResultLines` (demo tests) reads 6 students' results at a time instead of one by one | It is the same route for every student with the same answers, and the lines are sorted at the end. The result is the same list, read in less time. It is read three times in `homework-move.test.ts`, the slowest file, and in `decimal-switch` and `past-marks`. No test, rule or database setting changes. |
+| Not done: a Turborepo remote cache, fewer browser-test parts, or skipping parts on a pull request that touches only documents | The remote cache needs an account with a provider (stop-list item 1). Lint, type-check and the browser tests already finish before the slowest API part. Skipping tests by path would weaken the gate. |
+
 ## 28 November 2026: the owner's feedback of 27 November (outside the build plan)
 
 The owner chose these items in chat on 28 November 2026. They were built on the branch `claude/period-numbers-migration-qo0m2u`. The period numbers (`docs/proposals/spec-change-period-numbers.md`) and the assistant's cost are left for later. Spec wording: `docs/proposals/spec-change-owner-feedback-28-november.md`. Flag every **Look first** on issue #42.
