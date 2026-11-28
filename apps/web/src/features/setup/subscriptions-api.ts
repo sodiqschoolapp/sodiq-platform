@@ -23,9 +23,7 @@ export const subscriptionsQuery = (branchId: string | null) =>
     enabled: branchId !== null,
     queryFn: async () =>
       subscriptionListSchema.parse(
-        await answerOf(
-          api.GET('/api/setup/subscriptions', { params: { header: branchHeader() } }),
-        ),
+        await answerOf(api.GET('/api/setup/subscriptions', { params: { header: branchHeader() } })),
       ),
   });
 

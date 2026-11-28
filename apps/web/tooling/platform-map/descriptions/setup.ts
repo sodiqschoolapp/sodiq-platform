@@ -500,8 +500,10 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Opens the school’s subscriptions, for the Super Admin.',
   'features/setup/subscriptions-page.tsx#button:setup.subscriptions.add':
     'Opens the form of a new subscription in the side panel.',
+  'features/setup/subscriptions-page.tsx#panel:setup.subscriptions.cancelTitle':
+    'The dialog of a cancel: the end date, today by default and not before the start, and the button that cancels.',
   'features/setup/subscriptions-page.tsx#button:setup.subscriptions.cancel':
-    'Cancels the subscription with the end date chosen above it, after a confirmation: it leaves the yearly cost and the renewal marks and can be restored.',
+    'Opens the dialog of a cancel with its end date; the cancel leaves the yearly cost and the renewal marks and can be restored.',
   'features/setup/subscriptions-page.tsx#button:setup.subscriptions.renewed':
     'Marks a monthly or yearly subscription renewed, after naming the new date: the next renewal moves one billing period forward (a day past the end of the month becomes its last day).',
   'features/setup/subscriptions-page.tsx#button:setup.subscriptions.restore':
@@ -559,7 +561,7 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'features/setup/subscriptions-page.tsx#field:setup.subscriptions.notes':
     'Notes, at most 1,000 characters; never a password, key or card number.',
   'features/setup/subscriptions-page.tsx#field:setup.subscriptions.endedOn':
-    'The end date a cancel gives the subscription, today by default.',
+    'In the dialog of a cancel, the end date it gives the subscription, today by default and not before the start.',
   'features/setup/setup-page.tsx#tab:setup.integrationKeysLink':
     'Opens the Integration keys page of School setup (/integration-keys).',
   'features/setup/setup-page.tsx#tab:setup.assistantConversationsLink':

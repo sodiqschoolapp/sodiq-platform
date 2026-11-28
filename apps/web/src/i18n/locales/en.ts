@@ -2604,10 +2604,13 @@ export const en = {
       restore: 'Restore',
       restoreTitle: 'Restore {{name}}?',
       restoreText: 'It comes back to the yearly cost and the renewal marks.',
-      bulkCancel: 'Cancel',
+      bulkCancel: 'Cancel subscriptions',
       bulkCancelTitle_one: 'Cancel {{n}} subscription?',
       bulkCancelTitle_other: 'Cancel {{n}} subscriptions?',
-      bulkCancelText: 'Each ends today. They can be restored.',
+      bulkCancelText:
+        'Each ends today, or on its start date when that is later. They can be restored.',
+      bulkRefused:
+        'Not cancelled: {{names}}. Someone may have changed them; reload the list and try again.',
       choosePerson: 'Nobody',
       saved: 'Saved.',
     },

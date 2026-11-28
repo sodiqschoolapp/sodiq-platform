@@ -49,9 +49,10 @@ const SUB = 'src/modules/setup/subscriptions.test.ts';
 const SUBSCRIPTION_404 = `${SUB} > answers 404 for an unknown subscription on each route, and writes nothing`;
 const SUBSCRIPTION_BRANCH = `${SUB} > refuses an unknown branch and the hidden monitoring branch, on a create and on an edit, named on the field`;
 const SUBSCRIPTION_PERSON = `${SUB} > refuses a vacancy or an unknown record as the responsible person, on a create and on an edit, naming it`;
-const SUBSCRIPTION_RULE = "db/migrations/0192: a subscription is of the whole school, the Super Admin's alone";
+const SUBSCRIPTION_RULE =
+  "db/migrations/0192: a subscription is of the whole school, the Super Admin's alone";
 const SUBSCRIPTION_CHOICE =
-  "03, Subscriptions: one branch or the whole school, and an active staff member of any branch; the Super Admin works in every branch";
+  '03, Subscriptions: one branch or the whole school, and an active staff member of any branch; the Super Admin works in every branch';
 
 const PATH = '.claude/rules/api.md, task 1.3';
 const BODY = '.claude/rules/api.md, task 1.5';

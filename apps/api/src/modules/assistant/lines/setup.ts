@@ -345,8 +345,7 @@ export const SETUP_LINES: Readonly<Record<string, AssistantRouteLine>> = {
   },
   'GET /api/setup/subscriptions/choices': {
     group: 'setup',
-    description:
-      'The branches and the active staff of every branch that a subscription may name.',
+    description: 'The branches and the active staff of every branch that a subscription may name.',
   },
   'POST /api/setup/subscriptions': {
     kind: 'change',

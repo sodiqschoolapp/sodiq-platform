@@ -350,25 +350,107 @@ describe('the subscriptions page', () => {
     renderApp(`/setup/subscriptions?f=${encodeURIComponent(JSON.stringify({ state: '*' }))}`);
     let panel = await openRow('Service 1');
     fireEvent.click(await panelAction(panel, en.setup.subscriptions.cancel));
-    let dialog = await screen.findByRole('alertdialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: en.setup.subscriptions.cancel }));
+    const cancelDialog = await screen.findByRole('dialog');
+    const endField = within(cancelDialog).getByLabelText(
+      new RegExp(`^${en.setup.subscriptions.endedOn}`),
+    );
+    // Today in the branch by default; the date chosen is the one sent.
+    expect((endField as HTMLInputElement).value).toBe('2026-11-28');
+    fireEvent.change(endField, { target: { value: '2026-11-30' } });
+    fireEvent.click(
+      within(cancelDialog).getByRole('button', { name: en.setup.subscriptions.cancel }),
+    );
     await waitFor(() => {
       expect(
         calls.find((call) => call.route === `POST /api/setup/subscriptions/${uid(101)}/cancel`)
           ?.body,
-      ).toEqual({ version: 2, endedOn: '2026-11-28' });
+      ).toEqual({ version: 2, endedOn: '2026-11-30' });
     });
     panel = await openRow('Service 2');
     // No form for a cancelled one.
     expect(within(panel).queryByRole('form')).toBeNull();
     fireEvent.click(await panelAction(panel, en.setup.subscriptions.restore));
-    dialog = await screen.findByRole('alertdialog');
+    const dialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(dialog).getByRole('button', { name: en.setup.subscriptions.restore }));
     await waitFor(() => {
       expect(
         calls.find((call) => call.route === `POST /api/setup/subscriptions/${uid(102)}/restore`)
           ?.body,
       ).toEqual({ version: 3 });
+    });
+  });
+
+  it('cancels the ticked subscriptions, each with its version, and names a refused one', async () => {
+    const calls = fakeApi({
+      'GET /api/auth/session': () => json(session()),
+      'GET /api/setup/subscriptions': () =>
+        json(
+          listOf([
+            row(1, { version: 2 }),
+            row(2, { version: 5, startsOn: '2026-12-01', nextRenewalOn: '2027-01-01' }),
+          ]),
+        ),
+      'GET /api/setup/subscriptions/choices': () => json(choices),
+      [`POST /api/setup/subscriptions/${uid(101)}/cancel`]: () =>
+        json(row(1, { state: 'cancelled' })),
+      [`POST /api/setup/subscriptions/${uid(102)}/cancel`]: () =>
+        json({ error: { code: 'subscription_changed', message: 'x', requestId: 'r' } }, 409),
+    });
+    renderApp('/setup/subscriptions');
+    await waitFor(() => {
+      expect(cellsOf()).toHaveLength(2);
+    });
+    for (const box of document.querySelectorAll('tbody input[type="checkbox"]')) {
+      fireEvent.click(box);
+    }
+    const [bulk] = await screen.findAllByRole('button', { name: en.setup.subscriptions.bulkCancel });
+    if (bulk === undefined) throw new Error('No bulk Cancel');
+    fireEvent.click(bulk);
+    const dialog = await screen.findByRole('alertdialog');
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: en.setup.subscriptions.bulkCancel }),
+    );
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe(
+        en.setup.subscriptions.bulkRefused.replace('{{names}}', 'Service 2'),
+      );
+    });
+    // Each with its own version; one starting later ends on its start date.
+    expect(
+      calls.find((call) => call.route === `POST /api/setup/subscriptions/${uid(101)}/cancel`)?.body,
+    ).toEqual({ version: 2, endedOn: '2026-11-28' });
+    expect(
+      calls.find((call) => call.route === `POST /api/setup/subscriptions/${uid(102)}/cancel`)?.body,
+    ).toEqual({ version: 5, endedOn: '2026-12-01' });
+  });
+
+  it('searches by name or provider, and filters the whole school', async () => {
+    fakeApi({
+      'GET /api/auth/session': () => json(session()),
+      'GET /api/setup/subscriptions': () =>
+        json(listOf([row(1, { branch: SOUTH }), row(2, { provider: 'Cloudhost' }), row(3)])),
+      'GET /api/setup/subscriptions/choices': () => json(choices),
+    });
+    const { router } = renderApp('/setup/subscriptions');
+    const names = () => cellsOf().map((cells) => cells[1]);
+    await waitFor(() => {
+      expect(names()).toHaveLength(3);
+    });
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'cloudhost' } });
+    await waitFor(() => {
+      expect(names()).toEqual(['Service 2']);
+    });
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Service 3' } });
+    await waitFor(() => {
+      expect(names()).toEqual(['Service 3']);
+    });
+    void router.navigate({
+      to: '/setup/subscriptions',
+      search: { f: { branch: 'school' } },
+    });
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+    await waitFor(() => {
+      expect(names()).toEqual(['Service 2', 'Service 3']);
     });
   });
 

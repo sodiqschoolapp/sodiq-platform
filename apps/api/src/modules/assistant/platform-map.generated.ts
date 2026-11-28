@@ -34908,6 +34908,25 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Closes the form of a new subscription without saving."
   },
   {
+   "id": "features/setup/subscriptions-page.tsx#button:form.cancel:2",
+   "kind": "button",
+   "label": {
+    "uz": "Bekor qilish",
+    "ru": "Отмена",
+    "en": "Cancel"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": "features/setup/subscriptions-page.tsx#panel:setup.subscriptions.cancelTitle",
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Closes the form of a new subscription without saving."
+  },
+  {
    "id": "features/setup/subscriptions-page.tsx#button:setup.subscriptions.add",
    "kind": "button",
    "label": {
@@ -34941,11 +34960,30 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "roles": [
     "super_admin"
    ],
+   "operations": [],
+   "opens": null,
+   "description": "Opens the dialog of a cancel with its end date; the cancel leaves the yearly cost and the renewal marks and can be restored."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#button:setup.subscriptions.cancel:2",
+   "kind": "button",
+   "label": {
+    "uz": "Obunani bekor qilish",
+    "ru": "Отменить подписку",
+    "en": "Cancel subscription"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": "features/setup/subscriptions-page.tsx#panel:setup.subscriptions.cancelTitle",
+   "roles": [
+    "super_admin"
+   ],
    "operations": [
     "SubscriptionsController_cancel"
    ],
    "opens": null,
-   "description": "Cancels the subscription with the end date chosen above it, after a confirmation: it leaves the yearly cost and the renewal marks and can be restored."
+   "description": "Opens the dialog of a cancel with its end date; the cancel leaves the yearly cost and the renewal marks and can be restored."
   },
   {
    "id": "features/setup/subscriptions-page.tsx#button:setup.subscriptions.renewed",
@@ -35266,13 +35304,13 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "pages": [
     "/setup/subscriptions"
    ],
-   "parent": null,
+   "parent": "features/setup/subscriptions-page.tsx#panel:setup.subscriptions.cancelTitle",
    "roles": [
     "super_admin"
    ],
    "operations": [],
    "opens": null,
-   "description": "The end date a cancel gives the subscription, today by default."
+   "description": "In the dialog of a cancel, the end date it gives the subscription, today by default and not before the start."
   },
   {
    "id": "features/setup/subscriptions-page.tsx#field:setup.subscriptions.name",
@@ -35482,6 +35520,25 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "The web address of the service, starting with http:// or https://."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#panel:setup.subscriptions.cancelTitle",
+   "kind": "panel",
+   "label": {
+    "uz": "… bekor qilinsinmi?",
+    "ru": "Отменить …?",
+    "en": "Cancel …?"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The dialog of a cancel: the end date, today by default and not before the start, and the button that cancels."
   },
   {
    "id": "features/setup/template-assignment-panel.tsx#button:setup.templateSettings.endTitle",

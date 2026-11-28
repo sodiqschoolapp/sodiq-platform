@@ -207,11 +207,14 @@ async function checkSuperAdminPages(page: Page): Promise<void> {
     .click();
   await expect(page.getByRole('alertdialog')).toBeHidden();
   await (await panelAction(subscriptionPanel, en.setup.subscriptions.cancel)).click();
-  await page
-    .getByRole('alertdialog')
+  const cancelDialog = page.getByRole('dialog');
+  await expect(
+    cancelDialog.getByLabel(en.setup.subscriptions.endedOn, { exact: true }),
+  ).toBeVisible();
+  await cancelDialog
     .getByRole('button', { name: en.setup.subscriptions.cancel, exact: true })
     .click();
-  await expect(page.getByRole('alertdialog')).toBeHidden();
+  await expect(cancelDialog).toBeHidden();
   // The list opens on the active ones: the cancelled one is shown with "All".
   await showEveryRow(page, en.setup.subscriptions.state);
   await expect(page.getByRole('row').filter({ hasText: 'Browser test hosting' })).toContainText(

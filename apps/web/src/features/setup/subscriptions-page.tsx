@@ -1,4 +1,5 @@
 import {
+  subscriptionCancelSchema,
   nextRenewalAfter,
   priceTextOf,
   SUBSCRIPTION_BILLINGS,
@@ -40,7 +41,16 @@ import { useNewRecord } from '@/components/list/use-new-record';
 import { PageHeader } from '@/components/page-header';
 import { LoadingOutline } from '@/components/states';
 import { Button } from '@/components/ui/button';
-import { PANEL } from '@/components/ui/control';
+import { PANEL, SECTION_TITLE } from '@/components/ui/control';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { FailureAlert } from '@/components/failure-alert';
 import { useView } from '@/features/access/use-view';
 import { schoolDateText } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -159,7 +169,6 @@ export function SubscriptionsPage() {
         key: 'responsible',
         header: t('setup.subscriptions.responsible'),
         cell: (row) => (row.responsible === null ? '' : <PersonText person={row.responsible} />),
-        searchText: (row) => (row.responsible === null ? '' : personName(row.responsible)),
       },
       {
         key: 'state',
@@ -287,7 +296,7 @@ export function SubscriptionsPage() {
       )}
       {bulkRefused.length > 0 && (
         <p role="alert" className="mb-3 text-sm text-destructive">
-          {bulkRefused.join(', ')}
+          {t('setup.subscriptions.bulkRefused', { names: bulkRefused.join(', ') })}
         </p>
       )}
       <ListPage
@@ -359,9 +368,7 @@ function YearlyTotals({ totals }: { totals: readonly SubscriptionTotal[] }) {
   const { t, i18n } = useTranslation();
   return (
     <section aria-label={t('setup.subscriptions.yearly')} className={cn(PANEL, 'mb-4')}>
-      <h2 className="text-sm font-medium text-muted-foreground">
-        {t('setup.subscriptions.yearly')}
-      </h2>
+      <h2 className={SECTION_TITLE}>{t('setup.subscriptions.yearly')}</h2>
       <ul className="mt-1 flex flex-wrap gap-x-8 gap-y-1">
         {totals.map((total) => (
           <li
@@ -603,15 +610,9 @@ function SubscriptionPanel({
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const refresh = () => invalidateSubscriptions(queryClient);
-  const [endedOn, setEndedOn] = useState(
-    today < subscription.startsOn ? subscription.startsOn : today,
-  );
+  const [cancelling, setCancelling] = useState(false);
   const renew = useMutation({
     mutationFn: () => renewSubscription(subscription.id, subscription.version),
-    onSettled: refresh,
-  });
-  const cancel = useMutation({
-    mutationFn: () => cancelSubscription(subscription.id, subscription.version, endedOn),
     onSettled: refresh,
   });
   const restore = useMutation({
@@ -638,18 +639,6 @@ function SubscriptionPanel({
       })
     ) {
       renew.mutate();
-    }
-  };
-  const askCancel = async () => {
-    if (
-      await confirm({
-        title: t('setup.subscriptions.cancelTitle', { name: subscription.name }),
-        text: t('setup.subscriptions.cancelText'),
-        action: t('setup.subscriptions.cancel'),
-        destructive: true,
-      })
-    ) {
-      cancel.mutate();
     }
   };
   const askRestore = async () => {
@@ -732,23 +721,23 @@ function SubscriptionPanel({
         danger={
           <Button
             variant="destructive"
-            disabled={cancel.isPending}
             onClick={() => {
-              void askCancel();
+              setCancelling(true);
             }}
           >
             {t('setup.subscriptions.cancel')}
           </Button>
         }
-        error={renew.error ?? cancel.error}
+        error={renew.error}
       />
-      <DateField
-        label={t('setup.subscriptions.endedOn')}
-        value={endedOn}
-        min={subscription.startsOn}
-        onChange={(event) => {
-          setEndedOn(event.target.value);
+      <CancelDialog
+        open={cancelling}
+        subscription={subscription}
+        today={today}
+        onClose={() => {
+          setCancelling(false);
         }}
+        onCancelled={refresh}
       />
       {choices === undefined ? (
         <LoadingOutline lines={4} />
@@ -765,5 +754,76 @@ function SubscriptionPanel({
         />
       )}
     </div>
+  );
+}
+
+/**
+ * "Cancel" (`03`: "archives the subscription with an end date"; plan decision 8): a dialog that
+ * sends once, with the end date (today by default, not before the start) checked by the schema
+ * the server checks.
+ */
+function CancelDialog({
+  open,
+  subscription,
+  today,
+  onClose,
+  onCancelled,
+}: {
+  open: boolean;
+  subscription: Subscription;
+  today: string;
+  onClose: () => void;
+  onCancelled: () => Promise<unknown>;
+}) {
+  const { t } = useTranslation();
+  const form = useRecordForm({
+    schema: subscriptionCancelSchema,
+    initial: { endedOn: today < subscription.startsOn ? subscription.startsOn : today },
+    read: (typed) => ({ version: subscription.version, endedOn: typed.endedOn }),
+    save: async ({ version, endedOn }) => {
+      await cancelSubscription(subscription.id, version, endedOn);
+      await onCancelled();
+      onClose();
+    },
+  });
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <DialogContent>
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void form.submit();
+          }}
+          className="grid gap-4"
+        >
+          <DialogHeader>
+            <DialogTitle>
+              {t('setup.subscriptions.cancelTitle', { name: subscription.name })}
+            </DialogTitle>
+            <DialogDescription>{t('setup.subscriptions.cancelText')}</DialogDescription>
+          </DialogHeader>
+          <DateField
+            label={t('setup.subscriptions.endedOn')}
+            min={subscription.startsOn}
+            {...form.bind('endedOn')}
+          />
+          <FailureAlert error={form.failure} />
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>
+              {t('form.cancel')}
+            </Button>
+            <Button type="submit" variant="destructive" disabled={form.status === 'saving'}>
+              {t('setup.subscriptions.cancel')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

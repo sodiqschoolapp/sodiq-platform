@@ -2580,7 +2580,8 @@ export const uz: Texts<'one' | 'other'> = {
       caption: 'Maktab obunalari',
       add: 'Obuna qoʻshish',
       emptyTitle: 'Hozircha obunalar yoʻq',
-      empty: 'Maktab muntazam toʻlaydigan narsalarni shu yerda saqlang: dasturlar, xizmatlar, hosting, litsenziyalar.',
+      empty:
+        'Maktab muntazam toʻlaydigan narsalarni shu yerda saqlang: dasturlar, xizmatlar, hosting, litsenziyalar.',
       name: 'Nomi',
       provider: 'Yetkazib beruvchi',
       website: 'Veb-sayt',
@@ -2635,10 +2636,13 @@ export const uz: Texts<'one' | 'other'> = {
       restore: 'Tiklash',
       restoreTitle: '{{name}} tiklansinmi?',
       restoreText: 'U yillik narxga va yangilanish belgilariga qaytadi.',
-      bulkCancel: 'Bekor qilish',
+      bulkCancel: 'Obunalarni bekor qilish',
       bulkCancelTitle_one: '{{n}} ta obuna bekor qilinsinmi?',
       bulkCancelTitle_other: '{{n}} ta obuna bekor qilinsinmi?',
-      bulkCancelText: 'Har biri bugun tugaydi. Ularni tiklash mumkin.',
+      bulkCancelText:
+        'Har biri bugun yoki boshlanish sanasi keyinroq boʻlsa, oʻsha kuni tugaydi. Ularni tiklash mumkin.',
+      bulkRefused:
+        'Bekor qilinmadi: {{names}}. Ularni kimdir oʻzgartirgan boʻlishi mumkin; roʻyxatni qayta yuklang va yana urinib koʻring.',
       choosePerson: 'Hech kim',
       saved: 'Saqlandi.',
     },
