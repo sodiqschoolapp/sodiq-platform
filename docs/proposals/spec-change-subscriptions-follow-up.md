@@ -1,6 +1,6 @@
 # Spec change proposal: the school's subscriptions, follow-up
 
-Requested by the owner, 28 November 2026, in chat, after the spec review of the merged change (`docs/spec-changes.md`, 28 November 2026, the school's subscriptions). Status: **proposed; waiting for the owner.** Nothing under `docs/spec/` is changed by this file; the owner runs `/spec-change` when they agree. Task 11.28 waits for it.
+Requested by the owner, 28 November 2026, in chat, after the spec review of the merged change (`docs/spec-changes.md`, 28 November 2026, the school's subscriptions). Status: **proposed; waiting for the owner.** Nothing under `docs/spec/` is changed by this file; the owner runs `/spec-change` when they agree. Task 11.28 started before this proposal (its plan in #406 was approved on 28 November 2026). This text follows that plan's decisions, so the spec says what 11.28 builds; it is applied after 11.28 merges.
 
 ## 0. Why
 
@@ -26,7 +26,7 @@ Changes against the text in force are marked **[new]** or **[changed]**. The fie
 > | --- | --- |
 > | Name | Required, at most 100 characters. |
 > | Provider | Optional, at most 100 characters. **[changed]** |
-> | Website | Optional: an address that begins with `http://` or `https://`, at most 2,000 characters. **[changed]** |
+> | Website | Optional: an address that begins with `http://` or `https://`, at most 500 characters. **[changed]** |
 > | Purpose | Optional, what it is used for, at most 500 characters. **[changed]** |
 > | Branch | One branch, or the whole school (the default). |
 > | Plan and seats | Optional: the plan's name (at most 100 characters), and a whole number of seats of at least 1. **[changed]** |
@@ -36,16 +36,16 @@ Changes against the text in force are marked **[new]** or **[changed]**. The fie
 > | Next renewal | Required for monthly and yearly, after the start date. A one-time purchase has none. |
 > | Auto-renews | Yes or no. A note only: the platform never moves the next renewal by itself. A renewal that has passed is overdue until "Renewed" is pressed or the date is edited. **[changed]** |
 > | Responsible person | Optional, an active staff member. |
-> | Account email | Optional: the email address the account is signed in with, at most 254 characters. It counts as contact data for the assistant (`02`, Assistant, Personal data and the model). A password, key or card number is never stored here. **[changed]** |
+> | Account email | Optional: the email address the account is signed in with, at most 254 characters, with one `@`. It counts as contact data for the assistant (`02`, Assistant, Personal data and the model). A password, key or card number is never stored here. **[changed]** |
 > | Notes | Optional, at most 1,000 characters. |
 >
 > The list shows the name, provider, branch, plan and seats, the price per period, the next renewal with the days left, auto-renews, the responsible person and the state. It opens on the active subscriptions, sorted by the next renewal, one-time purchases last.
 >
-> **[new]** Today is the date in the school's time zone (Tashkent), the same for every subscription and every branch. A renewal from today to 30 days ahead is marked as due soon, and one before today as overdue.
+> **[new]** Today is the date in the time zone of the branch the Super Admin works in (every branch is in Tashkent today). A renewal from today to 30 days ahead is marked as due soon, and one before today as overdue.
 >
 > **[changed]** It can be filtered by branch: a branch shows its own subscriptions and those of the whole school. It can be searched by name or provider.
 >
-> Above the list, the yearly cost of the active subscriptions that match the filter and the search, one total per currency **[changed]**: a monthly price counts 12 times, a yearly price once, a one-time purchase not at all. The two currencies are never added together.
+> Above the list, the yearly cost of all the active subscriptions of the school, one total per currency, whatever the filter and the search show **[changed]** (owner, 28 November 2026): a monthly price counts 12 times, a yearly price once, a one-time purchase not at all. The two currencies are never added together.
 >
 > **[new]** The list has no export. An export, invoice files and reminders before a renewal are for later (owner, 28 November 2026).
 >
@@ -98,15 +98,18 @@ The same line as `11` and `15`:
 
 ## 3. `docs/build-plan.md`, task 11.28
 
-These are not spec text. The same `/spec-change` session corrects the task, so it matches the spec above:
+No change. 11.28 was planned before this proposal and decided these points itself; its plan (#406, "Decided without the owner") matches this text:
 
-- **Read:** add `edge/00-definitions` (Branch time) and `12` (Lists).
-- **Build:** the corrections below.
-  - **Today:** replace "today read in the time zone of the branch of the request" with "today read in the school's time zone, Tashkent, as the end date of an integration key (`schoolDateOf` with `DEFAULT_TIME_ZONE`); the routes are school-wide (`{ branch: 'none' }`)".
-  - **The table:** it joins `SCHOOL_WIDE_WITH_BRANCH` of `apps/api/src/database/catalog.test.ts`, with the reason. Every write sends the record version. The "left" mark of the responsible person is read through a SECURITY DEFINER reader, as the people of an integration key are, not through the row-filtered staff branches.
-  - **Field limits:** those of `03`.
-  - **No export:** the area `subscriptions` has `view`, `create`, `edit` and `archive`, and no `export`.
-- **Done when:** every case of `03`, Subscriptions, has a test. The boundary of 30 and 31 days, a month end renewed twice, a cancel and a restore, and the totals after a branch filter are named.
+- 6: today, from the branch of the request;
+- 7: month ends;
+- 8: cancel and restore;
+- 9: the record version;
+- 11: the field limits;
+- 15: the totals of the whole school.
+
+It also builds no export, and its area `subscriptions` has no `export` action.
+
+If 11.28's code review changes one of these, this proposal follows the merged code before it is applied.
 
 ## 4. Not changed
 
