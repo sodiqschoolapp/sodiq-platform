@@ -2411,6 +2411,31 @@ export interface SubjectSwitches {
   written_xact: Generated<string>;
 }
 
+export interface Subscriptions {
+  account_email: string | null;
+  archived_at: Timestamp | null;
+  auto_renews: boolean;
+  billing: string;
+  branch_id: string | null;
+  created_at: Timestamp;
+  created_by: string;
+  currency: string;
+  ended_on: string | null;
+  id: Generated<string>;
+  name: string;
+  next_renewal_on: string | null;
+  notes: string | null;
+  plan_name: string | null;
+  price_minor: Int8;
+  provider: string | null;
+  purpose: string | null;
+  responsible_staff_id: string | null;
+  seats: number | null;
+  starts_on: string;
+  version: Generated<number>;
+  website: string | null;
+}
+
 export interface SubstitutionLessons {
   branch_id: string;
   class_id: string | null;
@@ -2786,6 +2811,7 @@ export interface DB {
   subject_quarter_weights: SubjectQuarterWeights;
   subject_switches: SubjectSwitches;
   subjects: Subjects;
+  subscriptions: Subscriptions;
   substitution_lessons: SubstitutionLessons;
   substitutions: Substitutions;
   teaching_load_rows: TeachingLoadRows;

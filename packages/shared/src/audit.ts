@@ -489,6 +489,15 @@ export const AUDIT_ACTION_GROUPS = {
     'integration_key.end_date_changed',
     'integration_key.revoke',
   ],
+  // Task 11.28: the school's subscriptions of the Super Admin (`03`, Subscriptions: "Every change
+  // is in the audit log"); written in the school log only, so no branch reader sees them.
+  subscriptions: [
+    'subscription.create',
+    'subscription.edit',
+    'subscription.renew',
+    'subscription.cancel',
+    'subscription.restore',
+  ],
   // Task 11.12: the assistant's settings (`02`, Limits: "both audited as settings", build plan)
   // and the restore of an archived conversation by the Super Admin (`02`, Audit).
   // Task 11.20: a change of the switches of the assistant's actions (`02`, Switches: "Each

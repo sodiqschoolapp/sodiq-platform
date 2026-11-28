@@ -344,6 +344,14 @@ export const uz: Texts<'one' | 'other'> = {
       'Bu sinfning oʻquv yili yopilgan. Uning sinflari va tyutorlari avvalgidek qoladi.',
     class_needs_year:
       'Bu filialda rejalashtirilgan yoki joriy oʻquv yili yoʻq. Uni qoʻshishni Super administratordan soʻrang.',
+    subscription_changed:
+      'Kimdir bu obunani hozirgina oʻzgartirdi. Uni qayta yuklang va oʻzgarishni yana kiriting.',
+    subscription_one_time: 'Bir martalik xaridning suriladigan yangilanishi yoʻq.',
+    subscription_cancelled: 'Bu obuna bekor qilingan. Avval uni tiklang.',
+    subscription_active: 'Bu obuna bekor qilinmagan, tiklanadigan narsa yoʻq.',
+    subscription_staff_not_active:
+      'Tanlangan kishi faol xodim emas. Hozir maktabda ishlayotgan kishini tanlang.',
+    subscription_branch_archived: 'Tanlangan filial arxivda. Boshqa filialni yoki butun maktabni tanlang.',
     announcement_changed:
       'Kimdir bu eʼlonni hozirgina oʻzgartirdi. Uni qayta yuklang va oʻzgarishni yana kiriting.',
     announcement_school_only:

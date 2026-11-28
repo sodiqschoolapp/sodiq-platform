@@ -25,6 +25,8 @@ const SCHOOL_WIDE_TABLES: Record<string, string> = {
     'An integration key is of the whole school and may list people of several branches (task 10.9, decision 1 of pull request #368, Look first; build plan 10.9: "with the branch rule of the school-wide records"); a row holds a name, a hash of the secret and moments, never the secret.',
   integration_key_people:
     'The people of a school-wide integration key, who may work in any branch (task 10.9, decision 1 of pull request #368, Look first); a row holds ids and moments only.',
+  subscriptions:
+    'The school’s subscriptions, kept by the Super Admin alone (03, Subscriptions: "one list … No other role sees it"); a row of the whole school has no branch for a filter to read (task 11.28, decision 1 of pull request #406, Look first); a row holds a name, a provider, a price, dates and the email an account signs in with, never a password or key.',
   audit_log_school:
     'Audit entries of events without a branch (sign-ins, relatives); who reads them is decided by the route (task 2.6a, decision 3 of pull request #75).',
   ...auditSchoolPartitions(),
@@ -98,6 +100,8 @@ const SCHOOL_WIDE_WITH_BRANCH: Record<string, string> = {
     'The subject rows of an assignment carry its branch so that the database holds one Head Teacher per subject per branch; the Senior Head Teacher rows have none. Read with the assignments before a branch is known; a read for anyone but the Super Admin keeps to the branch of the request in code (task 2.3b-1, decision 2 of pull request #63).',
   notifications:
     'A notification belongs to an account and names the branch of its event as a label; a person reads their notifications from every branch at once, before any branch is chosen, and an event of the whole school has none. Every route reads the rows of the account of the session only (task 0.9, decided by the owner).',
+  subscriptions:
+    'A subscription is for one branch or for the whole school (03, Subscriptions: "Branch: One branch, or the whole school (the default)"); only the Super Admin, who works in every branch, reads the table, and the branch is a label of the row (task 11.28, review correction 1 of the plan of pull request #406, Look first).',
 };
 
 /**

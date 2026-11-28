@@ -335,6 +335,14 @@ export const en = {
       'The academic year of this class is closed. Its classes and Tutors stay as they were.',
     class_needs_year:
       'This branch has no planned or current academic year. Ask the Super Admin to add one.',
+    subscription_changed:
+      'Someone changed this subscription a moment ago. Reload it, then make the change again.',
+    subscription_one_time: 'A one-time purchase has no renewal to move.',
+    subscription_cancelled: 'This subscription is cancelled. Restore it first.',
+    subscription_active: 'This subscription is not cancelled, so there is nothing to restore.',
+    subscription_staff_not_active:
+      'The person chosen is not an active staff member. Choose someone who works at the school now.',
+    subscription_branch_archived: 'The branch chosen is archived. Choose another branch or the whole school.',
     announcement_changed:
       'Someone changed this announcement a moment ago. Reload it, then make the change again.',
     announcement_school_only:
