@@ -299,6 +299,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
       "announcements",
       "feedback",
       "integration_keys",
+      "subscriptions",
       "assistant",
       "shows"
      ]
@@ -3217,6 +3218,51 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Imports subjects from an Excel file: download the template, upload the filled file, see each row's problems, then confirm to create the subjects."
   },
   {
+   "id": "page:/setup/subscriptions",
+   "path": "/setup/subscriptions",
+   "title": {
+    "uz": "Obunalar",
+    "ru": "Подписки",
+    "en": "Subscriptions"
+   },
+   "roles": [
+    "super_admin"
+   ],
+   "params": {},
+   "search": {
+    "q": {
+     "kind": "text"
+    },
+    "sort": {
+     "kind": "text"
+    },
+    "f": {
+     "kind": "record",
+     "keys": {
+      "branch": {
+       "kind": "id"
+      },
+      "state": {
+       "kind": "enum",
+       "values": [
+        "active",
+        "cancelled"
+       ]
+      }
+     }
+    },
+    "open": {
+     "kind": "id"
+    }
+   },
+   "operations": [
+    "SubscriptionsController_cancel",
+    "SubscriptionsController_renewed",
+    "SubscriptionsController_restore"
+   ],
+   "description": "The Super Admin’s list of what the school pays for regularly (software, services, hosting, licences): above it the yearly cost of the active ones, one total per currency; each with its provider, branch or the whole school, plan and seats, price per period, next renewal with the days left and a due-soon or overdue mark, auto-renews, the responsible person and its state. Here one adds and edits a subscription, marks it renewed, cancels it with an end date and restores it. It opens on the active ones; the cancelled ones are shown by their number beside the filters. A record only: nothing is paid."
+  },
+  {
    "id": "page:/setup/travel-times",
    "path": "/setup/travel-times",
    "title": {
@@ -3907,6 +3953,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/setup/settings",
     "/setup/slot-types",
     "/setup/subjects",
+    "/setup/subscriptions",
     "/setup/travel-times",
     "/setup/years",
     "/timetable/absences",
@@ -3969,6 +4016,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/setup/settings",
     "/setup/slot-types",
     "/setup/subjects",
+    "/setup/subscriptions",
     "/setup/travel-times",
     "/setup/years",
     "/timetable/absences",
@@ -4055,6 +4103,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/setup/slot-types",
     "/setup/subjects",
     "/setup/subjects/import",
+    "/setup/subscriptions",
     "/setup/years",
     "/timetable/absences",
     "/timetable/exams",
@@ -4142,6 +4191,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/setup/slot-types",
     "/setup/subjects",
     "/setup/subjects/import",
+    "/setup/subscriptions",
     "/setup/years",
     "/timetable/absences",
     "/timetable/exams",
@@ -4229,6 +4279,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/setup/slot-types",
     "/setup/subjects",
     "/setup/subjects/import",
+    "/setup/subscriptions",
     "/setup/years",
     "/timetable/absences",
     "/timetable/exams",
@@ -4316,6 +4367,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/setup/slot-types",
     "/setup/subjects",
     "/setup/subjects/import",
+    "/setup/subscriptions",
     "/setup/years",
     "/timetable/absences",
     "/timetable/exams",
@@ -4403,6 +4455,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/setup/slot-types",
     "/setup/subjects",
     "/setup/subjects/import",
+    "/setup/subscriptions",
     "/setup/years",
     "/timetable/absences",
     "/timetable/exams",
@@ -4490,6 +4543,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/setup/slot-types",
     "/setup/subjects",
     "/setup/subjects/import",
+    "/setup/subscriptions",
     "/setup/years",
     "/timetable/absences",
     "/timetable/exams",
@@ -4577,6 +4631,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/setup/slot-types",
     "/setup/subjects",
     "/setup/subjects/import",
+    "/setup/subscriptions",
     "/setup/years",
     "/timetable/absences",
     "/timetable/exams",
@@ -4664,6 +4719,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/setup/slot-types",
     "/setup/subjects",
     "/setup/subjects/import",
+    "/setup/subscriptions",
     "/setup/years",
     "/timetable/absences",
     "/timetable/exams",
@@ -4751,6 +4807,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/setup/slot-types",
     "/setup/subjects",
     "/setup/subjects/import",
+    "/setup/subscriptions",
     "/setup/years",
     "/timetable/absences",
     "/timetable/exams",
@@ -4807,6 +4864,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/setup/rooms",
     "/setup/slot-types",
     "/setup/subjects",
+    "/setup/subscriptions",
     "/setup/years",
     "/timetable/absences",
     "/timetable/load",
@@ -5058,6 +5116,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/setup/slot-types",
     "/setup/subjects",
     "/setup/subjects/import",
+    "/setup/subscriptions",
     "/setup/years",
     "/timetable/absences",
     "/timetable/exams",
@@ -5141,6 +5200,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/setup/slot-types",
     "/setup/subjects",
     "/setup/subjects/import",
+    "/setup/subscriptions",
     "/setup/years",
     "/timetable/absences",
     "/timetable/exams",
@@ -33628,6 +33688,27 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Opens the Subjects page of School setup (/setup/subjects)."
   },
   {
+   "id": "features/setup/setup-page.tsx#tab:setup.subscriptionsLink",
+   "kind": "tab",
+   "label": {
+    "uz": "Obunalar",
+    "ru": "Подписки",
+    "en": "Subscriptions"
+   },
+   "pages": [
+    "/setup"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal"
+   ],
+   "operations": [],
+   "opens": "/setup/subscriptions",
+   "description": "Opens the school’s subscriptions, for the Super Admin."
+  },
+  {
    "id": "features/setup/setup-page.tsx#tab:setup.systemStatusLink",
    "kind": "tab",
    "label": {
@@ -34806,6 +34887,601 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Shows which of the group subject, language rule and demanding switches are on."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#button:form.cancel",
+   "kind": "button",
+   "label": {
+    "uz": "Bekor qilish",
+    "ru": "Отмена",
+    "en": "Cancel"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Closes the form of a new subscription without saving."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#button:setup.subscriptions.add",
+   "kind": "button",
+   "label": {
+    "uz": "Obuna qoʻshish",
+    "ru": "Добавить подписку",
+    "en": "Add subscription"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Opens the form of a new subscription in the side panel."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#button:setup.subscriptions.cancel",
+   "kind": "button",
+   "label": {
+    "uz": "Obunani bekor qilish",
+    "ru": "Отменить подписку",
+    "en": "Cancel subscription"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [
+    "SubscriptionsController_cancel"
+   ],
+   "opens": null,
+   "description": "Cancels the subscription with the end date chosen above it, after a confirmation: it leaves the yearly cost and the renewal marks and can be restored."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#button:setup.subscriptions.renewed",
+   "kind": "button",
+   "label": {
+    "uz": "Yangilandi",
+    "ru": "Продлена",
+    "en": "Renewed"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [
+    "SubscriptionsController_renewed"
+   ],
+   "opens": null,
+   "description": "Marks a monthly or yearly subscription renewed, after naming the new date: the next renewal moves one billing period forward (a day past the end of the month becomes its last day)."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#button:setup.subscriptions.restore",
+   "kind": "button",
+   "label": {
+    "uz": "Tiklash",
+    "ru": "Восстановить",
+    "en": "Restore"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [
+    "SubscriptionsController_restore"
+   ],
+   "opens": null,
+   "description": "Restores a cancelled subscription, after a confirmation."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#column:setup.subscriptions.autoRenews",
+   "kind": "column",
+   "label": {
+    "uz": "Avtomatik yangilanadi",
+    "ru": "Автопродление",
+    "en": "Auto-renews"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows whether the subscription renews by itself."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#column:setup.subscriptions.branch",
+   "kind": "column",
+   "label": {
+    "uz": "Filial",
+    "ru": "Филиал",
+    "en": "Branch"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the branch the subscription is for, or the whole school."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#column:setup.subscriptions.name",
+   "kind": "column",
+   "label": {
+    "uz": "Nomi",
+    "ru": "Название",
+    "en": "Name"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the name of the subscription; selecting it opens the subscription in the side panel."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#column:setup.subscriptions.nextRenewal",
+   "kind": "column",
+   "label": {
+    "uz": "Keyingi yangilanish",
+    "ru": "Следующее продление",
+    "en": "Next renewal"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the next renewal with the days left, and Due soon (within 30 days) or Overdue (past)."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#column:setup.subscriptions.planAndSeats",
+   "kind": "column",
+   "label": {
+    "uz": "Tarif va oʻrinlar",
+    "ru": "Тариф и места",
+    "en": "Plan and seats"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the plan name and the number of seats."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#column:setup.subscriptions.price",
+   "kind": "column",
+   "label": {
+    "uz": "Davr narxi",
+    "ru": "Цена за период",
+    "en": "Price per period"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the price per billing period with its currency, and the billing (monthly, yearly or one-time)."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#column:setup.subscriptions.provider",
+   "kind": "column",
+   "label": {
+    "uz": "Yetkazib beruvchi",
+    "ru": "Поставщик",
+    "en": "Provider"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows who provides the service."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#column:setup.subscriptions.responsible",
+   "kind": "column",
+   "label": {
+    "uz": "Masʼul shaxs",
+    "ru": "Ответственный",
+    "en": "Responsible person"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the responsible person, marked when they left the school or are inactive."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#column:setup.subscriptions.state",
+   "kind": "column",
+   "label": {
+    "uz": "Holati",
+    "ru": "Состояние",
+    "en": "State"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows whether the subscription is active or cancelled, with its end date."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#field:setup.subscriptions.accountEmail",
+   "kind": "field",
+   "label": {
+    "uz": "Hisob emaili",
+    "ru": "Email аккаунта",
+    "en": "Account email"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The email the account is signed in with; never a password, key or card number."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#field:setup.subscriptions.autoRenews",
+   "kind": "field",
+   "label": {
+    "uz": "Avtomatik yangilanadi",
+    "ru": "Автопродление",
+    "en": "Auto-renews"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Whether the subscription renews by itself."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#field:setup.subscriptions.billing",
+   "kind": "field",
+   "label": {
+    "uz": "Toʻlov",
+    "ru": "Оплата",
+    "en": "Billing"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "How often it is paid: monthly, yearly or one-time."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#field:setup.subscriptions.branch",
+   "kind": "field",
+   "label": {
+    "uz": "Filial",
+    "ru": "Филиал",
+    "en": "Branch"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The branch the subscription is for, or the whole school."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#field:setup.subscriptions.currency",
+   "kind": "field",
+   "label": {
+    "uz": "Valyuta",
+    "ru": "Валюта",
+    "en": "Currency"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The currency of the price: UZS or USD."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#field:setup.subscriptions.endedOn",
+   "kind": "field",
+   "label": {
+    "uz": "Tugash sanasi",
+    "ru": "Дата окончания",
+    "en": "End date"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The end date a cancel gives the subscription, today by default."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#field:setup.subscriptions.name",
+   "kind": "field",
+   "label": {
+    "uz": "Nomi",
+    "ru": "Название",
+    "en": "Name"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The name of the subscription, at most 100 characters."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#field:setup.subscriptions.nextRenewal",
+   "kind": "field",
+   "label": {
+    "uz": "Keyingi yangilanish",
+    "ru": "Следующее продление",
+    "en": "Next renewal"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The date of the next renewal, after the start date; a one-time purchase has none."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#field:setup.subscriptions.notes",
+   "kind": "field",
+   "label": {
+    "uz": "Izohlar",
+    "ru": "Заметки",
+    "en": "Notes"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Notes, at most 1,000 characters; never a password, key or card number."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#field:setup.subscriptions.planName",
+   "kind": "field",
+   "label": {
+    "uz": "Tarif",
+    "ru": "Тариф",
+    "en": "Plan"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The name of the plan bought."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#field:setup.subscriptions.price",
+   "kind": "field",
+   "label": {
+    "uz": "Davr narxi",
+    "ru": "Цена за период",
+    "en": "Price per period"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The price per billing period: whole so’m for UZS, at most two decimals after a point for USD."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#field:setup.subscriptions.provider",
+   "kind": "field",
+   "label": {
+    "uz": "Yetkazib beruvchi",
+    "ru": "Поставщик",
+    "en": "Provider"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Who provides the service."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#field:setup.subscriptions.purpose",
+   "kind": "field",
+   "label": {
+    "uz": "Maqsadi",
+    "ru": "Назначение",
+    "en": "Purpose"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "What the subscription is used for."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#field:setup.subscriptions.responsible",
+   "kind": "field",
+   "label": {
+    "uz": "Masʼul shaxs",
+    "ru": "Ответственный",
+    "en": "Responsible person"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The staff member responsible for it; only active staff are offered."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#field:setup.subscriptions.seats",
+   "kind": "field",
+   "label": {
+    "uz": "Oʻrinlar",
+    "ru": "Мест",
+    "en": "Seats"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "How many seats the plan has, a whole number of at least 1."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#field:setup.subscriptions.startsOn",
+   "kind": "field",
+   "label": {
+    "uz": "Boshlanish sanasi",
+    "ru": "Дата начала",
+    "en": "Start date"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The date the subscription started."
+  },
+  {
+   "id": "features/setup/subscriptions-page.tsx#field:setup.subscriptions.website",
+   "kind": "field",
+   "label": {
+    "uz": "Veb-sayt",
+    "ru": "Сайт",
+    "en": "Website"
+   },
+   "pages": [
+    "/setup/subscriptions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The web address of the service, starting with http:// or https://."
   },
   {
    "id": "features/setup/template-assignment-panel.tsx#button:setup.templateSettings.endTitle",

@@ -136,6 +136,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Lists the saved uploads of past marks from before go-live (attendance, classwork and homework of the lessons before the branch went live, shown to parents only): file name, who and when, the number of rows, and whether each stands or was withdrawn. An upload opens in the side panel, where it can be withdrawn with a reason.',
   'page:/setup/past-marks/import':
     "Imports past marks from before go-live from an Excel file: download the template, upload the filled file, see each row's problems page by page, then confirm to save every row at once.",
+  'page:/setup/subscriptions':
+    'The Super Admin’s list of what the school pays for regularly (software, services, hosting, licences): above it the yearly cost of the active ones, one total per currency; each with its provider, branch or the whole school, plan and seats, price per period, next renewal with the days left and a due-soon or overdue mark, auto-renews, the responsible person and its state. Here one adds and edits a subscription, marks it renewed, cancels it with an end date and restores it. It opens on the active ones; the cancelled ones are shown by their number beside the filters. A record only: nothing is paid.',
   'page:/setup/subjects':
     'Lists the subjects of the school with department, grades, journal type, rating exam, quarter weights and switches. Here one adds and edits subjects, archives or restores them, and imports from Excel.',
   'page:/setup/subjects/import':
