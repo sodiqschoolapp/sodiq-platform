@@ -94,7 +94,7 @@ const detail: StaffDetail = {
 };
 
 /** The shape of a generated password since the owner's decision of 28 November 2026. */
-const PASSWORD = 'kp7wq2mzr9';
+const PASSWORD = 'kp7wq2mz';
 
 const SLIP = {
   firstName: 'Lola',
@@ -298,12 +298,9 @@ describe('the account section', () => {
 
     const dialog = await screen.findByRole('dialog', { name: en.people.account.slipTitle });
     expect(generatedPasswordsIn(dialog)).toEqual([PASSWORD]);
-    // Owner, 28 November 2026: two groups of five, the gap a margin and not a space.
+    // Owner, 28 November 2026: eight characters as one word, with no gap and no space.
     const shown = dialog.querySelector('[data-generated-password]');
-    expect(Array.from(shown?.children ?? [], (group) => group.textContent)).toEqual([
-      'kp7wq',
-      '2mzr9',
-    ]);
+    expect(shown?.children).toHaveLength(0);
     expect(shown?.textContent).toBe(PASSWORD);
     expect(within(dialog).getByText(en.people.account.slipOnce)).toBeDefined();
     // Task 2.7c-2b-2a, decision 11: the slip has the focus while it is open.

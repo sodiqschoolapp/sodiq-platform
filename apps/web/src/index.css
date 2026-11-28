@@ -232,6 +232,12 @@
   * {
     @apply border-border outline-ring;
   }
+  /* One eye in a password field: the app's own (`PasswordField`), never the browser's too
+     (owner, 28 November 2026). */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
   body {
     /* Body text 15 / 22 (docs/design-system.md, Type). */
     @apply bg-background text-[0.9375rem]/[1.375rem] text-foreground;

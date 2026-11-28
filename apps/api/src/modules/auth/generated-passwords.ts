@@ -6,12 +6,13 @@ import { randomInt } from 'node:crypto';
  * A generated sign-in password (owner, 28 November 2026: "easier parent and staff passwords")
  * is copied by hand from a printed slip: a staff first password (the account, the staff import,
  * the first-account command), a reset of a staff password or of the second step, a re-hire, a
- * parent's first password and a parent's reset. Ten lowercase letters and digits without the
- * ones that look alike (no i, l, o, 0, 1): 31 characters, about 49.5 bits. Guessing is held
+ * parent's first password and a parent's reset. Eight lowercase letters and digits without the
+ * ones that look alike (no i, l, o, 0, 1): 31 characters, about 39.6 bits (eight since the
+ * owner's change of 28 November 2026, "shorter passwords"; ten before). Guessing is held
  * back by the limit on sign-in attempts (`SignInThrottle`), and the password works for a few
  * days at most and is changed at the first sign-in.
  */
-export const SIGN_IN_PASSWORD_LENGTH = 10;
+export const SIGN_IN_PASSWORD_LENGTH = 8;
 
 export const SIGN_IN_PASSWORD_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 

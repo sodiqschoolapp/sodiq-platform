@@ -516,7 +516,8 @@ describe('the Super Admin’s switches of the assistant’s actions', () => {
       expect(answer_.proposals.at(-1)?.steps.map((step) => step.state)).toEqual(['done']);
       const item = answer_.secrets[0]?.items[0];
       password = typeof item?.password === 'string' ? item.password : '';
-      expect(password.length).toBeGreaterThanOrEqual(10);
+      // Owner, 28 November 2026: a generated password has eight characters.
+      expect(password).toMatch(/^[a-hjkmnp-z2-9]{8}$/);
       expect(item?.login).toBe(`d.resetova${'x'.repeat(count)}`);
     } finally {
       ShippingLogger.sink = undefined;

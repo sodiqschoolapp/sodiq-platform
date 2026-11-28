@@ -1,5 +1,11 @@
 import { cn } from 'cn';
-import { ArrowDownwardIcon, ArrowUpwardIcon, CloseIcon } from '@/components/icons';
+import {
+  ArrowDownwardIcon,
+  ArrowUpwardIcon,
+  CloseIcon,
+  VisibilityIcon,
+  VisibilityOffIcon,
+} from '@/components/icons';
 import { useId, useState, type ComponentProps, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -177,6 +183,60 @@ export function Field({
     >
       {(control) => (
         <Input {...control} {...input} className={cn(large && 'h-12 max-sm:h-12', className)} />
+      )}
+    </Labelled>
+  );
+}
+
+/**
+ * A password field with its eye (docs/spec/12-ux-standards.md, owner 28 November 2026):
+ * a button at the end of the field, always there, that shows or hides what is typed. It
+ * starts hidden, is a toggle for a screen reader (`aria-pressed`) and says what it will do.
+ * Every password field of the app is this one; the browser's own reveal button is hidden
+ * (`index.css`), so there is one eye.
+ */
+export function PasswordField({
+  label,
+  error,
+  note,
+  required,
+  large = false,
+  className,
+  ...input
+}: Omit<FieldProps, 'type'>) {
+  const { t } = useTranslation();
+  const [shown, setShown] = useState(false);
+  return (
+    <Labelled
+      label={label}
+      error={error}
+      note={note}
+      required={fillable(required, input.disabled, input.readOnly)}
+    >
+      {(control) => (
+        <div className="relative">
+          <Input
+            {...control}
+            {...input}
+            type={shown ? 'text' : 'password'}
+            className={cn('pr-11 max-sm:pr-12', large && 'h-12 max-sm:h-12', className)}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="absolute top-1/2 right-1 -translate-y-1/2 max-sm:right-0"
+            aria-label={shown ? t('password.hide') : t('password.show')}
+            aria-pressed={shown}
+            aria-controls={control.id}
+            disabled={input.disabled}
+            onClick={() => {
+              setShown((now) => !now);
+            }}
+          >
+            {shown ? <VisibilityOffIcon /> : <VisibilityIcon />}
+          </Button>
+        </div>
       )}
     </Labelled>
   );

@@ -23,6 +23,8 @@ import CheckCircleSvg from '@material-symbols/svg-500/rounded/check_circle-fill.
 import CheckSvg from '@material-symbols/svg-500/rounded/check-fill.svg?react';
 import ChevronRightSvg from '@material-symbols/svg-500/rounded/chevron_right-fill.svg?react';
 import CloseSvg from '@material-symbols/svg-500/rounded/close-fill.svg?react';
+import VisibilitySvg from '@material-symbols/svg-500/rounded/visibility-fill.svg?react';
+import VisibilityOffSvg from '@material-symbols/svg-500/rounded/visibility_off-fill.svg?react';
 import ContrastSvg from '@material-symbols/svg-500/rounded/contrast-fill.svg?react';
 import EditSvg from '@material-symbols/svg-500/rounded/edit-fill.svg?react';
 import DeleteSvg from '@material-symbols/svg-500/rounded/delete-fill.svg?react';
@@ -108,6 +110,8 @@ export const CheckCircleIcon = icon(CheckCircleSvg);
 export const CheckIcon = icon(CheckSvg);
 export const ChevronRightIcon = icon(ChevronRightSvg);
 export const CloseIcon = icon(CloseSvg);
+export const VisibilityIcon = icon(VisibilitySvg);
+export const VisibilityOffIcon = icon(VisibilityOffSvg);
 export const ContrastIcon = icon(ContrastSvg);
 export const DownloadIcon = icon(DownloadSvg);
 export const EditIcon = icon(EditSvg);

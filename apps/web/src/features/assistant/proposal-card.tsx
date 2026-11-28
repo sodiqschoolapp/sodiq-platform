@@ -288,7 +288,7 @@ function SecretShown({
                 {key === 'validUntil' ? (
                   formatMoment(i18n.language, String(item[key]))
                 ) : key === 'password' ? (
-                  // As the screen's slip shows it: two groups of five (owner, 28 November 2026).
+                  // As the screen's slip shows it: one word (owner, 28 November 2026).
                   <GeneratedPassword password={String(item[key])} />
                 ) : (
                   String(item[key])

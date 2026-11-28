@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { ApiFailure, answerOf } from '@/api/failure';
 import { FailureAlert } from '@/components/failure-alert';
-import { Field } from '@/components/field';
+import { PasswordField } from '@/components/field';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { AuthPage } from './auth-page';
@@ -102,11 +102,11 @@ export function ResetPasswordPage() {
         </Alert>
       ) : (
         <form className="grid gap-4" onSubmit={submit} noValidate>
-          <Field
+          <PasswordField
             large
             label={t('password.new')}
             name="new-password"
-            type="password"
+            note={t('password.rule', { min: PASSWORD_MIN_LENGTH })}
             autoComplete="new-password"
             autoFocus
             value={next}
@@ -120,11 +120,10 @@ export function ResetPasswordPage() {
               setNext(event.target.value);
             }}
           />
-          <Field
+          <PasswordField
             large
             label={t('password.repeat')}
             name="new-password-again"
-            type="password"
             autoComplete="new-password"
             value={repeat}
             error={repeatError}

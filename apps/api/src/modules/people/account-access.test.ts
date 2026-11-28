@@ -27,8 +27,8 @@ const HOUR = 60 * 60 * 1000;
  * the reset of a password and of the second step included (the spec said 24 hours).
  */
 const RESET_VALID = 7 * 24 * HOUR;
-/** Owner, 28 November 2026: ten lowercase letters and digits without look-alikes. */
-const GENERATED_PASSWORD = /^[a-hjkmnp-z2-9]{10}$/;
+/** Owner, 28 November 2026: eight lowercase letters and digits without look-alikes. */
+const GENERATED_PASSWORD = /^[a-hjkmnp-z2-9]{8}$/;
 
 // All names are invented. Task 2.3c-1, pull request #65: the sign-in access of
 // a staff record's account. docs/spec/edge-cases/people-roles-accounts.md (Who

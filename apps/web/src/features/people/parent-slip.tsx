@@ -1,4 +1,8 @@
-import type { PrintedParentSlip, PrintedParentSlips } from '@sodiq/shared';
+import {
+  PASSWORD_MIN_LENGTH,
+  type PrintedParentSlip,
+  type PrintedParentSlips,
+} from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -19,7 +23,7 @@ const PRINTING = 'slip';
 /**
  * One parent's slip (task 11.1; `10`, Signing in; reading 2 of the Release 2 plan): the
  * letterhead, the parent and the children, how to open the platform (the site, and the
- * school's bot by its name when it is set), the login, the password (in two groups of five,
+ * school's bot by its name when it is set), the login, the password (one word,
  * owner, 28 November 2026) and the dates. Every text is in the language chosen when printing,
  * not the screen's.
  */
@@ -59,7 +63,7 @@ export function ParentSlipCard({
           <li>{fixed('people.parentSlip.stepBot', { bot: answer.botUsername })}</li>
         )}
         <li>{fixed('people.parentSlip.stepSignIn')}</li>
-        <li>{fixed('people.parentSlip.stepChange')}</li>
+        <li>{fixed('people.parentSlip.stepChange', { min: PASSWORD_MIN_LENGTH })}</li>
       </ol>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border-2 border-current p-2 text-xs">
         <dt>{fixed('people.parentSlip.login')}</dt>

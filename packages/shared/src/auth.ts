@@ -4,8 +4,11 @@ import { personNameSchema } from './accounts.js';
 import { languageSchema } from './language.js';
 import { roleSchema } from './roles.js';
 
-/** Edge cases, "Accounts and sign-in": passwords have at least ten characters. */
-export const PASSWORD_MIN_LENGTH = 10;
+/**
+ * Edge cases, "Accounts and sign-in": a password a person chooses has at least eight characters
+ * and no other rule (owner, 28 November 2026; ten before).
+ */
+export const PASSWORD_MIN_LENGTH = 8;
 
 /** An upper limit, so nobody can make the server hash a megabyte of text. */
 export const PASSWORD_MAX_LENGTH = 128;

@@ -15,16 +15,17 @@ function charactersOf(texts: readonly string[]): Set<string> {
 }
 
 // Owner, 28 November 2026 ("easier parent and staff passwords"): every generated sign-in
-// password, staff and parent alike, is ten characters from lowercase letters and digits
+// password, staff and parent alike, is eight characters (owner, 28 November 2026, "shorter
+// passwords") from lowercase letters and digits
 // without the ones that look alike on a slip; the recovery codes of the second step keep
 // their 16 characters of both cases.
 describe('a generated sign-in password', () => {
-  it('has ten characters, from lowercase letters and digits without i, l, o, 0 and 1', () => {
-    expect(SIGN_IN_PASSWORD_LENGTH).toBe(10);
+  it('has eight characters, from lowercase letters and digits without i, l, o, 0 and 1', () => {
+    expect(SIGN_IN_PASSWORD_LENGTH).toBe(8);
     expect(SIGN_IN_PASSWORD_ALPHABET).toBe('abcdefghjkmnpqrstuvwxyz23456789');
     const passwords = Array.from({ length: SAMPLES }, () => randomSignInPassword());
     for (const password of passwords) {
-      expect(password).toMatch(/^[a-hjkmnp-z2-9]{10}$/);
+      expect(password).toMatch(/^[a-hjkmnp-z2-9]{8}$/);
     }
     for (const lookAlike of ['i', 'l', 'o', '0', '1', 'I', 'L', 'O']) {
       expect(charactersOf(passwords).has(lookAlike)).toBe(false);
@@ -33,7 +34,7 @@ describe('a generated sign-in password', () => {
 
   it('uses the whole alphabet and is not repeated', () => {
     const passwords = Array.from({ length: SAMPLES }, () => randomSignInPassword());
-    // 20 000 draws from 31 characters: each one is drawn, or the draw is not uniform.
+    // 16 000 draws from 31 characters: each one is drawn, or the draw is not uniform.
     expect([...charactersOf(passwords)].sort()).toEqual([...SIGN_IN_PASSWORD_ALPHABET].sort());
     expect(new Set(passwords).size).toBe(SAMPLES);
   });

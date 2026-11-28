@@ -120,6 +120,7 @@ const FIELDS = new Set([
   'CheckboxField',
   'CheckboxGroupField',
   'OrderedListField',
+  'PasswordField',
   'RequiredGroup',
 ]);
 const TABS = new Set(['Segmented']);
