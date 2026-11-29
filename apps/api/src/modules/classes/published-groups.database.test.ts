@@ -16,16 +16,6 @@ import { createTestDatabase, type TestDatabase } from '../../testing/test-databa
 const NOW = '2026-10-14T10:00:00+05:00';
 const YEAR_END = '2027-06-01';
 
-/** The error a promise was refused with, or a failure when it was not refused. */
-async function refusal(work: Promise<unknown>): Promise<{ code?: string; constraint?: string }> {
-  try {
-    await work;
-  } catch (error) {
-    return error as { code?: string; constraint?: string };
-  }
-  throw new Error('The database did not refuse it.');
-}
-
 // The split or group subjects of a class from the published version in force
 // (db/migrations/0075, task 5.5a-2c, pull request #144): "The live load is
 // read only; it changes only in a draft and takes effect on that version's

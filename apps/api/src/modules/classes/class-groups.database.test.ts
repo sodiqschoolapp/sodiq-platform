@@ -7,8 +7,6 @@ import { FixedClock } from '../../testing/fixed-clock.js';
 import { MembersKit, groupMemberValues, memberValues } from '../../testing/members-kit.js';
 import { createTestDatabase, type TestDatabase } from '../../testing/test-database.js';
 
-const CHECK_VIOLATION = '23514';
-
 /** Wednesday 14 October 2026, 10:00 in Tashkent. */
 const NOW = '2026-10-14T10:00:00+05:00';
 
