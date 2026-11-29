@@ -65,6 +65,13 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 29 November 2026: the demo tests in CI parts of their own (outside the build plan)
+
+| Decision | Reason |
+| --- | --- |
+| The demo-school tests (`apps/api/src/testing/demo`) run in two CI parts of their own (`api demo 1/2`, `2/2`, the same duration sequencer); the six API parts leave them out (`--exclude 'src/testing/demo/**'`); `api-split` and `api-parts` count eight API logs | Owner, 29 November 2026 (option 1 of two). Each demo test builds a whole school in the database. Beside one, the other heavy files of its part ran about twice as slow, and tests with the 30 s limit timed out: `quarter-results` (#407, #409), `template-lessons` (#410). Every demo test has a long limit of its own (10 to 30 minutes), so two demo builds on one machine may slow each other without a failure. |
+| Not done: longer limits for the heavy tests of the six parts | It would hide the slowdown and leave the cause. |
+
 ## 28 November 2026: shorter passwords, no space, the eye (outside the build plan)
 
 | Decision | Reason |
