@@ -191,9 +191,9 @@ describe('the Parent accounts', () => {
   describe('the slips of a class', () => {
     it('lists each relative with portal access on, then prints one slip each', async () => {
       const { classId, studentId, relativeId } = await classWithParent();
-      const father = await parents.relativeOf(t.north, studentId, { fullName: 'Botir Usmonov' });
+      const father = await parents.relativeOf(t.north, studentId, { fullName: 'Usmonov Botir' });
       const uncle = await parents.relativeOf(t.north, studentId, {
-        fullName: 'Anvar Usmonov',
+        fullName: 'Usmonov Anvar',
         portalAccess: false,
       });
       const listed = parentSlipListSchema.parse((await slipsOf(classId)).body);
@@ -229,7 +229,7 @@ describe('the Parent accounts', () => {
 
     it('gives a Cyrillic name its login in Latin letters', async () => {
       const { classId, studentId } = await classWithParent();
-      const father = await parents.relativeOf(t.north, studentId, { fullName: 'Шерзод Каримов' });
+      const father = await parents.relativeOf(t.north, studentId, { fullName: 'Каримов Шерзод' });
       const answer = await printed(classId);
       expect(slipFor(answer, father)?.login).toMatch(/^s\.karimov[0-9]*$/);
     });

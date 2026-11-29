@@ -8559,8 +8559,8 @@ try {
     .executeTakeFirstOrThrow();
   const slipsUntil = isoDate(new Date(yearStart.getTime() + 365 * dayMs));
   const slipStudents: readonly (readonly [string, string, string])[] = [
-    ['Laylo', 'Yoqubova', 'Nigora Yoqubova'],
-    ['Sardor', 'Hakimov', 'Rustam Hakimov'],
+    ['Laylo', 'Yoqubova', 'Yoqubova Nigora'],
+    ['Sardor', 'Hakimov', 'Hakimov Rustam'],
   ];
   for (const [index, [first, last, parent]] of slipStudents.entries()) {
     await migrator.transaction().execute(async (transaction) => {

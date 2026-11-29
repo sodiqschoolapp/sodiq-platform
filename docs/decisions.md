@@ -65,6 +65,13 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 29 November 2026: a parent's login from a full name written surname first (outside the build plan)
+
+| Decision | Reason |
+| --- | --- |
+| A Parent account's login is built from the first two words of the relative's full name, read as surname and name: the first letter of the name, a dot, the surname ("Valiyev Botir Ali oʻgʻli" gives `b.valiyev`); the father's name and "oʻgʻli" or "qizi" are not read. A one-word name gives its first letter and itself (`parentLoginBase`) | The owner, 29 November 2026: full names are written surname first, as the relative form asks ("Surname, name, patronymic") and documents write them. The rule before (reading 1 of the Release 2 plan) read the first and the last word, so a full name with a patronymic gave `b.ogli`, the same for every father. |
+| Logins already given are not changed | A printed slip and a parent who signed in keep their login; only accounts made from now on follow the rule. |
+
 ## 29 November 2026: the demo tests in CI parts of their own (outside the build plan)
 
 | Decision | Reason |
