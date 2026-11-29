@@ -451,6 +451,20 @@ export const en = {
       'The student is already in the group. Only a placement that has not begun can be withdrawn.',
     group_membership_not_planned:
       'This placement in the group has ended. There is nothing to withdraw.',
+    group_membership_not_in_force:
+      'This group placement is not in force today, so there is nothing to take out.',
+    group_membership_planned: 'This group placement has not started yet. Withdraw it instead.',
+    group_take_out_exempt:
+      'The student has a full exemption from this subject. Only the Academic Vice Principal or the Super Admin can take them out of the group.',
+    group_take_out_date: 'Choose a date after the first day of the placement and before its end.',
+    group_take_out_past_date:
+      'A past date is only for the Academic Vice Principal or the Super Admin, in an open quarter.',
+    group_take_out_has_entries_today:
+      "The student already has entries today in this group's journal. Take them out from tomorrow.",
+    group_take_out_has_entries:
+      "The student has entries in this group's journal on or after this date. Choose a later date.",
+    exemption_needs_group_answer:
+      'Choose, for each subject the exemption freed, a group, the smallest suitable group or \"Not placed yet\".',
     group_has_members:
       'The group has students now or from a later date. Withdraw or move them first, then archive the group.',
     group_size_below_members:
@@ -5533,6 +5547,8 @@ export const en = {
         group_joined: 'Placed in a group',
         group_withdrawn: 'Placement in a group withdrawn',
         group_reviewed: 'Group placement marked reviewed',
+        group_taken_out: 'Taken out of a group',
+        group_removed: 'Group placement removed',
         class_transferred: 'Moved to another class',
         class_transfer_changed: 'Class move changed',
         class_transfer_cancelled: 'Class move cancelled',

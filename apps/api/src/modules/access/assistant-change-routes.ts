@@ -709,12 +709,25 @@ export const SUPER_ADMIN_CHANGES: Readonly<
     },
     records: ['path:memberId'],
   },
-  'POST /api/groups/placement/automatic': {
+  'POST /api/groups/:id/set/automatic': {
     kind: 'change',
     group: 'classes',
-    description: 'Places the students of grades into the groups of a subject automatically.',
-    basis: { kind: 'create' },
-    records: [],
+    description:
+      'Places every student not placed in the group set of a group into its smallest suitable group from a date; exempt students are skipped.',
+    basis: { kind: 'read', route: 'GET /api/groups/:id/set', args: { id } },
+  },
+  'POST /api/groups/:id/members/:memberId/take-out': {
+    kind: 'change',
+    group: 'classes',
+    description:
+      'Takes a student out of a group from a date (tomorrow by default), or removes the placement when nothing was entered; the student is then not placed.',
+    basis: {
+      kind: 'read',
+      route: 'GET /api/groups/:id/members',
+      args: { id },
+      pick: { value: 'path:memberId' },
+    },
+    records: ['path:memberId'],
   },
   'POST /api/groups/transfers': {
     kind: 'change',

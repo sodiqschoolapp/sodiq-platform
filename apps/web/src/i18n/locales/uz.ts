@@ -459,6 +459,21 @@ export const uz: Texts<'one' | 'other'> = {
     group_membership_in_force:
       'Oʻquvchi allaqachon guruhda. Faqat hali boshlanmagan joylashtirishni bekor qilish mumkin.',
     group_membership_not_planned: 'Guruhga bu joylashtirish tugagan. Bekor qiladigan narsa yoʻq.',
+    group_membership_not_in_force:
+      'Guruhga bu joylashtirish bugun amalda emas, chiqaradigan narsa yoʻq.',
+    group_membership_planned: 'Guruhga bu joylashtirish hali boshlanmagan. Uni bekor qiling.',
+    group_take_out_exempt:
+      'Oʻquvchi bu fandan toʻliq ozod qilingan. Uni guruhdan faqat oʻquv ishlari boʻyicha direktor oʻrinbosari yoki super administrator chiqara oladi.',
+    group_take_out_date:
+      'Joylashtirishning birinchi kunidan keyingi va tugashidan oldingi sanani tanlang.',
+    group_take_out_past_date:
+      'Oʻtgan sanani faqat oʻquv ishlari boʻyicha direktor oʻrinbosari yoki super administrator, ochiq chorakda tanlay oladi.',
+    group_take_out_has_entries_today:
+      'Oʻquvchining bugun bu guruh jurnalida yozuvlari bor. Uni ertadan boshlab chiqaring.',
+    group_take_out_has_entries:
+      'Oʻquvchining bu guruh jurnalida shu sanada yoki undan keyin yozuvlari bor. Keyinroq sanani tanlang.',
+    exemption_needs_group_answer:
+      'Ozodlik qamragan har bir fan uchun guruhni, eng kichik mos guruhni yoki «Hali joylashtirilmagan»ni tanlang.',
     group_has_members:
       'Guruhda hozir yoki keyingi sanadan oʻquvchilar bor. Avval ularni bekor qiling yoki koʻchiring, keyin guruhni arxivlang.',
     group_size_below_members:
@@ -5583,6 +5598,8 @@ export const uz: Texts<'one' | 'other'> = {
         group_joined: 'Guruhga joylashtirildi',
         group_withdrawn: 'Guruhga joylashtirish bekor qilindi',
         group_reviewed: 'Guruhga joylashtirish koʻrib chiqildi',
+        group_taken_out: 'Guruhdan chiqarildi',
+        group_removed: 'Guruhga joylashtirish olib tashlandi',
         class_transferred: 'Boshqa sinfga koʻchirildi',
         class_transfer_changed: 'Sinfga koʻchirish oʻzgartirildi',
         class_transfer_cancelled: 'Sinfga koʻchirish bekor qilindi',

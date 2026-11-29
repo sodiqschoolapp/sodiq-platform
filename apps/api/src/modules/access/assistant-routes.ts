@@ -167,6 +167,16 @@ const SUPER_ADMIN_READS: Readonly<Record<string, AssistantReadLine>> = {
     group: 'classes',
     description: 'The students of one group.',
   },
+  'GET /api/groups/sets': {
+    group: 'classes',
+    description:
+      'The group sets of the branch (the groups of one subject joined by a shared class), each with its classes, groups and the students placed, not placed and exempt in no group.',
+  },
+  'GET /api/groups/:id/set': {
+    group: 'classes',
+    description:
+      'The group set of a group on a date: its groups with teacher, members and free seats, the students not placed and the exempt students in no group.',
+  },
   'GET /api/timetable/views/choices': {
     group: 'timetable',
     description: 'The classes, teachers and rooms a timetable view can show, with their ids.',

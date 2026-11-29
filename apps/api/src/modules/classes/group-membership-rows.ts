@@ -25,6 +25,8 @@ export const GROUP_MEMBERSHIP_REFUSALS: Readonly<Record<string, ErrorCode>> = {
   // of one published block (0060, `group_memberships_block_students`).
   lesson_block_student_twice: 'membership_lesson_clash',
   group_memberships_withdraw_planned: 'group_membership_in_force',
+  // Task 11.29 (0193): an entry written at the same moment as a removal.
+  group_memberships_removed_empty: 'group_take_out_has_entries',
   class_year_closed: 'group_year_closed',
   group_class_has_members: 'group_class_has_members',
   group_has_members: 'group_has_members',

@@ -94,7 +94,7 @@ const fieldsOf = (row: GroupRow, classes: readonly GroupClassRow[]) => ({
  * teacher of a draft's row (task 3.4b, decision 9), decided from every
  * current assignment (`.claude/rules/api.md`).
  */
-const readerOf = (access: Access): GroupReader => ({
+export const readerOf = (access: Access): GroupReader => ({
   branchId: branchOf(access),
   drafts:
     decide(
