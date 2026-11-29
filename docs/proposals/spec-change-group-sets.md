@@ -13,6 +13,7 @@ The owner's words and answers in chat, 29 November 2026:
 - **One page for the set.** Opening a set shows its groups, the students not placed, and lets the person place them, and mark the chosen ones exempt from the subject there, without going to the Exemptions page.
 - **Exempt means no group.** A student exempted from the subject this way needs no group of it (the owner's choice over "exempt, and still placed").
 - **Take out of a group.** A student placed in the wrong group can be taken out and left in no group until someone decides where they go (owner, 29 November 2026, in chat). Today a placement in force can only be moved to another group at once.
+- **"Not placed yet" on joining or moving to a class.** Placing a student in a group only to take them out again is a detour. Where a student joins a class or moves to another one, each subject that needs a new group offers "Not placed yet" beside a chosen group and the automatic one (owner, 29 November 2026, in chat). Today the move puts the student into the smallest suitable group, tagged "placed automatically, review", for every subject not covered, and a group that also draws from the new class goes on (`student-moves.service.ts`, `moveClass`).
 - **Who exempts.** Only the Academic Vice Principal and the Super Admin, as today. Head Teachers see the students but do not exempt, and exemptions are never made through a key.
 
 ## 2. What the spec says today
@@ -46,6 +47,10 @@ Movements, Class transfer and group transfer. Replace "Head Teachers move studen
 
 > Head Teachers place students not yet in a group into groups of their subjects and move them between those groups (`05`, Group sets);
 
+After the sentence that ends "class transfers are done by the Academic Vice Principal." add:
+
+> When a student joins a class or moves to another one, a group that also draws from the new class goes on. For each other split or group subject of the new class that binds the student, the person chooses a group, leaves it to the platform (the smallest suitable group, tagged "placed automatically, review"; the default), or chooses "Not placed yet": the student is then listed under "not placed" on that subject's group set (`05`, Group sets).
+
 Excel import. After "An exempt student is placed like every other; the exemption is entered afterwards." add:
 
 > A full exemption from a subject then lets the Academic Vice Principal take the student out of its group (`07`, Exemptions).
@@ -54,7 +59,7 @@ Excel import. After "An exempt student is placed like every other; the exemption
 
 Group row, Notes. Replace "Every student of the classes involved must be in exactly one group for that subject that is open to them:" with:
 
-> Every student of the classes involved must be in exactly one group for that subject that is open to them, except while a full exemption that covers the subject is in force (`07`, Exemptions), and except a student taken out of a group, who is not placed until put into one (Group sets, below):
+> Every student of the classes involved must be in exactly one group for that subject that is open to them, except while a full exemption that covers the subject is in force (`07`, Exemptions), and except a student taken out of a group, or left "Not placed yet" on joining or moving to a class (`04`, Movements), who is not placed until put into one (Group sets, below):
 
 and replace "the screen lists students not yet placed." with:
 
@@ -97,37 +102,39 @@ Exemptions, after the bullet "The exemption belongs to the student, so it stays 
 
 > - A full exemption that covers a subject (all subjects, or that subject chosen) frees the student from being in a group of that subject while it is in force (`05`, Group). A student not yet placed can be exempted from the group set and left in no group. A student who is already in a group stays there unless the Academic Vice Principal takes them out, from a date on or after the exemption's start. A temporary exemption frees no one from a group.
 > - A student in no group of a subject is in none of its journals. A quarter in which that leaves the student no lessons of the subject has the result "Exempt" (Effect on totals), and the subject still appears with that result in the results, the report card and the closing checklist.
-> - When such an exemption ends early, is cancelled or is voided while the student is in no group of the subject, the same step places the student into a group of each subject it freed. The placement starts on the first day the exemption no longer covers, and the change cannot be saved without one.
+> - When such an exemption ends early, is cancelled or is voided while the student is in no group of the subject, the same step asks, for each subject it freed, from the first day the exemption no longer covers: a group chosen, the smallest suitable one, or "Not placed yet".
 
 ### 3.5 `edge-cases/students-classes-groups.md`
 
-First row ("A student joins 7 Oxford…"). After "A class membership cannot be saved without a group for every split or group subject of that class that binds the student, from the same date." add:
+First row ("A student joins 7 Oxford…"). Replace "A class membership cannot be saved without a group for every split or group subject of that class that binds the student, from the same date." with:
 
-> A subject that a full exemption in force covers needs no group (`07`, Exemptions).
+> When a class membership is saved, every split or group subject of that class that binds the student is answered from the same date: a group chosen, the smallest suitable one, or "Not placed yet" (`04`, Movements). Nothing is left unanswered, and a student left "Not placed yet" is listed on the subject's group set. A subject that a full exemption in force covers needs no group (`07`, Exemptions).
 
 New rows at the end of the table:
 
 > | 7 Oxford is newly split into three English groups with 7 Yale and 7 Princeton. 50 students are in none of them. | The set "English · 7 Yale, 7 Oxford, 7 Princeton" shows the 50 under "not placed", and the Groups page counts them on the set's row. The Academic Vice Principal or a Head Teacher of English places them, by hand or with "Place automatically". |
 > | A student of 7 Oxford has a full English exemption to the end of the year and is in no English group. | Allowed. The set lists the student under "exempt, no group" with the kind and dates, not under "not placed". The student is in no English journal and is skipped by "Place automatically". Each English quarter result is "Exempt". |
 > | A Head Teacher of English sees a student not placed who should be exempt. | The Head Teacher cannot exempt. The student stays under "not placed" until the Academic Vice Principal exempts or someone places them. |
-> | A student exempt from English and in no English group moves to 7 Yale. | The transfer needs no English group while the exemption covers the student. When the exemption ends, a group is chosen in the same step (`07`, Exemptions). |
-> | A student exempt from English and in no English group moves to another branch, and the receiving Academic Vice Principal drops the exemption. | The acceptance cannot be saved without an English group. |
+> | A student exempt from English and in no English group moves to 7 Yale. | The transfer needs no English group while the exemption covers the student. When the exemption ends, the same step answers English: a group, the smallest suitable one, or "Not placed yet" (`07`, Exemptions). |
+> | A student exempt from English and in no English group moves to another branch, and the receiving Academic Vice Principal drops the exemption. | English is answered at the acceptance like every other subject: a group, the smallest suitable one, or "Not placed yet". |
 > | At the year rollover a full English exemption is listed "to renew". | Until it is granted again, the student is placed for English in the new year like every other student. |
 > | Through a key, a Head Teacher of English places a student into a mathematics group, or into a group of another branch. | Refused, as on the screen: another subject or another branch. |
 > | On 1 December a student is placed in English group A by mistake, and the right group is not known yet. | "Take out of the group". When nothing is entered for the student in group A's journal, the placement is removed as if it never was. Otherwise it ends on the date chosen, and what was entered stays in group A's journal. The student is back under "not placed" until put into a group. |
 > | A student taken out of a group stays not placed for three weeks. | Allowed. Those weeks' lessons are not the student's: no marks, and they are not counted in the student's result. The set's row and page show the student under "not placed" the whole time. |
-> | A student taken out of a group transfers to another class, or the class membership is saved again. | The class membership save still needs a group for every subject that binds the student, from its date. Taking out is the only way to be left in no group, and it applies to one subject. |
+> | 7 Yale and 7 Oxford share an English set, and a student in English group A, which draws from both, moves from 7 Yale to 7 Oxford. | The student stays in group A: a group that also draws from the new class goes on through a class move. Only the subjects whose groups do not draw from 7 Oxford are answered on the move. |
+> | A student moves from 7 Yale to 7 Harvard, and the right mathematics group of 7 Harvard is not decided yet. | The move offers "Not placed yet" for mathematics. From the move's date the student is listed under "not placed" on 7 Harvard's mathematics set; the other subjects are placed as chosen or automatically. |
+> | A student was placed in a group only so that a class move could be saved, and is then taken out of it. | Allowed, but not needed: the move itself offers "Not placed yet". |
 
 ### 3.6 `edge-cases/exemptions.md`
 
 New row at the end of the table:
 
-> | A full English exemption of a student who is in no English group is cancelled on 10 February. | The cancel asks for an English group of the student's class from 11 February. It cannot be saved without one. A temporary exemption never leaves a student without a group. |
+> | A full English exemption of a student who is in no English group is cancelled on 10 February. | The cancel answers English from 11 February: a group of the student's class, the smallest suitable one, or "Not placed yet", which lists the student under "not placed". A temporary exemption never leaves a student without a group. |
 
 ## 4. Side effects, and what could go wrong
 
 - **Results must not lose the subject.** Results are built from journal membership today. A student in no group of a subject has no journal row, so the subject could silently vanish from the results table, the report card and the closing checklist instead of showing "Exempt". Task 11.29 checks whether `packages/calc` already gives "Exempt" for a quarter with no lessons, as `07` says. If it does not, the task stops: a change of `packages/calc` is stop-list item 4.
-- **Every path that requires a group.** The rule "a group for every subject that binds the student" is enforced in application code (`class-groups.ts`, `group-members.service.ts`, `group-membership-rows.ts`, the student import). Every path must accept a full exemption in place of a group: class membership saves, class transfers, returns, branch acceptance, the end, cancel and void of an exemption, and the year rollover. The import is unchanged: each row still names a group, and the exemption comes afterwards.
+- **Every path that requires a group.** The rule "a group for every subject that binds the student" is enforced in application code (`class-groups.ts`, `group-members.service.ts`, `group-membership-rows.ts`, the student import). Every path must accept a full exemption in place of a group: class membership saves, class transfers, returns, branch acceptance, the end, cancel and void of an exemption, and the year rollover. Every one of these paths except the import also offers "Not placed yet" per subject. The import is unchanged: each row still names a group, and the exemption comes afterwards.
 - **Counters.** "Not placed" must leave out exempt students in no group everywhere it is counted: the set's row, the set's page, "Place automatically" and any home-page counter.
 - **Pinned edge-case rows.** `packages/calc/src/spec-rows.test.ts` pins the rows of the calculation and exemptions edge cases. The new exemptions row adds a pinned row. That is a **Look first** in the task, not a weakening.
 - **Permissions (stop-list item 5, approved by the owner in chat on 29 November 2026):**
