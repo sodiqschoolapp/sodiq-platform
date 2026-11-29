@@ -37,7 +37,7 @@ test('an Academic Vice Principal prints the parent slips of a class, and a paren
   await expect(heading(page, 'Parent slips: 7 Seeded')).toBeVisible();
   const rows = page.locator('tbody tr');
   await expect(rows).toHaveCount(2);
-  await expect(rows.filter({ hasText: 'Nigora Yoqubova' })).toContainText(
+  await expect(rows.filter({ hasText: 'Yoqubova Nigora' })).toContainText(
     en.people.parentSlips.to_print,
   );
 
@@ -48,7 +48,7 @@ test('an Academic Vice Principal prints the parent slips of a class, and a paren
   await page.getByRole('button', { name: en.people.parentSlips.printSlips, exact: true }).click();
   const sheet = page.getByRole('region', { name: '2 slips' });
   await expect(sheet).toBeVisible();
-  const slip = sheet.locator('[data-slip]').filter({ hasText: 'Nigora Yoqubova' });
+  const slip = sheet.locator('[data-slip]').filter({ hasText: 'Yoqubova Nigora' });
   const values = slip.locator('dd');
   const login = await values.nth(0).innerText();
   const password = await values.nth(1).innerText();
@@ -56,7 +56,7 @@ test('an Academic Vice Principal prints the parent slips of a class, and a paren
 
   // Back to the list: listed with the slip, and nothing more to print.
   await page.getByRole('button', { name: en.people.parentSlips.back, exact: true }).click();
-  await expect(rows.filter({ hasText: 'Nigora Yoqubova' })).toContainText(
+  await expect(rows.filter({ hasText: 'Yoqubova Nigora' })).toContainText(
     en.people.parentSlips.valid_slip,
   );
 
@@ -74,7 +74,7 @@ test('an Academic Vice Principal prints the parent slips of a class, and a paren
   await expect(parent.getByRole('navigation', { name: en.layout.menu })).toHaveCount(0);
   await openPortalAccount(parent);
   await expect(heading(parent, en.parent.title)).toBeVisible();
-  await expect(parent.getByText('Nigora Yoqubova')).toBeVisible();
+  await expect(parent.getByText('Yoqubova Nigora')).toBeVisible();
   // A staff page sends the parent back to the portal.
   await parent.goto('/people/staff');
   await expect(child).toBeVisible();

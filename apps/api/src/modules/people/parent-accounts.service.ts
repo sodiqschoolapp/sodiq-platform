@@ -103,14 +103,19 @@ function grouped(rows: readonly LinkedRow[]): Linked[] {
 }
 
 /**
- * The login of a relative (reading 1 of the Release 2 plan): the staff form built from the
- * first and the last word of the full name, a Cyrillic name in Latin letters (decision 18).
+ * The login of a relative (reading 1 of the Release 2 plan; owner, 29 November 2026): the staff
+ * form, the first letter of the name, a dot and the surname, from a full name written as the
+ * relative form asks and documents write it, surname first ("Surname, name, patronymic"):
+ * "Valiyev Botir Ali oʻgʻli" gives `b.valiyev`. Only the first two words are read; the father's
+ * name and "oʻgʻli" or "qizi" after them are not. Before, the first and the last word were
+ * read, and a full name with a patronymic gave `b.ogli`. A one-word name gives its first
+ * letter and itself. A Cyrillic name is read in Latin letters (decision 18).
  */
 export function parentLoginBase(fullName: string): string {
   const words = latinSpelling(fullName).trim().split(/\s+/);
-  const first = words[0] ?? '';
-  const last = words.at(-1) ?? '';
-  return loginBase(first, last);
+  const surname = words[0] ?? '';
+  const name = words[1] ?? surname;
+  return loginBase(name, surname);
 }
 
 /**

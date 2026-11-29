@@ -2,6 +2,15 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 29 November 2026: a parent's login, surname first (outside the build plan)
+
+- `parentLoginBase` reads the full name as "surname name …": `b.valiyev` for "Valiyev Botir Ali oʻgʻli", never `b.ogli`. Tested in `apps/api/src/modules/people/parent-login.test.ts`.
+- Test fixtures and the browser-test seed write relatives surname first ("Usmonov Botir", "Yoqubova Nigora"), as the form asks.
+
+The next sessions must know:
+
+- A test or seed that makes a Parent account writes the relative's full name surname first, or its login comes out the other way round.
+
 ## 28 November 2026: shorter passwords, no space, the eye (outside the build plan)
 
 The owner's spec change of the day (`docs/spec-changes.md`, shorter passwords). Built on `claude/hopeful-bell-ll2xu7`.
