@@ -5133,7 +5133,7 @@ export const uz: Texts<'one' | 'other'> = {
     home: 'Bosh sahifa',
     setup: 'Maktab sozlamalari',
     people: 'Odamlar',
-    classes: 'Sinflar va fanlar',
+    classes: 'Sinflar va guruhlar',
     timetable: 'Dars jadvali',
     journal: 'Jurnal',
     results: 'Natijalar',
