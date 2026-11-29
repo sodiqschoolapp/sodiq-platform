@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from 'cn';
@@ -7,6 +6,8 @@ import { ErrorState, LoadingOutline } from '@/components/states';
 import { PANEL, SECTION_TITLE } from '@/components/ui/control';
 import { studentNoClassQuery } from '@/features/people/people-api';
 import { useView } from './use-view';
+import { SchoolIcon } from '@/components/icons';
+import { PageLink } from '@/components/page-links';
 
 /**
  * The "No class" counter of the Academic Vice Principal's home page
@@ -54,13 +55,14 @@ export function NoClassTile() {
       <p className="text-[1.75rem]/[2.125rem] font-bold tracking-[-0.01em] tabular-nums" data-count>
         {number.format(noClass.data.count)}
       </p>
-      <Link
+      <PageLink
         to="/people/students"
         search={{ f: { class: 'none', status: 'active' } }}
-        className="text-link justify-self-start"
+        icon={SchoolIcon}
+        className="mt-2"
       >
         {t('home.noClass.link')}
-      </Link>
+      </PageLink>
     </section>
   );
 }

@@ -1,7 +1,8 @@
 import { permits, PERMISSIONS, type AuditPersonKind } from '@sodiq/shared';
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useView } from '@/features/access/use-view';
+import { HistoryIcon } from '@/components/icons';
+import { PageLink } from '@/components/page-links';
 
 /**
  * "History" on the panel of a staff member, a student or a parent (task 2.6a):
@@ -16,12 +17,8 @@ export function HistoryLink({ kind, id }: { kind: AuditPersonKind; id: string })
     return null;
   }
   return (
-    <Link
-      to="/audit"
-      search={{ person: `${kind}:${id}` }}
-      className="justify-self-start font-semibold text-link underline-offset-4 hover:underline"
-    >
+    <PageLink to="/audit" search={{ person: `${kind}:${id}` }} icon={HistoryIcon}>
       {t('audit.history')}
-    </Link>
+    </PageLink>
   );
 }

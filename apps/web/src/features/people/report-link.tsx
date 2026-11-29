@@ -1,7 +1,8 @@
 import { permits, PERMISSIONS, type PersonalDataKind } from '@sodiq/shared';
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useView } from '@/features/access/use-view';
+import { DescriptionIcon } from '@/components/icons';
+import { PageLink } from '@/components/page-links';
 
 /**
  * "Personal data report" on the panel of a student, a staff member or a
@@ -15,12 +16,8 @@ export function ReportLink({ kind, id }: { kind: PersonalDataKind; id: string })
     return null;
   }
   return (
-    <Link
-      to="/people/report/$kind/$id"
-      params={{ kind, id }}
-      className="justify-self-start font-semibold text-link underline-offset-4 hover:underline"
-    >
+    <PageLink to="/people/report/$kind/$id" params={{ kind, id }} icon={DescriptionIcon}>
       {t('people.report.link')}
-    </Link>
+    </PageLink>
   );
 }

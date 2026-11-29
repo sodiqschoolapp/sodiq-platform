@@ -36,6 +36,8 @@ import { branchQuery, invalidateYears, yearsQuery } from './setup-api';
 import { cn } from 'cn';
 import { PANEL, SECTION_TITLE } from '@/components/ui/control';
 import { schoolDateText, weekdayName } from '@/lib/dates';
+import { UploadFileIcon } from '@/components/icons';
+import { PageLink } from '@/components/page-links';
 
 interface BranchFormProps {
   /** The record as saved; `null` for a new branch. */
@@ -223,9 +225,9 @@ function GoLiveSection({ branch, canEdit }: { branch: Branch; canEdit: boolean }
               <li key={`${name}-${String(index)}`}>{name}</li>
             ))}
           </ul>
-          <Link to="/setup/past-marks" className="text-link">
+          <PageLink to="/setup/past-marks" icon={UploadFileIcon}>
             {t('setup.pastMarks.title')}
-          </Link>
+          </PageLink>
         </div>
       )}
     </section>

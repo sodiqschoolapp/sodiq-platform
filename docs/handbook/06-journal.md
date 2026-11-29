@@ -33,6 +33,7 @@ There is no lesson score column (Oʻrt / Ср. / Avg) and a subject has no daily
 2. On **Sinflar**, **Sinf** keeps the journals of that class. On **Guruhlar**, it keeps the groups that take students from that class.
 3. The chosen teacher and class stay when the tab changes, and they are in the page's address, so a filtered list can be sent as a link.
 4. A teacher's name leads to their journals: on **Jurnal intizomi** (the journals of the year of the dates chosen) and in a journal's header, after **Oʻqituvchi:** (the journals of that journal's year). When all of a teacher's journals are groups', the page opens on **Guruhlar**.
+5. Under the title, a row of buttons leads to the pages that belong with the journals (**Bogʻliq sahifalar**, Related pages), each with its icon and an arrow: **Oʻquvchilarning dars qoldirishlari**, **Ochish soʻrovlari**, **Ozod qilishlar**, **Jurnal intizomi**, **Oʻqituvchisiz darslar**, **Chorakni yopish roʻyxati**, **Filial eksporti** and **Yordam koʻrinishi**. A person sees only the ones their role may open: a Teacher sees **Ochish soʻrovlari**, the Super Admin all eight. On a phone the row scrolls sideways (owner, 27 November 2026: these looked like plain text and people did not know they led to other pages).
 
 ## Today's lesson and the short headers
 

@@ -8,7 +8,7 @@ import {
   type ExamSaveAnswer,
 } from '@sodiq/shared';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiFailure } from '@/api/failure';
@@ -34,6 +34,8 @@ import { groupsQuery } from '@/features/classes/groups-api';
 import { BlockedRules } from './blocked-rules';
 import { ExamForm, RatingJournals } from './exam-form';
 import { cancelExam, dayQuery, examsQuery, timetableKey, versionsQuery } from './timetable-api';
+import { EditCalendarIcon } from '@/components/icons';
+import { PageLink } from '@/components/page-links';
 
 type Language = 'uz' | 'ru' | 'en';
 
@@ -185,11 +187,11 @@ export function ExamsPage(): React.JSX.Element {
               }
             }}
           />
-          <p className="self-end text-sm">
-            <Link to="/timetable/day" search={{ date }} className="text-link">
+          <div className="self-end">
+            <PageLink to="/timetable/day" search={{ date }} icon={EditCalendarIcon}>
               {t('timetable.exams.toDay')}
-            </Link>
-          </p>
+            </PageLink>
+          </div>
         </div>
         {message !== null && (
           <p role="status" className="text-sm">

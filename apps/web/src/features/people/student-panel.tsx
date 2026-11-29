@@ -623,8 +623,11 @@ export function StudentPanel({ id, name, holderText }: StudentPanelProps) {
       ) : (
         <>
           <StudentPhotoSection student={student} name={name} quiet={editing !== null} />
-          <HistoryLink kind="student" id={student.id} />
-          <ReportLink kind="student" id={student.id} />
+          {/* The pages about the person, side by side; nothing is left when the role has neither. */}
+          <div className="flex flex-wrap gap-2 empty:hidden">
+            <HistoryLink kind="student" id={student.id} />
+            <ReportLink kind="student" id={student.id} />
+          </div>
           {/* Task 9.1: the Results and Attendance tabs wait on the server's answer; a failure
               says so, with a retry, rather than leaving the tabs out silently. */}
           {resultTabs.isError && (

@@ -1,6 +1,6 @@
 import { type PortalMark, type PortalScore, type PortalSubjectGrades } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from '@tanstack/react-router';
+import { useParams } from '@tanstack/react-router';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { ErrorState, LoadingOutline } from '@/components/states';
@@ -11,6 +11,8 @@ import { portalAttendanceQuery, portalGradesQuery, portalWeekQuery } from './por
 import { ExamRow, LessonRow, dayItems, languageOf, type Language } from './portal-lessons';
 import { PortalTitle } from './portal-shell';
 import { dayText } from './portal-week';
+import { CalendarMonthIcon, GradingIcon } from '@/components/icons';
+import { PageLink } from '@/components/page-links';
 
 /** How many of the latest scores the page shows; the Grades page has them all. */
 const LATEST_SCORES = 5;
@@ -29,7 +31,7 @@ function Section({
 }): React.JSX.Element {
   return (
     <section className={PANEL} aria-labelledby={id}>
-      <div className="mb-4 flex items-baseline justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 id={id} className={SECTION_TITLE}>
           {title}
         </h2>
@@ -39,8 +41,6 @@ function Section({
     </section>
   );
 }
-
-const LINK = 'text-sm font-semibold text-link hover:underline';
 
 /**
  * The first page of the portal (19 November 2026): what a parent looks for each day, on one
@@ -81,9 +81,9 @@ function LessonsSection({
   const week = useQuery(portalWeekQuery(studentId, undefined));
   const attendance = useQuery(portalAttendanceQuery(studentId, undefined));
   const link = (
-    <Link to="/portal/$studentId/timetable" params={{ studentId }} className={LINK}>
+    <PageLink to="/portal/$studentId/timetable" params={{ studentId }} icon={CalendarMonthIcon}>
       {t('portal.today.wholeWeek')}
-    </Link>
+    </PageLink>
   );
   const failed = week.isError ? week : attendance.isError ? attendance : null;
   if (failed !== null) {
@@ -165,9 +165,9 @@ function ScoresSection({
   const { t } = useTranslation();
   const grades = useQuery(portalGradesQuery(studentId, undefined));
   const link = (
-    <Link to="/portal/$studentId/grades" params={{ studentId }} className={LINK}>
+    <PageLink to="/portal/$studentId/grades" params={{ studentId }} icon={GradingIcon}>
       {t('portal.today.allGrades')}
-    </Link>
+    </PageLink>
   );
   let body: React.ReactNode;
   if (grades.isError) {

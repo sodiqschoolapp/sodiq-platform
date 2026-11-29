@@ -39,6 +39,8 @@ import {
   type EarlyWarningScope,
 } from './home-api';
 import { useView } from './use-view';
+import { FactCheckIcon, WarningIcon } from '@/components/icons';
+import { PageLink } from '@/components/page-links';
 
 /**
  * The cards of the home pages (task 9.4b; `08`, Home pages by role). Each card reads its own
@@ -154,11 +156,11 @@ function EarlyWarningLines({
           </li>
         ))}
       </ul>
-      <Link to="/results/early-warning" className="text-link justify-self-start">
+      <PageLink to="/results/early-warning" icon={WarningIcon}>
         {entries.length > EARLY_WARNING_SHOWN
           ? t('home.earlyWarning.openMore', { count: entries.length })
           : t('home.earlyWarning.open')}
-      </Link>
+      </PageLink>
     </>
   );
 }
@@ -526,9 +528,9 @@ export function QuarterProgressCard(): React.JSX.Element {
                 void closing.refetch();
               }}
             />
-            <Link to="/results/closing" className="text-link justify-self-start">
+            <PageLink to="/results/closing" icon={FactCheckIcon}>
               {t('home.vice.openChecklist')}
-            </Link>
+            </PageLink>
           </>
         ))}
     </Card>

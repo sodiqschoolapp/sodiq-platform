@@ -7,7 +7,7 @@ import {
   type EarlyWarningReasonKind,
 } from '@sodiq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FailureAlert } from '@/components/failure-alert';
@@ -20,7 +20,9 @@ import {
   type Filter,
   type ListSearch,
 } from '@/components/list/list-state';
+import { BarChartIcon, LeaderboardIcon, MenuBookIcon } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
+import { PageLink } from '@/components/page-links';
 import { PreparedStamp } from '@/components/prepared-stamp';
 import { EmptyState, ErrorState, LoadingOutline } from '@/components/states';
 import { Button } from '@/components/ui/button';
@@ -233,21 +235,19 @@ export function EarlyWarningPage(): React.JSX.Element {
       <PageHeader
         title={t('results.earlyWarning.title')}
         breadcrumbs={[{ label: t('home.title'), to: '/' }]}
-        actions={
-          mayRate || mayReport ? (
-            <>
-              {mayRate && (
-                <Link to="/results/rating" className="text-link self-center text-sm">
-                  {t('results.ratingList.title')}
-                </Link>
-              )}
-              {mayReport && (
-                <Link to="/results/reports" className="text-link self-center text-sm">
-                  {t('results.reports.link')}
-                </Link>
-              )}
-            </>
-          ) : undefined
+        related={
+          <>
+            {mayRate && (
+              <PageLink to="/results/rating" icon={LeaderboardIcon}>
+                {t('results.ratingList.title')}
+              </PageLink>
+            )}
+            {mayReport && (
+              <PageLink to="/results/reports" icon={BarChartIcon}>
+                {t('results.reports.link')}
+              </PageLink>
+            )}
+          </>
         }
       />
       <div className="grid gap-4">
@@ -380,13 +380,13 @@ function EntryPanel({
         <dd>{String(figures.absenceRun)}</dd>
       </dl>
       <div>
-        <Link
+        <PageLink
           to="/journal/$journalId"
           params={{ journalId: entry.journal.id }}
-          className="text-link text-sm"
+          icon={MenuBookIcon}
         >
           {t('results.earlyWarning.openJournal')}
-        </Link>
+        </PageLink>
       </div>
       {handle.isSuccess && (
         <p role="status" className="text-sm">

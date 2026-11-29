@@ -10,7 +10,7 @@ import {
   type SchoolGroup,
 } from '@sodiq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ListPage } from '@/components/list/list-page';
@@ -22,7 +22,9 @@ import {
 } from '@/components/list/list-state';
 import { useExport } from '@/components/list/use-export';
 import { useNewRecord } from '@/components/list/use-new-record';
+import { GridViewIcon, MoveGroupIcon } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
+import { PageLink } from '@/components/page-links';
 import { Button } from '@/components/ui/button';
 import { PANEL } from '@/components/ui/control';
 import { useView } from '@/features/access/use-view';
@@ -217,30 +219,18 @@ export function GroupsPage() {
     ];
   }, [t, number, language, groups.data]);
 
-  const addButton = (
+  const addButton = canCreate && newRecord.value === null && (
     <div className="flex flex-wrap items-center gap-3">
-      <Link to="/classes" className="text-link">
-        {t('groups.classesLink')}
-      </Link>
-      {canEdit && (
-        <Link to="/groups/placement" className="text-link">
-          {t('groups.placementLink')}
-        </Link>
-      )}
-      {canCreate && newRecord.value === null && (
-        <>
-          <Button
-            id={newRecord.buttonId}
-            disabled={formsLoading || missing !== null}
-            onClick={() => {
-              newRecord.start(true);
-            }}
-          >
-            {t('groups.add')}
-          </Button>
-          {missing !== null && <span className="text-sm text-muted-foreground">{missing}</span>}
-        </>
-      )}
+      <Button
+        id={newRecord.buttonId}
+        disabled={formsLoading || missing !== null}
+        onClick={() => {
+          newRecord.start(true);
+        }}
+      >
+        {t('groups.add')}
+      </Button>
+      {missing !== null && <span className="text-sm text-muted-foreground">{missing}</span>}
     </div>
   );
 
@@ -253,6 +243,18 @@ export function GroupsPage() {
           { label: t('classes.title'), to: '/classes' },
         ]}
         actions={addButton}
+        related={
+          <>
+            <PageLink to="/classes" icon={GridViewIcon}>
+              {t('groups.classesLink')}
+            </PageLink>
+            {canEdit && (
+              <PageLink to="/groups/placement" icon={MoveGroupIcon}>
+                {t('groups.placementLink')}
+              </PageLink>
+            )}
+          </>
+        }
       />
       <ListPage
         listId="groups"

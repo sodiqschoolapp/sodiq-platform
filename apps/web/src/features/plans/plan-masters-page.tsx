@@ -6,7 +6,7 @@ import {
   type PlanMasterSummary,
 } from '@sodiq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { wholeNumber } from '@/components/form/form-messages';
@@ -355,22 +355,5 @@ function NewMasterForm({
         />
       )}
     </RecordForm>
-  );
-}
-
-/** The links of the plans page to the masters and the parallel classes (task 7.3). */
-export function MasterLinks({ parallel }: { parallel: boolean }) {
-  const { t } = useTranslation();
-  return (
-    <>
-      <Link to="/plans/masters" className="text-link">
-        {t('plans.masters.title')}
-      </Link>
-      {parallel && (
-        <Link to="/plans/parallel" className="text-link">
-          {t('plans.parallel.title')}
-        </Link>
-      )}
-    </>
   );
 }

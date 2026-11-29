@@ -65,6 +65,16 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 29 November 2026: links to other pages look like buttons (the owner's feedback of 27 November)
+
+| Decision | Reason |
+| --- | --- |
+| A link that stands alone as the way to another page is `PageLink` (`apps/web/src/components/page-links.tsx`): the secondary button (a fill, medium, 40 high, at least 44 at phone width), the page's icon before the word and `chevron_right` in `--muted-foreground` after it. The pages that belong with a page are `PageHeader`'s `related`: a navigation region "Related pages" under the title, apart from the page's own actions at its right; it wraps from 640 px and scrolls sideways at phone width (`.scroll-row`, as the People tabs), so it takes one row above the work. A menu page (Timetable, School setup, People, Reports) is `PageMenu`: one panel, the links the width of their column, two columns from 640 px. A link inside a sentence, a table cell, a breadcrumb, a banner line or a record's name, or repeated on every row of a list, stays `text-link` | The owner, 27 November 2026, confirmed 29 November with a screenshot of the Journals page: "users complained they didn't even know these lead to separate pages", and "find a very good and professional solution" rather than "all of them buttons". The secondary fill says "a control", the chevron "goes to another page", the icon what the page is; `docs/design-system.md` forbids an outlined button (rule 6), so the fill is the secondary kind. One row under the title keeps the primary action (Add, Download) where it was. |
+| No count on a related page, not even where one exists (pending unlock requests) | The Journals page holds no count of them without a new query; `docs/design-system.md` rule 4 allows a count only as a plain number, and a number beside some links and not others reads as "something". |
+| The rule is written in the platform's own section of `docs/design-system.md` ("This app", Links to other pages), not in the shared Buttons section | The text above "This app" is the same word for word in both repositories and is changed by the owner in both in the same week. The owner may move it into Buttons and into the procurement app. |
+| The Plans page no longer imports `MasterLinks` from `plan-masters-page.tsx` (the links are written in the page): the assistant's map no longer lists the Master plans' Add, Cancel, columns and filters (`grade`, `quarter`, `state`) on `/plans` | The walk counts every file a page imports as drawn by it; the masters' controls were never on the Plans page. The map is now the page as it is. |
+| The History and Personal data report links of a person's side panel stand side by side (`flex-wrap`, hidden when the role has neither) | Two buttons of different widths stacked one under the other look unaligned; side by side they read as one group. |
+
 ## 29 November 2026: a parent's login from a full name written surname first (outside the build plan)
 
 | Decision | Reason |

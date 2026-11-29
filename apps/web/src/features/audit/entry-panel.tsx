@@ -1,6 +1,5 @@
 import { isAuditAction, type AuditEntryAnswer } from '@sodiq/shared';
 import { useMutation } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import type { i18n as I18n, ParseKeys, TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +19,8 @@ import { codesOf, fieldLabel, fieldsTypeOf } from './field-labels';
 import { formatMoment } from '@/lib/dates';
 import { SECTION_TITLE } from '@/components/ui/control';
 import { withVia } from '../../lib/via-key';
+import { HistoryIcon } from '@/components/icons';
+import { PageLink } from '@/components/page-links';
 
 /** The name of an action on the screen; an action the list does not hold shows as stored. */
 export function actionName(t: TFunction, action: string): string {
@@ -311,13 +312,13 @@ export function EntryPanel({ entry }: { entry: AuditEntryAnswer }) {
       )}
 
       {current.record !== null && (
-        <Link
+        <PageLink
           to="/audit"
           search={{ recordType: current.record.type, recordId: current.record.id }}
-          className="font-semibold text-link underline-offset-4 hover:underline"
+          icon={HistoryIcon}
         >
           {t('audit.allOfRecord')}
-        </Link>
+        </PageLink>
       )}
     </div>
   );

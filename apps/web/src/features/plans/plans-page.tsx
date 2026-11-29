@@ -1,18 +1,25 @@
 import type { PlanList, Role } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SelectField } from '@/components/field';
 import { ListPage } from '@/components/list/list-page';
 import type { Column, Filter, ListSearch } from '@/components/list/list-state';
+import {
+  BarChartIcon,
+  DateRangeIcon,
+  ForumIcon,
+  LayersIcon,
+  LibraryBooksIcon,
+} from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
+import { PageLink } from '@/components/page-links';
 import { Segmented } from '@/components/ui/segmented';
 import { useMayView, useView } from '@/features/access/use-view';
 import { yearText } from '@/features/journal/journals-page';
 import { nameOf } from '@/features/setup/setup-api';
 import { SubjectChip } from '@/features/setup/subject-colour';
-import { MasterLinks } from './plan-masters-page';
 import { plansQuery } from './plans-api';
 import type { PlansSearch } from './plans-search';
 
@@ -125,25 +132,35 @@ export function PlansPage(): React.JSX.Element {
       <PageHeader
         title={t('plans.page.title')}
         breadcrumbs={[{ label: t('home.title'), to: '/' }]}
-        actions={
+        related={
           <>
             {/* Task 7.2: the windows, and the requests for those who decide them. */}
             {mayWindows && (
-              <Link to="/plans/windows" className="text-link">
+              <PageLink to="/plans/windows" icon={DateRangeIcon}>
                 {t('plans.windows.title')}
-              </Link>
+              </PageLink>
             )}
             {mayReports && (
-              <Link to="/plans/reports" className="text-link">
+              <PageLink to="/plans/reports" icon={BarChartIcon}>
                 {t('plans.reports.title')}
-              </Link>
+              </PageLink>
             )}
             {mayDecide && (
-              <Link to="/plans/requests" className="text-link">
+              <PageLink to="/plans/requests" icon={ForumIcon}>
                 {t('plans.requests.pageTitle')}
-              </Link>
+              </PageLink>
             )}
-            {mayMasters && <MasterLinks parallel={parallel} />}
+            {/* Task 7.3: the masters, and the parallel classes when the branch has them. */}
+            {mayMasters && (
+              <PageLink to="/plans/masters" icon={LibraryBooksIcon}>
+                {t('plans.masters.title')}
+              </PageLink>
+            )}
+            {mayMasters && parallel && (
+              <PageLink to="/plans/parallel" icon={LayersIcon}>
+                {t('plans.parallel.title')}
+              </PageLink>
+            )}
           </>
         }
       />

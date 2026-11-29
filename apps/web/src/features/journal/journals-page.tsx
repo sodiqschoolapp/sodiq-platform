@@ -1,12 +1,23 @@
 import type { JournalList } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SelectField } from '@/components/field';
 import { ListPage } from '@/components/list/list-page';
 import type { Column, Filter, ListSearch } from '@/components/list/list-state';
+import {
+  DoNotDisturbOnIcon,
+  DownloadIcon,
+  EventBusyIcon,
+  FactCheckIcon,
+  LinkOffIcon,
+  LockOpenIcon,
+  ManageSearchIcon,
+  RuleIcon,
+} from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
+import { PageLink } from '@/components/page-links';
 import { Segmented } from '@/components/ui/segmented';
 import { useMayView, useView } from '@/features/access/use-view';
 import { nameOf } from '@/features/setup/setup-api';
@@ -164,58 +175,49 @@ export function JournalsPage(): React.JSX.Element {
       <PageHeader
         title={t('journal.page.title')}
         breadcrumbs={[{ label: t('home.title'), to: '/' }]}
-        actions={
-          absences ||
-          unlocks ||
-          exemptions ||
-          discipline ||
-          orphans ||
-          branchExports ||
-          support ||
-          closing ? (
-            <span className="flex flex-wrap gap-4">
-              {absences && (
-                <Link to="/journal/student-absences" className="text-link">
-                  {t('journal.absences.title')}
-                </Link>
-              )}
-              {unlocks && (
-                <Link to="/journal/unlocks" className="text-link">
-                  {t('journal.unlocks.title')}
-                </Link>
-              )}
-              {exemptions && (
-                <Link to="/journal/exemptions" className="text-link">
-                  {t('journal.exemptions.title')}
-                </Link>
-              )}
-              {discipline && (
-                <Link to="/journal/discipline" className="text-link">
-                  {t('journal.discipline.title')}
-                </Link>
-              )}
-              {orphans && (
-                <Link to="/journal/orphans" className="text-link">
-                  {t('journal.orphans.title')}
-                </Link>
-              )}
-              {closing && (
-                <Link to="/results/closing" className="text-link">
-                  {t('results.closing.title')}
-                </Link>
-              )}
-              {branchExports && (
-                <Link to="/journal/exports" className="text-link">
-                  {t('journal.exports.title')}
-                </Link>
-              )}
-              {support && (
-                <Link to="/journal/support" className="text-link">
-                  {t('journal.support.title')}
-                </Link>
-              )}
-            </span>
-          ) : undefined
+        related={
+          <>
+            {absences && (
+              <PageLink to="/journal/student-absences" icon={EventBusyIcon}>
+                {t('journal.absences.title')}
+              </PageLink>
+            )}
+            {unlocks && (
+              <PageLink to="/journal/unlocks" icon={LockOpenIcon}>
+                {t('journal.unlocks.title')}
+              </PageLink>
+            )}
+            {exemptions && (
+              <PageLink to="/journal/exemptions" icon={DoNotDisturbOnIcon}>
+                {t('journal.exemptions.title')}
+              </PageLink>
+            )}
+            {discipline && (
+              <PageLink to="/journal/discipline" icon={RuleIcon}>
+                {t('journal.discipline.title')}
+              </PageLink>
+            )}
+            {orphans && (
+              <PageLink to="/journal/orphans" icon={LinkOffIcon}>
+                {t('journal.orphans.title')}
+              </PageLink>
+            )}
+            {closing && (
+              <PageLink to="/results/closing" icon={FactCheckIcon}>
+                {t('results.closing.title')}
+              </PageLink>
+            )}
+            {branchExports && (
+              <PageLink to="/journal/exports" icon={DownloadIcon}>
+                {t('journal.exports.title')}
+              </PageLink>
+            )}
+            {support && (
+              <PageLink to="/journal/support" icon={ManageSearchIcon}>
+                {t('journal.support.title')}
+              </PageLink>
+            )}
+          </>
         }
       />
       <div className="grid gap-4">

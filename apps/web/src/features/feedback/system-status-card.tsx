@@ -7,6 +7,8 @@ import { PANEL, SECTION_TITLE } from '@/components/ui/control';
 import { statusProvidersQuery, systemStatusQuery } from './feedback-reports-api';
 import { attentionOf, historyOf, type HistoryReading } from './status-history';
 import { StatusWord } from './system-status-page';
+import { MonitorHeartIcon } from '@/components/icons';
+import { PageLink } from '@/components/page-links';
 
 const LINK = 'font-semibold text-link underline-offset-4 hover:underline';
 
@@ -27,9 +29,9 @@ export function SystemStatusCard() {
         <h2 id="home-system-status" className={SECTION_TITLE}>
           {t('home.status.title')}
         </h2>
-        <Link to="/system-status" className={LINK}>
+        <PageLink to="/system-status" icon={MonitorHeartIcon}>
           {t('home.status.open')}
-        </Link>
+        </PageLink>
       </div>
       {own.isError ? (
         <ErrorState

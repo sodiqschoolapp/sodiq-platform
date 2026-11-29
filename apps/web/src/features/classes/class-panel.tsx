@@ -9,7 +9,6 @@ import type {
 } from '@sodiq/shared';
 import { PERMISSIONS, permits } from '@sodiq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiFailure } from '@/api/failure';
@@ -34,6 +33,8 @@ import {
   giveTutor,
   invalidateClasses,
 } from './classes-api';
+import { PrintIcon } from '@/components/icons';
+import { PageLink } from '@/components/page-links';
 
 interface ClassPanelProps {
   row: SchoolClass;
@@ -238,13 +239,13 @@ export function ClassPanel({ row, columns, years, rooms, canEdit, canArchive }: 
 
       {/* Task 11.1: the first-password slips of the parents of the class. */}
       {panel.editing === null && mayPrintSlips && (
-        <Link
+        <PageLink
           to="/people/classes/$classId/parent-slips"
           params={{ classId: row.id }}
-          className="justify-self-start font-semibold text-link underline-offset-4 hover:underline"
+          icon={PrintIcon}
         >
           {t('people.parentSlips.open')}
-        </Link>
+        </PageLink>
       )}
 
       {(editable || (canArchive && schoolClass.yearStatus !== 'closed')) &&

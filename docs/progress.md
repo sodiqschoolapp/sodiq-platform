@@ -2,6 +2,22 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 29 November 2026: links to other pages look like buttons (outside the build plan)
+
+The owner's feedback of 27 November, confirmed 29 November with a screenshot of the Journals page: the links at the top of pages looked like text. Decisions: `docs/decisions.md`, "29 November 2026: links to other pages look like buttons".
+
+- `apps/web/src/components/page-links.tsx`: `PageLink` (a router link drawn as the secondary button, the page's icon before the word, a chevron after it), `RelatedPages` (a "Related pages" navigation row under a title, through `PageHeader`'s new `related`) and `PageMenu` (the links of a menu page). Tested in `page-links.test.tsx`. 42 icons added to `components/icons.tsx`; `layout.relatedPages` in the three languages; two chevron pairs in `tooling/contrast.test.ts`.
+- Related pages under the title: Journals (8), Plans (5), Rating (3; Download stays an action), Early warning (2), Classes (Groups), Groups (Classes, Place students), Group placement (Groups).
+- Menu pages: Timetable, School setup, People, Reports.
+- Standalone links made `PageLink`: the day changes' "Exams of this date" and the exams' "Day changes of this date"; the builder's "Open the teaching load", "Import from Excel" and timetable import; the teaching load's import; a journal's "Journals of <year>"; a plan request's "Open the plan"; an early-warning entry's "Open the journal"; the attendance dialog's "Support view"; a class's "Parent slips"; the tutor form's "Open Staff"; the go-live section's past marks; a person's "Change log" and "Personal data report" (now side by side); an audit entry's "All entries of this record"; the home tiles and cards (no class, no valid phone, early warning, closing checklist, System status); the portal's "Whole week" and "All grades".
+- Left as text links on purpose: breadcrumbs; record names (teachers, students, parents, staff, drafts, journals in lists and cells); links inside a sentence or a status line (the import pages' "to the list", the plan windows' Settings, group placement notice, vacancy and load forms, a copied plan); links repeated on every row of a list (reminders, closing checklist rows, attention tiles, home requests counts, moved loads); table cells and the timetable grid's tiles; the setup checklist's items; System status's feedback counts; external links; buttons that act on the page drawn as text; the sign-in page's "Forgot your password?" (the design system names it a link); the assistant's answer links.
+- `.claude/rules/web.md` and `docs/design-system.md` ("This app", Links to other pages) carry the rule; `docs/handbook/06-journal.md` describes the row on the Journals page. The assistant's map lost the Master plans' controls on `/plans` (`pnpm assistant:map`).
+
+The next sessions must know:
+
+- A new link that stands alone as the way to another page is a `PageLink` with the page's icon: in `PageHeader`'s `related` when it belongs with the page, in `PageMenu` on a menu page. Children that the role does not see are given as `false`; `RelatedPages` counts the links of a fragment one by one, but a component that returns several links counts as one, so write the links in the page.
+- The owner may carry the rule into the shared Buttons section of `docs/design-system.md` and into the procurement app.
+
 ## 29 November 2026: a parent's login, surname first (outside the build plan)
 
 - `parentLoginBase` reads the full name as "surname name …": `b.valiyev` for "Valiyev Botir Ali oʻgʻli", never `b.ogli`. Tested in `apps/api/src/modules/people/parent-login.test.ts`.

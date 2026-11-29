@@ -11,7 +11,7 @@ import {
   type WithdrawBody,
 } from '@sodiq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '@/components/confirm-dialog';
@@ -48,6 +48,8 @@ import {
 } from './timetable-api';
 import { comingQuarterStarts, NewDraftForm, StartForm } from './version-form';
 import { WithdrawDialog } from './withdraw-dialog';
+import { UploadFileIcon } from '@/components/icons';
+import { PageLink } from '@/components/page-links';
 
 /** The refusals of a withdraw's sorting (task 5.6a-5b-2), named as the publish names them. */
 const DAY_REFUSALS = [
@@ -343,13 +345,13 @@ export function LoadPage(): React.JSX.Element {
               </Button>
             )}
             {free && can('edit') && chosen !== undefined && (
-              <Link
+              <PageLink
                 to="/timetable/load/import"
                 search={{ version: chosen.id }}
-                className="font-semibold text-link underline-offset-4 hover:underline"
+                icon={UploadFileIcon}
               >
                 {t('timetable.loadImport.open')}
-              </Link>
+              </PageLink>
             )}
             <Button
               variant={canCreate ? 'secondary' : 'default'}

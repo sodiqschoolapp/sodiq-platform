@@ -15,7 +15,7 @@ import {
   type LessonRoomBody,
 } from '@sodiq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiFailure } from '@/api/failure';
@@ -61,6 +61,8 @@ import {
   timetableKey,
   versionsQuery,
 } from './timetable-api';
+import { QuizIcon } from '@/components/icons';
+import { PageLink } from '@/components/page-links';
 
 type Language = 'uz' | 'ru' | 'en';
 
@@ -252,11 +254,11 @@ export function DayPage(): React.JSX.Element {
             }}
           />
         </div>
-        <p className="text-sm">
-          <Link to="/timetable/exams" search={{ date }} className="text-link">
+        <div>
+          <PageLink to="/timetable/exams" search={{ date }} icon={QuizIcon}>
             {t('timetable.day.examsLink')}
-          </Link>
-        </p>
+          </PageLink>
+        </div>
         {message !== null && (
           <p role="status" className="text-sm">
             {message}
