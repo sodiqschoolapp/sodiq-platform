@@ -1,6 +1,7 @@
 import {
   groupMembersSchema,
-  groupPlacementBoardSchema,
+  groupSetBoardSchema,
+  groupSetListSchema,
   automaticPlacementResultSchema,
   studentDetailSchema,
   type StudentDetail,
@@ -253,20 +254,41 @@ describe('class and group routes with an id of another branch', () => {
     });
   });
 
-  describe('GET /api/groups/placement', () => {
-    it('answers 404 for an unknown subject, and none of another branch’s groups or students for a subject both branches have', async () => {
-      expectNotFound(
-        await t.get(
-          `/api/groups/placement?subjectId=${UNKNOWN_ID}&grades=7&on=2026-10-12`,
-          t.north,
-        ),
+  // Task 11.29: the set's page and its "Place automatically" replaced the screen by subject and grade.
+  describe('GET /api/groups/sets', () => {
+    it('answers none of another branch’s sets for its year, a person of it, an unknown subject or year', async () => {
+      const southPerson = (await classes.person(t.south, ['uz'])).staffId;
+      for (const query of [
+        `academicYearId=${southYear}`,
+        `teacherId=${southPerson}`,
+        `teacherId=${UNKNOWN_ID}`,
+        `subjectId=${UNKNOWN_ID}`,
+        `academicYearId=${UNKNOWN_ID}`,
+      ]) {
+        const response = await t.get(`/api/groups/sets?${query}`, t.north);
+        expect(response.status, JSON.stringify(response.body)).toBe(200);
+        const answered = JSON.stringify(groupSetListSchema.parse(response.body));
+        for (const one of [southGroup, southClass, southPupil.id]) {
+          expect(answered).not.toContain(one);
+        }
+      }
+      // The own branch's sets are listed with no filter, and none of the South's.
+      const all = groupSetListSchema.parse((await t.get('/api/groups/sets', t.north)).body);
+      expect(all.sets.some((one) => one.groups.some((group) => group.id === northGroup))).toBe(
+        true,
       );
-      const response = await t.get(
-        `/api/groups/placement?subjectId=${maths}&grades=7&on=2026-10-12`,
-        t.north,
-      );
+      expect(JSON.stringify(all)).not.toContain(southGroup);
+    });
+  });
+
+  describe('GET /api/groups/:id/set', () => {
+    it('answers 404 for another branch’s or an unknown group, and names none of another branch’s groups or students', async () => {
+      for (const id of [UNKNOWN_ID, southGroup]) {
+        expectNotFound(await t.get(`/api/groups/${id}/set?on=2026-10-12`, t.north));
+      }
+      const response = await t.get(`/api/groups/${northGroup}/set?on=2026-10-12`, t.north);
       expect(response.status, JSON.stringify(response.body)).toBe(200);
-      const board = groupPlacementBoardSchema.parse(response.body);
+      const board = groupSetBoardSchema.parse(response.body);
       expect(board.groups.map((one) => one.id)).toEqual([northGroup]);
       const southern = await t.database.migrator
         .selectFrom('students')
@@ -280,18 +302,13 @@ describe('class and group routes with an id of another branch', () => {
     });
   });
 
-  describe('POST /api/groups/placement/automatic', () => {
-    it('answers 404 for an unknown subject and places none of another branch’s students, changing nothing there', async () => {
+  describe('POST /api/groups/:id/set/automatic', () => {
+    it('answers 404 for another branch’s or an unknown group and places none of another branch’s students, changing nothing there', async () => {
       await expectRefusedById({
         database: t.database.migrator,
         tables: MEMBER_TABLES,
-        ids: [UNKNOWN_ID],
-        send: (id) =>
-          t.post('/api/groups/placement/automatic', t.north, {
-            subjectId: id,
-            grades: [7],
-            from: '2026-10-12',
-          }),
+        ids: [UNKNOWN_ID, southGroup],
+        send: (id) => t.post(`/api/groups/${id}/set/automatic`, t.north, { from: '2026-10-12' }),
       });
       /** The group rows of the South, which a run in the North must leave as they are. */
       const southRows = () =>
@@ -302,14 +319,10 @@ describe('class and group routes with an id of another branch', () => {
           .orderBy('id')
           .execute();
       const before = await southRows();
-      const response = await t.post('/api/groups/placement/automatic', t.north, {
-        subjectId: maths,
-        grades: [7],
+      const response = await t.post(`/api/groups/${northGroup}/set/automatic`, t.north, {
         from: '2026-10-12',
       });
       expect(response.status, JSON.stringify(response.body)).toBe(201);
-      // Only students of the North into the group of the North (the one withdrawn by the
-      // test of withdraw, when it ran first); no student or group of the South.
       const placed = automaticPlacementResultSchema.parse(response.body).placed;
       const southern = await t.database.migrator
         .selectFrom('students')

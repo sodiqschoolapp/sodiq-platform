@@ -4366,8 +4366,8 @@ Answer `200`:
     };
     place: integer | null;  // min 1
     value: integer | null;  // min 0, max 1000
-    state: "number" | "exempt" | "not_assessed" | "no_result";
-    flags: ("few_lessons" | "attendance_only" | "left_subject")[];
+    state: "number" | "exempt" | "not_assessed" | "no_result" | "not_placed";
+    flags: ("few_lessons" | "attendance_only" | "left_subject" | "not_placed")[];
     leftSubjectOn: date | null;
   }[];
 }
@@ -4701,7 +4701,7 @@ Answer `200`:
     };
     results: {
       subjectId: uuid;
-      state: "number" | "exempt" | "not_assessed" | "no_result";
+      state: "number" | "exempt" | "not_assessed" | "no_result" | "not_placed";
       value: integer | null;  // min 0, max 100
       grade: integer | null;  // min 2, max 5
     }[];

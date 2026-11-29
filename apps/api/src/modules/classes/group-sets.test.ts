@@ -1,0 +1,521 @@
+import {
+  automaticPlacementResultSchema,
+  groupSetBoardSchema,
+  groupSetListSchema,
+  groupTakeOutResultSchema,
+  studentDetailSchema,
+} from '@sodiq/shared';
+import { randomUUID } from 'node:crypto';
+import { type Response } from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CellsKit } from '../../testing/cells-kit.js';
+import { ClassesKit } from '../../testing/classes-kit.js';
+import { dayTemplatesKit, UNKNOWN, type DayTemplatesKit } from '../../testing/day-templates-kit.js';
+import { relativesInput } from '../../testing/relatives-kit.js';
+import { errorCode } from '../../testing/sign-in-kit.js';
+
+const refusedWith = (response: Response, status: number, code: string) => {
+  expect(response.status, JSON.stringify(response.body)).toBe(status);
+  expect(errorCode(response)).toBe(code);
+};
+
+// All names are invented. Task 11.29, pull request #415: docs/spec/05-classes-groups-subjects.md,
+// Group sets ("The groups of one subject in one academic year that share a class … form a group
+// set"; "Take out of the group"; "Who"); 07, Exemptions ("A full exemption that covers a subject
+// … frees the student from being in a group of that subject while it is in force"; "A temporary
+// exemption frees no one from a group"); edge/students-classes-groups, the rows of 29 November
+// 2026. The clock stands at 23:55 on Saturday 10 October 2026 in Tashkent.
+describe('group sets', () => {
+  let t: DayTemplatesKit;
+  let classes: ClassesKit;
+  let cells: CellsKit;
+  let year: string;
+  let southYear: string;
+  let maths: string;
+  let english: string;
+  let englishHead: string;
+  let mathsHead: string;
+  let senior: string;
+  let tutor: string;
+  let tutorClass: string;
+  let count = 0;
+
+  const FROM = new Date('2026-09-01T00:00:00+05:00');
+
+  const get = (path: string, cookie = t.vicePrincipal, branch = t.north) =>
+    t.get(path, branch, cookie);
+  const post = (path: string, body: object = {}, cookie = t.vicePrincipal, branch = t.north) =>
+    t.post(path, branch, body, cookie);
+
+  function body(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    count += 1;
+    return {
+      uid: String(2607900 + count),
+      firstName: 'Madina',
+      lastName: `Rahimova${'c'.repeat(count % 9)}${String.fromCharCode(97 + (count % 26))}`,
+      paternalName: null,
+      sex: 'female',
+      birthDate: `2013-05-${String((count % 28) + 1).padStart(2, '0')}`,
+      grade: 7,
+      startsOn: '2026-09-02',
+      documentType: null,
+      documentNumber: null,
+      jshshir: null,
+      phone: null,
+      email: null,
+      address: null,
+      region: null,
+      previousSchool: null,
+      diagnosticScore: null,
+      scholarship: { type: 'none', coverage: null, amount: null },
+      consentSignedOn: null,
+      contract: { number: `GS-2026/${String(count)}`, signedOn: '2026-08-20' },
+      relatives: relativesInput(),
+      ...overrides,
+    };
+  }
+
+  /** A student of the class from 2 September, created before any group of the class: not placed. */
+  async function pupil(classId: string, branch = t.north) {
+    const response = await t.post('/api/people/students', branch, body({ classId }), t.admin);
+    expect(response.status, JSON.stringify(response.body)).toBe(201);
+    return studentDetailSchema.parse(response.body);
+  }
+
+  const schoolClass = (branch = t.north, yearId = year) =>
+    classes.schoolClass(branch, yearId, { grade: 7 });
+
+  const group = (
+    classIds: readonly string[],
+    subject: string,
+    input: { name?: string; branch?: string; year?: string } = {},
+  ) =>
+    classes.group(input.branch ?? t.north, input.year ?? year, subject, classIds, {
+      size: 20,
+      ...(input.name === undefined ? {} : { name: input.name }),
+    });
+
+  const place = (
+    groupId: string,
+    students: readonly { id: string }[],
+    from = '2026-10-12',
+    cookie = t.vicePrincipal,
+    branch = t.north,
+  ) =>
+    post(
+      `/api/groups/${groupId}/members`,
+      { students: students.map((one) => ({ id: one.id })), from },
+      cookie,
+      branch,
+    );
+
+  const memberOf = async (groupId: string, studentId: string) => {
+    const row = await t.database.migrator
+      .selectFrom('group_memberships')
+      .select('id')
+      .where('group_id', '=', groupId)
+      .where('student_id', '=', studentId)
+      .executeTakeFirstOrThrow();
+    return row.id;
+  };
+
+  const takeOut = (
+    groupId: string,
+    memberId: string,
+    input: { from?: string } = {},
+    cookie = t.vicePrincipal,
+  ) => post(`/api/groups/${groupId}/members/${memberId}/take-out`, input, cookie);
+
+  const rowOf = (memberId: string) =>
+    t.database.migrator
+      .selectFrom('group_memberships')
+      .select(['valid_from', 'valid_until', 'ended_by'])
+      .where('id', '=', memberId)
+      .executeTakeFirstOrThrow();
+
+  const setsOf = async (query = '', cookie = t.vicePrincipal) => {
+    const response = await get(`/api/groups/sets${query}`, cookie);
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    return groupSetListSchema.parse(response.body);
+  };
+
+  const boardOf = async (groupId: string, on = '2026-10-12', cookie = t.vicePrincipal) => {
+    const response = await get(`/api/groups/${groupId}/set?on=${on}`, cookie);
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    return groupSetBoardSchema.parse(response.body);
+  };
+
+  /** A full (or temporary) exemption from the subject, made by the route. */
+  async function exempt(studentId: string, subjectId: string, kind: 'full' | 'temporary' = 'full') {
+    const response = await post('/api/exemptions', {
+      studentIds: [studentId],
+      kind,
+      subjectIds: [subjectId],
+      startDate: '2026-10-10',
+      endDate: kind === 'full' ? null : '2026-12-25',
+      slots: null,
+      category: 'competition',
+      detail: 'A regional olympiad',
+      choices: [],
+    }).set('Idempotency-Key', randomUUID());
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+  }
+
+  async function signedIn(role: string, subjectIds?: readonly string[]) {
+    count += 1;
+    const browser = await t.kit.completeSession(
+      'Sardor',
+      `Nazarov${'abcdefghij'.charAt(count % 10)}${'klmnopqrst'.charAt(Math.floor(count / 10) % 10)}`,
+    );
+    const given = await t.kit.giveRole(browser.account.id, {
+      role: role as never,
+      ...(role === 'senior_head_teacher' ? {} : { branchId: t.north }),
+      ...(role === 'tutor' ? { validFrom: FROM } : {}),
+      ...(subjectIds === undefined ? {} : { subjectIds }),
+    });
+    return { cookie: browser.cookie, assignment: given.id, accountId: browser.account.id };
+  }
+
+  beforeAll(async () => {
+    t = await dayTemplatesKit();
+    classes = new ClassesKit(t.database.migrator);
+    cells = await CellsKit.create(t.database.migrator);
+    year = await classes.year(t.north);
+    southYear = await classes.year(t.south);
+    maths = await classes.subject({ grades: [7, 8] });
+    english = cells.subject;
+    englishHead = (await signedIn('head_teacher', [english])).cookie;
+    mathsHead = (await signedIn('head_teacher', [maths])).cookie;
+    senior = (await signedIn('senior_head_teacher', [english])).cookie;
+    const tutoring = await signedIn('tutor');
+    tutor = tutoring.cookie;
+    await classes.person(t.north, ['uz'], { accountId: tutoring.accountId });
+    tutorClass = await schoolClass();
+    await classes.tutorRow(t.north, tutorClass, tutoring.assignment, { from: FROM });
+  });
+
+  afterAll(async () => {
+    await t.close();
+  });
+
+  // Done when: "three English groups across 7 Yale, 7 Oxford and 7 Princeton show as one set with
+  // its counts, and a class split for mathematics as another".
+  describe('the Groups page by set', () => {
+    it('shows the three English groups of 7 Yale, 7 Oxford and 7 Princeton as one set, a maths split as another', async () => {
+      const yale = await schoolClass();
+      const oxford = await schoolClass();
+      const princeton = await schoolClass();
+      const harvard = await schoolClass();
+      const placed = await pupil(yale);
+      const waiting = await pupil(oxford);
+      const exempted = await pupil(princeton);
+      await pupil(harvard);
+      const e1 = await group([yale, oxford], english, { name: 'E-Set-1' });
+      const e2 = await group([oxford, princeton], english, { name: 'E-Set-2' });
+      const e3 = await group([princeton], english, { name: 'E-Set-3' });
+      const m1 = await group([harvard], maths, { name: 'M-Split-1' });
+      const m2 = await group([harvard], maths, { name: 'M-Split-2' });
+      expect((await place(e1, [placed], '2026-10-10')).status).toBe(201);
+      await exempt(exempted.id, english);
+      const list = await setsOf();
+      const englishSet = list.sets.find((one) => one.groups.some((g) => g.id === e1));
+      expect(englishSet?.groups.map((g) => g.id).sort()).toEqual([e1, e2, e3].sort());
+      expect(englishSet?.classes.map((one) => one.id).sort()).toEqual(
+        [yale, oxford, princeton].sort(),
+      );
+      // A full exemption leaves a student in no English group, not counted as not placed.
+      expect(englishSet).toMatchObject({ placed: 1, notPlaced: 1, exemptNoGroup: 1 });
+      const mathsSet = list.sets.find((one) => one.groups.some((g) => g.id === m1));
+      expect(mathsSet?.groups.map((g) => g.id).sort()).toEqual([m1, m2].sort());
+      expect(mathsSet).toMatchObject({ placed: 0, notPlaced: 1, exemptNoGroup: 0 });
+      // The filters: subject, and "with students not placed".
+      const onlyEnglish = await setsOf(`?subjectId=${english}`);
+      expect(onlyEnglish.sets.every((one) => one.subject.id === english)).toBe(true);
+      expect(waiting).toBeTruthy();
+    });
+
+    it('lists the exempt students in no group apart, with kind and dates, and skips them when placing automatically', async () => {
+      const oxford = await schoolClass();
+      const full = await pupil(oxford);
+      const temporary = await pupil(oxford);
+      const plain = await pupil(oxford);
+      const e1 = await group([oxford], english, { name: 'E-Auto-1' });
+      await exempt(full.id, english);
+      // A temporary exemption frees no one from a group.
+      await exempt(temporary.id, english, 'temporary');
+      const board = await boardOf(e1);
+      expect(board.notPlaced.map((one) => one.id).sort()).toEqual([temporary.id, plain.id].sort());
+      expect(board.exemptNoGroup).toEqual([
+        expect.objectContaining({
+          id: full.id,
+          exemption: { kind: 'full', from: '2026-10-10', until: '2027-05-31' },
+        }),
+      ]);
+      const run = await post(`/api/groups/${e1}/set/automatic`, { from: '2026-10-12' });
+      expect(run.status, JSON.stringify(run.body)).toBe(201);
+      expect(
+        automaticPlacementResultSchema
+          .parse(run.body)
+          .placed.map((one) => one.studentId)
+          .sort(),
+      ).toEqual([temporary.id, plain.id].sort());
+    });
+
+    it('lets a Tutor read the sets of own classes only, and names only own students', async () => {
+      const other = await schoolClass();
+      const own = await pupil(tutorClass);
+      const stranger = await pupil(other);
+      const shared = await group([tutorClass, other], maths, { name: 'M-Tutor' });
+      const apart = await group([other], english, { name: 'E-Apart' });
+      const list = await setsOf('', tutor);
+      expect(list.sets.some((one) => one.groups.some((g) => g.id === shared))).toBe(true);
+      expect(list.sets.some((one) => one.groups.some((g) => g.id === apart))).toBe(false);
+      const board = await boardOf(shared, '2026-10-12', tutor);
+      expect(board.notPlaced.map((one) => one.id)).toContain(own.id);
+      expect(board.notPlaced.map((one) => one.id)).not.toContain(stranger.id);
+      expect(board.othersCount).toBeGreaterThan(0);
+      refusedWith(await get(`/api/groups/${apart}/set`, tutor), 403, 'permission_denied');
+    });
+
+    it("answers 404 for a set of an unknown group or another branch's", async () => {
+      const southClass = await schoolClass(t.south, southYear);
+      const southGroup = await group([southClass], english, { branch: t.south, year: southYear });
+      refusedWith(await get(`/api/groups/${UNKNOWN}/set`), 404, 'not_found');
+      refusedWith(await get(`/api/groups/${southGroup}/set`), 404, 'not_found');
+    });
+  });
+
+  // Done when: "a Head Teacher of English places in an English set and is refused in mathematics
+  // and in another branch, and cannot exempt, create or archive".
+  describe('the Head Teachers place, take out and withdraw in own subjects', () => {
+    it('lets a Head Teacher of English place, withdraw and take out in an English set, and refuses mathematics', async () => {
+      const oxford = await schoolClass();
+      const one = await pupil(oxford);
+      const two = await pupil(oxford);
+      const e1 = await group([oxford], english, { name: 'E-Head-1' });
+      const m1 = await group([oxford], maths, { name: 'M-Head-1' });
+      const planned = await place(e1, [one], '2026-10-20', englishHead);
+      expect(planned.status, JSON.stringify(planned.body)).toBe(201);
+      const plannedRow = await memberOf(e1, one.id);
+      const withdrawn = await post(
+        `/api/groups/${e1}/members/${plannedRow}/withdraw`,
+        {},
+        englishHead,
+      );
+      expect(withdrawn.status, JSON.stringify(withdrawn.body)).toBe(200);
+      expect((await place(e1, [two], '2026-10-10', englishHead)).status).toBe(201);
+      const taken = await takeOut(e1, await memberOf(e1, two.id), {}, englishHead);
+      expect(taken.status, JSON.stringify(taken.body)).toBe(200);
+      refusedWith(await place(m1, [one], '2026-10-12', englishHead), 403, 'permission_denied');
+      refusedWith(
+        await post(`/api/groups/${m1}/set/automatic`, { from: '2026-10-12' }, englishHead),
+        403,
+        'permission_denied',
+      );
+      // The Head Teacher of mathematics is refused the English set.
+      refusedWith(await place(e1, [one], '2026-10-12', mathsHead), 403, 'permission_denied');
+    });
+
+    it('refuses a Head Teacher an exemption, a group create and an archive', async () => {
+      const oxford = await schoolClass();
+      const one = await pupil(oxford);
+      const e1 = await group([oxford], english, { name: 'E-Head-2' });
+      refusedWith(
+        await post(
+          '/api/exemptions',
+          {
+            studentIds: [one.id],
+            kind: 'full',
+            subjectIds: [english],
+            startDate: '2026-10-12',
+            endDate: null,
+            slots: null,
+            category: 'illness',
+            detail: 'A certificate',
+            choices: [],
+          },
+          englishHead,
+        ),
+        403,
+        'permission_denied',
+      );
+      refusedWith(
+        await post(
+          '/api/groups',
+          {
+            academicYearId: year,
+            subjectId: english,
+            name: 'E-Head-New',
+            classIds: [oxford],
+            language: 'uz',
+            maxSize: 20,
+            sex: null,
+            confirmLanguage: false,
+          },
+          englishHead,
+        ),
+        403,
+        'permission_denied',
+      );
+      refusedWith(
+        await post(`/api/groups/${e1}/archive`, { version: 0 }, englishHead),
+        403,
+        'permission_denied',
+      );
+    });
+
+    it('lets the Senior Head Teacher place in own subjects in another branch, and refuses another subject', async () => {
+      const southClass = await schoolClass(t.south, southYear);
+      const one = await pupil(southClass, t.south);
+      const e1 = await group([southClass], english, { branch: t.south, year: southYear });
+      const m1 = await group([southClass], maths, { branch: t.south, year: southYear });
+      const response = await place(e1, [one], '2026-10-12', senior, t.south);
+      expect(response.status, JSON.stringify(response.body)).toBe(201);
+      refusedWith(await place(m1, [one], '2026-10-12', senior, t.south), 403, 'permission_denied');
+      // A Head Teacher has no assignment in the South branch.
+      refusedWith(
+        await place(e1, [one], '2026-10-12', englishHead, t.south),
+        403,
+        'permission_denied',
+      );
+    });
+
+    it('lets the Principal read a set and refuses the Principal and a Teacher placing', async () => {
+      const oxford = await schoolClass();
+      const one = await pupil(oxford);
+      const e1 = await group([oxford], english, { name: 'E-Read' });
+      await boardOf(e1, '2026-10-12', t.principal);
+      refusedWith(await place(e1, [one], '2026-10-12', t.principal), 403, 'permission_denied');
+      refusedWith(await get(`/api/groups/${e1}/set`, t.teacher), 403, 'permission_denied');
+      refusedWith(await place(e1, [one], '2026-10-12', t.teacher), 403, 'permission_denied');
+    });
+  });
+
+  // Done when: "a placement taken out with nothing entered leaves no trace in the group's journal,
+  // and one with entries keeps them there".
+  describe('"Take out of the group"', () => {
+    it('removes a placement with nothing entered as if it never was, and the student is back under not placed', async () => {
+      const oxford = await schoolClass();
+      const one = await pupil(oxford);
+      const e1 = await group([oxford], english, { name: 'E-Out-1' });
+      expect((await place(e1, [one], '2026-10-05')).status).toBe(201);
+      const member = await memberOf(e1, one.id);
+      const response = await takeOut(e1, member);
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      expect(groupTakeOutResultSchema.parse(response.body)).toEqual({
+        result: 'removed',
+        from: '2026-10-05',
+      });
+      expect(await rowOf(member)).toEqual({
+        valid_from: '2026-10-05',
+        valid_until: '2026-10-05',
+        ended_by: 'removed',
+      });
+      const [entry] = await t.entries('student.group_removed', one.id);
+      expect(entry).toMatchObject({
+        assignment_id: t.viceAssignment,
+        new_value: { endedBy: 'removed' },
+      });
+      expect((await boardOf(e1)).notPlaced.map((s) => s.id)).toContain(one.id);
+    });
+
+    it('takes a placement with entries out from tomorrow, keeping the entries, and refuses today', async () => {
+      const oxford = await schoolClass();
+      const one = await pupil(oxford);
+      const e1 = await group([oxford], english, { name: 'E-Out-2' });
+      expect((await place(e1, [one], '2026-10-05')).status).toBe(201);
+      const member = await memberOf(e1, one.id);
+      const lesson = await cells.groupLesson(t.north, year, e1, '2026-10-10');
+      await cells.cell(t.north, {
+        lessonId: lesson,
+        studentId: one.id,
+        mark: 1,
+        by: await classes.account(),
+        at: '2026-10-10T10:00:00+05:00',
+      });
+      refusedWith(
+        await takeOut(e1, member, { from: '2026-10-10' }),
+        409,
+        'group_take_out_has_entries_today',
+      );
+      const response = await takeOut(e1, member);
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      expect(groupTakeOutResultSchema.parse(response.body)).toEqual({
+        result: 'taken_out',
+        from: '2026-10-11',
+      });
+      expect(await rowOf(member)).toEqual({
+        valid_from: '2026-10-05',
+        valid_until: '2026-10-11',
+        ended_by: 'taken_out',
+      });
+      const kept = await t.database.migrator
+        .selectFrom('journal_cells')
+        .select('mark')
+        .where('lesson_id', '=', lesson)
+        .where('student_id', '=', one.id)
+        .execute();
+      expect(kept).toEqual([{ mark: 1 }]);
+      const [entry] = await t.entries('student.group_taken_out', one.id);
+      expect(entry).toMatchObject({ new_value: { until: '2026-10-11', endedBy: 'taken_out' } });
+    });
+
+    it('refuses a Head Teacher a past date, and a planned placement to anyone', async () => {
+      const oxford = await schoolClass();
+      const one = await pupil(oxford);
+      const two = await pupil(oxford);
+      const e1 = await group([oxford], english, { name: 'E-Out-3' });
+      expect((await place(e1, [one], '2026-10-05')).status).toBe(201);
+      const member = await memberOf(e1, one.id);
+      const lesson = await cells.groupLesson(t.north, year, e1, '2026-10-06');
+      await cells.cell(t.north, {
+        lessonId: lesson,
+        studentId: one.id,
+        mark: 1,
+        by: await classes.account(),
+        at: '2026-10-06T10:00:00+05:00',
+      });
+      refusedWith(
+        await takeOut(e1, member, { from: '2026-10-08' }, englishHead),
+        403,
+        'group_take_out_past_date',
+      );
+      // The Academic Vice Principal may, after the entries.
+      const past = await takeOut(e1, member, { from: '2026-10-08' });
+      expect(past.status, JSON.stringify(past.body)).toBe(200);
+      expect((await place(e1, [two], '2026-10-20')).status).toBe(201);
+      refusedWith(await takeOut(e1, await memberOf(e1, two.id)), 409, 'group_membership_planned');
+    });
+
+    it('refuses a Head Teacher the take-out of a student under a full exemption, and lets the Academic Vice Principal', async () => {
+      const oxford = await schoolClass();
+      const one = await pupil(oxford);
+      const e1 = await group([oxford], english, { name: 'E-Out-4' });
+      expect((await place(e1, [one], '2026-10-05')).status).toBe(201);
+      await exempt(one.id, english);
+      const member = await memberOf(e1, one.id);
+      refusedWith(await takeOut(e1, member, {}, englishHead), 409, 'group_take_out_exempt');
+      const response = await takeOut(e1, member);
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      // Exempt and in no group: listed apart, not as not placed.
+      const board = await boardOf(e1);
+      expect(board.exemptNoGroup.map((s) => s.id)).toContain(one.id);
+      expect(board.notPlaced.map((s) => s.id)).not.toContain(one.id);
+    });
+
+    it('answers 404 for a member of another group, of another branch or unknown, changing nothing', async () => {
+      const oxford = await schoolClass();
+      const one = await pupil(oxford);
+      const e1 = await group([oxford], english, { name: 'E-Out-5' });
+      const e2 = await group([oxford], english, { name: 'E-Out-6' });
+      expect((await place(e1, [one], '2026-10-05')).status).toBe(201);
+      const member = await memberOf(e1, one.id);
+      const before = await t.auditCount();
+      refusedWith(await takeOut(e2, member), 404, 'not_found');
+      refusedWith(await takeOut(e1, UNKNOWN), 404, 'not_found');
+      refusedWith(await takeOut(UNKNOWN, member), 404, 'not_found');
+      expect(await t.auditCount()).toBe(before);
+      expect(await rowOf(member)).toMatchObject({ ended_by: null });
+    });
+  });
+});

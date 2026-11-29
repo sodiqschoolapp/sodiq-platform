@@ -16,6 +16,7 @@ import {
   type StudentQuarterOutcome,
 } from '@sodiq/calc';
 import {
+  previousDay,
   schoolDateOf,
   studentAttendanceSchema,
   studentResultLessonsSchema,
@@ -515,6 +516,11 @@ async function resultsIn(context: Context, yearId: string | undefined): Promise<
         countsFrom: outcome.from,
         leftSubjectOn: outcome.leftSubjectOn,
         atLeaving: outcome.atLeaving,
+        // Task 11.29: "not placed from … to …", each stretch to its last day.
+        notPlaced: (outcome.notPlaced ?? []).map((span) => ({
+          from: span.from,
+          until: previousDay(span.until),
+        })),
       });
     }
     if (subject === undefined) continue;

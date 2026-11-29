@@ -1779,8 +1779,11 @@ export const uz: Texts<'one' | 'other'> = {
       GroupsController_groupMembers: 'Guruh oʻquvchilari',
       GroupsController_list: 'Guruhlar roʻyxati',
       GroupsController_place: 'Guruhga oʻquvchilar qoʻshish',
-      GroupsController_placeAutomatically: 'Oʻquvchilarni guruhlarga taqsimlash',
-      GroupsController_placementBoard: 'Guruhlarga taqsimlash jadvali',
+      GroupsController_placeSetAutomatically:
+        'Guruhlar toʻplami oʻquvchilarini avtomatik joylashtirish',
+      GroupsController_sets: 'Guruhlar toʻplamlarini koʻrish',
+      GroupsController_set: 'Guruhlar toʻplamini koʻrish',
+      GroupsController_takeOut: 'Oʻquvchini guruhdan chiqarish',
       GroupsController_restore: 'Guruhni tiklash',
       GroupsController_reviewed: 'Guruh aʼzoligini koʻrib chiqilgan deb belgilash',
       GroupsController_slotCheck: 'Sinflarning umumiy darslarini tekshirish',

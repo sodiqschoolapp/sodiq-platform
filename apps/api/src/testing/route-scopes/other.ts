@@ -18,6 +18,7 @@ const RESULTS_OWN = 'src/modules/results/scope-refusals.test.ts';
 const CLASS_SEARCH = 'src/modules/classes/search.test.ts';
 const GROUPS = 'src/modules/classes/groups.test.ts';
 const GROUP_MEMBERS = 'src/modules/classes/group-members.test.ts';
+const GROUP_SETS = 'src/modules/classes/group-sets.test.ts';
 const VIEWS = 'src/modules/timetable/views.test.ts';
 const VIEWS_EXPORT = 'src/modules/timetable/views-export.test.ts';
 const HOME = 'src/modules/timetable/teaching-home.test.ts';
@@ -579,6 +580,14 @@ export const OTHER_SCOPES: RouteScopes = {
       ],
     },
   ],
+  // Task 11.29: the Groups page by set and the set's page (`05`, Group sets, "Who"); the
+  // Head Teachers place, take out and withdraw in own subjects (decision 7).
+  'GET /api/groups/sets': setReadLines(),
+  'GET /api/groups/:id/set': setReadLines(),
+  'POST /api/groups/:id/members': setChangeLines(),
+  'POST /api/groups/:id/members/:memberId/withdraw': setChangeLines(),
+  'POST /api/groups/:id/members/:memberId/take-out': setChangeLines(),
+  'POST /api/groups/:id/set/automatic': setChangeLines(),
   'POST /api/groups/transfers': [
     {
       roles: ['head_teacher', 'senior_head_teacher'],
@@ -760,6 +769,44 @@ function groupLines(test: string, classTeacher?: string): ScopeLine[] {
       scope: 'subjects',
       rule: '02, Scope: "For own subjects in own branch: ... groups"',
       refusedIn: [test],
+    },
+  ];
+}
+
+function setReadLines(): ScopeLine[] {
+  return [
+    TUTOR_OWN_CLASS(
+      '05, Group sets, Who: "A Tutor reads the sets that draw from own classes"',
+      `${GROUP_SETS} > lets a Tutor read the sets of own classes only, and names only own students`,
+    ),
+    {
+      roles: ['head_teacher', 'senior_head_teacher'],
+      scope: 'subjects',
+      rule: '05, Group sets, Who: "The Head Teacher: the sets of own subjects in own branch. The Senior Head Teacher: own subjects in every branch"',
+      refusedIn: [
+        `${GROUP_SETS} > lets a Head Teacher of English place, withdraw and take out in an English set, and refuses mathematics`,
+      ],
+    },
+  ];
+}
+
+function setChangeLines(): ScopeLine[] {
+  return [
+    {
+      roles: ['head_teacher'],
+      scope: 'subjects',
+      rule: '05, Group sets, Who: the Head Teacher places, moves, takes out and withdraws in the sets of own subjects (task 11.29, decision 7)',
+      refusedIn: [
+        `${GROUP_SETS} > lets a Head Teacher of English place, withdraw and take out in an English set, and refuses mathematics`,
+      ],
+    },
+    {
+      roles: ['senior_head_teacher'],
+      scope: 'subjects',
+      rule: '05, Group sets, Who: the Senior Head Teacher, own subjects in every branch',
+      refusedIn: [
+        `${GROUP_SETS} > lets the Senior Head Teacher place in own subjects in another branch, and refuses another subject`,
+      ],
     },
   ];
 }

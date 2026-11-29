@@ -29,8 +29,12 @@ const groupOf = (action: string) =>
   `${O} > answers 404 to ${action} for another branch’s or an unknown group, changing nothing`;
 const rowOf = (action: string) =>
   `${O} > answers 404 to ${action} for another branch’s or an unknown member row, changing nothing`;
-const BOARD = `${O} > answers 404 for an unknown subject, and none of another branch’s groups or students for a subject both branches have`;
-const AUTOMATIC = `${O} > answers 404 for an unknown subject and places none of another branch’s students, changing nothing there`;
+const BOARD = `${O} > answers 404 for another branch’s or an unknown group, and names none of another branch’s groups or students`;
+const AUTOMATIC = `${O} > answers 404 for another branch’s or an unknown group and places none of another branch’s students, changing nothing there`;
+const SETS = `${O} > answers none of another branch’s sets for its year, a person of it, an unknown subject or year`;
+const GS = 'src/modules/classes/group-sets.test.ts';
+const SET_PATH = `${GS} > answers 404 for a set of an unknown group or another branch\'s`;
+const TAKE_OUT = `${GS} > answers 404 for a member of another group, of another branch or unknown, changing nothing`;
 const GROUP_EXPORT = `${O} > answers 404 for another branch’s or an unknown group, logging nothing`;
 const CT = 'src/modules/people/class-transfers.test.ts';
 const CLASS_MOVES = `${CT} > answers 404 for a student, a class or a move it cannot see, and changes nothing`;
@@ -123,8 +127,13 @@ export const CLASSES_IDS: RouteIds = {
     subject('body:subjectId', [GROUP_BODY]),
   ],
   'GET /api/groups/slot-check': [branch('query:classIds', 'class', QUERY, [SLOT_CHECK])],
-  'GET /api/groups/placement': [subject('query:subjectId', [BOARD])],
-  'POST /api/groups/placement/automatic': [subject('body:subjectId', [AUTOMATIC])],
+  'GET /api/groups/sets': [
+    subject('query:subjectId', [SETS]),
+    branch('query:teacherId', 'staff', QUERY, [SETS]),
+    branch('query:academicYearId', 'academic year', QUERY, [SETS]),
+  ],
+  'GET /api/groups/:id/set': [branch('path:id', 'group', PATH, [BOARD, SET_PATH])],
+  'POST /api/groups/:id/set/automatic': [branch('path:id', 'group', PATH, [AUTOMATIC])],
   'POST /api/groups/export': [branch('body:ids', 'group', BODY, [GROUP_EXPORT])],
   'GET /api/groups/:id': [branch('path:id', 'group', PATH, [GROUP_PATH])],
   'PUT /api/groups/:id': [
@@ -141,6 +150,10 @@ export const CLASSES_IDS: RouteIds = {
   'POST /api/groups/:id/members/:memberId/withdraw': [
     branch('path:id', 'group', PATH, [groupOf('withdraw')]),
     branch('path:memberId', 'group membership', PATH, [rowOf('withdraw')]),
+  ],
+  'POST /api/groups/:id/members/:memberId/take-out': [
+    branch('path:id', 'group', PATH, [TAKE_OUT]),
+    branch('path:memberId', 'group membership', PATH, [TAKE_OUT]),
   ],
   'POST /api/groups/:id/members/:memberId/reviewed': [
     branch('path:id', 'group', PATH, [groupOf('reviewed')]),
