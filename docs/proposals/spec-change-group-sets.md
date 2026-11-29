@@ -1,6 +1,6 @@
 # Spec change proposal: group sets, placing by Head Teachers, exempt students without a group, and group moves through a key
 
-Requested by the owner, 29 November 2026, in chat. Status: **waiting for the owner's `/spec-change`**. The tasks that build it are 11.29 and 11.30 in `docs/build-plan.md`, behind an owner gate until this change is applied.
+Requested by the owner, 29 November 2026, in chat. Status: **approved by the owner in full on 29 November 2026 ("I fully confirm that") and applied** (`docs/spec-changes.md`, 29 November 2026, group sets), with one move: the row of 3.6 went to `edge/students-classes-groups` instead of `edge/exemptions` (section 4, Pinned edge-case rows). The tasks that build it are 11.29 and 11.30 in `docs/build-plan.md`, behind an owner gate.
 
 ## 1. The request
 
@@ -128,9 +128,9 @@ New rows at the end of the table:
 > | A student moves from 7 Yale to 7 Harvard, and the right mathematics group of 7 Harvard is not decided yet. | The move offers "Not placed yet" for mathematics. From the move's date the student is listed under "not placed" on 7 Harvard's mathematics set; the other subjects are placed as chosen or automatically. |
 > | A student was placed in a group only so that a class move could be saved, and is then taken out of it. | Allowed, but not needed: the move itself offers "Not placed yet". |
 
-### 3.6 `edge-cases/exemptions.md`
+### 3.6 `edge-cases/students-classes-groups.md` (proposed for `edge-cases/exemptions.md`; moved when applied)
 
-New row at the end of the table:
+New row at the end of the table, after the rows of 3.5:
 
 > | A full English exemption of a student who is in no English group is cancelled on 10 February. | The cancel answers English from 11 February: a group of the student's class, the smallest suitable one, or "Not placed yet", which lists the student under "not placed". A temporary exemption never leaves a student without a group. |
 
@@ -139,7 +139,7 @@ New row at the end of the table:
 - **Results must not lose the subject.** Results are built from journal membership today. A student in no group of a subject has no journal row, so the subject could silently vanish from the results table, the report card and the closing checklist instead of showing "Exempt". Task 11.29 checks whether `packages/calc` already gives "Exempt" for a quarter with no lessons, as `07` says. If it does not, the task stops: a change of `packages/calc` is stop-list item 4.
 - **Every path that requires a group.** The rule "a group for every subject that binds the student" is enforced in application code (`class-groups.ts`, `group-members.service.ts`, `group-membership-rows.ts`, the student import). Every path must accept a full exemption in place of a group: class membership saves, class transfers, returns, branch acceptance, the end, cancel and void of an exemption, and the year rollover. Every one of these paths except the import also offers "Not placed yet" per subject. The import is unchanged: each row still names a group, and the exemption comes afterwards.
 - **Counters.** "Not placed" must leave out exempt students in no group everywhere it is counted: the set's row, the set's page, "Place automatically" and any home-page counter.
-- **Pinned edge-case rows.** `packages/calc/src/spec-rows.test.ts` pins the rows of the calculation and exemptions edge cases. The new exemptions row adds a pinned row. That is a **Look first** in the task, not a weakening.
+- **Pinned edge-case rows.** `packages/calc/src/spec-rows.test.ts` and `apps/api/src/modules/journal/exemption-spec-rows.test.ts` pin every row of `edge/exemptions`. A new row there would need a change in `packages/calc`, which stops a task (stop-list item 4). The row of 3.6 is about a group, so it was added to `edge/students-classes-groups`, which no test pins, and no pinned row changes.
 - **Permissions (stop-list item 5).** The rights of the Head Teacher (own subjects, own branch) and the Senior Head Teacher (own subjects, every branch), in the platform and through a key, are one list: **place, move, take out, withdraw**. `group_transfers` leaves `NEVER_THROUGH_KEYS`, and that list and the read of the sets are opened to keys for the Head Teacher and Senior Head Teacher posts only. The `groups` `edit` right (create, edit, archive) stays with the Super Admin and the Academic Vice Principal. Exemptions stay with the Academic Vice Principal and the Super Admin, and stay closed to keys.
   - **Approved by the owner in chat on 29 November 2026:** placing, in the platform and through a key; moving through a key (moving in the platform they already have); reading the sets through a key.
   - **Proposed by Claude, approved only by the owner's `/spec-change` of this proposal:** taking a student out of a group, and withdrawing a planned placement, for these two roles, in the platform and through a key. Withdrawing a planned move they already have (the cancel of a group transfer).

@@ -94,6 +94,11 @@ In the journal:
 - A student who is exempt for the whole month on screen is moved to a folded "Exempt" section at the bottom, with the dates. A student exempt for part of the month stays in the list, with the closed cells grey.
 - The teacher sees the kind and the dates, not the reason or the document.
 - The exemption belongs to the student, so it stays in force through a class or group transfer.
+- A full exemption that covers a subject (all subjects, or that subject chosen) frees the student from being in a group of that subject while it is in force (`05`, Group). A student not yet placed can be exempted from the group set and left in no group. A student who is already in a group stays there unless the Academic Vice Principal takes them out, from a date on or after the exemption's start. A temporary exemption frees no one from a group.
+- A student in no group of a subject is in none of its journals.
+  - **Exempt.** A quarter in which the student has no lessons of the subject left because a full exemption covering it was in force has the result "Exempt" (Effect on totals). The subject still appears with that result in the results, the report card and the closing checklist.
+  - **Not placed, not exempt.** Days in no group that no exemption covers (a student taken out of a group, or left "Not placed yet") never make a result "Exempt". A quarter the student spent wholly in no group, without such an exemption, is listed on the closing checklist as "not placed all quarter", and the quarter cannot be closed until the Academic Vice Principal decides it: place the student from a date in the quarter (Edge cases, students, classes and groups, backdating), or "Not assessed". A quarter spent partly in no group gets its result from the lessons of the groups the student was in, as after a move, labelled "not placed from … to …", and the Academic Vice Principal decides it at closing: keep the number, or "Not assessed", as for a flagged result (Quarter result).
+- When such an exemption ends early, is cancelled or is voided while the student is in no group of the subject, the same step asks, for each subject it freed, from the first day the exemption no longer covers: a group chosen, the smallest suitable one, or "Not placed yet".
 
 ### Effect on totals
 
