@@ -2,6 +2,14 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 29 November 2026: the demo tests in CI parts of their own (outside the build plan)
+
+- `.github/workflows/ci.yml`: the six API parts exclude `src/testing/demo`; `api demo 1/2` holds `homework-move` (and `dates`), `api demo 2/2` holds `past-marks`, `decimal-switch` and `quarter-results` (by their times). Logs `api-log-7` and `api-log-8`; `api-split` and `api-parts` count eight.
+
+The next sessions must know:
+
+- A new test that builds the demo school goes under `apps/api/src/testing/demo`, with a long limit of its own; a heavy test elsewhere keeps to the 30 s limit only if no demo build runs beside it, which these parts now ensure.
+
 ## 28 November 2026: shorter passwords, no space, the eye (outside the build plan)
 
 The owner's spec change of the day (`docs/spec-changes.md`, shorter passwords). Built on `claude/hopeful-bell-ll2xu7`.
