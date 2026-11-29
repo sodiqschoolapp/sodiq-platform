@@ -35,17 +35,17 @@ The owner's words and answers in chat, 29 November 2026:
 
 Roles table, Head Teacher. Replace "Moves students between groups of those subjects." with:
 
-> Places students not yet in a group into groups of those subjects and moves students between them (`05`, Group sets).
+> In the group sets of those subjects (`05`, Group sets): places students not yet in a group, moves students between the groups of a set, takes a student out of a group, and withdraws a planned placement or move.
 
 Integration keys, "What a person may do through a key". In the "Never through a key" sentence, remove "moving students between groups, ". After that sentence, add:
 
-> A Head Teacher or Senior Head Teacher may, through a key, read the group sets of own subjects (`05`, Group sets: the groups, their members, the students not placed and the exempt students in no group, by name, with the exemption's kind and dates but never its reason), place students not yet placed, move students between the groups of a set, take a student out of a group and withdraw a planned placement or move, with the same dates, seats and checks as on the screen. Groups are never created, edited or archived through a key, and exemptions are never made through one.
+> A Head Teacher or Senior Head Teacher may, through a key, read the group sets of own subjects (`05`, Group sets: the groups, their members, the students not placed and the exempt students in no group, by name, with the exemption's kind and dates but never its reason), place students not yet in a group, move students between the groups of a set, take a student out of a group, and withdraw a planned placement or move, with the same dates, seats and checks as on the screen. Groups are never created, edited or archived through a key, and exemptions are never made through one.
 
 ### 3.2 `04-people.md`
 
 Movements, Class transfer and group transfer. Replace "Head Teachers move students between groups of their subjects;" with:
 
-> Head Teachers place students not yet in a group into groups of their subjects and move them between those groups (`05`, Group sets);
+> In the group sets of their subjects, Head Teachers place students not yet in a group, move students between the groups of a set, take a student out of a group, and withdraw a planned placement or move (`05`, Group sets);
 
 After the sentence that ends "class transfers are done by the Academic Vice Principal." add:
 
@@ -86,13 +86,13 @@ New section after the bullets under the table:
 >   - Withdraw a planned placement or move.
 >   - "Take out of the group" for a member, when the placement was wrong and the right group is not decided yet:
 >     - When nothing is entered for the student in that group's journal since the placement began, the placement is removed as if it never was.
->     - Otherwise the student is taken out from a date (tomorrow by default; today only if nothing is entered for them today; a past date for the Super Admin and the Academic Vice Principal only, as for a move). What was entered before stays in that journal and counts in the student's results, as after a move.
+>     - Otherwise the student is taken out from a date (tomorrow by default; today only if nothing is entered for them today; a past date for the Super Admin and the Academic Vice Principal only, in an open quarter, with the entries on or after the date handled as for a backdated transfer, Edge cases, students, classes and groups). What was entered before stays in that journal and counts in the student's results, as after a move.
 >     - Either way the student is back under "not placed", and counted there, until put into a group.
 >   - For the Academic Vice Principal and the Super Admin only: "Exempt from this subject" for the ticked students. It opens the exemption form with the subject filled in, one exemption per student as a batch (`07`, Exemptions). A full exemption saved there leaves those students in no group.
 >   - Every placement and move is checked as on the student's record: dates, seats, the sex rule and journal entries.
 > - **Who.**
->   - The Super Admin and the Academic Vice Principal: every set of the branch, and everything above.
->   - The Head Teacher: the sets of own subjects in own branch. The Senior Head Teacher: own subjects in every branch. Both may place, move and withdraw. They may not exempt, and may not create, edit or archive groups.
+>   - The Super Admin, in every branch, and the Academic Vice Principal, in own branch: every set, and everything above.
+>   - The Head Teacher: the sets of own subjects in own branch. The Senior Head Teacher: own subjects in every branch. Both may place students not yet in a group, move students between the groups of a set, take a student out of a group, and withdraw a planned placement or move. They may not exempt, and may not create, edit or archive groups.
 >   - The Principal, the Vice Principal for Spiritual and Moral Education and the Head Tutor read the sets. A Tutor reads the sets that draw from own classes.
 >   - Through a key: `02`, Integration keys.
 
@@ -101,7 +101,9 @@ New section after the bullets under the table:
 Exemptions, after the bullet "The exemption belongs to the student, so it stays in force through a class or group transfer." add:
 
 > - A full exemption that covers a subject (all subjects, or that subject chosen) frees the student from being in a group of that subject while it is in force (`05`, Group). A student not yet placed can be exempted from the group set and left in no group. A student who is already in a group stays there unless the Academic Vice Principal takes them out, from a date on or after the exemption's start. A temporary exemption frees no one from a group.
-> - A student in no group of a subject is in none of its journals. A quarter in which that leaves the student no lessons of the subject has the result "Exempt" (Effect on totals), and the subject still appears with that result in the results, the report card and the closing checklist.
+> - A student in no group of a subject is in none of its journals.
+>   - **Exempt.** A quarter in which the student has no lessons of the subject left because a full exemption covering it was in force has the result "Exempt" (Effect on totals). The subject still appears with that result in the results, the report card and the closing checklist.
+>   - **Not placed, not exempt.** Days in no group that no exemption covers (a student taken out of a group, or left "Not placed yet") never make a result "Exempt". A quarter the student spent wholly in no group, without such an exemption, is listed on the closing checklist as "not placed all quarter", and the quarter cannot be closed until the Academic Vice Principal decides it: place the student from a date in the quarter (Edge cases, students, classes and groups, backdating), or "Not assessed". A quarter spent partly in no group gets its result from the lessons of the groups the student was in, as after a move, labelled "not placed from … to …", and the Academic Vice Principal decides it at closing: keep the number, or "Not assessed", as for a flagged result (Quarter result).
 > - When such an exemption ends early, is cancelled or is voided while the student is in no group of the subject, the same step asks, for each subject it freed, from the first day the exemption no longer covers: a group chosen, the smallest suitable one, or "Not placed yet".
 
 ### 3.5 `edge-cases/students-classes-groups.md`
@@ -120,7 +122,8 @@ New rows at the end of the table:
 > | At the year rollover a full English exemption is listed "to renew". | Until it is granted again, the student is placed for English in the new year like every other student. |
 > | Through a key, a Head Teacher of English places a student into a mathematics group, or into a group of another branch. | Refused, as on the screen: another subject or another branch. |
 > | On 1 December a student is placed in English group A by mistake, and the right group is not known yet. | "Take out of the group". When nothing is entered for the student in group A's journal, the placement is removed as if it never was. Otherwise it ends on the date chosen, and what was entered stays in group A's journal. The student is back under "not placed" until put into a group. |
-> | A student taken out of a group stays not placed for three weeks. | Allowed. Those weeks' lessons are not the student's: no marks, and they are not counted in the student's result. The set's row and page show the student under "not placed" the whole time. |
+> | A student taken out of a group stays not placed for three weeks. | Allowed. Those weeks' lessons are not the student's: no marks. The set's row and page show the student under "not placed" the whole time. The quarter result comes from the student's other lessons of the subject, labelled "not placed from … to …", and the Academic Vice Principal decides it at closing: keep the number, or "Not assessed" (`07`, Exemptions). It is never "Exempt". |
+> | A student left "Not placed yet" for English is still not placed when the quarter ends, with no exemption. | The closing checklist lists "not placed all quarter", and the quarter cannot close until the Academic Vice Principal places the student from a date in the quarter or sets "Not assessed". The result is never "Exempt" and the quarter is never silently dropped from the year result. |
 > | 7 Yale and 7 Oxford share an English set, and a student in English group A, which draws from both, moves from 7 Yale to 7 Oxford. | The student stays in group A: a group that also draws from the new class goes on through a class move. Only the subjects whose groups do not draw from 7 Oxford are answered on the move. |
 > | A student moves from 7 Yale to 7 Harvard, and the right mathematics group of 7 Harvard is not decided yet. | The move offers "Not placed yet" for mathematics. From the move's date the student is listed under "not placed" on 7 Harvard's mathematics set; the other subjects are placed as chosen or automatically. |
 > | A student was placed in a group only so that a class move could be saved, and is then taken out of it. | Allowed, but not needed: the move itself offers "Not placed yet". |
@@ -137,9 +140,9 @@ New row at the end of the table:
 - **Every path that requires a group.** The rule "a group for every subject that binds the student" is enforced in application code (`class-groups.ts`, `group-members.service.ts`, `group-membership-rows.ts`, the student import). Every path must accept a full exemption in place of a group: class membership saves, class transfers, returns, branch acceptance, the end, cancel and void of an exemption, and the year rollover. Every one of these paths except the import also offers "Not placed yet" per subject. The import is unchanged: each row still names a group, and the exemption comes afterwards.
 - **Counters.** "Not placed" must leave out exempt students in no group everywhere it is counted: the set's row, the set's page, "Place automatically" and any home-page counter.
 - **Pinned edge-case rows.** `packages/calc/src/spec-rows.test.ts` pins the rows of the calculation and exemptions edge cases. The new exemptions row adds a pinned row. That is a **Look first** in the task, not a weakening.
-- **Permissions (stop-list item 5, approved by the owner in chat on 29 November 2026):**
-  - The Head Teacher and the Senior Head Teacher gain placing and withdrawing a placement in own subjects. The `groups` `edit` right (create, edit, archive) stays with the Super Admin and the Academic Vice Principal.
-  - `group_transfers` leaves `NEVER_THROUGH_KEYS`. The set read, placing, moving and withdrawing are opened to keys for the Head Teacher and Senior Head Teacher posts only.
-  - Exemptions stay with the Academic Vice Principal and the Super Admin, and stay closed to keys.
+- **Permissions (stop-list item 5).** The rights of the Head Teacher (own subjects, own branch) and the Senior Head Teacher (own subjects, every branch), in the platform and through a key, are one list: **place, move, take out, withdraw**. `group_transfers` leaves `NEVER_THROUGH_KEYS`, and that list and the read of the sets are opened to keys for the Head Teacher and Senior Head Teacher posts only. The `groups` `edit` right (create, edit, archive) stays with the Super Admin and the Academic Vice Principal. Exemptions stay with the Academic Vice Principal and the Super Admin, and stay closed to keys.
+  - **Approved by the owner in chat on 29 November 2026:** placing, in the platform and through a key; moving through a key (moving in the platform they already have); reading the sets through a key.
+  - **Proposed by Claude, approved only by the owner's `/spec-change` of this proposal:** taking a student out of a group, and withdrawing a planned placement, for these two roles, in the platform and through a key. Withdrawing a planned move they already have (the cancel of a group transfer).
+- **Look first: a reading of a journal calculation rule.** A quarter spent in no group without an exemption is "not placed all quarter" or labelled "not placed from … to …", decided at closing (keep, or "Not assessed"), never "Exempt" (3.4). It uses only the result states of `edge/00-definitions` (Result states) and the closing decision of `07`, Quarter result; if building it needs a change of `packages/calc`, task 11.29 stops (stop-list item 4).
 - **Lessons missed while taken out.** A student left in no group misses lessons that nobody marks, and nothing in the journal shows them. The "not placed" count on the set's row and page is the only safeguard, so it must be visible on the Groups page.
 - **No stored set.** Sets are derived from the groups' classes, so no table is added and no existing row changes (stop-list item 3).
