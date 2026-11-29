@@ -99,7 +99,7 @@ jobs:
           found=0
           for run in $runs; do
             if gh run download "$run" --repo "$GITHUB_REPOSITORY" --pattern 'api-log-*' --dir "logs/$run" 2>/dev/null \
-              && [ "$(find "logs/$run" -name '*.log' | wc -l)" -eq 6 ]; then
+              && [ "$(find "logs/$run" -name '*.log' | wc -l)" -eq 8 ]; then
               found=$((found + 1))
             else
               rm -rf "logs/$run"
@@ -133,25 +133,36 @@ jobs:
           # Three parts of the same number of files took 11 to 12 minutes; four
           # of the same time still 10 to 10.5, because heavy files beside each
           # other on one machine slow each other; six spread them further.
-          # Everything else (web and the packages) in a seventh.
+          # The demo tests (src/testing/demo) build a whole school in the database and
+          # run in two parts of their own (owner, 29 November 2026): beside them, the
+          # other heavy files of a part ran about twice as slow and tests with the
+          # 30 s limit timed out (CI of #407, #409 and #410). Every demo test has a
+          # long limit of its own, so the demo builds may slow each other.
+          # Everything else (web and the packages) in the last part.
           - part: api 1/6
             log: api-log-1
-            command: pnpm --filter @sodiq/api exec vitest run --shard=1/6
+            command: pnpm --filter @sodiq/api exec vitest run --shard=1/6 --exclude 'src/testing/demo/**'
           - part: api 2/6
             log: api-log-2
-            command: pnpm --filter @sodiq/api exec vitest run --shard=2/6
+            command: pnpm --filter @sodiq/api exec vitest run --shard=2/6 --exclude 'src/testing/demo/**'
           - part: api 3/6
             log: api-log-3
-            command: pnpm --filter @sodiq/api exec vitest run --shard=3/6
+            command: pnpm --filter @sodiq/api exec vitest run --shard=3/6 --exclude 'src/testing/demo/**'
           - part: api 4/6
             log: api-log-4
-            command: pnpm --filter @sodiq/api exec vitest run --shard=4/6
+            command: pnpm --filter @sodiq/api exec vitest run --shard=4/6 --exclude 'src/testing/demo/**'
           - part: api 5/6
             log: api-log-5
-            command: pnpm --filter @sodiq/api exec vitest run --shard=5/6
+            command: pnpm --filter @sodiq/api exec vitest run --shard=5/6 --exclude 'src/testing/demo/**'
           - part: api 6/6
             log: api-log-6
-            command: pnpm --filter @sodiq/api exec vitest run --shard=6/6
+            command: pnpm --filter @sodiq/api exec vitest run --shard=6/6 --exclude 'src/testing/demo/**'
+          - part: api demo 1/2
+            log: api-log-7
+            command: pnpm --filter @sodiq/api exec vitest run src/testing/demo --shard=1/2
+          - part: api demo 2/2
+            log: api-log-8
+            command: pnpm --filter @sodiq/api exec vitest run src/testing/demo --shard=2/2
           - part: web and packages
             command: pnpm turbo run test --filter=!@sodiq/api
     services:
@@ -239,7 +250,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'api-log-*' --dir logs
-          node scripts/ci/api-parts-check.mjs 6 $(find logs -name '*.log' | sort)
+          node scripts/ci/api-parts-check.mjs 8 $(find logs -name '*.log' | sort)
 
   checks:
     needs: [lint-types, tests, api-parts]

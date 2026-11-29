@@ -7,7 +7,7 @@
 // CI does this itself since 28 November 2026: the job `api-split` reads the logs of the last
 // runs on main and hands the times to every part (.github/workflows/ci.yml).
 // apps/api/test-durations.json is what it falls back to when no log is found; refresh it by
-// hand with the logs of the "tests (api n/6)" jobs of a run:
+// hand with the logs of the "tests (api n/6)" and "tests (api demo n/2)" jobs of a run:
 //
 //   node scripts/test-durations.mjs run1-part1.log … run2-part6.log
 //   node scripts/test-durations.mjs --out <file> <logs>

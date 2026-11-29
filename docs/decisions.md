@@ -72,6 +72,13 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 | A Parent account's login is built from the first two words of the relative's full name, read as surname and name: the first letter of the name, a dot, the surname ("Valiyev Botir Ali oʻgʻli" gives `b.valiyev`); the father's name and "oʻgʻli" or "qizi" are not read. A one-word name gives its first letter and itself (`parentLoginBase`) | The owner, 29 November 2026: full names are written surname first, as the relative form asks ("Surname, name, patronymic") and documents write them. The rule before (reading 1 of the Release 2 plan) read the first and the last word, so a full name with a patronymic gave `b.ogli`, the same for every father. |
 | Logins already given are not changed | A printed slip and a parent who signed in keep their login; only accounts made from now on follow the rule. |
 
+## 29 November 2026: the demo tests in CI parts of their own (outside the build plan)
+
+| Decision | Reason |
+| --- | --- |
+| The demo-school tests (`apps/api/src/testing/demo`) run in two CI parts of their own (`api demo 1/2`, `2/2`, the same duration sequencer); the six API parts leave them out (`--exclude 'src/testing/demo/**'`); `api-split` and `api-parts` count eight API logs | Owner, 29 November 2026 (option 1 of two). Each demo test builds a whole school in the database. Beside one, the other heavy files of its part ran about twice as slow, and tests with the 30 s limit timed out: `quarter-results` (#407, #409), `template-lessons` (#410). Every demo test has a long limit of its own (10 to 30 minutes), so two demo builds on one machine may slow each other without a failure. |
+| Not done: longer limits for the heavy tests of the six parts | It would hide the slowdown and leave the cause. |
+
 ## 28 November 2026: shorter passwords, no space, the eye (outside the build plan)
 
 | Decision | Reason |
