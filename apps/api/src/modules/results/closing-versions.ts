@@ -32,6 +32,8 @@ export function outcomeShown(outcome: StudentQuarterOutcome): ClosingOutcome {
       return { kind: 'not_assessed', shown: null, grade: null, decision: 'not_assessed' };
     case 'no_result':
       return { kind: 'no_result', shown: null, grade: null, decision: null };
+    case 'not_placed':
+      return { kind: 'not_placed', shown: null, grade: null, decision: null };
   }
 }
 

@@ -814,6 +814,114 @@ describe('journal cells in the database', () => {
     });
   });
 
+  // Task 11.29, "Take out of the group" (05, Group sets): a row `removed` "as if it never was"
+  // only with nothing entered in the group's journals since it began; a `taken_out` row keeps its
+  // days before the date and never grows back (0193). Correction 3 of the plan review: an entry
+  // and a removal at the same moment, in both orders.
+  describe('removing and taking out a group row (task 11.29)', () => {
+    async function groupScene() {
+      const classId = await schoolClass();
+      const groupId = await kit.load.classes.group(north, years.get(north)?.year ?? '', subject, [
+        classId,
+      ]);
+      const [student = ''] = await kit.pupils(north, classId, 1);
+      const row = await kit.members.groupMember({
+        branch: north,
+        groupId,
+        subjectId: subject,
+        studentId: student,
+        from: '2026-09-01',
+      });
+      const id = await lesson(north, { groupId, classIds: [classId] });
+      return { groupId, student, row, lesson: id };
+    }
+
+    const remove = (transaction: Transaction, row: string) =>
+      audited(transaction, north).then(() =>
+        transaction
+          .updateTable('group_memberships')
+          .set({ valid_until: sql<string>`valid_from`, ended_by: 'removed' })
+          .where('id', '=', row)
+          .execute()
+          .then(() => undefined),
+      );
+
+    it('removes a row with nothing entered, and the removed row is final', async () => {
+      const { row } = await groupScene();
+      await inBranch(north, (transaction) => remove(transaction, row));
+      expect(await kit.members.groupRowOf(row)).toMatchObject({
+        valid_from: '2026-09-01',
+        valid_until: '2026-09-01',
+        ended_by: 'removed',
+      });
+      const failure = await refusal(
+        inBranch(north, async (transaction) => {
+          await audited(transaction, north);
+          await transaction
+            .updateTable('group_memberships')
+            .set({ valid_until: '2026-10-01', ended_by: 'taken_out' })
+            .where('id', '=', row)
+            .execute();
+        }),
+      );
+      expect(failure.constraint).toBe('group_memberships_only_shrink');
+    });
+
+    it("refuses to remove a row with a mark in the group's journal since it began", async () => {
+      const { row, student, lesson: id } = await groupScene();
+      await cell(north, { lesson: id, student, mark: 1 });
+      const failure = await refusal(inBranch(north, (transaction) => remove(transaction, row)));
+      expect(failure.constraint).toBe('group_memberships_removed_empty');
+    });
+
+    it('takes a row out from a date, and a taken-out row never grows back', async () => {
+      const { row } = await groupScene();
+      await inBranch(north, async (transaction) => {
+        await audited(transaction, north);
+        await transaction
+          .updateTable('group_memberships')
+          .set({ valid_until: '2026-10-20', ended_by: 'taken_out' })
+          .where('id', '=', row)
+          .execute();
+      });
+      const failure = await refusal(
+        inBranch(north, async (transaction) => {
+          await audited(transaction, north);
+          await transaction
+            .updateTable('group_memberships')
+            .set({ valid_until: '2026-11-20' })
+            .where('id', '=', row)
+            .execute();
+        }),
+      );
+      expect(failure.constraint).toBe('group_memberships_only_shrink');
+    });
+
+    it('a save waits for a held removal and is refused', async () => {
+      const { row, student, lesson: id } = await groupScene();
+      const held = await holdOpen(north, (transaction) => remove(transaction, row));
+      const saving = refusal(
+        inBranch(north, (transaction) => saveMark(transaction, north, id, student)),
+      );
+      await untilWaiting();
+      held.release();
+      expect(await held.done).toBeUndefined();
+      expect((await saving).constraint).toBe('journal_cell_not_member');
+    });
+
+    it('a removal waits for a held save and is refused as holding an entry', async () => {
+      const { row, student, lesson: id } = await groupScene();
+      const held = await holdOpen(north, (transaction) =>
+        saveMark(transaction, north, id, student),
+      );
+      const removing = refusal(inBranch(north, (transaction) => remove(transaction, row)));
+      await untilWaiting();
+      held.release();
+      expect(await held.done).toBeUndefined();
+      expect((await removing).constraint).toBe('group_memberships_removed_empty');
+    });
+  });
+
   describe('data on a lesson', () => {
     it('is a mark, a number, a total or "not held", not an empty cell or work', async () => {
       const marked = await scene();

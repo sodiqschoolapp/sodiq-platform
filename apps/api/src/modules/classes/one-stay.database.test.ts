@@ -584,12 +584,13 @@ describe('one stay in the database', () => {
       expect(await refusal(undo(one))).toMatchObject({ constraint: 'class_memberships_grade' });
     });
 
-    it('refuses a class that feeds a group the student has no row of on those days', async () => {
+    // Task 11.29, decision 1 (Look first, the requirement changed): the days given back need no
+    // group at the commit; the paths that give rows back cover them with the smallest group
+    // (`coverClassRows`), and a gap left is listed as not placed (0193).
+    it('gives back the days of a class that feeds a group the student has no row of', async () => {
       const one = await gone();
       await classes.group(north, year, maths, [one.oxford]);
-      expect(await refusal(undo(one))).toMatchObject({
-        constraint: 'class_memberships_need_groups',
-      });
+      await undo(one);
     });
 
     it('refuses a class of a closed year', async () => {

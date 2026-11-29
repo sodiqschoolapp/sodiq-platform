@@ -125,6 +125,21 @@ describe('the split and group subjects from the published version', () => {
     return student;
   }
 
+  /**
+   * Task 11.29 (0193): the commit check of 0049 went, so the binding rule is read through
+   * `class_row_needs_groups`, as the paths and the gaps read it: the class rows of the student
+   * (or the row) given that hold days a binding subject has no group row on, from `from` on.
+   */
+  async function needsGroups(written: Promise<string>, from = '-infinity'): Promise<boolean> {
+    const id = await written;
+    const found = await sql<{ needs: boolean | null }>`
+      select bool_or(class_row_needs_groups(m.id, m.class_id, ${from}::date)) as needs
+      from class_memberships m
+      where m.id = ${id}::uuid or m.student_id = ${id}::uuid
+    `.execute(database.migrator);
+    return found.rows[0]?.needs === true;
+  }
+
   /** The stretches of `class_group_subject_runs`, in a transaction of the branches given. */
   const runsOf = (branches: readonly string[], classId: string) =>
     transactions.run(branches, async (transaction) => {
@@ -151,57 +166,52 @@ describe('the split and group subjects from the published version', () => {
     await database.destroy();
   });
 
-  describe('class_memberships_need_groups', () => {
+  // Task 11.29: the binding rule as `class_row_needs_groups` reads it (the commit check went, 0193).
+  describe('class_row_needs_groups', () => {
     it('binds a class row to a group row of the published load from the version’s start (Done when)', async () => {
       const one = await school();
       await version(one, '2026-09-01', 'class');
       await version(one, '2026-11-02', { group: one.group });
-      expect(await refusal(join(one, '2026-10-12'))).toMatchObject({
-        constraint: 'class_memberships_need_groups',
-      });
+      expect(await needsGroups(join(one, '2026-10-12'))).toBe(true);
       // A group row from the day after the start leaves the start uncovered.
-      expect(await refusal(join(one, '2026-10-12', [{ from: '2026-11-03' }]))).toMatchObject({
-        constraint: 'class_memberships_need_groups',
-      });
-      await join(one, '2026-10-12', [{ from: '2026-11-02' }]);
-      await join(one, '2026-10-12', [], '2026-11-02');
+      expect(await needsGroups(join(one, '2026-10-12', [{ from: '2026-11-03' }]))).toBe(true);
+      expect(await needsGroups(join(one, '2026-10-12', [{ from: '2026-11-02' }]))).toBe(false);
+      expect(await needsGroups(join(one, '2026-10-12', [], '2026-11-02'))).toBe(false);
     });
 
     it('lets in a class row while the published load teaches the class whole, an active group of the subject drawing from it', async () => {
       const one = await school();
       await version(one, '2026-09-01', 'class');
-      await join(one, '2026-10-12');
+      expect(await needsGroups(join(one, '2026-10-12'))).toBe(false);
     });
 
     it('lets a draft bind nobody: a draft’s group row of the class, an active group, inside a whole-class run', async () => {
       const one = await school();
       await version(one, '2026-09-01', 'class');
       await version(one, '2026-11-02', { group: one.group }, 'draft');
-      await join(one, '2026-10-12');
+      expect(await needsGroups(join(one, '2026-10-12'))).toBe(false);
     });
 
     it('binds by the active groups before the year’s first published version', async () => {
       const one = await school();
       await version(one, '2026-11-02', 'class');
-      expect(await refusal(join(one, '2026-10-12', [], '2026-11-02'))).toMatchObject({
-        constraint: 'class_memberships_need_groups',
-      });
-      await join(one, '2026-11-02');
-      await join(one, '2026-10-12', [{ from: '2026-10-12', until: '2026-11-02' }]);
+      expect(await needsGroups(join(one, '2026-10-12', [], '2026-11-02'))).toBe(true);
+      expect(await needsGroups(join(one, '2026-11-02'))).toBe(false);
+      expect(
+        await needsGroups(join(one, '2026-10-12', [{ from: '2026-10-12', until: '2026-11-02' }])),
+      ).toBe(false);
     });
 
     it('binds nothing by a published row whose group was archived', async () => {
       const one = await school();
       await version(one, '2026-09-01', { group: one.group });
-      expect(await refusal(join(one, '2026-10-12'))).toMatchObject({
-        constraint: 'class_memberships_need_groups',
-      });
+      expect(await needsGroups(join(one, '2026-10-12'))).toBe(true);
       await database.migrator
         .updateTable('groups')
         .set({ archived_at: new Date(NOW) })
         .where('id', '=', one.group)
         .execute();
-      await join(one, '2026-10-12');
+      expect(await needsGroups(join(one, '2026-10-12'))).toBe(false);
     });
 
     it('binds nothing by a published row whose group no longer draws from the class', async () => {
@@ -210,15 +220,13 @@ describe('the split and group subjects from the published version', () => {
       const across = await kit.classes.group(one.branch, one.year, one.maths, [one.oxford, yale]);
       await version(one, '2026-09-01', { group: across });
       // The class's own group is not in the load, so only `across` could bind.
-      expect(await refusal(join(one, '2026-10-12'))).toMatchObject({
-        constraint: 'class_memberships_need_groups',
-      });
+      expect(await needsGroups(join(one, '2026-10-12'))).toBe(true);
       await database.migrator
         .deleteFrom('group_classes')
         .where('group_id', '=', across)
         .where('class_id', '=', one.oxford)
         .execute();
-      await join(one, '2026-10-12');
+      expect(await needsGroups(join(one, '2026-10-12'))).toBe(false);
     });
   });
 
@@ -286,14 +294,17 @@ describe('the split and group subjects from the published version', () => {
           .execute();
       });
 
-    it('refuses an extension into the run of a published group row with no group row', async () => {
+    it('finds a binding subject in an extension into the run of a published group row with no group row', async () => {
       const one = await school();
       await version(one, '2026-09-01', 'class');
       const left = await gone(one);
       await version(one, '2026-11-02', { group: one.group });
-      expect(await refusal(grow(one, left))).toMatchObject({
-        constraint: 'class_memberships_need_groups',
-      });
+      expect(
+        await needsGroups(
+          grow(one, left).then(() => left.student),
+          '2026-10-10',
+        ),
+      ).toBe(true);
     });
 
     it('lets in an extension into a run that teaches the class whole, an active group present', async () => {
@@ -301,7 +312,12 @@ describe('the split and group subjects from the published version', () => {
       await version(one, '2026-09-01', 'class');
       const left = await gone(one);
       await version(one, '2026-11-02', 'class');
-      await grow(one, left);
+      expect(
+        await needsGroups(
+          grow(one, left).then(() => left.student),
+          '2026-10-10',
+        ),
+      ).toBe(false);
     });
   });
 

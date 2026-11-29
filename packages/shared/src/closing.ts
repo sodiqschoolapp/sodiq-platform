@@ -310,7 +310,7 @@ export type ClosingClosed = z.infer<typeof closingClosedSchema>;
 
 /** A result as it is shown, to list the results that changed (task 9.2c, plan decision 8). */
 export const closingOutcomeSchema = z.object({
-  kind: z.enum(['number', 'exempt', 'not_assessed', 'no_result']),
+  kind: z.enum(['number', 'exempt', 'not_assessed', 'no_result', 'not_placed']),
   /** The result rounded as it is shown, for a number. */
   shown: z.int().nullable(),
   grade: z.int().min(2).max(5).nullable(),

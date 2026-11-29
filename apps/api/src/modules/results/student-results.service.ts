@@ -830,6 +830,8 @@ function outcomeShown(outcome: StudentQuarterOutcome, withoutRating: boolean): Q
       return { kind: 'exempt' };
     case 'not_assessed':
       return { kind: 'not_assessed' };
+    case 'not_placed':
+      return { kind: 'not_placed', undecided: outcome.undecided };
     default:
       return { kind: 'no_result' };
   }
@@ -856,6 +858,9 @@ export function yearShown(
     return outcome === undefined ? 'no_result' : outcomeForYear(outcome);
   });
   const year = yearResult(four);
+  if (year.kind === 'decision_missing') {
+    return { kind: 'decision_missing' as const, quarters: [...year.quarters] };
+  }
   return year.kind === 'no_result'
     ? { kind: 'no_result' as const }
     : {

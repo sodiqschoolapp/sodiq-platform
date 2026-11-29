@@ -134,7 +134,8 @@ export const ratingChoicesSchema = z.object({
 export type RatingChoices = z.infer<typeof ratingChoicesSchema>;
 
 /** A result state that is not a number (`edge/00-definitions`, Result states). */
-export const RATING_STATES = ['number', 'exempt', 'not_assessed', 'no_result'] as const;
+/** Task 11.29: `not_placed`, "not placed, no lessons", not ranked. */
+export const RATING_STATES = ['number', 'exempt', 'not_assessed', 'no_result', 'not_placed'] as const;
 
 export type RatingState = (typeof RATING_STATES)[number];
 

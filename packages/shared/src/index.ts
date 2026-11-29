@@ -2338,6 +2338,8 @@ export {
   gradeChangesSchema,
   type GradeChanges,
   quarterOutcomeShownSchema,
+  notPlacedSpanSchema,
+  type NotPlacedSpanShown,
   studentAttendanceSchema,
   studentResultLessonsQuerySchema,
   studentResultLessonsSchema,
