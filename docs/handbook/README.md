@@ -28,7 +28,7 @@ Each feature has its own heading on its page, and under it, in this order, the p
 
 1. **What it is.** One or two sentences.
 2. **Who can use it.** A table: role, what the role may do, and in which branches or for which classes or subjects. Roles not in the table cannot use it.
-3. **How it works.** Numbered steps, naming the menu, page, button and field exactly as the screen shows them in English, with the Uzbek words in brackets the first time: Classes and subjects → Classes → **New class** (**Yangi sinf**).
+3. **How it works.** Numbered steps, naming the menu, page, button and field exactly as the screen shows them in English, with the Uzbek words in brackets the first time: Classes and groups → Classes → **New class** (**Yangi sinf**).
 4. **Rules.** One rule per bullet, each one something a person could check on the screen: "A class name is used once per grade and year. «7 Оxford» typed with a Cyrillic О counts as the same name."
 5. **What happens if…** A table with two columns, *Case* and *What happens*, for every special case: refusals, dates in the past or future, a person with several roles, another branch, archived records, two people at the same moment.
 6. **What the person sees.** The exact words of the important messages and refusals, in English.

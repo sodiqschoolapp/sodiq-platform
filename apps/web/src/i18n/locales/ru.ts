@@ -5358,7 +5358,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     home: 'Главная',
     setup: 'Настройка школы',
     people: 'Люди',
-    classes: 'Классы и предметы',
+    classes: 'Классы и группы',
     timetable: 'Расписание',
     journal: 'Журнал',
     results: 'Результаты',

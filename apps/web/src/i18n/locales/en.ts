@@ -5081,7 +5081,7 @@ export const en = {
     home: 'Home',
     setup: 'School setup',
     people: 'People',
-    classes: 'Classes and subjects',
+    classes: 'Classes and groups',
     timetable: 'Timetable',
     journal: 'Journal',
     results: 'Results',
