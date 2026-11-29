@@ -1,6 +1,6 @@
 # Spec change proposal: group sets, placing by Head Teachers, exempt students without a group, and group moves through a key
 
-Requested by the owner, 29 November 2026, in chat. Status: **approved by the owner in full on 29 November 2026 ("I fully confirm that") and applied** (`docs/spec-changes.md`, 29 November 2026, group sets), with one move: the row of 3.6 went to `edge/students-classes-groups` instead of `edge/exemptions` (section 4, Pinned edge-case rows). The tasks that build it are 11.29 and 11.30 in `docs/build-plan.md`, behind an owner gate.
+Requested by the owner, 29 November 2026, in chat. Status: **approved by the owner in full on 29 November 2026 ("I fully confirm that") and applied** (`docs/spec-changes.md`, 29 November 2026, group sets), with one move: the row of 3.6 went to `edge/students-classes-groups` instead of `edge/exemptions` (section 4, Pinned edge-case rows). The tasks that build it are 11.29 and 11.30 in `docs/build-plan.md`; the owner lifted their gate on 29 November 2026, in chat.
 
 ## 1. The request
 
