@@ -111,6 +111,11 @@ function pairsOf(theme: ':root' | '.dark'): Pair[] {
     text('primary-foreground', 'primary-hover', fill('primary-hover')),
     text('secondary-foreground', 'secondary', fill('secondary')),
     text('secondary-foreground', 'secondary-hover', fill('secondary-hover')),
+    // The chevron of a link to another page (`page-links.tsx`, owner, 27 November 2026), quieter
+    // than its word on the secondary fill and its hover; held to the text ratio, not the 3:1 of a
+    // graphic, so it reads at every size.
+    text('muted-foreground', 'secondary (the chevron of a page link)', fill('secondary')),
+    text('muted-foreground', 'secondary-hover (a page link hovered)', fill('secondary-hover')),
     text('accent-foreground', 'accent (quiet button hovered)', fill('accent')),
     // A field's message, and the red asterisk of a required field (`RequiredMark`, task 11.18),
     // on a panel and on the canvas.

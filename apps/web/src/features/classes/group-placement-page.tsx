@@ -6,7 +6,7 @@ import {
   type UnplacedStudent,
 } from '@sodiq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '@/components/confirm-dialog';
@@ -14,7 +14,9 @@ import { DateField, SelectField } from '@/components/field';
 import { FailureAlert } from '@/components/failure-alert';
 import { ListPage, type BulkAction } from '@/components/list/list-page';
 import type { Column, ListSearch } from '@/components/list/list-state';
+import { GroupWorkIcon } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
+import { PageLink } from '@/components/page-links';
 import { EmptyState, ErrorState, LoadingOutline } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { PANEL, SECTION_TITLE } from '@/components/ui/control';
@@ -192,10 +194,10 @@ export function GroupPlacementPage() {
         { label: t('classes.title'), to: '/classes' },
         { label: t('groups.title'), to: '/groups' },
       ]}
-      actions={
-        <Link to="/groups" className="text-link">
+      related={
+        <PageLink to="/groups" icon={GroupWorkIcon}>
           {t('groups.title')}
-        </Link>
+        </PageLink>
       }
     />
   );

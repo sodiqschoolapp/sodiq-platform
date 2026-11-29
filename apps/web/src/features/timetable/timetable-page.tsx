@@ -1,8 +1,17 @@
 import { PERMISSIONS, permits } from '@sodiq/shared';
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import {
+  ConstructionIcon,
+  EditCalendarIcon,
+  HistoryIcon,
+  NoMeetingRoomIcon,
+  PersonOffIcon,
+  QuizIcon,
+  VisibilityIcon,
+  WorkIcon,
+} from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
-import { PANEL } from '@/components/ui/control';
+import { PageLink, PageMenu } from '@/components/page-links';
 import { useView } from '@/features/access/use-view';
 
 /**
@@ -22,73 +31,33 @@ export function TimetablePage() {
         breadcrumbs={[{ label: t('home.title'), to: '/' }]}
       />
       {views && (
-        <ul aria-label={t('timetable.title')} className="grid max-w-3xl gap-6">
+        <PageMenu label={t('timetable.title')}>
           {/* Task 5.9a: the read-only views by class, teacher, room and school. */}
-          <li className={PANEL}>
-            <Link
-              to="/timetable/views"
-              className="font-semibold text-link underline-offset-4 hover:underline"
-            >
-              {t('timetable.viewsLink')}
-            </Link>
-          </li>
-          <li className={PANEL}>
-            <Link
-              to="/timetable/load"
-              className="font-semibold text-link underline-offset-4 hover:underline"
-            >
-              {t('timetable.loadLink')}
-            </Link>
-          </li>
-          <li className={PANEL}>
-            <Link
-              to="/timetable/builder"
-              className="font-semibold text-link underline-offset-4 hover:underline"
-            >
-              {t('timetable.builderLink')}
-            </Link>
-          </li>
-          <li className={PANEL}>
-            <Link
-              to="/timetable/day"
-              className="font-semibold text-link underline-offset-4 hover:underline"
-            >
-              {t('timetable.dayLink')}
-            </Link>
-          </li>
-          <li className={PANEL}>
-            <Link
-              to="/timetable/exams"
-              className="font-semibold text-link underline-offset-4 hover:underline"
-            >
-              {t('timetable.examsLink')}
-            </Link>
-          </li>
-          <li className={PANEL}>
-            <Link
-              to="/timetable/absences"
-              className="font-semibold text-link underline-offset-4 hover:underline"
-            >
-              {t('timetable.absencesLink')}
-            </Link>
-          </li>
-          <li className={PANEL}>
-            <Link
-              to="/timetable/room-closures"
-              className="font-semibold text-link underline-offset-4 hover:underline"
-            >
-              {t('timetable.roomClosuresLink')}
-            </Link>
-          </li>
-          <li className={PANEL}>
-            <Link
-              to="/timetable/versions"
-              className="font-semibold text-link underline-offset-4 hover:underline"
-            >
-              {t('timetable.versionsLink')}
-            </Link>
-          </li>
-        </ul>
+          <PageLink to="/timetable/views" icon={VisibilityIcon} wide>
+            {t('timetable.viewsLink')}
+          </PageLink>
+          <PageLink to="/timetable/load" icon={WorkIcon} wide>
+            {t('timetable.loadLink')}
+          </PageLink>
+          <PageLink to="/timetable/builder" icon={ConstructionIcon} wide>
+            {t('timetable.builderLink')}
+          </PageLink>
+          <PageLink to="/timetable/day" icon={EditCalendarIcon} wide>
+            {t('timetable.dayLink')}
+          </PageLink>
+          <PageLink to="/timetable/exams" icon={QuizIcon} wide>
+            {t('timetable.examsLink')}
+          </PageLink>
+          <PageLink to="/timetable/absences" icon={PersonOffIcon} wide>
+            {t('timetable.absencesLink')}
+          </PageLink>
+          <PageLink to="/timetable/room-closures" icon={NoMeetingRoomIcon} wide>
+            {t('timetable.roomClosuresLink')}
+          </PageLink>
+          <PageLink to="/timetable/versions" icon={HistoryIcon} wide>
+            {t('timetable.versionsLink')}
+          </PageLink>
+        </PageMenu>
       )}
     </>
   );

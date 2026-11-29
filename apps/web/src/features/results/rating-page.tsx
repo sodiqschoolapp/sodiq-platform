@@ -8,15 +8,16 @@ import type {
 } from '@sodiq/shared';
 import { GRADES } from '@sodiq/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FailureAlert } from '@/components/failure-alert';
 import { SelectField } from '@/components/field';
-import { DownloadIcon } from '@/components/icons';
+import { BarChartIcon, DownloadIcon, FactCheckIcon, WarningIcon } from '@/components/icons';
 import { ListPage } from '@/components/list/list-page';
 import { listSearch, type Column, type ListSearch } from '@/components/list/list-state';
 import { PageHeader } from '@/components/page-header';
+import { PageLink } from '@/components/page-links';
 import { PreparedStamp } from '@/components/prepared-stamp';
 import { EmptyState, ErrorState, LoadingOutline } from '@/components/states';
 import { Button } from '@/components/ui/button';
@@ -387,23 +388,27 @@ export function RatingPage(): React.JSX.Element {
       <PageHeader
         title={t('results.ratingList.title')}
         breadcrumbs={[{ label: t('home.title'), to: '/' }]}
-        actions={
+        related={
           <>
             {mayWarn && (
-              <Link to="/results/early-warning" className="text-link self-center text-sm">
+              <PageLink to="/results/early-warning" icon={WarningIcon}>
                 {t('results.earlyWarning.link')}
-              </Link>
+              </PageLink>
             )}
             {mayReport && (
-              <Link to="/results/reports" className="text-link self-center text-sm">
+              <PageLink to="/results/reports" icon={BarChartIcon}>
                 {t('results.reports.link')}
-              </Link>
+              </PageLink>
             )}
             {mayClose && (
-              <Link to="/results/closing" className="text-link self-center text-sm">
+              <PageLink to="/results/closing" icon={FactCheckIcon}>
                 {t('results.ratingList.closingLink')}
-              </Link>
+              </PageLink>
             )}
+          </>
+        }
+        actions={
+          <>
             <Button
               variant="secondary"
               disabled={download.isPending || body === null || shown.data === undefined}

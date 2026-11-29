@@ -14,7 +14,6 @@ import {
   type TutorCandidate,
 } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '@/components/confirm-dialog';
@@ -31,6 +30,8 @@ import { asFormSchema } from '@/features/people/form-schema';
 import { nameOf } from '@/features/setup/setup-api';
 import { schoolDateText } from '@/lib/dates';
 import { tutorCandidatesQuery, tutorPreviewQuery } from './classes-api';
+import { GroupIcon } from '@/components/icons';
+import { PageLink } from '@/components/page-links';
 
 /**
  * The texts of the Tutors part of a class: "Class teacher" for a class of
@@ -248,12 +249,9 @@ function GiveForm({
         <p className="text-sm">{t(`${texts}.noCandidates`)}</p>
         <div className="flex flex-wrap gap-2">
           {role !== null && permits(PERMISSIONS, role, 'staff', 'view') && (
-            <Link
-              to="/people/staff"
-              className="self-center font-semibold text-link underline-offset-4 hover:underline"
-            >
+            <PageLink to="/people/staff" icon={GroupIcon}>
               {t('classes.openStaff')}
-            </Link>
+            </PageLink>
           )}
           <Button variant="secondary" onClick={onCancel}>
             {t('form.cancel')}

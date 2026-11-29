@@ -1288,6 +1288,7 @@ export const uz: Texts<'one' | 'other'> = {
       'Faol super administratorlar ikkitadan kam. Maktab super administratorsiz qolmasligi uchun rolni ikkinchi xodimga bering.',
     topBar: 'Yuqori panel',
     breadcrumbs: 'Siz shu yerdasiz',
+    relatedPages: 'Bogʻliq sahifalar',
     menu: 'Asosiy menyu',
     account: 'Hisob',
     changePassword: 'Parolni oʻzgartirish',

@@ -1,6 +1,5 @@
 import type { AttendanceMark, JournalGrid, JournalStudent } from '@sodiq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiFailure } from '@/api/failure';
@@ -48,6 +47,8 @@ import {
   showTyped,
 } from './journal-api';
 import { withViaKey } from '../../lib/via-key';
+import { ManageSearchIcon } from '@/components/icons';
+import { PageLink } from '@/components/page-links';
 
 /**
  * Attendance entry in the journal (task 6.3, pull request #211; `07`,
@@ -412,13 +413,13 @@ function CellHistoryDialog({
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         {support && date !== null && (
-          <Link
+          <PageLink
             to="/journal/support"
             search={{ journal: journalId, student: student.id, date }}
-            className="text-link"
+            icon={ManageSearchIcon}
           >
             {t('journal.support.open')}
-          </Link>
+          </PageLink>
         )}
         {history.isError ? (
           <ErrorState error={history.error} onRetry={() => void history.refetch()} />

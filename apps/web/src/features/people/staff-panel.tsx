@@ -208,8 +208,11 @@ export function StaffPanel({ id, name, divisions, subjects }: StaffPanelProps) {
             quiet={panel.editing !== null}
           />
           <Overview staff={staff} divisions={divisions} />
-          <HistoryLink kind="staff" id={staff.id} />
-          <ReportLink kind="staff" id={staff.id} />
+          {/* The pages about the person, side by side; nothing is left when the role has neither. */}
+          <div className="flex flex-wrap gap-2 empty:hidden">
+            <HistoryLink kind="staff" id={staff.id} />
+            <ReportLink kind="staff" id={staff.id} />
+          </div>
           <TeachingSection
             staff={staff}
             divisions={divisions}

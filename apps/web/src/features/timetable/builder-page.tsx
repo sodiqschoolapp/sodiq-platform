@@ -13,7 +13,7 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FailureAlert } from '@/components/failure-alert';
-import { WarningIcon } from '@/components/icons';
+import { UploadFileIcon, WarningIcon, WorkIcon } from '@/components/icons';
 import { SelectField } from '@/components/field';
 import { PageHeader } from '@/components/page-header';
 import { EmptyState, ErrorState, LoadingOutline } from '@/components/states';
@@ -53,6 +53,7 @@ import {
   versionsQuery,
 } from './timetable-api';
 import { comingQuarterStarts, StartForm } from './version-form';
+import { PageLink } from '@/components/page-links';
 
 /** The eight steps of `06`, Building a timetable; 1 to 5, 7 and 8 are built (tasks 5.3a, 5.3b-1, 5.4a and 5.5a-1); step 7's mark comes with task 5.4b-2a. */
 const STEPS = [
@@ -412,22 +413,18 @@ export function BuilderPage(): React.JSX.Element {
             </ul>
           </section>
         )}
-        <div className="flex flex-wrap gap-4">
-          <Link
-            to="/timetable/load"
-            search={{ version: chosen.id }}
-            className="font-semibold text-link underline-offset-4 hover:underline"
-          >
+        <div className="flex flex-wrap gap-2">
+          <PageLink to="/timetable/load" search={{ version: chosen.id }} icon={WorkIcon}>
             {t('timetable.builder.openLoad')}
-          </Link>
+          </PageLink>
           {mayImportLoad && (
-            <Link
+            <PageLink
               to="/timetable/load/import"
               search={{ version: chosen.id }}
-              className="font-semibold text-link underline-offset-4 hover:underline"
+              icon={UploadFileIcon}
             >
               {t('timetable.loadImport.open')}
-            </Link>
+            </PageLink>
           )}
         </div>
       </div>
@@ -548,14 +545,14 @@ export function BuilderPage(): React.JSX.Element {
       <div className="grid gap-4">
         {/* Task 5.14: the timetable import, for those who edit a draft nobody else is editing. */}
         {canEdit && (
-          <div className="flex flex-wrap gap-4">
-            <Link
+          <div className="flex flex-wrap gap-2">
+            <PageLink
               to="/timetable/pattern/import"
               search={{ version: chosen.id }}
-              className="font-semibold text-link underline-offset-4 hover:underline"
+              icon={UploadFileIcon}
             >
               {t('timetable.patternImport.open')}
-            </Link>
+            </PageLink>
           </div>
         )}
         <GridStep

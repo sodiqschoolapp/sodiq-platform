@@ -1,12 +1,31 @@
 import { PERMISSIONS, permits } from '@sodiq/shared';
-import { Link, type LinkProps } from '@tanstack/react-router';
+import type { LinkProps } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import {
+  FamilyRestroomIcon,
+  GroupIcon,
+  NoAccountsIcon,
+  PersonSearchIcon,
+  SchoolIcon,
+  SupervisorAccountIcon,
+} from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
+import { PageLink, PageMenu, type PageIcon } from '@/components/page-links';
 import { EmptyState } from '@/components/states';
 import { useView } from '@/features/access/use-view';
 
+/** The lists of People, each with the icon of its link. */
+const ICONS = {
+  staff: GroupIcon,
+  students: SchoolIcon,
+  parents: FamilyRestroomIcon,
+  vacancies: PersonSearchIcon,
+  'head-teachers': SupervisorAccountIcon,
+  'never-used': NoAccountsIcon,
+} satisfies Record<string, PageIcon>;
+
 interface PeopleLink {
-  key: string;
+  key: keyof typeof ICONS;
   to: LinkProps['to'];
   title: string;
   /** The area of the permission table the page belongs to. */
@@ -70,18 +89,13 @@ export function PeoplePage() {
       {links.length === 0 ? (
         <EmptyState title={t('people.noneTitle')} text={t('people.none')} />
       ) : (
-        <ul aria-label={t('people.title')} className="grid max-w-3xl gap-6">
+        <PageMenu label={t('people.title')}>
           {links.map((link) => (
-            <li key={link.key} className="rounded-xl bg-card p-6">
-              <Link
-                to={link.to}
-                className="font-semibold text-link underline-offset-4 hover:underline"
-              >
-                {link.title}
-              </Link>
-            </li>
+            <PageLink key={link.key} to={link.to} icon={ICONS[link.key]} wide>
+              {link.title}
+            </PageLink>
           ))}
-        </ul>
+        </PageMenu>
       )}
     </>
   );

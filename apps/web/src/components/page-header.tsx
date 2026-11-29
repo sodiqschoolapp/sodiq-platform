@@ -1,5 +1,6 @@
 import { Link, type LinkProps } from '@tanstack/react-router';
 import { ChevronRightIcon } from '@/components/icons';
+import { RelatedPages } from '@/components/page-links';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -19,13 +20,24 @@ interface PageHeaderProps {
   current?: string;
   /** The buttons of the page, for example "Add". */
   actions?: ReactNode;
+  /**
+   * The pages that belong with this one, as `PageLink`s: a row under the title (`RelatedPages`;
+   * owner, 27 November 2026). A link the role does not see is given as `false`.
+   */
+  related?: ReactNode;
 }
 
 /**
  * The head of a page inside the layout (docs/spec/12-ux-standards.md,
  * Navigation: breadcrumbs on inner pages).
  */
-export function PageHeader({ title, breadcrumbs = [], current, actions }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  breadcrumbs = [],
+  current,
+  actions,
+  related,
+}: PageHeaderProps) {
   const { t } = useTranslation();
   return (
     <header className="mb-6 grid gap-1">
@@ -54,6 +66,7 @@ export function PageHeader({ title, breadcrumbs = [], current, actions }: PageHe
         <h1 className="text-[1.75rem]/[2.125rem] font-bold tracking-[-0.01em]">{title}</h1>
         {actions !== undefined && <div className="ml-auto flex items-center gap-2">{actions}</div>}
       </div>
+      {related !== undefined && <RelatedPages>{related}</RelatedPages>}
     </header>
   );
 }

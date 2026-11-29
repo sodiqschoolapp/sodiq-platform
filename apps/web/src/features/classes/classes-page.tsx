@@ -10,10 +10,10 @@ import {
   type SchoolClass,
 } from '@sodiq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { WarningIcon } from '@/components/icons';
+import { GroupWorkIcon, WarningIcon } from '@/components/icons';
 import { ListPage } from '@/components/list/list-page';
 import {
   OPENS_ON_ACTIVE,
@@ -24,6 +24,7 @@ import {
 import { useExport } from '@/components/list/use-export';
 import { useNewRecord } from '@/components/list/use-new-record';
 import { PageHeader } from '@/components/page-header';
+import { PageLink } from '@/components/page-links';
 import { Button } from '@/components/ui/button';
 import { PANEL } from '@/components/ui/control';
 import { useView } from '@/features/access/use-view';
@@ -220,27 +221,18 @@ export function ClassesPage() {
 
   // Task 3.2a: the groups are reached from the Classes item of the menu.
   const canViewGroups = role !== null && permits(PERMISSIONS, role, 'groups', 'view');
-  const addButton = (canViewGroups || (canCreate && newRecord.value === null)) && (
+  const addButton = canCreate && newRecord.value === null && (
     <div className="flex flex-wrap items-center gap-3">
-      {canViewGroups && (
-        <Link to="/groups" className="text-link">
-          {t('classes.groupsLink')}
-        </Link>
-      )}
-      {canCreate && newRecord.value === null && (
-        <>
-          <Button
-            id={newRecord.buttonId}
-            disabled={years.data === undefined || noYear || rooms.data === undefined}
-            onClick={() => {
-              newRecord.start(true);
-            }}
-          >
-            {t('classes.add')}
-          </Button>
-          {noYear && <span className="text-sm text-muted-foreground">{t('classes.needYear')}</span>}
-        </>
-      )}
+      <Button
+        id={newRecord.buttonId}
+        disabled={years.data === undefined || noYear || rooms.data === undefined}
+        onClick={() => {
+          newRecord.start(true);
+        }}
+      >
+        {t('classes.add')}
+      </Button>
+      {noYear && <span className="text-sm text-muted-foreground">{t('classes.needYear')}</span>}
     </div>
   );
 
@@ -250,6 +242,13 @@ export function ClassesPage() {
         title={t('classes.title')}
         breadcrumbs={[{ label: t('home.title'), to: '/' }]}
         actions={addButton}
+        related={
+          canViewGroups && (
+            <PageLink to="/groups" icon={GroupWorkIcon}>
+              {t('classes.groupsLink')}
+            </PageLink>
+          )
+        }
       />
       <ListPage
         listId="classes"

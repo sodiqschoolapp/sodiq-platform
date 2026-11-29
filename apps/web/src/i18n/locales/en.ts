@@ -1266,6 +1266,8 @@ export const en = {
       'Fewer than two Super Admins are active. Give the role to a second person, so that the school is never left without one.',
     topBar: 'Top bar',
     breadcrumbs: 'You are here',
+    /** The row of links under a page title to the pages that belong with it (owner, 27 November 2026). */
+    relatedPages: 'Related pages',
     menu: 'Main menu',
     account: 'Account',
     changePassword: 'Change password',

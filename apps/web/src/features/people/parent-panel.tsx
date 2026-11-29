@@ -162,8 +162,11 @@ export function ParentPanel({ id, name }: { id: string; name: string }) {
       ) : (
         <>
           <RelativeTerms relative={relative} />
-          <HistoryLink kind="relative" id={relative.id} />
-          <ReportLink kind="relative" id={relative.id} />
+          {/* The pages about the person, side by side; nothing is left when the role has neither. */}
+          <div className="flex flex-wrap gap-2 empty:hidden">
+            <HistoryLink kind="relative" id={relative.id} />
+            <ReportLink kind="relative" id={relative.id} />
+          </div>
           <ParentAccountPart relativeId={relative.id} name={relative.fullName} />
           <section className="grid gap-2">
             <h3 className={SECTION_TITLE}>{t('people.relatives.students')}</h3>

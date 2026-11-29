@@ -29,10 +29,11 @@ import { Button } from '@/components/ui/button';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
+  EditIcon,
   ExpandMoreIcon,
   FullscreenExitIcon,
   FullscreenIcon,
-  EditIcon,
+  MenuBookIcon,
   UndoIcon,
   ViewColumnIcon,
 } from '@/components/icons';
@@ -76,6 +77,7 @@ import {
 } from './journal-search';
 import { yearText } from './journals-page';
 import { CodedName } from '@/components/coded-name';
+import { PageLink } from '@/components/page-links';
 
 /** The month name of `YYYY-MM`, from the dates helper. */
 const monthName = (month: string, language: string): string =>
@@ -532,9 +534,9 @@ function JournalLoaded({
                 />
               )}
               {!narrow && undoButton}
-              <Link to="/journal" search={{ year: data.journal.year.id }} className="text-link">
+              <PageLink to="/journal" search={{ year: data.journal.year.id }} icon={MenuBookIcon}>
                 {t('journal.page.otherYear', { year: yearText(data.journal.year) })}
-              </Link>
+              </PageLink>
             </div>
           </FoldOnPhone>
           {narrow && undoButton}

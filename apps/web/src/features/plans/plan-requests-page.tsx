@@ -5,7 +5,7 @@ import {
   type PlanRequests,
 } from '@sodiq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '@/components/confirm-dialog';
@@ -28,6 +28,8 @@ import {
   invalidatePlans,
   planRequestsQuery,
 } from './plans-api';
+import { AssignmentIcon } from '@/components/icons';
+import { PageLink } from '@/components/page-links';
 
 /**
  * The plan edit requests the reader decides or sees (task 7.2, pull request
@@ -138,14 +140,14 @@ function RequestPanel({ request }: { request: PlanRequest }) {
         {t(`plans.requests.status.${request.status}`)}
       </p>
       <RequestLines request={request} />
-      <Link
+      <PageLink
         to="/plans/$journalId"
         params={{ journalId: request.journalId }}
         search={{ quarter: request.quarterId }}
-        className="text-link"
+        icon={AssignmentIcon}
       >
         {t('plans.requests.openPlan')}
-      </Link>
+      </PageLink>
       {request.canDecide && (
         <div>
           <Button

@@ -1839,25 +1839,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "f": {
      "kind": "record",
      "keys": {
-      "grade": {
-       "kind": "number"
-      },
-      "quarter": {
-       "kind": "enum",
-       "values": [
-        "1",
-        "2",
-        "3",
-        "4"
-       ]
-      },
-      "state": {
-       "kind": "enum",
-       "values": [
-        "active",
-        "archived"
-       ]
-      },
       "subject": {
        "kind": "id"
       }
@@ -3936,7 +3917,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/staff",
     "/people/students",
     "/people/vacancies",
-    "/plans",
     "/plans/$journalId",
     "/plans/masters",
     "/plans/masters/$masterId",
@@ -3999,7 +3979,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/staff",
     "/people/students",
     "/people/vacancies",
-    "/plans",
     "/plans/$journalId",
     "/plans/masters",
     "/plans/masters/$masterId",
@@ -24504,7 +24483,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Add master"
    },
    "pages": [
-    "/plans",
     "/plans/masters"
    ],
    "parent": null,
@@ -24529,7 +24507,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Cancel"
    },
    "pages": [
-    "/plans",
     "/plans/masters"
    ],
    "parent": null,
@@ -24554,7 +24531,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Grade"
    },
    "pages": [
-    "/plans",
     "/plans/masters"
    ],
    "parent": null,
@@ -24579,7 +24555,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Rows"
    },
    "pages": [
-    "/plans",
     "/plans/masters"
    ],
    "parent": null,
@@ -24604,7 +24579,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Language"
    },
    "pages": [
-    "/plans",
     "/plans/masters"
    ],
    "parent": null,
@@ -24629,7 +24603,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Name"
    },
    "pages": [
-    "/plans",
     "/plans/masters"
    ],
    "parent": null,
@@ -24654,7 +24627,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Quarter"
    },
    "pages": [
-    "/plans",
     "/plans/masters"
    ],
    "parent": null,
@@ -24679,7 +24651,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Kept for"
    },
    "pages": [
-    "/plans",
     "/plans/masters"
    ],
    "parent": null,
@@ -24704,7 +24675,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "State"
    },
    "pages": [
-    "/plans",
     "/plans/masters"
    ],
    "parent": null,
@@ -24729,7 +24699,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Subject"
    },
    "pages": [
-    "/plans",
     "/plans/masters"
    ],
    "parent": null,
@@ -24754,7 +24723,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Grade"
    },
    "pages": [
-    "/plans",
     "/plans/masters"
    ],
    "parent": null,
@@ -24779,7 +24747,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Language"
    },
    "pages": [
-    "/plans",
     "/plans/masters"
    ],
    "parent": null,
@@ -24804,7 +24771,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Name"
    },
    "pages": [
-    "/plans",
     "/plans/masters"
    ],
    "parent": null,
@@ -24829,7 +24795,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Quarter"
    },
    "pages": [
-    "/plans",
     "/plans/masters"
    ],
    "parent": null,
@@ -24854,7 +24819,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Kept for"
    },
    "pages": [
-    "/plans",
     "/plans/masters"
    ],
    "parent": null,
@@ -24879,7 +24843,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Subject"
    },
    "pages": [
-    "/plans",
     "/plans/masters"
    ],
    "parent": null,
@@ -24904,7 +24867,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Academic year"
    },
    "pages": [
-    "/plans",
     "/plans/masters"
    ],
    "parent": null,

@@ -1,16 +1,66 @@
 import { PERMISSIONS, permits, type Action } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Link, type LinkProps } from '@tanstack/react-router';
+import type { LinkProps } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import {
+  AccountTreeIcon,
+  ApartmentIcon,
+  AutoStoriesIcon,
+  CalendarMonthIcon,
+  CategoryIcon,
+  ChatIcon,
+  DateRangeIcon,
+  DeleteIcon,
+  DirectionsWalkIcon,
+  EventRepeatIcon,
+  FeedbackIcon,
+  KeyIcon,
+  LocationCityIcon,
+  MeetingRoomIcon,
+  MonitorHeartIcon,
+  ScheduleIcon,
+  SmartToyIcon,
+  StoreIcon,
+  SubscriptionsIcon,
+  TuneIcon,
+  UploadFileIcon,
+  ViewTimelineIcon,
+} from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
+import { PageLink, PageMenu, type PageIcon } from '@/components/page-links';
 import { EmptyState } from '@/components/states';
 import { useView } from '@/features/access/use-view';
 import { SetupChecklist } from './setup-checklist';
 import { demoClockQuery } from './demo-clock-page';
-import { PANEL } from '@/components/ui/control';
+
+/** The parts of School setup, each with the icon of its link. */
+const ICONS = {
+  branches: ApartmentIcon,
+  branch: StoreIcon,
+  buildings: LocationCityIcon,
+  rooms: MeetingRoomIcon,
+  divisions: AccountTreeIcon,
+  years: DateRangeIcon,
+  slotTypes: CategoryIcon,
+  dayTemplates: ViewTimelineIcon,
+  templateSettings: EventRepeatIcon,
+  calendar: CalendarMonthIcon,
+  settings: TuneIcon,
+  assistantSettings: SmartToyIcon,
+  demoClock: ScheduleIcon,
+  travelTimes: DirectionsWalkIcon,
+  subjects: AutoStoriesIcon,
+  pastMarks: UploadFileIcon,
+  forcedDeletes: DeleteIcon,
+  feedbackReports: FeedbackIcon,
+  integrationKeys: KeyIcon,
+  subscriptions: SubscriptionsIcon,
+  assistantConversations: ChatIcon,
+  systemStatus: MonitorHeartIcon,
+} satisfies Record<string, PageIcon>;
 
 interface SetupLink {
-  key: string;
+  key: keyof typeof ICONS;
   to: LinkProps['to'];
   title: string;
   /** The area of the permission table the page belongs to. */
@@ -193,18 +243,13 @@ export function SetupPage() {
       {links.length === 0 ? (
         <EmptyState title={t('setup.noneTitle')} text={t('setup.none')} />
       ) : (
-        <ul aria-label={t('setup.title')} className="grid max-w-3xl gap-6">
+        <PageMenu label={t('setup.title')}>
           {links.map((link) => (
-            <li key={link.key} className={PANEL}>
-              <Link
-                to={link.to}
-                className="font-semibold text-link underline-offset-4 hover:underline"
-              >
-                {link.title}
-              </Link>
-            </li>
+            <PageLink key={link.key} to={link.to} icon={ICONS[link.key]} wide>
+              {link.title}
+            </PageLink>
           ))}
-        </ul>
+        </PageMenu>
       )}
     </>
   );
