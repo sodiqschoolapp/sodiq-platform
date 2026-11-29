@@ -21,7 +21,14 @@ import { CalcInputError } from './input.js';
 
 /** The outcome of one quarter: its exact result, or a state that is not a number. */
 export type QuarterOutcome =
-  Fraction | 'exempt' | 'not_assessed' | 'no_result' | 'not_in_system' | 'not_official';
+  | Fraction
+  | 'exempt'
+  | 'not_assessed'
+  | 'no_result'
+  | 'not_in_system'
+  | 'not_official'
+  /** "Not placed, no lessons", undecided (task 11.29): the year gives no number. */
+  | 'not_placed';
 
 const NOT_A_NUMBER: ReadonlySet<string> = new Set([
   'exempt',
@@ -40,12 +47,21 @@ export type YearResult =
       /** n of "based on n of 4 quarters". */
       readonly basedOn: number;
     }
-  | { readonly kind: 'no_result' };
+  | { readonly kind: 'no_result' }
+  /**
+   * A quarter is "not placed, no lessons" and undecided (task 11.29; the owner, 29 November
+   * 2026): no number, never a mean of the other quarters. `quarters` are 1 to 4.
+   */
+  | { readonly kind: 'decision_missing'; readonly quarters: readonly number[] };
 
 export function yearResult(quarters: readonly QuarterOutcome[]): YearResult {
   if (quarters.length !== 4) {
     throw new CalcInputError('out_of_range', `A year has 4 quarters, got ${quarters.length}.`);
   }
+  const missing = quarters.flatMap((quarter, index) =>
+    quarter === 'not_placed' ? [index + 1] : [],
+  );
+  if (missing.length > 0) return { kind: 'decision_missing', quarters: missing };
   const numbers = quarters.flatMap((quarter, index) => {
     if (quarter instanceof Fraction) {
       return [Fraction.whole(checkedResult(quarter, `quarters[${index}]`).roundHalfUp())];

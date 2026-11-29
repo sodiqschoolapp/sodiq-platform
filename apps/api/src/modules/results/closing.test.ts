@@ -3772,7 +3772,7 @@ describe('the closing checklist (07, Closing a quarter)', () => {
     // reads decimal scores and totals and raised its version (8 to 9); a quarter closed on version
     // 8 is compared on version 9 and nothing differs (a whole number gives the same fraction).
     it('finds no difference for a quarter closed on version 8 of the module, compared on version 9', async () => {
-      expect(CALC_VERSION).toBe(9);
+      expect(CALC_VERSION).toBe(10);
       const b = await closeBase(await base({ teacher: (await account()).account.id }));
       const stored = await t.database.migrator
         .selectFrom('quarter_final_results')

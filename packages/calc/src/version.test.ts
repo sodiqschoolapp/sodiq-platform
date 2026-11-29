@@ -37,6 +37,10 @@ const SOURCE_HASHES: readonly string[] = [
   // 9: task 11.25b, decimal scores and totals (`workAmount`: a score or a total read from its decimal
   // text as an exact fraction); a whole number gives the same fraction as version 8.
   'cacd89642d597a99c6edf3fa26cdef8d694db378ab8921f6f10903cc1767b515',
+  // 10: task 11.29, a student in no group of a subject (`noGroup`): "Exempt" in no group, "not
+  // placed, no lessons" and the flag `not_placed`, and the year's `decision_missing` (the owner,
+  // 29 November 2026); every pinned row gives the same answer as version 9.
+  'ce633a4b227bcabef8ec2a63ddd00722cf2009cb3acb487d613c98428e510642',
 ];
 
 const directory = new URL('./', import.meta.url);

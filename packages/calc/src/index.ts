@@ -41,6 +41,8 @@ export {
   type FlagDecision,
   type QuarterNumber,
   type ResultFlag,
+  type NoGroupSpan,
+  type NotPlacedSpan,
   type StudentQuarterInput,
   type StudentQuarterOutcome,
 } from './outcome.js';

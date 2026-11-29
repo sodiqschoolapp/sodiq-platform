@@ -33,6 +33,7 @@ import type { Grade } from './grade.js';
 import {
   studentQuarterOutcome,
   type QuarterNumber,
+  type NoGroupSpan,
   type ResultFlag,
   type StudentQuarterInput,
   type StudentQuarterOutcome,
@@ -111,6 +112,11 @@ function numberAt(value: unknown, path: string): number {
 
 function numberOrNullAt(value: unknown, path: string): number | null {
   return value === null ? null : numberAt(value, path);
+}
+
+function stringAt(value: unknown, path: string): string {
+  if (typeof value !== 'string') throw shapeError(path);
+  return value;
 }
 
 function stringOrNullAt(value: unknown, path: string): string | null {
@@ -210,7 +216,34 @@ function inputsAt(value: unknown, path: string): StudentQuarterInput {
     leftSubjectOn: stringOrNullAt(inputs.leftSubjectOn, `${path}.leftSubjectOn`),
     atLeaving: stringOrNullAt(inputs.atLeaving, `${path}.atLeaving`),
     decision: decisionAt(inputs.decision, `${path}.decision`),
+    // Task 11.29 (version 10): absent in a record written before it, and kept absent.
+    ...(inputs.noGroup === undefined
+      ? {}
+      : { noGroup: noGroupAt(inputs.noGroup, `${path}.noGroup`) }),
   };
+}
+
+function noGroupAt(value: unknown, path: string): readonly NoGroupSpan[] {
+  return arrayAt(value, path).map((item, index) => {
+    const span = objectAt(item, `${path}[${index}]`);
+    return {
+      from: stringAt(span.from, `${path}[${index}].from`),
+      until: stringAt(span.until, `${path}[${index}].until`),
+      coveredByFullExemption: booleanAt(
+        span.coveredByFullExemption,
+        `${path}[${index}].coveredByFullExemption`,
+      ),
+    };
+  });
+}
+
+/**
+ * An outcome as a record stores it: `notPlaced` (task 11.29) only when it holds a stretch, so a
+ * record of an earlier version compares as the same when nothing in it was in no group.
+ */
+function storedOutcome(outcome: StudentQuarterOutcome): StoredValue {
+  const { notPlaced, ...rest } = outcome;
+  return stored(notPlaced !== undefined && notPlaced.length > 0 ? outcome : rest);
 }
 
 export function finalQuarterRecord(
@@ -233,7 +266,10 @@ export function finalQuarterRecord(
     if (!inputs.quarterClosed) {
       throw new CalcInputError('final_record_open_quarter', 'The quarter is not closed.');
     }
-    if (outcome.staleDecision || (outcome.kind === 'number' && outcome.undecided)) {
+    if (
+      outcome.staleDecision ||
+      ((outcome.kind === 'number' || outcome.kind === 'not_placed') && outcome.undecided)
+    ) {
       throw new CalcInputError(
         'final_record_undecided',
         'A flagged result is undecided, or its decision is outdated: clear it or decide again.',
@@ -243,7 +279,7 @@ export function finalQuarterRecord(
       throw new CalcInputError('final_record_rating_missing', 'The rating exam entry is missing.');
     }
   }
-  return { format: 1, kind, moduleVersion: CALC_VERSION, inputs, outcome: stored(outcome) };
+  return { format: 1, kind, moduleVersion: CALC_VERSION, inputs, outcome: storedOutcome(outcome) };
 }
 
 function isList(value: StoredValue): value is readonly StoredValue[] {
@@ -308,7 +344,7 @@ export function recalculateAndCompare(record: unknown): Comparison {
   const before = storedValueAt(value.outcome, 'outcome');
   let now: StoredValue;
   try {
-    now = stored(studentQuarterOutcome(inputs));
+    now = storedOutcome(studentQuarterOutcome(inputs));
   } catch (error) {
     // The nightly check over many records lists a refused one and goes on (9.2c).
     if (!(error instanceof CalcInputError)) throw error;
@@ -334,7 +370,12 @@ export function recalculateAndCompare(record: unknown): Comparison {
   };
 }
 
-const FLAGS: ReadonlySet<string> = new Set(['few_lessons', 'attendance_only', 'left_subject']);
+const FLAGS: ReadonlySet<string> = new Set([
+  'few_lessons',
+  'attendance_only',
+  'left_subject',
+  'not_placed',
+]);
 const PARTS: ReadonlySet<string> = new Set(['attendance', 'classwork', 'homework', 'ratingExam']);
 const LEFT_OUT_REASONS: ReadonlySet<string> = new Set(['no_data', 'exempt', 'not_held']);
 
@@ -420,6 +461,16 @@ export function storedQuarterOutcome(record: unknown): StudentQuarterOutcome {
     leftSubjectOn: stringOrNullAt(outcome.leftSubjectOn, 'outcome.leftSubjectOn'),
     atLeaving: stringOrNullAt(outcome.atLeaving, 'outcome.atLeaving'),
     flags,
+    notPlaced:
+      outcome.notPlaced === undefined
+        ? []
+        : arrayAt(outcome.notPlaced, 'outcome.notPlaced').map((item, index) => {
+            const span = objectAt(item, `outcome.notPlaced[${index}]`);
+            return {
+              from: stringAt(span.from, `outcome.notPlaced[${index}].from`),
+              until: stringAt(span.until, `outcome.notPlaced[${index}].until`),
+            };
+          }),
     staleDecision: booleanAt(outcome.staleDecision, 'outcome.staleDecision'),
   };
   switch (outcome.kind) {
@@ -436,13 +487,21 @@ export function storedQuarterOutcome(record: unknown): StudentQuarterOutcome {
     }
     case 'exempt': {
       const cause = outcome.cause;
-      if (cause !== 'no_lesson_remains' && cause !== 'decided') throw shapeError('outcome.cause');
+      if (cause !== 'no_lesson_remains' && cause !== 'decided' && cause !== 'exempt_in_no_group') {
+        throw shapeError('outcome.cause');
+      }
       return { ...labels, kind: 'exempt', cause };
     }
     case 'not_assessed':
       return { ...labels, kind: 'not_assessed' };
     case 'no_result':
       return { ...labels, kind: 'no_result' };
+    case 'not_placed':
+      return {
+        ...labels,
+        kind: 'not_placed',
+        undecided: booleanAt(outcome.undecided, 'outcome.undecided'),
+      };
     default:
       throw shapeError('outcome.kind');
   }

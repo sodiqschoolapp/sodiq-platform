@@ -398,3 +398,65 @@ describe('storedQuarterInputs', () => {
     expect(codeOf(() => storedQuarterInputs({ ...stored, format: 2 }))).toBe('record_shape');
   });
 });
+
+// Task 11.29 (version 10): a student in no group of a subject (07, Exemptions).
+describe('records of a student in no group', () => {
+  const NONE: StudentQuarterInput = {
+    ...CLOSED,
+    weights: { attendance: 20, classwork: 30, homework: 50, ratingExam: null },
+    lessons: [],
+    ratingExam: null,
+    heldInJournals: 0,
+  };
+  const COVERED = [{ from: '2026-11-03', until: '2026-12-29', coveredByFullExemption: true }];
+  const UNCOVERED = [{ from: '2026-11-03', until: '2026-12-29', coveredByFullExemption: false }];
+
+  it('stores and reads back "Exempt" in no group', () => {
+    const record = throughJson(finalQuarterRecord({ ...NONE, noGroup: COVERED }, 'closing'));
+    expect(storedQuarterOutcome(record)).toMatchObject({
+      kind: 'exempt',
+      cause: 'exempt_in_no_group',
+    });
+    expect(storedQuarterInputs(record).noGroup).toEqual(COVERED);
+    expect(recalculateAndCompare(record).same).toBe(true);
+  });
+
+  it('refuses a closing record of an undecided "not placed, no lessons"', () => {
+    expect(codeOf(() => finalQuarterRecord({ ...NONE, noGroup: UNCOVERED }, 'closing'))).toBe(
+      'final_record_undecided',
+    );
+  });
+
+  it('stores "Not assessed" decided on "not placed, no lessons" with its flag and stretch', () => {
+    const record = throughJson(
+      finalQuarterRecord({ ...NONE, noGroup: UNCOVERED, decision: 'not_assessed' }, 'closing'),
+    );
+    expect(storedQuarterOutcome(record)).toMatchObject({
+      kind: 'not_assessed',
+      flags: ['not_placed'],
+      notPlaced: [{ from: '2026-11-03', until: '2026-12-29' }],
+    });
+    expect(recalculateAndCompare(record).same).toBe(true);
+  });
+
+  it('stores "not placed, no lessons" at leaving as it is', () => {
+    const record = throughJson(
+      finalQuarterRecord(
+        { ...NONE, quarterClosed: false, noGroup: UNCOVERED, atLeaving: '2026-12-01' },
+        'at_leaving',
+      ),
+    );
+    expect(storedQuarterOutcome(record)).toMatchObject({ kind: 'not_placed', undecided: false });
+  });
+
+  it('compares a record of an earlier version, without the new fields, as the same', () => {
+    const record = throughJson(finalQuarterRecord(CLOSED, 'closing')) as {
+      outcome: Record<string, unknown>;
+      inputs: Record<string, unknown>;
+    };
+    expect('notPlaced' in record.outcome).toBe(false);
+    expect('noGroup' in record.inputs).toBe(false);
+    expect(recalculateAndCompare(record).same).toBe(true);
+    expect(storedQuarterOutcome(record).notPlaced).toEqual([]);
+  });
+});
