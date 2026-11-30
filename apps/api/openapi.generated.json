@@ -1020627,6 +1020627,21 @@
                                       "kind": {
                                         "type": "string",
                                         "enum": [
+                                          "not_placed"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
                                           "no_result"
                                         ]
                                       }
@@ -1020774,6 +1020789,21 @@
                                           "type": "string",
                                           "enum": [
                                             "not_assessed"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "not_placed"
                                           ]
                                         }
                                       },
@@ -1106365,6 +1106395,21 @@
                                   "type": "string",
                                   "enum": [
                                     "not_assessed"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "kind"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "not_placed"
                                   ]
                                 }
                               },

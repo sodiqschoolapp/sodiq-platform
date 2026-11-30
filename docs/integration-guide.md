@@ -1067,6 +1067,8 @@ Answer `200`:
       } | {
         kind: "not_assessed";
       } | {
+        kind: "not_placed";
+      } | {
         kind: "no_result";
       };
     } | null;
@@ -1090,6 +1092,8 @@ Answer `200`:
         kind: "exempt";
       } | {
         kind: "not_assessed";
+      } | {
+        kind: "not_placed";
       } | {
         kind: "no_result";
       };

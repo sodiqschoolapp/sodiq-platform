@@ -181380,6 +181380,9 @@ export interface operations {
                                     kind: "not_assessed";
                                 } | {
                                     /** @enum {string} */
+                                    kind: "not_placed";
+                                } | {
+                                    /** @enum {string} */
                                     kind: "no_result";
                                 }) | null;
                             } | null;
@@ -181408,6 +181411,9 @@ export interface operations {
                                     } | {
                                         /** @enum {string} */
                                         kind: "not_assessed";
+                                    } | {
+                                        /** @enum {string} */
+                                        kind: "not_placed";
                                     } | {
                                         /** @enum {string} */
                                         kind: "no_result";
@@ -195376,6 +195382,9 @@ export interface operations {
                             } | {
                                 /** @enum {string} */
                                 kind: "not_assessed";
+                            } | {
+                                /** @enum {string} */
+                                kind: "not_placed";
                             } | {
                                 /** @enum {string} */
                                 kind: "no_result";
