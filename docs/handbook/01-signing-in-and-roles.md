@@ -88,7 +88,7 @@ No other role sees the page.
 1. People → Parents (**Ota-onalar**). When some parent's login is not what today's rule makes from the full name, the button **Logins to make again: N** (**Qayta yaratiladigan loginlar: N**) shows in the header.
 2. The button opens the list: the relative, the old login, the new login, whether the parent chose a password of their own, and whether a Telegram chat is linked.
 3. **Make N logins again** renames every login of the list at once.
-4. After it, the list stays on the screen with the new logins until the dialog is closed. The accounts used only in a browser are marked: tell those families the new login, or print their slip again from the class's Parent slips.
+4. After it, the list stays on the screen with the new logins until the dialog is closed. The accounts used only in a browser are marked: tell those families the new login. A parent who has not chosen a password yet can also get a new slip from the class's Parent slips; for one who has, tell them the login, or reset the password from the Parent page.
 
 **Rules.**
 
@@ -111,7 +111,7 @@ No other role sees the page.
 **What the person sees.**
 
 - On the button: "Logins to make again: 2".
-- After Confirm: "2 logins made again." and "1 account is used only in a browser: tell the family its new login, or print its slip again."
+- After Confirm: "2 logins made again." and "1 account is used only in a browser: tell the family its new login. A new slip can be printed only while the parent has not chosen a password."
 
 ## The assistant
 

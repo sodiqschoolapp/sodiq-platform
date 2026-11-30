@@ -140,6 +140,45 @@ describe('the Parent logins made again', () => {
     return { accountId: created.id, relativeId, studentId, password, chatId };
   }
 
+  let staffCount = 0;
+  /** A staff record of the north branch with no account, named with an invented surname. */
+  async function staffPerson(lastName: string): Promise<string> {
+    staffCount += 1;
+    const division = async (table: 'divisions' | 'departments', name: string) =>
+      (
+        await t.database.migrator
+          .selectFrom(table)
+          .select('id')
+          .where('name_en', '=', name)
+          .executeTakeFirstOrThrow()
+      ).id;
+    const created = await t.post('/api/people/staff', t.north, {
+      firstName: 'Akmal',
+      lastName,
+      fatherName: '',
+      sex: 'male',
+      birthDate: '1990-01-01',
+      educationLevel: 'master',
+      phone: `+99891${String(7000400 + staffCount)}`,
+      email: '',
+      jshshir: '',
+      admissionDate: '2026-09-01',
+      contractType: 'full_time',
+      contractDate: '2026-09-01',
+      weeklyLessons: 18,
+      dailyLessons: 5,
+      divisions: [
+        {
+          divisionId: await division('divisions', 'Academic'),
+          departmentId: await division('departments', 'STEAM'),
+          main: true,
+        },
+      ],
+    });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    return staffDetailSchema.parse(created.body).id;
+  }
+
   const loginOf = async (accountId: string) =>
     (
       await t.database.migrator
@@ -391,6 +430,90 @@ describe('the Parent logins made again', () => {
     expect(await loginOf(swapB.accountId)).toBe('s.aliyev2');
   });
 
+  it('numbers a generated login and a suggestion past a retired login that is the highest', async () => {
+    // `k.saidov` in use; `k.saidov2` and `kamol.saidov` given to accounts whose names make other
+    // logins, then retired by the confirm: the highest of each base is retired.
+    await parentWith('Saidov Kamol', 'k.saidov');
+    const second = await parentWith('Usmonov Komil', 'k.saidov2');
+    const third = await parentWith('Usmonov Karim', 'kamol.saidov');
+    await confirmAll();
+    expect(await loginOf(second.accountId)).not.toBe('k.saidov2');
+    expect(await loginOf(third.accountId)).not.toBe('kamol.saidov');
+    const generated = await t.app.get(Transactions).run([], (transaction) =>
+      t.app.get(Accounts).create(transaction, {
+        firstName: 'Kamol',
+        lastName: 'Saidov',
+        createdBy: null,
+      }),
+    );
+    expect(generated.login).toBe('k.saidov3');
+    const suggested = await t.app.get(Transactions).run([], (transaction) =>
+      t.app.get(Accounts).suggest(transaction, {
+        firstName: 'Kamol',
+        lastName: 'Saidov',
+        fatherName: null,
+      }),
+    );
+    // `k.saidov` and `kamol.saidov` are taken or retired: the numbered form past the retired one.
+    expect(suggested).toBe('kamol.saidov2');
+  });
+
+  it('refuses a staff account the login a rename retires at the same moment', async () => {
+    const one = await parentWith('Normatov Ulugbek Ali oʻgʻli', 'u.ogli');
+    const staff = await staffPerson('Normatov');
+    // The held side renames twice, so `u.normatov` is retired and in no account once it commits.
+    let release: () => void = () => undefined;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let heldPid = 0;
+    let ready: () => void = () => undefined;
+    const isReady = new Promise<void>((resolve) => {
+      ready = resolve;
+    });
+    const admin = (
+      await t.database.migrator
+        .selectFrom('assignments')
+        .select('account_id')
+        .where('role', '=', 'super_admin')
+        .executeTakeFirstOrThrow()
+    ).account_id;
+    const held = t.database.app.transaction().execute(async (transaction) => {
+      await sql`select set_config(${MOMENT_SETTING}, ${t.clock.now().toISOString()}, true)`.execute(
+        transaction,
+      );
+      heldPid =
+        (await sql<{ pid: number }>`select pg_backend_pid() as pid`.execute(transaction)).rows[0]
+          ?.pid ?? 0;
+      for (const login of ['u.normatov', 'u.normatov2']) {
+        await sql`select rename_parent_login(${one.accountId}::uuid, ${login}, ${admin}::uuid)`.execute(
+          transaction,
+        );
+      }
+      ready();
+      await released;
+    });
+    await isReady;
+    const answer = new Promise<Response>((resolve, reject) => {
+      t.post(`/api/people/staff/${staff}/account`, t.north, { login: 'u.normatov' }).then(
+        resolve,
+        reject,
+      );
+    });
+    expect(await waitsOn(heldPid)).toBe(true);
+    release();
+    await held;
+    refusedWith(await answer, 409, 'login_taken');
+    expect(
+      await t.database.migrator
+        .selectFrom('accounts')
+        .select('id')
+        .where('login', '=', 'u.normatov')
+        .execute(),
+    ).toEqual([]);
+    await confirmAll();
+  });
+
   it('lists the account of a relative with no live link, past the row filter', async () => {
     const one = await parentWith('Nazarov Jamshid Ali oʻgʻli', 'j.ogli');
     await t.database.migrator.transaction().execute(async (transaction) => {
@@ -465,6 +588,87 @@ describe('the Parent logins made again', () => {
     expect(again.body).toEqual(first.body);
     expect(await rowsOf()).toEqual(after);
     refusedWith(await confirm(bodyOf(shown), secondAdmin, key), 409, 'request_key_reused');
+    // A used key repeated by a role the route refuses: 403, never the stored answer.
+    const parent = await parents.session((await parents.student(t.north)).relativeId);
+    const kept = await rowsOf();
+    for (const cookie of [t.vicePrincipal, parent.cookie]) {
+      refusedWith(await confirm(bodyOf(shown), cookie, key), 403, 'permission_denied');
+    }
+    expect(await rowsOf()).toEqual(kept);
+  });
+
+  it('refuses an unknown account and a staff account in the body, writing nothing', async () => {
+    const one = await parentWith('Ismoilov Rustam Ali oʻgʻli', 'r.qizi');
+    const shown = await previewed();
+    const staff = (
+      await t.database.migrator
+        .selectFrom('assignments')
+        .select('account_id')
+        .where('role', '=', 'teacher')
+        .executeTakeFirstOrThrow()
+    ).account_id;
+    const before = await rowsOf();
+    for (const accountId of ['0199a000-0000-7000-8000-000000000099', staff]) {
+      refusedWith(
+        await confirm({ accounts: [{ accountId, oldLogin: 't.x', newLogin: 't.y' }] }),
+        409,
+        'parent_logins_changed',
+      );
+    }
+    expect(await rowsOf()).toEqual(before);
+    expect((await confirm(bodyOf(shown))).status).toBe(200);
+    expect(await loginOf(one.accountId)).toBe('r.ismoilov');
+  });
+
+  it('refuses a confirm whose new login another write takes at the same moment, writing nothing', async () => {
+    const one = await parentWith('Jalilov Otabek Ali oʻgʻli', 'o.ogli');
+    const shown = await previewed();
+    expect(shown.accounts.map((row) => row.newLogin)).toEqual(['o.jalilov']);
+    // The held side: an account created with the previewed login, not committed. The confirm
+    // reads its list without it, renames, and waits on the login's unique index.
+    let release: () => void = () => undefined;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let heldPid = 0;
+    let ready: () => void = () => undefined;
+    const isReady = new Promise<void>((resolve) => {
+      ready = resolve;
+    });
+    const held = t.database.migrator.transaction().execute(async (transaction) => {
+      heldPid =
+        (await sql<{ pid: number }>`select pg_backend_pid() as pid`.execute(transaction)).rows[0]
+          ?.pid ?? 0;
+      await transaction
+        .insertInto('accounts')
+        .values({
+          login: 'o.jalilov',
+          password_hash: '$argon2id$preview-no-password',
+          must_change_password: true,
+          password_expires_at: t.clock.now(),
+          created_at: t.clock.now(),
+        })
+        .execute();
+      ready();
+      await released;
+    });
+    await isReady;
+    const before = await rowsOf();
+    const answer = new Promise<Response>((resolve, reject) => {
+      confirm(bodyOf(shown)).then(resolve, reject);
+    });
+    expect(await waitsOn(heldPid)).toBe(true);
+    release();
+    await held;
+    refusedWith(await answer, 409, 'parent_logins_changed');
+    expect(await loginOf(one.accountId)).toBe('o.ogli');
+    const after = await rowsOf();
+    // Only the held account and its ledger row were written.
+    expect(after[2]).toEqual(before[2]);
+    expect(after[3]).toEqual(before[3]);
+    expect(after[4]).toEqual(before[4]);
+    expect(after[5]).toEqual(before[5]);
+    await confirmAll();
   });
 
   it('refuses a second confirm of the same preview that waited for the first', async () => {
@@ -627,8 +831,11 @@ describe('the Parent logins made again', () => {
       await expect(send(notice.id)).rejects.toThrow('Telegram answered 502.');
       expect(await toldAt()).toBeNull();
       botAnswer = { ok: false, status: 403 };
-      await send(notice.id);
+      const lines = await logLinesOf(() => send(notice.id));
       expect(await toldAt()).not.toBeNull();
+      expect(lines).toEqual([
+        `Login notice ${notice.id}: not told, the chat blocked the bot. Telegram`,
+      ]);
       botAnswer = { ok: true, status: 200 };
       expect(one.chatId).not.toBeNull();
     });

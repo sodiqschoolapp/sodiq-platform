@@ -264,9 +264,9 @@ const SECURITY_DEFINER_FUNCTIONS: Record<string, string> = {
   'accounts_login_given()':
     'Writes each login given to an account, at its creation or at a rename, to given_logins, which the application may not write; a login ever given is refused by its primary key (edge/people-roles-accounts: logins are never reused; task 11.31, plan of pull request #419, decision 4).',
   'rename_parent_login(uuid,text,uuid)':
-    "The only way a login changes: a Parent account's login made again on the Super Admin's confirm, the old one written to retired_logins; the application has no update of accounts.login (edge/people-roles-accounts, the attempt limit; task 11.31, plan of pull request #419).",
+    "The only way a login changes: a Parent account's login made again on the Super Admin's confirm, the old one written to retired_logins; the application has no update of accounts.login; it checks only that the account is a Parent account, and its one caller is the confirm of parent_logins, whose guard admits the Super Admin alone (edge/people-roles-accounts, the attempt limit; task 11.31, plan of pull request #419).",
   'parent_login_accounts()':
-    "Every Parent account with its relative's full name, login, whether a password was chosen and whether a chat is linked, read by the Super Admin's Logins to make again after the guard; relatives with no live link are hidden by the row filter (task 11.31, plan of pull request #419, decision 3).",
+    "Every Parent account with its relative's full name, login, whether a password was chosen and whether a chat is linked, school-wide, every branch, past the row filter of relatives on purpose (it would hide a relative with no live link); it checks nothing itself and is called only by the routes of parent_logins, whose guard admits the Super Admin alone (task 11.31, plan of pull request #419, decision 3).",
   'is_parent_account(uuid)':
     'Whether an account is linked to a relative (a Parent account), a yes or no asked by the guards that keep parent and staff accounts apart, whatever branch the relative is linked in (10, Signing in: "A parent session never carries staff rights"; task 11.1, plan of pull request #292).',
   'relative_accounts_not_staff()':

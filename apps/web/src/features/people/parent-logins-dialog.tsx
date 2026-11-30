@@ -112,11 +112,9 @@ export function ParentLoginsDialog({ onClose }: { onClose: () => void }) {
           <LoadingOutline />
         ) : (
           <div className="grid gap-4">
-            <p>
-              {done === null
-                ? t('people.parentLogins.intro')
-                : t('people.parentLogins.done', { count: rows.length })}
-            </p>
+            {done !== null && (
+              <p role="status">{t('people.parentLogins.done', { count: rows.length })}</p>
+            )}
             {changed && done === null && <p role="status">{t('people.parentLogins.changed')}</p>}
             <div className="max-h-[50vh] overflow-auto">
               <Table aria-label={title}>

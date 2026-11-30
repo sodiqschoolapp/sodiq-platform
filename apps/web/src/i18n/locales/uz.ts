@@ -2593,8 +2593,6 @@ export const uz: Texts<'one' | 'other'> = {
       nowTitle: 'Hozir',
       demo: 'Demo vaqt',
       real: 'Haqiqiy vaqt',
-      intro:
-        'Platformaning barcha qoidalari demo vaqtga amal qiladi: darslarning qulflanishi, tahrir kunlari, reja oynalari, rejalashtirilgan oʻtkazishlar va rollar, yopish va eslatmalar. Tizimga kirish haqiqiy vaqt boʻyicha qoladi, shuning uchun hech kim tizimdan chiqarilmaydi. Demo vaqt faqat oldinga yuradi; haqiqiy vaqtni demo maʼlumotlar jarayoni qaytaradi.',
       moveTitle: 'Oldinga surish',
       quick: { hour: '+1 soat', tomorrow: 'Ertaga, 07:05', monday: 'Keyingi dushanba, 09:05' },
       date: 'Sana',
@@ -4483,9 +4481,9 @@ export const uz: Texts<'one' | 'other'> = {
       chatLinked: 'Bot xabar beradi',
       browserOnly: 'Faqat brauzer: xabar bering',
       tellBrowserOnly_one:
-        '{{count}} ta akkaunt faqat brauzerda ishlatiladi: oilaga yangi loginni ayting yoki varaqchani qayta chop eting.',
+        '{{count}} ta akkaunt faqat brauzerda ishlatiladi: oilaga yangi loginni ayting. Yangi varaqchani ota-ona parol tanlamaguncha chop etish mumkin.',
       tellBrowserOnly_other:
-        '{{count}} ta akkaunt faqat brauzerda ishlatiladi: oilalarga yangi loginlarni ayting yoki varaqchalarni qayta chop eting.',
+        '{{count}} ta akkaunt faqat brauzerda ishlatiladi: oilalarga yangi loginlarni ayting. Yangi varaqchani ota-ona parol tanlamaguncha chop etish mumkin.',
       cannotMake_one: '{{count}} ta ismdan login tuzib boʻlmaydi; u oʻzgarishsiz qoladi.',
       cannotMake_other: '{{count}} ta ismdan login tuzib boʻlmaydi; ular oʻzgarishsiz qoladi.',
       back: 'Orqaga',

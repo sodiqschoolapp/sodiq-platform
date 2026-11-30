@@ -231,6 +231,7 @@ export class ParentLogins {
     const found = await sql<ParentLoginRow>`
       select account_id, relative_id, full_name, login, own_password, chat_linked
       from parent_login_accounts()
+      order by login
     `.execute(transaction);
     const { listed, cannotMake } = loginsToRemake(found.rows);
     const given = new Set<string>();

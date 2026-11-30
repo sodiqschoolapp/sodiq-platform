@@ -2561,8 +2561,6 @@ export const en = {
       nowTitle: 'Now',
       demo: 'Demo time',
       real: 'Real time',
-      intro:
-        'Every rule of the platform follows demo time: lesson locks, edit days, plan windows, scheduled moves and roles, closing and the reminders. Sign-in keeps real time, so nobody is signed out. Demo time only moves forward; the demo data workflow brings back real time.',
       moveTitle: 'Move forward',
       quick: { hour: '+1 hour', tomorrow: 'Tomorrow, 07:05', monday: 'Next Monday, 09:05' },
       date: 'Date',
@@ -4436,9 +4434,9 @@ export const en = {
       chatLinked: 'Told by the bot',
       browserOnly: 'Browser only: tell them',
       tellBrowserOnly_one:
-        '{{count}} account is used only in a browser: tell the family its new login, or print its slip again.',
+        '{{count}} account is used only in a browser: tell the family its new login. A new slip can be printed only while the parent has not chosen a password.',
       tellBrowserOnly_other:
-        '{{count}} accounts are used only in a browser: tell the families their new logins, or print their slips again.',
+        '{{count}} accounts are used only in a browser: tell the families their new logins. A new slip can be printed only while the parent has not chosen a password.',
       cannotMake_one: '{{count}} name gives no login and is left as it is.',
       cannotMake_other: '{{count}} names give no login and are left as they are.',
       back: 'Back',
