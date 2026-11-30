@@ -59,8 +59,10 @@ export const splitFamilySchema = z.object({
   relatives: z.array(familyRelativeSchema),
   /** The proposed responsible relative, by the order of edge/close-relatives; null when none is common. */
   proposedRelativeId: z.uuid().nullable(),
-  /** A child studies in another branch than the reader's: left to the Super Admin. */
+  /** A child studies in another branch than the branch of the request. */
   acrossBranches: z.boolean(),
+  /** The reader may confirm this family (the server decides: a family across branches is the Super Admin's). */
+  canConfirm: z.boolean(),
 });
 
 export type SplitFamily = z.infer<typeof splitFamilySchema>;
@@ -70,13 +72,15 @@ export const splitFamiliesSchema = z.object({
   families: z.array(splitFamilySchema),
   /** Families with no relative common to every child: listed apart, never changed. */
   apart: z.array(splitFamilySchema),
+  /** The reader confirms every family at once (the Super Admin); otherwise one at a time. */
+  allAtOnce: z.boolean(),
 });
 
 export type SplitFamilies = z.infer<typeof splitFamiliesSchema>;
 
 /** One family of a confirm: its children as read, and the relative chosen. */
 export const familyChoiceSchema = z.strictObject({
-  studentIds: z.array(z.uuid()).min(2).max(FAMILY_STUDENTS_MAX),
+  studentIds: z.array(z.uuid()).min(1).max(FAMILY_STUDENTS_MAX),
   relativeId: z.uuid(),
 });
 
