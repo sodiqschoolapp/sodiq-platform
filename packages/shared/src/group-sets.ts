@@ -175,3 +175,36 @@ export const groupTakeOutResultSchema = z.object({
 });
 
 export type GroupTakeOutResult = z.infer<typeof groupTakeOutResultSchema>;
+
+/**
+ * A move of a member's row to another group of the set (task 11.30; `05`, Group sets: "Move a
+ * member to another group of the set"): the row is named by the path; the same checks as a
+ * group transfer (`groupTransferSchema`).
+ */
+export const groupMemberMoveSchema = z.strictObject({
+  toGroupId: z.uuid(),
+  from: schoolDateSchema,
+  journalEntries: journalEntriesChoiceSchema.optional(),
+});
+
+export type GroupMemberMove = z.infer<typeof groupMemberMoveSchema>;
+
+export const groupMoveParamsSchema = z.object({ moveId: z.uuid() });
+
+export type GroupMoveParams = z.infer<typeof groupMoveParamsSchema>;
+
+/**
+ * What a group move, its change, cancel or undo did, by ids only (task 11.30, decision 2): the
+ * routes open to integration keys never answer the student's record (`02`, Integration keys).
+ * `moveId` is the new move of a move or a change, the move taken back of a cancel or an undo.
+ */
+export const groupMoveResultSchema = z.object({
+  moveId: z.uuid(),
+  studentId: z.uuid(),
+  fromGroupId: z.uuid(),
+  toGroupId: z.uuid(),
+  from: schoolDateSchema,
+  state: z.enum(['moved', 'cancelled', 'undone']),
+});
+
+export type GroupMoveResult = z.infer<typeof groupMoveResultSchema>;

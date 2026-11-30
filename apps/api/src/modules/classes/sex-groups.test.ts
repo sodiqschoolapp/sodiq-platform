@@ -209,6 +209,15 @@ describe('groups for one sex through the routes', () => {
         409,
         'group_member_sex',
       );
+      // Task 11.30 (spec review of the code, must-fix 1): the set's move, answered by ids.
+      refusedWith(
+        await post(`/api/groups/${everyone}/members/${member.id}/move`, {
+          toGroupId: girls,
+          from: '2026-10-19',
+        }),
+        409,
+        'group_member_sex',
+      );
     });
   });
 

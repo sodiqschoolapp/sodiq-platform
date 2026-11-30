@@ -26,6 +26,8 @@ export interface Route {
   openToKeys: KeyRouteKind | undefined;
   /** `<Controller>.<method>`, as `KeyRoutesCheck` names a handler (task 10.11). */
   handlerName: string;
+  /** The schema of `@Returns`, if any (task 11.30: no route open to keys answers a record). */
+  answers: unknown;
 }
 
 /** The method in the name of a route that answers every method (`@All()`). */
@@ -99,6 +101,7 @@ export function routesOf(app: INestApplication): Route[] {
               takesFile: Reflect.getMetadata(TAKES_FILE, handler) as FileRoute | undefined,
               openToKeys: keyRouteOf(handler),
               handlerName: `${type.name}.${name}`,
+              answers: Reflect.getMetadata(RESPONSE_SCHEMA, handler) as unknown,
             });
           }
         }

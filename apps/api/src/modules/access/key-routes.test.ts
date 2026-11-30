@@ -6,6 +6,8 @@ import {
   BRANCH_HEADER,
   INTEGRATION_KEY_HEADER,
   NOTIFICATION_SOCKET_PATH,
+  studentDetailSchema,
+  studentHistorySchema,
 } from '@sodiq/shared';
 import { sql } from 'kysely';
 import { io as connect } from 'socket.io-client';
@@ -141,7 +143,23 @@ describe('the routes open to integration keys', () => {
     );
   });
 
-  it('refuses to open an export, a student’s record, a group transfer, the own account, a public, a portal or a sign-in step route', () => {
+  // Task 11.30, permission review of the code, should-fix 3: with `group_transfers` open to keys,
+  // the record's own group transfer (`/api/groups/transfers`, answering the student's record)
+  // stays closed only by the list; no route open to keys may answer a student's record.
+  it('opens no route that answers a student’s record or history', () => {
+    const answering = routesOf(app)
+      .filter(
+        (route) =>
+          route.openToKeys !== undefined &&
+          (route.answers === studentDetailSchema || route.answers === studentHistorySchema),
+      )
+      .map((route) => route.name);
+    expect(answering).toEqual([]);
+    const record = routesOf(app).filter((route) => route.answers === studentDetailSchema);
+    expect(record.map((route) => route.name)).toContain('POST /api/groups/transfers');
+  });
+
+  it('refuses to open an export, a student’s record, a group route other than the set reads, the own account, a public, a portal or a sign-in step route', () => {
     const requires = (area: string, action: string) => [{ kind: 'requires', area, action }];
     const fault = (
       declarations: { kind: string; area?: string; action?: string; parent?: boolean }[],
@@ -153,7 +171,6 @@ describe('the routes open to integration keys', () => {
       'students',
       'student_diagnostic',
       'student_history',
-      'group_transfers',
       'classes',
       'groups',
       'accounts',
@@ -161,6 +178,23 @@ describe('the routes open to integration keys', () => {
     ]) {
       expect(fault(requires(area, 'view')), area).toMatch(/never open to keys/);
     }
+    // Task 11.30: group moves and placing are open; of `groups`, only the three set reads, by name.
+    expect(fault(requires('group_transfers', 'edit'))).toBeUndefined();
+    for (const name of [
+      'GroupsController.sets',
+      'GroupsController.set',
+      'GroupsController.groupMembers',
+    ]) {
+      expect(fault(requires('groups', 'view'), [], name), name).toBeUndefined();
+    }
+    for (const name of [
+      'GroupsController.list',
+      'GroupsController.detail',
+      'GroupsController.create',
+    ]) {
+      expect(fault(requires('groups', 'view'), [], name), name).toMatch(/never open to keys/);
+    }
+    expect(fault(requires('groups', 'export'), [], 'GroupsController.sets')).toMatch(/export/);
     expect(fault([{ kind: 'public' }])).toMatch(/only a route with a permission/);
     expect(fault([{ kind: 'portal' }])).toMatch(/only a route with a permission/);
     // Task 10.11: of the own-account routes, only the person's notifications, by name.

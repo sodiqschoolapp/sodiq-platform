@@ -1,4 +1,11 @@
-import { studentDetailSchema, studentHistorySchema, type StudentDetail } from '@sodiq/shared';
+import {
+  groupMembersSchema,
+  groupMoveResultSchema,
+  studentDetailSchema,
+  studentHistorySchema,
+  type GroupMoveResult,
+  type StudentDetail,
+} from '@sodiq/shared';
 import { type Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ClassesKit } from '../../testing/classes-kit.js';
@@ -834,6 +841,38 @@ describe('group transfers and the History tab', () => {
         409,
         'group_quarter_closed',
       );
+      // Task 11.30 (spec review of the code, must-fix 1): the same refusal through the set's
+      // move, its change and its undo, answered by ids.
+      refusedWith(
+        await t.post(
+          `/api/groups/${a}/members/${three.memberId}/move`,
+          branch,
+          { toGroupId: b, from: '2026-10-01' },
+          t.admin,
+        ),
+        409,
+        'group_quarter_closed',
+      );
+      refusedWith(
+        await t.post(
+          `/api/groups/moves/${scheduled}/change`,
+          branch,
+          { toGroupId: b, from: '2026-10-01' },
+          t.admin,
+        ),
+        409,
+        'group_quarter_closed',
+      );
+      refusedWith(
+        await t.post(
+          `/api/groups/moves/${moved}/undo`,
+          branch,
+          { reason: 'Moved by mistake.' },
+          t.admin,
+        ),
+        409,
+        'group_quarter_closed',
+      );
       expect(await rowsOf()).toEqual(before);
       // The first day of quarter 2 is taken.
       ok(await move(three, '2026-10-05'));
@@ -841,6 +880,232 @@ describe('group transfers and the History tab', () => {
         [a, '2026-09-01', '2026-10-05'],
         [b, '2026-10-05', '2027-06-01'],
       ]);
+    });
+  });
+
+  describe('the same moves on a group set, answered by ids (task 11.30)', () => {
+    // 05, Group sets: "Move a member to another group of the set (a group transfer, 04,
+    // Movements)"; 02, Integration keys: the routes a key uses never answer the student's
+    // record. Decision 2 of the plan of task 11.30: the work of the routes above.
+    const memberMove = (
+      groupId: string,
+      memberId: string,
+      toGroupId: string,
+      from = TOMORROW,
+      cookie = t.vicePrincipal,
+    ) => post(`/api/groups/${groupId}/members/${memberId}/move`, { toGroupId, from }, cookie);
+
+    const moved = (response: Response): GroupMoveResult => {
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      return groupMoveResultSchema.parse(response.body);
+    };
+
+    const membersOf = async (groupId: string) =>
+      groupMembersSchema.parse((await get(`/api/groups/${groupId}/members`)).body).members;
+
+    it('moves a member, changes, cancels and undoes the move by its id, and answers no field of the record', async () => {
+      const oxford = await schoolClass();
+      const one = await pupil(oxford);
+      const two = await pupil(oxford);
+      const [a, b, c] = [
+        await group(headSubject, [oxford]),
+        await group(headSubject, [oxford]),
+        await group(headSubject, [oxford]),
+      ];
+      await placeInGroup(a, one.id);
+      const move = moved(await memberMove(a, await memberOf(one.id, a), b, '2026-10-19'));
+      expect(move).toMatchObject({
+        studentId: one.id,
+        fromGroupId: a,
+        toGroupId: b,
+        from: '2026-10-19',
+        state: 'moved',
+      });
+      expect(Object.keys(move).sort()).toEqual(
+        ['from', 'fromGroupId', 'moveId', 'state', 'studentId', 'toGroupId'].sort(),
+      );
+      expect(move.moveId).toBe(await lastMoveId(one.id));
+      const changed = moved(
+        await post(`/api/groups/moves/${move.moveId}/change`, { toGroupId: c, from: '2026-10-26' }),
+      );
+      expect(changed).toMatchObject({ fromGroupId: a, toGroupId: c, from: '2026-10-26' });
+      expect(await held(one.id)).toEqual([
+        [a, TOMORROW, '2026-10-26'],
+        [c, '2026-10-26', '2027-06-01'],
+      ]);
+      const [changedEntry] = await t.entries('student.group_transfer_changed', one.id);
+      expect(changedEntry).toBeDefined();
+      expect(moved(await post(`/api/groups/moves/${changed.moveId}/cancel`, {}))).toMatchObject({
+        moveId: changed.moveId,
+        fromGroupId: a,
+        toGroupId: c,
+        state: 'cancelled',
+      });
+      expect(await held(one.id)).toEqual([[a, TOMORROW, '2027-06-01']]);
+      refusedWith(
+        await post(`/api/groups/moves/${changed.moveId}/cancel`, {}),
+        409,
+        'move_not_scheduled',
+      );
+      await placeInGroup(a, two.id, TODAY);
+      const begun = moved(await memberMove(a, await memberOf(two.id, a), b, TODAY));
+      expect(
+        moved(await post(`/api/groups/moves/${begun.moveId}/undo`, { reason: 'Wrong group.' })),
+      ).toMatchObject({ moveId: begun.moveId, state: 'undone' });
+      expect(await held(two.id)).toEqual([[a, TODAY, '2027-06-01']]);
+      const [entry] = await t.entries('student.group_transfer_undone', two.id);
+      expect(entry).toMatchObject({ reason: 'Wrong group.' });
+    });
+
+    // Correction 2 of the plan review: `moveId` names a group move only.
+    it('names on a member the group move that wrote the row, and none for a placement or a class move', async () => {
+      const oxford = await schoolClass();
+      const yale = await schoolClass();
+      const one = await pupil(oxford);
+      const two = await pupil(oxford);
+      const [a, b] = [await group(headSubject, [oxford]), await group(headSubject, [oxford])];
+      const ofYale = await group(headSubject, [yale]);
+      await placeInGroup(a, one.id);
+      await placeInGroup(a, two.id);
+      const move = moved(await memberMove(a, await memberOf(one.id, a), b, '2026-10-19'));
+      expect((await membersOf(b)).find((m) => m.studentId === one.id)?.moveId).toBe(move.moveId);
+      expect((await membersOf(a)).find((m) => m.studentId === two.id)?.moveId).toBeNull();
+      ok(
+        await post('/api/classes/transfers', {
+          studentId: two.id,
+          version: (await fresh(two.id)).version,
+          toClassId: yale,
+          from: '2026-10-20',
+        }),
+      );
+      const classMove = await t.database.migrator
+        .selectFrom('group_memberships')
+        .select('written_by_move_id')
+        .where('student_id', '=', two.id)
+        .where('group_id', '=', ofYale)
+        .executeTakeFirstOrThrow();
+      // The row of 7 Yale's group was written by the class move …
+      expect(classMove.written_by_move_id).not.toBeNull();
+      // … and names no move a group route could take.
+      expect((await membersOf(ofYale)).find((m) => m.studentId === two.id)?.moveId).toBeNull();
+    });
+
+    it('refuses as the record’s group transfer: another subject, a group not of the class, a full group, a past date for a Head Teacher', async () => {
+      const other = await classes.subject({ grades: [7] });
+      const oxford = await schoolClass();
+      const yale = await schoolClass();
+      const one = await pupil(oxford);
+      const blocker = await pupil(oxford);
+      const two = await pupil(oxford);
+      const a = await group(headSubject, [oxford]);
+      const b = await group(headSubject, [oxford]);
+      const ofOther = await group(other, [oxford]);
+      const ofYale = await group(headSubject, [yale]);
+      const full = await group(headSubject, [oxford], 1);
+      await placeInGroup(full, blocker.id);
+      await placeInGroup(a, one.id, '2026-09-02');
+      const member = await memberOf(one.id, a);
+      const before = await rowsOf();
+      refusedWith(await memberMove(a, member, ofOther), 409, 'group_transfer_subject');
+      refusedWith(await memberMove(a, member, ofYale), 409, 'student_not_in_group_class');
+      refusedWith(await memberMove(a, member, full), 409, 'group_full');
+      refusedWith(await memberMove(a, member, b, '2026-10-05', headTeacher), 403, 'move_in_past');
+      expect(await rowsOf()).toEqual(before);
+      // The Head Teacher moves own subject from tomorrow, and is refused another subject.
+      moved(await memberMove(a, member, b, TOMORROW, headTeacher));
+      const [c, d] = [await group(other, [oxford]), await group(other, [oxford])];
+      await placeInGroup(c, two.id);
+      const after = await rowsOf();
+      refusedWith(
+        await memberMove(c, await memberOf(two.id, c), d, TOMORROW, headTeacher),
+        403,
+        'permission_denied',
+      );
+      const theirs = moved(await memberMove(c, await memberOf(two.id, c), d, '2026-10-19'));
+      const afterMove = await rowsOf();
+      for (const path of ['change', 'cancel', 'undo']) {
+        refusedWith(
+          await post(
+            `/api/groups/moves/${theirs.moveId}/${path}`,
+            {
+              ...(path === 'undo' ? { reason: 'Mistake.' } : {}),
+              ...(path === 'change' ? { toGroupId: c, from: '2026-10-26' } : {}),
+            },
+            headTeacher,
+          ),
+          403,
+          'permission_denied',
+        );
+      }
+      expect(await rowsOf()).toEqual(afterMove);
+      expect(after).not.toEqual(afterMove);
+    });
+
+    it('answers 404 for another branch’s or an unknown group, member, target group or move, the rows of both branches unchanged', async () => {
+      const oxford = await schoolClass();
+      const one = await pupil(oxford);
+      const otherOne = await pupil(oxford);
+      const [a, b] = [await group(headSubject, [oxford]), await group(headSubject, [oxford])];
+      await placeInGroup(a, one.id);
+      const member = await memberOf(one.id, a);
+      await placeInGroup(b, otherOne.id);
+      const ofB = await memberOf(otherOne.id, b);
+      const south = await classes.schoolClass(t.south, southYear, { grade: 7 });
+      const southMembers = new MembersKit(t.database.migrator, await classes.account());
+      const southStudent = await southMembers.student(t.south, { startsOn: '2026-09-01' });
+      await southMembers.member({
+        branch: t.south,
+        classId: south,
+        studentId: southStudent,
+        from: '2026-09-01',
+      });
+      const southGroup = await classes.group(t.south, southYear, headSubject, [south]);
+      const southRow = await southMembers.groupMember({
+        branch: t.south,
+        groupId: southGroup,
+        subjectId: headSubject,
+        studentId: southStudent,
+        from: '2026-09-01',
+      });
+      const move = moved(await memberMove(a, member, b, '2026-10-19'));
+      const before = await rowsOf();
+      for (const [groupId, memberId, toGroupId] of [
+        [southGroup, southRow, b],
+        [UNKNOWN, member, b],
+        [a, southRow, b],
+        [a, UNKNOWN, b],
+        // A row of another group of the branch.
+        [a, ofB, b],
+        [a, member, southGroup],
+        [a, member, UNKNOWN],
+      ] as const) {
+        refusedWith(await memberMove(groupId, memberId, toGroupId), 404, 'not_found');
+      }
+      for (const id of [UNKNOWN, move.moveId]) {
+        for (const path of ['cancel', 'undo', 'change']) {
+          refusedWith(
+            await t.post(
+              `/api/groups/moves/${id}/${path}`,
+              id === UNKNOWN ? t.north : t.south,
+              {
+                ...(path === 'undo' ? { reason: 'Mistake.' } : {}),
+                ...(path === 'change' ? { toGroupId: southGroup, from: TOMORROW } : {}),
+              },
+              t.admin,
+            ),
+            404,
+            'not_found',
+          );
+        }
+      }
+      for (const toGroupId of [southGroup, UNKNOWN]) {
+        refusedWith(
+          await post(`/api/groups/moves/${move.moveId}/change`, { toGroupId, from: '2026-10-26' }),
+          404,
+          'not_found',
+        );
+      }
+      expect(await rowsOf()).toEqual(before);
     });
   });
 

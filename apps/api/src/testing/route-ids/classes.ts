@@ -42,10 +42,15 @@ const CLASS_MOVES = `${CT} > answers 404 for a student, a class or a move it can
 const GT = 'src/modules/people/group-transfers.test.ts';
 const GROUP_MOVES_UNKNOWN = `${GT} > answers 404 for a student, a group row, a group or a move it cannot see`;
 const GROUP_MOVES_BRANCH = `${GT} > answers 404 for ids of another branch on every route, the rows of both branches unchanged`;
+// Task 11.30: the same moves on a group set, answered by ids.
+const SET_MOVES = `${GT} > answers 404 for another branch’s or an unknown group, member, target group or move, the rows of both branches unchanged`;
+const SET_MOVES_KEY =
+  'src/modules/classes/group-set-keys.test.ts > refuses another branch: its header 403, its group, member or move id with the own header 404, changing nothing';
 const JT = 'src/modules/journal/journal-transfers.test.ts';
 const SEEN_MOVE = `${JT} > answers 404 for a seen entry of another branch or an unknown one, and changes nothing`;
 const SEEN_CHANGE = `${JT} > on the change of a scheduled class move`;
 const SEEN_GROUP = `${JT} > on a group move and the change of a scheduled one`;
+const SEEN_SET_MOVE = `${JT} > on a group move of a set and the change of its move`;
 const TAKE_BACK = `${JT} > on the cancel and undo of class and group moves and of a leaving, with journal rows in both branches`;
 
 const GA = `src/modules/classes/group-answers.test.ts > answers 404 on every path that takes a chosen group or a subject, changing nothing`;
@@ -187,5 +192,22 @@ export const CLASSES_IDS: RouteIds = {
   ],
   'POST /api/groups/transfers/:id/undo': [
     branch('path:id', 'student move', PATH, [GROUP_MOVES_UNKNOWN, GROUP_MOVES_BRANCH, TAKE_BACK]),
+  ],
+  'POST /api/groups/:id/members/:memberId/move': [
+    branch('path:id', 'group', PATH, [SET_MOVES, SET_MOVES_KEY]),
+    branch('path:memberId', 'group membership', PATH, [SET_MOVES, SET_MOVES_KEY]),
+    branch('body:toGroupId', 'group', BODY, [SET_MOVES, SET_MOVES_KEY]),
+    branch(SEEN, 'journal entry', BODY, [SEEN_SET_MOVE]),
+  ],
+  'POST /api/groups/moves/:moveId/change': [
+    branch('path:moveId', 'student move', PATH, [SET_MOVES, SET_MOVES_KEY]),
+    branch('body:toGroupId', 'group', BODY, [SET_MOVES]),
+    branch(SEEN, 'journal entry', BODY, [SEEN_SET_MOVE]),
+  ],
+  'POST /api/groups/moves/:moveId/cancel': [
+    branch('path:moveId', 'student move', PATH, [SET_MOVES, SET_MOVES_KEY]),
+  ],
+  'POST /api/groups/moves/:moveId/undo': [
+    branch('path:moveId', 'student move', PATH, [SET_MOVES, SET_MOVES_KEY]),
   ],
 };

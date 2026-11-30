@@ -510,6 +510,7 @@ describe('a group in the side panel', () => {
                 until: '2027-06-01',
                 state: 'planned',
                 review: false,
+                moveId: null,
               },
             ],
             othersCount: 1,

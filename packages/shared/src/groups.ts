@@ -272,6 +272,11 @@ export const groupMemberSchema = z.object({
   state: groupMemberStateSchema,
   /** "Placed automatically, review" (decision 3). */
   review: z.boolean(),
+  /**
+   * The group move that wrote the row (task 11.30, decision 6), which a change, cancel or undo
+   * of the move names; `null` for a placement and for a row written by a class move.
+   */
+  moveId: z.uuid().nullable(),
 });
 
 export type GroupMember = z.infer<typeof groupMemberSchema>;

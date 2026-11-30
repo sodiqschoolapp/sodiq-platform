@@ -79,9 +79,10 @@ Only the operations in section 10 accept a key. Every other operation answers `4
 - **unlock requests:** sending and withdrawing them (Teacher), and deciding them (Head Teacher, Senior Head Teacher);
 - **lesson plans:** plans, their items and files, plan edit requests, the plan windows and minimums, master plans, and the "not covered" outcomes;
 - **reading:** timetable views, the rating, the early-warning list, and the reports a Head Teacher sees (plan reports, journal discipline, results table, subject mastery);
+- **group sets and moves (Head Teacher, Senior Head Teacher only):** the group sets of the person's own subjects (Head Teacher: own branch; Senior Head Teacher: every branch), one set with its groups, the students not placed and the exempt students in no group (the exemption's kind and dates, never its reason), and a group's members; placing students not placed, "Place automatically", moving a member to another group of the set, changing, cancelling and undoing a move, taking a student out of a group, and withdrawing a planned placement. Every answer names students by first name, surname, UID and class only. The same dates, seats, sex rule and journal checks apply as on the set's page; a past date is for the Academic Vice Principal and the Super Admin, whose role never counts through a key. A Teacher is refused all of it;
 - **the person's notifications:** the list, "mark as read" and "mark all as read", with only the notices sent to the person as a Teacher, Head Teacher or Senior Head Teacher. Their other notices (as a Tutor, for example, or stored before notices named the role they were sent for) are not listed or counted, answer 404 to "mark as read", and stay unread.
 
-A key may **never** use: exports, a student's record (profile, diagnostic score, history), the class, group and student lists, moving students between groups, the person's own account (password, second step, sessions, trusted devices, language, notification settings, photo), and the live connection. An operation added to the platform later stays closed to keys until the school opens it.
+A key may **never** use: exports, a student's record (profile, diagnostic score, history), the class and student lists, the group list and a group's own page, creating, editing, archiving or exporting groups, "Mark reviewed", exemptions, the record's own group transfer (`/api/groups/transfers`, which answers the student's record: use the set's move of section 10), the person's own account (password, second step, sessions, trusted devices, language, notification settings, photo), and the live connection. An operation added to the platform later stays closed to keys until the school opens it.
 
 ## 5. Reading and writing safely
 
@@ -276,6 +277,55 @@ curl -X POST https://app.sodiqschool.uz/api/journal/lessons/0193a7c4-3333-7eee-8
 ```
 
 The Head Teacher of the subject decides it, in the platform or through a key acting for them (`POST /api/journal/unlocks/{unlockId}/decide`).
+
+### 9.8 Place students of an English set and move one
+
+Acting for a Head Teacher of English. First the sets of the person's subjects, with their counts:
+
+```bash
+curl "https://app.sodiqschool.uz/api/groups/sets?notPlaced=true" \
+  -H "X-Integration-Key: $KEY" \
+  -H "X-Acting-Staff-Id: S-260042" \
+  -H "X-Branch-Id: 0193a6f2-7c1e-7d40-9a51-2b8f4c6e1d07"
+```
+
+Each set's `key` is the id of its first group. Read that set on a date: its groups with their free seats, and `notPlaced`, the students of its classes in no group of the subject:
+
+```bash
+curl "https://app.sodiqschool.uz/api/groups/0193a7c4-5555-7aaa-8bbb-000000000001/set?on=2026-12-01" \
+  -H "X-Integration-Key: $KEY" \
+  -H "X-Acting-Staff-Id: S-260042" \
+  -H "X-Branch-Id: 0193a6f2-7c1e-7d40-9a51-2b8f4c6e1d07"
+```
+
+Place two of them into English B from 1 December, all or none:
+
+```bash
+curl -X POST https://app.sodiqschool.uz/api/groups/0193a7c4-5555-7aaa-8bbb-000000000002/members \
+  -H "X-Integration-Key: $KEY" \
+  -H "X-Acting-Staff-Id: S-260042" \
+  -H "X-Branch-Id: 0193a6f2-7c1e-7d40-9a51-2b8f4c6e1d07" \
+  -H "Content-Type: application/json" \
+  -d '{ "students": [{ "id": "0193a7c4-6666-7aaa-8bbb-000000000011" }, { "id": "0193a7c4-6666-7aaa-8bbb-000000000012" }], "from": "2026-12-01" }'
+```
+
+A refusal places nobody: for example a full group (`409 group_full`), or a student already in a group of the subject (`409 student_has_group`, with the student's id in `details[].recordId`). Then move a member of English A to English B from 8 December. Read the members of English A first: each member's `id` is the row the move names.
+
+```bash
+curl https://app.sodiqschool.uz/api/groups/0193a7c4-5555-7aaa-8bbb-000000000001/members \
+  -H "X-Integration-Key: $KEY" \
+  -H "X-Acting-Staff-Id: S-260042" \
+  -H "X-Branch-Id: 0193a6f2-7c1e-7d40-9a51-2b8f4c6e1d07"
+
+curl -X POST https://app.sodiqschool.uz/api/groups/0193a7c4-5555-7aaa-8bbb-000000000001/members/0193a7c4-7777-7aaa-8bbb-000000000021/move \
+  -H "X-Integration-Key: $KEY" \
+  -H "X-Acting-Staff-Id: S-260042" \
+  -H "X-Branch-Id: 0193a6f2-7c1e-7d40-9a51-2b8f4c6e1d07" \
+  -H "Content-Type: application/json" \
+  -d '{ "toGroupId": "0193a7c4-5555-7aaa-8bbb-000000000002", "from": "2026-12-08" }'
+```
+
+The answer names the move by ids only: `{ "moveId": "…", "studentId": "…", "fromGroupId": "…", "toGroupId": "…", "from": "2026-12-08", "state": "moved" }`. Until 8 December it can be changed (`POST /api/groups/moves/{moveId}/change`) or cancelled (`POST /api/groups/moves/{moveId}/cancel`); once begun it is undone with a reason (`POST /api/groups/moves/{moveId}/undo`). A member written by a move shows the same `moveId` in the group's members, so it can be found again later. A move into a group that does not draw from the student's class (another set) answers `409 student_not_in_group_class`; a group of a subject that is not the person's answers `403 permission_denied`.
 
 ## 10. The operations open to keys
 
@@ -4791,9 +4841,455 @@ Answer `200`:
 }
 ```
 
+### Group sets and moves
+
+#### 95. `POST /api/groups/{id}/members/{memberId}/move`
+
+Move the member’s row to another group of the set from a date. Answers the move by ids (`moveId`, the student, both groups, the date), never the student’s record. A past date is refused to a Head Teacher.
+
+Needs `X-Branch-Id`.
+
+| Parameter | In | Required | Type |
+| --- | --- | --- | --- |
+| `id` | path | yes | `uuid` |
+| `memberId` | path | yes | `uuid` |
+
+Request body (`application/json`):
+
+```ts
+{
+  toGroupId: uuid;
+  from: date;
+  journalEntries?: {
+    reason: string;  // length ≥ 1, length ≤ 500
+    seen: {
+      id: uuid;
+      version: integer;  // min 1
+    }[];  // items ≥ 1, items ≤ 2000
+  };
+}
+```
+
+Answer `200`:
+
+```ts
+{
+  moveId: uuid;
+  studentId: uuid;
+  fromGroupId: uuid;
+  toGroupId: uuid;
+  from: date;
+  state: "moved" | "cancelled" | "undone";
+}
+```
+
+#### 96. `POST /api/groups/moves/{moveId}/change`
+
+Change a scheduled group move (one that has not begun): another group or another date.
+
+Needs `X-Branch-Id`.
+
+| Parameter | In | Required | Type |
+| --- | --- | --- | --- |
+| `moveId` | path | yes | `uuid` |
+
+Request body (`application/json`):
+
+```ts
+{
+  toGroupId: uuid;
+  from: date;
+  journalEntries?: {
+    reason: string;  // length ≥ 1, length ≤ 500
+    seen: {
+      id: uuid;
+      version: integer;  // min 1
+    }[];  // items ≥ 1, items ≤ 2000
+  };
+}
+```
+
+Answer `200`:
+
+```ts
+{
+  moveId: uuid;
+  studentId: uuid;
+  fromGroupId: uuid;
+  toGroupId: uuid;
+  from: date;
+  state: "moved" | "cancelled" | "undone";
+}
+```
+
+#### 97. `POST /api/groups/moves/{moveId}/cancel`
+
+Cancel a scheduled group move: the student stays in the first group.
+
+Needs `X-Branch-Id`.
+
+| Parameter | In | Required | Type |
+| --- | --- | --- | --- |
+| `moveId` | path | yes | `uuid` |
+
+Request body (`application/json`):
+
+```ts
+{}
+```
+
+Answer `200`:
+
+```ts
+{
+  moveId: uuid;
+  studentId: uuid;
+  fromGroupId: uuid;
+  toGroupId: uuid;
+  from: date;
+  state: "moved" | "cancelled" | "undone";
+}
+```
+
+#### 98. `POST /api/groups/moves/{moveId}/undo`
+
+Undo a group move that has begun, with a reason: the student is back in the first group from the move’s date.
+
+Needs `X-Branch-Id`.
+
+| Parameter | In | Required | Type |
+| --- | --- | --- | --- |
+| `moveId` | path | yes | `uuid` |
+
+Request body (`application/json`):
+
+```ts
+{
+  reason: string;  // length ≥ 1, length ≤ 500
+}
+```
+
+Answer `200`:
+
+```ts
+{
+  moveId: uuid;
+  studentId: uuid;
+  fromGroupId: uuid;
+  toGroupId: uuid;
+  from: date;
+  state: "moved" | "cancelled" | "undone";
+}
+```
+
+#### 99. `GET /api/groups/sets`
+
+The group sets of the person’s subjects (Head Teacher: own branch; Senior Head Teacher: every branch) with the students placed, not placed and exempt in no group today. `key` is the id of the set’s first group, which the other calls of the set take. Filters: subject, grade, teacher, "with students not placed", archived.
+
+Needs `X-Branch-Id`.
+
+| Parameter | In | Required | Type |
+| --- | --- | --- | --- |
+| `subjectId` | query | no | `uuid` |
+| `grade` | query | no | `number` |
+| `teacherId` | query | no | `uuid` |
+| `notPlaced` | query | no | `"true" \| "false"` |
+| `archived` | query | no | `"true" \| "false"` |
+| `academicYearId` | query | no | `uuid` |
+
+Answer `200`:
+
+```ts
+{
+  sets: {
+    key: uuid;
+    subject: {
+      id: uuid;
+      names: {
+        uz: string;
+        ru: string;
+        en: string;
+      };
+      languageRule: boolean;
+    };
+    classes: {
+      id: uuid;
+      grade: integer;  // min 0, max 11
+      name: string;
+    }[];
+    groups: {
+      id: uuid;
+      academicYearId: uuid;
+      yearName: string;
+      yearStatus: "planned" | "current" | "closed";
+      subject: {
+        id: uuid;
+        names: {
+          uz: string;
+          ru: string;
+          en: string;
+        };
+        languageRule: boolean;
+      };
+      name: string;
+      language: "uz" | "ru";
+      maxSize: integer;  // min 1
+      sex: "male" | "female";
+      grades: integer[];
+      classes: {
+        id: uuid;
+        grade: integer;  // min 0, max 11
+        name: string;
+        language: "uz" | "ru";
+        archived: boolean;
+      }[];
+      kind: "split" | "across";
+      students: integer;  // min 0
+      teacher: {
+        id: uuid;
+        kind: "person" | "vacancy";
+        name: string | null;
+        draft: boolean;
+      } | null;
+      archived: boolean;
+      version: integer;  // min 0
+    }[];
+    placed: integer;  // min 0
+    notPlaced: integer;  // min 0
+    exemptNoGroup: integer;  // min 0
+  }[];
+  today: date;
+}
+```
+
+#### 100. `GET /api/groups/{id}/set`
+
+One set on a date (`on`, today by default): its groups with their seats and sex rule, the students of its classes not placed on the date, and the exempt students in no group with the exemption’s kind and dates (never its reason). Names, UIDs and classes only.
+
+Needs `X-Branch-Id`.
+
+| Parameter | In | Required | Type |
+| --- | --- | --- | --- |
+| `on` | query | no | `date` |
+| `id` | path | yes | `uuid` |
+
+Answer `200`:
+
+```ts
+{
+  key: uuid;
+  subject: {
+    id: uuid;
+    names: {
+      uz: string;
+      ru: string;
+      en: string;
+    };
+    languageRule: boolean;
+  };
+  classes: {
+    id: uuid;
+    grade: integer;  // min 0, max 11
+    name: string;
+  }[];
+  groups: {
+    id: uuid;
+    name: string;
+    language: "uz" | "ru";
+    classes: {
+      id: uuid;
+      grade: integer;  // min 0, max 11
+      name: string;
+    }[];
+    maxSize: integer;  // min 1
+    sex: "male" | "female";
+    members: integer;  // min 0
+    free: integer;
+    teacher: {
+      id: uuid;
+      kind: "person" | "vacancy";
+      name: string | null;
+      draft: boolean;
+    } | null;
+    archived: boolean;
+  }[];
+  notPlaced: {
+    id: uuid;
+    uid: string;
+    firstName: string;
+    lastName: string;
+    class: {
+      id: uuid;
+      grade: integer;  // min 0, max 11
+      name: string;
+    };
+    from: date;
+  }[];
+  exemptNoGroup: {
+    id: uuid;
+    uid: string;
+    firstName: string;
+    lastName: string;
+    class: {
+      id: uuid;
+      grade: integer;  // min 0, max 11
+      name: string;
+    };
+    exemption: {
+      kind: "full";
+      from: date;
+      until: date;
+    };
+  }[];
+  othersCount: integer;  // min 0
+  on: date;
+  today: date;
+}
+```
+
+#### 101. `POST /api/groups/{id}/set/automatic`
+
+"Place automatically": every student of the set not placed goes into the smallest suitable group from a date; exempt students are skipped. Answers who went where.
+
+Needs `X-Branch-Id`.
+
+| Parameter | In | Required | Type |
+| --- | --- | --- | --- |
+| `id` | path | yes | `uuid` |
+
+Request body (`application/json`):
+
+```ts
+{
+  from: date;
+}
+```
+
+Answer `201`:
+
+```ts
+{
+  placed: {
+    studentId: uuid;
+    groupId: uuid;
+  }[];
+}
+```
+
+#### 102. `GET /api/groups/{id}/members`
+
+The members of one group of a set today and the planned ones: `id` is the member’s row, which a move, a take-out and a withdraw name; `moveId` is the group move that wrote the row (to change, cancel or undo it), `null` for a placement.
+
+Needs `X-Branch-Id`.
+
+| Parameter | In | Required | Type |
+| --- | --- | --- | --- |
+| `id` | path | yes | `uuid` |
+
+Answer `200`:
+
+```ts
+{
+  members: {
+    id: uuid;
+    studentId: uuid;
+    uid: string;
+    firstName: string;
+    lastName: string;
+    class: {
+      id: uuid;
+      grade: integer;  // min 0, max 11
+      name: string;
+    };
+    from: date;
+    until: date;
+    state: "current" | "planned";
+    review: boolean;
+    moveId: uuid | null;
+  }[];
+  othersCount: integer;  // min 0
+  freeToday: integer;
+  freeLeast: integer;
+  today: date;
+}
+```
+
+#### 103. `POST /api/groups/{id}/members`
+
+Put students not placed into the group from a date, all or none, with the same checks as on the set’s page (the student’s class, seats, the sex rule, the dates).
+
+Needs `X-Branch-Id`.
+
+| Parameter | In | Required | Type |
+| --- | --- | --- | --- |
+| `id` | path | yes | `uuid` |
+
+Request body (`application/json`):
+
+```ts
+{
+  students: {
+    id: uuid;
+  }[];  // items ≥ 1, items ≤ 60
+  from: date;
+}
+```
+
+Answer `201`: the same shape as the answer of #102.
+
+#### 104. `POST /api/groups/{id}/members/{memberId}/withdraw`
+
+Withdraw a planned placement of the group (one that has not begun).
+
+Needs `X-Branch-Id`.
+
+| Parameter | In | Required | Type |
+| --- | --- | --- | --- |
+| `id` | path | yes | `uuid` |
+| `memberId` | path | yes | `uuid` |
+
+No request body.
+
+Answer `200`: the same shape as the answer of #102.
+
+#### 105. `POST /api/groups/{id}/members/{memberId}/take-out`
+
+"Take out of the group": with nothing entered for the student in the group’s journal, the placement is removed as if it never was; otherwise the student is taken out from a date (tomorrow by default; today only with nothing entered today). The student is then not placed until put into a group.
+
+Needs `X-Branch-Id`.
+
+| Parameter | In | Required | Type |
+| --- | --- | --- | --- |
+| `id` | path | yes | `uuid` |
+| `memberId` | path | yes | `uuid` |
+
+Request body (`application/json`):
+
+```ts
+{
+  from?: date;
+  journalEntries?: {
+    reason: string;  // length ≥ 1, length ≤ 500
+    seen: {
+      id: uuid;
+      version: integer;  // min 1
+    }[];  // items ≥ 1, items ≤ 2000
+  };
+}
+```
+
+Answer `200`:
+
+```ts
+{
+  result: "removed" | "taken_out";
+  from: date;
+}
+```
+
 ### Notifications
 
-#### 95. `GET /api/notifications`
+#### 106. `GET /api/notifications`
 
 The person’s latest notifications, newest first, and how many are unread: only those sent to them as a Teacher, Head Teacher or Senior Head Teacher. The notices of every branch.
 
@@ -4816,7 +5312,7 @@ Answer `200`:
 }
 ```
 
-#### 96. `POST /api/notifications/read-all`
+#### 107. `POST /api/notifications/read-all`
 
 Mark read every notification the list shows through the key; the others stay unread.
 
@@ -4826,7 +5322,7 @@ No request body.
 
 Answer `204`, no body.
 
-#### 97. `POST /api/notifications/{id}/read`
+#### 108. `POST /api/notifications/{id}/read`
 
 Mark one notification read. A notification the list does not show through the key answers 404 and stays unread.
 

@@ -140,6 +140,7 @@ const IN_FORCE: GroupMembers['members'][number] = {
   until: '2027-06-01',
   state: 'current',
   review: false,
+  moveId: null,
 };
 const PLANNED: GroupMembers['members'][number] = {
   ...IN_FORCE,
