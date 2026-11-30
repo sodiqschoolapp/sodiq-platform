@@ -333,6 +333,16 @@ export const PEOPLE_IDS: RouteIds = {
   'POST /api/people/parent-accounts/never-used/export': [
     branch('body:ids', 'relative', `${BODY}; ${RELATIVES}`, [PA_EXPORT]),
   ],
+  // Task 11.31: the accounts of the preview, a snapshot compared with the list read again and
+  // never looked up as a record of the branch; Parent accounts are school-wide and the route is
+  // the Super Admin's alone (plan of #419, decision 6).
+  'POST /api/people/parent-accounts/logins-to-remake': [
+    none(
+      'body:accounts[].accountId',
+      'account',
+      'Decision 6 of #419: the confirm renames exactly the preview; an id that is not in the list read again is refused 409 parent_logins_changed',
+    ),
+  ],
   'GET /api/people/students/:id/relatives': [studentPath([RELATIVES_TAB])],
   'POST /api/people/students/:id/relatives': [
     studentPath([LINKS, NEW_OWNER]),

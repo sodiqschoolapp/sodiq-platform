@@ -49,6 +49,8 @@ export const en = {
   errors: {
     parent_signed_in:
       'This parent has chosen a password already and gets no new slip. If the password is forgotten, reset it on the Parent page.',
+    parent_logins_changed:
+      'The list of logins to make again changed since it was shown. It has been read again: check it and confirm.',
     parent_no_account:
       'This parent has no account yet. Print the slips of a class of the child first.',
     parent_portal_off:
@@ -1826,6 +1828,8 @@ export const en = {
       ParentAccountsController_reset: 'Reset a Parent’s password',
       ParentAccountsController_slipList: 'Parent slips of a class',
       ParentAccountsController_unlinkTelegram: 'Unlink a Parent’s Telegram',
+      ParentLoginsController_confirm: 'Make Parent logins again',
+      ParentLoginsController_preview: 'Logins to make again',
       PatternImportsController_confirm: 'Confirm a timetable import',
       PatternImportsController_preview: 'Preview a timetable import',
       PatternImportsController_template: 'Download the timetable import template',
@@ -2125,6 +2129,7 @@ export const en = {
       journal_unlocks: 'Unlock requests',
       monitoring: 'System status and feedback',
       parent_accounts: 'Parent accounts and slips',
+      parent_logins: 'Parent logins made again',
       past_marks: 'Past marks from before go-live',
       personal_data_report: 'Personal data report',
       plan_masters: 'Master plans',
@@ -5367,6 +5372,7 @@ export const en = {
         slip: 'Parent slip printed',
         digest_frequency: 'Digest frequency chosen',
         first_sign_in: 'Parent signed in for the first time',
+        login_remade: 'Parent login made again',
         never_used: 'Parent accounts never used: report read',
         never_used_export: 'Parent accounts never used: report exported',
       },

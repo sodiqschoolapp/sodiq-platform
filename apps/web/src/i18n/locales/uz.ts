@@ -46,6 +46,8 @@ export const uz: Texts<'one' | 'other'> = {
   errors: {
     parent_signed_in:
       'Bu ota-ona parolni allaqachon tanlagan, unga yangi varaqa chop etilmaydi. Parol unutilgan boʻlsa, uni ota-ona sahifasida tiklang.',
+    parent_logins_changed:
+      'Qayta yaratiladigan loginlar roʻyxati oʻzgardi. U qayta oʻqildi: tekshirib, tasdiqlang.',
     parent_no_account:
       'Bu ota-onaning hali akkaunti yoʻq. Avval farzandi sinfining varaqalarini chop eting.',
     parent_portal_off:
@@ -1852,6 +1854,8 @@ export const uz: Texts<'one' | 'other'> = {
       ParentAccountsController_reset: 'Ota-ona parolini tiklash',
       ParentAccountsController_slipList: 'Sinf ota-onalari varaqalari',
       ParentAccountsController_unlinkTelegram: 'Ota-onaning Telegramini uzish',
+      ParentLoginsController_confirm: 'Ota-onalar loginlarini qayta yaratish',
+      ParentLoginsController_preview: 'Qayta yaratiladigan loginlar',
       PatternImportsController_confirm: 'Dars jadvali importini tasdiqlash',
       PatternImportsController_preview: 'Dars jadvali importini koʻrib chiqish',
       PatternImportsController_template: 'Dars jadvali importi shablonini yuklab olish',
@@ -2151,6 +2155,7 @@ export const uz: Texts<'one' | 'other'> = {
       journal_unlocks: 'Qulfni ochish soʻrovlari',
       monitoring: 'Tizim holati va fikrlar',
       parent_accounts: 'Ota-onalar hisoblari va varaqchalar',
+      parent_logins: 'Qayta yaratilgan ota-ona loginlari',
       past_marks: 'Ishga tushishdan oldingi baholar',
       personal_data_report: 'Shaxsiy maʼlumotlar hisoboti',
       plan_masters: 'Master-rejalar',
@@ -5419,6 +5424,7 @@ export const uz: Texts<'one' | 'other'> = {
         slip: 'Ota-ona varaqasi chop etildi',
         digest_frequency: 'Xabarnoma chastotasi tanlandi',
         first_sign_in: 'Ota-ona birinchi marta kirdi',
+        login_remade: 'Ota-ona logini qayta yaratildi',
         never_used: 'Foydalanilmagan ota-ona akkauntlari: hisobot oʻqildi',
         never_used_export: 'Foydalanilmagan ota-ona akkauntlari: hisobot yuklab olindi',
       },

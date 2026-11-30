@@ -43,6 +43,8 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
   errors: {
     parent_signed_in:
       'Этот родитель уже выбрал пароль, новый бланк ему не печатается. Если пароль забыт, сбросьте его на странице родителя.',
+    parent_logins_changed:
+      'Список логинов, которые нужно создать заново, изменился. Он прочитан снова: проверьте его и подтвердите.',
     parent_no_account:
       'У этого родителя ещё нет аккаунта. Сначала напечатайте бланки класса его ребёнка.',
     parent_portal_off:
@@ -1827,6 +1829,8 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       ParentAccountsController_reset: 'Сбросить пароль родителя',
       ParentAccountsController_slipList: 'Бланки родителей класса',
       ParentAccountsController_unlinkTelegram: 'Отвязать Telegram родителя',
+      ParentLoginsController_confirm: 'Создать логины родителей заново',
+      ParentLoginsController_preview: 'Логины, которые нужно создать заново',
       PatternImportsController_confirm: 'Подтвердить импорт расписания',
       PatternImportsController_preview: 'Просмотр импорта расписания',
       PatternImportsController_template: 'Скачать шаблон импорта расписания',
@@ -2126,6 +2130,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       journal_unlocks: 'Запросы на разблокировку',
       monitoring: 'Состояние системы и отзывы',
       parent_accounts: 'Учётные записи родителей и листки',
+      parent_logins: 'Логины родителей, созданные заново',
       past_marks: 'Прошлые оценки до запуска',
       personal_data_report: 'Отчёт о персональных данных',
       plan_masters: 'Мастер-планы',
@@ -5645,6 +5650,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         slip: 'Напечатан бланк родителя',
         digest_frequency: 'Выбрана частота сводки',
         first_sign_in: 'Родитель вошёл впервые',
+        login_remade: 'Логин родителя создан заново',
         never_used: 'Неиспользованные аккаунты родителей: отчёт прочитан',
         never_used_export: 'Неиспользованные аккаунты родителей: отчёт выгружен',
       },

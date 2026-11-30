@@ -514,6 +514,20 @@ export const PEOPLE_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     description: 'The Excel file of the Parent accounts never used.',
   },
 
+  // Task 11.31: the Parent logins made again, the Super Admin alone.
+  'GET /api/people/parent-accounts/logins-to-remake': {
+    group: 'students',
+    description:
+      "The Parent accounts whose login is not what the rule makes from the relative's full name: old login, new login, whether a password was chosen and whether a Telegram chat is linked; and the number of names that give no login.",
+  },
+  'POST /api/people/parent-accounts/logins-to-remake': {
+    kind: 'change',
+    group: 'students',
+    description:
+      'Renames the Parent logins of the preview in one step, each row exactly as the preview showed it (accountId, oldLogin, newLogin); linked chats are told by the bot.',
+    basis: { kind: 'read', route: 'GET /api/people/parent-accounts/logins-to-remake', args: {} },
+  },
+
   // Branch moves.
   'GET /api/people/branch-moves/targets': {
     group: 'students',

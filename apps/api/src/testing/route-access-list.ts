@@ -723,6 +723,9 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   },
   'GET /api/people/parents/:relativeId/account': { branch: 'request', roles: STUDENT_EDITORS },
   'GET /api/people/parent-accounts/never-used': { branch: 'request', roles: STUDENT_EDITORS },
+  // Task 11.31: the logins made again, the Super Admin alone, school-wide (parent-logins.test.ts).
+  'GET /api/people/parent-accounts/logins-to-remake': { branch: 'none', roles: ['super_admin'] },
+  'POST /api/people/parent-accounts/logins-to-remake': { branch: 'none', roles: ['super_admin'] },
   'POST /api/people/parent-accounts/never-used/export': {
     branch: 'request',
     roles: STUDENT_EDITORS,
