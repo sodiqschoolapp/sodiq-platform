@@ -146,13 +146,20 @@ async function noGroupOf(
   for (const row of found.rows) {
     const list = answer.get(row.student_id) ?? [];
     const last = list.at(-1);
+    // Two class rows (or runs) may give the same days: a stretch that touches or overlaps the last
+    // one of its mark is joined to it, the part past the last one kept otherwise (spec review of
+    // the code, should-fix 3: never dropped).
     if (
       last !== undefined &&
-      last.until === row.from &&
+      row.from <= last.until &&
       last.coveredByFullExemption === row.covered
     ) {
-      list[list.length - 1] = { ...last, until: row.until };
-    } else if (last === undefined || row.from >= last.until) {
+      if (row.until > last.until) list[list.length - 1] = { ...last, until: row.until };
+    } else if (last !== undefined && row.from < last.until) {
+      if (row.until > last.until) {
+        list.push({ from: last.until, until: row.until, coveredByFullExemption: row.covered });
+      }
+    } else {
       list.push({ from: row.from, until: row.until, coveredByFullExemption: row.covered });
     }
     answer.set(row.student_id, list);

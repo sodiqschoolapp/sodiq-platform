@@ -186,6 +186,8 @@ describe('a student in no group of a subject, in the results', () => {
       .returning('id')
       .executeTakeFirstOrThrow();
 
+    // The weights of the subject in the quarter: written once for the file (the spec review of
+    // the code, should-fix 1: written, never "if it can be"; no other test of the file writes them).
     await database.migrator
       .insertInto('subject_quarter_weights')
       .values({
@@ -196,9 +198,8 @@ describe('a student in no group of a subject, in the results', () => {
         classwork: 40,
         homework: 40,
         rating_exam: null,
-      } as never)
-      .execute()
-      .catch(() => undefined);
+      })
+      .execute();
     const flagged = await transactions.run([north], async (transaction) =>
       flaggedIn(
         (
@@ -206,7 +207,7 @@ describe('a student in no group of a subject, in the results', () => {
             branchId: north,
             timeZone: 'Asia/Tashkent',
             now: new Date(NOW),
-            quarter: { ...quarter, academicYearId: year } as never,
+            quarter: { ...quarter, number: 1, academicYearId: year },
             subjectIds: [cells.subject],
           })
         ).journals,

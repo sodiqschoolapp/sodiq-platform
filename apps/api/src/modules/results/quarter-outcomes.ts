@@ -93,6 +93,23 @@ async function membersOf(
             and g.valid_from < g.valid_until
             and g.valid_from <= ${quarter.endDate}::date and g.valid_until > ${quarter.startDate}::date
         )
+        -- Bound by the subject in the quarter as noGroupOf reads it (spec review of the code,
+        -- should-fix 2): a run of the subject of the class over a day of the row in the quarter,
+        -- with a group open to the student's sex.
+        and exists (
+          select 1
+          from class_group_subject_runs(m.class_id) run
+          join students s on s.id = m.student_id
+          where run.subject_id = ${journal.subjectId}::uuid
+            and daterange(coalesce(run.from_day, '-infinity'::date), coalesce(run.until_day, 'infinity'::date))
+              && daterange(
+                greatest(m.valid_from, ${quarter.startDate}::date),
+                least(m.valid_until, ${quarter.endDate}::date + 1)
+              )
+            and exists (
+              select 1 from groups o where o.id = any(run.group_ids) and (o.sex is null or o.sex = s.sex)
+            )
+        )
         and ${journal.groupId}::uuid = (
           select f.id from groups f
           join group_classes fc on fc.group_id = f.id and fc.class_id = m.class_id
