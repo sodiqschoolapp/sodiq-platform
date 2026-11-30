@@ -1,6 +1,6 @@
 # Spec change proposal: one family account per student, sign-up through the bot, logins made again
 
-Requested by the owner, 30 November 2026, in chat. Status: **decisions made by the owner on 30 November 2026 (§7); ready for `/spec-change`**. Nothing in `docs/spec/` changes until the owner runs it.
+Requested by the owner, 30 November 2026, in chat. Status: **approved by the owner in full on 30 November 2026 and applied** (`docs/spec-changes.md`, 30 November 2026, one family account per student). The decisions made without the owner at the end of §7 were approved with it.
 
 ## 1. The request
 
@@ -28,7 +28,7 @@ The owner, in chat:
 | Main contact | Exactly one relative for each student who has relatives (database check) | `student_relatives.main_contact` (0036) |
 | First password | Printed on a slip, class by class, valid 30 days. A reset gives a slip valid 7 days. | `parent-accounts.service.ts` |
 | Login | Made once from the relative's full name, never changed: the application has no right to update `accounts.login` (0005, 0027). Since 29 November the name is read as "surname name …". Before that, the first and last words were read, so a name with a patronymic gave `b.ogli`. | `parentLoginBase`, `auth/login.ts` |
-| Telegram | One account to one chat and one chat to one account (two unique indexes, 0159). Signing in from a second chat **moves** the link and tells the first chat. | `telegram_links`, `telegram-links.ts` |
+| Telegram | One account to one chat and one chat to one account (two unique indexes, 0160). Signing in from a second chat **moves** the link and tells the first chat. | `telegram_links`, `telegram-links.ts` |
 | The bot | Answers `/start` with a button that opens the mini app. No conversation, no stored state. | `portal/telegram/telegram.controller.ts` |
 | Language | One per account. The bot uses it, else Telegram's language, else Uzbek. | `accounts.language` |
 
@@ -293,7 +293,7 @@ Asked by the owner, 30 November 2026: change the responsible relative to another
 | **11.32 Relatives: phone optional, one search, "Change responsible"** | the main phone optional, "no phone of their own" folded into an empty phone; one search by name or phone in the add form and in "Change responsible", with the scope of D10; the "same person?" notice; "Change responsible" with "stays as a record" or "unlinked" and "for them too" (§4.7); audit | 5 (what the search shows, D10); **Look first**: relatives readable across branches, decided by the owner (D10) |
 | **11.33 One responsible relative for brothers and sisters** | finding the families, the proposed relative, the page for the Super Admin and the Academic Vice Principal, the confirm, the warning on a later split (§4.2) | 3 (changes existing main contacts) |
 | **11.34 Family accounts** | the portal scope reads only links where the relative is the main contact; accounts only for responsible relatives; slips and reset for them only; the switches hidden on other links; a change of main contact moves the child; the switch of §4.6; the privacy tests of 11.2 to 11.6 run again for the new scope | 3 (switches existing accounts off), 5 (what the `parent` role sees) |
-| **11.35 Several chats per account, language per chat** | 0159's unique index on the account replaced by a limit of 5 open chats (a trigger); a second chat adds a link; the chat list in the portal and on the Parent page; a password change ends the others; the digest and announcements to each chat in its language | 5 (the parent unlinks other chats); **Look first**: a unique index removed because the requirement changed |
+| **11.35 Several chats per account, language per chat** | 0160's unique index on the account replaced by a limit of 5 open chats (a trigger); a second chat adds a link; the chat list in the portal and on the Parent page; a password change ends the others; the digest and announcements to each chat in its language | 5 (the parent unlinks other chats); **Look first**: a unique index removed because the requirement changed |
 | **11.36 Sign-up through the bot** | `telegram_bot_chats` with its stored expiry; the steps of §4.3 with inline buttons and the contact button; the phone kept; the closest-name match (`closestStudents`, with its table of look-alike names); the one-time claim key; the mini app's "choose your password" page; limits; audit; texts in three languages | 5 (a public claim route, the bot creating an account) |
 
 The order:
