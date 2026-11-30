@@ -180,10 +180,18 @@ export function SplitFamiliesPage() {
                   <span>
                     {relative.fullName}
                     <span className="text-muted-foreground">
-                      {relative.ownPassword ? ` · ${t('people.families.signedIn')}` : ''}
-                      {relative.id === family.proposedRelativeId
-                        ? ` · ${t('people.families.proposed')}`
-                        : ''}
+                      {relative.ownPassword && (
+                        <>
+                          {' · '}
+                          {t('people.families.signedIn')}
+                        </>
+                      )}
+                      {relative.id === family.proposedRelativeId && (
+                        <>
+                          {' · '}
+                          {t('people.families.proposed')}
+                        </>
+                      )}
                     </span>
                   </span>
                 </label>

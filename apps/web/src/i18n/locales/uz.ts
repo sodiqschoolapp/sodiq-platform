@@ -52,7 +52,7 @@ export const uz: Texts<'one' | 'other'> = {
       'Oilalar roʻyxati koʻrsatilganidan beri oʻzgardi. U qayta oʻqildi: tekshirib, tasdiqlang.',
     families_one_at_a_time: 'Oilalarni bittadan tasdiqlang.',
     family_across_branches:
-      'Bu oilada boshqa filialda oʻqiydigan farzand bor: bitta masʼul qarindoshni super-administrator belgilaydi.',
+      'Bu oilada boshqa filialda oʻqiydigan farzand bor: bitta masʼul qarindoshni Super Admin belgilaydi.',
     parent_no_account:
       'Bu ota-onaning hali akkaunti yoʻq. Avval farzandi sinfining varaqalarini chop eting.',
     parent_portal_off:
@@ -4588,7 +4588,7 @@ export const uz: Texts<'one' | 'other'> = {
       signedIn: 'portalga kirgan',
       proposed: 'taklif etilgan',
       forSuperAdmin:
-        'Bu oilaning farzandi boshqa filialda oʻqiydi: buni super-administrator tuzatadi.',
+        'Bu oilaning farzandi boshqa filialda oʻqiydi: buni Super Admin tuzatadi.',
       emptyTitle: 'Har bir oilada bitta masʼul qarindosh bor',
       empty: 'Asosiy aloqasi har xil boʻlgan aka-uka va opa-singillar shu yerda chiqadi.',
       fixable_one: 'Tuzatiladigan {{count}} ta oila',
