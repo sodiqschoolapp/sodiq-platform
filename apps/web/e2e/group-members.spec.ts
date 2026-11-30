@@ -48,7 +48,8 @@ test('an Academic Vice Principal places students into groups by hand and automat
   await expect(heading(page, en.home.title)).toBeVisible();
 
   const texts = en.groups;
-  await page.goto('/groups');
+  // Task 11.29: the Groups page opens by set; "All groups" is the list of every group.
+  await page.goto('/groups?by=groups');
   await expect(heading(page, texts.title)).toBeVisible();
   await page.getByRole('button', { name: '7-G-1', exact: true }).click();
   const panel = page.getByRole('complementary', { name: '7-G-1' });
@@ -62,10 +63,15 @@ test('an Academic Vice Principal places students into groups by hand and automat
   await expect(panel.getByText('Aliyeva Nodira', { exact: true })).toBeVisible();
   await expect(panel.getByText('Bakirova Feruza', { exact: true })).toBeVisible();
 
-  // The placement screen: Geometry and grade 7 are the only choice.
+  // Task 11.29 (`05`, Group sets): the Geometry set of 7 Oxford, opened from the Groups page.
   await page.goto('/groups');
-  await page.getByRole('link', { name: texts.placementLink, exact: true }).click();
-  await expect(heading(page, texts.placement.title)).toBeVisible();
+  await page
+    .getByRole('row')
+    .filter({ hasText: '7 Oxford' })
+    .getByRole('button', { name: 'Geometry', exact: true })
+    .click();
+  await page.getByRole('link', { name: texts.set.open }).click();
+  await expect(heading(page, 'Geometry · 7 Oxford')).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: 'Davronova Gulchehra' })).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: 'Aliyeva Nodira' })).toHaveCount(0);
   await screenshot(page, 'placement-screen');
@@ -79,7 +85,7 @@ test('an Academic Vice Principal places students into groups by hand and automat
   await expect(page.getByText(texts.placement.emptyTitle)).toBeVisible();
 
   // Both went into the smaller group, tagged for review.
-  await page.goto('/groups');
+  await page.goto('/groups?by=groups');
   await page.getByRole('button', { name: '7-G-2', exact: true }).click();
   const second = page.getByRole('complementary', { name: '7-G-2' });
   await expect(second.getByText(texts.review)).toHaveCount(2);
@@ -114,9 +120,29 @@ test('an Academic Vice Principal places students into groups by hand and automat
   await expect(notice).toBeVisible();
   await expect(notice.getByRole('link', { name: en.classes.reviewGroups })).toBeVisible();
   await screenshot(page, 'class-path-groups', path.join(SCREENS, '../3.2c'));
-  await page.goto('/groups');
+  await page.goto('/groups?by=groups');
   await page.getByRole('button', { name: '7-G-1', exact: true }).click();
   const first = page.getByRole('complementary', { name: '7-G-1' });
   await expect(first.getByText('Fozilova Komila', { exact: true })).toBeVisible();
   await expect(first.getByText(texts.review)).toHaveCount(1);
+
+  // Task 11.29: "Take out of the group" on the set's page. Nothing was entered for Ergasheva
+  // Iroda in 7-G-2, so the placement is removed as if it never was, and she is listed under
+  // "not placed" again.
+  await page.goto('/groups');
+  await page
+    .getByRole('row')
+    .filter({ hasText: '7 Oxford' })
+    .getByRole('button', { name: 'Geometry', exact: true })
+    .click();
+  await page.getByRole('link', { name: texts.set.open }).click();
+  await expect(heading(page, 'Geometry · 7 Oxford')).toBeVisible();
+  const card = page.getByRole('listitem').filter({ hasText: '7-G-2' }).first();
+  const member = card.getByRole('listitem').filter({ hasText: 'Ergasheva Iroda' });
+  await member.getByRole('button', { name: texts.set.takeOut, exact: true }).click();
+  // The second: the button of the box that opened, beside the date (tomorrow by default).
+  await member.getByRole('button', { name: texts.set.takeOut, exact: true }).last().click();
+  await expect(page.getByRole('status').filter({ hasText: texts.set.done.removed })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: 'Ergasheva Iroda' })).toBeVisible();
+  await screenshot(page, 'set-take-out', path.join(SCREENS, '../11.29'));
 });

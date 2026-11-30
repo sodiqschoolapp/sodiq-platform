@@ -241,6 +241,16 @@ begin
       and e.student_id = student_ref
       and e.kind in ('score', 'did_not_sit')
       and journal_rating_date(x.journal_id, x.quarter_id) >= from_day
+  ) or exists (
+    -- A comment on a rating entry (target `rating`, 0120): of the exam, not of a lesson.
+    select 1
+    from journal_comments c
+    join journal_rating_exams x on x.id = c.rating_exam_id
+    join journals j on j.id = x.journal_id
+    where j.group_id = group_ref
+      and c.student_id = student_ref
+      and c.body is not null
+      and journal_rating_date(x.journal_id, x.quarter_id) >= from_day
   );
 end;
 $$;

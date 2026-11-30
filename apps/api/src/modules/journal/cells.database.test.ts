@@ -897,6 +897,193 @@ describe('journal cells in the database', () => {
       expect(failure.constraint).toBe('group_memberships_only_shrink');
     });
 
+    // Spec review of the code, must-fix 9: each branch of `group_member_has_entries` and each
+    // refusal of `group_memberships_taken_out`. The entries are written past their own guards
+    // (their triggers off for the insert, in its transaction), as fixtures of the reader: the guards of comments and rating
+    // entries are tested in their own files.
+    const PAST_GUARDS = [
+      'journals',
+      'journal_rating_exams',
+      'journal_rating_entries',
+      'journal_comments',
+      'group_memberships',
+    ] as const;
+    const pastGuards = async (transaction: Transaction, on: 'disable' | 'enable') => {
+      for (const table of PAST_GUARDS) {
+        await sql`alter table ${sql.table(table)} ${sql.raw(on)} trigger user`.execute(transaction);
+      }
+    };
+    /** Work done with the guards of those tables off, on again before the commit. */
+    const pastGuarded = (work: (transaction: Transaction) => Promise<void>) =>
+      database.migrator.transaction().execute(async (transaction) => {
+        await pastGuards(transaction, 'disable');
+        await work(transaction);
+        await pastGuards(transaction, 'enable');
+      });
+
+    async function entryPastGuards(
+      kind: 'note' | 'rating' | 'rating_comment',
+      scene: { groupId: string; student: string; lesson: string },
+      examDate = '2026-10-12',
+    ) {
+      await pastGuarded(async (transaction) => {
+        if (kind === 'note') {
+          await transaction
+            .insertInto('journal_comments')
+            .values({
+              branch_id: north,
+              student_id: scene.student,
+              target: 'note',
+              lesson_id: scene.lesson,
+              body: 'Helped a classmate',
+              visibility: 'staff',
+              version: 1,
+              changed_by: account,
+              changed_how: 'entry',
+              changed_at: new Date(0),
+            })
+            .execute();
+          return;
+        }
+        const journal = await transaction
+          .insertInto('journals')
+          .values({
+            branch_id: north,
+            academic_year_id: years.get(north)?.year ?? '',
+            group_id: scene.groupId,
+            subject_id: subject,
+            runs: sql`'{[2026-09-01,)}'::datemultirange`,
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        const exam = await transaction
+          .insertInto('journal_rating_exams')
+          .values({
+            branch_id: north,
+            journal_id: journal.id,
+            quarter_id: years.get(north)?.quarters[0] ?? '',
+            exam_date: examDate,
+            version: 1,
+            changed_by: account,
+            changed_at: new Date(0),
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        if (kind === 'rating') {
+          await transaction
+            .insertInto('journal_rating_entries')
+            .values({
+              branch_id: north,
+              rating_exam_id: exam.id,
+              student_id: scene.student,
+              kind: 'score',
+              score: 77,
+              version: 1,
+              changed_by: account,
+              changed_how: 'entry',
+              changed_at: new Date(0),
+            })
+            .execute();
+          return;
+        }
+        await transaction
+          .insertInto('journal_comments')
+          .values({
+            branch_id: north,
+            student_id: scene.student,
+            target: 'rating',
+            rating_exam_id: exam.id,
+            body: 'Sat the exam late',
+            visibility: 'staff',
+            version: 1,
+            changed_by: account,
+            changed_how: 'entry',
+            changed_at: new Date(0),
+          })
+          .execute();
+      });
+    }
+
+    const hasEntries = async (student: string, groupId: string, from: string) =>
+      (
+        await sql<{ found: boolean }>`
+          select group_member_has_entries(${student}::uuid, ${groupId}::uuid, ${from}::date) as found
+        `.execute(database.migrator)
+      ).rows[0]?.found;
+
+    for (const kind of ['note', 'rating', 'rating_comment'] as const) {
+      it(`counts a ${kind.replace('_', ' ')} as an entry from its day, and refuses the removal`, async () => {
+        const scene = await groupScene();
+        await entryPastGuards(kind, scene);
+        const day = (
+          await database.migrator
+            .selectFrom('lessons')
+            .select(sql<string>`lesson_date::text`.as('day'))
+            .where('id', '=', scene.lesson)
+            .executeTakeFirstOrThrow()
+        ).day;
+        const on = kind === 'note' ? day : '2026-10-12';
+        expect(await hasEntries(scene.student, scene.groupId, on)).toBe(true);
+        const after = new Date(`${on}T00:00:00Z`);
+        after.setUTCDate(after.getUTCDate() + 1);
+        expect(
+          await hasEntries(scene.student, scene.groupId, after.toISOString().slice(0, 10)),
+        ).toBe(false);
+        const failure = await refusal(
+          inBranch(north, (transaction) => remove(transaction, scene.row)),
+        );
+        expect(failure.constraint).toBe('group_memberships_removed_empty');
+      });
+    }
+
+    const update = (row: string, values: Record<string, unknown>) =>
+      refusal(
+        inBranch(north, async (transaction) => {
+          await audited(transaction, north);
+          await transaction
+            .updateTable('group_memberships')
+            .set(values as never)
+            .where('id', '=', row)
+            .execute();
+        }),
+      );
+
+    it('refuses a removal of a row that has ended, and one that does not end at its start', async () => {
+      const { row } = await groupScene();
+      expect(
+        (await update(row, { valid_until: sql`valid_from + 1`, ended_by: 'removed' })).constraint,
+      ).toBe('group_memberships_only_shrink');
+      await inBranch(north, async (transaction) => {
+        await audited(transaction, north);
+        await transaction
+          .updateTable('group_memberships')
+          .set({ valid_until: '2026-10-20', ended_by: 'taken_out' })
+          .where('id', '=', row)
+          .execute();
+      });
+      expect(
+        (await update(row, { valid_until: sql`valid_from`, ended_by: 'removed' })).constraint,
+      ).toBe('group_memberships_only_shrink');
+    });
+
+    it('refuses a take-out that leaves no day, and one of a row ended otherwise', async () => {
+      const { row } = await groupScene();
+      expect(
+        (await update(row, { valid_until: sql`valid_from`, ended_by: 'taken_out' })).constraint,
+      ).toBe('group_memberships_only_shrink');
+      const other = await groupScene();
+      await pastGuarded(async (transaction) => {
+        await transaction
+          .updateTable('group_memberships')
+          .set({ valid_until: sql`valid_from`, ended_by: 'withdrawn' })
+          .where('id', '=', other.row)
+          .execute();
+      });
+      expect(
+        (await update(other.row, { valid_until: '2026-10-20', ended_by: 'taken_out' })).constraint,
+      ).toBe('group_memberships_only_shrink');
+    });
+
     it('a save waits for a held removal and is refused', async () => {
       const { row, student, lesson: id } = await groupScene();
       const held = await holdOpen(north, (transaction) => remove(transaction, row));

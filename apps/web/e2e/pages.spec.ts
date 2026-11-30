@@ -67,8 +67,8 @@ const LISTS = [
   ['classes', '/classes', en.classes.title],
   // Task 3.2a: the seeded group.
   ['groups', '/groups', en.groups.title],
-  // Task 3.2b: the seeded student of 7 Harvard in no Geometry group.
-  ['groups-placement', '/groups/placement', en.groups.placement.title],
+  // Task 11.29: the list of every group (the page opens by set).
+  ['groups-all', '/groups?by=groups', en.groups.title],
   // Task 3.4a: the seeded load row of 7 Harvard.
   ['timetable-load', '/timetable/load', en.timetable.load.title],
 ] as const;
