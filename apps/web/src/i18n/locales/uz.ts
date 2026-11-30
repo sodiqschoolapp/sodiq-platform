@@ -4463,6 +4463,36 @@ export const uz: Texts<'one' | 'other'> = {
       unlinkTitle: '{{name}} uchun Telegram uzilsinmi?',
       unlinkText: 'Portal endi ota-onaning Telegramidan parolsiz ochilmaydi. Parol oʻzgarmaydi.',
     },
+    // Task 11.31: the Parent logins made again.
+    parentLogins: {
+      button_one: 'Qayta yaratiladigan loginlar: {{count}}',
+      button_other: 'Qayta yaratiladigan loginlar: {{count}}',
+      title: 'Qayta yaratiladigan loginlar',
+      intro:
+        'Bu loginlar avvalgi qoida boʻyicha yaratilgan. Har biri bugungi qoida boʻyicha login oladi; parollar oʻzgarmaydi.',
+      done_one: '{{count}} ta login qayta yaratildi.',
+      done_other: '{{count}} ta login qayta yaratildi.',
+      changed: 'Roʻyxat oʻzgardi va qayta oʻqildi. Tekshirib, tasdiqlang.',
+      name: 'Qarindosh',
+      oldLogin: 'Eski login',
+      newLogin: 'Yangi login',
+      ownPassword: 'Oʻz paroli',
+      chat: 'Telegram',
+      yes: 'Ha',
+      no: 'Yoʻq',
+      chatLinked: 'Bot xabar beradi',
+      browserOnly: 'Faqat brauzer: xabar bering',
+      tellBrowserOnly_one:
+        '{{count}} ta akkaunt faqat brauzerda ishlatiladi: oilaga yangi loginni ayting yoki varaqchani qayta chop eting.',
+      tellBrowserOnly_other:
+        '{{count}} ta akkaunt faqat brauzerda ishlatiladi: oilalarga yangi loginlarni ayting yoki varaqchalarni qayta chop eting.',
+      cannotMake_one: '{{count}} ta ismdan login tuzib boʻlmaydi; u oʻzgarishsiz qoladi.',
+      cannotMake_other: '{{count}} ta ismdan login tuzib boʻlmaydi; ular oʻzgarishsiz qoladi.',
+      back: 'Orqaga',
+      close: 'Yopish',
+      confirm_one: '{{count}} ta loginni qayta yaratish',
+      confirm_other: '{{count}} ta loginni qayta yaratish',
+    },
     parentsNeverUsed: {
       title: 'Hech kirmagan ota-onalar',
       caption: 'Foydalanilmagan ota-ona akkauntlari',

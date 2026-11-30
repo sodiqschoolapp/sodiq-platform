@@ -4416,6 +4416,36 @@ export const en = {
       unlinkText:
         "The portal no longer opens from the parent's Telegram without the password. The password stays.",
     },
+    // Task 11.31: the Parent logins made again.
+    parentLogins: {
+      button_one: 'Logins to make again: {{count}}',
+      button_other: 'Logins to make again: {{count}}',
+      title: 'Logins to make again',
+      intro:
+        'These logins were made by the earlier rule. Each one gets the login of today’s rule; passwords do not change.',
+      done_one: '{{count}} login made again.',
+      done_other: '{{count}} logins made again.',
+      changed: 'The list changed since it was shown and has been read again. Check it and confirm.',
+      name: 'Relative',
+      oldLogin: 'Old login',
+      newLogin: 'New login',
+      ownPassword: 'Own password',
+      chat: 'Telegram',
+      yes: 'Yes',
+      no: 'No',
+      chatLinked: 'Told by the bot',
+      browserOnly: 'Browser only: tell them',
+      tellBrowserOnly_one:
+        '{{count}} account is used only in a browser: tell the family its new login, or print its slip again.',
+      tellBrowserOnly_other:
+        '{{count}} accounts are used only in a browser: tell the families their new logins, or print their slips again.',
+      cannotMake_one: '{{count}} name gives no login and is left as it is.',
+      cannotMake_other: '{{count}} names give no login and are left as they are.',
+      back: 'Back',
+      close: 'Close',
+      confirm_one: 'Make {{count}} login again',
+      confirm_other: 'Make {{count}} logins again',
+    },
     parentsNeverUsed: {
       title: 'Parents never signed in',
       caption: 'Parent accounts never used',
