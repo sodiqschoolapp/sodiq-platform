@@ -65,6 +65,12 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 30 November 2026: a group holds up to 100 students (the owner, outside the build plan)
+
+| Decision | Reason |
+| --- | --- |
+| The owner raised the largest maximum size of a group from 60 to 100 on 30 November 2026: `GROUP_MAX_SIZE` 100 in `packages/shared/src/groups.ts` (also the bound of one "Put into a group", `GROUP_PLACEMENT_MAX_STUDENTS`), and migration 0194 replaces `groups_max_size_check` with `between 1 and 100`. This replaces "size 1 to 60" of task 3.2a, decision 7. The class limit, `CLASS_MAX_SIZE` 60, is unchanged | In the Istirohat branch Moliya (Finance) is taught to 11 Princeton, 11 Yale and 11 Princeton Plus together as one group of 63 students, which the student import refused (`group_full`). Not a spec change: the spec fixes no number. A wider check changes no existing row |
+
 ## 30 November 2026: group sets and group moves through an integration key (task 11.30)
 
 Plan approved on pull request #416 with corrections 1 (the group list and a group's page are refused `integration_key_route_closed` in the key test) and 2 (`moveId` is `null` for a row of a class move, tested). Stop-list item 5 approved by the owner on 29 November 2026 in chat and through the `/spec-change` of group sets. Flagged on issue #42.
@@ -4178,7 +4184,7 @@ Plan approved on pull request #91 with corrections 1 to 4; decisions 1, 2, 11, 1
 | **Look first.** The group has no teacher field; the card and panel show "—" for the teacher until 3.4. Proposed `/spec-change` for `05`, Group, Fields: "Subject, grade or two grades, name (7-M-1), language, maximum size. The teacher (or a vacancy) of a group is the teacher of its teaching load row." | Decision 15 |
 | **Look first.** The database refuses a group whose subject does not list every grade of its classes (`group_subject_grade`), earlier than the spec's load step | Decision 16 |
 | A split is a group of one class; the kind is derived; `group_classes` link rows may be deleted by the application, the sets in the audit entry | Decisions 3 and 4 |
-| One planned or current year and one subject, fixed (`groups_fixed` for every user); a name of 1 to 40 letters, digits, spaces, hyphens and Uzbek apostrophes, a digit allowed first, unique per branch and year among archived groups too by `class_name_key`; size 1 to 60 | Decisions 5 to 7, correction 3 |
+| One planned or current year and one subject, fixed (`groups_fixed` for every user); a name of 1 to 40 letters, digits, spaces, hyphens and Uzbek apostrophes, a digit allowed first, unique per branch and year among archived groups too by `class_name_key`; size 1 to 60 (1 to 100 from 30 November 2026, owner) | Decisions 5 to 7, correction 3 |
 | The language: the classes' when they share one (`group_language`), chosen when they differ, with `confirmMixedLanguage` for a subject under the language rule (in the audit entry); a class language change moves its one-language groups in the same transaction (`groupsMoved` in the class's entry) and needs `confirmMixedGroups` for a group it makes mixed (`class_language_mixes_groups`, the groups named) | Decision 8 |
 | The two-grade slot rule is shown, never refused, at the save: `sharedLessonSlots` and `twoGradeSlots` of `packages/timetable-rules` compare clock minutes, from the later of `branch_today` at `transactionMoment` and the year's first day; `GET api/groups/slot-check` under `groups` `create` | Decision 9 |
 | Archive is the only removal; an archived group is not checked again; a restore runs every rule | Decision 10 |

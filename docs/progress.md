@@ -2,6 +2,12 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 30 November 2026: a group holds up to 100 students (the owner, outside the build plan)
+
+- Built: `GROUP_MAX_SIZE` 60 → 100 (`packages/shared/src/groups.ts`; the group form's note and the bound of one placement follow it) and migration 0194, `groups_max_size_check` `between 1 and 100`. The class limit stays 60. Decision: `docs/decisions.md`, 30 November 2026.
+- Tests: 100 taken and 101 refused by the schema (`packages/shared/src/groups.test.ts`), the route (`groups.test.ts`, 400 with nothing written) and the check (`groups.database.test.ts`); a placement of 100 students taken.
+- The next sessions must know: the 63 Istirohat students of the Moliya group (11 Princeton, 11 Yale, 11 Princeton Plus) can be imported only after a deploy, and after the group's maximum size is raised to 63 or more on its form.
+
 ## 30 November 2026: group sets and group moves through an integration key (task 11.30)
 
 - Built: the reads of the group sets (`GET /api/groups/sets`, `GET /api/groups/:id/set`, `GET /api/groups/:id/members`) and placing, "Place automatically", withdraw and take-out opened to keys with `@OpenToKeys()`. Four new routes, `POST /api/groups/:id/members/:memberId/move` and `POST /api/groups/moves/:moveId/{change,cancel,undo}` (`GroupMovesController`), run the work of `/api/groups/transfers` and answer the move by ids (`groupMoveResultSchema`), never the student's record; they are open to keys. A member carries `moveId`, the group move that wrote the row (`null` for a placement and for a class move's row). `group_transfers` left `NEVER_THROUGH_KEYS`; `groups` stays on it, with `KEY_GROUP_SET_READS` naming the three reads. `KEY_ROUTES`, `KEY_OPERATION_TEXTS` and a guide section "Group sets and moves", section 4 and the worked example 9.8 of `docs/integration-guide.md`, the permission checklist, the assistant's lines and tools (with the action names in three languages), the handbook's Integration keys.

@@ -15,8 +15,12 @@ import { instructionLanguageSchema } from './settings.js';
 /** Decision 6: 1 to 40 characters after trimming. */
 export const GROUP_NAME_MAX_LENGTH = 40;
 
-/** Decision 7: the maximum size of a group, from 1 to 60. */
-export const GROUP_MAX_SIZE = 60;
+/**
+ * Decision 7: the maximum size of a group, from 1 to 100 (raised from 60 by the
+ * owner on 30 November 2026 for a group of three classes; migration 0194). The
+ * class limit, CLASS_MAX_SIZE, stays 60.
+ */
+export const GROUP_MAX_SIZE = 100;
 
 /** The classes a group may name at once: every class of two grades of a branch. */
 export const GROUP_MAX_CLASSES = 40;

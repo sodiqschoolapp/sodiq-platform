@@ -6866,7 +6866,7 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
         "maxSize": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 60
+          "maximum": 100
         },
         "sex": {
           "default": null,
@@ -6940,7 +6940,7 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       "properties": {
         "students": {
           "minItems": 1,
-          "maxItems": 60,
+          "maxItems": 100,
           "type": "array",
           "items": {
             "type": "object",
@@ -21627,7 +21627,7 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
         "maxSize": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 60
+          "maximum": 100
         },
         "sex": {
           "nullable": true,
