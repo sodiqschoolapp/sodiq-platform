@@ -814,6 +814,7 @@ describe('a frozen permission table', () => {
       'journal_unlocks',
       'monitoring',
       'parent_accounts',
+      'parent_logins',
       'past_marks',
       'personal_data_report',
       'plan_masters',
@@ -865,6 +866,10 @@ describe('a frozen permission table', () => {
       ['super_admin', ['view', 'create', 'export']],
       ['academic_vice_principal', ['view', 'create', 'export']],
     ]);
+    // Task 11.31: the logins made again, the Super Admin only, as the owner approved (item 5).
+    expect(
+      Object.entries(PERMISSIONS.parent_logins).filter(([, actions]) => actions.length > 0),
+    ).toEqual([['super_admin', ['view', 'edit']]]);
     expect(PERMISSIONS.rooms.super_admin).toEqual(['view', 'create', 'edit', 'archive', 'export']);
     expect(PERMISSIONS.divisions.super_admin).toEqual([
       'view',

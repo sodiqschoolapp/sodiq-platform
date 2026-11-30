@@ -965,6 +965,17 @@ export const PERMISSIONS = freezeTable({
     academic_vice_principal: ['view', 'create', 'export'],
   }),
   /**
+   * The Parent logins made again (task 11.31, pull request #419; `edge/people-roles-accounts`,
+   * the attempt limit: "made again once by the Super Admin, from a preview of old and new
+   * logins"): the preview (`view`) and the confirm that renames them (`edit`). A new area for
+   * new routes, approved by the owner with the spec change of 30 November 2026 (build plan 11.31,
+   * stop-list item 5: "the action for the Super Admin only"); `parent_accounts` also lets the
+   * Academic Vice Principal in. No role is widened.
+   */
+  parent_logins: rows({
+    super_admin: ['view', 'edit'],
+  }),
+  /**
    * The parent portal (task 11.2, pull request #294): the pages of the own children of a
    * Parent account, read only (`10`, What parents see). Approved by the owner on 6 November
    * 2026 with the spec change (build plan 11.2, stop-list item 5): "the permission area

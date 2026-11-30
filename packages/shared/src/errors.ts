@@ -341,6 +341,8 @@ export const ERROR_CODES = [
   'parent_signed_in',
   /** A parent's password is reset only once the account exists, printed on a first slip (task 11.1). */
   'parent_no_account',
+  /** The logins to make again changed since the preview (task 11.31): read the preview again. */
+  'parent_logins_changed',
   /** A relative whose links to the class all have portal access off gets no slip (task 11.1; `edge/close-relatives`: "linked to a student of the class with portal access on"). */
   'parent_portal_off',
   /** The person has left: no account and no role is given (`edge/people-roles-accounts`, Staff over time: "Left: all roles ended"; task 2.3a). */

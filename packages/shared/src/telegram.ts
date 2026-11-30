@@ -13,6 +13,17 @@ export interface TelegramTexts {
   openPortal: string;
   /** To the earlier chat when the link moved to another chat (plan of #298, decision 9). */
   moved: string;
+  /**
+   * Task 11.31: to each chat linked to an account whose login was made again; `{login}` is the
+   * new login (`edge/people-roles-accounts`: "each chat linked to the account is told the new
+   * login by the bot").
+   */
+  loginRemade: string;
+}
+
+/** The text of a new login made again, with the login in place of `{login}`. */
+export function loginRemadeText(texts: TelegramTexts, login: string): string {
+  return texts.loginRemade.replace('{login}', login);
 }
 
 const uz: TelegramTexts = {
@@ -21,6 +32,8 @@ const uz: TelegramTexts = {
   openPortal: 'Portalni ochish',
   moved:
     'Maktab akkauntingiz endi boshqa Telegram akkauntiga bogʻlandi va bu chatdan portal parolsiz ochilmaydi. Agar buni siz qilmagan boʻlsangiz, maktab maʼmuriyatiga murojaat qiling.',
+  loginRemade:
+    'Portalga kirish uchun loginingiz endi: {login}. Parolingiz oʻzgarmadi.',
 };
 
 const ru: TelegramTexts = {
@@ -29,6 +42,7 @@ const ru: TelegramTexts = {
   openPortal: 'Открыть портал',
   moved:
     'Ваш школьный аккаунт теперь привязан к другому аккаунту Telegram, и из этого чата портал больше не откроется без пароля. Если это сделали не вы, обратитесь в администрацию школы.',
+  loginRemade: 'Ваш логин для входа в портал теперь: {login}. Пароль не изменился.',
 };
 
 const en: TelegramTexts = {
@@ -37,6 +51,7 @@ const en: TelegramTexts = {
   openPortal: 'Open the portal',
   moved:
     'Your school account is now linked to another Telegram account, and the portal no longer opens from this chat without the password. If this was not you, contact the school office.',
+  loginRemade: 'Your login for the portal is now: {login}. Your password has not changed.',
 };
 
 export const TELEGRAM_TEXTS: Readonly<Record<Language, TelegramTexts>> = { uz, ru, en };
