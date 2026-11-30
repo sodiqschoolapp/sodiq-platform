@@ -835,7 +835,7 @@ function setMoveLines(): ScopeLine[] {
       scope: 'subjects',
       rule: '02, Senior Head Teacher: everything a Head Teacher can do, for own subjects, in every branch',
       refusedIn: [
-        'src/modules/classes/group-set-keys.test.ts > lets a Senior Head Teacher of English place in every branch',
+        'src/modules/classes/group-set-keys.test.ts > lets a Senior Head Teacher of English place, move, take out and withdraw in every branch, and refuses mathematics',
       ],
     },
   ];

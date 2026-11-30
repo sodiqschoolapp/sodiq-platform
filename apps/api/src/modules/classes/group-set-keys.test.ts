@@ -24,6 +24,7 @@ import {
   dayTemplatesKit,
   TODAY,
   TOMORROW,
+  UNKNOWN,
   type DayTemplatesKit,
 } from '../../testing/day-templates-kit.js';
 import { relativesInput } from '../../testing/relatives-kit.js';
@@ -271,7 +272,7 @@ describe('group sets and group moves through an integration key', () => {
     for (const [classId, branch, size] of [
       [yale, t.north, 14],
       [oxford, t.north, 4],
-      [southClass, t.south, 3],
+      [southClass, t.south, 4],
     ] as const) {
       const pool: string[] = [];
       for (let index = 0; index < size; index += 1) pool.push(await made(classId, branch));
@@ -595,6 +596,14 @@ describe('group sets and group moves through an integration key', () => {
         .executeTakeFirstOrThrow()
     ).id;
     const other = await pupil();
+    const ownMove = groupMoveResultSchema.parse(
+      ok(
+        await keyPost(`/api/groups/${groupA}/members/${ownRow}/move`, {
+          toGroupId: groupB,
+          from: '2026-10-19',
+        }),
+      ),
+    );
     const before = await rowsOf();
     // The Head Teacher holds no role in South: the guard refuses the branch.
     refusedWith(await keyGet('/api/groups/sets', head, t.south), 403, 'permission_denied');
@@ -654,6 +663,54 @@ describe('group sets and group moves through an integration key', () => {
       ['undo', () => keyPost(`/api/groups/moves/${southMove}/undo`, { reason: 'Wrong group.' })],
       ['take out', () => keyPost(`/api/groups/${southA}/members/${southRow}/take-out`)],
       ['withdraw', () => keyPost(`/api/groups/${southA}/members/${southRow}/withdraw`)],
+      // Permission review of the code, should-fix 2: South's group in a change's body, and ids
+      // nobody has.
+      [
+        'change to',
+        () =>
+          keyPost(`/api/groups/moves/${ownMove.moveId}/change`, {
+            toGroupId: southB,
+            from: '2026-10-26',
+          }),
+      ],
+      ['unknown set', () => keyGet(`/api/groups/${UNKNOWN}/set`)],
+      ['unknown members', () => keyGet(`/api/groups/${UNKNOWN}/members`)],
+      [
+        'unknown place',
+        () =>
+          keyPost(`/api/groups/${UNKNOWN}/members`, { students: [{ id: other }], from: TOMORROW }),
+      ],
+      [
+        'unknown student',
+        () =>
+          keyPost(`/api/groups/${groupA}/members`, { students: [{ id: UNKNOWN }], from: TOMORROW }),
+      ],
+      [
+        'unknown member',
+        () =>
+          keyPost(`/api/groups/${groupA}/members/${UNKNOWN}/move`, {
+            toGroupId: groupB,
+            from: '2026-10-19',
+          }),
+      ],
+      [
+        'unknown target',
+        () =>
+          keyPost(`/api/groups/${groupA}/members/${ownRow}/move`, {
+            toGroupId: UNKNOWN,
+            from: '2026-10-20',
+          }),
+      ],
+      [
+        'unknown change to',
+        () =>
+          keyPost(`/api/groups/moves/${ownMove.moveId}/change`, {
+            toGroupId: UNKNOWN,
+            from: '2026-10-26',
+          }),
+      ],
+      ['unknown move', () => keyPost(`/api/groups/moves/${UNKNOWN}/cancel`, {})],
+      ['unknown take-out', () => keyPost(`/api/groups/${groupA}/members/${UNKNOWN}/take-out`)],
     ];
     for (const [what, response] of unknowns) {
       refusedWith(await response(), 404, 'not_found', what);
@@ -796,7 +853,7 @@ describe('group sets and group moves through an integration key', () => {
     expect(await rowsOf()).toEqual(before);
   });
 
-  it('lets a Senior Head Teacher of English place in every branch', async () => {
+  it('lets a Senior Head Teacher of English place, move, take out and withdraw in every branch, and refuses mathematics', async () => {
     const north = await pupil();
     const south = await pupil(southClass);
     ok(
@@ -818,6 +875,51 @@ describe('group sets and group moves through an integration key', () => {
     );
     const sets = groupSetListSchema.parse(ok(await keyGet('/api/groups/sets', senior, t.south)));
     expect(sets.sets.some((one) => one.groups.some((group) => group.id === southA))).toBe(true);
+    // Permission review of the code, should-fix 1: every change route in South, a branch of no
+    // assignment of the Senior Head Teacher's.
+    const inSouth = (path: string, body: object = {}) => keyPost(path, body, senior, t.south);
+    const third = await pupil(southClass);
+    ok(
+      await inSouth(`/api/groups/${southA}/members`, { students: [{ id: third }], from: TODAY }),
+      201,
+    );
+    const row3 = await rowOf(southA, third);
+    const later = groupMoveResultSchema.parse(
+      ok(
+        await inSouth(`/api/groups/${southA}/members/${row3}/move`, {
+          toGroupId: southB,
+          from: '2026-10-19',
+        }),
+      ),
+    );
+    const changedSouth = groupMoveResultSchema.parse(
+      ok(
+        await inSouth(`/api/groups/moves/${later.moveId}/change`, {
+          toGroupId: southB,
+          from: '2026-10-26',
+        }),
+      ),
+    );
+    ok(await inSouth(`/api/groups/moves/${changedSouth.moveId}/cancel`));
+    const now = groupMoveResultSchema.parse(
+      ok(
+        await inSouth(`/api/groups/${southA}/members/${row3}/move`, {
+          toGroupId: southB,
+          from: TODAY,
+        }),
+      ),
+    );
+    ok(await inSouth(`/api/groups/moves/${now.moveId}/undo`, { reason: 'Wrong group.' }));
+    expect(
+      groupTakeOutResultSchema.parse(
+        ok(await inSouth(`/api/groups/${southA}/members/${await rowOf(southA, third)}/take-out`)),
+      ).result,
+    ).toBe('removed');
+    ok(await inSouth(`/api/groups/${southB}/members/${await rowOf(southB, south)}/withdraw`));
+    const auto = automaticPlacementResultSchema.parse(
+      ok(await inSouth(`/api/groups/${southA}/set/automatic`, { from: TOMORROW }), 201),
+    );
+    expect(auto.placed.map((one) => one.studentId)).toEqual(expect.arrayContaining([third, south]));
     refusedWith(
       await keyGet(`/api/groups/${mathsOne}/set`, senior),
       403,
