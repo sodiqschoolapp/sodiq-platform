@@ -1424,6 +1424,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [
     "ParentAccountsController_reset",
     "ParentAccountsController_unlinkTelegram",
+    "ParentLoginsController_confirm",
     "RelativesController_merge",
     "RelativesController_phoneMatch",
     "RelativesController_show"
@@ -16697,6 +16698,109 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "opens": null,
    "description": "Unlinks the parent's Telegram after a confirmation; the portal no longer opens from Telegram without the password, and the password stays."
+  },
+  {
+   "id": "features/people/parent-logins-dialog.tsx#button:people.parentLogins.back",
+   "kind": "button",
+   "label": {
+    "uz": "Orqaga",
+    "ru": "Назад",
+    "en": "Back"
+   },
+   "pages": [
+    "/people/parents"
+   ],
+   "parent": "features/people/parent-logins-dialog.tsx#panel:people.parentLogins.title",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Closes the dialog; before Confirm nothing is renamed."
+  },
+  {
+   "id": "features/people/parent-logins-dialog.tsx#button:people.parentLogins.button",
+   "kind": "button",
+   "label": {
+    "uz": "Qayta yaratiladigan loginlar: …",
+    "ru": "Логины для пересоздания: …",
+    "en": "Logins to make again: …"
+   },
+   "pages": [
+    "/people/parents"
+   ],
+   "parent": "features/people/parent-logins-dialog.tsx#panel",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Opens the Parent logins to make again, with their number; shown to the Super Admin only when there is at least one."
+  },
+  {
+   "id": "features/people/parent-logins-dialog.tsx#button:people.parentLogins.confirm",
+   "kind": "button",
+   "label": {
+    "uz": "… ta loginni qayta yaratish",
+    "ru": "Создать заново … логина",
+    "en": "Make … logins again"
+   },
+   "pages": [
+    "/people/parents"
+   ],
+   "parent": "features/people/parent-logins-dialog.tsx#panel:people.parentLogins.title",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal"
+   ],
+   "operations": [
+    "ParentLoginsController_confirm"
+   ],
+   "opens": null,
+   "description": "Renames every login of the list in one step, as shown; passwords stay, and linked chats are told the new login by the bot."
+  },
+  {
+   "id": "features/people/parent-logins-dialog.tsx#panel",
+   "kind": "panel",
+   "label": null,
+   "pages": [
+    "/people/parents"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The Super Admin’s dialog of Parent logins made again: each old login beside the login of today’s rule, whether the parent chose a password and whether a Telegram chat is linked."
+  },
+  {
+   "id": "features/people/parent-logins-dialog.tsx#panel:people.parentLogins.title",
+   "kind": "panel",
+   "label": {
+    "uz": "Qayta yaratiladigan loginlar",
+    "ru": "Логины для пересоздания",
+    "en": "Logins to make again"
+   },
+   "pages": [
+    "/people/parents"
+   ],
+   "parent": "features/people/parent-logins-dialog.tsx#panel",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The list of Parent logins to make again: old login, new login, own password and Telegram chat; after Confirm, the logins made again and the accounts to tell."
   },
   {
    "id": "features/people/parent-panel.tsx#button:form.edit",

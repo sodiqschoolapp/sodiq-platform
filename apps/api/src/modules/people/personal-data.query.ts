@@ -73,6 +73,7 @@ export const ENTRY_ABOUT: Readonly<Record<PeopleAction, readonly About[]>> = {
   // Task 11.1: a slip names the relative as record and person; the first sign-in the account.
   'parent_account.slip': ['record', 'person'],
   'parent_account.first_sign_in': ['account'],
+  'parent_account.login_remade': ['account', 'person'],
   'parent_account.never_used': ['none'],
   'parent_account.never_used_export': ['none'],
   'account.linked': ['account', 'person'],

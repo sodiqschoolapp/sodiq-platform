@@ -138,12 +138,12 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 
 ## The routes in numbers
 
-- Routes of the application: 580, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
-- Without sign-in: 5. For the own account: 24. The parent portal: 8. With a permission of the table: 542.
+- Routes of the application: 582, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
+- Without sign-in: 5. For the own account: 24. The parent portal: 8. With a permission of the table: 544.
 - Open to integration keys: 108 (tasks 10.10 and 10.11).
 - Routes with a limit inside the route: 176.
-- Routes that take an id: 445, with 941 ids (branch 787, school 107, own 20, none 27).
-- Areas of the permission table: 69.
+- Routes that take an id: 446, with 942 ids (branch 787, school 107, own 20, none 28).
+- Areas of the permission table: 70.
 
 ## Routes without a role
 
@@ -1109,6 +1109,7 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `POST /api/people/classes/:classId/parent-slips` | `path:classId` | class | branch | `src/modules/people/parent-accounts.test.ts > answers 404 for a class of another branch or unknown` |
 | `POST /api/people/classes/:classId/parent-slips` | `body:printAgain` | relative | branch | `src/modules/people/parent-accounts.test.ts > answers 404 for a "print again" relative of another branch or unknown` |
 | `POST /api/people/classes/:classId/parent-slips` | `body:only` | relative | branch | `src/modules/people/parent-accounts.test.ts > answers 404 for a chosen relative of another branch, of another class, or unknown` |
+| `POST /api/people/parent-accounts/logins-to-remake` | `body:accounts[].accountId` | account | none | Decision 6 of #419: the confirm renames exactly the preview; an id that is not in the list read again is refused 409 parent_logins_changed |
 | `POST /api/people/parent-accounts/never-used/export` | `body:ids` | relative | branch | `src/modules/people/parent-accounts.test.ts > answers 404 in the file for a relative of another branch or unknown, with nothing logged` |
 | `POST /api/people/parents/:relativeId/password-reset` | `path:relativeId` | relative | branch | `src/modules/people/parent-accounts.test.ts > answers 404 for a relative of another branch or unknown` |
 | `POST /api/people/parents/:relativeId/telegram-unlink` | `path:relativeId` | relative | branch | `src/modules/auth/telegram.test.ts > answers 404 for a relative of another branch or unknown` |
@@ -2012,6 +2013,12 @@ Every area of `PERMISSIONS` (`packages/shared/src/permissions.ts`), the table th
 | --- | :-: | :-: | :-: | :-: | :-: |
 | super_admin | yes | yes |  |  | yes |
 | academic_vice_principal | yes | yes |  |  | yes |
+
+### `parent_logins`
+
+| Role | view | create | edit | archive | export |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| super_admin | yes |  | yes |  |  |
 
 ### `past_marks`
 

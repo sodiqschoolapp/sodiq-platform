@@ -58,6 +58,8 @@ export const NEVER_THROUGH_KEYS: readonly Area[] = [
   'groups',
   'accounts',
   'account_access',
+  // Task 11.31: the Parent logins made again, accounts of the whole school.
+  'parent_logins',
 ];
 
 /**

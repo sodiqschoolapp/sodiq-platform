@@ -12,7 +12,10 @@ import { hashPassword } from './password-hash.js';
 /** Edge cases, "Accounts and sign-in": first passwords are valid for 7 days. */
 export const FIRST_PASSWORD_VALID_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** The chosen login is given to another account; logins are never reused. */
+/**
+ * The chosen login is given to another account, or was given once and retired since (task
+ * 11.31); logins are never reused.
+ */
 export class LoginTakenError extends Error {
   constructor() {
     super('The login is given to another account.');
@@ -106,26 +109,32 @@ export class Accounts {
 
     // The unique constraint is the guard. When somebody else takes the login
     // between the read and the insert, the insert adds nothing and the next
-    // round reads again.
+    // round reads again. A login given once and retired since is refused as one in use
+    // (task 11.31, decision 10).
+    if (account.login !== undefined && (await this.everGiven(transaction, account.login))) {
+      throw new LoginTakenError();
+    }
     for (let attempt = 0; attempt < 10; attempt += 1) {
-      const login = account.login ?? (await this.nextLogin(transaction, base));
-      const inserted = await transaction
-        .insertInto('accounts')
-        .values({
-          login,
-          password_hash: passwordHash,
-          must_change_password: true,
-          password_expires_at: new Date(
-            now.getTime() + (account.validForMs ?? FIRST_PASSWORD_VALID_MS),
-          ),
-          created_at: now,
-          created_by: account.createdBy,
-          // A new account is in Uzbek (decided by the owner, task 0.8d).
-          language: DEFAULT_LANGUAGE,
-        })
-        .onConflict((conflict) => conflict.column('login').doNothing())
-        .returning('id')
-        .executeTakeFirst();
+      const login = account.login ?? (await this.nextFreeLogin(transaction, base));
+      const inserted = await givenOnce(() =>
+        transaction
+          .insertInto('accounts')
+          .values({
+            login,
+            password_hash: passwordHash,
+            must_change_password: true,
+            password_expires_at: new Date(
+              now.getTime() + (account.validForMs ?? FIRST_PASSWORD_VALID_MS),
+            ),
+            created_at: now,
+            created_by: account.createdBy,
+            // A new account is in Uzbek (decided by the owner, task 0.8d).
+            language: DEFAULT_LANGUAGE,
+          })
+          .onConflict((conflict) => conflict.column('login').doNothing())
+          .returning('id')
+          .executeTakeFirst(),
+      );
       if (inserted !== undefined) {
         await this.audit.record(transaction, {
           branchId: account.branchId ?? null,
@@ -174,12 +183,7 @@ export class Accounts {
       if (form.length > LOGIN_MAX_LENGTH) {
         continue;
       }
-      const taken = await transaction
-        .selectFrom('accounts')
-        .select('id')
-        .where('login', '=', form)
-        .executeTakeFirst();
-      if (taken === undefined) {
+      if (!(await this.everGiven(transaction, form))) {
         return form;
       }
     }
@@ -189,29 +193,69 @@ export class Accounts {
     if (numbered === undefined) {
       return null;
     }
-    const next = await this.nextLogin(transaction, numbered);
+    const next = await this.nextFreeLogin(transaction, numbered);
     return next.length > LOGIN_MAX_LENGTH ? null : next;
   }
 
+  /** Whether a login was ever given, in use or retired (`given_logins`, 0195). */
+  async everGiven(transaction: Transaction, login: string): Promise<boolean> {
+    const found = await transaction
+      .selectFrom('given_logins')
+      .select('login')
+      .where('login', '=', login)
+      .executeTakeFirst();
+    return found !== undefined;
+  }
+
   /**
-   * `a.karimov` for the first holder, then `a.karimov2`, `a.karimov3`. Always
-   * one above the highest number in use: accounts are never removed, so a
-   * login is never given twice.
+   * `a.karimov` for the first holder, then `a.karimov2`, `a.karimov3`. Always one above the
+   * highest number ever given: a login once given stays in `given_logins` (0195), retired or
+   * not, so a login is never given twice. `alsoTaken` adds the logins a run is about to give
+   * (task 11.31: the Parent logins made again are numbered by this same rule in the preview and
+   * the confirm, review correction 1 of #419).
    */
-  private async nextLogin(transaction: Transaction, base: string): Promise<string> {
+  async nextFreeLogin(
+    transaction: Transaction,
+    base: string,
+    alsoTaken: ReadonlySet<string> = new Set(),
+  ): Promise<string> {
     // The base holds letters and dots only (`loginBase`, `loginForms`).
     const pattern = `^${base.replaceAll('.', '\\.')}[0-9]*$`;
+    const matches = new RegExp(pattern);
     const found = await transaction
-      .selectFrom('accounts')
+      .selectFrom('given_logins')
       .select('login')
       .where(sql<boolean>`login ~ ${pattern}`)
       .execute();
-    if (found.length === 0) {
+    const logins = [
+      ...found.map((row) => row.login),
+      ...[...alsoTaken].filter((login) => matches.test(login)),
+    ];
+    if (logins.length === 0) {
       return base;
     }
     const highest = Math.max(
-      ...found.map((row) => (row.login === base ? 1 : Number(row.login.slice(base.length)))),
+      ...logins.map((login) => (login === base ? 1 : Number(login.slice(base.length)))),
     );
     return `${base}${String(highest + 1)}`;
+  }
+}
+
+const UNIQUE_VIOLATION = '23505';
+
+/**
+ * The insert of an account, with a login retired at the same moment refused as taken: the
+ * primary key of `given_logins` (0195) refuses it when a rename retired the login after the
+ * read of `nextFreeLogin` or `everGiven` (task 11.31, decision 4).
+ */
+async function givenOnce<T>(insert: () => Promise<T>): Promise<T> {
+  try {
+    return await insert();
+  } catch (error) {
+    const failure = error as { code?: unknown; constraint?: unknown };
+    if (failure.code === UNIQUE_VIOLATION && failure.constraint === 'given_logins_pkey') {
+      throw new LoginTakenError();
+    }
+    throw error;
   }
 }

@@ -8,6 +8,7 @@ import { type Column, type Filter, type ListSearch } from '@/components/list/lis
 import { PageHeader } from '@/components/page-header';
 import { buttonVariants } from '@/components/ui/button';
 import { useView } from '@/features/access/use-view';
+import { ParentLoginsButton } from './parent-logins-dialog';
 import { ParentPanel } from './parent-panel';
 import { relativesQuery } from './people-api';
 import { PeopleTabs } from './people-tabs';
@@ -30,6 +31,8 @@ export function ParentsPage() {
   const { branchId, role } = useView();
   const canReadNeverUsed = role !== null && permits(PERMISSIONS, role, 'parent_accounts', 'export');
   const canReadDigestLog = role !== null && permits(PERMISSIONS, role, 'digest_log', 'view');
+  // Task 11.31: "Logins to make again: N", the Super Admin alone (`parent_logins`).
+  const canRemakeLogins = role !== null && permits(PERMISSIONS, role, 'parent_logins', 'view');
   const all = useQuery(relativesQuery(branchId));
   // "No valid phone" comes from the server, which knows the active students
   // of the branch (task 2.5b-1, decision 3).
@@ -109,8 +112,9 @@ export function ParentsPage() {
           { label: t('people.title'), to: '/people' },
         ]}
         actions={
-          canReadNeverUsed || canReadDigestLog ? (
+          canReadNeverUsed || canReadDigestLog || canRemakeLogins ? (
             <>
+              <ParentLoginsButton enabled={canRemakeLogins} />
               {/* Task 11.1: the Parent accounts never used, for the readers of `parent_accounts`. */}
               {canReadNeverUsed ? (
                 <Link

@@ -31,6 +31,8 @@ import { Staff } from './staff.service.js';
 import { StudentExports } from './student-exports.service.js';
 import { ParentAccountsController } from './parent-accounts.controller.js';
 import { ParentAccounts } from './parent-accounts.service.js';
+import { ParentLoginsController } from './parent-logins.controller.js';
+import { ParentLogins } from './parent-logins.service.js';
 import { StaffImports } from './staff-imports.service.js';
 import { StudentImports } from './student-imports.service.js';
 import { StudentPhotosController } from './student-photos.controller.js';
@@ -86,9 +88,11 @@ import { Vacancies } from './vacancies.service.js';
     PersonalDataController,
     PeopleSearchController,
     ParentAccountsController,
+    ParentLoginsController,
   ],
   providers: [
     ParentAccounts,
+    ParentLogins,
     BranchMoves,
     StudentMerges,
     PersonalData,

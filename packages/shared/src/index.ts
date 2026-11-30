@@ -2630,6 +2630,7 @@ export * from './parent-accounts.js';
 export { latinSpelling } from './names.js';
 export * from './portal.js';
 export {
+  loginRemadeText,
   MINI_APP_PATH,
   TELEGRAM_TEXTS,
   telegramUpdateSchema,

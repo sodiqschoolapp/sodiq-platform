@@ -46,6 +46,8 @@ export const uz: Texts<'one' | 'other'> = {
   errors: {
     parent_signed_in:
       'Bu ota-ona parolni allaqachon tanlagan, unga yangi varaqa chop etilmaydi. Parol unutilgan boʻlsa, uni ota-ona sahifasida tiklang.',
+    parent_logins_changed:
+      'Qayta yaratiladigan loginlar roʻyxati oʻzgardi. U qayta oʻqildi: tekshirib, tasdiqlang.',
     parent_no_account:
       'Bu ota-onaning hali akkaunti yoʻq. Avval farzandi sinfining varaqalarini chop eting.',
     parent_portal_off:
@@ -1852,6 +1854,8 @@ export const uz: Texts<'one' | 'other'> = {
       ParentAccountsController_reset: 'Ota-ona parolini tiklash',
       ParentAccountsController_slipList: 'Sinf ota-onalari varaqalari',
       ParentAccountsController_unlinkTelegram: 'Ota-onaning Telegramini uzish',
+      ParentLoginsController_confirm: 'Ota-onalar loginlarini qayta yaratish',
+      ParentLoginsController_preview: 'Qayta yaratiladigan loginlar',
       PatternImportsController_confirm: 'Dars jadvali importini tasdiqlash',
       PatternImportsController_preview: 'Dars jadvali importini koʻrib chiqish',
       PatternImportsController_template: 'Dars jadvali importi shablonini yuklab olish',
@@ -2151,6 +2155,7 @@ export const uz: Texts<'one' | 'other'> = {
       journal_unlocks: 'Qulfni ochish soʻrovlari',
       monitoring: 'Tizim holati va fikrlar',
       parent_accounts: 'Ota-onalar hisoblari va varaqchalar',
+      parent_logins: 'Qayta yaratilgan ota-ona loginlari',
       past_marks: 'Ishga tushishdan oldingi baholar',
       personal_data_report: 'Shaxsiy maʼlumotlar hisoboti',
       plan_masters: 'Master-rejalar',
@@ -4458,6 +4463,34 @@ export const uz: Texts<'one' | 'other'> = {
       unlinkTitle: '{{name}} uchun Telegram uzilsinmi?',
       unlinkText: 'Portal endi ota-onaning Telegramidan parolsiz ochilmaydi. Parol oʻzgarmaydi.',
     },
+    // Task 11.31: the Parent logins made again.
+    parentLogins: {
+      button_one: 'Qayta yaratiladigan loginlar: {{count}}',
+      button_other: 'Qayta yaratiladigan loginlar: {{count}}',
+      title: 'Qayta yaratiladigan loginlar',
+      done_one: '{{count}} ta login qayta yaratildi.',
+      done_other: '{{count}} ta login qayta yaratildi.',
+      changed: 'Roʻyxat oʻzgardi va qayta oʻqildi. Tekshirib, tasdiqlang.',
+      name: 'Qarindosh',
+      oldLogin: 'Eski login',
+      newLogin: 'Yangi login',
+      ownPassword: 'Oʻz paroli',
+      chat: 'Telegram',
+      yes: 'Ha',
+      no: 'Yoʻq',
+      chatLinked: 'Bot xabar beradi',
+      browserOnly: 'Faqat brauzer: xabar bering',
+      tellBrowserOnly_one:
+        '{{count}} ta akkaunt faqat brauzerda ishlatiladi: oilaga yangi loginni ayting. Yangi varaqchani ota-ona parol tanlamaguncha chop etish mumkin.',
+      tellBrowserOnly_other:
+        '{{count}} ta akkaunt faqat brauzerda ishlatiladi: oilalarga yangi loginlarni ayting. Yangi varaqchani ota-ona parol tanlamaguncha chop etish mumkin.',
+      cannotMake_one: '{{count}} ta ismdan login tuzib boʻlmaydi; u oʻzgarishsiz qoladi.',
+      cannotMake_other: '{{count}} ta ismdan login tuzib boʻlmaydi; ular oʻzgarishsiz qoladi.',
+      back: 'Orqaga',
+      close: 'Yopish',
+      confirm_one: '{{count}} ta loginni qayta yaratish',
+      confirm_other: '{{count}} ta loginni qayta yaratish',
+    },
     parentsNeverUsed: {
       title: 'Hech kirmagan ota-onalar',
       caption: 'Foydalanilmagan ota-ona akkauntlari',
@@ -5419,6 +5452,7 @@ export const uz: Texts<'one' | 'other'> = {
         slip: 'Ota-ona varaqasi chop etildi',
         digest_frequency: 'Xabarnoma chastotasi tanlandi',
         first_sign_in: 'Ota-ona birinchi marta kirdi',
+        login_remade: 'Ota-ona logini qayta yaratildi',
         never_used: 'Foydalanilmagan ota-ona akkauntlari: hisobot oʻqildi',
         never_used_export: 'Foydalanilmagan ota-ona akkauntlari: hisobot yuklab olindi',
       },

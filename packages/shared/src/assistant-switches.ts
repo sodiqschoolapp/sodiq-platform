@@ -48,6 +48,8 @@ export const HEAVY_AREAS: readonly string[] = [
   'account_access',
   // Printed slips and parents' password resets.
   'parent_accounts',
+  // Task 11.31: the Parent logins made again.
+  'parent_logins',
   'integration_keys',
 ];
 

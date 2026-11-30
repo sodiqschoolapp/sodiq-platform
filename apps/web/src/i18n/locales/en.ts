@@ -49,6 +49,8 @@ export const en = {
   errors: {
     parent_signed_in:
       'This parent has chosen a password already and gets no new slip. If the password is forgotten, reset it on the Parent page.',
+    parent_logins_changed:
+      'The list of logins to make again changed since it was shown. It has been read again: check it and confirm.',
     parent_no_account:
       'This parent has no account yet. Print the slips of a class of the child first.',
     parent_portal_off:
@@ -1826,6 +1828,8 @@ export const en = {
       ParentAccountsController_reset: 'Reset a Parent’s password',
       ParentAccountsController_slipList: 'Parent slips of a class',
       ParentAccountsController_unlinkTelegram: 'Unlink a Parent’s Telegram',
+      ParentLoginsController_confirm: 'Make Parent logins again',
+      ParentLoginsController_preview: 'Logins to make again',
       PatternImportsController_confirm: 'Confirm a timetable import',
       PatternImportsController_preview: 'Preview a timetable import',
       PatternImportsController_template: 'Download the timetable import template',
@@ -2125,6 +2129,7 @@ export const en = {
       journal_unlocks: 'Unlock requests',
       monitoring: 'System status and feedback',
       parent_accounts: 'Parent accounts and slips',
+      parent_logins: 'Parent logins made again',
       past_marks: 'Past marks from before go-live',
       personal_data_report: 'Personal data report',
       plan_masters: 'Master plans',
@@ -4411,6 +4416,34 @@ export const en = {
       unlinkText:
         "The portal no longer opens from the parent's Telegram without the password. The password stays.",
     },
+    // Task 11.31: the Parent logins made again.
+    parentLogins: {
+      button_one: 'Logins to make again: {{count}}',
+      button_other: 'Logins to make again: {{count}}',
+      title: 'Logins to make again',
+      done_one: '{{count}} login made again.',
+      done_other: '{{count}} logins made again.',
+      changed: 'The list changed since it was shown and has been read again. Check it and confirm.',
+      name: 'Relative',
+      oldLogin: 'Old login',
+      newLogin: 'New login',
+      ownPassword: 'Own password',
+      chat: 'Telegram',
+      yes: 'Yes',
+      no: 'No',
+      chatLinked: 'Told by the bot',
+      browserOnly: 'Browser only: tell them',
+      tellBrowserOnly_one:
+        '{{count}} account is used only in a browser: tell the family its new login. A new slip can be printed only while the parent has not chosen a password.',
+      tellBrowserOnly_other:
+        '{{count}} accounts are used only in a browser: tell the families their new logins. A new slip can be printed only while the parent has not chosen a password.',
+      cannotMake_one: '{{count}} name gives no login and is left as it is.',
+      cannotMake_other: '{{count}} names give no login and are left as they are.',
+      back: 'Back',
+      close: 'Close',
+      confirm_one: 'Make {{count}} login again',
+      confirm_other: 'Make {{count}} logins again',
+    },
     parentsNeverUsed: {
       title: 'Parents never signed in',
       caption: 'Parent accounts never used',
@@ -5367,6 +5400,7 @@ export const en = {
         slip: 'Parent slip printed',
         digest_frequency: 'Digest frequency chosen',
         first_sign_in: 'Parent signed in for the first time',
+        login_remade: 'Parent login made again',
         never_used: 'Parent accounts never used: report read',
         never_used_export: 'Parent accounts never used: report exported',
       },

@@ -1,5 +1,6 @@
 import { passwordResetMailJob } from '../modules/auth/password-reset-mail.job.js';
 import { tellMovedJob } from '../modules/auth/telegram-links.js';
+import { tellLoginJob } from '../modules/people/parent-logins.service.js';
 import { branchExportJob } from '../modules/journal/journal-exports.service.js';
 import { DIGEST_JOBS } from '../modules/portal/digest/digest.service.js';
 import { ANNOUNCEMENT_JOBS } from '../modules/announcements/announcement-jobs.js';
@@ -26,6 +27,8 @@ export const JOB_DEFINITIONS: readonly JobDefinition<unknown>[] = [
   prepareTotalsJob,
   // Task 11.4: the notice to the earlier chat of a Telegram link that moved.
   tellMovedJob,
+  // Task 11.31: the new login told to each chat of a renamed Parent account.
+  tellLoginJob,
   // Task 11.5: the parents' digest, its tick every minute and its send.
   ...DIGEST_JOBS,
   ...ANNOUNCEMENT_JOBS,

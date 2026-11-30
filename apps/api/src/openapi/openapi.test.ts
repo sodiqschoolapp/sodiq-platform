@@ -211,6 +211,7 @@ describe('OpenAPI document', () => {
         '/api/people/branch-moves/{id}/decline',
         '/api/people/branch-moves/{id}/groups',
         '/api/people/classes/{classId}/parent-slips',
+        '/api/people/parent-accounts/logins-to-remake',
         '/api/people/parent-accounts/never-used',
         '/api/people/parent-accounts/never-used/export',
         '/api/people/parents/{relativeId}/account',

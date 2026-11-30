@@ -64,6 +64,12 @@ const SCHOOL_WIDE_TABLES: Record<string, string> = {
     'The log of the school-wide subjects row: each change of its journal type, rating exam switch and rounds, with the quarter it takes effect from, so every quarter reads the switches it had (edge/calculation: "These switches are stored per quarter"; task 8.2, decisions 1 and 17 of pull request #218, Look first). A row holds ids, switches, rounds, a quarter number and moments, nothing personal.',
   password_reset_links:
     'A link of the password reset by email belongs to an account, which has no branch, and is asked for before any branch is known; a row holds ids, a token hash and moments (task 2.3c-2, pull request #66).',
+  given_logins:
+    'Every login ever given to an account, in use or retired, which has no branch; the guard of "never reused" (edge/people-roles-accounts, the attempt limit); a row holds a login, an account id and a moment (task 11.31, plan of pull request #419, decision 4).',
+  retired_logins:
+    'The old login of a Parent account made again by the Super Admin; accounts have no branch (edge/people-roles-accounts, the attempt limit); a row holds a login, ids and a moment (task 11.31, plan of pull request #419).',
+  login_notices:
+    "The bot's message of a new login to a chat linked to a renamed Parent account; links and accounts have no branch (0160); a row holds a login, ids and a moment (task 11.31, plan of pull request #419).",
   telegram_links:
     'The Telegram chat link of a Parent account, which has no branch, written at sign-in before any branch is known; a row holds ids, a Telegram user id and moments (task 11.4, pull request #298).',
   digest_settings:
@@ -255,6 +261,12 @@ const SECURITY_DEFINER_FUNCTIONS: Record<string, string> = {
     "The sum in micro-dollars of the assistant's model calls of the whole school between two moments, a sum asked by the monthly cap, whose request sees one branch (02, Assistant, Limits; task 11.12, plan of pull request #374).",
   'student_sex_rows_elsewhere(uuid,text)':
     "Whether a student's rows in other branches than the request's hold them, from today on, in a group for the other sex, a yes or no asked by the guard of a sex correction, whose row filter hides the old branch's rows up to an accepted move (05, Group: a group for one sex takes only students of that sex; review of pull request #341, correction 1).",
+  'accounts_login_given()':
+    'Writes each login given to an account, at its creation or at a rename, to given_logins, which the application may not write; a login ever given is refused by its primary key (edge/people-roles-accounts: logins are never reused; task 11.31, plan of pull request #419, decision 4).',
+  'rename_parent_login(uuid,text,uuid)':
+    "The only way a login changes: a Parent account's login made again on the Super Admin's confirm, the old one written to retired_logins; the application has no update of accounts.login; it checks only that the account is a Parent account, and its one caller is the confirm of parent_logins, whose guard admits the Super Admin alone (edge/people-roles-accounts, the attempt limit; task 11.31, plan of pull request #419).",
+  'parent_login_accounts()':
+    "Every Parent account with its relative's full name, login, whether a password was chosen and whether a chat is linked, school-wide, every branch, past the row filter of relatives on purpose (it would hide a relative with no live link); it checks nothing itself and is called only by the routes of parent_logins, whose guard admits the Super Admin alone (task 11.31, plan of pull request #419, decision 3).",
   'is_parent_account(uuid)':
     'Whether an account is linked to a relative (a Parent account), a yes or no asked by the guards that keep parent and staff accounts apart, whatever branch the relative is linked in (10, Signing in: "A parent session never carries staff rights"; task 11.1, plan of pull request #292).',
   'relative_accounts_not_staff()':

@@ -1,9 +1,13 @@
 import {
   parentAccountSchema,
+  parentLoginsPreviewSchema,
+  parentLoginsRemadeSchema,
   parentSlipListSchema,
   parentsNeverUsedSchema,
   printedParentSlipsSchema,
   type Language,
+  type ParentLoginsPreview,
+  type ParentLoginsRemade,
   type PrintedParentSlips,
 } from '@sodiq/shared';
 import { queryOptions } from '@tanstack/react-query';
@@ -102,5 +106,39 @@ export async function unlinkParentTelegram(relativeId: string): Promise<void> {
     api.POST('/api/people/parents/{relativeId}/telegram-unlink', {
       params: { header: branchHeader(), path: { relativeId } },
     }),
+  );
+}
+
+/** Task 11.31: the Parent logins to make again, for the Super Admin (school-wide). */
+export const parentLoginsKey = ['parent-logins'] as const;
+
+export const parentLoginsQuery = (enabled: boolean) =>
+  queryOptions({
+    queryKey: parentLoginsKey,
+    queryFn: async () =>
+      parentLoginsPreviewSchema.parse(
+        await answerOf(api.GET('/api/people/parent-accounts/logins-to-remake')),
+      ),
+    enabled,
+  });
+
+/** Renames the accounts of the preview, each row as it was shown; one key per confirm. */
+export async function remakeParentLogins(
+  shown: ParentLoginsPreview,
+  key: string,
+): Promise<ParentLoginsRemade> {
+  return parentLoginsRemadeSchema.parse(
+    await answerOf(
+      api.POST('/api/people/parent-accounts/logins-to-remake', {
+        params: { header: { 'Idempotency-Key': key } },
+        body: {
+          accounts: shown.accounts.map(({ accountId, oldLogin, newLogin }) => ({
+            accountId,
+            oldLogin,
+            newLogin,
+          })),
+        },
+      }),
+    ),
   );
 }

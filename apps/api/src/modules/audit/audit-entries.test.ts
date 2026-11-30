@@ -586,6 +586,35 @@ describe('the audit log page', () => {
       ).toEqual([]);
     });
 
+    // Task 11.31 (`.claude/rules/database.md`, a new audit action): a Parent login made again,
+    // school-wide, is found by the accounts filter in the Super Admin's whole log.
+    it('finds the entry of a Parent login made again under the accounts', async () => {
+      const record = await newId();
+      const remade = await entry({
+        branch: null,
+        action: 'parent_account.login_remade',
+        record: { type: 'account', id: record },
+        oldValue: { login: 'b.ogli' },
+        newValue: { login: 'b.valiyev' },
+      });
+      expect(
+        ids(
+          await readAll(
+            { ...ofRecord(record, 'account'), scope: 'all', group: 'accounts' },
+            t.admin,
+          ),
+        ),
+      ).toEqual([remade]);
+      expect(
+        ids(
+          await readAll(
+            { ...ofRecord(record, 'account'), scope: 'all', group: 'journal' },
+            t.admin,
+          ),
+        ),
+      ).toEqual([]);
+    });
+
     // Task 11.26 (`.claude/rules/database.md`, a new audit action): the upload, the confirm and
     // the withdrawal of past marks are named and found by the setup filter.
     it('finds the entries of past marks under the setup', async () => {

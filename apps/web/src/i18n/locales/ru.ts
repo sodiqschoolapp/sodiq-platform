@@ -43,6 +43,8 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
   errors: {
     parent_signed_in:
       'Этот родитель уже выбрал пароль, новый бланк ему не печатается. Если пароль забыт, сбросьте его на странице родителя.',
+    parent_logins_changed:
+      'Список логинов, которые нужно создать заново, изменился. Он прочитан снова: проверьте его и подтвердите.',
     parent_no_account:
       'У этого родителя ещё нет аккаунта. Сначала напечатайте бланки класса его ребёнка.',
     parent_portal_off:
@@ -1827,6 +1829,8 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       ParentAccountsController_reset: 'Сбросить пароль родителя',
       ParentAccountsController_slipList: 'Бланки родителей класса',
       ParentAccountsController_unlinkTelegram: 'Отвязать Telegram родителя',
+      ParentLoginsController_confirm: 'Создать логины родителей заново',
+      ParentLoginsController_preview: 'Логины, которые нужно создать заново',
       PatternImportsController_confirm: 'Подтвердить импорт расписания',
       PatternImportsController_preview: 'Просмотр импорта расписания',
       PatternImportsController_template: 'Скачать шаблон импорта расписания',
@@ -2126,6 +2130,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       journal_unlocks: 'Запросы на разблокировку',
       monitoring: 'Состояние системы и отзывы',
       parent_accounts: 'Учётные записи родителей и листки',
+      parent_logins: 'Логины родителей, созданные заново',
       past_marks: 'Прошлые оценки до запуска',
       personal_data_report: 'Отчёт о персональных данных',
       plan_masters: 'Мастер-планы',
@@ -4640,6 +4645,46 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       unlinkText:
         'Портал больше не будет открываться из Telegram родителя без пароля. Пароль не меняется.',
     },
+    // Task 11.31: the Parent logins made again.
+    parentLogins: {
+      button_one: 'Логины для пересоздания: {{count}}',
+      button_few: 'Логины для пересоздания: {{count}}',
+      button_many: 'Логины для пересоздания: {{count}}',
+      button_other: 'Логины для пересоздания: {{count}}',
+      title: 'Логины для пересоздания',
+      done_one: 'Создан заново {{count}} логин.',
+      done_few: 'Создано заново {{count}} логина.',
+      done_many: 'Создано заново {{count}} логинов.',
+      done_other: 'Создано заново {{count}} логина.',
+      changed: 'Список изменился и прочитан снова. Проверьте его и подтвердите.',
+      name: 'Родственник',
+      oldLogin: 'Старый логин',
+      newLogin: 'Новый логин',
+      ownPassword: 'Свой пароль',
+      chat: 'Telegram',
+      yes: 'Да',
+      no: 'Нет',
+      chatLinked: 'Сообщит бот',
+      browserOnly: 'Только браузер: сообщите',
+      tellBrowserOnly_one:
+        '{{count}} аккаунт используется только в браузере: сообщите семье новый логин. Новый листок можно распечатать, только пока родитель не выбрал пароль.',
+      tellBrowserOnly_few:
+        '{{count}} аккаунта используются только в браузере: сообщите семьям новые логины. Новый листок можно распечатать, только пока родитель не выбрал пароль.',
+      tellBrowserOnly_many:
+        '{{count}} аккаунтов используются только в браузере: сообщите семьям новые логины. Новый листок можно распечатать, только пока родитель не выбрал пароль.',
+      tellBrowserOnly_other:
+        '{{count}} аккаунта используются только в браузере: сообщите семьям новые логины. Новый листок можно распечатать, только пока родитель не выбрал пароль.',
+      cannotMake_one: 'Из {{count}} имени логин не составить; он остаётся прежним.',
+      cannotMake_few: 'Из {{count}} имён логин не составить; они остаются прежними.',
+      cannotMake_many: 'Из {{count}} имён логин не составить; они остаются прежними.',
+      cannotMake_other: 'Из {{count}} имени логин не составить; они остаются прежними.',
+      back: 'Назад',
+      close: 'Закрыть',
+      confirm_one: 'Создать заново {{count}} логин',
+      confirm_few: 'Создать заново {{count}} логина',
+      confirm_many: 'Создать заново {{count}} логинов',
+      confirm_other: 'Создать заново {{count}} логина',
+    },
     parentsNeverUsed: {
       title: 'Родители, не входившие ни разу',
       caption: 'Неиспользованные аккаунты родителей',
@@ -5645,6 +5690,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         slip: 'Напечатан бланк родителя',
         digest_frequency: 'Выбрана частота сводки',
         first_sign_in: 'Родитель вошёл впервые',
+        login_remade: 'Логин родителя создан заново',
         never_used: 'Неиспользованные аккаунты родителей: отчёт прочитан',
         never_used_export: 'Неиспользованные аккаунты родителей: отчёт выгружен',
       },

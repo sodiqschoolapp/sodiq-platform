@@ -4,6 +4,8 @@ import { tellMovedJob } from '../auth/telegram-links.js';
 import { nodeFetch, TELEGRAM_FETCH, TelegramBot } from './telegram/bot-api.js';
 import { TelegramController } from './telegram/telegram.controller.js';
 import { TellMovedSender } from './telegram/tell-moved.job.js';
+import { TellLoginSender } from './telegram/tell-login.job.js';
+import { tellLoginJob } from '../people/parent-logins.service.js';
 import { DigestAdmin } from './digest/digest-admin.service.js';
 import { DigestController } from './digest/digest.controller.js';
 import { DigestService, digestSendJob, digestTickJob } from './digest/digest.service.js';
@@ -31,6 +33,7 @@ import { PortalController } from './portal.controller.js';
     TelegramBot,
     { provide: TELEGRAM_FETCH, useValue: nodeFetch },
     TellMovedSender,
+    TellLoginSender,
     DigestService,
     DigestAdmin,
     // The plan files are read from the photos' store under `plans/` (as `plans.module.ts`).
@@ -47,11 +50,14 @@ export class PortalModule implements OnModuleInit {
   constructor(
     private readonly runner: JobRunner,
     private readonly tellMoved: TellMovedSender,
+    private readonly tellLogin: TellLoginSender,
     private readonly digest: DigestService,
   ) {}
 
   onModuleInit(): void {
     this.runner.handle(tellMovedJob, (transaction, data) => this.tellMoved.send(transaction, data));
+    // Task 11.31: the new login told to each chat of a renamed account.
+    this.runner.handle(tellLoginJob, (transaction, data) => this.tellLogin.send(transaction, data));
     // Task 11.5: the parents' digest.
     this.runner.handleWithoutTransaction(digestTickJob, () => this.digest.tick());
     this.runner.handleWithoutTransaction(digestSendJob, (data) => this.digest.send(data.digestId));

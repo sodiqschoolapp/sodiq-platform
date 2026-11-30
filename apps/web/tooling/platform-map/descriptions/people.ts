@@ -117,6 +117,16 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'The side panel of a parent: their data, phones and all linked students; a change of name or phone here applies for every linked student.',
   'features/people/parent-slip.tsx#button:people.parentSlips.back':
     "Leaves the slips and goes back to the list of the class's parents; the passwords are not shown again.",
+  'features/people/parent-logins-dialog.tsx#panel':
+    'The Super Admin’s dialog of Parent logins made again: each old login beside the login of today’s rule, whether the parent chose a password and whether a Telegram chat is linked.',
+  'features/people/parent-logins-dialog.tsx#button:people.parentLogins.button':
+    'Opens the Parent logins to make again, with their number; shown to the Super Admin only when there is at least one.',
+  'features/people/parent-logins-dialog.tsx#panel:people.parentLogins.title':
+    'The list of Parent logins to make again: old login, new login, own password and Telegram chat; after Confirm, the logins made again and the accounts to tell.',
+  'features/people/parent-logins-dialog.tsx#button:people.parentLogins.back':
+    'Closes the dialog; before Confirm nothing is renamed.',
+  'features/people/parent-logins-dialog.tsx#button:people.parentLogins.confirm':
+    'Renames every login of the list in one step, as shown; passwords stay, and linked chats are told the new login by the bot.',
   'features/people/parent-slip.tsx#button:people.parentSlips.print':
     'Prints the sheet of parent slips, four to a page.',
   'features/people/parent-slip.tsx#button:problems.retry':

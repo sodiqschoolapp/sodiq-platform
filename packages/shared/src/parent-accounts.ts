@@ -173,3 +173,62 @@ export const parentsNeverUsedSchema = z.object({
 });
 
 export type ParentsNeverUsed = z.infer<typeof parentsNeverUsedSchema>;
+
+/**
+ * Task 11.31: the Parent logins made again (`edge/people-roles-accounts`, the attempt limit:
+ * "made again once by the Super Admin, from a preview of old and new logins"). The most
+ * accounts one confirm renames.
+ */
+export const PARENT_LOGINS_MAX = 2000;
+
+/** One account of "Logins to make again": its old and new login, as the preview shows them. */
+export const parentLoginRemakeSchema = z.object({
+  accountId: z.uuid(),
+  relativeId: z.uuid(),
+  fullName: z.string(),
+  oldLogin: z.string(),
+  newLogin: z.string(),
+  /** The parent chose a password of their own (signed in). */
+  ownPassword: z.boolean(),
+  /** A Telegram chat is linked: the bot tells it the new login; otherwise the school does. */
+  chatLinked: z.boolean(),
+});
+
+export type ParentLoginRemake = z.infer<typeof parentLoginRemakeSchema>;
+
+/**
+ * The preview: the accounts whose login is not what today's rule makes from the relative's full
+ * name, and the number of names that give no login (left out, decision 5 of #419).
+ */
+export const parentLoginsPreviewSchema = z.object({
+  accounts: z.array(parentLoginRemakeSchema),
+  cannotMake: z.number().int().min(0),
+});
+
+export type ParentLoginsPreview = z.infer<typeof parentLoginsPreviewSchema>;
+
+/** The confirm: each row exactly as the preview showed it (decision 6 of #419). */
+export const parentLoginsConfirmSchema = z.strictObject({
+  accounts: z
+    .array(
+      z.strictObject({
+        accountId: z.uuid(),
+        oldLogin: z.string().max(64),
+        newLogin: z.string().max(64),
+      }),
+    )
+    .min(1)
+    .max(PARENT_LOGINS_MAX)
+    .refine((rows) => new Set(rows.map((row) => row.accountId)).size === rows.length, {
+      message: 'Each account once.',
+    }),
+});
+
+export type ParentLoginsConfirm = z.infer<typeof parentLoginsConfirmSchema>;
+
+/** The answer of the confirm: the accounts renamed. */
+export const parentLoginsRemadeSchema = z.object({
+  accounts: z.array(parentLoginRemakeSchema),
+});
+
+export type ParentLoginsRemade = z.infer<typeof parentLoginsRemadeSchema>;

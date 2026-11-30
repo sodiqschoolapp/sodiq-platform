@@ -211,6 +211,8 @@ const MESSAGE: Record<ErrorCode, string> = {
   no_account: 'The staff record has no account.',
   parent_signed_in: 'The parent has chosen a password and is not printed again.',
   parent_no_account: 'The parent has no account yet: print the slips of a class first.',
+  parent_logins_changed:
+    'The logins to make again changed since the preview: read the preview again.',
   parent_portal_off: 'The relative has portal access off on every link to the class.',
   staff_left: 'The staff member has left.',
   role_branch_not_person: 'The branch is not one of the branches of the person.',

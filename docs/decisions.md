@@ -65,6 +65,16 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 30 November 2026: Parent logins made again (task 11.31)
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** The logins made again are every Parent login that is not today's `parentLoginBase` of the relative's full name, or that base with a number from 2, also one made name first; the Super Admin sees them in the preview first | Build plan 11.31 and proposal 4.5; the edge row of `edge/people-roles-accounts` names only the patronymic case. Confirmed at the plan review of #419 with the `/spec-change` wording posted on #42 |
+| "Never reused" is held by `given_logins`, every login ever given, filled by a trigger; `retired_logins` keeps the old login, the account, when and by whom | A trigger reading `retired_logins` alone lets an insert of the old login through while its rename is not committed (spec review of the plan of #419, must-fix 1) |
+| A new area `parent_logins` (view, edit) for the Super Admin only | Approved by the owner with the spec change (item 5); `parent_accounts` also lets the Academic Vice Principal in |
+| The confirm sends each row as the preview showed it and is refused 409 `parent_logins_changed` on any difference | The Super Admin renames exactly what was seen (plan decision 6) |
+| Sessions and the throttle stay; the bot message goes to the chats linked at the rename, in the account's language until 11.35 | The password did not change; 11.35 stores a language per chat |
+
 ## 30 November 2026: a group holds up to 100 students (the owner, outside the build plan)
 
 | Decision | Reason |
