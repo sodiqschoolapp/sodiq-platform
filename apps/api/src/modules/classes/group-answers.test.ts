@@ -200,6 +200,23 @@ describe('the group answers of the class paths and of an exemption change', () =
       ]);
     });
 
+    // Spec review of the code, must-fix 8: the mapping of a chosen group of another subject on a
+    // class path (`groupAnswersOf`), all or none.
+    it('refuses a chosen group of another subject, naming it, and writes nothing', async () => {
+      const oxford = await schoolClass();
+      const yale = await schoolClass();
+      const one = await pupil(oxford);
+      const englishGroup = await group([yale], english);
+      await group([yale], maths);
+      const before = await rowsOf();
+      const response = await transfer(one.id, yale, {
+        groups: [{ subjectId: maths, groupId: englishGroup }],
+      });
+      refusedWith(response, 409, 'class_group_not_offered');
+      expect(JSON.stringify(response.body)).toContain(englishGroup);
+      expect(await rowsOf()).toEqual(before);
+    });
+
     // edge: "A student exempt from English and in no English group moves to 7 Yale. The transfer
     // needs no English group while the exemption covers the student."
     it('needs no English group for a student under a full English exemption', async () => {

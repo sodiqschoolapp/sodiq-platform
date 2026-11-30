@@ -1161,6 +1161,25 @@ describe('the move of a student to another branch', () => {
       accepted(await accept(moveId, { classId: yale }));
     });
 
+    // Task 11.29 (`04`, Movements: "at a branch acceptance … a group chosen, the smallest
+    // suitable one, or Not placed yet"): a subject left not placed has no group row, is audited,
+    // and the other subject takes the smallest suitable group.
+    it('leaves a subject "Not placed yet" at the accept, audited, and places the others', async () => {
+      const { student, moveId } = await released();
+      const yale = await southClass();
+      const english = await classes.subject({ grades: [7, 8] });
+      const maths = await classes.subject({ grades: [7, 8] });
+      const e1 = await classes.group(t.south, southYear, english, [yale]);
+      await classes.group(t.south, southYear, maths, [yale]);
+      accepted(await accept(moveId, { classId: yale, notPlaced: [maths] }));
+      const rows = await groupRowsOf(student.id);
+      expect(rows.filter((row) => row.branch_id === t.south)).toEqual([
+        expect.objectContaining({ group_id: e1, cause: 'automatic' }),
+      ]);
+      const [entry] = await t.entries('student.group_not_placed', student.id);
+      expect(entry).toMatchObject({ new_value: { notPlaced: [{ subjectId: maths }] } });
+    });
+
     // The owner's spec change of 17 November 2026 (05, Group): a group for one sex takes only
     // students of that sex. The pupil is a girl.
     it('refuses a chosen group for the boys (group_member_sex), all or none, and places her in the girls’ group', async () => {

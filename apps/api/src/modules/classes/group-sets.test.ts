@@ -417,7 +417,7 @@ describe('group sets', () => {
       expect(withdrawn.status, JSON.stringify(withdrawn.body)).toBe(200);
     });
 
-    it('refuses a Head Teacher an exemption, a group create and an archive', async () => {
+    it('refuses a Head Teacher an exemption, a group create, an edit and an archive', async () => {
       const oxford = await schoolClass();
       const one = await pupil(oxford);
       const e1 = await group([oxford], english, { name: 'E-Head-2' });
@@ -460,6 +460,12 @@ describe('group sets', () => {
       );
       refusedWith(
         await post(`/api/groups/${e1}/archive`, { version: 0 }, englishHead),
+        403,
+        'permission_denied',
+      );
+      // Nor an edit of the group (`02`, Head Teacher; spec review of the code, must-fix 8).
+      refusedWith(
+        await t.put(`/api/groups/${e1}`, t.north, { name: 'E-Head-2b', version: 0 }, englishHead),
         403,
         'permission_denied',
       );

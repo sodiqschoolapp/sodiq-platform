@@ -733,6 +733,11 @@ describe('07 Exemptions: a student in no group', () => {
       input({ heldInJournals: 0, noGroup: [uncovered], atLeaving: '2026-12-01' }),
     );
     expect(none).toMatchObject({ kind: 'not_placed', undecided: false, flags: [] });
+    // Decision 4 (spec review of the code, must-fix 8): the year of a leaver with such a quarter
+    // has no number either, the quarter named; never a mean of the other quarters.
+    expect(
+      yearResult([Fraction.whole(80n), outcomeForYear(none), 'no_result', 'no_result']),
+    ).toEqual({ kind: 'decision_missing', quarters: [2] });
   });
 
   // edge/students-classes-groups, the cancel of 10 February: exempt since the quarter began, the
