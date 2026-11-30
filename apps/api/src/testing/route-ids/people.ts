@@ -104,6 +104,20 @@ const subject = (id: string, refusedIn: readonly string[]): IdLine => ({
 // to the student of this branch by design; the route checks only that it still
 // holds the phone sent, and answers `relative_phone_changed` otherwise,
 // telling nothing of the record (task 2.5b-1, decision 18).
+// Task 11.32 (`04`, Adding a relative; `edge/close-relatives`, the branch row, approved by
+// the owner as item 5 of the spec change of 30 November 2026): the search finds every
+// relative of the school, and one found is linked or previewed from any branch by design;
+// the route checks only that it still exists unmerged with the phone sent.
+const RELATIVE_FOUND =
+  '04, Close relatives, Adding a relative: a relative of the whole school found by the search; checked to exist unmerged with the phone sent, never read for the request';
+const CR = 'src/modules/people/change-responsible.test.ts';
+const CR_PREVIEW = `${CR} > answers 404 for another branch’s and an unknown student, and an unknown relative`;
+const CR_CHANGE = `${CR} > answers 404 for ids of another branch or unknown, with both branches unchanged`;
+// The ids the preview listed are compared with the brothers and sisters the reader may
+// change, read under the locks; any other set is refused `relatives_changed` and no id
+// of it is read for the request (task 11.32).
+const SIBLINGS_SEEN =
+  'task 11.32: compared as a set with the brothers and sisters the reader may change; a differing set is refused relatives_changed, never read';
 const PHONE_HOLDER =
   '04, Close relatives, and edge/close-relatives: the holder of a phone found by the phone match, in any branch; checked against the phone sent (relative_phone_changed), never read for the request';
 
@@ -357,6 +371,17 @@ export const PEOPLE_IDS: RouteIds = {
     studentPath([LINKS]),
     branch('path:relativeId', 'relative', `${PATH}; ${RELATIVES}`, [LINKS]),
     branch('body:newMainContactId', 'relative', `${BODY}; ${RELATIVES}`, [NEW_MAIN]),
+  ],
+  'POST /api/people/students/:id/relatives/responsible/preview': [
+    studentPath([CR_PREVIEW]),
+    none('body:relativeId', 'relative', RELATIVE_FOUND),
+  ],
+  'POST /api/people/students/:id/relatives/responsible': [
+    studentPath([CR_CHANGE]),
+    branch('body:to<kind=linked>.relativeId', 'relative', `${BODY}; ${RELATIVES}`, [CR_CHANGE]),
+    none('body:to<kind=existing>.relativeId', 'relative', RELATIVE_FOUND),
+    none('body:to<kind=new_owner>.previousId', 'relative', PHONE_HOLDER),
+    none('body:seen', 'student', SIBLINGS_SEEN),
   ],
   'POST /api/people/students/:id/report': [studentPath([REPORTS])],
   'POST /api/people/staff/:id/report': [staffPath([REPORTS])],

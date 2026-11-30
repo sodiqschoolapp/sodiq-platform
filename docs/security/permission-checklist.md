@@ -138,11 +138,11 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 
 ## The routes in numbers
 
-- Routes of the application: 582, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
-- Without sign-in: 5. For the own account: 24. The parent portal: 8. With a permission of the table: 544.
+- Routes of the application: 585, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
+- Without sign-in: 5. For the own account: 24. The parent portal: 8. With a permission of the table: 547.
 - Open to integration keys: 108 (tasks 10.10 and 10.11).
 - Routes with a limit inside the route: 176.
-- Routes that take an id: 446, with 942 ids (branch 787, school 107, own 20, none 28).
+- Routes that take an id: 448, with 949 ids (branch 790, school 107, own 20, none 32).
 - Areas of the permission table: 70.
 
 ## Routes without a role
@@ -1162,6 +1162,13 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `POST /api/people/students/:id/relatives/:relativeId/unlink` | `path:id` | student | branch | `src/modules/people/relatives.test.ts > answers 404 for the links of another branch, and refuses the readers` |
 | `POST /api/people/students/:id/relatives/:relativeId/unlink` | `path:relativeId` | relative | branch | `src/modules/people/relatives.test.ts > answers 404 for the links of another branch, and refuses the readers` |
 | `POST /api/people/students/:id/relatives/:relativeId/unlink` | `body:newMainContactId` | relative | branch | `src/modules/people/other-branch-ids.test.ts > answers 404 to a new main contact of another branch only or an unknown one, changing nothing` |
+| `POST /api/people/students/:id/relatives/responsible` | `path:id` | student | branch | `src/modules/people/change-responsible.test.ts > answers 404 for ids of another branch or unknown, with both branches unchanged` |
+| `POST /api/people/students/:id/relatives/responsible` | `body:to<kind=linked>.relativeId` | relative | branch | `src/modules/people/change-responsible.test.ts > answers 404 for ids of another branch or unknown, with both branches unchanged` |
+| `POST /api/people/students/:id/relatives/responsible` | `body:to<kind=existing>.relativeId` | relative | none | 04, Close relatives, Adding a relative: a relative of the whole school found by the search; checked to exist unmerged with the phone sent, never read for the request |
+| `POST /api/people/students/:id/relatives/responsible` | `body:to<kind=new_owner>.previousId` | relative | none | 04, Close relatives, and edge/close-relatives: the holder of a phone found by the phone match, in any branch; checked against the phone sent (relative_phone_changed), never read for the request |
+| `POST /api/people/students/:id/relatives/responsible` | `body:seen` | student | none | task 11.32: compared as a set with the brothers and sisters the reader may change; a differing set is refused relatives_changed, never read |
+| `POST /api/people/students/:id/relatives/responsible/preview` | `path:id` | student | branch | `src/modules/people/change-responsible.test.ts > answers 404 for another branch’s and an unknown student, and an unknown relative` |
+| `POST /api/people/students/:id/relatives/responsible/preview` | `body:relativeId` | relative | none | 04, Close relatives, Adding a relative: a relative of the whole school found by the search; checked to exist unmerged with the phone sent, never read for the request |
 | `POST /api/people/students/:id/report` | `path:id` | student | branch | `src/modules/people/personal-data.test.ts > answers 404 for a person of another branch, an unknown id and a vacancy, writing nothing` |
 | `POST /api/people/students/:id/restore` | `path:id` | student | branch | `src/modules/people/student-statuses.test.ts > answers 404 for a student of another branch or an unknown id on every route` |
 | `POST /api/people/students/:id/restore` | `body:classId` | class | branch | `src/modules/people/student-return-class.test.ts > answers 404 for a class of another branch or an unknown one on both routes, also as the Super Admin` |
