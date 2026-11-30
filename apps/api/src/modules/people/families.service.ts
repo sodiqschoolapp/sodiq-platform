@@ -289,10 +289,10 @@ export class Families {
               await this.moveMain(transaction, access, allowedBy, child, relativeId, requestId);
             }
           }
-          return (await this.read(transaction, branchId, superAdmin)) as unknown as JsonValue;
+          return await this.read(transaction, branchId, superAdmin);
         },
       );
-      return once.result as unknown as SplitFamilies;
+      return once.result;
     });
   }
 
