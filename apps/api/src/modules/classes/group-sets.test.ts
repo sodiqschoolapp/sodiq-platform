@@ -826,6 +826,74 @@ describe('group sets', () => {
       });
     });
 
+    // The review of the code, round 1, finding 3 (`05`, Group sets; 0193: a taken-out row never
+    // grows back): a leaving or a class move dated before the take-out, then taken back, gives the
+    // row back to the take-out's date and no further.
+    it('keeps the take-out when an earlier leaving or class move is taken back', async () => {
+      const versionOf = async (id: string) =>
+        studentDetailSchema.parse((await get(`/api/people/students/${id}`)).body).version;
+      const groupEnd = async (memberId: string) => (await rowOf(memberId)).valid_until;
+      const oxford = await schoolClass();
+      const yale = await schoolClass();
+      const one = await pupil(oxford);
+      const two = await pupil(oxford);
+      const e1 = await group([oxford], english, { name: 'E-Out-Kept' });
+      expect((await place(e1, [one, two], '2026-10-05')).status).toBe(201);
+      // An entry for each, so the take-out ends the row from its date instead of removing it.
+      const lesson = await cells.groupLesson(t.north, year, e1, '2026-10-06');
+      const by = await classes.account();
+      for (const student of [one, two]) {
+        await cells.cell(t.north, {
+          lessonId: lesson,
+          studentId: student.id,
+          mark: 1,
+          by,
+          at: '2026-10-06T10:00:00+05:00',
+        });
+      }
+      for (const student of [one, two]) {
+        const taken = await takeOut(e1, await memberOf(e1, student.id), { from: '2026-11-10' });
+        expect(taken.status, JSON.stringify(taken.body)).toBe(200);
+      }
+      const first = await memberOf(e1, one.id);
+      const second = await memberOf(e1, two.id);
+      // A leaving with its last day on 4 November, then cancelled.
+      const leaving = await post(`/api/people/students/${one.id}/leaving`, {
+        lastDay: '2026-11-04',
+        reason: 'Moved abroad',
+        version: await versionOf(one.id),
+      });
+      expect(leaving.status, JSON.stringify(leaving.body)).toBe(200);
+      expect(await groupEnd(first)).toBe('2026-11-05');
+      const cancelled = await post(`/api/people/students/${one.id}/leaving/cancel`, {
+        version: await versionOf(one.id),
+      });
+      expect(cancelled.status, JSON.stringify(cancelled.body)).toBe(200);
+      expect(await rowOf(first)).toMatchObject({
+        valid_until: '2026-11-10',
+        ended_by: 'taken_out',
+      });
+      // A class move from 5 November, then cancelled.
+      const moved = await post('/api/classes/transfers', {
+        studentId: two.id,
+        version: await versionOf(two.id),
+        toClassId: yale,
+        from: '2026-11-05',
+      });
+      expect(moved.status, JSON.stringify(moved.body)).toBe(200);
+      const move = studentDetailSchema.parse(moved.body).scheduledMoves[0];
+      if (move === undefined) throw new Error('No scheduled move.');
+      expect(await groupEnd(second)).toBe('2026-11-05');
+      const back = await post(`/api/classes/transfers/${move.id}/cancel`, {
+        version: await versionOf(two.id),
+      });
+      expect(back.status, JSON.stringify(back.body)).toBe(200);
+      expect(await rowOf(second)).toMatchObject({
+        valid_until: '2026-11-10',
+        ended_by: 'taken_out',
+      });
+    });
+
     it('refuses a Head Teacher the take-out of a student under a full exemption, and lets the Academic Vice Principal', async () => {
       const oxford = await schoolClass();
       const one = await pupil(oxford);

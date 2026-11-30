@@ -453,6 +453,7 @@ export class GroupMembers {
           if (removable) {
             await transaction
               .updateTable('group_memberships')
+              // 0193 sets its own end too: a give-back never grows it back.
               .set({ valid_until: row.valid_from, ended_by: 'removed', leaving_id: null })
               .where('id', '=', memberId)
               .execute();

@@ -7,6 +7,7 @@ import {
   studentHistorySchema,
   type StudentDetail,
 } from '@sodiq/shared';
+import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import { type Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -1159,6 +1160,49 @@ describe('the move of a student to another branch', () => {
       expect(await rowsOf()).toEqual(before);
       expect((await classRowsOf(student.id)).every((row) => row.branch_id === t.north)).toBe(true);
       accepted(await accept(moveId, { classId: yale }));
+    });
+
+    // Task 11.29, Done when: "a class transfer and a branch acceptance of such a student need no
+    // English group while the exemption lasts"; the review of the code, round 1, finding 6. At an
+    // acceptance the sending branch's exemption ends the day before (`exemptionsFollowBranchMove`,
+    // decision 3 of 8.5) and is only offered to the receiving branch, so it no longer lasts: the
+    // acceptance places English (or the person answers "Not placed yet") until the receiving
+    // Academic Vice Principal grants it again (Look first, a reading of the Done-when line).
+    it('places a student fully exempt in the sending branch into an English group at the accept, the exemption ended and offered', async () => {
+      const { student, moveId } = await released();
+      const english = await classes.subject({ grades: [7, 8] });
+      const made = await t
+        .post(
+          '/api/exemptions',
+          t.north,
+          {
+            studentIds: [student.id],
+            kind: 'full',
+            subjectIds: [english],
+            startDate: TODAY,
+            endDate: null,
+            slots: null,
+            category: 'illness',
+            detail: 'A certificate from the clinic',
+            choices: [],
+          },
+          t.vicePrincipal,
+        )
+        .set('Idempotency-Key', randomUUID());
+      expect(made.status, JSON.stringify(made.body)).toBe(200);
+      const yale = await southClass();
+      const e1 = await classes.group(t.south, southYear, english, [yale]);
+      accepted(await accept(moveId, { classId: yale }));
+      expect((await groupRowsOf(student.id)).filter((row) => row.branch_id === t.south)).toEqual([
+        expect.objectContaining({ group_id: e1, cause: 'automatic' }),
+      ]);
+      const ended = await t.database.migrator
+        .selectFrom('exemptions')
+        .select(['end_date', 'voided_at'])
+        .where('student_id', '=', student.id)
+        .where('branch_id', '=', t.north)
+        .executeTakeFirstOrThrow();
+      expect(ended.end_date === TODAY || ended.voided_at !== null).toBe(true);
     });
 
     // Task 11.29 (`04`, Movements: "at a branch acceptance … a group chosen, the smallest

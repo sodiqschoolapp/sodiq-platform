@@ -162,6 +162,10 @@ alter table group_memberships add constraint group_memberships_withdrawn_check c
 -- up are checked against closed quarters by `memberships_closed_quarter`
 -- (0133), so a row that began in a closed quarter is never removed
 -- (decision 18).
+-- The day a row was taken out from (`taken_out`), kept through a later cut so that the
+-- give-back of that cut ends the row there again; written only by the trigger below.
+alter table group_memberships add column taken_out_on date;
+
 create function group_memberships_taken_out() returns trigger
 language plpgsql
 volatile
@@ -184,7 +188,8 @@ begin
       using errcode = 'check_violation', constraint = 'group_memberships_only_shrink';
   end if;
   if new.ended_by = 'taken_out' and old.ended_by is distinct from 'taken_out'
-    and (old.ended_by is not null or new.valid_until <= new.valid_from) then
+    and (old.ended_by is not null or new.valid_until <= new.valid_from)
+    and not (old.taken_out_on is not null and new.valid_until = old.taken_out_on) then
     raise exception 'group_memberships_only_shrink'
       using errcode = 'check_violation', constraint = 'group_memberships_only_shrink';
   end if;
@@ -199,6 +204,22 @@ begin
       raise exception 'group_memberships_removed_empty'
         using errcode = 'check_violation', constraint = 'group_memberships_removed_empty';
     end if;
+  end if;
+  -- The day of the take-out stays with the row through a later cut (the review of the code,
+  -- round 1, finding 3): a leaving or a move dated before it and then taken back gives the row
+  -- back to that day, ended `taken_out` again, and never past it. Kept here, after
+  -- group_memberships_only_shrink (BEFORE triggers run in name order), which compares every
+  -- other column.
+  if old.taken_out_on is not null then
+    if new.valid_until > old.taken_out_on then
+      raise exception 'group_memberships_only_shrink'
+        using errcode = 'check_violation', constraint = 'group_memberships_only_shrink';
+    end if;
+    new.taken_out_on := old.taken_out_on;
+  elsif new.ended_by = 'taken_out' and old.ended_by is distinct from 'taken_out' then
+    new.taken_out_on := new.valid_until;
+  else
+    new.taken_out_on := null;
   end if;
   return new;
 end;
@@ -260,6 +281,116 @@ grant execute on function group_member_has_entries(uuid, uuid, date) to sodiq_ap
 create trigger group_memberships_taken_out
   before update on group_memberships
   for each row execute function group_memberships_taken_out();
+
+-- 0064's guard of group rows, with one change: the give-back of a leaving or a move taken back
+-- may grow a row cut over a take-out back to the day of the take-out, ended `taken_out` again
+-- (above).
+create or replace function group_memberships_only_shrink() returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+declare
+  year_id uuid;
+  joining boolean := new.valid_until > old.valid_until
+    and new.student_id = old.student_id
+    and group_membership_joining(new.id, old.valid_until);
+  joined boolean := new.ended_by = 'joined' and old.ended_by is distinct from 'joined';
+begin
+  -- The follow of a year's new last day (decision 3 of 3.6b-2): exactly its
+  -- shape, written by `academic_years_dates_follow`, and nothing else grows
+  -- or moves an own end.
+  if (to_jsonb(new) - 'valid_until' - 'own_until') = (to_jsonb(old) - 'valid_until' - 'own_until')
+    and (new.own_until <> old.own_until or new.valid_until <> old.valid_until)
+    and old.ended_by is not distinct from new.ended_by
+    and membership_year_follow(
+      to_jsonb(old), to_jsonb(new),
+      (select h.academic_year_id from groups h where h.id = new.group_id)
+    ) then
+    return new;
+  end if;
+  -- The carry of a merge moves a row to the other record and changes
+  -- nothing else of it, an ended row included (`memberships_merge` of 0054
+  -- guards it): a row emptied `joined`, `withdrawn` or `undone` goes with
+  -- its record too.
+  if (to_jsonb(new) - 'student_id') = (to_jsonb(old) - 'student_id') then
+    return new;
+  end if;
+  if (to_jsonb(new) - 'valid_until' - 'ended_by' - 'leaving_id' - 'review' - 'ended_by_move_id'
+        - 'ended_by_branch_move_id' - 'student_id' - 'own_until' - 'joined_into_id' - 'joined_xact')
+      is distinct from (to_jsonb(old) - 'valid_until' - 'ended_by' - 'leaving_id' - 'review'
+        - 'ended_by_move_id' - 'ended_by_branch_move_id' - 'student_id' - 'own_until'
+        - 'joined_into_id' - 'joined_xact')
+    or old.ended_by in ('withdrawn', 'class_withdrawn', 'undone', 'joined')
+    or (new.own_until <> old.own_until and not joining)
+    or ((new.joined_into_id is distinct from old.joined_into_id
+      or new.joined_xact is distinct from old.joined_xact) and not joined)
+    or (old.ended_by in ('branch_move', 'merge') and not joining and not joined
+      and (new.ended_by is distinct from old.ended_by or new.valid_until <> old.valid_until))
+    or (new.review and not old.review) then
+    raise exception 'group_memberships_only_shrink'
+      using errcode = 'check_violation', constraint = 'group_memberships_only_shrink';
+  end if;
+  if joined then
+    if old.valid_from >= old.valid_until
+      or new.joined_xact is distinct from pg_current_xact_id()
+      or new.student_id <> old.student_id
+      or not exists (
+        select 1 from group_memberships r
+        where r.id = new.joined_into_id
+          and r.id <> new.id
+          and r.student_id = new.student_id
+          and r.group_id = new.group_id
+          and r.valid_from < r.valid_until
+          and r.valid_until = old.valid_from
+      ) then
+      raise exception 'group_memberships_join'
+        using errcode = 'check_violation', constraint = 'group_memberships_join';
+    end if;
+  elsif new.valid_until > old.valid_until and not joining then
+    if old.ended_by is null
+      or old.ended_by not in ('leaving', 'transfer')
+      or not membership_cut_taken_back(
+        old.ended_by, old.leaving_id, old.ended_by_move_id, old.valid_until, new.valid_until
+      )
+      or (new.ended_by is not null and new.ended_by not in ('leaving', 'transfer')
+        -- 0193: the give-back of a cut over a take-out ends the row at the take-out again.
+        and not (new.ended_by = 'taken_out' and new.valid_until = old.taken_out_on))
+      or (new.ended_by = 'leaving' and not membership_leaving_stands(new.leaving_id, new.valid_until)) then
+      raise exception 'group_memberships_only_shrink'
+        using errcode = 'check_violation', constraint = 'group_memberships_only_shrink';
+    end if;
+  elsif not joining
+    and old.ended_by in ('leaving', 'transfer', 'branch_move', 'merge') and new.ended_by is null then
+    raise exception 'group_memberships_only_shrink'
+      using errcode = 'check_violation', constraint = 'group_memberships_only_shrink';
+  end if;
+  if new.ended_by in ('withdrawn', 'class_withdrawn') and old.ended_by is distinct from new.ended_by
+    and old.valid_from <= coalesce(branch_today(new.branch_id), 'infinity'::date) then
+    raise exception 'group_memberships_withdraw_planned'
+      using errcode = 'check_violation', constraint = 'group_memberships_withdraw_planned';
+  end if;
+  if new.leaving_id is not null
+    and new.leaving_id is distinct from old.leaving_id
+    and not class_membership_leaving_valid(new.student_id, new.leaving_id) then
+    raise exception 'group_memberships_leaving'
+      using errcode = 'check_violation', constraint = 'group_memberships_leaving';
+  end if;
+  if (new.ended_by_move_id is not null
+      and new.ended_by_move_id is distinct from old.ended_by_move_id
+      and not student_move_of(new.student_id, new.ended_by_move_id))
+    or (new.ended_by = 'undone'
+      and new.ended_by_move_id is distinct from old.written_by_move_id) then
+    raise exception 'group_memberships_move'
+      using errcode = 'check_violation', constraint = 'group_memberships_move';
+  end if;
+  if new.valid_until <> old.valid_until and not joining and not joined then
+    perform 1 from groups g where g.id = new.group_id for share;
+    select g.academic_year_id into year_id from groups g where g.id = new.group_id;
+    perform class_year_open(year_id);
+  end if;
+  return new;
+end;
+$$;
 
 -- ---------------------------------------------------------------------------
 -- A take-out from a past date voids the entries of the group's journals on or

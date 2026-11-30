@@ -142,6 +142,8 @@ export interface CoverRow {
   endedByMoveId: string | null;
   /** The row a take-back grows again (task 3.5c, decision 1), instead of a new row. */
   growId?: string;
+  /** Task 11.29: a row given back to the day of its take-out ends `taken_out` again (0193). */
+  takenOut?: boolean;
 }
 
 /** A group row written, as the audit entry of the change names it (should-fix 9). */
@@ -469,6 +471,15 @@ export async function planGiveBack(
     let end = capped ? holder.until : row.ownUntil;
     let endMove = capped ? (holder.endedByMoveId ?? null) : null;
     let endLeaving = capped ? holder.leavingId : null;
+    // Task 11.29 (the review of the code, round 1, finding 3): a row taken out before the cut
+    // comes back to the day of its take-out, ended so again, never past it (0193).
+    let takenOut = false;
+    if (row.takenOutOn !== null && row.takenOutOn <= end) {
+      end = row.takenOutOn;
+      endMove = null;
+      endLeaving = null;
+      takenOut = true;
+    }
     const next = cut
       .slice(index + 1)
       .find(
@@ -489,7 +500,8 @@ export async function planGiveBack(
     const leavingId =
       until < end && leave !== null ? leave.leavingId : until < row.ownUntil ? endLeaving : null;
     const endedByMoveId = leavingId === null && until < row.ownUntil ? endMove : null;
-    if (until < row.ownUntil && leavingId === null && endedByMoveId === null) {
+    const backToTakeOut = takenOut && until === end && leavingId === null && endedByMoveId === null;
+    if (until < row.ownUntil && leavingId === null && endedByMoveId === null && !backToTakeOut) {
       continue;
     }
     if (!(await book.fits(group, { from: start, until }))) {
@@ -510,6 +522,7 @@ export async function planGiveBack(
       writtenByMoveId: takenBack.moveId ?? null,
       endedByMoveId,
       growId: row.id,
+      ...(backToTakeOut ? { takenOut: true } : {}),
     });
   }
   return given;
@@ -1159,10 +1172,13 @@ export function joinCoverRows(
 
 /** The end of a group row a class path writes: a leaving, a move, or none (its own end). */
 function endedAs(row: CoverRow): {
-  ended_by: 'leaving' | 'transfer' | null;
+  ended_by: 'leaving' | 'transfer' | 'taken_out' | null;
   leaving_id: string | null;
   ended_by_move_id: string | null;
 } {
+  if (row.takenOut === true) {
+    return { ended_by: 'taken_out', leaving_id: null, ended_by_move_id: null };
+  }
   if (row.leavingId !== null) {
     return { ended_by: 'leaving', leaving_id: row.leavingId, ended_by_move_id: null };
   }
@@ -1333,7 +1349,19 @@ export async function coverClassRows(
     (studentId, subjectId) => input.preferred?.get(studentId)?.get(subjectId),
     input.required ?? false,
     (studentId) => sexes.get(studentId.toLowerCase()) ?? null,
-    (studentId, subjectId) => answerIn(input.answers, studentId, subjectId),
+    (studentId, subjectId) =>
+      answerIn(input.answers, studentId, subjectId) ??
+      // Task 11.29 (the review of the code, round 1, finding 3): a give-back leaves a subject the
+      // student was taken out of as the take-out left it: back under "not placed", never placed
+      // again by default.
+      (input.giveBack !== null &&
+      (own.get(studentId) ?? []).some(
+        (row) =>
+          row.takenOutOn !== null &&
+          (groups.get(row.groupId.toLowerCase())?.subjectId ?? subjectOf.get(row.id)) === subjectId,
+      )
+        ? 'leave'
+        : undefined),
     (studentId, subjectId) =>
       (exempt.get(studentId.toLowerCase()) ?? []).filter(
         (one) => one.subjectId === null || one.subjectId.toLowerCase() === subjectId.toLowerCase(),

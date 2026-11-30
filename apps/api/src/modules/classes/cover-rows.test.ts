@@ -108,6 +108,7 @@ const stored = (input: Partial<StoredGroupMembership>): StoredGroupMembership =>
   cause: 'placement',
   writtenByMoveId: null,
   endedByMoveId: null,
+  takenOutOn: null,
   ...input,
 });
 

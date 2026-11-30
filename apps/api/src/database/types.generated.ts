@@ -827,6 +827,7 @@ export interface GroupMemberships {
   review: Generated<boolean>;
   student_id: string;
   subject_id: string;
+  taken_out_on: string | null;
   valid_from: string;
   valid_until: string;
   written_by_move_id: string | null;
