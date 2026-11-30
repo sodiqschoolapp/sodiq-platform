@@ -355,6 +355,12 @@ const SECURITY_DEFINER_FUNCTIONS: Record<string, string> = {
     "Every relative ever linked to one student, live link or not, the record's fields and its Parent account's state, for the student's personal data report, called only after the route found the student in the branch of the request (task 2.6b, decision 2 of pull request #76, Look first); relative_membership hides a relative with no live link from every transaction.",
   'relative_by_phone(text)':
     'The holder of an exact main phone in any branch, archived included: id, full name and the number of students linked live, for the phone typed first and the refused phone change (04, Close relatives: "the system shows the person"; task 2.5a, decision 3 of pull request #72, Look first).',
+  'relatives_found(text[], text, integer)':
+    'The relatives of the whole school found by the folded words of the name or by 4+ digits of the phone, archived included, merged left out: id, full name, name key, phone, archived (04, Close relatives, Adding a relative; edge/close-relatives, the branch row: the search is the exception that finds every relative of the school; task 11.32, approved by the owner with the spec change of 30 November 2026, item 5, Look first).',
+  'relative_children(uuid[], timestamptz)':
+    'For the relatives the search found, each live link’s child in every branch: first name, class on that branch’s date and branch name only, no student id, surname or UID (04, Adding a relative: "each linked child’s first name, class and branch"; task 11.32, item 5 of the owner’s spec change, Look first).',
+  'relative_for_link(uuid)':
+    'The id and main phone of a relative a link may take, archived included, merged left out, for a relative found by the school-wide search that has no phone (task 11.32; relative_by_phone does the same for one with a phone).',
   'relative_links_elsewhere(uuid)':
     'The number of students of other branches linked live to a relative that the transaction sees, or null (edge/close-relatives: "students of other branches appear as a count"; task 2.5a, decision 3); a count.',
   'relative_accounts_merged_off()':
