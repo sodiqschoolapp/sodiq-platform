@@ -167703,6 +167703,14 @@ export interface operations {
                 "application/json": {
                     /** Format: date */
                     from?: string;
+                    journalEntries?: {
+                        reason: string;
+                        seen: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        }[];
+                    };
                 };
             };
         };

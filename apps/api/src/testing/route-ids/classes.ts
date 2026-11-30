@@ -33,8 +33,9 @@ const BOARD = `${O} > answers 404 for another branch’s or an unknown group, an
 const AUTOMATIC = `${O} > answers 404 for another branch’s or an unknown group and places none of another branch’s students, changing nothing there`;
 const SETS = `${O} > answers none of another branch’s sets for its year, a person of it, an unknown subject or year`;
 const GS = 'src/modules/classes/group-sets.test.ts';
-const SET_PATH = `${GS} > answers 404 for a set of an unknown group or another branch\'s`;
+const SET_PATH = `${GS} > answers 404 for a set of an unknown group or another branch's`;
 const TAKE_OUT = `${GS} > answers 404 for a member of another group, of another branch or unknown, changing nothing`;
+const TAKE_OUT_SEEN = `${GS} > answers 404 for a seen entry of another branch or an unknown one on a take-out, changing nothing`;
 const GROUP_EXPORT = `${O} > answers 404 for another branch’s or an unknown group, logging nothing`;
 const CT = 'src/modules/people/class-transfers.test.ts';
 const CLASS_MOVES = `${CT} > answers 404 for a student, a class or a move it cannot see, and changes nothing`;
@@ -164,6 +165,7 @@ export const CLASSES_IDS: RouteIds = {
   'POST /api/groups/:id/members/:memberId/take-out': [
     branch('path:id', 'group', PATH, [TAKE_OUT]),
     branch('path:memberId', 'group membership', PATH, [TAKE_OUT]),
+    branch(SEEN, 'journal entry', BODY, [TAKE_OUT_SEEN]),
   ],
   'POST /api/groups/:id/members/:memberId/reviewed': [
     branch('path:id', 'group', PATH, [groupOf('reviewed')]),

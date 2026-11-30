@@ -25,7 +25,6 @@ import { Audit } from '../audit/audit.service.js';
 import {
   CLASS_GROUP_REFUSALS,
   coverClassRows,
-  groupAnswersOf,
   refuseUnknownSubjects,
   groupSubjectRuns,
   lockClassGroups,

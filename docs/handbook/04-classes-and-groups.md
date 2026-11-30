@@ -30,15 +30,15 @@ Head Teachers and Senior Head Teachers cannot exempt a student, and cannot creat
 **Rules.**
 
 - "Take out of the group": when nothing was entered for the student in the group's journal since the placement began, the placement is removed as if it never was. Otherwise the student leaves the group from the date chosen, tomorrow by default. What was entered before stays in that journal and counts in the student's results.
-- "Today" is allowed for a take-out only when nothing is entered for the student today. A past date is for the Academic Vice Principal and the Super Admin only, in an open quarter, and only after the student's last entry in that journal.
+- "Today" is allowed for a take-out only when nothing is entered for the student today. A past date is for the Academic Vice Principal and the Super Admin only, in an open quarter. What was entered for the student in the group's journal on or after that date is listed, as for a backdated move: void it with a reason, or choose a date after it.
 - A student taken out is listed under "not placed" until someone places them.
 - A full exemption from the subject frees the student from being in a group of it while the exemption lasts. A temporary exemption frees no one.
 - A Head Teacher cannot take out a student who has a full exemption from the subject in force. The Academic Vice Principal does that.
 - A student left "Not placed yet" still counts as not placed for the timetable: publishing waits until the student is placed. A student exempt in no group does not hold the timetable back.
 
-**Moving a student to another class.** On a class move the platform keeps every group that also draws from the new class. For each other split or group subject of the new class it takes the smallest suitable group, tagged "placed automatically, review", unless the subject is ticked under **Not placed yet in** (**Hali joylashtirilmasin**). A ticked subject leaves the student under "not placed" on that subject's set. A subject the student is fully exempt from needs no group while the exemption lasts.
+**Joining or moving to a class.** On a class move the platform keeps every group that also draws from the new class. Every form that puts a student into a class (the class's **Put into a class**, the student list's **Put into a class**, a new student with a class, a move and its change, a return, a restore, and accepting a student from another branch) shows each other split or group subject of the class under **Groups** (**Guruhlar**): **The smallest suitable group** (**Eng mos boʻsh oʻrinli guruh**, the default, tagged "placed automatically, review"), one of its groups, or **Not placed yet** (**Hali joylashtirilmasin**). "Not placed yet" leaves the student under "not placed" on that subject's set, and the History tab records it. A subject the student is fully exempt from needs no group while the exemption lasts.
 
-**Ending a full exemption.** When a full exemption ends early or is voided while the student is in no group of the subject, the end or void asks about each such subject. Each takes the smallest suitable group from the first day it no longer covers, unless it is ticked "Not placed yet".
+**Ending a full exemption.** When a full exemption ends early or is voided while the student is in no group of the subject, the end or void asks about each such subject: a group, the smallest suitable group, or "Not placed yet". The answer counts from the first day the exemption no longer covers, also when that day is already past.
 
 **Results.**
 
@@ -53,7 +53,7 @@ Head Teachers and Senior Head Teachers cannot exempt a student, and cannot creat
 | 7 Oxford is newly split into three English groups with 7 Yale and 7 Princeton, and 50 students are in none of them | The set shows the 50 under "not placed". The Academic Vice Principal or the Head Teacher of English places them, by hand or with **Place automatically**. |
 | A Head Teacher of English tries to place a student into a mathematics group, or into a group of another branch | Refused: another subject, or another branch. |
 | A Head Teacher of English sees a student who should be exempt | The Head Teacher cannot exempt. The student stays under "not placed" until the Academic Vice Principal exempts or someone places them. |
-| A student is placed in the wrong group on 1 December | **Take out of the group**. With nothing entered, the placement is removed. Otherwise it ends on the date chosen. |
+| A student is placed in the wrong group on 1 December | **Take out of the group**. With nothing entered, the placement is removed. Otherwise it ends on the date chosen; the Academic Vice Principal may choose a past date, and what was entered from it is voided with a reason. |
 | A student moves from 7 Yale to 7 Oxford and is in an English group that draws from both | The student stays in that group. |
 | A full English exemption is cancelled on 10 February for a student in no English group | The cancel asks about English: the smallest suitable group from 11 February, or "Not placed yet". |
 

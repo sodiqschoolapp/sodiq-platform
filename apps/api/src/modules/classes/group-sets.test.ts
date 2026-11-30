@@ -665,6 +665,74 @@ describe('group sets', () => {
       });
     });
 
+    // .claude/rules/api.md: one 404 per body id, the rows of both branches unchanged.
+    it('answers 404 for a seen entry of another branch or an unknown one on a take-out, changing nothing', async () => {
+      const oxford = await schoolClass();
+      const one = await pupil(oxford);
+      const e1 = await group([oxford], english, { name: 'E-Out-Seen' });
+      expect((await place(e1, [one], '2026-10-01')).status).toBe(201);
+      const member = await memberOf(e1, one.id);
+      const lesson = await cells.groupLesson(t.north, year, e1, '2026-10-06');
+      await cells.cell(t.north, {
+        lessonId: lesson,
+        studentId: one.id,
+        mark: 1,
+        by: await classes.account(),
+        at: '2026-10-06T10:00:00+05:00',
+      });
+      const southClass = await schoolClass(t.south, southYear);
+      const southPupil = await pupil(southClass, t.south);
+      const southGroup = await group([southClass], english, { branch: t.south, year: southYear });
+      expect((await place(southGroup, [southPupil], '2026-10-01', t.admin, t.south)).status).toBe(
+        201,
+      );
+      const southLesson = await cells.groupLesson(t.south, southYear, southGroup, '2026-10-06');
+      await cells.cell(t.south, {
+        lessonId: southLesson,
+        studentId: southPupil.id,
+        mark: 1,
+        by: await classes.account(),
+        at: '2026-10-06T10:00:00+05:00',
+      });
+      const southCell = await t.database.migrator
+        .selectFrom('journal_cells')
+        .select('id')
+        .where('lesson_id', '=', southLesson)
+        .executeTakeFirstOrThrow();
+      const tables = async () => ({
+        memberships: await t.database.migrator
+          .selectFrom('group_memberships')
+          .selectAll()
+          .where('branch_id', 'in', [t.north, t.south])
+          .orderBy('id')
+          .execute(),
+        cells: await t.database.migrator
+          .selectFrom('journal_cells')
+          .selectAll()
+          .where('branch_id', 'in', [t.north, t.south])
+          .orderBy('id')
+          .execute(),
+        voids: await t.database.migrator
+          .selectFrom('journal_voids')
+          .selectAll()
+          .orderBy('id')
+          .execute(),
+        audit: await t.auditCount(),
+      });
+      const before = await tables();
+      for (const id of [southCell.id, UNKNOWN]) {
+        refusedWith(
+          await takeOut(e1, member, {
+            from: '2026-10-04',
+            journalEntries: { reason: 'Placed in the wrong group', seen: [{ id, version: 1 }] },
+          }),
+          404,
+          'not_found',
+        );
+      }
+      expect(await tables()).toEqual(before);
+    });
+
     it('refuses a Head Teacher the take-out of a student under a full exemption, and lets the Academic Vice Principal', async () => {
       const oxford = await schoolClass();
       const one = await pupil(oxford);
@@ -687,7 +755,7 @@ describe('group sets', () => {
       // A Head Teacher of another subject: English has its holder already.
       const both = await signedIn('head_teacher', [await classes.subject({ grades: [7, 8] })]);
       const vice = await t.kit.giveRole(both.accountId, {
-        role: 'academic_vice_principal' as never,
+        role: 'academic_vice_principal',
         branchId: t.north,
       });
       expect(both.assignment < vice.id).toBe(true);

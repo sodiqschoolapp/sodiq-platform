@@ -111,26 +111,23 @@ export function GroupAnswerFields({
 }
 
 /**
- * The group answers of one form for the class it names: the subjects of that class, the
- * answers typed, and what the request takes; `keep` as for `answerSubjectsOf`.
+ * The group answers of one form: the fields for the class it names now, and what the request
+ * takes for a class; `keep` as for `answerSubjectsOf`. The class is given at each call, so a
+ * form whose class field changes needs no copy of it.
  */
-export function useGroupAnswers(
-  classId: string,
-  keep?: (subjectId: string) => boolean,
-): {
-  subjects: AnswerSubject[];
-  fields: ReactNode;
-  read: (forClassId?: string) => ReturnType<typeof readAnswers>;
+export function useGroupAnswers(keep?: (subjectId: string) => boolean): {
+  fieldsFor: (classId: string) => ReactNode;
+  read: (classId: string) => ReturnType<typeof readAnswers>;
 } {
   const { i18n } = useTranslation();
   const { branchId } = useView();
   const groups = useQuery(groupsQuery(branchId));
   const [answers, setAnswers] = useState<TypedAnswers>({});
   const of = (id: string) => answerSubjectsOf(groups.data?.groups ?? [], id, i18n.language, keep);
-  const subjects = of(classId);
   return {
-    subjects,
-    fields: <GroupAnswerFields subjects={subjects} answers={answers} onChange={setAnswers} />,
-    read: (forClassId) => readAnswers(answers, of(forClassId ?? classId)),
+    fieldsFor: (classId) => (
+      <GroupAnswerFields subjects={of(classId)} answers={answers} onChange={setAnswers} />
+    ),
+    read: (classId) => readAnswers(answers, of(classId)),
   };
 }

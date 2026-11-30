@@ -347,8 +347,7 @@ export function StudentForm({
   };
   const contract = student?.financial?.contracts[0];
   // Task 11.29 (`04`, Movements): a new student with a class answers its groups per subject.
-  const [answerClass, setAnswerClass] = useState('');
-  const groupAnswers = useGroupAnswers(answerClass);
+  const groupAnswers = useGroupAnswers();
   const form = useRecordForm<StudentField, StudentCreate | StudentRecord>({
     schema: creating ? CREATE_SCHEMA : EDIT_SCHEMA,
     requiredWhen: REQUIRED_WHEN,
@@ -599,9 +598,6 @@ export function StudentForm({
   // A choice no longer offered (another grade or start date) falls back to
   // none, so what the field shows is what is sent (.claude/rules/web.md).
   const { value: chosenClass, onChange: chooseClass } = form.bind('classId');
-  useEffect(() => {
-    setAnswerClass(chosenClass);
-  }, [chosenClass]);
   const classOffered = chosenClass === '' || offeredClasses.some((one) => one.id === chosenClass);
   useEffect(() => {
     if (!classOffered) {
@@ -681,7 +677,7 @@ export function StudentForm({
               })()}
             />
           ))}
-        {creating && groupAnswers.fields}
+        {creating && groupAnswers.fieldsFor(chosenClass)}
         {creating && seats.isError && (
           <p className="text-sm text-muted-foreground">
             {t('classes.seatsFailed')}{' '}

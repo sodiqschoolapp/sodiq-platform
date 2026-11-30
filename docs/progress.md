@@ -11,6 +11,11 @@ Newest entry first. Each finished task adds an entry: what was built, what was l
   - `group_placement_gaps` leaves out full-exemption days. A student "Not placed yet" still blocks the timetable's publish.
   - Every class path takes `groups` and `notPlaced`. A new class path passes them to `coverClassRows` (`answers`) and checks chosen groups with `refuseForeignAnswerGroups` first.
   - "Not placed, no lessons" is an `undecided` item of the checklist with the flag `not_placed`; no new item kind.
+  - A take-out from a past date voids entries as a backdated transfer does (`followJournal`, `settle`, source `groupMembershipId`). A new writer of group rows locks the entries first.
+  - A subject left "Not placed yet" is audited (`student.group_not_placed`) by `coverClassRows`; an internal "do not touch" answer is `leave`, never `not_placed`.
+  - A new class path form uses `useGroupAnswers` (`features/classes/group-answers.tsx`).
+  - The demo decimal-switch test runs 0193 before the switch (`LATER_COLUMNS`): a later migration whose functions the results read goes there too.
+- Not added from the spec review of the code, with the reason: a lock test of an exemption end against a class transfer (both lock the student's class and group rows through `lockStudents`; the existing same-moment tests of 8.5 cover the order); a close route test refused by "not placed, no lessons" (it is the existing `undecided` item, whose refusal of the close is tested in `closing.test.ts`; the listing is tested in `no-group.database.test.ts`); a coverage test of the import, the cancel and undo of a move and a leaving, and the merge (they pass no answers and keep the smallest group, as before).
 
 ## 29 November 2026: links to other pages look like buttons (outside the build plan)
 

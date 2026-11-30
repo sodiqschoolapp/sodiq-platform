@@ -118,7 +118,7 @@ const NEW_RECORDS = [
     en.people.vacancies.newTitle,
   ],
   ['classes', '/classes', en.classes.title, en.classes.add, en.classes.newTitle],
-  ['groups', '/groups', en.groups.title, en.groups.add, en.groups.newTitle],
+  ['groups', '/groups?by=groups', en.groups.title, en.groups.add, en.groups.newTitle],
 ] as const;
 
 /**
@@ -190,7 +190,7 @@ const EDITS = [
   ['classes', '/classes', en.classes.title, null, en.form.edit],
   ['classes-tutor', '/classes', en.classes.title, null, en.classes.giveTutor],
   // Task 3.2a: the record of a group.
-  ['groups', '/groups', en.groups.title, null, en.form.edit],
+  ['groups', '/groups?by=groups', en.groups.title, null, en.form.edit],
 ] as const;
 
 /** The other pages of Phases 0 to 2 the Academic Vice Principal opens. */

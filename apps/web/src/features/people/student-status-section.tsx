@@ -15,7 +15,7 @@ import {
   GRADES,
 } from '@sodiq/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { wholeNumber } from '@/components/form/form-messages';
 import { api, branchHeader } from '@/api/client';
@@ -479,8 +479,7 @@ export function ReturnForm({ student, label, onChanged, onStale, onCancel }: Cha
   const confirm = useConfirm();
   const left = student.classLeft ?? null;
   // Task 11.29 (`04`, Movements): the groups of the class returned to, answered per subject.
-  const [answerClass, setAnswerClass] = useState('');
-  const groupAnswers = useGroupAnswers(answerClass);
+  const groupAnswers = useGroupAnswers();
   const form = useRecordForm<ReturnField, StudentReturn>({
     schema: RETURN_SCHEMA,
     initial: {
@@ -559,9 +558,6 @@ export function ReturnForm({ student, label, onChanged, onStale, onCancel }: Cha
   const from = form.bind('from');
   const grade = form.bind('grade');
   const classId = form.bind('classId');
-  useEffect(() => {
-    setAnswerClass(classId.value);
-  }, [classId.value]);
   const { onChange: chooseClass } = classId;
   const choice = useClassChoice({
     from: from.value,
@@ -630,7 +626,7 @@ export function ReturnForm({ student, label, onChanged, onStale, onCancel }: Cha
             }}
           />
         )}
-        {groupAnswers.fields}
+        {groupAnswers.fieldsFor(classId.value)}
         <GroupSeatRefusal error={form.failure} />
         <Field
           label={t('people.students.contractNumber')}
@@ -657,8 +653,7 @@ type RestoreField = 'from' | 'classId' | 'reason';
 export function RestoreForm({ student, label, onChanged, onStale, onCancel }: ChangeFormProps) {
   const { t } = useTranslation();
   const confirm = useConfirm();
-  const [answerClass, setAnswerClass] = useState('');
-  const groupAnswers = useGroupAnswers(answerClass);
+  const groupAnswers = useGroupAnswers();
   const form = useRecordForm<RestoreField, StudentRestore>({
     schema: RESTORE_SCHEMA,
     initial: { from: student.statuses.at(-1)?.from ?? '', classId: '', reason: '' },
@@ -695,9 +690,6 @@ export function RestoreForm({ student, label, onChanged, onStale, onCancel }: Ch
   });
   const from = form.bind('from');
   const classId = form.bind('classId');
-  useEffect(() => {
-    setAnswerClass(classId.value);
-  }, [classId.value]);
   const { onChange: chooseClass } = classId;
   const choice = useClassChoice({
     from: from.value,
@@ -760,7 +752,7 @@ export function RestoreForm({ student, label, onChanged, onStale, onCancel }: Ch
             }}
           />
         )}
-        {groupAnswers.fields}
+        {groupAnswers.fieldsFor(classId.value)}
         <GroupSeatRefusal error={form.failure} />
         <Field label={t('people.students.reason')} {...form.bind('reason')} />
       </RecordForm>

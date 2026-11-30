@@ -280,3 +280,40 @@ create index journal_voids_group_membership_idx on journal_voids (group_membersh
   where group_membership_id is not null;
 
 grant insert (group_membership_id) on journal_voids to sodiq_app;
+
+-- ---------------------------------------------------------------------------
+-- The results now read the stretches a student spent in no group of a subject
+-- (`noGroupOf`, journal/subject-quarter-lessons.ts): the runs of the class's
+-- split or group subjects from the published version (`teaching_load_rows`,
+-- `timetable_versions`, through `class_group_subject_runs`) and the student's
+-- sex (`students`, the groups open to them). A change of them marks the
+-- branch's prepared totals out of date, as 0140 does for every input of the
+-- preparation (the inputs check of `speed.database.test.ts`).
+
+create trigger students_report_insert
+  after insert on students referencing new table as new_rows
+  for each statement execute function report_changed_branch();
+create trigger students_report_update
+  after update on students referencing old table as old_rows new table as new_rows
+  for each statement execute function report_changed_branch();
+create trigger students_report_delete
+  after delete on students referencing old table as old_rows
+  for each statement execute function report_changed_branch();
+create trigger teaching_load_rows_report_insert
+  after insert on teaching_load_rows referencing new table as new_rows
+  for each statement execute function report_changed_branch();
+create trigger teaching_load_rows_report_update
+  after update on teaching_load_rows referencing old table as old_rows new table as new_rows
+  for each statement execute function report_changed_branch();
+create trigger teaching_load_rows_report_delete
+  after delete on teaching_load_rows referencing old table as old_rows
+  for each statement execute function report_changed_branch();
+create trigger timetable_versions_report_insert
+  after insert on timetable_versions referencing new table as new_rows
+  for each statement execute function report_changed_branch();
+create trigger timetable_versions_report_update
+  after update on timetable_versions referencing old table as old_rows new table as new_rows
+  for each statement execute function report_changed_branch();
+create trigger timetable_versions_report_delete
+  after delete on timetable_versions referencing old table as old_rows
+  for each statement execute function report_changed_branch();
