@@ -8722,6 +8722,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         exempt: 'Освобождён',
         no_result: 'Нет итога',
         not_assessed: 'Не аттестован',
+        not_placed: 'Без группы, уроков нет',
       },
       work: '{{title}}: {{score}} из {{total}}, {{percent}}%',
       mark: 'Отметка {{mark}}',

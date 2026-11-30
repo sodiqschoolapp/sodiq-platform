@@ -8250,6 +8250,7 @@ export const en = {
         exempt: 'Exempt',
         no_result: 'No result',
         not_assessed: 'Not assessed',
+        not_placed: 'Not placed, no lessons',
       },
       work: '{{title}}: {{score}} of {{total}}, {{percent}}%',
       mark: 'Mark {{mark}}',

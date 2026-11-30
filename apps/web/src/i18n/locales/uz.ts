@@ -8326,6 +8326,7 @@ export const uz: Texts<'one' | 'other'> = {
         exempt: 'Ozod',
         no_result: 'Natija yoʻq',
         not_assessed: 'Baholanmagan',
+        not_placed: 'Guruhga joylashtirilmagan, dars yoʻq',
       },
       work: '{{title}}: {{total}} dan {{score}}, {{percent}}%',
       mark: 'Belgi {{mark}}',
