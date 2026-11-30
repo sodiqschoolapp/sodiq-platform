@@ -561,21 +561,23 @@ export const PEOPLE_LINES: Readonly<Record<string, AssistantRouteLine>> = {
   'POST /api/groups/transfers/:id/change': {
     kind: 'change',
     group: 'classes',
-    description: 'Changes a planned group move: the new group and date.',
+    description:
+      'Changes a planned group move: the new group and date; answers the student record.',
     basis: { kind: 'own' },
     outdatedCodes: GROUP_MOVE_OUTDATED,
   },
   'POST /api/groups/transfers/:id/cancel': {
     kind: 'change',
     group: 'classes',
-    description: 'Cancels a planned group move.',
+    description: 'Cancels a planned group move; answers the student record.',
     basis: { kind: 'own' },
     outdatedCodes: GROUP_MOVE_OUTDATED,
   },
   'POST /api/groups/transfers/:id/undo': {
     kind: 'change',
     group: 'classes',
-    description: 'Undoes a group move that has taken effect, with a reason.',
+    description:
+      'Undoes a group move that has taken effect, with a reason; answers the student record.',
     basis: { kind: 'own' },
     outdatedCodes: GROUP_MOVE_OUTDATED,
   },

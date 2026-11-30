@@ -841,6 +841,38 @@ describe('group transfers and the History tab', () => {
         409,
         'group_quarter_closed',
       );
+      // Task 11.30 (spec review of the code, must-fix 1): the same refusal through the set's
+      // move, its change and its undo, answered by ids.
+      refusedWith(
+        await t.post(
+          `/api/groups/${a}/members/${three.memberId}/move`,
+          branch,
+          { toGroupId: b, from: '2026-10-01' },
+          t.admin,
+        ),
+        409,
+        'group_quarter_closed',
+      );
+      refusedWith(
+        await t.post(
+          `/api/groups/moves/${scheduled}/change`,
+          branch,
+          { toGroupId: b, from: '2026-10-01' },
+          t.admin,
+        ),
+        409,
+        'group_quarter_closed',
+      );
+      refusedWith(
+        await t.post(
+          `/api/groups/moves/${moved}/undo`,
+          branch,
+          { reason: 'Moved by mistake.' },
+          t.admin,
+        ),
+        409,
+        'group_quarter_closed',
+      );
       expect(await rowsOf()).toEqual(before);
       // The first day of quarter 2 is taken.
       ok(await move(three, '2026-10-05'));

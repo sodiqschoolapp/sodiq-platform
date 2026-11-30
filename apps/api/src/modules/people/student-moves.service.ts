@@ -344,27 +344,29 @@ export class StudentMoves {
    * work as `transferGroup`, answered by names only, never the student's record (`02`,
    * Integration keys). Another branch's, an unknown or another group's row is 404.
    */
-  async moveMember(
+  moveMember(
     access: Access,
     groupId: string,
     memberId: string,
     input: GroupMemberMove,
     requestId: string,
   ): Promise<GroupMoveResult> {
-    const studentId = await this.transactions.run(access.branchIds, (transaction) =>
-      studentOfGroupRow(transaction, branchOf(access), groupId, memberId),
-    );
     return this.transferGroupThen(
       access,
-      { studentId, memberId, ...input },
+      { groupId, memberId, move: input },
       requestId,
       movedAnswer,
     );
   }
 
+  /**
+   * A group transfer of the row the person saw: named with its student (the record's route), or
+   * by the row of a group (the set's move, task 11.30), whose student is read in the same
+   * transaction, before anything else.
+   */
   private transferGroupThen<T>(
     access: Access,
-    input: GroupTransfer,
+    request: GroupTransfer | { groupId: string; memberId: string; move: GroupMemberMove },
     requestId: string,
     answer: GroupMoveAnswer<T>,
   ): Promise<T> {
@@ -372,6 +374,19 @@ export class StudentMoves {
     return refusingConstraints(
       () =>
         this.transactions.run(access.branchIds, async (transaction) => {
+          const input: GroupTransfer =
+            'groupId' in request
+              ? {
+                  studentId: await studentOfGroupRow(
+                    transaction,
+                    branchId,
+                    request.groupId,
+                    request.memberId,
+                  ),
+                  memberId: request.memberId,
+                  ...request.move,
+                }
+              : request;
           // Task 9.2b: the checks that answer 404 and 403 on the rows as read, then the
           // quarters, then the student; `moveGroup` checks them again under the locks.
           const seen = (await groupMembershipsOf(transaction, input.studentId)).find(

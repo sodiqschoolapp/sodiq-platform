@@ -409,7 +409,7 @@ describe('group sets and group moves through an integration key', () => {
       ),
     );
     holdsNoRecordField(placed, 'the placement');
-    // "Place automatically" from tomorrow: the others of 7 Yale (exempt students skipped).
+    // "Place automatically" from tomorrow: the others of 7 Oxford (exempt students skipped).
     const automatic = automaticPlacementResultSchema.parse(
       ok(await keyPost(`/api/groups/${groupC}/set/automatic`, { from: TOMORROW }), 201),
     );
@@ -487,18 +487,21 @@ describe('group sets and group moves through an integration key', () => {
       ok(await keyPost(`/api/groups/${fourIn}/members/${await rowOf(fourIn, four)}/withdraw`)),
       'the withdraw',
     );
+    // Spec review of the code, should-fix 1: each change's own entry, by the student it names.
     const entries = (await keyEntries()).slice(before);
-    expect(new Set(entries.map((entry) => entry.action))).toEqual(
-      new Set([
-        'student.group_joined',
-        'student.group_transferred',
-        'student.group_transfer_changed',
-        'student.group_transfer_cancelled',
-        'student.group_transfer_undone',
-        'student.group_removed',
-        'student.group_withdrawn',
-      ]),
-    );
+    const of = (action: string, studentId: string) =>
+      entries.filter((entry) => entry.action === action && entry.record_id === studentId).length;
+    expect(of('student.group_joined', one)).toBe(1);
+    expect(of('student.group_joined', two)).toBe(1);
+    expect(of('student.group_joined', three)).toBe(1);
+    expect(of('student.group_joined', four)).toBe(1);
+    expect(of('student.group_transferred', one)).toBe(1);
+    expect(of('student.group_transfer_changed', one)).toBe(1);
+    expect(of('student.group_transfer_cancelled', one)).toBe(1);
+    expect(of('student.group_transferred', two)).toBe(1);
+    expect(of('student.group_transfer_undone', two)).toBe(1);
+    expect(of('student.group_removed', two)).toBe(1);
+    expect(of('student.group_withdrawn', four)).toBe(1);
     for (const entry of entries) {
       expect(entry.actor_id, entry.action).toBe(head.accountId);
       expect(entry.integration_key_id, entry.action).toBe(key.id);

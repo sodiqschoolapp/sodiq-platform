@@ -732,7 +732,8 @@ export const SUPER_ADMIN_CHANGES: Readonly<
   'POST /api/groups/transfers': {
     kind: 'change',
     group: 'classes',
-    description: 'Moves a student to another group of the same subject from a date.',
+    description:
+      'Moves a student to another group of the same subject from a date; answers the student record.',
     basis: {
       kind: 'read',
       route: 'GET /api/people/students/:id',
