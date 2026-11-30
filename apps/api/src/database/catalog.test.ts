@@ -359,6 +359,8 @@ const SECURITY_DEFINER_FUNCTIONS: Record<string, string> = {
     'The relatives of the whole school found by the folded words of the name or by 4+ digits of the phone, archived included, merged left out: id, full name, name key, phone, archived (04, Close relatives, Adding a relative; edge/close-relatives, the branch row: the search is the exception that finds every relative of the school; task 11.32, approved by the owner with the spec change of 30 November 2026, item 5, Look first).',
   'relative_children(uuid[], timestamptz)':
     'For the relatives the search found, each live link’s child in every branch: first name, class on that branch’s date and branch name only, no student id, surname or UID (04, Adding a relative: "each linked child’s first name, class and branch"; task 11.32, item 5 of the owner’s spec change, Look first).',
+  'relative_family(uuid, timestamptz)':
+    'The active brothers and sisters of a student of a branch of the request (students sharing a live linked relative), in every branch: the student id only when its branch is one of the request (null otherwise), the branch and its name, and the relative ids of the main contact and the live links (04, Change responsible: "for them too" and the warning naming the others; edge/close-relatives, brothers and sisters; task 11.32).',
   'relative_for_link(uuid)':
     'The id and main phone of a relative a link may take, archived included, merged left out, for a relative found by the school-wide search that has no phone (task 11.32; relative_by_phone does the same for one with a phone).',
   'relative_links_elsewhere(uuid)':

@@ -59,11 +59,12 @@ export function smsCapable(phone: string): boolean {
 }
 
 /**
- * Whether a link sends notices (decision 8): its switch is on and the
- * relative has a phone of their own. The stored switch stays as set.
+ * Whether a link sends notices: its switch (task 11.32, decision 6: the
+ * digest and the announcements go through the bot, and `edge/close-relatives`
+ * conditions them on the responsible link's switches only, never on a phone).
  */
-export function receivesNotices(link: { receivesNotices: boolean }, phone: string | null): boolean {
-  return link.receivesNotices && phone !== null;
+export function receivesNotices(link: { receivesNotices: boolean }): boolean {
+  return link.receivesNotices;
 }
 
 /**
@@ -146,7 +147,9 @@ export const relativeLinkInputSchema = z
     z.strictObject({
       kind: z.literal('existing'),
       relativeId: z.uuid(),
-      phone: relativePhoneSchema,
+      // The phone as the search or the phone match showed it; `null` for a
+      // relative with none (task 11.32).
+      phone: relativePhoneSchema.nullable(),
       ...linkFields,
     }),
     z.strictObject({
@@ -177,7 +180,8 @@ export const studentRelativesInputSchema = z
     (links) => {
       const keys = links.flatMap((link) => {
         if (link.kind === 'existing') {
-          return [link.relativeId, link.phone];
+          // Two relatives with no phone are two people (task 11.32).
+          return link.phone === null ? [link.relativeId] : [link.relativeId, link.phone];
         }
         if (link.kind === 'new_owner') {
           return [
@@ -425,3 +429,143 @@ export const studentRelativeParamsSchema = z.strictObject({
 });
 
 export type StudentRelativeParams = z.infer<typeof studentRelativeParamsSchema>;
+
+/**
+ * The one search for relatives (task 11.32; `04`, Adding a relative): every
+ * relative of the school by any words of the name or by the phone from 4
+ * digits, for the roles that add relatives.
+ */
+export const RELATIVE_FIND_MIN_LETTERS = 2;
+
+export const relativeFindQuerySchema = z.strictObject({
+  q: z.string().trim().min(RELATIVE_FIND_MIN_LETTERS).max(RELATIVE_NAME_MAX_LENGTH),
+});
+
+export type RelativeFindQuery = z.infer<typeof relativeFindQuerySchema>;
+
+/**
+ * A child of a relative found: the first name, the class on that branch's
+ * date (`null` with no class, as for a student who left) and the branch;
+ * nothing else of the student (decision 2, Look first, approved by the owner).
+ */
+export const relativeMatchChildSchema = z.object({
+  firstName: z.string(),
+  class: z.object({ grade: z.int(), name: z.string() }).nullable(),
+  branchName: z.string(),
+});
+
+export type RelativeMatchChild = z.infer<typeof relativeMatchChildSchema>;
+
+export const relativeMatchSchema = z.object({
+  id: z.uuid(),
+  fullName: z.string(),
+  phone: z.string().nullable(),
+  /** No live link today: a link restores it (decision 14 of 2.5a). */
+  archived: z.boolean(),
+  children: z.array(relativeMatchChildSchema),
+});
+
+export type RelativeMatch = z.infer<typeof relativeMatchSchema>;
+
+export const relativeMatchesSchema = z.object({
+  items: z.array(relativeMatchSchema),
+  more: z.boolean(),
+});
+
+export type RelativeMatches = z.infer<typeof relativeMatchesSchema>;
+
+/**
+ * Who becomes the responsible relative (`04`, Change responsible): one
+ * already linked, an existing one found by the search (with the phone it
+ * showed), a new one, or a new one that takes a phone from its earlier holder.
+ */
+export const responsibleTargetSchema = z
+  .discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('linked'), relativeId: z.uuid() }),
+    z.strictObject({
+      kind: z.literal('existing'),
+      relativeId: z.uuid(),
+      phone: relativePhoneSchema.nullable(),
+      relationship: relationshipSchema,
+    }),
+    z.strictObject({
+      kind: z.literal('new'),
+      relative: relativeRecordSchema,
+      relationship: relationshipSchema,
+    }),
+    z.strictObject({
+      kind: z.literal('new_owner'),
+      relative: relativeRecordSchema.extend({ phone: relativePhoneSchema }),
+      ...relativeNewOwnerSchema.shape,
+      relationship: relationshipSchema,
+    }),
+  ])
+  .refine((to) => to.kind !== 'new_owner' || to.previousPhone !== to.relative.phone, {
+    message: 'The earlier relative needs another phone.',
+    path: ['previousPhone'],
+  });
+
+export type ResponsibleTarget = z.infer<typeof responsibleTargetSchema>;
+
+/**
+ * The preview of a change of the main contact: the relative that becomes it
+ * (`null`: a new relative). Used by "Change responsible" and before every
+ * other save that moves the main contact (review correction 3).
+ */
+export const responsiblePreviewInputSchema = z.strictObject({
+  relativeId: z.uuid().nullable(),
+});
+
+export type ResponsiblePreviewInput = z.infer<typeof responsiblePreviewInputSchema>;
+
+/** A brother or sister the reader may change, named. */
+export const responsibleSiblingSchema = z.object({
+  id: z.uuid(),
+  firstName: z.string(),
+  lastName: z.string(),
+  class: z.object({ grade: z.int(), name: z.string() }).nullable(),
+  branchName: z.string(),
+  /** "For them too" links the new relative to this one anew, with the relationship chosen (review correction 4). */
+  linksAnew: z.boolean(),
+});
+
+export type ResponsibleSibling = z.infer<typeof responsibleSiblingSchema>;
+
+/** Brothers and sisters of a branch the reader may not change: counted with the branch. */
+export const responsibleCountedSchema = z.object({
+  branchName: z.string(),
+  count: z.int().min(1),
+});
+
+export type ResponsibleCounted = z.infer<typeof responsibleCountedSchema>;
+
+export const responsiblePreviewSchema = z.object({
+  /** The current main contact. */
+  previous: z.object({ relativeId: z.uuid(), fullName: z.string() }),
+  /** The brothers and sisters of whom the previous one is also the main contact: "for them too". */
+  siblings: z.array(responsibleSiblingSchema),
+  siblingsElsewhere: z.array(responsibleCountedSchema),
+  /**
+   * The brothers and sisters whose main contact would differ from the new
+   * one: `moves` when "for them too" moves them (then no split for them).
+   */
+  split: z.array(responsibleSiblingSchema.omit({ linksAnew: true }).extend({ moves: z.boolean() })),
+  splitElsewhere: z.array(responsibleCountedSchema.extend({ moves: z.boolean() })),
+});
+
+export type ResponsiblePreview = z.infer<typeof responsiblePreviewSchema>;
+
+/**
+ * "Change responsible" (`04`): the new main contact, the previous one kept as
+ * a record (the default) or unlinked, "for them too" for the brothers and
+ * sisters, and the ids of those the preview listed (`seen`): a set that
+ * changed meanwhile is refused `relatives_changed`.
+ */
+export const responsibleChangeSchema = z.strictObject({
+  to: responsibleTargetSchema,
+  previous: z.enum(['keep', 'unlink']),
+  forSiblings: z.boolean(),
+  seen: z.array(z.uuid()).max(100),
+});
+
+export type ResponsibleChange = z.infer<typeof responsibleChangeSchema>;
