@@ -65,9 +65,9 @@ const SCHOOL_WIDE_TABLES: Record<string, string> = {
   password_reset_links:
     'A link of the password reset by email belongs to an account, which has no branch, and is asked for before any branch is known; a row holds ids, a token hash and moments (task 2.3c-2, pull request #66).',
   given_logins:
-    "Every login ever given to an account, in use or retired, which has no branch; the guard of \"never reused\" (edge/people-roles-accounts, the attempt limit); a row holds a login, an account id and a moment (task 11.31, plan of pull request #419, decision 4).",
+    'Every login ever given to an account, in use or retired, which has no branch; the guard of "never reused" (edge/people-roles-accounts, the attempt limit); a row holds a login, an account id and a moment (task 11.31, plan of pull request #419, decision 4).',
   retired_logins:
-    "The old login of a Parent account made again by the Super Admin; accounts have no branch (edge/people-roles-accounts, the attempt limit); a row holds a login, ids and a moment (task 11.31, plan of pull request #419).",
+    'The old login of a Parent account made again by the Super Admin; accounts have no branch (edge/people-roles-accounts, the attempt limit); a row holds a login, ids and a moment (task 11.31, plan of pull request #419).',
   login_notices:
     "The bot's message of a new login to a chat linked to a renamed Parent account; links and accounts have no branch (0160); a row holds a login, ids and a moment (task 11.31, plan of pull request #419).",
   telegram_links:
@@ -262,7 +262,7 @@ const SECURITY_DEFINER_FUNCTIONS: Record<string, string> = {
   'student_sex_rows_elsewhere(uuid,text)':
     "Whether a student's rows in other branches than the request's hold them, from today on, in a group for the other sex, a yes or no asked by the guard of a sex correction, whose row filter hides the old branch's rows up to an accepted move (05, Group: a group for one sex takes only students of that sex; review of pull request #341, correction 1).",
   'accounts_login_given()':
-    "Writes each login given to an account, at its creation or at a rename, to given_logins, which the application may not write; a login ever given is refused by its primary key (edge/people-roles-accounts: logins are never reused; task 11.31, plan of pull request #419, decision 4).",
+    'Writes each login given to an account, at its creation or at a rename, to given_logins, which the application may not write; a login ever given is refused by its primary key (edge/people-roles-accounts: logins are never reused; task 11.31, plan of pull request #419, decision 4).',
   'rename_parent_login(uuid,text,uuid)':
     "The only way a login changes: a Parent account's login made again on the Super Admin's confirm, the old one written to retired_logins; the application has no update of accounts.login (edge/people-roles-accounts, the attempt limit; task 11.31, plan of pull request #419).",
   'parent_login_accounts()':

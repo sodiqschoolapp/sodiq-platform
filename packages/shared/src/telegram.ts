@@ -32,8 +32,7 @@ const uz: TelegramTexts = {
   openPortal: 'Portalni ochish',
   moved:
     'Maktab akkauntingiz endi boshqa Telegram akkauntiga bogʻlandi va bu chatdan portal parolsiz ochilmaydi. Agar buni siz qilmagan boʻlsangiz, maktab maʼmuriyatiga murojaat qiling.',
-  loginRemade:
-    'Portalga kirish uchun loginingiz endi: {login}. Parolingiz oʻzgarmadi.',
+  loginRemade: 'Portalga kirish uchun loginingiz endi: {login}. Parolingiz oʻzgarmadi.',
 };
 
 const ru: TelegramTexts = {

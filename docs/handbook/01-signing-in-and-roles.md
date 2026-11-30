@@ -71,6 +71,48 @@ No other role sees the page.
 - In the secret window: "Copy it now: it is shown only this once and can never be read again."
 - Before a revoke: "Revoke English platform?" and "The key stops working at once and cannot be restored."
 
+## Parent logins made again
+
+<!-- Sources: edge/people-roles-accounts (the attempt limit: logins made again); spec 10 (Signing in); docs/spec-changes.md, 30 November 2026; docs/proposals/spec-change-family-account-and-bot-sign-up.md (4.5); task 11.31, plan of pull request #419 -->
+
+**What it is.** Before 29 November 2026 a parent's login was made from the first and the last word of the full name, so a name with a patronymic gave logins such as `b.ogli` or `k.qizi`. Today the login is the first letter of the name and the surname: "Valiyev Botir Ali oʻgʻli" gives `b.valiyev`. The Super Admin makes the old logins again once, in one step.
+
+**Who can use it.**
+
+| Role | What the role may do |
+| --- | --- |
+| Super Admin | See the logins to make again and confirm them, for the whole school |
+
+**How it works.**
+
+1. People → Parents (**Ota-onalar**). When some parent's login is not what today's rule makes from the full name, the button **Logins to make again: N** (**Qayta yaratiladigan loginlar: N**) shows in the header.
+2. The button opens the list: the relative, the old login, the new login, whether the parent chose a password of their own, and whether a Telegram chat is linked.
+3. **Make N logins again** renames every login of the list at once.
+4. After it, the list stays on the screen with the new logins until the dialog is closed. The accounts used only in a browser are marked: tell those families the new login, or print their slip again from the class's Parent slips.
+
+**Rules.**
+
+- The password does not change, and a parent who is signed in stays signed in.
+- The old login never works again and is never given to anyone else. Signing in with it gets the same answer as a login that never existed.
+- A new login takes a number when the plain one is taken: `b.valiyev2`.
+- Each Telegram chat linked to a renamed account gets one message from the bot in the account's language: "Your login for the portal is now: b.valiyev. Your password has not changed."
+- A login made from a name written name first ("Botir Valiyev" with the login `b.valiyev`) is listed too: today's rule reads the first word as the surname.
+- A parent whose child left or who is no longer linked is listed too: the login is fixed in case they come back.
+
+**What happens if…**
+
+| Case | What happens |
+| --- | --- |
+| A name gives no login, or a login longer than 64 letters | It is left as it is and counted under the list: "N names give no login and are left as they are." |
+| Somebody takes one of the new logins between opening the list and confirming | Nothing is renamed. The list is read again with the new numbers: "The list of logins to make again changed since it was shown. It has been read again: check it and confirm." |
+| Two Super Admins confirm the same list at the same moment | The first renames; the second gets the same message and an empty list. |
+| A chat was unlinked before the bot's message went out | That chat gets no message. |
+
+**What the person sees.**
+
+- On the button: "Logins to make again: 2".
+- After Confirm: "2 logins made again." and "1 account is used only in a browser: tell the family its new login, or print its slip again."
+
 ## The assistant
 
 <!-- Sources: spec 02 (Assistant; Accounts and sign-in: build order), 13 (Security; Running cost), edge/people-roles-accounts (The assistant; Personal data and the audit log), 06 (Changes after publishing), edge/time-dates-calendar, 09, edge/lesson-plans; docs/spec-changes.md, 21, 24 and 25 November 2026; tasks 11.12, 11.13, 11.14, 11.15, 11.16, 11.19, 11.21, 11.22 and 11.23 -->

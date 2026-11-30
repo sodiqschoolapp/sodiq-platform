@@ -2,6 +2,15 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 30 November 2026: Parent logins made again (task 11.31)
+
+- Built: migration 0195: `given_logins` (every login ever given, filled by the trigger `accounts_login_given`; its primary key is the guard of "never reused", also at the same moment), `retired_logins` (login, account, when, by whom), `rename_parent_login` (the only way a login changes; Parent accounts only), `parent_login_accounts()` (every Parent account past the row filter of relatives) and `login_notices`. `Accounts.nextFreeLogin` and `everGiven` read the ledger, so generated logins skip retired ones and a typed staff login ever given is `login_taken`; the preview and the confirm number new logins with the same `nextFreeLogin`. Routes `GET` and `POST /api/people/parent-accounts/logins-to-remake` (new area `parent_logins`, Super Admin only, school-wide); the confirm takes each row as the preview showed it and answers 409 `parent_logins_changed` when anything differs. The job `telegram.tell_login` sends "Your login for the portal is now …" to each chat linked at the rename. The button and dialog on the Parents list; texts in three languages; the assistant's lines (the confirm starts off, as an account action); the handbook section in `01-signing-in-and-roles.md`.
+- Tests: `retired-logins.database.test.ts` (rights, the function, the ledger, an insert of the old login while its rename is held), `parent-logins.test.ts` (the Done when, the throttle of a retired login, numbering past taken and swapped logins, a relative with no live link, a stale confirm, the key, two confirms at the same moment, roles, the bot message), `parent-logins.unit.test.ts`, `parent-logins-dialog.test.tsx`, an audit-filter test.
+- Left out: a language per chat and five chats (11.35); new slips for browser-only accounts are printed with the existing slip action.
+- The next sessions must know:
+  - A login is never written to `accounts` without passing `given_logins`: a new login is numbered with `Accounts.nextFreeLogin`, never by reading `accounts`.
+  - The bot message uses `accounts.language`; 11.35 moves it to the chat's language.
+
 ## 30 November 2026: a group holds up to 100 students (the owner, outside the build plan)
 
 - Built: `GROUP_MAX_SIZE` 60 → 100 (`packages/shared/src/groups.ts`; the group form's note and the bound of one placement follow it) and migration 0194, `groups_max_size_check` `between 1 and 100`. The class limit stays 60. Decision: `docs/decisions.md`, 30 November 2026.
