@@ -55,7 +55,7 @@ import {
 } from '@/components/ui/dialog';
 import { Segmented } from '@/components/ui/segmented';
 import { ApiFailure } from '@/api/failure';
-import { CHECKBOX } from '@/components/ui/control';
+import { CHECKBOX, CHECKBOX_TARGET } from '@/components/ui/control';
 import { useMayView, useView } from '@/features/access/use-view';
 import { classMembersQuery, classesQuery } from '@/features/classes/classes-api';
 import { nameOf } from '@/features/setup/setup-api';
@@ -1187,7 +1187,7 @@ function ChangeDialog({
                 {t('journal.exemptions.groupsAsked')}
               </legend>
               {asked.map((subjectId) => (
-                <label key={subjectId} className="flex items-center gap-2 text-sm">
+                <label key={subjectId} className={`${CHECKBOX_TARGET} text-sm`}>
                   <input
                     type="checkbox"
                     className={CHECKBOX}

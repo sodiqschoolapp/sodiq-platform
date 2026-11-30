@@ -27,7 +27,7 @@ import { GridViewIcon } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { PageLink } from '@/components/page-links';
 import { Button } from '@/components/ui/button';
-import { CHECKBOX, PANEL } from '@/components/ui/control';
+import { CHECKBOX, CHECKBOX_TARGET, PANEL } from '@/components/ui/control';
 import { useView } from '@/features/access/use-view';
 import { sessionQuery } from '@/features/auth/session';
 import { nameOf, yearsQuery } from '@/features/setup/setup-api';
@@ -152,7 +152,7 @@ export function GroupsPage() {
         {t('groups.set.allGroups')}
       </Button>
       {bySet && (
-        <label className="flex items-center gap-2 text-sm">
+        <label className={`${CHECKBOX_TARGET} text-sm`}>
           <input
             type="checkbox"
             className={CHECKBOX}

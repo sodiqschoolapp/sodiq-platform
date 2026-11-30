@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { type Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CellsKit } from '../../testing/cells-kit.js';
+import { closeQuarter } from '../../testing/closing-kit.js';
 import { ClassesKit } from '../../testing/classes-kit.js';
 import { dayTemplatesKit, UNKNOWN, type DayTemplatesKit } from '../../testing/day-templates-kit.js';
 import { relativesInput } from '../../testing/relatives-kit.js';
@@ -122,7 +123,7 @@ describe('group sets', () => {
   const takeOut = (
     groupId: string,
     memberId: string,
-    input: { from?: string } = {},
+    input: { from?: string; journalEntries?: { reason: string; seen: object[] } } = {},
     cookie = t.vicePrincipal,
   ) => post(`/api/groups/${groupId}/members/${memberId}/take-out`, input, cookie);
 
@@ -587,6 +588,77 @@ describe('group sets', () => {
       refusedWith(await takeOut(e1, await memberOf(e1, two.id)), 409, 'group_membership_planned');
     });
 
+    // Spec review of the code, must-fix 1 (`05`, Group sets: "with the entries on or after the
+    // date handled as for a backdated transfer"; edge/students-classes-groups row 12).
+    it('lists the entries on or after a past date, and voids them with a reason for the Academic Vice Principal', async () => {
+      const oxford = await schoolClass();
+      const one = await pupil(oxford);
+      const e1 = await group([oxford], english, { name: 'E-Out-Void' });
+      expect((await place(e1, [one], '2026-10-01')).status).toBe(201);
+      const member = await memberOf(e1, one.id);
+      const lesson = await cells.groupLesson(t.north, year, e1, '2026-10-06');
+      const cell = await cells.cell(t.north, {
+        lessonId: lesson,
+        studentId: one.id,
+        mark: 1,
+        by: await classes.account(),
+        at: '2026-10-06T10:00:00+05:00',
+      });
+      const stored = await t.database.migrator
+        .selectFrom('journal_cells')
+        .select(['id', 'version'])
+        .where('lesson_id', '=', lesson)
+        .where('student_id', '=', one.id)
+        .executeTakeFirstOrThrow();
+      expect(cell).toBeDefined();
+      const asked = await takeOut(e1, member, { from: '2026-10-04' });
+      refusedWith(asked, 409, 'journal_entries');
+      expect(
+        (asked.body as { error: { details: { recordId?: string; voidable?: boolean }[] } }).error
+          .details,
+      ).toEqual([
+        expect.objectContaining({
+          recordId: stored.id,
+          journalEntry: expect.objectContaining({ voidable: true }) as unknown,
+        }),
+      ]);
+      expect(await rowOf(member)).toMatchObject({ ended_by: null });
+      const response = await takeOut(e1, member, {
+        from: '2026-10-04',
+        journalEntries: {
+          reason: 'Placed in the wrong group',
+          seen: [{ id: stored.id, version: stored.version }],
+        },
+      });
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      expect(groupTakeOutResultSchema.parse(response.body)).toEqual({
+        result: 'taken_out',
+        from: '2026-10-04',
+      });
+      const after = await t.database.migrator
+        .selectFrom('journal_cells')
+        .select(['mark', 'changed_how'])
+        .where('id', '=', stored.id)
+        .executeTakeFirstOrThrow();
+      expect(after).toEqual({ mark: null, changed_how: 'transfer' });
+      const voids = await t.database.migrator
+        .selectFrom('journal_voids')
+        .select(['group_membership_id', 'mark', 'reason'])
+        .where('cell_id', '=', stored.id)
+        .execute();
+      expect(voids).toEqual([
+        { group_membership_id: member, mark: 1, reason: 'Placed in the wrong group' },
+      ]);
+      const [entry] = await t.entries('student.group_taken_out', one.id);
+      expect(entry).toMatchObject({
+        assignment_id: t.viceAssignment,
+        new_value: {
+          until: '2026-10-04',
+          journalVoids: [{ kind: 'cell', entryId: stored.id, reason: 'Placed in the wrong group' }],
+        },
+      });
+    });
+
     it('refuses a Head Teacher the take-out of a student under a full exemption, and lets the Academic Vice Principal', async () => {
       const oxford = await schoolClass();
       const one = await pupil(oxford);
@@ -665,6 +737,53 @@ describe('group sets', () => {
       expect(await rows()).toEqual(stored);
       expect(await rowOf(member)).toMatchObject({ ended_by: null });
       expect(await rowOf(southMember)).toMatchObject({ ended_by: null });
+    });
+  });
+
+  // Spec review of the code, must-fix 8: a closed quarter. Last, as it closes the first quarter
+  // of the year the other tests use.
+  describe('a closed quarter', () => {
+    it('refuses a past date in it, and takes out from tomorrow a placement that began in it', async () => {
+      const oxford = await schoolClass();
+      const one = await pupil(oxford);
+      const e1 = await group([oxford], english, { name: 'E-Closed' });
+      expect((await place(e1, [one], '2026-10-05')).status).toBe(201);
+      const member = await memberOf(e1, one.id);
+      const quarter = await t.database.migrator
+        .selectFrom('quarters')
+        .select(['id', 'end_date'])
+        .where('academic_year_id', '=', year)
+        .where('start_date', '<=', '2026-10-05')
+        .where('end_date', '>=', '2026-10-05')
+        .executeTakeFirstOrThrow();
+      await closeQuarter(t.database, {
+        branchId: t.north,
+        quarterId: quarter.id,
+        accountId: await classes.account(),
+      });
+      // The quarter closes after its last day: today is the second day after it, and the Super
+      // Admin signs in then (the sessions of the kit would have idled out).
+      const after = new Date(`${String(quarter.end_date)}T10:00:00+05:00`);
+      after.setUTCDate(after.getUTCDate() + 2);
+      t.clock.set(after);
+      const browser = await t.kit.completeSession('Sardor', 'Closedquarter');
+      await t.kit.giveRole(browser.account.id, { role: 'super_admin', validFrom: FROM });
+      const admin = browser.cookie;
+      const before = await t.auditCount();
+      refusedWith(
+        await takeOut(e1, member, { from: '2026-10-06' }, admin),
+        409,
+        'group_quarter_closed',
+      );
+      expect(await t.auditCount()).toBe(before);
+      // Nothing entered, but the placement began in a closed quarter: not removed, ended.
+      const response = await takeOut(e1, member, {}, admin);
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      expect(groupTakeOutResultSchema.parse(response.body).result).toBe('taken_out');
+      expect(await rowOf(member)).toMatchObject({
+        valid_from: '2026-10-05',
+        ended_by: 'taken_out',
+      });
     });
   });
 });

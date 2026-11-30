@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { api, branchHeader } from '@/api/client';
 import { answerOf } from '@/api/failure';
 import { useConfirm } from '@/components/confirm-dialog';
+import { SaveCancelled } from '@/components/form/save-cancelled';
 import { DateField, SelectField } from '@/components/field';
 import { FailureAlert } from '@/components/failure-alert';
 import { ListPage, type BulkAction } from '@/components/list/list-page';
@@ -25,6 +26,7 @@ import { ErrorState, LoadingOutline } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { PANEL, SECTION_TITLE } from '@/components/ui/control';
 import { useView } from '@/features/access/use-view';
+import { useJournalEntries } from '@/features/people/journal-entries';
 import { invalidateStudents } from '@/features/people/people-api';
 import { nameOf } from '@/features/setup/setup-api';
 import { schoolDateText } from '@/lib/dates';
@@ -405,6 +407,9 @@ function SetGroupCard({ group, groups, today, canPlace, onDone, onFailed }: SetG
   const [from, setFrom] = useState('');
   const [toGroup, setToGroup] = useState('');
   const others = groups.filter((one) => one.id !== group.id && !one.archived);
+  // `05`, Group sets: a take-out or a move from a past date meets the entries of the group's
+  // journals on or after it, voided with a reason or the date moved past them (as a transfer).
+  const { withEntries, dialog } = useJournalEntries({ movesDate: true });
 
   const act = useMutation({
     mutationFn: async (input: { member: GroupMember; how: 'move' | 'out' | 'withdraw' }) => {
@@ -412,24 +417,39 @@ function SetGroupCard({ group, groups, today, canPlace, onDone, onFailed }: SetG
         await withdrawGroupMember(group.id, input.member.id);
         return 'withdrawn' as const;
       }
-      if (input.how === 'out') {
-        const answer = await takeOutMember(group.id, input.member.id, from === '' ? {} : { from });
-        return answer.result === 'removed' ? ('removed' as const) : ('takenOut' as const);
+      try {
+        if (input.how === 'out') {
+          const answer = await withEntries((journalEntries) =>
+            takeOutMember(group.id, input.member.id, {
+              ...(from === '' ? {} : { from }),
+              ...(journalEntries === undefined ? {} : { journalEntries }),
+            }),
+          );
+          return answer.result === 'removed' ? ('removed' as const) : ('takenOut' as const);
+        }
+        await withEntries((journalEntries) =>
+          answerOf(
+            api.POST('/api/groups/transfers', {
+              params: { header: branchHeader() },
+              body: {
+                studentId: input.member.studentId,
+                memberId: input.member.id,
+                toGroupId: toGroup === '' ? (others[0]?.id ?? '') : toGroup,
+                from: from === '' ? nextDay(today) : from,
+                ...(journalEntries === undefined ? {} : { journalEntries }),
+              },
+            }),
+          ),
+        );
+        return 'moved' as const;
+      } catch (error) {
+        // The person closed the list of entries: nothing was sent, nothing to say.
+        if (error instanceof SaveCancelled) return 'cancelled' as const;
+        throw error;
       }
-      await answerOf(
-        api.POST('/api/groups/transfers', {
-          params: { header: branchHeader() },
-          body: {
-            studentId: input.member.studentId,
-            memberId: input.member.id,
-            toGroupId: toGroup === '' ? (others[0]?.id ?? '') : toGroup,
-            from: from === '' ? nextDay(today) : from,
-          },
-        }),
-      );
-      return 'moved' as const;
     },
     onSuccess: (kind) => {
+      if (kind === 'cancelled') return;
       setActing(null);
       setFrom('');
       onDone(kind);
@@ -439,7 +459,8 @@ function SetGroupCard({ group, groups, today, canPlace, onDone, onFailed }: SetG
 
   return (
     <>
-      <h3 className="font-semibold">{group.name}</h3>
+      {dialog}
+      <h3 className={SECTION_TITLE}>{group.name}</h3>
       <p className="text-sm text-muted-foreground">
         {group.classes.map((one) => classDisplayName(one.grade, one.name)).join(', ')}
       </p>

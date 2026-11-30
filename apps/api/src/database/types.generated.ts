@@ -1183,6 +1183,7 @@ export interface JournalVoids {
   created_at: Generated<Timestamp>;
   given_back_at: Timestamp | null;
   given_back_by: string | null;
+  group_membership_id: string | null;
   id: Generated<string>;
   leaving_id: string | null;
   mark: number | null;

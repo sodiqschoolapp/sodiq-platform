@@ -29,6 +29,7 @@ import { ApiException } from '../../http/api-exception.js';
 import { inGroupScope } from '../access/group-scope.js';
 import type { Access } from '../access/permission.guard.js';
 import { Audit } from '../audit/audit.service.js';
+import { followJournal, lockStudentEntries, settle } from '../journal/journal-entries.js';
 import { notFound, refusingConstraints } from '../setup/setup-refusals.js';
 import { lockPlacementStudents, type PlacementStudent } from './class-placement.js';
 import { branchOf, zoneOf } from './classes.service.js';
@@ -306,6 +307,10 @@ export class GroupMembers {
           const studentId = await this.memberOf(transaction, groupId, memberId);
           await this.refuseOutsideScope(transaction, access, groupId);
           await lockPlacementStudents(transaction, [studentId]);
+          // The student's journal entries before the first write, in the order of a move
+          // (`.claude/rules/journal.md`; spec review of the code, must-fix 2): a cell saved
+          // meanwhile waits, so what `hasEntries` reads stays true until the commit.
+          await lockStudentEntries(transaction, [studentId]);
           await lockGroups(transaction, [groupId]);
           const row = await transaction
             .selectFrom('group_memberships')
@@ -471,14 +476,14 @@ export class GroupMembers {
             throw new ApiException('group_take_out_past_date', 403);
           }
           if (from < today && (await quarterClosedOn(transaction, row.academic_year_id, from))) {
-            throw new ApiException('group_take_out_past_date', 409);
+            throw new ApiException('group_quarter_closed', 409);
           }
-          if (await hasEntries(transaction, studentId, groupId, from)) {
-            throw new ApiException(
-              from === today ? 'group_take_out_has_entries_today' : 'group_take_out_has_entries',
-              409,
-            );
+          if (from === today && (await hasEntries(transaction, studentId, groupId, from))) {
+            throw new ApiException('group_take_out_has_entries_today', 409);
           }
+          // `05`, Group sets: "the entries on or after the date handled as for a backdated
+          // transfer": listed, then voided with a reason, or the date moved past them.
+          const follow = await followJournal(transaction, studentId, from);
           await transaction
             .updateTable('group_memberships')
             .set({
@@ -489,6 +494,13 @@ export class GroupMembers {
             })
             .where('id', '=', memberId)
             .execute();
+          const journal = await settle(transaction, follow, {
+            source: { groupMembershipId: memberId },
+            actorId: access.accountId,
+            choice: input.journalEntries,
+            voidable: from < today,
+            opensOptional: false,
+          });
           await this.audit.record(transaction, {
             branchId,
             actorId: access.accountId,
@@ -502,7 +514,11 @@ export class GroupMembers {
               from: row.valid_from,
               until: row.valid_until,
             },
-            newValue: { until: from, endedBy: 'taken_out' },
+            newValue: {
+              until: from,
+              endedBy: 'taken_out',
+              ...(journal.journalVoids.length === 0 ? {} : { journalVoids: journal.journalVoids }),
+            },
             requestId,
           });
           return { result: 'taken_out' as const, from };

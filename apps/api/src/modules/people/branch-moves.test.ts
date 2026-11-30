@@ -146,6 +146,7 @@ describe('the move of a student to another branch', () => {
       classId: string;
       groups?: { subjectId: string; groupId: string }[];
       confirmLanguage?: boolean;
+      notPlaced?: string[];
     },
     cookie = southVice,
     branch = t.south,

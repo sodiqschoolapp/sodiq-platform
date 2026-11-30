@@ -250,3 +250,23 @@ grant execute on function group_member_has_entries(uuid, uuid, date) to sodiq_ap
 create trigger group_memberships_taken_out
   before update on group_memberships
   for each row execute function group_memberships_taken_out();
+
+-- ---------------------------------------------------------------------------
+-- A take-out from a past date voids the entries of the group's journals on or
+-- after the date with a reason, as a backdated transfer does (`05`, Group sets,
+-- "Take out of the group"; edge/students-classes-groups, the row of the
+-- student placed in the wrong group). The void names the group row it ended.
+
+alter table journal_voids add column group_membership_id uuid references group_memberships (id);
+
+alter table journal_voids drop constraint journal_voids_one_source;
+alter table journal_voids add constraint journal_voids_one_source check (
+  num_nonnulls(
+    move_id, leaving_id, branch_move_id, return_status_id, merge_id, group_membership_id
+  ) = 1
+);
+
+create index journal_voids_group_membership_idx on journal_voids (group_membership_id)
+  where group_membership_id is not null;
+
+grant insert (group_membership_id) on journal_voids to sodiq_app;

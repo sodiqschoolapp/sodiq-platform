@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { schoolDateSchema } from './academic-year.js';
 import { classGradeSchema } from './classes.js';
 import { groupSchema, placementGroupSchema } from './groups.js';
+import { journalEntriesChoiceSchema } from './journal-entries.js';
 
 /**
  * Group sets (docs/spec/05-classes-groups-subjects.md, Group sets; task 11.29, pull request
@@ -159,7 +160,11 @@ export type GroupSetAutomatic = z.infer<typeof groupSetAutomaticSchema>;
  * "Take out of the group" (`05`, Group sets): from a date (tomorrow by default). With nothing
  * entered since the placement began, the placement is removed as if it never was.
  */
-export const groupTakeOutSchema = z.strictObject({ from: schoolDateSchema.optional() });
+export const groupTakeOutSchema = z.strictObject({
+  from: schoolDateSchema.optional(),
+  /** A past date: the entries of the group's journals on or after it, voided with a reason. */
+  journalEntries: journalEntriesChoiceSchema.optional(),
+});
 
 export type GroupTakeOut = z.infer<typeof groupTakeOutSchema>;
 
