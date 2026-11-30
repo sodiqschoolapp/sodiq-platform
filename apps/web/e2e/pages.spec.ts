@@ -314,12 +314,17 @@ test('every page of Phases 0 to 2 is drawn with the design system in light, dark
   for (const [name, opener] of [
     ['people-students-relative-new', en.people.relatives.add],
     ['people-students-link', en.people.relatives.changeLink],
+    ['people-students-responsible', en.people.relatives.changeResponsible],
   ] as const) {
     await open(page, '/people/students', en.people.students.title);
     await openFirstRecord(page);
     const panel = page.getByRole('complementary');
     await panel.getByText(en.people.students.tabs.relatives, { exact: true }).click();
     await panel.getByRole('button', { name: opener, exact: true }).click();
+    if (name === 'people-students-relative-new') {
+      // Task 11.32: the search comes first; "Create a new relative" opens the form.
+      await panel.getByRole('button', { name: en.people.relatives.createNew, exact: true }).click();
+    }
     await expect(panel.getByRole('form').first()).toBeVisible();
     await checkPage(page, `${name}-edit`);
   }

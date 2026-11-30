@@ -1,4 +1,5 @@
 import {
+  phoneLeftEmpty,
   phoneText,
   DEFAULT_PHONE_PREFIX,
   RELATIONSHIPS,
@@ -9,6 +10,7 @@ import {
   type RelativeHolder,
   type RelativeLinkEdit,
   type RelativeLinkInput,
+  type RelativeMatch,
   type StudentRelative,
   type StudentRelatives,
 } from '@sodiq/shared';
@@ -26,7 +28,14 @@ import { EmptyState, ErrorState, LoadingOutline } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { useView } from '@/features/access/use-view';
 import { asFormSchema } from './form-schema';
-import { invalidateRelatives, phoneMatch, studentRelativesQuery } from './people-api';
+import {
+  invalidateRelatives,
+  phoneMatch,
+  responsiblePreviewQuery,
+  studentRelativesQuery,
+} from './people-api';
+import { ChangeResponsible } from './change-responsible';
+import { RelativeFinder, SameNameQuestion, type Typed } from './relative-finder';
 import {
   extraPhoneIssueField,
   extraPhonesInitial,
@@ -66,7 +75,6 @@ type AddField =
   | 'previousPhone'
   | 'previousUnknown'
   | 'phone'
-  | 'noPhone'
   | 'fullName'
   | 'workplace'
   | 'email'
@@ -96,6 +104,10 @@ const ADD_SCHEMA = asFormSchema<RelativeLinkInput>(relativeLinkInputSchema, (pat
   return [typeof last === 'string' ? last : 'phone'];
 });
 const LINK_SCHEMA = asFormSchema<RelativeLinkEdit>(relativeLinkEditSchema, (path) => [...path]);
+const FOUND_SCHEMA = asFormSchema<RelativeLinkInput>(relativeLinkInputSchema, (path) => {
+  const last = path[path.length - 1];
+  return [typeof last === 'string' ? last : 'relationship'];
+});
 
 const checked = (on: boolean) => (on ? CHECKED : '');
 
@@ -146,6 +158,18 @@ export function StudentRelativesTab({
       {t('people.relatives.add')}
     </Button>
   );
+  // "Change responsible" (task 11.32; `04`): for a student with relatives only (review correction 2).
+  const responsibleButton = canEdit && list.length > 0 && panel.editing === null && (
+    <Button
+      variant="secondary"
+      {...panel.opener('responsible')}
+      onClick={() => {
+        panel.start('responsible');
+      }}
+    >
+      {t('people.relatives.changeResponsible')}
+    </Button>
+  );
   return (
     <section className="grid gap-4">
       {list.length === 0 ? (
@@ -171,12 +195,31 @@ export function StudentRelativesTab({
           ))}
         </ul>
       )}
-      {list.length > 0 && addButton !== false && <div>{addButton}</div>}
+      {list.length > 0 && (addButton !== false || responsibleButton !== false) && (
+        <div className="flex flex-wrap items-center gap-3">
+          {addButton}
+          {responsibleButton}
+        </div>
+      )}
+      {panel.editing === 'responsible' && (
+        <ChangeResponsible
+          studentId={studentId}
+          studentName={name}
+          relatives={list}
+          onDone={() => {
+            panel.stop({ saved: true, key: 'responsible' });
+          }}
+          onCancel={() => {
+            panel.stop();
+          }}
+        />
+      )}
       {panel.editing === 'relative-new' && (
         <AddRelative
           studentId={studentId}
           studentName={name}
           first={list.length === 0}
+          linked={list.map((one) => one.relativeId)}
           onDone={() => {
             panel.stop({ saved: true, key: 'relative-new' });
           }}
@@ -320,6 +363,7 @@ function LinkActions({
   const needsNext = relative.mainContact && others.length > 0;
   return panel.editing === `link:${relative.relativeId}` ? (
     <LinkForm
+      studentId={studentId}
       relative={relative}
       onSave={async (input) => {
         await save.mutateAsync(input);
@@ -331,6 +375,7 @@ function LinkActions({
     />
   ) : panel.editing === `unlink:${relative.relativeId}` ? (
     <UnlinkChoiceForm
+      studentId={studentId}
       relative={relative}
       others={others}
       pending={unlink.isPending}
@@ -379,10 +424,12 @@ function LinkActions({
 
 /** The switches of one link. */
 function LinkForm({
+  studentId,
   relative,
   onSave,
   onCancel,
 }: {
+  studentId: string;
   relative: StudentRelative;
   onSave: (input: RelativeLinkEdit) => Promise<void>;
   onCancel: () => void;
@@ -423,14 +470,11 @@ function LinkForm({
         <CheckboxField label={t('people.relatives.mainContact')} {...form.bind('mainContact')} />
       )}
       <CheckboxField label={t('people.relatives.portalAccess')} {...form.bind('portalAccess')} />
+      {!relative.mainContact && form.bind('mainContact').value === CHECKED && (
+        <SplitWarning studentId={studentId} relativeId={relative.relativeId} />
+      )}
       <NoticesField
         label={t('people.relatives.receivesNotices')}
-        hasPhone={relative.phone !== null}
-        note={
-          relative.phone === null && relative.mainContact
-            ? t('people.relatives.noPhoneMain')
-            : undefined
-        }
         {...form.bind('receivesNotices')}
       />
     </RecordForm>
@@ -442,6 +486,7 @@ function LinkForm({
  * contact in the same action (`edge/close-relatives`, row 6).
  */
 function UnlinkChoiceForm({
+  studentId,
   relative,
   others,
   pending,
@@ -449,6 +494,7 @@ function UnlinkChoiceForm({
   onUnlink,
   onCancel,
 }: {
+  studentId: string;
   relative: StudentRelative;
   others: StudentRelative[];
   pending: boolean;
@@ -491,6 +537,7 @@ function UnlinkChoiceForm({
           setMainMissing(false);
         }}
       />
+      {choice !== '' && <SplitWarning studentId={studentId} relativeId={choice} />}
       <FailureAlert error={failure} />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="destructive" disabled={pending}>
@@ -504,17 +551,223 @@ function UnlinkChoiceForm({
   );
 }
 
-/** A relative added to the student, the phone typed first (`04`, Adding a relative). */
+/**
+ * A relative added to the student (task 11.32; `04`, Adding a relative): one
+ * search first; a relative picked is linked, "Create a new relative" opens
+ * the form with what was typed.
+ */
 function AddRelative({
   studentId,
   studentName,
   first,
+  linked,
   onDone,
   onCancel,
 }: {
   studentId: string;
   studentName: string;
   first: boolean;
+  /** The relatives linked already, not offered by the search. */
+  linked: readonly string[];
+  onDone: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation();
+  const [step, setStep] = useState<
+    { kind: 'find' } | { kind: 'found'; match: RelativeMatch } | { kind: 'new'; typed: Typed }
+  >({ kind: 'find' });
+  return (
+    <section className="grid gap-3">
+      <h3 className={SECTION_TITLE}>{t('people.relatives.add')}</h3>
+      {step.kind === 'find' ? (
+        <>
+          <RelativeFinder
+            exclude={linked}
+            onPick={(match) => {
+              setStep({ kind: 'found', match });
+            }}
+            onCreate={(typed) => {
+              setStep({ kind: 'new', typed });
+            }}
+          />
+          <div>
+            <Button type="button" variant="ghost" onClick={onCancel}>
+              {t('form.cancel')}
+            </Button>
+          </div>
+        </>
+      ) : step.kind === 'found' ? (
+        <LinkFoundForm
+          key={step.match.id}
+          studentId={studentId}
+          studentName={studentName}
+          match={step.match}
+          first={first}
+          onDone={onDone}
+          onCancel={onCancel}
+        />
+      ) : (
+        <NewRelativeForm
+          studentId={studentId}
+          studentName={studentName}
+          first={first}
+          typed={step.typed}
+          linked={linked}
+          onFound={(match) => {
+            setStep({ kind: 'found', match });
+          }}
+          onDone={onDone}
+          onCancel={onCancel}
+        />
+      )}
+    </section>
+  );
+}
+
+/**
+ * The warning before a change of the main contact (`04`, Change responsible:
+ * "A change of main contact that would leave brothers and sisters with
+ * different responsible relatives shows a warning naming the others; it is
+ * not refused"; review correction 3): read from the preview, a warning only.
+ */
+export function SplitWarning({
+  studentId,
+  relativeId,
+  forSiblings = false,
+}: {
+  studentId: string;
+  /** The relative that becomes the main contact; `null` for a new one. */
+  relativeId: string | null;
+  /** "For them too" is ticked: those it moves are no split. */
+  forSiblings?: boolean;
+}) {
+  const { t } = useTranslation();
+  const { branchId } = useView();
+  const preview = useQuery(responsiblePreviewQuery(branchId, studentId, relativeId));
+  if (preview.isError) {
+    return <FailureAlert error={preview.error} />;
+  }
+  if (preview.data === undefined) {
+    return null;
+  }
+  const named = preview.data.split
+    .filter((one) => !(forSiblings && one.moves))
+    .map((one) => `${one.firstName} ${one.lastName}`);
+  const counted = preview.data.splitElsewhere
+    .filter((one) => !(forSiblings && one.moves))
+    .map((one) => t('people.relatives.inBranch', { count: one.count, branch: one.branchName }));
+  const all = [...named, ...counted];
+  if (all.length === 0) {
+    return null;
+  }
+  return (
+    <p role="status" className="text-sm">
+      {t('people.relatives.splitWarning', { names: all.join(', ') })}
+    </p>
+  );
+}
+
+/** A relative the search found, linked with the switches of the link. */
+function LinkFoundForm({
+  studentId,
+  studentName,
+  match,
+  first,
+  onDone,
+  onCancel,
+}: {
+  studentId: string;
+  studentName: string;
+  match: RelativeMatch;
+  first: boolean;
+  onDone: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation();
+  const add = useLinkChange(
+    studentId,
+    (input: RelativeLinkInput) =>
+      answerOf(
+        api.POST('/api/people/students/{id}/relatives', {
+          params: { header: branchHeader(), path: { id: studentId } },
+          body: input,
+        }),
+      ),
+    onDone,
+  );
+  const form = useRecordForm<LinkField, RelativeLinkInput>({
+    schema: FOUND_SCHEMA,
+    initial: {
+      relationship: '',
+      mainContact: checked(first),
+      portalAccess: CHECKED,
+      receivesNotices: CHECKED,
+    },
+    read: (typed) => ({
+      kind: 'existing',
+      relativeId: match.id,
+      phone: match.phone,
+      relationship: typed.relationship,
+      mainContact: typed.mainContact === CHECKED,
+      portalAccess: typed.portalAccess === CHECKED,
+      receivesNotices: typed.receivesNotices === CHECKED,
+    }),
+    save: async (input) => {
+      await add.mutateAsync(input);
+    },
+  });
+  const option = (value: string, text: string) => ({ value, label: text });
+  const main = form.bind('mainContact').value === CHECKED;
+  return (
+    <RecordForm
+      form={form}
+      label={t('people.relatives.formLabel', { name: studentName })}
+      onCancel={onCancel}
+    >
+      <p role="status" className="text-sm">
+        {t('people.relatives.linking', {
+          name: match.fullName,
+          phone: match.phone === null ? t('people.relatives.noPhone') : phoneText(match.phone),
+        })}
+      </p>
+      <SelectField
+        label={t('people.relatives.relationship')}
+        options={[
+          option('', t('people.relatives.choose')),
+          ...RELATIONSHIPS.map((one) => option(one, t(`people.relatives.relationships.${one}`))),
+        ]}
+        {...form.bind('relationship')}
+      />
+      {!first && (
+        <CheckboxField label={t('people.relatives.mainContact')} {...form.bind('mainContact')} />
+      )}
+      {!first && main && <SplitWarning studentId={studentId} relativeId={match.id} />}
+      <CheckboxField label={t('people.relatives.portalAccess')} {...form.bind('portalAccess')} />
+      <NoticesField
+        label={t('people.relatives.receivesNotices')}
+        {...form.bind('receivesNotices')}
+      />
+    </RecordForm>
+  );
+}
+
+/** A new relative, the search's text taken over (`04`, Adding a relative). */
+function NewRelativeForm({
+  studentId,
+  studentName,
+  first,
+  typed: start,
+  linked,
+  onFound,
+  onDone,
+  onCancel,
+}: {
+  studentId: string;
+  studentName: string;
+  first: boolean;
+  typed: Typed;
+  linked: readonly string[];
+  onFound: (match: RelativeMatch) => void;
   onDone: () => void;
   onCancel: () => void;
 }) {
@@ -554,9 +807,8 @@ function AddRelative({
       owner: SAME_PERSON,
       previousPhone: `${DEFAULT_PHONE_PREFIX} `,
       previousUnknown: '',
-      phone: `${DEFAULT_PHONE_PREFIX} `,
-      noPhone: '',
-      fullName: '',
+      phone: start.phone === '' ? `${DEFAULT_PHONE_PREFIX} ` : start.phone,
+      fullName: start.fullName,
       workplace: '',
       email: '',
       relationship: '',
@@ -566,7 +818,7 @@ function AddRelative({
       ...extraPhonesInitial(EXTRA_FIELDS, []),
     },
     read: (typed) => {
-      const noPhone = typed.noPhone === CHECKED;
+      const noPhone = phoneLeftEmpty(typed.phone);
       const phoneNow = noPhone ? null : storedPhone(typed.phone);
       const link = {
         relationship: typed.relationship,
@@ -644,8 +896,8 @@ function AddRelative({
       }
     },
   });
-  const noPhone = form.bind('noPhone').value === CHECKED;
   const phone = form.bind('phone');
+  const noPhone = phoneLeftEmpty(phone.value);
   const found =
     !noPhone && match !== null && storedPhone(phone.value) === match.phone ? match.holder : null;
   // A staff member's phone (task 3.6b-1): the note, and the staff record's
@@ -657,93 +909,88 @@ function AddRelative({
   const staffHere = found === null ? (staff?.staff ?? null) : null;
   const option = (value: string, text: string) => ({ value, label: text });
   return (
-    <section className="grid gap-3">
-      <h3 className={SECTION_TITLE}>{t('people.relatives.add')}</h3>
-      <RecordForm
-        form={form}
-        label={t('people.relatives.formLabel', { name: studentName })}
-        onCancel={onCancel}
-      >
-        <CheckboxField
-          label={t('people.relatives.noPhone')}
-          {...form.bind('noPhone')}
-          note={
-            noPhone && (first || form.bind('mainContact').value === CHECKED)
-              ? t('people.relatives.noPhoneMain')
-              : undefined
-          }
+    <RecordForm
+      form={form}
+      label={t('people.relatives.formLabel', { name: studentName })}
+      onCancel={onCancel}
+    >
+      <PhoneField
+        label={t('people.relatives.phone')}
+        {...phone}
+        note={smsWarning(phone.value) ? t('people.relatives.noSms') : undefined}
+        // The lookup starts once a whole number is typed (H26), and again on leaving.
+        onChange={(event) => {
+          phone.onChange(event);
+          lookUp(event.target.value);
+        }}
+        onBlur={() => {
+          lookUp(phone.value);
+        }}
+      />
+      {staff !== null && found === null && <StaffPhoneNote match={staff} />}
+      {found !== null && (
+        <OwnerChoice
+          found={found}
+          owner={form.bind('owner')}
+          previousPhone={form.bind('previousPhone')}
+          previousUnknown={form.bind('previousUnknown')}
+          staffPhone={staff !== null}
         />
-        {!noPhone && (
-          <PhoneField
-            label={t('people.relatives.phone')}
-            {...phone}
-            note={smsWarning(phone.value) ? t('people.relatives.noSms') : undefined}
-            // The lookup starts once a whole number is typed (H26), and again on leaving.
-            onChange={(event) => {
-              phone.onChange(event);
-              lookUp(event.target.value);
-            }}
-            onBlur={() => {
-              lookUp(phone.value);
-            }}
+      )}
+      {(found === null || (staff === null && form.bind('owner').value === NEW_OWNER)) && (
+        <>
+          <Field
+            label={t('people.relatives.fullNameField')}
+            autoComplete="off"
+            {...(staffHere === null
+              ? form.bind('fullName')
+              : fromStaff(form.bind('fullName'), staffHere.fullName))}
           />
-        )}
-        {staff !== null && found === null && <StaffPhoneNote match={staff} />}
-        {found !== null && (
-          <OwnerChoice
-            found={found}
-            owner={form.bind('owner')}
-            previousPhone={form.bind('previousPhone')}
-            previousUnknown={form.bind('previousUnknown')}
-            staffPhone={staff !== null}
+          {staffHere === null && (
+            <SameNameQuestion
+              fullName={form.bind('fullName').value}
+              exclude={linked}
+              onLink={onFound}
+            />
+          )}
+          <ExtraPhonesField
+            count={form.bind(EXTRA_FIELDS.count)}
+            phones={EXTRA_FIELDS.phones.map((field) => form.bind(field))}
           />
-        )}
-        {(found === null || (staff === null && form.bind('owner').value === NEW_OWNER)) && (
-          <>
-            <Field
-              label={t('people.relatives.fullNameField')}
-              autoComplete="off"
-              {...(staffHere === null
-                ? form.bind('fullName')
-                : fromStaff(form.bind('fullName'), staffHere.fullName))}
-            />
-            <ExtraPhonesField
-              count={form.bind(EXTRA_FIELDS.count)}
-              phones={EXTRA_FIELDS.phones.map((field) => form.bind(field))}
-            />
-            <Field
-              label={t('people.relatives.workplace')}
-              autoComplete="off"
-              {...form.bind('workplace')}
-            />
-            <Field
-              label={t('people.relatives.email')}
-              type="email"
-              autoComplete="off"
-              {...(staffHere === null
-                ? form.bind('email')
-                : fromStaff(form.bind('email'), staffHere.email ?? ''))}
-            />
-          </>
-        )}
-        <SelectField
-          label={t('people.relatives.relationship')}
-          options={[
-            option('', t('people.relatives.choose')),
-            ...RELATIONSHIPS.map((one) => option(one, t(`people.relatives.relationships.${one}`))),
-          ]}
-          {...form.bind('relationship')}
-        />
-        {!first && (
-          <CheckboxField label={t('people.relatives.mainContact')} {...form.bind('mainContact')} />
-        )}
-        <CheckboxField label={t('people.relatives.portalAccess')} {...form.bind('portalAccess')} />
-        <NoticesField
-          label={t('people.relatives.receivesNotices')}
-          hasPhone={!noPhone}
-          {...form.bind('receivesNotices')}
-        />
-      </RecordForm>
-    </section>
+          <Field
+            label={t('people.relatives.workplace')}
+            autoComplete="off"
+            {...form.bind('workplace')}
+          />
+          <Field
+            label={t('people.relatives.email')}
+            type="email"
+            autoComplete="off"
+            {...(staffHere === null
+              ? form.bind('email')
+              : fromStaff(form.bind('email'), staffHere.email ?? ''))}
+          />
+        </>
+      )}
+      <SelectField
+        label={t('people.relatives.relationship')}
+        options={[
+          option('', t('people.relatives.choose')),
+          ...RELATIONSHIPS.map((one) => option(one, t(`people.relatives.relationships.${one}`))),
+        ]}
+        {...form.bind('relationship')}
+      />
+      {!first && (
+        <CheckboxField label={t('people.relatives.mainContact')} {...form.bind('mainContact')} />
+      )}
+      {!first && form.bind('mainContact').value === CHECKED && (
+        <SplitWarning studentId={studentId} relativeId={found?.id ?? null} />
+      )}
+      <CheckboxField label={t('people.relatives.portalAccess')} {...form.bind('portalAccess')} />
+      <NoticesField
+        label={t('people.relatives.receivesNotices')}
+        {...form.bind('receivesNotices')}
+      />
+    </RecordForm>
   );
 }

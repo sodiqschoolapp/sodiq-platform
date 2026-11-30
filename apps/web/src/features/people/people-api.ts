@@ -1,4 +1,7 @@
 import {
+  RELATIVE_FIND_MIN_LETTERS,
+  relativeMatchesSchema,
+  responsiblePreviewSchema,
   staffImportConfirmResultSchema,
   staffImportPreviewSchema,
   type StaffImportConfirmResult,
@@ -586,6 +589,49 @@ export const invalidateRelatives = (queryClient: QueryClient): Promise<unknown> 
     queryClient.invalidateQueries({ queryKey: relativesKey() }),
     queryClient.invalidateQueries({ queryKey: studentsKey() }),
   ]);
+
+/**
+ * The one search for relatives (task 11.32; `04`, Adding a relative): every
+ * relative of the school by name or by 4 digits of the phone, with each
+ * child's first name, class and branch.
+ */
+export const relativeFindQuery = (branchId: string | null, q: string) =>
+  queryOptions({
+    queryKey: [...relativesKey(branchId), 'find', q],
+    queryFn: async () =>
+      relativeMatchesSchema.parse(
+        await answerOf(
+          api.GET('/api/people/relatives/find', {
+            params: { header: branchHeader(), query: { q } },
+          }),
+        ),
+      ),
+    enabled: branchId !== null && q.length >= RELATIVE_FIND_MIN_LETTERS,
+  });
+
+/**
+ * The preview of a change of the main contact (task 11.32; `04`, Change
+ * responsible): the brothers and sisters "for them too" moves, and the
+ * warning of those left with another responsible relative.
+ */
+export const responsiblePreviewQuery = (
+  branchId: string | null,
+  studentId: string,
+  relativeId: string | null,
+) =>
+  queryOptions({
+    queryKey: [...studentsKey(branchId), 'relatives', studentId, 'responsible', relativeId],
+    queryFn: async () =>
+      responsiblePreviewSchema.parse(
+        await answerOf(
+          api.POST('/api/people/students/{id}/relatives/responsible/preview', {
+            params: { header: branchHeader(), path: { id: studentId } },
+            body: { relativeId },
+          }),
+        ),
+      ),
+    enabled: branchId !== null,
+  });
 
 /** The phone typed first (`04`, Adding a relative): the holder of that phone, or none. */
 export async function phoneMatch(phone: string): Promise<RelativePhoneMatchResult> {

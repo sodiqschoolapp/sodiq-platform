@@ -195,6 +195,81 @@ describe('the relative step of a new student', () => {
   });
 });
 
+describe('the search in the relative step of a new student (task 11.32)', () => {
+  it('links a relative of another branch picked from the search, with no phone', async () => {
+    const calls = openList(TWO, {
+      'POST /api/people/students/check': () => json({ sameNameAndBirth: [], elsewhere: false }),
+      'GET /api/people/relatives/find': () =>
+        json({
+          items: [
+            {
+              id: uid(61),
+              fullName: 'Mohira Yusupova',
+              phone: null,
+              archived: false,
+              children: [
+                { firstName: 'Laylo', class: null, branchName: 'South', responsible: true },
+                {
+                  firstName: 'Bekzod',
+                  class: { grade: 9, name: 'Yale' },
+                  branchName: 'North',
+                  responsible: false,
+                },
+              ],
+            },
+          ],
+          more: false,
+        }),
+      'POST /api/people/students': () => json(DETAIL, 201),
+    });
+    renderApp(PATH);
+    fireEvent.click(await screen.findByRole('button', { name: en.people.students.add }));
+    const form = await screen.findByRole('form', { name: en.people.students.newTitle });
+    const type = (label: string, value: string) => {
+      fireEvent.change(within(form).getByLabelText(label), { target: { value } });
+    };
+    type(en.people.students.uid, '2607003');
+    type(en.people.students.lastName, 'Yusupov');
+    type(en.people.students.firstName, 'Sardor');
+    type(en.people.students.sex, 'male');
+    type(en.people.students.birthDate, '2014-05-02');
+    type(en.people.students.grade, '7');
+    type(en.people.students.startsOn, '2026-09-02');
+    type(en.people.students.contractNumber, 'SQ-2026/141');
+    type(en.people.students.contractSignedOn, '2026-08-20');
+    type(en.people.relatives.find, 'yusupova');
+    const pick = await within(form).findByRole('button', {
+      name: en.people.relatives.pick.replace('{{name}}', 'Mohira Yusupova'),
+    });
+    expect(within(pick).getByText(`Laylo, ${en.people.relatives.noClass}, South`)).toBeDefined();
+    fireEvent.click(pick);
+    expect(within(form).queryByLabelText(en.people.relatives.fullNameField)).toBeNull();
+    // Review correction 3: Bekzod has another responsible relative; Laylo has this one.
+    const warning = within(form).getByText(/Brothers and sisters will have different/);
+    expect(warning.textContent).toContain('Bekzod, 9 Yale, North');
+    expect(warning.textContent).not.toContain('Laylo');
+    type(en.people.relatives.relationship, 'mother');
+    fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
+    await waitFor(() => {
+      expect(calls.some((call) => call.route === 'POST /api/people/students')).toBe(true);
+    });
+    const sent = calls.find((call) => call.route === 'POST /api/people/students')?.body as {
+      relatives: unknown[];
+    };
+    expect(sent.relatives).toEqual([
+      {
+        kind: 'existing',
+        relativeId: uid(61),
+        phone: null,
+        relationship: 'mother',
+        mainContact: true,
+        portalAccess: true,
+        receivesNotices: true,
+      },
+    ]);
+  });
+});
+
 describe('the new owner of a typed phone (task 2.5b-1; edge/close-relatives, row 2)', () => {
   it('creates a different person with the number and gives the earlier one a new phone', async () => {
     const calls = openList(TWO, {
@@ -457,6 +532,9 @@ describe("the student's Relatives tab", () => {
     const panel = await openPanel();
     fireEvent.click(tabOf(panel, en.people.students.tabs.relatives));
     fireEvent.click(await within(panel).findByRole('button', { name: en.people.relatives.add }));
+    fireEvent.click(
+      await within(panel).findByRole('button', { name: en.people.relatives.createNew }),
+    );
     const form = await within(panel).findByRole('form', {
       name: en.people.relatives.formLabel.replace('{{name}}', 'Oʻtkir Rahimov'),
     });
@@ -492,23 +570,45 @@ describe("the student's Relatives tab", () => {
     }
   });
 
-  // Decision 8: a relative with no phone of their own gets no notices.
-  it('shows "receives notices" off and locked for a relative with no phone of their own', async () => {
-    openList(TWO);
+  // Task 11.32, decision 6: notices follow the switch alone; a phone left empty is no phone.
+  it('keeps "receives notices" as set for a relative whose phone is left empty, and sends no phone', async () => {
+    const calls = openList(TWO);
     renderApp(PATH);
     const panel = await openPanel();
     fireEvent.click(tabOf(panel, en.people.students.tabs.relatives));
     fireEvent.click(await within(panel).findByRole('button', { name: en.people.relatives.add }));
+    fireEvent.click(
+      await within(panel).findByRole('button', { name: en.people.relatives.createNew }),
+    );
     const form = await within(panel).findByRole('form', {
       name: en.people.relatives.formLabel.replace('{{name}}', 'Oʻtkir Rahimov'),
     });
+    expect(within(form).queryByRole('checkbox', { name: en.people.relatives.noPhone })).toBeNull();
     const notices = within(form).getByRole<HTMLInputElement>('checkbox', {
       name: en.people.relatives.receivesNotices,
     });
     expect(notices.checked).toBe(true);
-    fireEvent.click(within(form).getByRole('checkbox', { name: en.people.relatives.noPhone }));
-    expect(notices.checked).toBe(false);
-    expect(notices.disabled).toBe(true);
+    expect(notices.disabled).toBe(false);
+    fireEvent.change(within(form).getByLabelText(en.people.relatives.fullNameField), {
+      target: { value: 'Nodir Rahimov' },
+    });
+    fireEvent.change(within(form).getByLabelText(en.people.relatives.relationship), {
+      target: { value: 'uncle' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
+    await waitFor(() => {
+      expect(
+        calls.some((call) => call.route === `POST /api/people/students/${OTKIR.id}/relatives`),
+      ).toBe(true);
+    });
+    const sent = calls.find(
+      (call) => call.route === `POST /api/people/students/${OTKIR.id}/relatives`,
+    );
+    expect(sent?.body).toMatchObject({
+      kind: 'new',
+      relative: { fullName: 'Nodir Rahimov', phone: null },
+      receivesNotices: true,
+    });
   });
 });
 
@@ -556,6 +656,9 @@ describe('the extra phones of a relative', () => {
     const panel = await openPanel();
     fireEvent.click(tabOf(panel, en.people.students.tabs.relatives));
     fireEvent.click(await within(panel).findByRole('button', { name: en.people.relatives.add }));
+    fireEvent.click(
+      await within(panel).findByRole('button', { name: en.people.relatives.createNew }),
+    );
     const form = await within(panel).findByRole('form', {
       name: en.people.relatives.formLabel.replace('{{name}}', 'Oʻtkir Rahimov'),
     });
@@ -605,6 +708,9 @@ describe('the extra phones of a relative', () => {
     const panel = await openPanel();
     fireEvent.click(tabOf(panel, en.people.students.tabs.relatives));
     fireEvent.click(await within(panel).findByRole('button', { name: en.people.relatives.add }));
+    fireEvent.click(
+      await within(panel).findByRole('button', { name: en.people.relatives.createNew }),
+    );
     const form = await within(panel).findByRole('form', {
       name: en.people.relatives.formLabel.replace('{{name}}', 'Oʻtkir Rahimov'),
     });
@@ -795,6 +901,9 @@ describe('a typed phone of a staff member (edge/close-relatives, "A teacher is a
     const panel = await openPanel();
     fireEvent.click(tabOf(panel, en.people.students.tabs.relatives));
     fireEvent.click(await within(panel).findByRole('button', { name: en.people.relatives.add }));
+    fireEvent.click(
+      await within(panel).findByRole('button', { name: en.people.relatives.createNew }),
+    );
     const form = await within(panel).findByRole('form', {
       name: en.people.relatives.formLabel.replace('{{name}}', 'Oʻtkir Rahimov'),
     });
@@ -841,5 +950,190 @@ describe('a typed phone of a staff member (edge/close-relatives, "A teacher is a
       ),
     ).toBeNull();
     expect(within(form).queryByLabelText(en.people.relatives.fullNameField)).toBeNull();
+  });
+});
+
+// Task 11.32: one search for relatives, "Is this the same person?", and
+// "Change responsible" with its warning (`04`, Close relatives).
+describe('the search of relatives and Change responsible (task 11.32)', () => {
+  const FOUND = {
+    id: uid(60),
+    fullName: 'Nilufar Saidova',
+    phone: null,
+    archived: false,
+    children: [
+      {
+        firstName: 'Zarina',
+        class: { grade: 7, name: 'Oxford' },
+        branchName: 'South',
+        responsible: true,
+      },
+    ],
+  };
+  const BOBUR = {
+    id: uid(70),
+    firstName: 'Bobur',
+    lastName: 'Rahimov',
+    class: { grade: 5, name: 'Yale' },
+    branchName: 'North',
+  };
+
+  const openTab = async (extra: Record<string, Handler>) => {
+    const calls = openList(TWO, {
+      'GET /api/people/relatives/find': () => json({ items: [FOUND], more: false }),
+      ...extra,
+    });
+    renderApp(PATH);
+    const panel = await openPanel();
+    fireEvent.click(tabOf(panel, en.people.students.tabs.relatives));
+    return { calls, panel };
+  };
+
+  it('finds a relative of another branch with each child, and links the one picked', async () => {
+    const { calls, panel } = await openTab({});
+    fireEvent.click(await within(panel).findByRole('button', { name: en.people.relatives.add }));
+    fireEvent.change(within(panel).getByLabelText(en.people.relatives.find), {
+      target: { value: 'saidova' },
+    });
+    const pick = await within(panel).findByRole('button', {
+      name: en.people.relatives.pick.replace('{{name}}', 'Nilufar Saidova'),
+    });
+    // The first name, the class and the branch of each child (decision 2).
+    expect(within(pick).getByText('Zarina, 7 Oxford, South')).toBeDefined();
+    expect(within(pick).getByText(en.people.relatives.noPhone)).toBeDefined();
+    expect(calls.find((call) => call.route === 'GET /api/people/relatives/find')?.query).toBe(
+      '?q=saidova',
+    );
+    fireEvent.click(pick);
+    const form = await within(panel).findByRole('form', {
+      name: en.people.relatives.formLabel.replace('{{name}}', 'Oʻtkir Rahimov'),
+    });
+    fireEvent.change(within(form).getByLabelText(en.people.relatives.relationship), {
+      target: { value: 'aunt' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
+    await waitFor(() => {
+      expect(
+        calls.find((call) => call.route === `POST /api/people/students/${OTKIR.id}/relatives`)
+          ?.body,
+      ).toEqual({
+        kind: 'existing',
+        relativeId: FOUND.id,
+        phone: null,
+        relationship: 'aunt',
+        mainContact: false,
+        portalAccess: true,
+        receivesNotices: true,
+      });
+    });
+  });
+
+  it('asks "Is this the same person?" for a name that exists, and still saves a new relative', async () => {
+    const { calls, panel } = await openTab({});
+    fireEvent.click(await within(panel).findByRole('button', { name: en.people.relatives.add }));
+    fireEvent.change(within(panel).getByLabelText(en.people.relatives.find), {
+      target: { value: 'Nilufar Saidova' },
+    });
+    fireEvent.click(
+      await within(panel).findByRole('button', { name: en.people.relatives.createNew }),
+    );
+    const form = await within(panel).findByRole('form', {
+      name: en.people.relatives.formLabel.replace('{{name}}', 'Oʻtkir Rahimov'),
+    });
+    // What was typed is taken over.
+    expect(
+      within(form).getByLabelText<HTMLInputElement>(en.people.relatives.fullNameField).value,
+    ).toBe('Nilufar Saidova');
+    const question = await within(form).findByText(en.people.relatives.samePersonQuestion);
+    expect(question.closest('section')?.textContent).toContain('Zarina, 7 Oxford, South');
+    fireEvent.change(within(form).getByLabelText(en.people.relatives.relationship), {
+      target: { value: 'aunt' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
+    await waitFor(() => {
+      expect(
+        calls.find((call) => call.route === `POST /api/people/students/${OTKIR.id}/relatives`)
+          ?.body,
+      ).toMatchObject({ kind: 'new', relative: { fullName: 'Nilufar Saidova', phone: null } });
+    });
+  });
+
+  it('changes the responsible relative with "for them too", sending the brothers and sisters seen', async () => {
+    const { calls, panel } = await openTab({
+      [`POST /api/people/students/${OTKIR.id}/relatives/responsible/preview`]: () =>
+        json({
+          previous: { relativeId: uid(40), fullName: 'Dilfuza Rahimova' },
+          siblings: [{ ...BOBUR, linksAnew: true }],
+          siblingsElsewhere: [{ branchName: 'South', count: 1 }],
+          split: [{ ...BOBUR, moves: true }],
+          splitElsewhere: [{ branchName: 'South', count: 1, moves: false }],
+        }),
+      [`POST /api/people/students/${OTKIR.id}/relatives/responsible`]: () => json(TWO),
+    });
+    fireEvent.click(
+      await within(panel).findByRole('button', { name: en.people.relatives.changeResponsible }),
+    );
+    const form = await within(panel).findByRole('form', {
+      name: en.people.relatives.changeResponsibleLabel.replace('{{name}}', 'Oʻtkir Rahimov'),
+    });
+    const forThem = await within(form).findByRole<HTMLInputElement>('checkbox', {
+      name: en.people.relatives.forSiblings,
+    });
+    // Ticked by default (`04`).
+    expect(forThem.checked).toBe(true);
+    expect(within(form).getByText(/Bobur Rahimov, 5 Yale, North/)).toBeDefined();
+    // The sister of another branch is not moved: the warning names her branch.
+    const warning = within(form).getByText(/Brothers and sisters will have different/);
+    expect(warning.textContent).toContain('1 student in South');
+    expect(warning.textContent).not.toContain('Bobur');
+    fireEvent.click(forThem);
+    expect(
+      within(form).getByText(/Brothers and sisters will have different/).textContent,
+    ).toContain('Bobur Rahimov');
+    fireEvent.click(forThem);
+    fireEvent.click(
+      within(form).getByRole('button', { name: en.people.relatives.changeResponsibleConfirm }),
+    );
+    await waitFor(() => {
+      expect(
+        calls.find(
+          (call) => call.route === `POST /api/people/students/${OTKIR.id}/relatives/responsible`,
+        )?.body,
+      ).toEqual({
+        to: { kind: 'linked', relativeId: uid(41) },
+        previous: 'keep',
+        forSiblings: true,
+        seen: [BOBUR.id],
+      });
+    });
+  });
+
+  it('warns before a link edit makes another relative the main contact (review correction 3)', async () => {
+    const { panel } = await openTab({
+      [`POST /api/people/students/${OTKIR.id}/relatives/responsible/preview`]: () =>
+        json({
+          previous: { relativeId: uid(40), fullName: 'Dilfuza Rahimova' },
+          siblings: [],
+          siblingsElsewhere: [],
+          split: [{ ...BOBUR, moves: true }],
+          splitElsewhere: [],
+        }),
+    });
+    const changeButtons = await within(panel).findAllByRole('button', {
+      name: en.people.relatives.changeLink,
+    });
+    // The second row is Anvar Rahimov, not the main contact.
+    const second = changeButtons[1];
+    if (second === undefined) {
+      throw new Error('Two relatives are drawn.');
+    }
+    fireEvent.click(second);
+    const form = await within(panel).findByRole('form', {
+      name: en.people.relatives.linkLabel.replace('{{name}}', 'Anvar Rahimov'),
+    });
+    fireEvent.click(within(form).getByRole('checkbox', { name: en.people.relatives.mainContact }));
+    expect(
+      (await within(form).findByText(/Brothers and sisters will have different/)).textContent,
+    ).toContain('Bobur Rahimov');
   });
 });

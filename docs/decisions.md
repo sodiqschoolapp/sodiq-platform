@@ -65,6 +65,17 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 30 November 2026: relatives, one search and "Change responsible" (task 11.32)
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** "For them too" reaches brothers and sisters of other branches only for the Super Admin; the Academic Vice Principal changes those of the branch of the request, the others are counted with their branch | The owner's "no other right changes" (build plan 11.32); `edge/close-relatives` leaves families across branches to the Super Admin. Confirmed at the plan review of #420 |
+| **Look first.** The search shows of another branch's child the first name, the class and the branch, nothing else | Exactly the fields of `04`, Adding a relative, and of the owner's approval (item 5) |
+| The readers of other branches are SECURITY DEFINER functions of the allow-list (`relatives_found`, `relative_children`, `relative_for_link`, `relative_family`) | The row filter hides other branches' relatives and students; review correction 1 of #420 |
+| Archived relatives are found and linking restores them; merged ones are not found | `04`: the search "finds an existing relative of the whole school"; 0037: a merged record is never linked again |
+| "Receives notices" no longer needs a phone | The digest and announcements go through the bot; `edge/close-relatives` conditions them on the responsible link's switches only |
+| The audit entries of Change responsible keep the existing actions with `details.via = change_responsible` | No new action, so the filters and the personal data report read them as today |
+
 ## 30 November 2026: Parent logins made again (task 11.31)
 
 | Decision | Reason |

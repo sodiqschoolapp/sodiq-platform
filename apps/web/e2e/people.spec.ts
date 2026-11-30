@@ -338,7 +338,7 @@ test('an Academic Vice Principal adds a student and is refused a second with the
     await form.getByLabel(texts.contractNumber, { exact: true }).fill(contract);
     await form.getByLabel(texts.contractSignedOn, { exact: true }).fill(today);
     // Task 2.5a: a student is saved with a relative.
-    await form.getByRole('checkbox', { name: en.people.relatives.noPhone }).check();
+    // Task 11.32: the phone is left empty, no box to tick.
     await form
       .getByLabel(en.people.relatives.fullNameField, { exact: true })
       .fill('Dilfuza Rahimova');
@@ -431,7 +431,7 @@ test('an Academic Vice Principal records a leaving, undoes it, brings the studen
     await form.getByLabel(texts.contractNumber, { exact: true }).fill(contract);
     await form.getByLabel(texts.contractSignedOn, { exact: true }).fill(daysAgo(61));
     // Task 2.5a: a student is saved with a relative.
-    await form.getByRole('checkbox', { name: en.people.relatives.noPhone }).check();
+    // Task 11.32: the phone is left empty, no box to tick.
     await form
       .getByLabel(en.people.relatives.fullNameField, { exact: true })
       .fill('Dilfuza Rahimova');
@@ -598,7 +598,7 @@ test('an Academic Vice Principal exports students with their documents, adds a p
     await form.getByLabel(texts.contractNumber, { exact: true }).fill(contract);
     await form.getByLabel(texts.contractSignedOn, { exact: true }).fill(daysAgo(41));
     // Task 2.5a: a student is saved with a relative.
-    await form.getByRole('checkbox', { name: en.people.relatives.noPhone }).check();
+    // Task 11.32: the phone is left empty, no box to tick.
     await form
       .getByLabel(en.people.relatives.fullNameField, { exact: true })
       .fill('Dilfuza Rahimova');
@@ -902,6 +902,7 @@ test('an Academic Vice Principal gives a parent an extra phone and the phone of 
   const student = page.getByRole('complementary');
   await student.getByText(en.people.students.tabs.relatives, { exact: true }).click();
   await student.getByRole('button', { name: relatives.add, exact: true }).click();
+  await student.getByRole('button', { name: relatives.createNew, exact: true }).click();
   const added = student.getByRole('form').first();
   await added.getByLabel(relatives.phone, { exact: true }).fill('+998 93 555 01 43');
   await added.getByLabel(relatives.phone, { exact: true }).blur();
@@ -927,4 +928,102 @@ test('an Academic Vice Principal gives a parent an extra phone and the phone of 
       .getByRole('region', { name: relatives.sameTitle })
       .getByRole('link', { name: 'Qodirova Dilnoza', exact: true }),
   ).toBeVisible();
+});
+
+// Task 11.32 (docs/spec/04-people.md, Close relatives: Adding a relative,
+// Change responsible): a mother with no phone is found by name for a second
+// child and linked; a father is added to the second child; "Change
+// responsible" makes him the responsible relative of both children with "for
+// them too". All names are invented.
+test('a relative found by name is linked, and Change responsible moves the brother too', async ({
+  page,
+}) => {
+  const account = accountOf('responsible');
+  await page.goto('/sign-in');
+  await languageChooser(page).selectOption('en');
+  await signIn(page, en, account.login, account.password);
+  await changeFirstPassword(page, en, account);
+  await expect(heading(page, en.setUp.title)).toBeVisible();
+  await page.getByRole('button', { name: en.setUp.start, exact: true }).click();
+  const key = await page.locator('dd').innerText();
+  await page.getByLabel(en.setUp.code, { exact: true }).fill(codeNow(key));
+  await page.getByRole('button', { name: en.setUp.confirm, exact: true }).click();
+  await page.getByRole('checkbox', { name: en.setUp.saved }).check();
+  await page.getByRole('button', { name: en.setUp.continue, exact: true }).click();
+  await expect(heading(page, en.home.title)).toBeVisible();
+
+  const texts = en.people.students;
+  const relatives = en.people.relatives;
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(Date.now());
+  async function add(uid: string, firstName: string, contract: string, found: boolean) {
+    await page.getByRole('button', { name: texts.add, exact: true }).first().click();
+    const form = page.getByRole('form', { name: texts.newTitle });
+    await form.getByLabel(texts.uid, { exact: true }).fill(uid);
+    await form.getByLabel(texts.lastName, { exact: true }).fill('Olimov');
+    await form.getByLabel(texts.firstName, { exact: true }).fill(firstName);
+    await form.getByLabel(texts.sex, { exact: true }).selectOption('male');
+    await form.getByLabel(texts.birthDate, { exact: true }).fill('2014-06-02');
+    await form.getByLabel(texts.grade, { exact: true }).selectOption('7');
+    await form.getByLabel(texts.startsOn, { exact: true }).fill(today);
+    await form.getByLabel(texts.class, { exact: true }).selectOption({ index: 1 });
+    await form.getByLabel(texts.contractNumber, { exact: true }).fill(contract);
+    await form.getByLabel(texts.contractSignedOn, { exact: true }).fill(today);
+    if (found) {
+      // One search by name finds the mother, with her child (04, Adding a relative).
+      await form.getByLabel(relatives.find, { exact: true }).fill('olimova dilbar');
+      const pick = form.getByRole('button', {
+        name: relatives.pick.replace('{{name}}', 'Dilbar Olimova'),
+      });
+      await expect(pick).toContainText('Jahongir');
+      await pick.click();
+    } else {
+      // No phone of her own: the phone is left empty.
+      await form.getByLabel(relatives.fullNameField, { exact: true }).fill('Dilbar Olimova');
+    }
+    await form.getByLabel(relatives.relationship, { exact: true }).selectOption('mother');
+    await form.getByRole('button', { name: en.form.save, exact: true }).click();
+    await expect(page.getByRole('form', { name: texts.newTitle })).toHaveCount(0);
+  }
+
+  await page.goto('/people/students');
+  await expect(heading(page, texts.title)).toBeVisible();
+  await add('9999311', 'Jahongir', 'E2E-RESPONSIBLE-1', false);
+  await add('9999312', 'Sanjar', 'E2E-RESPONSIBLE-2', true);
+
+  // The father, new, added to Sanjar on his Relatives tab.
+  await page.getByRole('button', { name: 'Olimov Sanjar', exact: true }).click();
+  const student = page.getByRole('complementary');
+  await student.getByText(texts.tabs.relatives, { exact: true }).click();
+  await student.getByRole('button', { name: relatives.add, exact: true }).click();
+  await student.getByLabel(relatives.find, { exact: true }).fill('Rustam Olimov');
+  await student.getByRole('button', { name: relatives.createNew, exact: true }).click();
+  const added = student.getByRole('form').first();
+  await expect(added.getByLabel(relatives.fullNameField, { exact: true })).toHaveValue(
+    'Rustam Olimov',
+  );
+  await added.getByLabel(relatives.relationship, { exact: true }).selectOption('father');
+  await added.getByRole('button', { name: en.form.save, exact: true }).click();
+
+  // Change responsible: the father, for the brother too (ticked by default).
+  await student.getByRole('button', { name: relatives.changeResponsible, exact: true }).click();
+  const change = student.getByRole('form', {
+    name: relatives.changeResponsibleLabel.replace('{{name}}', 'Sanjar Olimov'),
+  });
+  const forThem = change.getByRole('checkbox', { name: relatives.forSiblings });
+  await expect(forThem).toBeChecked();
+  await expect(change.getByText(/Jahongir Olimov/)).toBeVisible();
+  await change
+    .getByRole('button', { name: relatives.changeResponsibleConfirm, exact: true })
+    .click();
+  await expect(change).toHaveCount(0);
+  const rows = student.getByRole('listitem');
+  await expect(rows.first()).toContainText('Rustam Olimov');
+  await expect(rows.first()).toContainText(relatives.mainContact);
+
+  // Jahongir follows: his responsible relative is his father too.
+  await page.getByRole('button', { name: 'Olimov Jahongir', exact: true }).click();
+  const brother = page.getByRole('complementary');
+  await brother.getByText(texts.tabs.relatives, { exact: true }).click();
+  await expect(brother.getByRole('listitem').first()).toContainText('Rustam Olimov');
+  await expect(brother.getByRole('listitem').first()).toContainText(relatives.mainContact);
 });

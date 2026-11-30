@@ -176,9 +176,18 @@ const NOT_FORM_FIELDS: Readonly<Record<string, { count: number; reason: string }
     reason:
       'The language of a printed slip picks how the reset prints; it always holds a language.',
   },
+  'features/people/change-responsible.tsx': {
+    count: 3,
+    reason:
+      'Change responsible is not a record form: the new main phone is optional, the choice of the previous one always holds keep or unlink, and "for them too" is a tick that may stay off (task 11.32).',
+  },
   'features/people/parent-slips-page.tsx': {
     count: 1,
     reason: 'The language of the printed slips picks how they print; it always holds a language.',
+  },
+  'features/people/relative-finder.tsx': {
+    count: 1,
+    reason: 'The search of relatives is a search field, never sent as a record (task 11.32).',
   },
   'features/people/reset-entries-page.tsx': {
     count: 2,

@@ -412,6 +412,11 @@ export const PEOPLE_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     group: 'search',
     description: 'Finds relatives by name or main phone.',
   },
+  'GET /api/people/relatives/find': {
+    group: 'students',
+    description:
+      'Finds relatives of the whole school by name words or 4+ phone digits, each with the full phone and each child’s first name, class and branch; for linking an existing relative.',
+  },
   'POST /api/people/relatives/phone-match': {
     kind: 'change',
     group: 'students',
@@ -453,6 +458,21 @@ export const PEOPLE_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     description:
       'Links a relative to a student: a new one, an existing one (its relativeId and phone from the phone match), or a new owner of a phone; with the relationship and the main contact.',
     basis: STUDENT_RELATIVES_BASIS,
+  },
+  'POST /api/people/students/:id/relatives/responsible/preview': {
+    kind: 'preview',
+    group: 'students',
+    description:
+      'Before a change of the main contact: the brothers and sisters "for them too" moves, and those left with another responsible relative; writes nothing.',
+  },
+  'POST /api/people/students/:id/relatives/responsible': {
+    kind: 'change',
+    group: 'students',
+    description:
+      'Change responsible: makes a linked, an existing (relativeId and phone from the search) or a new relative the main contact; previous keep or unlink; forSiblings with seen, the ids the preview listed.',
+    basis: STUDENT_RELATIVES_BASIS,
+    preview: { route: 'POST /api/people/students/:id/relatives/responsible/preview' },
+    outdatedCodes: ['relatives_changed', 'relative_phone_changed'],
   },
   'POST /api/people/students/:id/relatives/:relativeId/unlink': {
     kind: 'change',

@@ -1531,6 +1531,23 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       }
     ]
   },
+  "GET /api/people/relatives/find": {
+    "name": "RelativesController_find",
+    "method": "GET",
+    "path": "/api/people/relatives/find",
+    "parameters": [
+      {
+        "name": "q",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        }
+      }
+    ]
+  },
   "GET /api/people/relatives/no-valid-phone": {
     "name": "RelativesController_noValidPhone",
     "method": "GET",
@@ -10052,6 +10069,7 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "phone": {
+                    "nullable": true,
                     "type": "string"
                   },
                   "relationship": {
@@ -10686,6 +10704,7 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             },
             "phone": {
+              "nullable": true,
               "type": "string"
             },
             "relationship": {
@@ -10853,6 +10872,295 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       },
       "required": [
         "newMainContactId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "POST /api/people/students/:id/relatives/responsible": {
+    "name": "RelativesController_changeResponsible",
+    "method": "POST",
+    "path": "/api/people/students/:id/relatives/responsible",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "to": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "linked"
+                  ]
+                },
+                "relativeId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                }
+              },
+              "required": [
+                "kind",
+                "relativeId"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "existing"
+                  ]
+                },
+                "relativeId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "phone": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "relationship": {
+                  "type": "string",
+                  "enum": [
+                    "father",
+                    "mother",
+                    "grandfather",
+                    "grandmother",
+                    "uncle",
+                    "aunt",
+                    "brother",
+                    "sister",
+                    "guardian",
+                    "other"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "relativeId",
+                "phone",
+                "relationship"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "new"
+                  ]
+                },
+                "relative": {
+                  "type": "object",
+                  "properties": {
+                    "fullName": {
+                      "type": "string"
+                    },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "workplace": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "email": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "extraPhones": {
+                      "maxItems": 3,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "fullName",
+                    "phone",
+                    "workplace",
+                    "email"
+                  ],
+                  "additionalProperties": false
+                },
+                "relationship": {
+                  "type": "string",
+                  "enum": [
+                    "father",
+                    "mother",
+                    "grandfather",
+                    "grandmother",
+                    "uncle",
+                    "aunt",
+                    "brother",
+                    "sister",
+                    "guardian",
+                    "other"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "relative",
+                "relationship"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "new_owner"
+                  ]
+                },
+                "relative": {
+                  "type": "object",
+                  "properties": {
+                    "fullName": {
+                      "type": "string"
+                    },
+                    "phone": {
+                      "type": "string"
+                    },
+                    "workplace": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "email": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "extraPhones": {
+                      "maxItems": 3,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "fullName",
+                    "phone",
+                    "workplace",
+                    "email"
+                  ],
+                  "additionalProperties": false
+                },
+                "previousId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "previousPhone": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "relationship": {
+                  "type": "string",
+                  "enum": [
+                    "father",
+                    "mother",
+                    "grandfather",
+                    "grandmother",
+                    "uncle",
+                    "aunt",
+                    "brother",
+                    "sister",
+                    "guardian",
+                    "other"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "relative",
+                "previousId",
+                "previousPhone",
+                "relationship"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "previous": {
+          "type": "string",
+          "enum": [
+            "keep",
+            "unlink"
+          ]
+        },
+        "forSiblings": {
+          "type": "boolean"
+        },
+        "seen": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
+      },
+      "required": [
+        "to",
+        "previous",
+        "forSiblings",
+        "seen"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "POST /api/people/students/:id/relatives/responsible/preview": {
+    "name": "RelativesController_responsiblePreview",
+    "method": "POST",
+    "path": "/api/people/students/:id/relatives/responsible/preview",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "relativeId": {
+          "nullable": true,
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "relativeId"
       ],
       "additionalProperties": false
     }

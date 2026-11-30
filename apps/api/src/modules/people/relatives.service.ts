@@ -979,7 +979,7 @@ export class Relatives {
     return result;
   }
 
-  private async readStudentRelatives(
+  async readStudentRelatives(
     transaction: Transaction,
     access: Access,
     studentId: string,

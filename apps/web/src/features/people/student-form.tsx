@@ -1,4 +1,5 @@
 import {
+  phoneLeftEmpty,
   classDisplayName,
   DEFAULT_PHONE_PREFIX,
   phoneText,
@@ -14,6 +15,7 @@ import {
   type StudentCreate,
   type StudentDetail,
   type RelativeHolder,
+  type RelativeMatch,
   type RelativePhoneMatchResult,
   type StudentRecord,
   GRADES,
@@ -66,6 +68,12 @@ import {
   StaffPhoneNote,
   type StaffMatch,
 } from './relative-form';
+import {
+  FoundSplitWarning,
+  HolderSplitWarning,
+  RelativeFinder,
+  SameNameQuestion,
+} from './relative-finder';
 
 /** The fields of the form: one per input. */
 export type StudentField =
@@ -96,7 +104,6 @@ export type StudentField =
   | 'contractSignedOn'
   // The relative of a new student (task 2.5a): the main contact.
   | 'relativePhone'
-  | 'relativeNoPhone'
   | 'relativeName'
   | 'relativeRelationship'
   | 'relativeWorkplace'
@@ -267,7 +274,7 @@ const REQUIRED_WHEN: RequiredWhen = {
 
 /**
  * Whether the relative part of a new student was left as it opened: no name, no
- * relationship, no phone past the country code, no "no phone" tick, no
+ * relationship, no phone past the country code, no
  * workplace, email or extra phone. Such a student is saved with no relative
  * (`04`, Relatives are optional; owner, 7 November 2026).
  */
@@ -277,7 +284,6 @@ function relativeLeftEmpty(typed: Record<StudentField, string>): boolean {
     typed.relativeName.trim() === '' &&
     typed.relativeRelationship === '' &&
     (phone === '' || phone === DEFAULT_PHONE_PREFIX) &&
-    typed.relativeNoPhone !== CHECKED &&
     typed.relativeWorkplace.trim() === '' &&
     typed.relativeEmail.trim() === '' &&
     extraPhonesTyped(RELATIVE_EXTRA_FIELDS, typed).every((one) => one.trim() === '')
@@ -330,6 +336,8 @@ export function StudentForm({
   const { branchId } = useView();
   const creating = student === null;
   const [match, setMatch] = useState<Match | null>(null);
+  // A relative picked from the search (task 11.32; `04`, Adding a relative).
+  const [picked, setPicked] = useState<RelativeMatch | null>(null);
   const [staffMatch, setStaffMatch] = useState<StaffMatch | null>(null);
   const lookup = usePhoneLookup(onPhoneMatch);
   // The classes a new student can join (task 3.1b): active, in an open year.
@@ -388,7 +396,6 @@ export function StudentForm({
       contractNumber: contract?.number ?? '',
       contractSignedOn: contract?.signedOn ?? '',
       relativePhone: `${DEFAULT_PHONE_PREFIX} `,
-      relativeNoPhone: '',
       relativeName: '',
       relativeRelationship: '',
       relativeWorkplace: '',
@@ -433,6 +440,27 @@ export function StudentForm({
       if (!creating) {
         return record;
       }
+      // A relative picked from the search is linked as it was found (task 11.32).
+      if (picked !== null) {
+        return {
+          ...record,
+          uid: typed.uid,
+          startsOn: typed.startsOn,
+          classId: orNull(typed.classId),
+          ...groupAnswers.read(typed.classId),
+          relatives: [
+            {
+              kind: 'existing',
+              relativeId: picked.id,
+              phone: picked.phone,
+              relationship: typed.relativeRelationship,
+              mainContact: true,
+              portalAccess: typed.relativePortal === CHECKED,
+              receivesNotices: typed.relativeNotices === CHECKED,
+            },
+          ],
+        };
+      }
       // Relatives are optional (`04`; owner, 7 November 2026): a relative part
       // left as it opened sends none.
       if (relativeLeftEmpty(typed)) {
@@ -447,7 +475,7 @@ export function StudentForm({
       }
       // The relative found by the phone is linked; otherwise a new one is
       // created (`04`, Adding a relative). The only relative is the main contact.
-      const noPhone = typed.relativeNoPhone === CHECKED;
+      const noPhone = phoneLeftEmpty(typed.relativePhone);
       const phoneNow = noPhone ? null : storedPhone(typed.relativePhone);
       const link = {
         relationship: typed.relativeRelationship,
@@ -767,16 +795,18 @@ export function StudentForm({
         {creating && (
           <RelativeStep
             bind={bind}
+            picked={picked}
+            onPick={setPicked}
             found={(() => {
               const typedPhone = form.bind('relativePhone').value;
-              const noPhone = form.bind('relativeNoPhone').value === CHECKED;
+              const noPhone = phoneLeftEmpty(typedPhone);
               return !noPhone && match !== null && storedPhone(typedPhone) === match.phone
                 ? match.holder
                 : null;
             })()}
             staff={(() => {
               const typedPhone = form.bind('relativePhone').value;
-              const noPhone = form.bind('relativeNoPhone').value === CHECKED;
+              const noPhone = phoneLeftEmpty(typedPhone);
               return !noPhone && staffMatch !== null && storedPhone(typedPhone) === staffMatch.phone
                 ? staffMatch
                 : null;
@@ -828,11 +858,16 @@ type Bind = (field: StudentField) => FieldBinding;
  */
 function RelativeStep({
   bind,
+  picked,
+  onPick,
   found,
   staff,
   onPhoneDone,
 }: {
   bind: Bind;
+  /** The relative picked from the search (task 11.32), or none. */
+  picked: RelativeMatch | null;
+  onPick: (match: RelativeMatch | null) => void;
   found: RelativeHolder | null;
   /** The staff member the typed phone belongs to (task 3.6b-1). */
   staff: StaffMatch | null;
@@ -840,68 +875,106 @@ function RelativeStep({
 }) {
   const staffHere = found === null ? (staff?.staff ?? null) : null;
   const { t } = useTranslation();
-  const noPhone = bind('relativeNoPhone').value === CHECKED;
   const phone = bind('relativePhone');
   const option = (value: string, text: string) => ({ value, label: text });
   return (
     <fieldset className="grid gap-4">
       <legend className="mb-2 text-base font-semibold">{t('people.relatives.stepTitle')}</legend>
-      <CheckboxField
-        label={t('people.relatives.noPhone')}
-        {...bind('relativeNoPhone')}
-        note={noPhone ? t('people.relatives.noPhoneMain') : undefined}
-      />
-      {!noPhone && (
-        <PhoneField
-          label={t('people.relatives.phone')}
-          {...phone}
-          note={smsWarning(phone.value) ? t('people.relatives.noSms') : undefined}
-          // The lookup starts once a whole number is typed (H26), and again on leaving.
-          onChange={(event) => {
-            phone.onChange(event);
-            onPhoneDone(event.target.value);
-          }}
-          onBlur={() => {
-            onPhoneDone(phone.value);
-          }}
-        />
-      )}
-      {staff !== null && found === null && <StaffPhoneNote match={staff} />}
-      {found !== null && (
-        <OwnerChoice
-          found={found}
-          owner={bind('relativeOwner')}
-          previousPhone={bind('relativePreviousPhone')}
-          previousUnknown={bind('relativePreviousUnknown')}
-          staffPhone={staff !== null}
-        />
-      )}
-      {(found === null || (staff === null && bind('relativeOwner').value === NEW_OWNER)) && (
+      {picked !== null ? (
         <>
-          <Field
-            label={t('people.relatives.fullNameField')}
-            autoComplete="off"
-            {...(staffHere === null
-              ? bind('relativeName')
-              : fromStaff(bind('relativeName'), staffHere.fullName))}
+          <p role="status" className="text-sm">
+            {t('people.relatives.linking', {
+              name: picked.fullName,
+              phone:
+                picked.phone === null ? t('people.relatives.noPhone') : phoneText(picked.phone),
+            })}
+          </p>
+          <FoundSplitWarning match={picked} />
+          <div>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                onPick(null);
+              }}
+            >
+              {t('people.relatives.searchAgain')}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <RelativeFinder
+            onPick={onPick}
+            onCreate={(typed) => {
+              if (typed.fullName !== '') {
+                const value = typed.fullName;
+                bind('relativeName').onChange({ target: { value } });
+              }
+              if (typed.phone !== '') {
+                const value = typed.phone;
+                bind('relativePhone').onChange({ target: { value } });
+                onPhoneDone(value);
+              }
+            }}
           />
-          <ExtraPhonesField
-            count={bind(RELATIVE_EXTRA_FIELDS.count)}
-            phones={RELATIVE_EXTRA_FIELDS.phones.map((field) => bind(field))}
+          <PhoneField
+            label={t('people.relatives.phone')}
+            {...phone}
+            note={smsWarning(phone.value) ? t('people.relatives.noSms') : undefined}
+            // The lookup starts once a whole number is typed (H26), and again on leaving.
+            onChange={(event) => {
+              phone.onChange(event);
+              onPhoneDone(event.target.value);
+            }}
+            onBlur={() => {
+              onPhoneDone(phone.value);
+            }}
           />
-          <Field
-            label={t('people.relatives.workplace')}
-            autoComplete="off"
-            {...bind('relativeWorkplace')}
-          />
-          <Field
-            label={t('people.relatives.email')}
-            type="email"
-            autoComplete="off"
-            {...(staffHere === null
-              ? bind('relativeEmail')
-              : fromStaff(bind('relativeEmail'), staffHere.email ?? ''))}
-          />
+          {staff !== null && found === null && <StaffPhoneNote match={staff} />}
+          {found !== null && (
+            <OwnerChoice
+              found={found}
+              owner={bind('relativeOwner')}
+              previousPhone={bind('relativePreviousPhone')}
+              previousUnknown={bind('relativePreviousUnknown')}
+              staffPhone={staff !== null}
+            />
+          )}
+          {found !== null && found.id !== null && bind('relativeOwner').value !== NEW_OWNER && (
+            <HolderSplitWarning holderId={found.id} phone={phone.value} />
+          )}
+          {(found === null || (staff === null && bind('relativeOwner').value === NEW_OWNER)) && (
+            <>
+              <Field
+                label={t('people.relatives.fullNameField')}
+                autoComplete="off"
+                {...(staffHere === null
+                  ? bind('relativeName')
+                  : fromStaff(bind('relativeName'), staffHere.fullName))}
+              />
+              {staffHere === null && (
+                <SameNameQuestion fullName={bind('relativeName').value} onLink={onPick} />
+              )}
+              <ExtraPhonesField
+                count={bind(RELATIVE_EXTRA_FIELDS.count)}
+                phones={RELATIVE_EXTRA_FIELDS.phones.map((field) => bind(field))}
+              />
+              <Field
+                label={t('people.relatives.workplace')}
+                autoComplete="off"
+                {...bind('relativeWorkplace')}
+              />
+              <Field
+                label={t('people.relatives.email')}
+                type="email"
+                autoComplete="off"
+                {...(staffHere === null
+                  ? bind('relativeEmail')
+                  : fromStaff(bind('relativeEmail'), staffHere.email ?? ''))}
+              />
+            </>
+          )}
         </>
       )}
       <SelectField
@@ -913,11 +986,7 @@ function RelativeStep({
         {...bind('relativeRelationship')}
       />
       <CheckboxField label={t('people.relatives.portalAccess')} {...bind('relativePortal')} />
-      <NoticesField
-        label={t('people.relatives.receivesNotices')}
-        hasPhone={!noPhone}
-        {...bind('relativeNotices')}
-      />
+      <NoticesField label={t('people.relatives.receivesNotices')} {...bind('relativeNotices')} />
     </fieldset>
   );
 }

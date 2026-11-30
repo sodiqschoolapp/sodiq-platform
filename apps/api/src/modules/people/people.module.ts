@@ -38,6 +38,8 @@ import { StudentImports } from './student-imports.service.js';
 import { StudentPhotosController } from './student-photos.controller.js';
 import { StudentPhotos } from './student-photos.service.js';
 import { RelativeSearch } from './relative-search.js';
+import { RelativeFinder } from './relative-find.js';
+import { ResponsibleChanges } from './responsible.service.js';
 import { StudentSearch } from './student-search.js';
 import { StudentStatusesController } from './student-statuses.controller.js';
 import {
@@ -116,6 +118,8 @@ import { Vacancies } from './vacancies.service.js';
     Relatives,
     StudentSearch,
     RelativeSearch,
+    RelativeFinder,
+    ResponsibleChanges,
     StaffSearch,
     {
       provide: PHOTO_STORE,

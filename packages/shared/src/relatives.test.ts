@@ -3,6 +3,9 @@ import {
   RELATIONSHIPS,
   RELATIVE_EXTRA_PHONES_MAX,
   relativeEditSchema,
+  relativeFindQuerySchema,
+  responsibleChangeSchema,
+  responsibleTargetSchema,
   receivesNotices,
   relativeListQuerySchema,
   relativeNameKey,
@@ -109,11 +112,10 @@ describe('the SMS warning (answer 24)', () => {
   });
 });
 
-describe('notices (decision 8)', () => {
-  it('reach a link with the switch on and a phone of their own', () => {
-    expect(receivesNotices({ receivesNotices: true }, '+998901234567')).toBe(true);
-    expect(receivesNotices({ receivesNotices: true }, null)).toBe(false);
-    expect(receivesNotices({ receivesNotices: false }, '+998901234567')).toBe(false);
+describe('notices (task 11.32, decision 6)', () => {
+  it('follow the switch alone: a phone is not needed', () => {
+    expect(receivesNotices({ receivesNotices: true })).toBe(true);
+    expect(receivesNotices({ receivesNotices: false })).toBe(false);
   });
 });
 
@@ -216,5 +218,111 @@ describe('extra phones and the mark "same person"', () => {
   it('wants the whole list on the edit, never a silent clear', () => {
     expect(relativeEditSchema.safeParse(record()).success).toBe(false);
     expect(relativeEditSchema.safeParse(record([])).success).toBe(true);
+  });
+});
+
+const existingLink = (relativeId: string, phone: string | null, mainContact: boolean) => ({
+  kind: 'existing',
+  relativeId,
+  phone,
+  relationship: 'father',
+  mainContact,
+  portalAccess: true,
+  receivesNotices: true,
+});
+
+describe('relatives with no phone (task 11.32; 04, Main phone: optional)', () => {
+  const one = '0196c000-0000-7000-8000-000000000001';
+  const two = '0196c000-0000-7000-8000-000000000002';
+
+  it('takes two new relatives with no phone, and two found ones with no phone', () => {
+    expect(
+      studentRelativesInputSchema.safeParse([newLink(null, true), newLink(null, false)]).success,
+    ).toBe(true);
+    expect(
+      studentRelativesInputSchema.safeParse([
+        existingLink(one, null, true),
+        existingLink(two, null, false),
+      ]).success,
+    ).toBe(true);
+  });
+
+  it('still refuses one person twice, and one phone twice', () => {
+    expect(
+      studentRelativesInputSchema.safeParse([
+        existingLink(one, null, true),
+        existingLink(one, null, false),
+      ]).success,
+    ).toBe(false);
+    expect(
+      studentRelativesInputSchema.safeParse([
+        existingLink(one, '+998901234567', true),
+        newLink('+998901234567', false),
+      ]).success,
+    ).toBe(false);
+  });
+});
+
+describe('the search of relatives (task 11.32)', () => {
+  it('starts at two characters, trimmed', () => {
+    expect(relativeFindQuerySchema.safeParse({ q: ' D ' }).success).toBe(false);
+    expect(relativeFindQuerySchema.safeParse({ q: 'Di' }).success).toBe(true);
+    expect(relativeFindQuerySchema.safeParse({ q: 'Di', branch: 'x' }).success).toBe(false);
+  });
+});
+
+describe('Change responsible (task 11.32; 04, Change responsible)', () => {
+  const id = '0196c000-0000-7000-8000-000000000003';
+
+  it('takes a linked, a found, a new and a new-owner relative', () => {
+    for (const to of [
+      { kind: 'linked', relativeId: id },
+      { kind: 'existing', relativeId: id, phone: null, relationship: 'father' },
+      {
+        kind: 'new',
+        relative: { fullName: 'Bahodir Qodirov', phone: null, workplace: '', email: '' },
+        relationship: 'father',
+      },
+      {
+        kind: 'new_owner',
+        relative: { fullName: 'Bahodir Qodirov', phone: '+998901234567', workplace: '', email: '' },
+        previousId: id,
+        previousPhone: null,
+        relationship: 'father',
+      },
+    ]) {
+      expect(responsibleTargetSchema.safeParse(to).success, to.kind).toBe(true);
+    }
+  });
+
+  it('refuses a new owner whose earlier relative keeps the same phone', () => {
+    expect(
+      responsibleTargetSchema.safeParse({
+        kind: 'new_owner',
+        relative: { fullName: 'Bahodir Qodirov', phone: '+998901234567', workplace: '', email: '' },
+        previousId: id,
+        previousPhone: '+998901234567',
+        relationship: 'father',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('needs the choice for the previous one and refuses a field it does not know', () => {
+    const change = {
+      to: { kind: 'linked', relativeId: id },
+      previous: 'keep',
+      forSiblings: true,
+      seen: [],
+    };
+    expect(responsibleChangeSchema.safeParse(change).success).toBe(true);
+    expect(responsibleChangeSchema.safeParse({ ...change, previous: 'drop' }).success).toBe(false);
+    expect(responsibleChangeSchema.safeParse({ ...change, branchId: id }).success).toBe(false);
+    // A linked relative takes no relationship: it keeps its own.
+    expect(
+      responsibleChangeSchema.safeParse({
+        ...change,
+        to: { kind: 'linked', relativeId: id, relationship: 'father' },
+      }).success,
+    ).toBe(false);
   });
 });

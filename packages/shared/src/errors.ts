@@ -441,6 +441,12 @@ export const ERROR_CODES = [
   'relative_changed',
   /** The relative was merged into another record and is not linked again (task 2.5b-1, decision 9). */
   'relative_merged',
+  /** "Change responsible" for a student with no relative: the add form is the way (task 11.32, review correction 2). */
+  'responsible_none',
+  /** "Change responsible" to the relative who is already the main contact (task 11.32, review correction 2). */
+  'responsible_same',
+  /** The brothers and sisters "for them too" would move changed since the preview: read it again (task 11.32). */
+  'relatives_changed',
   /** The phone is another staff record's, archived and left included (`edge/people-roles-accounts`, re-hire row; task 3.6b-1). `details` names the record when it is of the branch of the request. */
   'staff_phone_taken',
   /** The relative's phone is a staff member's current phone and is not given to another person: the staff phone is corrected first (the owner's answer of 16 October 2026; task 3.6b-1, decision 5). */
