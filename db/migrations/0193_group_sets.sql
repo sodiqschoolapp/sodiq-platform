@@ -320,21 +320,77 @@ create trigger students_report_update
 create trigger students_report_delete
   after delete on students referencing old table as old_rows
   for each statement execute function report_changed_branch();
+-- Of the load rows only those of a published version are read (a draft's rows are not runs).
+create function teaching_load_rows_report_published() returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+declare
+  found jsonb;
+begin
+  if tg_op = 'INSERT' then
+    select jsonb_agg(x) into found from (
+      select distinct r.branch_id from new_rows r
+      join timetable_versions v on v.id = r.version_id and v.status = 'published'
+    ) x;
+  elsif tg_op = 'DELETE' then
+    select jsonb_agg(x) into found from (
+      select distinct r.branch_id from old_rows r
+      join timetable_versions v on v.id = r.version_id and v.status = 'published'
+    ) x;
+  else
+    select jsonb_agg(x) into found from (
+      select r.branch_id from new_rows r
+      join timetable_versions v on v.id = r.version_id and v.status = 'published'
+      union
+      select r.branch_id from old_rows r
+      join timetable_versions v on v.id = r.version_id and v.status = 'published'
+    ) x;
+  end if;
+  if found is not null then
+    perform report_changed_rows(found);
+  end if;
+  return null;
+end;
+$$;
+
 create trigger teaching_load_rows_report_insert
   after insert on teaching_load_rows referencing new table as new_rows
-  for each statement execute function report_changed_branch();
+  for each statement execute function teaching_load_rows_report_published();
 create trigger teaching_load_rows_report_update
   after update on teaching_load_rows referencing old table as old_rows new table as new_rows
-  for each statement execute function report_changed_branch();
+  for each statement execute function teaching_load_rows_report_published();
 create trigger teaching_load_rows_report_delete
   after delete on teaching_load_rows referencing old table as old_rows
-  for each statement execute function report_changed_branch();
+  for each statement execute function teaching_load_rows_report_published();
 create trigger timetable_versions_report_insert
   after insert on timetable_versions referencing new table as new_rows
   for each statement execute function report_changed_branch();
+-- Of a version only what `class_group_subject_runs` reads (its status, first day, number and
+-- year): its edit lock and every other column leave the prepared totals as they are.
+create function timetable_versions_report_runs() returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+declare
+  found jsonb;
+begin
+  select jsonb_agg(x) into found from (
+    select distinct n.branch_id
+    from new_rows n join old_rows o on o.id = n.id
+    where (n.status, n.starts_on, n.number, n.academic_year_id, n.branch_id)
+      is distinct from (o.status, o.starts_on, o.number, o.academic_year_id, o.branch_id)
+  ) x;
+  if found is not null then
+    perform report_changed_rows(found);
+  end if;
+  return null;
+end;
+$$;
+
 create trigger timetable_versions_report_update
   after update on timetable_versions referencing old table as old_rows new table as new_rows
-  for each statement execute function report_changed_branch();
+  for each statement execute function timetable_versions_report_runs();
 create trigger timetable_versions_report_delete
   after delete on timetable_versions referencing old table as old_rows
   for each statement execute function report_changed_branch();

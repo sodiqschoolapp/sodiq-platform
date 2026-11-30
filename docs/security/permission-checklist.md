@@ -142,7 +142,7 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 - Without sign-in: 5. For the own account: 24. The parent portal: 8. With a permission of the table: 538.
 - Open to integration keys: 97 (tasks 10.10 and 10.11).
 - Routes with a limit inside the route: 172.
-- Routes that take an id: 441, with 931 ids (branch 777, school 107, own 20, none 27).
+- Routes that take an id: 441, with 932 ids (branch 778, school 107, own 20, none 27).
 - Areas of the permission table: 69.
 
 ## Routes without a role
@@ -1022,6 +1022,7 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `POST /api/groups/:id/members/:memberId/reviewed` | `path:memberId` | group membership | branch | `src/modules/classes/other-branch-ids.test.ts > answers 404 to reviewed for another branch’s or an unknown member row, changing nothing` |
 | `POST /api/groups/:id/members/:memberId/take-out` | `path:id` | group | branch | `src/modules/classes/group-sets.test.ts > answers 404 for a member of another group, of another branch or unknown, changing nothing` |
 | `POST /api/groups/:id/members/:memberId/take-out` | `path:memberId` | group membership | branch | `src/modules/classes/group-sets.test.ts > answers 404 for a member of another group, of another branch or unknown, changing nothing` |
+| `POST /api/groups/:id/members/:memberId/take-out` | `body:journalEntries.seen[].id` | journal entry | branch | `src/modules/classes/group-sets.test.ts > answers 404 for a seen entry of another branch or an unknown one on a take-out, changing nothing` |
 | `POST /api/groups/:id/members/:memberId/withdraw` | `path:id` | group | branch | `src/modules/classes/other-branch-ids.test.ts > answers 404 to withdraw for another branch’s or an unknown group, changing nothing` |
 | `POST /api/groups/:id/members/:memberId/withdraw` | `path:memberId` | group membership | branch | `src/modules/classes/other-branch-ids.test.ts > answers 404 to withdraw for another branch’s or an unknown member row, changing nothing` |
 | `POST /api/groups/:id/restore` | `path:id` | group | branch | `src/modules/classes/groups.test.ts > answers another branch’s and an unknown group 404 on every path, changing nothing` |
