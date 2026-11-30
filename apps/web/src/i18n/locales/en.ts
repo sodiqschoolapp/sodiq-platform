@@ -328,6 +328,9 @@ export const en = {
     merge_needs_super_admin:
       'One of these relatives is linked to students of another branch. Only the Super Admin merges them.',
     relative_changed: 'This relative was changed by someone else. Reload and try again.',
+    responsible_none: "This student has no relative yet. Add one first.",
+    responsible_same: "This relative is already the responsible relative.",
+    relatives_changed: "The brothers and sisters changed meanwhile. Check the list again.",
     relative_merged:
       'This relative was merged into another record. Type the phone again to find the record that stays.',
     staff_phone_taken: 'This phone belongs to another staff record. Check the number.',

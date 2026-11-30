@@ -337,6 +337,9 @@ export const uz: Texts<'one' | 'other'> = {
       'Bu qarindoshlardan biri boshqa filial oʻquvchilariga bogʻlangan. Ularni faqat Super administrator birlashtiradi.',
     relative_changed:
       'Bu qarindoshni boshqa kishi oʻzgartirdi. Sahifani yangilab, qayta urinib koʻring.',
+    responsible_none: "Bu oʻquvchining hali qarindoshi yoʻq. Avval qarindosh qoʻshing.",
+    responsible_same: "Bu qarindosh allaqachon masʼul.",
+    relatives_changed: "Aka-uka va opa-singillar oʻzgardi. Roʻyxatni qayta tekshiring.",
     relative_merged:
       'Bu qarindosh boshqa yozuv bilan birlashtirilgan. Qolgan yozuvni topish uchun telefonni qayta kiriting.',
     staff_phone_taken: 'Bu telefon boshqa xodim yozuviga tegishli. Raqamni tekshiring.',

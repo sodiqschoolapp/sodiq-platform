@@ -693,6 +693,18 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   'POST /api/people/relatives/phone-match': { branch: 'request', roles: STUDENT_EDITORS },
   'PATCH /api/people/relatives/:id': { branch: 'request', roles: STUDENT_EDITORS },
   'POST /api/people/relatives/:id/show': { branch: 'request', roles: SETUP_VIEWERS },
+  // Task 11.32: the one search for relatives under `relatives` `create` (the roles that add
+  // relatives), and "Change responsible" with its preview under `students` `edit`, as link
+  // and unlink (relatives-find.test.ts, change-responsible.test.ts).
+  'GET /api/people/relatives/find': { branch: 'request', roles: STUDENT_EDITORS },
+  'POST /api/people/students/:id/relatives/responsible/preview': {
+    branch: 'request',
+    roles: STUDENT_EDITORS,
+  },
+  'POST /api/people/students/:id/relatives/responsible': {
+    branch: 'request',
+    roles: STUDENT_EDITORS,
+  },
   // Task 2.6a, decision 2 of pull request #75: the area `audit_log`. Which
   // entries each reads is decided in the route (audit-entries.test.ts).
   'GET /api/audit/entries': { branch: 'request', roles: SETUP_VIEWERS },

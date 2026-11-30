@@ -2,6 +2,16 @@ import { Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import {
   relativeDetailSchema,
   relativeEditSchema,
+  relativeFindQuerySchema,
+  relativeMatchesSchema,
+  responsibleChangeSchema,
+  responsiblePreviewInputSchema,
+  responsiblePreviewSchema,
+  type RelativeFindQuery,
+  type RelativeMatches,
+  type ResponsibleChange,
+  type ResponsiblePreview,
+  type ResponsiblePreviewInput,
   relativeIdentitySchema,
   relativeLinkEditSchema,
   relativeLinkInputSchema,
@@ -37,7 +47,9 @@ import { RequestId } from '../../http/request-id.js';
 import { Returns, ValidBody, ValidParams, ValidQuery } from '../../http/schemas.js';
 import { Requires } from '../access/access.decorators.js';
 import { CurrentAccess, type Access } from '../access/permission.guard.js';
+import { RelativeFinder } from './relative-find.js';
 import { Relatives } from './relatives.service.js';
+import { ResponsibleChanges } from './responsible.service.js';
 
 /**
  * Close relatives, the Parents (docs/spec/04-people.md, Close relatives;
@@ -49,7 +61,11 @@ import { Relatives } from './relatives.service.js';
  */
 @Controller('people')
 export class RelativesController {
-  constructor(private readonly relatives: Relatives) {}
+  constructor(
+    private readonly relatives: Relatives,
+    private readonly finder: RelativeFinder,
+    private readonly responsible: ResponsibleChanges,
+  ) {}
 
   /** `search` by name; `phone` for the Super Admin and the Academic Vice Principal only. */
   @Get('relatives')
@@ -72,6 +88,21 @@ export class RelativesController {
   @Returns(relativeNoValidPhoneSchema)
   noValidPhone(@CurrentAccess() access: Access): Promise<RelativeNoValidPhone> {
     return this.relatives.noValidPhone(access);
+  }
+
+  /**
+   * The one search for relatives (task 11.32; `04`, Adding a relative): every
+   * relative of the school by the words of the name or by 4 digits of the
+   * phone, for the roles that add relatives. Declared before `relatives/:id`.
+   */
+  @Get('relatives/find')
+  @Requires('relatives', 'create')
+  @Returns(relativeMatchesSchema)
+  find(
+    @CurrentAccess() access: Access,
+    @ValidQuery(relativeFindQuerySchema) query: RelativeFindQuery,
+  ): Promise<RelativeMatches> {
+    return this.finder.find(access, query.q);
   }
 
   /** The phone typed first: the holder of that exact phone, or none. */
@@ -160,6 +191,37 @@ export class RelativesController {
     @RequestId() requestId: string,
   ): Promise<StudentRelatives> {
     return this.relatives.link(access, params.id, input, requestId);
+  }
+
+  /**
+   * The preview of a change of the main contact (task 11.32; `04`, Change
+   * responsible): the brothers and sisters "for them too" moves, and the
+   * warning of those left with another responsible relative.
+   */
+  @Post('students/:id/relatives/responsible/preview')
+  @HttpCode(200)
+  @Requires('students', 'edit')
+  @Returns(responsiblePreviewSchema)
+  responsiblePreview(
+    @CurrentAccess() access: Access,
+    @ValidParams(studentParamsSchema) params: StudentParams,
+    @ValidBody(responsiblePreviewInputSchema) input: ResponsiblePreviewInput,
+  ): Promise<ResponsiblePreview> {
+    return this.responsible.preview(access, params.id, input.relativeId);
+  }
+
+  /** "Change responsible" (task 11.32; `04`, Change responsible). */
+  @Post('students/:id/relatives/responsible')
+  @HttpCode(200)
+  @Requires('students', 'edit')
+  @Returns(studentRelativesSchema)
+  changeResponsible(
+    @CurrentAccess() access: Access,
+    @ValidParams(studentParamsSchema) params: StudentParams,
+    @ValidBody(responsibleChangeSchema) input: ResponsibleChange,
+    @RequestId() requestId: string,
+  ): Promise<StudentRelatives> {
+    return this.responsible.change(access, params.id, input, requestId);
   }
 
   @Patch('students/:id/relatives/:relativeId')

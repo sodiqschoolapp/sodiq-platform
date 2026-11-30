@@ -370,6 +370,17 @@ export class RelativeWrites {
       : { id: row.id, fullName: row.full_name, students: Number(row.students) };
   }
 
+  /** A relative a link may take, archived included, merged not (`relative_for_link` of 0196). */
+  async forLink(
+    transaction: Transaction,
+    relativeId: string,
+  ): Promise<{ id: string; phone: string | null } | undefined> {
+    const found = await sql<{ id: string; phone: string | null }>`
+      select id, phone from relative_for_link(${relativeId}::uuid)
+    `.execute(transaction);
+    return found.rows[0];
+  }
+
   /** The number of students of other branches linked live to a relative of the branch. */
   async elsewhere(transaction: Transaction, relativeId: string): Promise<number> {
     const found = await sql<{ count: string | null }>`
@@ -532,8 +543,12 @@ export class RelativeWrites {
     input: RelativeLinkInput,
     path: string,
     requestId: string,
+    // The branch of the student: the branch of the request, or another one for
+    // the Super Admin's "for them too" (task 11.32, decision 1, Look first).
+    branchId: string = branchOf(access),
+    /** The action that made the link, written in its entry (`change_responsible`, task 11.32). */
+    via?: string,
   ): Promise<string> {
-    const branchId = branchOf(access);
     let relativeId: string;
     let created = false;
     if (input.kind === 'new_owner') {
@@ -571,8 +586,11 @@ export class RelativeWrites {
       );
       created = true;
     } else {
-      const holder = await this.holderOf(transaction, input.phone);
-      if (holder?.id !== input.relativeId) {
+      // The relative as the search or the phone match showed it, with or
+      // without a phone (task 11.32); a merged one is no longer linked.
+      const target = await this.forLink(transaction, input.relativeId);
+      // A relative merged or gone meanwhile is refused as a phone that moved, as before.
+      if (target === undefined || target.phone !== input.phone) {
         throw new ApiException('relative_phone_changed', 409, undefined, [
           {
             path: `${path}.phone`,
@@ -642,6 +660,7 @@ export class RelativeWrites {
       action: 'relative.link',
       record: { type: 'relative', id: relativeId },
       newValue: linkValueOf(studentId, link),
+      ...(via === undefined ? {} : { details: { via } }),
       requestId,
     });
     return relativeId;
