@@ -8,6 +8,8 @@ import type {
   ErrorCode,
   GroupTransfer,
   GroupTransferChange,
+  GroupMemberMove,
+  GroupMoveResult,
   GroupTransferUndo,
   JournalEntriesChoice,
   SchoolDate,
@@ -123,6 +125,76 @@ interface Moved {
   moveId: string;
   from: SchoolDate;
   [key: string]: unknown;
+}
+
+/** A group move as its answers name it (task 11.30): the move, its two groups and its date. */
+interface GroupMoveOutcome {
+  moveId: string;
+  fromGroupId: string;
+  toGroupId: string;
+  from: SchoolDate;
+}
+
+/** What a group move wrote and cut. */
+type GroupMoved = Moved & GroupMoveOutcome;
+
+/**
+ * How a group move route answers once the change is written, in its transaction: the screens
+ * the student as the record shows them, a key the move by names only (task 11.30, decision 2).
+ */
+type GroupMoveAnswer<T> = (
+  transaction: Transaction,
+  studentId: string,
+  moved: GroupMoveOutcome,
+  state: GroupMoveResult['state'],
+) => Promise<T>;
+
+/** The answer by names only: ids and the date, never a field of the student record (`02`). */
+const movedAnswer: GroupMoveAnswer<GroupMoveResult> = (_transaction, studentId, moved, state) =>
+  Promise.resolve({
+    moveId: moved.moveId,
+    studentId,
+    fromGroupId: moved.fromGroupId,
+    toGroupId: moved.toGroupId,
+    from: moved.from,
+    state,
+  });
+
+/** A stored group move as its answer names it. */
+function outcomeOf(move: StoredMove): GroupMoveOutcome {
+  if (move.fromGroupId === null || move.toGroupId === null) {
+    // A group move names both groups (`student_moves_shape_check`, 0050).
+    throw new Error(`Group move ${move.id} without its groups.`);
+  }
+  return {
+    moveId: move.id,
+    fromGroupId: move.fromGroupId,
+    toGroupId: move.toGroupId,
+    from: move.effectiveOn,
+  };
+}
+
+/**
+ * The student of group row `memberId` of group `groupId` in the branch; another branch's, an
+ * unknown or another group's row is 404 (task 11.30).
+ */
+async function studentOfGroupRow(
+  transaction: Transaction,
+  branchId: string,
+  groupId: string,
+  memberId: string,
+): Promise<string> {
+  const row = await transaction
+    .selectFrom('group_memberships')
+    .select('student_id')
+    .where('id', '=', memberId)
+    .where('group_id', '=', groupId)
+    .where('branch_id', '=', branchId)
+    .executeTakeFirst();
+  if (row === undefined) {
+    throw notFound();
+  }
+  return row.student_id;
 }
 
 /**
@@ -264,6 +336,38 @@ export class StudentMoves {
 
   /** A group transfer from a date, of the row the person saw (decisions 2 and 6). */
   transferGroup(access: Access, input: GroupTransfer, requestId: string): Promise<StudentDetail> {
+    return this.transferGroupThen(access, input, requestId, this.detailAnswer(access));
+  }
+
+  /**
+   * A group transfer of the member's row of group `groupId` (task 11.30, decision 2): the same
+   * work as `transferGroup`, answered by names only, never the student's record (`02`,
+   * Integration keys). Another branch's, an unknown or another group's row is 404.
+   */
+  async moveMember(
+    access: Access,
+    groupId: string,
+    memberId: string,
+    input: GroupMemberMove,
+    requestId: string,
+  ): Promise<GroupMoveResult> {
+    const studentId = await this.transactions.run(access.branchIds, (transaction) =>
+      studentOfGroupRow(transaction, branchOf(access), groupId, memberId),
+    );
+    return this.transferGroupThen(
+      access,
+      { studentId, memberId, ...input },
+      requestId,
+      movedAnswer,
+    );
+  }
+
+  private transferGroupThen<T>(
+    access: Access,
+    input: GroupTransfer,
+    requestId: string,
+    answer: GroupMoveAnswer<T>,
+  ): Promise<T> {
     const branchId = branchOf(access);
     return refusingConstraints(
       () =>
@@ -303,7 +407,7 @@ export class StudentMoves {
             requestId,
             assignmentId,
           });
-          return this.students.readDetail(transaction, access, student.id);
+          return answer(transaction, student.id, moved, 'moved');
         }),
       GROUP_MOVE_REFUSALS,
     );
@@ -316,6 +420,26 @@ export class StudentMoves {
     input: GroupTransferChange,
     requestId: string,
   ): Promise<StudentDetail> {
+    return this.changeGroupThen(access, moveId, input, requestId, this.detailAnswer(access));
+  }
+
+  /** The change of a scheduled group move, answered by names only (task 11.30, decision 2). */
+  changeMove(
+    access: Access,
+    moveId: string,
+    input: GroupTransferChange,
+    requestId: string,
+  ): Promise<GroupMoveResult> {
+    return this.changeGroupThen(access, moveId, input, requestId, movedAnswer);
+  }
+
+  private changeGroupThen<T>(
+    access: Access,
+    moveId: string,
+    input: GroupTransferChange,
+    requestId: string,
+    answer: GroupMoveAnswer<T>,
+  ): Promise<T> {
     const branchId = branchOf(access);
     return refusingConstraints(
       () =>
@@ -372,7 +496,7 @@ export class StudentMoves {
             requestId,
             assignmentId,
           });
-          return this.students.readDetail(transaction, access, studentId);
+          return answer(transaction, studentId, moved, 'moved');
         }),
       GROUP_MOVE_REFUSALS,
     );
@@ -380,7 +504,34 @@ export class StudentMoves {
 
   /** The cancel of a scheduled group transfer. */
   cancelGroup(access: Access, moveId: string, requestId: string): Promise<StudentDetail> {
-    return this.takeBackGroupRoute(access, moveId, 'cancel', null, requestId);
+    return this.takeBackGroupRoute(
+      access,
+      moveId,
+      'cancel',
+      null,
+      requestId,
+      this.detailAnswer(access),
+    );
+  }
+
+  /** The cancel of a scheduled group move, answered by names only (task 11.30, decision 2). */
+  cancelMove(access: Access, moveId: string, requestId: string): Promise<GroupMoveResult> {
+    return this.takeBackGroupRoute(access, moveId, 'cancel', null, requestId, movedAnswer);
+  }
+
+  /** The undo of a begun group move, answered by names only (task 11.30, decision 2). */
+  undoMove(
+    access: Access,
+    moveId: string,
+    input: GroupTransferUndo,
+    requestId: string,
+  ): Promise<GroupMoveResult> {
+    return this.takeBackGroupRoute(access, moveId, 'undo', input.reason, requestId, movedAnswer);
+  }
+
+  /** The screens' answer of a group move: the student as the record shows them. */
+  private detailAnswer(access: Access): GroupMoveAnswer<StudentDetail> {
+    return (transaction, studentId) => this.students.readDetail(transaction, access, studentId);
   }
 
   /** The undo of a group transfer that has begun, with a reason (decision 10). */
@@ -390,7 +541,14 @@ export class StudentMoves {
     input: GroupTransferUndo,
     requestId: string,
   ): Promise<StudentDetail> {
-    return this.takeBackGroupRoute(access, moveId, 'undo', input.reason, requestId);
+    return this.takeBackGroupRoute(
+      access,
+      moveId,
+      'undo',
+      input.reason,
+      requestId,
+      this.detailAnswer(access),
+    );
   }
 
   /**
@@ -1011,7 +1169,7 @@ export class StudentMoves {
       /** The cancelled move a change replaces (task 3.5c, H34). */
       replacesMoveId?: string;
     },
-  ): Promise<Moved & { assignmentId: string }> {
+  ): Promise<GroupMoved & { assignmentId: string }> {
     const branchId = branchOf(access);
     const { row, from } = input;
     const [source, target] = await this.readGroupPair(
@@ -1132,13 +1290,14 @@ export class StudentMoves {
     return [source, target];
   }
 
-  private async takeBackGroupRoute(
+  private async takeBackGroupRoute<T>(
     access: Access,
     moveId: string,
     cause: 'cancel' | 'undo',
     reason: string | null,
     requestId: string,
-  ): Promise<StudentDetail> {
+    answer: GroupMoveAnswer<T>,
+  ): Promise<T> {
     const branchId = branchOf(access);
     return refusingConstraints(
       () =>
@@ -1174,7 +1333,12 @@ export class StudentMoves {
               assignmentId,
             },
           );
-          return this.students.readDetail(transaction, access, studentId);
+          return answer(
+            transaction,
+            studentId,
+            outcomeOf(move),
+            cause === 'cancel' ? 'cancelled' : 'undone',
+          );
         }),
       GROUP_MOVE_REFUSALS,
     );

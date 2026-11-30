@@ -217,6 +217,26 @@ export const KEY_OPERATION_TEXTS: Readonly<Record<string, string>> = {
     'The results table of one class in a quarter (Head Teacher, Senior Head Teacher: their subjects).',
   ResultsReportsController_mastery:
     'Subject mastery for a subject in a quarter (Head Teacher, Senior Head Teacher).',
+  GroupsController_sets:
+    'The group sets of the person’s subjects (Head Teacher: own branch; Senior Head Teacher: every branch) with the students placed, not placed and exempt in no group today. `key` is the id of the set’s first group, which the other calls of the set take. Filters: subject, grade, teacher, "with students not placed", archived.',
+  GroupsController_set:
+    'One set on a date (`on`, today by default): its groups with their seats and sex rule, the students of its classes not placed on the date, and the exempt students in no group with the exemption’s kind and dates (never its reason). Names, UIDs and classes only.',
+  GroupsController_groupMembers:
+    'The members of one group of a set today and the planned ones: `id` is the member’s row, which a move, a take-out and a withdraw name; `moveId` is the group move that wrote the row (to change, cancel or undo it), `null` for a placement.',
+  GroupsController_place:
+    'Put students not placed into the group from a date, all or none, with the same checks as on the set’s page (the student’s class, seats, the sex rule, the dates).',
+  GroupsController_placeSetAutomatically:
+    '"Place automatically": every student of the set not placed goes into the smallest suitable group from a date; exempt students are skipped. Answers who went where.',
+  GroupsController_withdraw: 'Withdraw a planned placement of the group (one that has not begun).',
+  GroupsController_takeOut:
+    '"Take out of the group": with nothing entered for the student in the group’s journal, the placement is removed as if it never was; otherwise the student is taken out from a date (tomorrow by default; today only with nothing entered today). The student is then not placed until put into a group.',
+  GroupMovesController_move:
+    'Move the member’s row to another group of the set from a date. Answers the move by ids (`moveId`, the student, both groups, the date), never the student’s record. A past date is refused to a Head Teacher.',
+  GroupMovesController_change:
+    'Change a scheduled group move (one that has not begun): another group or another date.',
+  GroupMovesController_cancel: 'Cancel a scheduled group move: the student stays in the first group.',
+  GroupMovesController_undo:
+    'Undo a group move that has begun, with a reason: the student is back in the first group from the move’s date.',
   NotificationsController_list:
     'The person’s latest notifications, newest first, and how many are unread: only those sent to them as a Teacher, Head Teacher or Senior Head Teacher. The notices of every branch.',
   NotificationsController_read:
@@ -269,6 +289,7 @@ const GROUPS: readonly (readonly [string, (path: string) => boolean])[] = [
   ],
   ['Lesson plans: reports', (p) => p.startsWith('/api/plans/reports')],
   ['Results: rating, early warning and reports', (p) => p.startsWith('/api/results')],
+  ['Group sets and moves', (p) => p.startsWith('/api/groups')],
   ['Notifications', (p) => p.startsWith('/api/notifications')],
 ];
 

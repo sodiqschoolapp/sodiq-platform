@@ -45,6 +45,7 @@ import { RequestId } from '../../http/request-id.js';
 import { Returns, ReturnsFile, ValidBody, ValidParams, ValidQuery } from '../../http/schemas.js';
 import type { XlsxFile } from '../../http/xlsx.js';
 import { Requires } from '../access/access.decorators.js';
+import { OpenToKeys } from '../access/key-routes.js';
 import { CurrentAccess, type Access } from '../access/permission.guard.js';
 import { GroupMembers } from './group-members.service.js';
 import { Groups } from './groups.service.js';
@@ -91,6 +92,7 @@ export class GroupsController {
    */
   @Get('sets')
   @Requires('groups', 'view')
+  @OpenToKeys()
   @Returns(groupSetListSchema)
   sets(
     @CurrentAccess() access: Access,
@@ -175,6 +177,7 @@ export class GroupsController {
    */
   @Get(':id/set')
   @Requires('groups', 'view')
+  @OpenToKeys()
   @Returns(groupSetBoardSchema)
   set(
     @CurrentAccess() access: Access,
@@ -191,6 +194,7 @@ export class GroupsController {
    */
   @Post(':id/set/automatic')
   @Requires('group_transfers', 'edit')
+  @OpenToKeys()
   @Returns(automaticPlacementResultSchema, 201)
   placeSetAutomatically(
     @CurrentAccess() access: Access,
@@ -204,6 +208,7 @@ export class GroupsController {
   /** The Students tab of a group (task 3.2b); a Tutor reads the members of own classes (decision 4). */
   @Get(':id/members')
   @Requires('groups', 'view')
+  @OpenToKeys()
   @Returns(groupMembersSchema)
   groupMembers(
     @CurrentAccess() access: Access,
@@ -218,6 +223,7 @@ export class GroupsController {
    */
   @Post(':id/members')
   @Requires('group_transfers', 'edit')
+  @OpenToKeys()
   @Returns(groupMembersSchema, 201)
   place(
     @CurrentAccess() access: Access,
@@ -232,6 +238,7 @@ export class GroupsController {
   @Post(':id/members/:memberId/withdraw')
   @HttpCode(200)
   @Requires('group_transfers', 'edit')
+  @OpenToKeys()
   @Returns(groupMembersSchema)
   withdraw(
     @CurrentAccess() access: Access,
@@ -245,6 +252,7 @@ export class GroupsController {
   @Post(':id/members/:memberId/take-out')
   @HttpCode(200)
   @Requires('group_transfers', 'edit')
+  @OpenToKeys()
   @Returns(groupTakeOutResultSchema)
   takeOut(
     @CurrentAccess() access: Access,

@@ -1,7 +1,8 @@
 // Task 10.10 (pull request #369). `02`, Integration keys: "The routes open to keys are a list
 // fixed in code; a route added later stays closed to keys until a task adds it", and "Never
-// through a key: exports, a student's record …, moving students between groups, and the
-// person's own account". `key-routes.test.ts` holds it exact. Each reason names the line of the build
+// through a key: exports, a student's record …, and the person's own account" (task 11.30: "A
+// Head Teacher or Senior Head Teacher may, through a key, read the group sets of own subjects …,
+// place …, move …, take a student out of a group, and withdraw a planned placement or move"). `key-routes.test.ts` holds it exact. Each reason names the line of the build
 // plan's list (10.10) the route belongs to; decision 1 of the plan says what is left out.
 
 const JOURNAL = 'the journal: attendance, works and their totals, numbers, topics, comments';
@@ -14,6 +15,8 @@ const RATING = 'rating';
 const EARLY_WARNING = 'the early-warning list';
 const REPORTS = 'the reports these roles view';
 const KEY_ONLY = 'the key’s own people (KeyOnly), never a session';
+const GROUP_SETS =
+  'group sets of own subjects (task 11.30), read, and placing, moving, taking out and withdrawing, for a Head Teacher or Senior Head Teacher';
 const NOTICES =
   'the person’s notifications (task 10.11), only those sent for the Teacher, Head Teacher or Senior Head Teacher role';
 
@@ -22,6 +25,9 @@ export const KEY_ROUTES: Readonly<Record<string, string>> = {
   'DELETE /api/journal/lessons/:lessonId/plan-works/:planWorkId': JOURNAL,
   'DELETE /api/journal/lessons/:lessonId/works/:workId': JOURNAL,
   'DELETE /api/plans/files/:fileId': PLANS,
+  'GET /api/groups/:id/members': GROUP_SETS,
+  'GET /api/groups/:id/set': GROUP_SETS,
+  'GET /api/groups/sets': GROUP_SETS,
   'GET /api/integration/people': KEY_ONLY,
   'GET /api/journal/comments/history': JOURNAL,
   'GET /api/journal/discipline': REPORTS,
@@ -64,6 +70,14 @@ export const KEY_ROUTES: Readonly<Record<string, string>> = {
   'GET /api/timetable/views/room': TIMETABLE,
   'GET /api/timetable/views/teacher': TIMETABLE,
   'PATCH /api/plans/masters/:masterId': MASTERS,
+  'POST /api/groups/:id/members': GROUP_SETS,
+  'POST /api/groups/:id/members/:memberId/move': GROUP_SETS,
+  'POST /api/groups/:id/members/:memberId/take-out': GROUP_SETS,
+  'POST /api/groups/:id/members/:memberId/withdraw': GROUP_SETS,
+  'POST /api/groups/:id/set/automatic': GROUP_SETS,
+  'POST /api/groups/moves/:moveId/cancel': GROUP_SETS,
+  'POST /api/groups/moves/:moveId/change': GROUP_SETS,
+  'POST /api/groups/moves/:moveId/undo': GROUP_SETS,
   'POST /api/journal/journals/:journalId/rating/:quarterId/entries': JOURNAL,
   'POST /api/journal/journals/:journalId/rating/:quarterId/unlocks': UNLOCKS,
   'POST /api/journal/lessons/:lessonId/all-present': JOURNAL,

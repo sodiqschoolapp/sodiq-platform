@@ -40,6 +40,7 @@ import { StudentSearch } from './student-search.js';
 import { StudentStatusesController } from './student-statuses.controller.js';
 import {
   ClassTransfersController,
+  GroupMovesController,
   GroupTransfersController,
   StudentHistoryController,
 } from './student-moves.controller.js';
@@ -75,6 +76,7 @@ import { Vacancies } from './vacancies.service.js';
     StudentsController,
     StudentStatusesController,
     ClassTransfersController,
+    GroupMovesController,
     GroupTransfersController,
     StudentHistoryController,
     BranchMovesController,

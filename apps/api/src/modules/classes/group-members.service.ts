@@ -1288,9 +1288,17 @@ export class GroupMembers {
           .onRef('class_memberships.valid_until', '>', 'group_memberships.valid_from'),
       )
       .innerJoin('classes', 'classes.id', 'class_memberships.class_id')
+      // Task 11.30, decision 6: the group move that wrote the row, which a change, cancel or
+      // undo names; a placement's row and a class move's row have none.
+      .leftJoin('student_moves', (join) =>
+        join
+          .onRef('student_moves.id', '=', 'group_memberships.written_by_move_id')
+          .on('student_moves.kind', '=', 'group'),
+      )
       .select([
         'group_memberships.id',
         'group_memberships.student_id',
+        'student_moves.id as move_id',
         'group_memberships.valid_from',
         'group_memberships.valid_until',
         'group_memberships.review',
@@ -1321,6 +1329,7 @@ export class GroupMembers {
       until: row.valid_until,
       state: row.valid_from <= today ? ('current' as const) : ('planned' as const),
       review: row.review,
+      moveId: row.move_id,
     }));
     const members = all.filter((member) => shows(member.class.id));
     const current = all.filter((member) => member.state === 'current').length;

@@ -874,6 +874,11 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   'POST /api/groups/transfers/:id/change': { branch: 'request', roles: GROUP_MOVERS },
   'POST /api/groups/transfers/:id/cancel': { branch: 'request', roles: GROUP_MOVERS },
   'POST /api/groups/transfers/:id/undo': { branch: 'request', roles: GROUP_MOVERS },
+  // Task 11.30: the same moves on a group set, answered by ids only, open to keys.
+  'POST /api/groups/:id/members/:memberId/move': { branch: 'request', roles: GROUP_MOVERS },
+  'POST /api/groups/moves/:moveId/change': { branch: 'request', roles: GROUP_MOVERS },
+  'POST /api/groups/moves/:moveId/cancel': { branch: 'request', roles: GROUP_MOVERS },
+  'POST /api/groups/moves/:moveId/undo': { branch: 'request', roles: GROUP_MOVERS },
   'GET /api/people/students/:id/history': { branch: 'request', roles: HISTORY_READERS },
   // Task 3.3c (pull request #97): the move to another branch under the new area
   // `branch_moves`; the side of each route (sending or receiving branch) is

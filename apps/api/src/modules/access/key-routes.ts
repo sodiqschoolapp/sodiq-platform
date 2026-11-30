@@ -42,15 +42,18 @@ export function keyRouteOf(handler: object): KeyRouteKind | undefined {
 
 /**
  * The areas never open to a key (`02`: "Never through a key: exports, a
- * student's record (profile, diagnostic score, history …), moving students
- * between groups, and the person's own account"), with the class and group
- * lists left out by decision 1 of pull request #369.
+ * student's record (profile, diagnostic score, history …), and the person's
+ * own account"), with the class and group lists left out by decision 1 of pull
+ * request #369. Group moves and placing (`group_transfers`) are open since
+ * task 11.30 (`02`: "A Head Teacher or Senior Head Teacher may, through a key,
+ * … place …, move …, take a student out of a group, and withdraw"); `groups`
+ * stays closed but for `KEY_GROUP_SET_READS` ("Groups are never created,
+ * edited or archived through a key").
  */
 export const NEVER_THROUGH_KEYS: readonly Area[] = [
   'students',
   'student_diagnostic',
   'student_history',
-  'group_transfers',
   'classes',
   'groups',
   'accounts',
@@ -70,9 +73,22 @@ export const KEY_OWN_NOTICE_ROUTES: readonly string[] = [
   'NotificationsController.readAll',
 ];
 
+/**
+ * The reads of the group sets open to keys, by `<Controller>.<method>`, and no other `groups`
+ * route (task 11.30, decision 1; `02`: "read the group sets of own subjects (… the groups,
+ * their members, the students not placed and the exempt students in no group …)"): the sets,
+ * one set's board and a group's members, each a `groups` `view`. The group list, a group's
+ * detail and every create, edit, archive and export of `groups` stay closed to keys.
+ */
+export const KEY_GROUP_SET_READS: readonly string[] = [
+  'GroupsController.sets',
+  'GroupsController.set',
+  'GroupsController.groupMembers',
+];
+
 /** What a handler declares, as `keyRouteFault` reads it. */
 export interface KeyRouteFacts {
-  /** `<Controller>.<method>`, for `KEY_OWN_NOTICE_ROUTES`. */
+  /** `<Controller>.<method>`, for `KEY_OWN_NOTICE_ROUTES` and `KEY_GROUP_SET_READS`. */
   name: string;
   mark: KeyRouteKind | undefined;
   /** `declarationsOf(handler)`, as kinds with the area and action of a `requires`. */
@@ -116,6 +132,9 @@ export function keyRouteFault(facts: KeyRouteFacts): string | undefined {
   }
   if (declaration.action === 'export') {
     return 'is an export, never open to keys';
+  }
+  if (declaration.area === 'groups' && KEY_GROUP_SET_READS.includes(name)) {
+    return undefined;
   }
   if (NEVER_THROUGH_KEYS.some((area) => area === declaration.area)) {
     return `needs the area ${String(declaration.area)}, never open to keys`;

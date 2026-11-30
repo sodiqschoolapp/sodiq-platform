@@ -4,6 +4,10 @@ import {
   classTransferChangeSchema,
   classTransferSchema,
   classTransferUndoSchema,
+  groupMemberMoveSchema,
+  groupMemberParamsSchema,
+  groupMoveParamsSchema,
+  groupMoveResultSchema,
   groupTransferCancelSchema,
   groupTransferChangeSchema,
   groupTransferSchema,
@@ -16,6 +20,10 @@ import {
   type ClassTransferCancel,
   type ClassTransferChange,
   type ClassTransferUndo,
+  type GroupMemberMove,
+  type GroupMemberParams,
+  type GroupMoveParams,
+  type GroupMoveResult,
   type GroupTransfer,
   type GroupTransferCancel,
   type GroupTransferChange,
@@ -28,6 +36,7 @@ import {
 import { RequestId } from '../../http/request-id.js';
 import { Returns, ValidBody, ValidParams } from '../../http/schemas.js';
 import { Requires } from '../access/access.decorators.js';
+import { OpenToKeys } from '../access/key-routes.js';
 import { CurrentAccess, type Access } from '../access/permission.guard.js';
 import { StudentHistories } from './student-history.service.js';
 import { StudentMoves } from './student-moves.service.js';
@@ -154,6 +163,78 @@ export class GroupTransfersController {
     @RequestId() requestId: string,
   ): Promise<StudentDetail> {
     return this.moves.undoGroup(access, params.id, input, requestId);
+  }
+}
+
+/**
+ * Group moves on a group set, answered by ids only (task 11.30; `02`, Integration keys: a Head
+ * Teacher or Senior Head Teacher may, through a key, "move students between the groups of a
+ * set … with the same dates, seats and checks as on the screen", and never read a student's
+ * record). The same work as `GroupTransfersController` (decision 2), under `group_transfers`
+ * `edit` in the scope of both groups; open to keys.
+ */
+@Controller('groups')
+export class GroupMovesController {
+  constructor(private readonly moves: StudentMoves) {}
+
+  /** A move of the member's row `memberId` of group `id` to another group of the set. */
+  @Post(':id/members/:memberId/move')
+  @HttpCode(200)
+  @Requires('group_transfers', 'edit')
+  @OpenToKeys()
+  @Returns(groupMoveResultSchema)
+  move(
+    @CurrentAccess() access: Access,
+    @ValidParams(groupMemberParamsSchema) params: GroupMemberParams,
+    @ValidBody(groupMemberMoveSchema) input: GroupMemberMove,
+    @RequestId() requestId: string,
+  ): Promise<GroupMoveResult> {
+    return this.moves.moveMember(access, params.id, params.memberId, input, requestId);
+  }
+
+  /** The change of a scheduled group move: its cancel and a new move, in one step. */
+  @Post('moves/:moveId/change')
+  @HttpCode(200)
+  @Requires('group_transfers', 'edit')
+  @OpenToKeys()
+  @Returns(groupMoveResultSchema)
+  change(
+    @CurrentAccess() access: Access,
+    @ValidParams(groupMoveParamsSchema) params: GroupMoveParams,
+    @ValidBody(groupTransferChangeSchema) input: GroupTransferChange,
+    @RequestId() requestId: string,
+  ): Promise<GroupMoveResult> {
+    return this.moves.changeMove(access, params.moveId, input, requestId);
+  }
+
+  /** The cancel of a scheduled group move. */
+  @Post('moves/:moveId/cancel')
+  @HttpCode(200)
+  @Requires('group_transfers', 'edit')
+  @OpenToKeys()
+  @Returns(groupMoveResultSchema)
+  cancel(
+    @CurrentAccess() access: Access,
+    @ValidParams(groupMoveParamsSchema) params: GroupMoveParams,
+    @ValidBody(groupTransferCancelSchema) _input: GroupTransferCancel,
+    @RequestId() requestId: string,
+  ): Promise<GroupMoveResult> {
+    return this.moves.cancelMove(access, params.moveId, requestId);
+  }
+
+  /** The undo of a group move that has begun, with a reason. */
+  @Post('moves/:moveId/undo')
+  @HttpCode(200)
+  @Requires('group_transfers', 'edit')
+  @OpenToKeys()
+  @Returns(groupMoveResultSchema)
+  undo(
+    @CurrentAccess() access: Access,
+    @ValidParams(groupMoveParamsSchema) params: GroupMoveParams,
+    @ValidBody(groupTransferUndoSchema) input: GroupTransferUndo,
+    @RequestId() requestId: string,
+  ): Promise<GroupMoveResult> {
+    return this.moves.undoMove(access, params.moveId, input, requestId);
   }
 }
 

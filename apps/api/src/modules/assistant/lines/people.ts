@@ -579,6 +579,45 @@ export const PEOPLE_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     basis: { kind: 'own' },
     outdatedCodes: GROUP_MOVE_OUTDATED,
   },
+  // Task 11.30: the same moves on a group set, answered by ids only (for integration keys,
+  // which never read the student record); the screens use the routes above.
+  'POST /api/groups/:id/members/:memberId/move': {
+    kind: 'change',
+    group: 'classes',
+    description:
+      'Moves a member of a group to another group of its set from a date, by the member row of GET /api/groups/:id/members; answers the move by ids, not the student record.',
+    basis: {
+      kind: 'read',
+      route: 'GET /api/groups/:id/members',
+      args: { id: 'path:id' },
+      pick: { value: 'path:memberId' },
+    },
+    records: ['path:memberId'],
+    outdatedCodes: GROUP_MOVE_OUTDATED,
+  },
+  'POST /api/groups/moves/:moveId/change': {
+    kind: 'change',
+    group: 'classes',
+    description:
+      'Changes a planned group move named by its moveId (GET /api/groups/:id/members): the new group and date; answers by ids.',
+    basis: { kind: 'own' },
+    outdatedCodes: GROUP_MOVE_OUTDATED,
+  },
+  'POST /api/groups/moves/:moveId/cancel': {
+    kind: 'change',
+    group: 'classes',
+    description: 'Cancels a planned group move named by its moveId; answers by ids.',
+    basis: { kind: 'own' },
+    outdatedCodes: GROUP_MOVE_OUTDATED,
+  },
+  'POST /api/groups/moves/:moveId/undo': {
+    kind: 'change',
+    group: 'classes',
+    description:
+      'Undoes a group move named by its moveId that has taken effect, with a reason; answers by ids.',
+    basis: { kind: 'own' },
+    outdatedCodes: GROUP_MOVE_OUTDATED,
+  },
 
   // Vacancies.
   'POST /api/people/vacancies/:id/delete': {
