@@ -6256,6 +6256,8 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
   },
   groups: {
     set: {
+      bySet: 'По наборам',
+      allGroups: 'Все группы',
       title: 'Набор групп',
       automaticText_one:
         '{{n}} нераспределённый ученик попадёт в наименьшую подходящую группу набора. Освобождённые пропускаются.',

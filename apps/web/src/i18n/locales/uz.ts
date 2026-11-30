@@ -6019,6 +6019,8 @@ export const uz: Texts<'one' | 'other'> = {
   },
   groups: {
     set: {
+      bySet: 'Toʻplamlar boʻyicha',
+      allGroups: 'Barcha guruhlar',
       title: 'Guruhlar toʻplami',
       automaticText_one:
         'Joylashtirilmagan {{n}} oʻquvchi toʻplamning eng kichik mos guruhiga tushadi. Ozod qilinganlar oʻtkazib yuboriladi.',

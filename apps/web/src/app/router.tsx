@@ -39,7 +39,7 @@ import { LoadImportPage } from '@/features/timetable/load-import-page';
 import { PatternImportPage } from '@/features/timetable/pattern-import-page';
 import { ClassesPage } from '@/features/classes/classes-page';
 import { GroupSetPage } from '@/features/classes/group-set-page';
-import { GroupsPage } from '@/features/classes/groups-page';
+import { GroupsPage, groupsSearch } from '@/features/classes/groups-page';
 import { LoadPage } from '@/features/timetable/load-page';
 import { loadSearch } from '@/features/timetable/load-search';
 import { BuilderPage } from '@/features/timetable/builder-page';
@@ -502,7 +502,7 @@ const classesRoute = createRoute({
 const groupsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/groups',
-  validateSearch: listSearch,
+  validateSearch: groupsSearch,
   component: guarded('groups', GroupsPage),
 });
 

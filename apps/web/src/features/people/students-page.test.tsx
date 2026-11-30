@@ -3795,6 +3795,7 @@ describe('the Results and Attendance tabs', () => {
                 countsFrom: '2026-10-05',
                 leftSubjectOn: null,
                 atLeaving: null,
+                notPlaced: [],
               },
             ],
             year: null,

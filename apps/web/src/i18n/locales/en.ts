@@ -5964,6 +5964,8 @@ export const en = {
   },
   groups: {
     set: {
+      bySet: 'By set',
+      allGroups: 'All groups',
       title: 'Group set',
       automaticText_one:
         '{{n}} student not placed goes into the smallest suitable group of the set. Exempt students are skipped.',
