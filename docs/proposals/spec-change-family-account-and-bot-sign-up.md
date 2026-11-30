@@ -194,6 +194,43 @@ One Super Admin action in the admin panel, after §4.2 and §4.5, with a preview
    - Each responsible relative's account shows all their children: an existing account at once, a new one when it is first claimed.
 3. The audit log records the switch and each account switched off.
 
+### 4.7 Relatives on the student's page
+
+Asked by the owner, 30 November 2026: change the responsible relative to another one, existing or new; make the phone optional; find an existing relative by name or by phone when linking them to a new student.
+
+**What already works** (the student's Relatives tab):
+
+- Any linked relative can be made the main contact; the mark moves from the previous one.
+- A new relative can be added with "main contact" ticked.
+- Unlinking the main contact asks which remaining relative becomes the main contact.
+- A relative left with no linked student is archived automatically, and comes back when linked again.
+
+**What changes:**
+
+1. **"Change responsible", one action on the Relatives tab.**
+   - Choose the new responsible relative:
+     - one already linked to the student;
+     - an existing relative, found by the search in item 3;
+     - a new relative, created on the spot.
+   - Choose what happens to the previous one: **stays as a record** (the default) or **is unlinked**.
+   - If the previous one is also responsible for brothers and sisters, the action offers **"for them too"**, ticked by default, so the family keeps one account (§4.2).
+   - The new relative's account shows the children at once. It is created if it does not exist yet, and claimed through the bot or a slip.
+   - The previous relative's account stops signing in if they are now responsible for no child.
+   - Each changed link has an audit entry.
+   - **No separate "inactive" mark is needed:**
+     - A relative who is not responsible has no account, so keeping them as a record already takes them out of the portal.
+     - A relative with no linked student is archived, as now.
+2. **The phone is optional.**
+   - The main phone is no longer required, and the separate "no phone of their own" choice goes. An empty field means the same.
+   - A phone that is given is still unique, and still sets the "same person" mark with a staff member.
+   - A responsible relative without a phone still gets an account, slips and the digest: the digest goes through Telegram, not the phone.
+3. **One search when linking a relative.**
+   - The add form and "Change responsible" open with one search field. Typing a name (any words of it, Cyrillic or Latin) or a phone (from 4 digits) lists the matching relatives with their children.
+   - Picking one links that relative to the student, and then the relationship is chosen.
+   - "Create a new relative" takes what was typed as the name or the phone.
+   - When a new relative is created with the same name as an existing one, a notice asks *"Is this the same person?"* and lists them. It does not refuse, because names repeat.
+   - **Who the search finds** is decision D10 (§7).
+
 ## 5. Spec changes for `/spec-change`
 
 **`04`, Close relatives**
@@ -201,6 +238,9 @@ One Super Admin action in the admin panel, after §4.2 and §4.5, with a preview
 - *"In the platform a relative is a Parent: … An elder brother added as a relative has a Parent account like a mother or father."* becomes: *"Each student has one family account, held by the main contact (the responsible relative). One relative can be responsible for several students, and sees them all in one account. Brothers and sisters have one responsible relative. The other relatives are records only: they have no account, slip or digest."*
 - **Main contact** adds: *"The main contact holds the student's family account."*
 - **Parent account** is rewritten to match.
+- **Main phone**: *"Required, except for a relative recorded with 'no phone of their own'"* becomes *"Optional. Unique when given."*
+- **Adding a relative**: *"The phone is typed first. If a relative with that phone already exists, the system shows the person …"* becomes *"One search by name or phone finds an existing relative to link (§4.7); otherwise a new relative is created. A new relative with the name of an existing one is shown with the question 'Is this the same person?'."*
+- **Main contact** adds: *"'Change responsible' makes another relative, linked, found or new, the main contact, keeps the previous one as a record or unlinks them, and offers the same change for the brothers and sisters."*
 
 **`10`, Signing in**
 
@@ -233,16 +273,18 @@ One Super Admin action in the admin panel, after §4.2 and §4.5, with a preview
 | Task | What | Stop-list items the owner approves with this proposal |
 | --- | --- | --- |
 | **11.31 Logins made again** | `retired_logins`, the rename function and its trigger, the Super Admin preview and confirm, the bot message to linked chats, audit; tests of "never reused" in the database | 3 (renames existing rows), 5 (a new Super Admin action) |
-| **11.32 One responsible relative for brothers and sisters** | finding the families, the proposed relative, the page for the Super Admin and the Academic Vice Principal, the confirm, the warning on a later split (§4.2) | 3 (changes existing main contacts) |
-| **11.33 Family accounts** | the portal scope reads only links where the relative is the main contact; accounts only for responsible relatives; slips and reset for them only; the switches hidden on other links; a change of main contact moves the child; the switch of §4.6; the privacy tests of 11.2 to 11.6 run again for the new scope | 3 (switches existing accounts off), 5 (what the `parent` role sees) |
-| **11.34 Several chats per account, language per chat** | 0159's unique index on the account replaced by a limit of 5 open chats (a trigger); a second chat adds a link; the chat list in the portal and on the Parent page; a password change ends the others; the digest and announcements to each chat in its language | 5 (the parent unlinks other chats); **Look first**: a unique index removed because the requirement changed |
-| **11.35 Sign-up through the bot** | `telegram_bot_chats` with its stored expiry; the steps of §4.3 with inline buttons and the contact button; the phone kept; the name match; the one-time claim key; the mini app's "choose your password" page; limits; audit; texts in three languages | 5 (a public claim route, the bot creating an account) |
+| **11.32 Relatives: phone optional, one search, "Change responsible"** | the main phone optional, "no phone of their own" folded into an empty phone; one search by name or phone in the add form and in "Change responsible", with the scope of D10; the "same person?" notice; "Change responsible" with "stays as a record" or "unlinked" and "for them too" (§4.7); audit | 5 (what the search shows, D10); **Look first** if D10 shows relatives across branches |
+| **11.33 One responsible relative for brothers and sisters** | finding the families, the proposed relative, the page for the Super Admin and the Academic Vice Principal, the confirm, the warning on a later split (§4.2) | 3 (changes existing main contacts) |
+| **11.34 Family accounts** | the portal scope reads only links where the relative is the main contact; accounts only for responsible relatives; slips and reset for them only; the switches hidden on other links; a change of main contact moves the child; the switch of §4.6; the privacy tests of 11.2 to 11.6 run again for the new scope | 3 (switches existing accounts off), 5 (what the `parent` role sees) |
+| **11.35 Several chats per account, language per chat** | 0159's unique index on the account replaced by a limit of 5 open chats (a trigger); a second chat adds a link; the chat list in the portal and on the Parent page; a password change ends the others; the digest and announcements to each chat in its language | 5 (the parent unlinks other chats); **Look first**: a unique index removed because the requirement changed |
+| **11.36 Sign-up through the bot** | `telegram_bot_chats` with its stored expiry; the steps of §4.3 with inline buttons and the contact button; the phone kept; the name match; the one-time claim key; the mini app's "choose your password" page; limits; audit; texts in three languages | 5 (a public claim route, the bot creating an account) |
 
 The order:
 
-- 11.31 and 11.32 come first, in either order.
+- 11.31 and 11.32 come first, in either order. 11.32 gives the school the tools to fix families by hand.
 - 11.33 needs 11.32.
-- 11.35 needs 11.33 and 11.34.
+- 11.34 needs 11.33.
+- 11.36 needs 11.34 and 11.35.
 
 `packages/calc` is not touched.
 
@@ -257,10 +299,12 @@ The order:
 | D5 | Logins from a patronymic, already used | **Renamed too, told through the bot.** |
 | D6 | The most chats on one account | **5** |
 | D7 | The notice | ***Farzandlaringiz*** |
+| D8 | The order that proposes a family's responsible relative (§4.2) | **Kept as proposed** (owner, 30 November 2026). |
+| D9 | Changing the responsible relative; the phone; finding a relative (§4.7) | **"Change responsible" to a linked, found or new relative; the phone optional; one search by name or phone** (owner, 30 November 2026). |
+| D10 | Who the relative search finds by **name** | **Open.** Proposed: every relative of the school, showing the name, the phone with all but the last 4 digits hidden, and each child's first name, class and branch. Then a parent of a child in another branch is found, and is not entered twice, now that the phone is optional. This is personal data across branches (**Look first**). The narrower choice: by name only the relatives of the branch, and the whole school only by the full phone, as today. |
 
 Decided without the owner, for the owner to confirm or change:
 
 - **The phone is required** to go on in the bot, and only the sender's own contact is taken. Otherwise the record would not be worth keeping.
-- **The proposed responsible relative of a family** is chosen by the order in §4.2. The Super Admin can change any family before confirming.
 - **The phone is shown** to the staff who read relatives' contacts, and nowhere else.
 - **Limits:** 5 name searches an hour per chat, and 3 claims a day per student.
