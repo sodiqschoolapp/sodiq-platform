@@ -65,6 +65,24 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 30 November 2026: group sets, Head Teachers place, exempt students without a group (task 11.29)
+
+Plan approved on pull request #415 with corrections 1 (decision 7 is Look first), 2 (a Head Teacher may not take out a student under a full exemption) and 3 (the removal and an entry at the same moment, both orders). The change of `packages/calc` (version 10) was approved by the owner on 29 November 2026 in chat (stop-list item 4), with no year number while a quarter is "not placed, no lessons" and undecided. Flagged on issue #42.
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** `class_memberships_need_groups` and the same check of `class_memberships_regained` are dropped (0193); every class path answers each binding subject in code (chosen, "Not placed yet", or the smallest group by default) | The requirement changed (`05`, Group; `edge/students-classes-groups`, first row, 29 November 2026); decision 1 |
+| **Look first.** A student "Not placed yet" still blocks the timetable's readiness and publish; a student exempt in no group does not (`group_placement_gaps` leaves out full-exemption days) | `edge/timetable`, Structure, against `05`, Group; decision 2, with the proposed `/spec-change` wording on issue #42 |
+| **Look first.** Only exempt lessons, or a rating entry with no lesson, with an uncovered day in no group give "not placed, no lessons"; at leaving that state is stored as it is, never undecided; "Exempt" in no group holds whatever the rating entry | Readings of the approved calculation change; decisions 3 to 5 |
+| **Look first, changed in the build.** "Not placed, no lessons" is the existing `undecided` item of the closing checklist with the flag `not_placed` (blocking, decided "Not assessed"); no new item kind `not_placed` and no warning `exempt_no_group` | The `undecided` item already blocks the close and takes the decision; a new kind would touch the stored warnings, reminders and prepared totals for the same effect; plan decision 6 changed |
+| **Look first.** Placing and withdrawing a placement move from `groups` `edit` to `group_transfers` `edit` with `inGroupScope`; the permission table does not change | The owner's list of 29 November 2026 (stop-list item 5); decision 7, correction 1 |
+| A Head Teacher or Senior Head Teacher may not take out a student under a full exemption of the subject in force (`group_take_out_exempt`) | `07`, Exemptions; correction 2 |
+| A take-out with a past date refuses entries on or after the date (`group_take_out_has_entries`); the person moves the date past them. Voiding them is not offered | A void needs a change of its own to give back; found in the build (decision 19) |
+| The end, void or edit of a full exemption covers the freed days from today on, not the past days | A placement into past lessons would open optional cells nobody asked for; found in the build (decision 20) |
+| The bulk placement screen and its routes are gone; `/groups/placement` is no longer an address | `05`: the set's page replaces it; decision 10 |
+| A student in no group all quarter is shown on the Results tab and the checklist under the journal of the set's first group by name | Results and items belong to a journal; decision 13 |
+| No `GET /api/classes/:id/group-answers`: the class move form offers "Not placed yet" from the groups it reads; a chosen group is taken through the API on every path and chosen on screen at the branch acceptance as before | Fewer routes for the same choice; found in the build |
+
 ## 29 November 2026: links to other pages look like buttons (the owner's feedback of 27 November)
 
 | Decision | Reason |

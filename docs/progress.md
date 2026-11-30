@@ -2,6 +2,16 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 30 November 2026: group sets, Head Teachers place, exempt students without a group (task 11.29)
+
+- Built: calculation version 10, a student in no group of a subject: "Exempt" in no group, "not placed, no lessons", the flag `not_placed`, and the year's "decision missing". Migration 0193 drops the commit check of a group per class row and adds `taken_out` and `removed`. The Groups page by set, the set's page (place, Place automatically, move, take out, withdraw, Exempt from this subject), placing by Head Teachers under `group_transfers` `edit`. "Not placed yet" and chosen groups on every class path, full exemptions in place of a group, and the group answers when a full exemption ends, is voided or is edited.
+- Left out: the rollover (9.5b, From line added); the report card (no task builds one yet); keys (11.30). The Results tab shows a subject in no group all quarter through the journal of the set's first group.
+- The next sessions must know:
+  - A student may now be in no group of a binding subject. Read it through `noGroup` of `subjectQuarterLessons`, never as "left the subject".
+  - `group_placement_gaps` leaves out full-exemption days. A student "Not placed yet" still blocks the timetable's publish.
+  - Every class path takes `groups` and `notPlaced`. A new class path passes them to `coverClassRows` (`answers`) and checks chosen groups with `refuseForeignAnswerGroups` first.
+  - "Not placed, no lessons" is an `undecided` item of the checklist with the flag `not_placed`; no new item kind.
+
 ## 29 November 2026: links to other pages look like buttons (outside the build plan)
 
 The owner's feedback of 27 November, confirmed 29 November with a screenshot of the Journals page: the links at the top of pages looked like text. Decisions: `docs/decisions.md`, "29 November 2026: links to other pages look like buttons".
