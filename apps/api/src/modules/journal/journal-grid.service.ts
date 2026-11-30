@@ -898,6 +898,7 @@ export class JournalGridReader {
                   leftSubjectOn: across?.leftSubjectOn ?? null,
                   atLeaving: across?.atLeaving ?? null,
                   decision: decisions.get(student.id)?.decision ?? null,
+                  noGroup: across?.noGroup ?? [],
                 })
               : null;
         const { averages } = result;

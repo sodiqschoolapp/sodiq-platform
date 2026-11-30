@@ -4,6 +4,7 @@ import {
   type StudentQuarterOutcome,
 } from '@sodiq/calc';
 import { schoolDateOf } from '@sodiq/shared';
+import { sql } from 'kysely';
 import type { Transaction } from '../../database/transactions.js';
 import {
   gridWeights,
@@ -74,7 +75,37 @@ async function membersOf(
           .where('valid_from', '<=', quarter.endDate)
           .where('valid_until', '>', quarter.startDate)
           .execute();
-  return rows.map((row) => row.student_id).sort();
+  const ids = rows.map((row) => row.student_id);
+  // Task 11.29 (`07`, Exemptions: "The subject still appears with that result in the results, the
+  // report card and the closing checklist"): a student of the group's classes in no group of the
+  // subject all quarter is in no journal; listed under the first group of the subject by name
+  // that draws from the student's class (decision 13).
+  if (journal.groupId !== null) {
+    const unplaced = await sql<{ student_id: string }>`
+      select distinct m.student_id
+      from class_memberships m
+      join group_classes gc on gc.class_id = m.class_id and gc.group_id = ${journal.groupId}::uuid
+      where m.valid_from < m.valid_until
+        and m.valid_from <= ${quarter.endDate}::date and m.valid_until > ${quarter.startDate}::date
+        and not exists (
+          select 1 from group_memberships g
+          where g.student_id = m.student_id and g.subject_id = ${journal.subjectId}::uuid
+            and g.valid_from < g.valid_until
+            and g.valid_from <= ${quarter.endDate}::date and g.valid_until > ${quarter.startDate}::date
+        )
+        and ${journal.groupId}::uuid = (
+          select f.id from groups f
+          join group_classes fc on fc.group_id = f.id and fc.class_id = m.class_id
+          join journals j on j.group_id = f.id and j.subject_id = f.subject_id
+            and j.academic_year_id = f.academic_year_id
+          where f.subject_id = ${journal.subjectId}::uuid and f.archived_at is null
+          order by f.name_key, f.id
+          limit 1
+        )
+    `.execute(transaction);
+    ids.push(...unplaced.rows.map((row) => row.student_id));
+  }
+  return [...new Set(ids)].sort();
 }
 
 /**
@@ -198,7 +229,9 @@ async function outcomesOfQuarter(
         const one = found.get(studentId);
         const stored = decisions.get(studentId);
         const given: StudentQuarterInput | null =
-          weights.quarterly === null || one === undefined || one.heldInJournals === 0
+          weights.quarterly === null ||
+          one === undefined ||
+          (one.heldInJournals === 0 && one.noGroup.length === 0)
             ? null
             : {
                 weights: weights.quarterly,
@@ -214,6 +247,7 @@ async function outcomesOfQuarter(
                 leftSubjectOn: one.leftSubjectOn,
                 atLeaving: one.atLeaving,
                 decision: stored?.decision ?? null,
+                noGroup: one.noGroup,
               };
         outcomes.set(studentId, {
           outcome: given === null ? null : studentQuarterOutcome(given),
