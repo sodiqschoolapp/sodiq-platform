@@ -127,15 +127,32 @@ Each update is checked against the clock when it arrives. No job clears the stat
 - It is shown in the chat list of the portal and of the Parent page, to the staff who read relatives' contacts.
 - It is in the student's personal-data report, and is never exported elsewhere.
 
-**The name search (step 6).**
+**The name search (step 6): the closest match, not an exact one** (owner, 30 November 2026).
 
-- It looks only at the active students of that branch and grade, by surname and first name.
-- It ignores the patronymic, the order of the words, upper and lower case, Cyrillic or Latin spelling, and the forms of the apostrophe (o' o‘ oʻ g' g‘ gʻ).
-- What the bot answers:
-  - **Exactly one student found:** step 7.
-  - **Several students of that grade with the same name:** it shows their class names only ("5 Oxford", "5 Harvard"), and the parent picks one.
-  - **No student found:** *"No student found. Check the spelling."*
-- The bot never lists names the parent did not type.
+The parent may write the name differently from the school's record. For example, *Salohiddinov MuhammadFotih* should still find *Salohiddinov Muhammad*. The bot looks for the closest students and asks the parent to confirm.
+
+- **Who is compared.** Only the active students of the chosen branch and grade.
+- **Both sides are made alike first** (the same folding as the platform's search, `spellingKey`):
+  - Cyrillic is read in Latin letters;
+  - upper and lower case are ignored;
+  - every form of the apostrophe is dropped (o' o‘ oʻ g' g‘ gʻ);
+  - common spelling pairs count as the same letter: x/h, yu/iu, ya/ia, a starting ye/e, iy/i at the end, doubled letters.
+- **Each word is scored against the record**, from 0 to 1:
+  - **1** for the same word;
+  - **0.9** when one word begins with the other, at least 4 letters (*muhammadfotih* and *muhammad*);
+  - otherwise **1 minus the number of letters to change, divided by the longer word** (*salohiddinov* and *salohidinov* score about 0.92).
+
+  Words written together or apart are also compared with the space removed (*muhammad fotih* and *muhammadfotih*).
+- **The student's score** is the average of the surname's score and the first name's score.
+  - Both word orders are tried, and the better one counts.
+  - The patronymic and any extra word are ignored.
+- **What the bot answers:**
+  - **One student clearly closest** (a score of at least 0.75, and at least 0.1 above the next): *"Is this your child? **Salohiddinov Muhammad, 5 Oxford**"* · Yes / No.
+  - **Several students close together** (within 0.1 of the best, each at least 0.75): up to 3 of them, each with surname, first name and class, as buttons, plus *"None of these"*.
+  - **Nobody at 0.75 or above:** *"No student found. Check the spelling."*
+  - **The parent answers "No" or "None of these":** the next closest student above 0.75 is offered, if there is one. Otherwise the bot asks for the name again.
+- **What the bot shows.** It shows students' names the parent did not type exactly, but only the closest 3 of one branch and grade, and only above the threshold. Typing one letter shows nobody. The owner accepts this as part of the open name search (§3.1).
+- **The matching is one pure function, tested on its own** (`closestStudents`). It is tested on a table of invented look-alike names (joined first names, a dropped or doubled letter, x for h, Cyrillic, the patronymic typed, the words swapped) and on names that must not match. The threshold of 0.75 and the gap of 0.1 are tuned on that table and on the demo school.
 
 **After "Yes" (step 8).**
 
@@ -229,7 +246,7 @@ Asked by the owner, 30 November 2026: change the responsible relative to another
    - Picking one links that relative to the student, and then the relationship is chosen.
    - "Create a new relative" takes what was typed as the name or the phone.
    - When a new relative is created with the same name as an existing one, a notice asks *"Is this the same person?"* and lists them. It does not refuse, because names repeat.
-   - **Who the search finds** is decision D10 (§7).
+   - **Who the search finds:** every relative of the school, with the full phone and each child's first name, class and branch (D10).
 
 ## 5. Spec changes for `/spec-change`
 
@@ -258,7 +275,7 @@ Asked by the owner, 30 November 2026: change the responsible relative to another
 - **Shared phone**: drops *"the second parent gets a login, a slip and the digest like any other"*.
 - **Slips**: *"for each relative linked to a student of the class"* becomes *"for the responsible relative of each student of the class"*.
 - **Forgotten password** adds *"or claims the account again through the bot"*.
-- **New rows**: a stranger claims a child through the name search (§3.1); two students of one grade with the same name; brothers and sisters with different responsible relatives (§4.2); the responsible person changes; a family member removed by a password change.
+- **New rows**: a stranger claims a child through the name search (§3.1); two students of one grade with the same name; a name written differently from the record (the closest match, confirmed); brothers and sisters with different responsible relatives (§4.2); the responsible person changes; a family member removed by a password change.
 
 **`02`, Rules**
 
@@ -273,11 +290,11 @@ Asked by the owner, 30 November 2026: change the responsible relative to another
 | Task | What | Stop-list items the owner approves with this proposal |
 | --- | --- | --- |
 | **11.31 Logins made again** | `retired_logins`, the rename function and its trigger, the Super Admin preview and confirm, the bot message to linked chats, audit; tests of "never reused" in the database | 3 (renames existing rows), 5 (a new Super Admin action) |
-| **11.32 Relatives: phone optional, one search, "Change responsible"** | the main phone optional, "no phone of their own" folded into an empty phone; one search by name or phone in the add form and in "Change responsible", with the scope of D10; the "same person?" notice; "Change responsible" with "stays as a record" or "unlinked" and "for them too" (§4.7); audit | 5 (what the search shows, D10); **Look first** if D10 shows relatives across branches |
+| **11.32 Relatives: phone optional, one search, "Change responsible"** | the main phone optional, "no phone of their own" folded into an empty phone; one search by name or phone in the add form and in "Change responsible", with the scope of D10; the "same person?" notice; "Change responsible" with "stays as a record" or "unlinked" and "for them too" (§4.7); audit | 5 (what the search shows, D10); **Look first**: relatives readable across branches, decided by the owner (D10) |
 | **11.33 One responsible relative for brothers and sisters** | finding the families, the proposed relative, the page for the Super Admin and the Academic Vice Principal, the confirm, the warning on a later split (§4.2) | 3 (changes existing main contacts) |
 | **11.34 Family accounts** | the portal scope reads only links where the relative is the main contact; accounts only for responsible relatives; slips and reset for them only; the switches hidden on other links; a change of main contact moves the child; the switch of §4.6; the privacy tests of 11.2 to 11.6 run again for the new scope | 3 (switches existing accounts off), 5 (what the `parent` role sees) |
 | **11.35 Several chats per account, language per chat** | 0159's unique index on the account replaced by a limit of 5 open chats (a trigger); a second chat adds a link; the chat list in the portal and on the Parent page; a password change ends the others; the digest and announcements to each chat in its language | 5 (the parent unlinks other chats); **Look first**: a unique index removed because the requirement changed |
-| **11.36 Sign-up through the bot** | `telegram_bot_chats` with its stored expiry; the steps of §4.3 with inline buttons and the contact button; the phone kept; the name match; the one-time claim key; the mini app's "choose your password" page; limits; audit; texts in three languages | 5 (a public claim route, the bot creating an account) |
+| **11.36 Sign-up through the bot** | `telegram_bot_chats` with its stored expiry; the steps of §4.3 with inline buttons and the contact button; the phone kept; the closest-name match (`closestStudents`, with its table of look-alike names); the one-time claim key; the mini app's "choose your password" page; limits; audit; texts in three languages | 5 (a public claim route, the bot creating an account) |
 
 The order:
 
@@ -301,10 +318,12 @@ The order:
 | D7 | The notice | ***Farzandlaringiz*** |
 | D8 | The order that proposes a family's responsible relative (§4.2) | **Kept as proposed** (owner, 30 November 2026). |
 | D9 | Changing the responsible relative; the phone; finding a relative (§4.7) | **"Change responsible" to a linked, found or new relative; the phone optional; one search by name or phone** (owner, 30 November 2026). |
-| D10 | Who the relative search finds by **name** | **Open.** Proposed: every relative of the school, showing the name, the phone with all but the last 4 digits hidden, and each child's first name, class and branch. Then a parent of a child in another branch is found, and is not entered twice, now that the phone is optional. This is personal data across branches (**Look first**). The narrower choice: by name only the relatives of the branch, and the whole school only by the full phone, as today. |
+| D10 | Who the relative search finds by **name** | **Every relative of the school, with the full phone, not hidden, and each child's first name, class and branch** (owner, 30 November 2026). A parent of a child in another branch is found and not entered twice. The search is for the roles that add relatives today. Personal data readable across branches: **Look first**, decided by the owner. |
+| D11 | How close a name must be in the bot | **The closest match, confirmed by the parent** (owner, 30 November 2026: *Salohiddinov MuhammadFotih* finds *Salohiddinov Muhammad*). The scoring is in §4.3. |
 
 Decided without the owner, for the owner to confirm or change:
 
 - **The phone is required** to go on in the bot, and only the sender's own contact is taken. Otherwise the record would not be worth keeping.
 - **The phone is shown** to the staff who read relatives' contacts, and nowhere else.
 - **Limits:** 5 name searches an hour per chat, and 3 claims a day per student.
+- **The closest-match threshold:** 0.75, with a gap of 0.1 and at most 3 students shown (§4.3).
