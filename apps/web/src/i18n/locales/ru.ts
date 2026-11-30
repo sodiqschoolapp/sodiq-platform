@@ -9158,6 +9158,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       backFromExemption: 'вернулся после освобождения',
       exemptResult: 'Освобождён',
       notAssessedResult: 'Не аттестован',
+      notPlacedResult: 'Без группы',
       keptShort: 'оставлен',
       basedOn: 'по {{expected}} из {{held}} уроков',
       exemptCell: {

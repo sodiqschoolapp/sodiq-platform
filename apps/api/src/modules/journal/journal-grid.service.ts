@@ -179,6 +179,22 @@ const NO_EXACT: Exact = {
 /** The readers of an exemption's category besides the class Tutor (`edge/exemptions`, row 10). */
 const CATEGORY_READERS: readonly Role[] = ['super_admin', 'principal', 'academic_vice_principal'];
 
+/**
+ * The result of the grid that the quarter's outcome fixes whatever the number says: "Exempt",
+ * "Not assessed", and (task 11.29; the review of the code, round 1, finding 1) "not placed, no
+ * lessons", which shows no number even when a rating entry gives one. `null`: the number shows.
+ */
+export function fixedResultOf(
+  outcome: { readonly kind: string } | null,
+): 'exempt' | 'not_assessed' | 'not_placed' | null {
+  if (outcome === null) return null;
+  return outcome.kind === 'exempt' ||
+    outcome.kind === 'not_assessed' ||
+    outcome.kind === 'not_placed'
+    ? outcome.kind
+    : null;
+}
+
 @Injectable()
 export class JournalGridReader {
   constructor(private readonly transactions: Transactions) {}
@@ -908,37 +924,35 @@ export class JournalGridReader {
           homework: shown(averages.homework),
           ratingExam: ratingShown ? shown(averages.ratingExam) : null,
           result:
-            outcome?.kind === 'exempt'
-              ? { kind: 'exempt' }
-              : outcome?.kind === 'not_assessed'
-                ? { kind: 'not_assessed' }
-                : result.kind === 'no_result'
-                  ? { kind: 'no_result' }
-                  : (() => {
-                      // A month leaves the rating exam out by the rule itself, labelled so,
-                      // never provisional for it (decision 23).
-                      const leftOut = result.leftOut
-                        .filter((one) => inMonth === null || one.part !== 'ratingExam')
-                        .filter(leftOutShown(withoutRating));
-                      return {
-                        kind: 'number' as const,
-                        shown: Number(result.shown),
-                        grade: result.grade,
-                        provisional:
-                          inMonth === null
-                            ? result.provisional
-                            : leftOut.some((one) => one.reason === 'no_data'),
-                        leftOut: leftOut.map((one): JournalPart => one.part),
-                        // A result at leaving is labelled with its lessons too (edge/calculation:
-                        // "partial, labelled, with the number of lessons").
-                        basedOn:
-                          outcome?.kind === 'number' &&
-                          (outcome.flags.includes('few_lessons') || outcome.atLeaving !== null)
-                            ? outcome.basedOn
-                            : null,
-                        kept: outcome?.kind === 'number' && outcome.decision === 'keep',
-                      };
-                    })(),
+            fixedResultOf(outcome) !== null
+              ? { kind: fixedResultOf(outcome) ?? 'no_result' }
+              : result.kind === 'no_result'
+                ? { kind: 'no_result' }
+                : (() => {
+                    // A month leaves the rating exam out by the rule itself, labelled so,
+                    // never provisional for it (decision 23).
+                    const leftOut = result.leftOut
+                      .filter((one) => inMonth === null || one.part !== 'ratingExam')
+                      .filter(leftOutShown(withoutRating));
+                    return {
+                      kind: 'number' as const,
+                      shown: Number(result.shown),
+                      grade: result.grade,
+                      provisional:
+                        inMonth === null
+                          ? result.provisional
+                          : leftOut.some((one) => one.reason === 'no_data'),
+                      leftOut: leftOut.map((one): JournalPart => one.part),
+                      // A result at leaving is labelled with its lessons too (edge/calculation:
+                      // "partial, labelled, with the number of lessons").
+                      basedOn:
+                        outcome?.kind === 'number' &&
+                        (outcome.flags.includes('few_lessons') || outcome.atLeaving !== null)
+                          ? outcome.basedOn
+                          : null,
+                      kept: outcome?.kind === 'number' && outcome.decision === 'keep',
+                    };
+                  })(),
         };
         return {
           figures,

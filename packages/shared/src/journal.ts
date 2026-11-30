@@ -102,6 +102,8 @@ const shownResultSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('exempt') }),
   /** Task 9.2a: decided "Not assessed" on the closing checklist (`edge/calculation`). */
   z.object({ kind: z.literal('not_assessed') }),
+  /** Task 11.29 (`07`, Exemptions): "not placed, no lessons": no number, decided at closing. */
+  z.object({ kind: z.literal('not_placed') }),
   z.object({ kind: z.literal('no_result') }),
 ]);
 

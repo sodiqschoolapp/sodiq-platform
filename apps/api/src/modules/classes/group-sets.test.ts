@@ -5,6 +5,7 @@ import {
   groupTakeOutResultSchema,
   studentDetailSchema,
 } from '@sodiq/shared';
+import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import { type Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -731,6 +732,98 @@ describe('group sets', () => {
         );
       }
       expect(await tables()).toEqual(before);
+    });
+
+    // The review of the code, round 1, finding 5 (`.claude/rules/api.md`: each refusal reached
+    // through the route with every earlier check passing).
+    it('refuses a take-out of a row no longer in force, and a date outside the row', async () => {
+      const oxford = await schoolClass();
+      const one = await pupil(oxford);
+      const two = await pupil(oxford);
+      const e1 = await group([oxford], english, { name: 'E-Out-Refusals' });
+      expect((await place(e1, [one, two], '2026-10-05')).status).toBe(201);
+      const removed = await memberOf(e1, one.id);
+      expect((await takeOut(e1, removed)).status).toBe(200);
+      refusedWith(await takeOut(e1, removed), 409, 'group_membership_not_in_force');
+      const member = await memberOf(e1, two.id);
+      const lesson = await cells.groupLesson(t.north, year, e1, '2026-10-06');
+      await cells.cell(t.north, {
+        lessonId: lesson,
+        studentId: two.id,
+        mark: 1,
+        by: await classes.account(),
+        at: '2026-10-06T10:00:00+05:00',
+      });
+      // With an entry the row is not removed; a date on its first day is outside it.
+      refusedWith(await takeOut(e1, member, { from: '2026-10-05' }), 409, 'group_take_out_date');
+      refusedWith(await takeOut(e1, member, { from: '2027-07-01' }), 409, 'group_take_out_date');
+      expect(await rowOf(member)).toMatchObject({ ended_by: null });
+    });
+
+    // Finding 4 and 5: the take-out locks the student's entries before it reads them, so a cell
+    // saved at the same moment commits first and the row is taken out from tomorrow, never
+    // "removed" and never refused (`group_take_out_has_entries`, the guard's mapping, is then
+    // reached by no route: `group_memberships_removed_empty` is tested in cells.database.test.ts).
+    it('waits for a cell saved at the same moment, then takes the row out from tomorrow', async () => {
+      const oxford = await schoolClass();
+      const one = await pupil(oxford);
+      const e1 = await group([oxford], english, { name: 'E-Out-Race' });
+      expect((await place(e1, [one], '2026-10-05')).status).toBe(201);
+      const member = await memberOf(e1, one.id);
+      const lesson = await cells.groupLesson(t.north, year, e1, '2026-10-08');
+      const by = await classes.account();
+      let release = (): void => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let heldPid = 0;
+      let saved = (): void => undefined;
+      const written = new Promise<void>((resolve) => {
+        saved = resolve;
+      });
+      const held = t.database.migrator.transaction().execute(async (transaction) => {
+        await sql`select set_config('app.now', '2026-10-08T10:00:00+05:00', true)`.execute(
+          transaction,
+        );
+        heldPid =
+          (await sql<{ pid: number }>`select pg_backend_pid() as pid`.execute(transaction)).rows[0]
+            ?.pid ?? 0;
+        await transaction
+          .insertInto('journal_cells')
+          .values({
+            branch_id: t.north,
+            lesson_id: lesson,
+            student_id: one.id,
+            mark: 1,
+            version: 1,
+            changed_by: by,
+            changed_how: 'entry',
+            changed_at: new Date('2026-10-08T10:00:00+05:00'),
+          })
+          .execute();
+        saved();
+        await gate;
+      });
+      await written;
+      const taking = new Promise<Response>((resolve, reject) => {
+        takeOut(e1, member).then(resolve, reject);
+      });
+      for (;;) {
+        const waiting = await sql<{ n: number }>`
+          select count(*)::int as n from pg_stat_activity
+          where ${heldPid}::int = any(pg_blocking_pids(pid))
+        `.execute(t.database.migrator);
+        if ((waiting.rows[0]?.n ?? 0) > 0) break;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      release();
+      await held;
+      const response = await taking;
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      expect(groupTakeOutResultSchema.parse(response.body)).toEqual({
+        result: 'taken_out',
+        from: '2026-10-11',
+      });
     });
 
     it('refuses a Head Teacher the take-out of a student under a full exemption, and lets the Academic Vice Principal', async () => {

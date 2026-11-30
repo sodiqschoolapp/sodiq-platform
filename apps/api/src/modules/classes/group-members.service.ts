@@ -307,9 +307,8 @@ export class GroupMembers {
           const studentId = await this.memberOf(transaction, groupId, memberId);
           await this.refuseOutsideScope(transaction, access, groupId);
           await lockPlacementStudents(transaction, [studentId]);
-          // The student's journal entries before the first write, in the order of a move
-          // (`.claude/rules/journal.md`; spec review of the code, must-fix 2): a cell saved
-          // meanwhile waits, so what `hasEntries` reads stays true until the commit.
+          // The student's journal entries before the first write of a group row, in the order of
+          // a move (`.claude/rules/journal.md`).
           await lockStudentEntries(transaction, [studentId]);
           await lockGroups(transaction, [groupId]);
           const row = await transaction
@@ -403,6 +402,11 @@ export class GroupMembers {
           const studentId = await this.memberOf(transaction, groupId, memberId);
           await this.refuseOutsideScope(transaction, access, groupId);
           await lockPlacementStudents(transaction, [studentId]);
+          // The student's journal entries before anything is read or written, on both paths
+          // (`.claude/rules/journal.md`; the review of the code, round 1, finding 4): a cell saved
+          // at the same moment commits first, so `hasEntries` sees it and the row is taken out
+          // from a date instead of removed.
+          await lockStudentEntries(transaction, [studentId]);
           await lockGroups(transaction, [groupId]);
           const row = await transaction
             .selectFrom('group_memberships')

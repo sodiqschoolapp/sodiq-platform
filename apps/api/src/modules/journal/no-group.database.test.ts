@@ -219,4 +219,75 @@ describe('a student in no group of a subject, in the results', () => {
       row: { flags: ['not_placed'], decision: null, allowed: ['not_assessed'] },
     });
   });
+
+  // The review of the code, round 1, finding 2: a student who moved in the quarter, in no group
+  // of the subject in either class, is listed once, under the journal of the later class's first
+  // group, as the Results tab reads it (setJournalSpan).
+  it('lists a student in no group in two classes of the quarter once, under the later class', async () => {
+    const yale = await cells.lessons.load.classes.schoolClass(north, year, { grade: 7 });
+    const harvard = await cells.lessons.load.classes.schoolClass(north, year, { grade: 7 });
+    const student = await cells.lessons.members.student(north, { startsOn: '2026-09-01' });
+    await cells.lessons.members.member({
+      branch: north,
+      classId: yale,
+      studentId: student,
+      from: '2026-09-01',
+      until: '2026-10-15',
+      ownUntil: '2026-10-15',
+    });
+    await cells.lessons.members.member({
+      branch: north,
+      classId: harvard,
+      studentId: student,
+      from: '2026-10-15',
+    });
+    const journals: string[] = [];
+    for (const [classId, date] of [
+      [yale, '2026-10-05'],
+      [harvard, '2026-10-19'],
+    ] as const) {
+      const groupId = await cells.lessons.load.classes.group(north, year, cells.subject, [classId]);
+      await cells.groupLesson(north, year, groupId, date);
+      const made = await database.migrator
+        .insertInto('journals')
+        .values({
+          branch_id: north,
+          academic_year_id: year,
+          group_id: groupId,
+          subject_id: cells.subject,
+          runs: sql`'{[2026-09-01,)}'::datemultirange`,
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      journals.push(made.id);
+    }
+    const row = await database.migrator
+      .selectFrom('quarters')
+      .select(['id', 'start_date', 'end_date'])
+      .where('academic_year_id', '=', year)
+      .where('number', '=', 1)
+      .executeTakeFirstOrThrow();
+    const flagged = await transactions.run([north], async (transaction) =>
+      flaggedIn(
+        (
+          await quarterOutcomes(transaction, {
+            branchId: north,
+            timeZone: 'Asia/Tashkent',
+            now: new Date(NOW),
+            quarter: {
+              id: row.id,
+              number: 1,
+              academicYearId: year,
+              startDate: String(row.start_date),
+              endDate: String(row.end_date),
+            },
+            subjectIds: [cells.subject],
+          })
+        ).journals,
+      ),
+    );
+    expect(flagged.filter((one) => one.studentId === student).map((one) => one.journalId)).toEqual([
+      journals[1],
+    ]);
+  });
 });

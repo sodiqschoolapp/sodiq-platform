@@ -8660,6 +8660,7 @@ export const en = {
       backFromExemption: 'back from exemption',
       exemptResult: 'Exempt',
       notAssessedResult: 'Not assessed',
+      notPlacedResult: 'Not placed',
       keptShort: 'kept',
       basedOn: 'based on {{expected}} of {{held}} lessons',
       exemptCell: {

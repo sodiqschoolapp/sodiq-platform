@@ -110,13 +110,19 @@ async function membersOf(
               select 1 from groups o where o.id = any(run.group_ids) and (o.sex is null or o.sex = s.sex)
             )
         )
+        -- One journal per student (the review of the code, round 1, finding 2): the first group
+        -- by name of the latest class row of the quarter that has a group of the subject, as
+        -- setJournalSpan of student-results.service.ts reads it.
         and ${journal.groupId}::uuid = (
-          select f.id from groups f
-          join group_classes fc on fc.group_id = f.id and fc.class_id = m.class_id
+          select f.id from class_memberships m2
+          join group_classes fc on fc.class_id = m2.class_id
+          join groups f on f.id = fc.group_id and f.subject_id = ${journal.subjectId}::uuid
+            and f.archived_at is null
           join journals j on j.group_id = f.id and j.subject_id = f.subject_id
             and j.academic_year_id = f.academic_year_id
-          where f.subject_id = ${journal.subjectId}::uuid and f.archived_at is null
-          order by f.name_key, f.id
+          where m2.student_id = m.student_id and m2.valid_from < m2.valid_until
+            and m2.valid_from <= ${quarter.endDate}::date and m2.valid_until > ${quarter.startDate}::date
+          order by m2.valid_from desc, f.name_key, f.id
           limit 1
         )
     `.execute(transaction);

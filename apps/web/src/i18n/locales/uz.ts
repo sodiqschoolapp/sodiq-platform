@@ -8737,6 +8737,7 @@ export const uz: Texts<'one' | 'other'> = {
       backFromExemption: 'ozod qilishdan qaytdi',
       exemptResult: 'Ozod',
       notAssessedResult: 'Baholanmagan',
+      notPlacedResult: 'Joylashtirilmagan',
       keptShort: 'qoldirildi',
       basedOn: '{{held}} darsdan {{expected}} tasi boʻyicha',
       exemptCell: {
