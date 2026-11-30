@@ -4171,6 +4171,7 @@ export const uz: Texts<'one' | 'other'> = {
       },
       moves: {
         moveClass: 'Boshqa sinfga koʻchirish',
+        notPlaced: 'Hali joylashtirilmasin',
         moveGroup: 'Boshqa guruhga koʻchirish',
         change: '{{target}}ga koʻchirishni oʻzgartirish',
         cancel: '{{target}}ga koʻchirishni bekor qilish',
@@ -8560,6 +8561,9 @@ export const uz: Texts<'one' | 'other'> = {
       void: 'Bekor qilish, xato kiritilgan',
       voidBatch: 'Butun guruhni bekor qilish',
       voidReason: 'Nima uchun bekor qilinadi',
+      groupsAsked:
+        'Ozodlik guruhsiz oʻquvchining fanini endi qamramaydi. Belgilanmagan har biri eng kichik mos guruhga tushadi:',
+      notPlacedIn: '{{subject}} boʻyicha hali joylashtirilmasin',
       check: 'Tekshirish',
       save: 'Saqlash',
       confirm: 'Ozod qilish',

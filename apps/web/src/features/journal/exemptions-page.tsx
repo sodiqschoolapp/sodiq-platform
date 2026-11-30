@@ -54,6 +54,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Segmented } from '@/components/ui/segmented';
+import { ApiFailure } from '@/api/failure';
+import { CHECKBOX } from '@/components/ui/control';
 import { useMayView, useView } from '@/features/access/use-view';
 import { classMembersQuery, classesQuery } from '@/features/classes/classes-api';
 import { nameOf } from '@/features/setup/setup-api';
@@ -1072,10 +1074,17 @@ function ChangeDialog({
   change: 'end' | 'void' | 'batch';
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [preview, setPreview] = useState<ExemptionPreview | null>(null);
   const { choices, choose, list, missing } = useChoices();
+  // Task 11.29 (`07`, Exemptions): the subjects the change frees for a student in no group,
+  // asked by the server; each takes the smallest suitable group unless ticked "Not placed yet".
+  const { branchId } = useView();
+  const subjects = useQuery(subjectsQuery(branchId));
+  const [asked, setAsked] = useState<string[] | null>(null);
+  const [notPlaced, setNotPlaced] = useState<string[]>([]);
+  const groupAnswers = asked === null ? undefined : { notPlaced };
   // Review of the code of 8.5, finding 8: the field is checked with the schema the route checks.
   const schema: FormSchema<{ endDate?: string; reason?: string }> =
     change === 'end'
@@ -1105,12 +1114,20 @@ function ChangeDialog({
         setPreview(answer ?? { students: [], yearEnd: exemption.endDate, closedPart: null });
         return;
       }
-      if (change === 'end') {
-        await endExemption(exemption.id, endDate, exemption.version, list(preview));
-      } else if (change === 'void') {
-        await voidExemption(exemption.id, reason, exemption.version);
-      } else {
-        await voidBatch(exemption.batchId, reason);
+      try {
+        if (change === 'end') {
+          await endExemption(exemption.id, endDate, exemption.version, list(preview), groupAnswers);
+        } else if (change === 'void') {
+          await voidExemption(exemption.id, reason, exemption.version, groupAnswers);
+        } else {
+          await voidBatch(exemption.batchId, reason, groupAnswers);
+        }
+      } catch (error) {
+        if (error instanceof ApiFailure && error.code === 'exemption_needs_group_answer') {
+          setAsked([...new Set((error.details ?? []).flatMap((one) => one.subjectId ?? []))]);
+          return;
+        }
+        throw error;
       }
       await invalidateExemptions(queryClient);
       onClose();
@@ -1163,6 +1180,39 @@ function ChangeDialog({
               choices={choices}
               onChoose={choose}
             />
+          )}
+          {asked !== null && (
+            <fieldset className="grid gap-2">
+              <legend className="text-sm font-semibold">
+                {t('journal.exemptions.groupsAsked')}
+              </legend>
+              {asked.map((subjectId) => (
+                <label key={subjectId} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className={CHECKBOX}
+                    checked={notPlaced.includes(subjectId)}
+                    onChange={(event) => {
+                      setNotPlaced((was) =>
+                        event.target.checked
+                          ? [...was, subjectId]
+                          : was.filter((one) => one !== subjectId),
+                      );
+                    }}
+                  />
+                  {t('journal.exemptions.notPlacedIn', {
+                    subject: nameOf(
+                      subjects.data?.subjects.find((one) => one.id === subjectId)?.names ?? {
+                        uz: '',
+                        ru: '',
+                        en: '',
+                      },
+                      i18n.language,
+                    ),
+                  })}
+                </label>
+              ))}
+            </fieldset>
           )}
           <FailureAlert error={form.failure} />
           <DialogFooter>

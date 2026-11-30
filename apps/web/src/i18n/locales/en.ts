@@ -4126,6 +4126,7 @@ export const en = {
       },
       moves: {
         moveClass: 'Move to another class',
+        notPlaced: 'Not placed yet in',
         moveGroup: 'Move to another group',
         change: 'Change the move to {{target}}',
         cancel: 'Cancel the move to {{target}}',
@@ -8484,6 +8485,9 @@ export const en = {
       void: 'Void, entered in error',
       voidBatch: 'Void the whole batch',
       voidReason: 'Why it is voided',
+      groupsAsked:
+        'The exemption no longer covers a subject of a student in no group. Each takes the smallest suitable group unless ticked:',
+      notPlacedIn: 'Not placed yet in {{subject}}',
       check: 'Check',
       save: 'Save',
       confirm: 'Grant the exemption',

@@ -24,7 +24,7 @@ import { useTranslation } from 'react-i18next';
 import { api, branchHeader } from '@/api/client';
 import { answerOf, ApiFailure } from '@/api/failure';
 import { useConfirm } from '@/components/confirm-dialog';
-import { DateField, Field, SelectField } from '@/components/field';
+import { CheckboxGroupField, DateField, Field, listValues, SelectField } from '@/components/field';
 import { RecordForm } from '@/components/form/record-form';
 import { SaveCancelled } from '@/components/form/save-cancelled';
 import { useRecordForm } from '@/components/form/use-record-form';
@@ -35,6 +35,7 @@ import { useView } from '@/features/access/use-view';
 import { useClassFullText } from '@/features/classes/class-members';
 import { classesQuery } from '@/features/classes/classes-api';
 import { groupsQuery } from '@/features/classes/groups-api';
+import { nameOf } from '@/features/setup/setup-api';
 import { schoolDateText } from '@/lib/dates';
 import { asFormSchema } from './form-schema';
 import { useJournalEntries } from './journal-entries';
@@ -122,7 +123,7 @@ function useLanguageConfirm(label: string) {
   };
 }
 
-type ClassMoveField = 'toClassId' | 'from';
+type ClassMoveField = 'toClassId' | 'from' | 'notPlaced';
 
 const CLASS_MOVE_SCHEMA = asFormSchema<ClassTransfer>(classTransferSchema, (path) => [...path]);
 const CLASS_CHANGE_SCHEMA = asFormSchema<ClassTransferChange>(classTransferChangeSchema, (path) => [
@@ -143,9 +144,12 @@ export function ClassMoveForm({
   onStale,
   onCancel,
 }: MoveFormProps & { label: string; move: StudentMove | null }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { branchId } = useView();
   const classes = useQuery({ ...classesQuery(branchId), enabled: branchId !== null });
+  // Task 11.29 (`04`, Movements): the split or group subjects of the new class, each left to the
+  // platform (the smallest suitable group) unless ticked "Not placed yet".
+  const groups = useQuery({ ...groupsQuery(branchId), enabled: branchId !== null });
   const withLanguage = useLanguageConfirm(label);
   // Task 8.6: the entries of the journals left on or after the date.
   const { withEntries, dialog } = useJournalEntries({ movesDate: true });
@@ -163,16 +167,21 @@ export function ClassMoveForm({
     initial: {
       toClassId: move?.toClass?.id ?? '',
       from: move?.from ?? nextDay(student.today),
+      notPlaced: '',
     },
-    read: (typed) =>
-      move === null
+    read: (typed) => {
+      const notPlaced = listValues(typed.notPlaced);
+      const answers = notPlaced.length === 0 ? {} : { notPlaced };
+      return move === null
         ? {
             studentId: student.id,
             version: student.version,
             toClassId: typed.toClassId,
             from: typed.from,
+            ...answers,
           }
-        : { version: student.version, toClassId: typed.toClassId, from: typed.from },
+        : { version: student.version, toClassId: typed.toClassId, from: typed.from, ...answers };
+    },
     save: async (input) => {
       const to = classes.data?.classes.find((one) => one.id === input.toClassId);
       const from = student.class;
@@ -221,6 +230,26 @@ export function ClassMoveForm({
   });
   const title =
     move === null ? t('people.students.moves.moveClass') : t('people.students.moves.changeTitle');
+  const subjectsOf = (classId: string) =>
+    [
+      ...new Map(
+        (groups.data?.groups ?? [])
+          .filter(
+            (group) =>
+              !group.archived &&
+              group.classes.some((one) => one.id === classId) &&
+              !(student.groups ?? []).some(
+                (held) =>
+                  held.subjectId === group.subject.id &&
+                  (groups.data?.groups ?? []).some(
+                    (other) =>
+                      other.id === held.id && other.classes.some((one) => one.id === classId),
+                  ),
+              ),
+          )
+          .map((group) => [group.subject.id, nameOf(group.subject.names, i18n.language)] as const),
+      ),
+    ].map(([value, label]) => ({ value, label }));
   // H24: a full class named with its first day without a seat.
   const classFullText = useClassFullText(form.failure);
   return (
@@ -244,6 +273,13 @@ export function ClassMoveForm({
             {...form.bind('toClassId')}
           />
           <DateField label={t('people.students.moves.from')} {...form.bind('from')} />
+          {subjectsOf(form.bind('toClassId').value).length > 0 && (
+            <CheckboxGroupField
+              label={t('people.students.moves.notPlaced')}
+              options={subjectsOf(form.bind('toClassId').value)}
+              {...form.bind('notPlaced')}
+            />
+          )}
         </RecordForm>
       )}
     </section>

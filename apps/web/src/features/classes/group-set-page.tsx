@@ -464,9 +464,12 @@ function SetGroupCard({ group, groups, today, canPlace, onDone, onFailed }: SetG
           {members.data.members.map((member) => (
             <li key={member.id} className="grid gap-1 text-sm">
               <span>
-                {listName(member)}
-                {member.state === 'planned' &&
-                  ` · ${t('groups.joinsOn', { date: schoolDateText(member.from, language) })}`}
+                {member.state === 'planned'
+                  ? [
+                      listName(member),
+                      t('groups.joinsOn', { date: schoolDateText(member.from, language) }),
+                    ].join(' · ')
+                  : listName(member)}
               </span>
               {canPlace && (
                 <div className="flex flex-wrap gap-2">
