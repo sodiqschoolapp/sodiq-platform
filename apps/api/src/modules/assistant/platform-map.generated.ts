@@ -20718,34 +20718,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "The group the student moves out of."
   },
   {
-   "id": "features/people/student-moves.tsx#field:people.students.moves.notPlaced",
-   "kind": "field",
-   "label": {
-    "uz": "Hali joylashtirilmasin",
-    "ru": "Пока не распределять в",
-    "en": "Not placed yet in"
-   },
-   "pages": [
-    "/people/students"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Ticks the subjects of the new class the student is left not placed in; the others take the smallest suitable group."
-  },
-  {
    "id": "features/people/student-moves.tsx#field:people.students.moves.toClass",
    "kind": "field",
    "label": {

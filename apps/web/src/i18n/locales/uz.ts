@@ -6020,6 +6020,12 @@ export const uz: Texts<'one' | 'other'> = {
     mixedGroupsUnnamed: 'Bu sinfning guruhi',
   },
   groups: {
+    // Task 11.29: the group answers of a class path.
+    answers: {
+      title: 'Guruhlar',
+      smallest: 'Eng mos boʻsh oʻrinli guruh',
+      notPlaced: 'Hali joylashtirilmasin',
+    },
     set: {
       bySet: 'Toʻplamlar boʻyicha',
       allGroups: 'Barcha guruhlar',
@@ -8563,8 +8569,7 @@ export const uz: Texts<'one' | 'other'> = {
       voidBatch: 'Butun guruhni bekor qilish',
       voidReason: 'Nima uchun bekor qilinadi',
       groupsAsked:
-        'Ozodlik guruhsiz oʻquvchining fanini endi qamramaydi. Belgilanmagan har biri eng kichik mos guruhga tushadi:',
-      notPlacedIn: '{{subject}} boʻyicha hali joylashtirilmasin',
+        'Ozodlik guruhsiz oʻquvchining fanini endi qamramaydi. Har biri uchun guruh tanlang yoki hali joylashtirmang.',
       check: 'Tekshirish',
       save: 'Saqlash',
       confirm: 'Ozod qilish',

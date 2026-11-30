@@ -39,6 +39,7 @@ import { schoolDateText } from '@/lib/dates';
 import { asFormSchema } from './form-schema';
 import { requiredOf } from '@/components/form/use-record-form';
 import { invalidateStudents, studentsKey } from './people-api';
+import { NOT_PLACED_ANSWER } from '@/features/classes/group-answers';
 import { useJournalEntries } from './journal-entries';
 
 /**
@@ -410,8 +411,17 @@ function AcceptGroupsForm({
       classId: typed.classId,
       groups: subjects.flatMap((one) => {
         const groupId = typed[groupField(one.subjectId)] ?? '';
-        return groupId === '' ? [] : [{ subjectId: one.subjectId, groupId }];
+        return groupId === '' || groupId === NOT_PLACED_ANSWER
+          ? []
+          : [{ subjectId: one.subjectId, groupId }];
       }),
+      // Task 11.29 (`04`, Movements): a subject left "Not placed yet" at the acceptance.
+      ...(() => {
+        const notPlaced = subjects
+          .filter((one) => typed[groupField(one.subjectId)] === NOT_PLACED_ANSWER)
+          .map((one) => one.subjectId);
+        return notPlaced.length === 0 ? {} : { notPlaced };
+      })(),
     }),
     save: async (input) => {
       // No undo of an accept (decision 14): asked first, naming the student,
@@ -487,6 +497,7 @@ function AcceptGroupsForm({
               }),
               disabled: group.freeSeats <= 0,
             })),
+            { value: NOT_PLACED_ANSWER, label: t('groups.answers.notPlaced') },
           ]}
           {...form.bind(groupField(one.subjectId))}
         />

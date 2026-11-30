@@ -36,6 +36,13 @@ import {
   placeStudents,
   withdrawMember,
 } from './classes-api';
+import {
+  answerSubjectsOf,
+  GroupAnswerFields,
+  readAnswers,
+  type TypedAnswers,
+} from './group-answers';
+import { groupsQuery } from './groups-api';
 
 /** Whether a student of the list can be put into a class: active (or before the start), with no class now or planned. */
 export const placeable = (row: StudentListItem): boolean =>
@@ -373,10 +380,14 @@ function PickForm({
   onPlaced: (groupsPlaced: number) => void;
   onCancel: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { branchId } = useView();
   const queryClient = useQueryClient();
   const students = useQuery(studentsQuery(branchId));
+  // Task 11.29 (`04`, Movements): the group answers of the class's split or group subjects.
+  const groups = useQuery(groupsQuery(branchId));
+  const [answers, setAnswers] = useState<TypedAnswers>({});
+  const answerSubjects = answerSubjectsOf(groups.data?.groups ?? [], schoolClass.id, i18n.language);
   const candidates = (students.data?.students ?? []).filter(
     (row) => row.grade === schoolClass.grade && placeable(row),
   );
@@ -396,6 +407,7 @@ function PickForm({
         return row === undefined ? [] : [{ id, version: row.version }];
       }),
       from: typed.from,
+      ...readAnswers(answers, answerSubjects),
     }),
     // A ticked student is asked for on Save, not as they are ticked (.claude/rules/web.md).
     checkedOnSave: ['students'],
@@ -449,6 +461,7 @@ function PickForm({
         />
       )}
       <DateField label={t('classes.from')} {...form.bind('from')} />
+      <GroupAnswerFields subjects={answerSubjects} answers={answers} onChange={setAnswers} />
       {names.length > 0 && (
         <p className="text-sm">{t('classes.refusedNames', { names: names.join(', ') })}</p>
       )}
@@ -472,11 +485,14 @@ export function PlaceTickedForm({
   /** With the number of students placed, and of those placed into groups automatically (task 3.2c). */
   onPlaced: (placed: number, groupsPlaced: number) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { branchId } = useView();
   const queryClient = useQueryClient();
   const classes = useQuery(classesQuery(branchId));
   const years = useQuery(yearsQuery(branchId));
+  // Task 11.29: the group answers of the chosen class's split or group subjects.
+  const groups = useQuery(groupsQuery(branchId));
+  const [answers, setAnswers] = useState<TypedAnswers>({});
   // Today in the branch, as the list read it (the list opened this form).
   const today = useQuery(studentsQuery(branchId)).data?.today;
   const starts = rows.map((row) => row.startsOn);
@@ -501,6 +517,10 @@ export function PlaceTickedForm({
       classId: typed.classId,
       students: rows.map((row) => ({ id: row.id, version: row.version })),
       from: typed.from,
+      ...readAnswers(
+        answers,
+        answerSubjectsOf(groups.data?.groups ?? [], typed.classId, i18n.language),
+      ),
     }),
     save: async ({ classId, ...placement }) => {
       const answer = await place.mutateAsync({ classId, placement });
@@ -563,6 +583,15 @@ export function PlaceTickedForm({
         />
       )}
       <DateField label={t('classes.from')} {...form.bind('from')} />
+      <GroupAnswerFields
+        subjects={answerSubjectsOf(
+          groups.data?.groups ?? [],
+          form.bind('classId').value,
+          i18n.language,
+        )}
+        answers={answers}
+        onChange={setAnswers}
+      />
       {names.length > 0 && (
         <p className="text-sm">{t('classes.refusedNames', { names: names.join(', ') })}</p>
       )}

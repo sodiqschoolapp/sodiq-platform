@@ -1,6 +1,7 @@
 import {
   type Role,
   type SchoolClass,
+  type SchoolGroup,
   type StudentDetail,
   type StudentHistory,
   type StudentListItem,
@@ -207,6 +208,77 @@ describe('class and group transfers in the side panel', () => {
           .replace('{{date}}', schoolDateText('2026-10-11', 'en')),
       ),
     ).toBeDefined();
+  });
+
+  // Task 11.29 (`04`, Movements; edge/students-classes-groups rows 1 and 32): each split or group
+  // subject of the new class takes a group chosen, the smallest suitable one, or "Not placed yet".
+  it('answers each group subject of the new class: a group chosen, the smallest one, or Not placed yet', async () => {
+    const groupOf = (n: number, subject: string, name: string): SchoolGroup => ({
+      id: uid(300 + n),
+      academicYearId: uid(60),
+      yearName: '2026–2027',
+      yearStatus: 'current',
+      subject: {
+        id: uid(400 + n),
+        names: { uz: subject, ru: subject, en: subject },
+        languageRule: false,
+      },
+      name,
+      language: 'uz',
+      maxSize: 20,
+      sex: null,
+      grades: [7],
+      classes: [{ id: YALE.id, grade: 7, name: 'Yale', language: 'uz', archived: false }],
+      kind: 'split',
+      students: 0,
+      teacher: null,
+      archived: false,
+      version: 0,
+    });
+    const english = groupOf(1, 'English', '7-E-1');
+    const maths = groupOf(2, 'Mathematics', '7-M-1');
+    let moved = false;
+    const calls = open(detailOf(), {
+      'GET /api/groups': () => json({ groups: [english, maths] }),
+      'POST /api/classes/transfers': () => {
+        moved = true;
+        return json(detailOf({ version: 4, scheduledMoves: [MOVE] }));
+      },
+    });
+    renderApp(`${PATH}?open=${STUDENT.id}`);
+    const panel = await screen.findByRole('complementary', { name: 'Oʻtkir Rahimov' });
+    await panelAction(panel, en.people.students.moves.moveClass);
+    const form = await edit(
+      panel,
+      en.people.students.moves.moveClass,
+      en.people.students.moves.moveClass,
+    );
+    fireEvent.change(
+      within(form).getByLabelText<HTMLSelectElement>(en.people.students.moves.toClass),
+      { target: { value: YALE.id } },
+    );
+    const englishField = await within(form).findByLabelText<HTMLSelectElement>('English');
+    expect([...englishField.options].map((option) => option.textContent)).toEqual([
+      en.groups.answers.smallest,
+      '7-E-1',
+      en.groups.answers.notPlaced,
+    ]);
+    fireEvent.change(englishField, { target: { value: english.id } });
+    fireEvent.change(within(form).getByLabelText<HTMLSelectElement>('Mathematics'), {
+      target: { value: 'not_placed' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
+    await waitFor(() => {
+      expect(moved).toBe(true);
+    });
+    expect(calls.find((call) => call.route === 'POST /api/classes/transfers')?.body).toEqual({
+      studentId: STUDENT.id,
+      version: 2,
+      toClassId: YALE.id,
+      from: '2026-10-11',
+      groups: [{ subjectId: english.subject.id, groupId: english.id }],
+      notPlaced: [maths.subject.id],
+    });
   });
 
   it('asks to confirm a move between classes of different languages, then sends the confirmation', async () => {

@@ -5965,6 +5965,12 @@ export const en = {
     mixedGroupsUnnamed: 'A group of this class',
   },
   groups: {
+    // Task 11.29: the group answers of a class path.
+    answers: {
+      title: 'Groups',
+      smallest: 'The smallest suitable group',
+      notPlaced: 'Not placed yet',
+    },
     set: {
       bySet: 'By set',
       allGroups: 'All groups',
@@ -8487,8 +8493,7 @@ export const en = {
       voidBatch: 'Void the whole batch',
       voidReason: 'Why it is voided',
       groupsAsked:
-        'The exemption no longer covers a subject of a student in no group. Each takes the smallest suitable group unless ticked:',
-      notPlacedIn: 'Not placed yet in {{subject}}',
+        'The exemption no longer covers a subject of a student in no group. Choose a group for each, or leave it not placed yet.',
       check: 'Check',
       save: 'Save',
       confirm: 'Grant the exemption',

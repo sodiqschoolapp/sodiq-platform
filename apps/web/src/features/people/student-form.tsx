@@ -43,6 +43,7 @@ import { useView } from '@/features/access/use-view';
 import { classesQuery, classSeatsQuery } from '@/features/classes/classes-api';
 import { schoolDateText } from '@/lib/dates';
 import { GroupSeatRefusal, useClassFullText } from '@/features/classes/class-members';
+import { useGroupAnswers } from '@/features/classes/group-answers';
 import { currentPeriodQuery, yearsQuery } from '@/features/setup/setup-api';
 import { asFormSchema } from './form-schema';
 import {
@@ -345,6 +346,9 @@ export function StudentForm({
     return parsed.success ? parsed.data : null;
   };
   const contract = student?.financial?.contracts[0];
+  // Task 11.29 (`04`, Movements): a new student with a class answers its groups per subject.
+  const [answerClass, setAnswerClass] = useState('');
+  const groupAnswers = useGroupAnswers(answerClass);
   const form = useRecordForm<StudentField, StudentCreate | StudentRecord>({
     schema: creating ? CREATE_SCHEMA : EDIT_SCHEMA,
     requiredWhen: REQUIRED_WHEN,
@@ -438,6 +442,7 @@ export function StudentForm({
           uid: typed.uid,
           startsOn: typed.startsOn,
           classId: orNull(typed.classId),
+          ...groupAnswers.read(typed.classId),
           relatives: [],
         };
       }
@@ -492,6 +497,7 @@ export function StudentForm({
         uid: typed.uid,
         startsOn: typed.startsOn,
         classId: orNull(typed.classId),
+        ...groupAnswers.read(typed.classId),
         relatives: [relative],
       };
     },
@@ -593,6 +599,9 @@ export function StudentForm({
   // A choice no longer offered (another grade or start date) falls back to
   // none, so what the field shows is what is sent (.claude/rules/web.md).
   const { value: chosenClass, onChange: chooseClass } = form.bind('classId');
+  useEffect(() => {
+    setAnswerClass(chosenClass);
+  }, [chosenClass]);
   const classOffered = chosenClass === '' || offeredClasses.some((one) => one.id === chosenClass);
   useEffect(() => {
     if (!classOffered) {
@@ -672,6 +681,7 @@ export function StudentForm({
               })()}
             />
           ))}
+        {creating && groupAnswers.fields}
         {creating && seats.isError && (
           <p className="text-sm text-muted-foreground">
             {t('classes.seatsFailed')}{' '}

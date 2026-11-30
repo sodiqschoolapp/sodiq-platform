@@ -138,8 +138,6 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Shows how many students are fully exempt from the subject and in no group today.',
   'features/classes/groups-page.tsx#button:groups.set.bySet': 'Shows the groups by set.',
   'features/classes/groups-page.tsx#button:groups.set.allGroups': 'Shows the list of every group.',
-  'features/people/student-moves.tsx#field:people.students.moves.notPlaced':
-    'Ticks the subjects of the new class the student is left not placed in; the others take the smallest suitable group.',
   'features/classes/groups-page.tsx#button:groups.add': 'Opens the form of a new group.',
   'features/classes/groups-page.tsx#button:groups.cancel':
     'Closes the new group form without saving.',

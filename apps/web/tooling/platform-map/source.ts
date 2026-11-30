@@ -236,6 +236,10 @@ export const UNREAD_LABELS: Readonly<Record<string, { count: number; reason: str
     count: 1,
     reason: "The photo's dialog is named by the student.",
   },
+  'features/classes/group-answers.tsx': {
+    count: 1,
+    reason: 'One group answer per subject of the class, named by the subject (task 11.29).',
+  },
   'features/people/availability-section.tsx': {
     count: 1,
     reason: 'One field per weekday, named by the weekday.',

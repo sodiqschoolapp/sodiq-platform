@@ -14,6 +14,7 @@ import {
   type ExemptionMoveOffer,
   type ExemptionPreview,
   exemptionCreateRequiredWhen,
+  classDisplayName,
 } from '@sodiq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -55,8 +56,14 @@ import {
 } from '@/components/ui/dialog';
 import { Segmented } from '@/components/ui/segmented';
 import { ApiFailure } from '@/api/failure';
-import { CHECKBOX, CHECKBOX_TARGET } from '@/components/ui/control';
 import { useMayView, useView } from '@/features/access/use-view';
+import {
+  GroupAnswerFields,
+  readAnswers,
+  type AnswerSubject,
+  type TypedAnswers,
+} from '@/features/classes/group-answers';
+import { groupsQuery } from '@/features/classes/groups-api';
 import { classMembersQuery, classesQuery } from '@/features/classes/classes-api';
 import { nameOf } from '@/features/setup/setup-api';
 import { subjectsQuery } from '@/features/setup/subjects-api';
@@ -1079,12 +1086,38 @@ function ChangeDialog({
   const [preview, setPreview] = useState<ExemptionPreview | null>(null);
   const { choices, choose, list, missing } = useChoices();
   // Task 11.29 (`07`, Exemptions): the subjects the change frees for a student in no group,
-  // asked by the server; each takes the smallest suitable group unless ticked "Not placed yet".
+  // asked by the server; each answered "a group chosen, the smallest suitable one, or Not placed
+  // yet". The groups offered draw from the student's class (all the subject's, for a batch).
   const { branchId } = useView();
   const subjects = useQuery(subjectsQuery(branchId));
+  const groups = useQuery(groupsQuery(branchId));
   const [asked, setAsked] = useState<string[] | null>(null);
-  const [notPlaced, setNotPlaced] = useState<string[]>([]);
-  const groupAnswers = asked === null ? undefined : { notPlaced };
+  const [answers, setAnswers] = useState<TypedAnswers>({});
+  const askedSubjects: AnswerSubject[] = (asked ?? []).map((subjectId) => ({
+    subjectId,
+    name: nameOf(
+      subjects.data?.subjects.find((one) => one.id === subjectId)?.names ?? {
+        uz: '',
+        ru: '',
+        en: '',
+      },
+      i18n.language,
+    ),
+    groups: (groups.data?.groups ?? [])
+      .filter(
+        (group) =>
+          group.subject.id === subjectId &&
+          !group.archived &&
+          group.yearStatus !== 'closed' &&
+          (change === 'batch' ||
+            exemption.student.className === null ||
+            group.classes.some(
+              (one) => classDisplayName(one.grade, one.name) === exemption.student.className,
+            )),
+      )
+      .map((group) => ({ id: group.id, name: group.name })),
+  }));
+  const groupAnswers = asked === null ? undefined : readAnswers(answers, askedSubjects);
   // Review of the code of 8.5, finding 8: the field is checked with the schema the route checks.
   const schema: FormSchema<{ endDate?: string; reason?: string }> =
     change === 'end'
@@ -1182,37 +1215,10 @@ function ChangeDialog({
             />
           )}
           {asked !== null && (
-            <fieldset className="grid gap-2">
-              <legend className="text-sm font-semibold">
-                {t('journal.exemptions.groupsAsked')}
-              </legend>
-              {asked.map((subjectId) => (
-                <label key={subjectId} className={`${CHECKBOX_TARGET} text-sm`}>
-                  <input
-                    type="checkbox"
-                    className={CHECKBOX}
-                    checked={notPlaced.includes(subjectId)}
-                    onChange={(event) => {
-                      setNotPlaced((was) =>
-                        event.target.checked
-                          ? [...was, subjectId]
-                          : was.filter((one) => one !== subjectId),
-                      );
-                    }}
-                  />
-                  {t('journal.exemptions.notPlacedIn', {
-                    subject: nameOf(
-                      subjects.data?.subjects.find((one) => one.id === subjectId)?.names ?? {
-                        uz: '',
-                        ru: '',
-                        en: '',
-                      },
-                      i18n.language,
-                    ),
-                  })}
-                </label>
-              ))}
-            </fieldset>
+            <>
+              <p className="text-sm">{t('journal.exemptions.groupsAsked')}</p>
+              <GroupAnswerFields subjects={askedSubjects} answers={answers} onChange={setAnswers} />
+            </>
           )}
           <FailureAlert error={form.failure} />
           <DialogFooter>
