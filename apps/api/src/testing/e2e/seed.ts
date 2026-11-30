@@ -1118,6 +1118,120 @@ try {
   });
   seeded.responsible = { login: responsibleVice.login, password: responsibleVice.firstPassword };
 
+  // An Academic Vice Principal of one branch whose two students have different responsible
+  // relatives, both linked to both, for the page of families (task 11.33). Invented names.
+  const familiesVice = await create('Gulnora', 'Toshpulatova');
+  const familiesBranch = await insertBranch(migrator, 'Families browser test branch');
+  classBranches.push(familiesBranch);
+  await transactions.run([familiesBranch], (transaction) =>
+    assignments.give(transaction, {
+      accountId: familiesVice.id,
+      role: 'academic_vice_principal',
+      branchId: familiesBranch,
+      givenBy: null,
+    }),
+  );
+  await migrator.transaction().execute(async (transaction) => {
+    const year = await transaction
+      .insertInto('academic_years')
+      .values({
+        branch_id: familiesBranch,
+        start_date: startDate,
+        end_date: isoDate(new Date(yearStart.getTime() + 364 * dayMs)),
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await transaction
+      .insertInto('quarters')
+      .values(
+        [1, 2, 3, 4].map((number) => ({
+          branch_id: familiesBranch,
+          academic_year_id: year.id,
+          number,
+        })),
+      )
+      .execute();
+    const children: string[] = [];
+    for (const [index, firstName] of ['Aziz', 'Lola'].entries()) {
+      const uid = String(9999331 + index);
+      const student = await transaction
+        .insertInto('students')
+        .values({
+          branch_id: familiesBranch,
+          uid,
+          first_name: firstName,
+          last_name: 'Rahmonov',
+          name_key: studentNameKey('Rahmonov', firstName),
+          sex: index === 0 ? 'male' : 'female',
+          birth_date: '2013-03-04',
+          grade: 8,
+          starts_on: startDate,
+          created_by: familiesVice.id,
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      await transaction
+        .insertInto('student_uids')
+        .values({ uid, student_id: student.id, branch_id: familiesBranch, held_from: new Date() })
+        .execute();
+      await transaction
+        .insertInto('student_contracts')
+        .values({
+          student_id: student.id,
+          branch_id: familiesBranch,
+          number: `E2E-FAMILIES-${String(index + 1)}`,
+          signed_on: startDate,
+        })
+        .execute();
+      await transaction
+        .insertInto('student_statuses')
+        .values({
+          student_id: student.id,
+          branch_id: familiesBranch,
+          status: 'active',
+          valid_from: startDate,
+          cause: 'start',
+        })
+        .execute();
+      await transaction
+        .insertInto('student_accounts')
+        .values({ student_id: student.id, branch_id: familiesBranch, created_at: new Date() })
+        .execute();
+      children.push(student.id);
+    }
+    const [aziz, lola] = children;
+    if (aziz === undefined || lola === undefined) throw new Error('Two children are seeded.');
+    // The mother, created first, is responsible for Aziz; the father for Lola.
+    const mother = await linkRelative(transaction, aziz, familiesBranch, new Date(), {
+      fullName: 'Mohira Rahmonova',
+    });
+    const father = await linkRelative(transaction, lola, familiesBranch, new Date(), {
+      fullName: 'Bahodir Rahmonov',
+    });
+    await transaction
+      .insertInto('student_relatives')
+      .values([
+        {
+          student_id: lola,
+          branch_id: familiesBranch,
+          relative_id: mother,
+          relationship: 'mother',
+          main_contact: false,
+          linked_at: new Date(),
+        },
+        {
+          student_id: aziz,
+          branch_id: familiesBranch,
+          relative_id: father,
+          relationship: 'father',
+          main_contact: false,
+          linked_at: new Date(),
+        },
+      ])
+      .execute();
+  });
+  seeded.families = { login: familiesVice.login, password: familiesVice.firstPassword };
+
   // Two branches, each with an Academic Vice Principal of its own, for the
   // new owner of a phone (task 2.5b-1): branch B has a student whose relative
   // holds +998 90 555 01 37; the Academic Vice Principal of A gives the number

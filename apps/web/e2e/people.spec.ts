@@ -1027,3 +1027,41 @@ test('a relative found by name is linked, and Change responsible moves the broth
   await expect(brother.getByRole('listitem').first()).toContainText('Rustam Olimov');
   await expect(brother.getByRole('listitem').first()).toContainText(relatives.mainContact);
 });
+
+// Task 11.33 (edge/close-relatives, "Brothers and sisters have different responsible
+// relatives"): the mother is responsible for Aziz and the father for Lola, both linked to both;
+// the Academic Vice Principal opens the families from the Parents list, keeps the proposed
+// mother and confirms; the family leaves the list. All names are invented.
+test('an Academic Vice Principal puts brothers and sisters under one responsible relative', async ({
+  page,
+}) => {
+  const account = accountOf('families');
+  await page.goto('/sign-in');
+  await languageChooser(page).selectOption('en');
+  await signIn(page, en, account.login, account.password);
+  await changeFirstPassword(page, en, account);
+  await expect(heading(page, en.setUp.title)).toBeVisible();
+  await page.getByRole('button', { name: en.setUp.start, exact: true }).click();
+  const key = await page.locator('dd').innerText();
+  await page.getByLabel(en.setUp.code, { exact: true }).fill(codeNow(key));
+  await page.getByRole('button', { name: en.setUp.confirm, exact: true }).click();
+  await page.getByRole('checkbox', { name: en.setUp.saved }).check();
+  await page.getByRole('button', { name: en.setUp.continue, exact: true }).click();
+  await expect(heading(page, en.home.title)).toBeVisible();
+
+  const texts = en.people.families;
+  await page.goto('/people/parents');
+  await page.getByRole('link', { name: texts.link }).click();
+  await expect(heading(page, texts.title)).toBeVisible();
+  const family = page.locator('[data-family]').first();
+  await expect(family).toContainText('Rahmonov Aziz');
+  await expect(family).toContainText('Rahmonov Lola');
+  const mother = family.getByRole('radio', { name: /Mohira Rahmonova/ });
+  await expect(mother).toBeChecked();
+  await family.getByRole('button', { name: texts.confirm, exact: true }).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: texts.confirm, exact: true })
+    .click();
+  await expect(page.getByText(texts.emptyTitle)).toBeVisible();
+});
