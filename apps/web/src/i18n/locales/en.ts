@@ -51,6 +51,11 @@ export const en = {
       'This parent has chosen a password already and gets no new slip. If the password is forgotten, reset it on the Parent page.',
     parent_logins_changed:
       'The list of logins to make again changed since it was shown. It has been read again: check it and confirm.',
+    families_changed:
+      'The list of families changed since it was shown. It has been read again: check it and confirm.',
+    families_one_at_a_time: 'Confirm one family at a time.',
+    family_across_branches:
+      'This family has a child in another branch: the Super Admin puts it under one responsible relative.',
     parent_no_account:
       'This parent has no account yet. Print the slips of a class of the child first.',
     parent_portal_off:
@@ -2136,6 +2141,7 @@ export const en = {
       monitoring: 'System status and feedback',
       parent_accounts: 'Parent accounts and slips',
       parent_logins: 'Parent logins made again',
+      families: 'Brothers and sisters under one responsible relative',
       past_marks: 'Past marks from before go-live',
       personal_data_report: 'Personal data report',
       plan_masters: 'Master plans',

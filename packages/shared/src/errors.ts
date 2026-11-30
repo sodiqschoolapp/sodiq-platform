@@ -343,6 +343,12 @@ export const ERROR_CODES = [
   'parent_no_account',
   /** The logins to make again changed since the preview (task 11.31): read the preview again. */
   'parent_logins_changed',
+  /** A family of the confirm changed since it was read (task 11.33): its children, its main contacts, or the chosen relative no longer linked to every child. Read the list again. */
+  'families_changed',
+  /** The Academic Vice Principal confirms one family at a time (task 11.33; edge/close-relatives: "fixes the families with a child in their branch one at a time"). */
+  'families_one_at_a_time',
+  /** A family with a child of another branch is fixed by the Super Admin (task 11.33, build plan: "families across branches left to the Super Admin"). */
+  'family_across_branches',
   /** A relative whose links to the class all have portal access off gets no slip (task 11.1; `edge/close-relatives`: "linked to a student of the class with portal access on"). */
   'parent_portal_off',
   /** The person has left: no account and no role is given (`edge/people-roles-accounts`, Staff over time: "Left: all roles ended"; task 2.3a). */

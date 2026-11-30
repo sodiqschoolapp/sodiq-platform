@@ -801,6 +801,7 @@ describe('a frozen permission table', () => {
       'divisions',
       'early_warning',
       'exemptions',
+      'families',
       'forced_deletes',
       'group_transfers',
       'groups',
@@ -870,6 +871,13 @@ describe('a frozen permission table', () => {
     expect(
       Object.entries(PERMISSIONS.parent_logins).filter(([, actions]) => actions.length > 0),
     ).toEqual([['super_admin', ['view', 'edit']]]);
+    // Task 11.33: the Super Admin and the Academic Vice Principal only, as the owner approved (item 5).
+    expect(
+      Object.entries(PERMISSIONS.families).filter(([, actions]) => actions.length > 0),
+    ).toEqual([
+      ['super_admin', ['view', 'edit']],
+      ['academic_vice_principal', ['view', 'edit']],
+    ]);
     expect(PERMISSIONS.rooms.super_admin).toEqual(['view', 'create', 'edit', 'archive', 'export']);
     expect(PERMISSIONS.divisions.super_admin).toEqual([
       'view',

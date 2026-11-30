@@ -48,6 +48,11 @@ export const uz: Texts<'one' | 'other'> = {
       'Bu ota-ona parolni allaqachon tanlagan, unga yangi varaqa chop etilmaydi. Parol unutilgan boʻlsa, uni ota-ona sahifasida tiklang.',
     parent_logins_changed:
       'Qayta yaratiladigan loginlar roʻyxati oʻzgardi. U qayta oʻqildi: tekshirib, tasdiqlang.',
+    families_changed:
+      'Oilalar roʻyxati koʻrsatilganidan beri oʻzgardi. U qayta oʻqildi: tekshirib, tasdiqlang.',
+    families_one_at_a_time: 'Oilalarni bittadan tasdiqlang.',
+    family_across_branches:
+      'Bu oilada boshqa filialda oʻqiydigan farzand bor: bitta masʼul qarindoshni super-administrator belgilaydi.',
     parent_no_account:
       'Bu ota-onaning hali akkaunti yoʻq. Avval farzandi sinfining varaqalarini chop eting.',
     parent_portal_off:
@@ -2162,6 +2167,7 @@ export const uz: Texts<'one' | 'other'> = {
       monitoring: 'Tizim holati va fikrlar',
       parent_accounts: 'Ota-onalar hisoblari va varaqchalar',
       parent_logins: 'Qayta yaratilgan ota-ona loginlari',
+      families: 'Aka-uka va opa-singillar bitta masʼul qarindosh ostida',
       past_marks: 'Ishga tushishdan oldingi baholar',
       personal_data_report: 'Shaxsiy maʼlumotlar hisoboti',
       plan_masters: 'Master-rejalar',
