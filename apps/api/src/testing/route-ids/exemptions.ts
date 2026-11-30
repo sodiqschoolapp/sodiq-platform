@@ -17,7 +17,7 @@ const F = 'src/modules/journal/exemption-files.test.ts';
 const DOCUMENT = `${F} > answers 404 for another branch’s and an unknown exemption, and 409 for a voided one`;
 const OFFER_REASON = `${F} > answers 404 for another branch’s and an unknown offer, writing nothing`;
 
-const GA = `src/modules/classes/group-answers.test.ts > answers 404 on every path that takes a chosen group, changing nothing`;
+const GA = `src/modules/classes/group-answers.test.ts > answers 404 on every path that takes a chosen group or a subject, changing nothing`;
 const PATH = '.claude/rules/api.md, task 1.3';
 const BODY = '.claude/rules/api.md, task 1.5';
 const QUERY = 'CLAUDE.md, "A query never returns another branch\'s rows"';
@@ -86,8 +86,8 @@ export const EXEMPTIONS_IDS: RouteIds = {
     branch('path:batchId', 'exemption batch', PATH, [BATCH]),
     ...choices(BATCH_END_BODY),
     branch('body:groupAnswers.groups[].groupId', 'group', BODY, [GA]),
-    subject('body:groupAnswers.groups[].subjectId', []),
-    subject('body:groupAnswers.notPlaced', []),
+    subject('body:groupAnswers.groups[].subjectId', [GA]),
+    subject('body:groupAnswers.notPlaced', [GA]),
   ],
   'POST /api/exemptions/batches/:batchId/void/preview': [
     branch('path:batchId', 'exemption batch', PATH, [BATCH]),
@@ -95,8 +95,8 @@ export const EXEMPTIONS_IDS: RouteIds = {
   'POST /api/exemptions/batches/:batchId/void': [
     branch('path:batchId', 'exemption batch', PATH, [BATCH]),
     branch('body:groupAnswers.groups[].groupId', 'group', BODY, [GA]),
-    subject('body:groupAnswers.groups[].subjectId', []),
-    subject('body:groupAnswers.notPlaced', []),
+    subject('body:groupAnswers.groups[].subjectId', [GA]),
+    subject('body:groupAnswers.notPlaced', [GA]),
   ],
   'GET /api/exemptions/:id': [branch('path:id', 'exemption', PATH, [READ])],
   'PATCH /api/exemptions/:id': [
@@ -104,8 +104,8 @@ export const EXEMPTIONS_IDS: RouteIds = {
     subject('body:subjectIds', [EDIT_BODY]),
     ...choices(EDIT_BODY),
     branch('body:groupAnswers.groups[].groupId', 'group', BODY, [GA]),
-    subject('body:groupAnswers.groups[].subjectId', []),
-    subject('body:groupAnswers.notPlaced', []),
+    subject('body:groupAnswers.groups[].subjectId', [GA]),
+    subject('body:groupAnswers.notPlaced', [GA]),
   ],
   'GET /api/exemptions/:id/reason': [branch('path:id', 'exemption', PATH, [READ])],
   'GET /api/exemptions/:id/document': [branch('path:id', 'exemption', PATH, [DOCUMENT])],
@@ -124,14 +124,14 @@ export const EXEMPTIONS_IDS: RouteIds = {
     branch('path:id', 'exemption', PATH, [CHANGE]),
     ...choices(END_BODY),
     branch('body:groupAnswers.groups[].groupId', 'group', BODY, [GA]),
-    subject('body:groupAnswers.groups[].subjectId', []),
-    subject('body:groupAnswers.notPlaced', []),
+    subject('body:groupAnswers.groups[].subjectId', [GA]),
+    subject('body:groupAnswers.notPlaced', [GA]),
   ],
   'POST /api/exemptions/:id/void/preview': [branch('path:id', 'exemption', PATH, [CHANGE])],
   'POST /api/exemptions/:id/void': [
     branch('path:id', 'exemption', PATH, [CHANGE]),
     branch('body:groupAnswers.groups[].groupId', 'group', BODY, [GA]),
-    subject('body:groupAnswers.groups[].subjectId', []),
-    subject('body:groupAnswers.notPlaced', []),
+    subject('body:groupAnswers.groups[].subjectId', [GA]),
+    subject('body:groupAnswers.notPlaced', [GA]),
   ],
 };

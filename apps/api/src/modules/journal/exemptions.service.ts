@@ -907,7 +907,11 @@ export class Exemptions {
       () =>
         this.transactions.run(access.branchIds, async (transaction) => {
           // Task 11.29: the full exemption as it stood, for the groups it no longer frees.
-          await refuseForeignAnswerGroups(transaction, input.groupAnswers?.groups);
+          await refuseForeignAnswerGroups(
+            transaction,
+            input.groupAnswers?.groups,
+            input.groupAnswers?.notPlaced,
+          );
           const before = await fullExemptionsBefore(transaction, [id]);
           await this.editRun(transaction, access, id, input, requestId, false);
           await followGroupsOfExemptions(
@@ -1074,7 +1078,11 @@ export class Exemptions {
     return refusingConstraints(
       () =>
         this.transactions.run(access.branchIds, async (transaction) => {
-          await refuseForeignAnswerGroups(transaction, input.groupAnswers?.groups);
+          await refuseForeignAnswerGroups(
+            transaction,
+            input.groupAnswers?.groups,
+            input.groupAnswers?.notPlaced,
+          );
           const before = await fullExemptionsBefore(transaction, [id]);
           await this.endRun(
             transaction,
@@ -1290,7 +1298,11 @@ export class Exemptions {
     return refusingConstraints(
       () =>
         this.transactions.run(access.branchIds, async (transaction) => {
-          await refuseForeignAnswerGroups(transaction, input.groupAnswers?.groups);
+          await refuseForeignAnswerGroups(
+            transaction,
+            input.groupAnswers?.groups,
+            input.groupAnswers?.notPlaced,
+          );
           const before = await fullExemptionsBefore(transaction, [id]);
           await this.voidRun(
             transaction,
@@ -1558,7 +1570,11 @@ export class Exemptions {
           await refuseForeignChoices(transaction, branchId, input.choices);
           const ids = await this.liveOfBatch(transaction, branchId, batchId);
           const before = await fullExemptionsBefore(transaction, ids);
-          await refuseForeignAnswerGroups(transaction, input.groupAnswers?.groups);
+          await refuseForeignAnswerGroups(
+            transaction,
+            input.groupAnswers?.groups,
+            input.groupAnswers?.notPlaced,
+          );
           await this.endRun(
             transaction,
             access,
@@ -1606,7 +1622,11 @@ export class Exemptions {
         this.transactions.run(access.branchIds, async (transaction) => {
           const ids = await this.liveOfBatch(transaction, branchId, batchId);
           const before = await fullExemptionsBefore(transaction, ids);
-          await refuseForeignAnswerGroups(transaction, input.groupAnswers?.groups);
+          await refuseForeignAnswerGroups(
+            transaction,
+            input.groupAnswers?.groups,
+            input.groupAnswers?.notPlaced,
+          );
           await this.voidRun(transaction, access, ids, input.reason, requestId, false, null);
           await followGroupsOfExemptions(
             transaction,

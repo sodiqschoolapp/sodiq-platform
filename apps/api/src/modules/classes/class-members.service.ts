@@ -108,7 +108,7 @@ export class ClassMembers {
       () =>
         this.transactions.run(access.branchIds, async (transaction) => {
           const placement = await this.classOf(transaction, classId);
-          await refuseForeignAnswerGroups(transaction, input.groups);
+          await refuseForeignAnswerGroups(transaction, input.groups, input.notPlaced);
           const students = await lockPlacementStudents(
             transaction,
             input.students.map((student) => student.id),

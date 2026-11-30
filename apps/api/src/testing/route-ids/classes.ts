@@ -47,7 +47,7 @@ const SEEN_CHANGE = `${JT} > on the change of a scheduled class move`;
 const SEEN_GROUP = `${JT} > on a group move and the change of a scheduled one`;
 const TAKE_BACK = `${JT} > on the cancel and undo of class and group moves and of a leaving, with journal rows in both branches`;
 
-const GA = `src/modules/classes/group-answers.test.ts > answers 404 on every path that takes a chosen group, changing nothing`;
+const GA = `src/modules/classes/group-answers.test.ts > answers 404 on every path that takes a chosen group or a subject, changing nothing`;
 const PATH = '.claude/rules/api.md, task 1.3';
 const BODY = '.claude/rules/api.md, task 1.5';
 const QUERY = 'CLAUDE.md, "A query never returns another branch\'s rows"';
@@ -102,8 +102,8 @@ export const CLASSES_IDS: RouteIds = {
     branch('path:id', 'class', PATH, [MEMBERS, PUT_INTO_CLASS]),
     branch('body:students[].id', 'student', BODY, [MEMBERS, PUT_INTO_CLASS]),
     branch('body:groups[].groupId', 'group', BODY, [GA]),
-    subject('body:groups[].subjectId', []),
-    subject('body:notPlaced', []),
+    subject('body:groups[].subjectId', [GA]),
+    subject('body:notPlaced', [GA]),
   ],
   'POST /api/classes/:id/members/:memberId/withdraw': [
     branch('path:id', 'class', PATH, [MEMBER_WITHDRAW]),
@@ -114,16 +114,16 @@ export const CLASSES_IDS: RouteIds = {
     branch('body:toClassId', 'class', BODY, [CLASS_MOVES]),
     branch(SEEN, 'journal entry', BODY, [SEEN_MOVE]),
     branch('body:groups[].groupId', 'group', BODY, [GA]),
-    subject('body:groups[].subjectId', []),
-    subject('body:notPlaced', []),
+    subject('body:groups[].subjectId', [GA]),
+    subject('body:notPlaced', [GA]),
   ],
   'POST /api/classes/transfers/:id/change': [
     branch('path:id', 'student move', PATH, [CLASS_MOVES]),
     branch('body:toClassId', 'class', BODY, [CLASS_MOVES]),
     branch(SEEN, 'journal entry', BODY, [SEEN_CHANGE]),
     branch('body:groups[].groupId', 'group', BODY, [GA]),
-    subject('body:groups[].subjectId', []),
-    subject('body:notPlaced', []),
+    subject('body:groups[].subjectId', [GA]),
+    subject('body:notPlaced', [GA]),
   ],
   'POST /api/classes/transfers/:id/cancel': [
     branch('path:id', 'student move', PATH, [CLASS_MOVES, TAKE_BACK]),

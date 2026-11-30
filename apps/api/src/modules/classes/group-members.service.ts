@@ -430,10 +430,15 @@ export class GroupMembers {
           const removable =
             !(await hasEntries(transaction, studentId, groupId, row.valid_from)) &&
             !(await quarterClosedOn(transaction, row.academic_year_id, row.valid_from));
-          if (
-            past === undefined &&
-            (await fullyExemptOn(transaction, studentId, row.subject_id, removable ? today : from))
-          ) {
+          // The exemption decides the part only the Academic Vice Principal and the Super Admin
+          // may do; the audit entry then names that assignment (api rules, task 2.1).
+          const exemptNow = await fullyExemptOn(
+            transaction,
+            studentId,
+            row.subject_id,
+            removable ? today : from,
+          );
+          if (past === undefined && exemptNow) {
             throw new ApiException('group_take_out_exempt', 409);
           }
           if (removable) {
@@ -445,7 +450,7 @@ export class GroupMembers {
             await this.audit.record(transaction, {
               branchId,
               actorId: access.accountId,
-              assignmentId: access.assignmentId,
+              assignmentId: past !== undefined && exemptNow ? past.id : access.assignmentId,
               action: 'student.group_removed',
               record: { type: 'student', id: studentId },
               oldValue: {
@@ -487,7 +492,8 @@ export class GroupMembers {
           await this.audit.record(transaction, {
             branchId,
             actorId: access.accountId,
-            assignmentId: past !== undefined && from < today ? past.id : access.assignmentId,
+            assignmentId:
+              past !== undefined && (from < today || exemptNow) ? past.id : access.assignmentId,
             action: 'student.group_taken_out',
             record: { type: 'student', id: studentId },
             oldValue: {

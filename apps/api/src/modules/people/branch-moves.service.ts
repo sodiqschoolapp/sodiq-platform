@@ -26,6 +26,7 @@ import {
   CLASS_GROUP_REFUSALS,
   coverClassRows,
   groupAnswersOf,
+  refuseUnknownSubjects,
   groupSubjectRuns,
   lockClassGroups,
   openTo,
@@ -429,6 +430,9 @@ export class BranchMoves {
               throw notFound();
             }
           }
+          // Task 11.29 (permission review of the code, should-fix 2): a subject left "Not placed
+          // yet" that the school does not have is not found, never dropped.
+          await refuseUnknownSubjects(transaction, input.notPlaced ?? []);
           const sending = await this.transactions.joinSendingBranch(transaction, moveId, branchId);
           if (sending === undefined) {
             throw notFound();

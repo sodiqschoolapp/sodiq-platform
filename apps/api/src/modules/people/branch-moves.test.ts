@@ -1078,6 +1078,8 @@ describe('the move of a student to another branch', () => {
         404,
         'not_found',
       );
+      // Task 11.29: an unknown subject left "Not placed yet" (permission review, should-fix 2).
+      refusedWith(await accept(moveId, { classId: yale, notPlaced: [UNKNOWN] }), 404, 'not_found');
       refusedWith(await accept(moveId, { classId: UNKNOWN }), 404, 'not_found');
       refusedWith(
         await accept(moveId, {

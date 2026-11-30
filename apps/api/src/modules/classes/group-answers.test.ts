@@ -265,7 +265,7 @@ describe('the group answers of the class paths and of an exemption change', () =
 
   // .claude/rules/api.md: one 404 per body id, the rows of both branches and the log unchanged.
   describe('a chosen group of another branch or unknown', () => {
-    it('answers 404 on every path that takes a chosen group, changing nothing', async () => {
+    it('answers 404 on every path that takes a chosen group or a subject, changing nothing', async () => {
       const oxford = await schoolClass();
       const harvard = await schoolClass();
       const one = await pupil(oxford);
@@ -287,7 +287,10 @@ describe('the group answers of the class paths and of an exemption change', () =
         .where('student_id', '=', one.id)
         .executeTakeFirstOrThrow();
       const version = await versionOf(one.id);
-      const answer = (groupId: string) => ({ groups: [{ subjectId: maths, groupId }] });
+      // A case is a group of another branch or an unknown one, or an unknown subject given a
+      // group or left "Not placed yet" (permission review of the code, should-fix 2).
+      type Answer = { groups?: { subjectId: string; groupId: string }[]; notPlaced?: string[] };
+      const answer = (given: Answer): Answer => given;
       const fields = {
         kind: 'full',
         subjectIds: [english],
@@ -297,44 +300,44 @@ describe('the group answers of the class paths and of an exemption change', () =
         category: 'illness',
         detail: 'A certificate from the clinic',
       };
-      const paths: [string, (groupId: string) => Promise<Response>][] = [
+      const paths: [string, (given: Answer) => Promise<Response>][] = [
         [
           'POST /api/classes/:id/members',
-          (groupId) =>
+          (given) =>
             post(`/api/classes/${harvard}/members`, {
               students: [{ id: one.id, version }],
               from: '2026-10-12',
-              ...answer(groupId),
+              ...answer(given),
             }),
         ],
         [
           'POST /api/people/students',
-          (groupId) => post('/api/people/students', body({ classId: harvard, ...answer(groupId) })),
+          (given) => post('/api/people/students', body({ classId: harvard, ...answer(given) })),
         ],
         [
           'POST /api/classes/transfers',
-          (groupId) =>
+          (given) =>
             post('/api/classes/transfers', {
               studentId: one.id,
               version,
               toClassId: harvard,
               from: '2026-10-12',
-              ...answer(groupId),
+              ...answer(given),
             }),
         ],
         [
           'POST /api/classes/transfers/:id/change',
-          (groupId) =>
+          (given) =>
             post(`/api/classes/transfers/${move.id}/change`, {
               version,
               toClassId: harvard,
               from: '2026-11-09',
-              ...answer(groupId),
+              ...answer(given),
             }),
         ],
         [
           'POST /api/people/students/:id/return',
-          (groupId) =>
+          (given) =>
             post(`/api/people/students/${one.id}/return`, {
               from: '2026-10-12',
               grade: 7,
@@ -342,12 +345,12 @@ describe('the group answers of the class paths and of an exemption change', () =
               contract: { number: 'GA-RET/1', signedOn: '2026-10-01' },
               reason: null,
               version,
-              ...answer(groupId),
+              ...answer(given),
             }),
         ],
         [
           'POST /api/people/students/:id/restore',
-          (groupId) =>
+          (given) =>
             t
               .post(
                 `/api/people/students/${one.id}/restore`,
@@ -357,7 +360,7 @@ describe('the group answers of the class paths and of an exemption change', () =
                   classId: harvard,
                   reason: 'Graduated by mistake',
                   version,
-                  ...answer(groupId),
+                  ...answer(given),
                 },
                 t.admin,
               )
@@ -365,55 +368,60 @@ describe('the group answers of the class paths and of an exemption change', () =
         ],
         [
           'POST /api/exemptions/:id/end',
-          (groupId) =>
+          (given) =>
             post(`/api/exemptions/${made.id}/end`, {
               endDate: '2026-10-20',
               version: made.version,
               choices: [],
-              groupAnswers: answer(groupId),
+              groupAnswers: answer(given),
             }),
         ],
         [
           'POST /api/exemptions/:id/void',
-          (groupId) =>
+          (given) =>
             post(`/api/exemptions/${made.id}/void`, {
               reason: 'Entered for the wrong student',
               version: made.version,
-              groupAnswers: answer(groupId),
+              groupAnswers: answer(given),
             }),
         ],
         [
           'PATCH /api/exemptions/:id',
-          (groupId) =>
+          (given) =>
             patch(`/api/exemptions/${made.id}`, {
               ...fields,
               version: made.version,
               choices: [],
-              groupAnswers: answer(groupId),
+              groupAnswers: answer(given),
             }),
         ],
         [
           'POST /api/exemptions/batches/:batchId/end',
-          (groupId) =>
+          (given) =>
             post(`/api/exemptions/batches/${made.batchId}/end`, {
               endDate: '2026-10-20',
               choices: [],
-              groupAnswers: answer(groupId),
+              groupAnswers: answer(given),
             }),
         ],
         [
           'POST /api/exemptions/batches/:batchId/void',
-          (groupId) =>
+          (given) =>
             post(`/api/exemptions/batches/${made.batchId}/void`, {
               reason: 'Entered for the wrong student',
-              groupAnswers: answer(groupId),
+              groupAnswers: answer(given),
             }),
         ],
       ];
       for (const [name, send] of paths) {
         const before = await rowsOf();
-        for (const groupId of [southGroup, UNKNOWN]) {
-          const response = await send(groupId);
+        for (const given of [
+          { groups: [{ subjectId: maths, groupId: southGroup }] },
+          { groups: [{ subjectId: maths, groupId: UNKNOWN }] },
+          { groups: [{ subjectId: UNKNOWN, groupId: northGroup }] },
+          { notPlaced: [UNKNOWN] },
+        ]) {
+          const response = await send(given);
           expect(response.status, `${name} ${JSON.stringify(response.body)}`).toBe(404);
           expect(errorCode(response)).toBe('not_found');
         }

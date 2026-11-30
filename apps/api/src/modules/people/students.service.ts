@@ -532,7 +532,7 @@ export class Students {
           refusingConstraints(
             () =>
               this.transactions.run(access.branchIds, async (transaction) => {
-                await refuseForeignAnswerGroups(transaction, input.groups);
+                await refuseForeignAnswerGroups(transaction, input.groups, input.notPlaced);
                 const id = await this.createIn(transaction, access, input, requestId);
                 return this.readDetail(transaction, access, id);
               }),

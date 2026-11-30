@@ -154,7 +154,7 @@ export class StudentMoves {
           // lock (`.claude/rules/api.md`), then the quarters, then the student.
           await seenStudent(transaction, input.studentId);
           await seenClass(transaction, branchId, input.toClassId);
-          await refuseForeignAnswerGroups(transaction, input.groups);
+          await refuseForeignAnswerGroups(transaction, input.groups, input.notPlaced);
           const today = await this.students.todayIn(transaction, branchId);
           this.pastAllowed(access, input.from, today);
           await this.lockQuarters(transaction, access, input.from, 'class_quarter_closed');
@@ -186,7 +186,7 @@ export class StudentMoves {
           const studentId = await studentOfMove(transaction, branchId, moveId, 'class');
           const stored = await storedMove(transaction, branchId, studentId, moveId);
           await seenClass(transaction, branchId, input.toClassId);
-          await refuseForeignAnswerGroups(transaction, input.groups);
+          await refuseForeignAnswerGroups(transaction, input.groups, input.notPlaced);
           const today = await this.students.todayIn(transaction, branchId);
           this.pastAllowed(access, input.from, today);
           await this.lockQuarters(

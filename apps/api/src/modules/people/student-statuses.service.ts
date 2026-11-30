@@ -319,7 +319,7 @@ export class StudentStatuses {
           version: input.version,
           before: async (transaction) => {
             placement = await this.classOfBody(transaction, branchId, input.classId);
-            await refuseForeignAnswerGroups(transaction, input.groups);
+            await refuseForeignAnswerGroups(transaction, input.groups, input.notPlaced);
             nextYear = await this.nextYearStart(transaction, branchId);
           },
           plan: (rows, today) => planReturn(rows, input.from, input.reason, today, nextYear),
@@ -398,7 +398,9 @@ export class StudentStatuses {
     let nextYear: string | null = null;
     // Task 11.29: a chosen group of another branch or an unknown one is 404 before the state.
     return this.transactions
-      .run(access.branchIds, (transaction) => refuseForeignAnswerGroups(transaction, input.groups))
+      .run(access.branchIds, (transaction) =>
+        refuseForeignAnswerGroups(transaction, input.groups, input.notPlaced),
+      )
       .then(() =>
         atClassFields(() =>
           this.change(access, id, requestId, {

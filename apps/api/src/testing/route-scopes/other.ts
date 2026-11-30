@@ -784,7 +784,8 @@ function setReadLines(): ScopeLine[] {
       scope: 'subjects',
       rule: '05, Group sets, Who: "The Head Teacher: the sets of own subjects in own branch. The Senior Head Teacher: own subjects in every branch"',
       refusedIn: [
-        `${GROUP_SETS} > lets a Head Teacher of English place, withdraw and take out in an English set, and refuses mathematics`,
+        `${GROUP_SETS} > lets a Head Teacher of English read only English sets, and refuses a maths set, its withdraw and take-out`,
+        `${GROUP_SETS} > lets the Senior Head Teacher read, place automatically, take out and withdraw in own subjects in another branch, and refuses mathematics there`,
       ],
     },
   ];
@@ -798,6 +799,7 @@ function setChangeLines(): ScopeLine[] {
       rule: '05, Group sets, Who: the Head Teacher places, moves, takes out and withdraws in the sets of own subjects (task 11.29, decision 7)',
       refusedIn: [
         `${GROUP_SETS} > lets a Head Teacher of English place, withdraw and take out in an English set, and refuses mathematics`,
+        `${GROUP_SETS} > lets a Head Teacher of English read only English sets, and refuses a maths set, its withdraw and take-out`,
       ],
     },
     {
@@ -806,6 +808,7 @@ function setChangeLines(): ScopeLine[] {
       rule: '05, Group sets, Who: the Senior Head Teacher, own subjects in every branch',
       refusedIn: [
         `${GROUP_SETS} > lets the Senior Head Teacher place in own subjects in another branch, and refuses another subject`,
+        `${GROUP_SETS} > lets the Senior Head Teacher read, place automatically, take out and withdraw in own subjects in another branch, and refuses mathematics there`,
       ],
     },
   ];

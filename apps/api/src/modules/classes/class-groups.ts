@@ -809,12 +809,35 @@ export async function planClassGroups(
  */
 export async function refuseForeignAnswerGroups(
   transaction: Transaction,
-  groups: readonly { groupId: string }[] | undefined,
+  groups: readonly { groupId: string; subjectId?: string }[] | undefined,
+  notPlaced?: readonly string[],
 ): Promise<void> {
+  await refuseUnknownSubjects(transaction, [
+    ...(groups ?? []).flatMap((one) => (one.subjectId === undefined ? [] : [one.subjectId])),
+    ...(notPlaced ?? []),
+  ]);
   if (groups === undefined || groups.length === 0) return;
   const ids = [...new Set(groups.map((one) => one.groupId.toLowerCase()))];
   const found = await transaction
     .selectFrom('groups')
+    .select('id')
+    .where('id', 'in', ids)
+    .execute();
+  if (found.length !== ids.length) throw notFound();
+}
+
+/**
+ * Task 11.29 (permission review of the code, should-fix 2): a subject named by the answers that
+ * the school does not have is 404, never accepted and dropped. Subjects are school-wide.
+ */
+export async function refuseUnknownSubjects(
+  transaction: Transaction,
+  subjectIds: readonly string[],
+): Promise<void> {
+  const ids = [...new Set(subjectIds.map((one) => one.toLowerCase()))];
+  if (ids.length === 0) return;
+  const found = await transaction
+    .selectFrom('subjects')
     .select('id')
     .where('id', 'in', ids)
     .execute();
@@ -837,6 +860,7 @@ export async function groupAnswersOf(
   const chosen = input.groups ?? [];
   const left = input.notPlaced ?? [];
   if (chosen.length === 0 && left.length === 0) return undefined;
+  await refuseUnknownSubjects(transaction, [...chosen.map((one) => one.subjectId), ...left]);
   const twice = chosen.find((one) =>
     left.some((subject) => subject.toLowerCase() === one.subjectId.toLowerCase()),
   );
