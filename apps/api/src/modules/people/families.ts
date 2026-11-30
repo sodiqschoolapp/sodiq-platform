@@ -7,23 +7,27 @@
  * children; then the one whose account has a password of its own; then the
  * one whose chat was linked first; then the record created first"). Pure: no
  * database, no clock. A family is the connected group of students linked
- * through shared relatives (plan of #421, decision 2), worked out on every
- * read and never stored.
+ * through shared relatives (plan of #421, decision 2), joined by
+ * `family_links` (0200) and worked out on every read, never stored.
  */
 
-/** One live link as `family_links` of 0199 answers it. */
+/** One live link as `family_links` of 0200 answers it. */
 export interface FamilyLinkRow {
-  student_id: string;
+  /** The family and the child, numbered in this answer only (no id of another branch). */
+  family_no: number;
+  child_no: number;
+  /** Null outside the branches of the transaction. */
+  student_id: string | null;
   branch_id: string;
   branch_name: string;
-  relative_id: string;
+  /** Null for a relative linked to no active student of the transaction's branches. */
+  relative_id: string | null;
   main_contact: boolean;
   /** Null outside the branches of the transaction. */
   first_name: string | null;
   last_name: string | null;
   grade: number | null;
   class_name: string | null;
-  /** Null when the relative has no live link to an active student of the transaction's branches. */
   relative_name: string | null;
   relative_created_at: Date | null;
   own_password: boolean | null;
@@ -31,14 +35,17 @@ export interface FamilyLinkRow {
 }
 
 export interface FamilyStudentRow {
-  id: string;
+  /** Null for a child of a branch outside the transaction. */
+  id: string | null;
   branchId: string;
   branchName: string;
   firstName: string | null;
   lastName: string | null;
   grade: number | null;
   className: string | null;
-  mainRelativeId: string;
+  /** Null when the main contact is a relative the transaction may not see. */
+  mainRelativeId: string | null;
+  /** The relatives the transaction may see. */
   relativeIds: readonly string[];
 }
 
@@ -55,15 +62,19 @@ export interface FamilyRelativeRow {
 }
 
 export interface Family {
-  /** The children, by id. */
+  /** The children, in the order of the answer. */
   students: FamilyStudentRow[];
-  /** Every relative linked to a child of the family, by id. */
+  /** Every relative linked to a child of the family that the transaction may see, by id. */
   relatives: FamilyRelativeRow[];
   /** The proposed responsible relative; null when no relative is linked to every child. */
   proposedRelativeId: string | null;
 }
 
-/** Whether the main contacts of the children differ. */
+/**
+ * Whether the main contacts of the children differ. A main contact the
+ * transaction may not see (null) is a relative of other branches only, so it
+ * differs from every seen one.
+ */
 export function mainsDiffer(students: readonly FamilyStudentRow[]): boolean {
   return new Set(students.map((student) => student.mainRelativeId)).size > 1;
 }
@@ -110,18 +121,18 @@ export function proposalOrder(a: FamilyRelativeRow, b: FamilyRelativeRow): numbe
 }
 
 /**
- * The families of the rows: students joined by the relatives they share,
- * every family of 2 or more children, sorted by the id of its first child,
- * each with its relatives and its proposal. Whether the main contacts differ
- * is left to the caller (`mainsDiffer`), so that a confirm can tell a family
- * fixed meanwhile from one that changed.
+ * The families of the rows, as `family_links` numbers them, each with its
+ * children, the relatives the transaction may see and the proposal. Whether
+ * the main contacts differ is left to the caller (`mainsDiffer`), so that a
+ * confirm can tell a family fixed meanwhile from one that changed.
  */
 export function familiesOf(rows: readonly FamilyLinkRow[]): Family[] {
-  const students = new Map<string, FamilyStudentRow>();
+  const byFamily = new Map<number, Map<number, FamilyStudentRow>>();
   const relatives = new Map<string, FamilyRelativeRow>();
-  const studentsOfRelative = new Map<string, string[]>();
   for (const row of rows) {
-    const student = students.get(row.student_id) ?? {
+    const children = byFamily.get(row.family_no) ?? new Map<number, FamilyStudentRow>();
+    byFamily.set(row.family_no, children);
+    const child = children.get(row.child_no) ?? {
       id: row.student_id,
       branchId: row.branch_id,
       branchName: row.branch_name,
@@ -129,72 +140,35 @@ export function familiesOf(rows: readonly FamilyLinkRow[]): Family[] {
       lastName: row.last_name,
       grade: row.grade,
       className: row.class_name,
-      mainRelativeId: '',
+      mainRelativeId: null,
       relativeIds: [],
     };
-    student.relativeIds = [...student.relativeIds, row.relative_id];
-    if (row.main_contact) {
-      student.mainRelativeId = row.relative_id;
-    }
-    students.set(row.student_id, student);
-    if (!relatives.has(row.relative_id)) {
-      relatives.set(row.relative_id, {
-        id: row.relative_id,
-        fullName: row.relative_name,
-        createdAt: row.relative_created_at,
-        ownPassword: row.own_password === true,
-        firstChatAt: row.first_chat_at,
-        responsibleFor: 0,
-        common: false,
-      });
-    }
-    studentsOfRelative.set(row.relative_id, [
-      ...(studentsOfRelative.get(row.relative_id) ?? []),
-      row.student_id,
-    ]);
-  }
-  // Union-find over the students, joined through each relative's students.
-  const parent = new Map<string, string>([...students.keys()].map((id) => [id, id]));
-  const root = (id: string): string => {
-    let at = id;
-    for (;;) {
-      const up = parent.get(at);
-      if (up === undefined || up === at) {
-        return at;
+    if (row.relative_id !== null) {
+      child.relativeIds = [...child.relativeIds, row.relative_id];
+      if (row.main_contact) {
+        child.mainRelativeId = row.relative_id;
       }
-      at = up;
-    }
-  };
-  for (const ids of studentsOfRelative.values()) {
-    const [first, ...rest] = ids;
-    if (first === undefined) {
-      continue;
-    }
-    for (const id of rest) {
-      const a = root(first);
-      const b = root(id);
-      if (a !== b) {
-        // The smaller id is the root: the result does not depend on the row order.
-        if (a < b) {
-          parent.set(b, a);
-        } else {
-          parent.set(a, b);
-        }
+      if (!relatives.has(row.relative_id)) {
+        relatives.set(row.relative_id, {
+          id: row.relative_id,
+          fullName: row.relative_name,
+          createdAt: row.relative_created_at,
+          ownPassword: row.own_password === true,
+          firstChatAt: row.first_chat_at,
+          responsibleFor: 0,
+          common: false,
+        });
       }
     }
-  }
-  const groups = new Map<string, FamilyStudentRow[]>();
-  for (const student of students.values()) {
-    const key = root(student.id);
-    groups.set(key, [...(groups.get(key) ?? []), student]);
+    children.set(row.child_no, child);
   }
   const families: Family[] = [];
-  for (const group of groups.values()) {
-    if (group.length < 2) {
+  for (const [, children] of [...byFamily.entries()].sort(([a], [b]) => a - b)) {
+    const students = [...children.entries()].sort(([a], [b]) => a - b).map(([, child]) => child);
+    if (students.length < 2) {
       continue;
     }
-    const children = [...group].sort(byId);
-    const ids = new Set(children.flatMap((child) => child.relativeIds));
+    const ids = new Set(students.flatMap((child) => child.relativeIds));
     const linked = [...ids].sort().map((id): FamilyRelativeRow => {
       const relative = relatives.get(id);
       if (relative === undefined) {
@@ -202,17 +176,12 @@ export function familiesOf(rows: readonly FamilyLinkRow[]): Family[] {
       }
       return {
         ...relative,
-        responsibleFor: children.filter((child) => child.mainRelativeId === id).length,
-        common: children.every((child) => child.relativeIds.includes(id)),
+        responsibleFor: students.filter((child) => child.mainRelativeId === id).length,
+        common: students.every((child) => child.relativeIds.includes(id)),
       };
     });
     const proposed = linked.filter((relative) => relative.common).sort(proposalOrder)[0];
-    families.push({
-      students: children,
-      relatives: linked,
-      proposedRelativeId: proposed?.id ?? null,
-    });
+    families.push({ students, relatives: linked, proposedRelativeId: proposed?.id ?? null });
   }
-  const first = (family: Family): string => family.students[0]?.id ?? '';
-  return families.sort((a, b) => (first(a) < first(b) ? -1 : first(a) > first(b) ? 1 : 0));
+  return families;
 }

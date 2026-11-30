@@ -68,11 +68,11 @@ export class Families {
     );
   }
 
-  /** Every family of the school whose children share relatives (decision 12: ids reach the API only). */
+  /** The families of the school whose children share relatives, numbered by `family_links` (0200): no id of another branch. */
   private async families(transaction: Transaction): Promise<Family[]> {
     const moment = await transactionMoment(transaction);
     const found = await sql<FamilyLinkRow>`
-      select student_id, branch_id, branch_name, relative_id, main_contact, first_name,
+      select family_no, child_no, student_id, branch_id, branch_name, relative_id, main_contact, first_name,
         last_name, grade, class_name, relative_name, relative_created_at, own_password,
         first_chat_at
       from family_links(${moment})
@@ -93,13 +93,14 @@ export class Families {
       .map(([branchName, count]) => ({ branchName, count }));
     const students: FamilyStudent[] = seen
       .map((child) => ({
-        id: child.id,
+        // A child of the reader's branches has its id (`family_links` gives it there).
+        id: child.id ?? '',
         firstName: child.firstName ?? '',
         lastName: child.lastName ?? '',
         grade: child.grade,
         className: child.className,
         branchName: child.branchName,
-        mainRelativeId: child.mainRelativeId,
+        mainRelativeId: child.mainRelativeId ?? '',
       }))
       .sort(
         (a, b) =>
@@ -240,8 +241,9 @@ export class Families {
               ...ids,
               ...request.families.flatMap(
                 (choice) =>
-                  familyOf(before, choice.studentIds[0] ?? '')?.students.map((child) => child.id) ??
-                  [],
+                  familyOf(before, choice.studentIds[0] ?? '')?.students.flatMap((child) =>
+                    child.id === null ? [] : [child.id],
+                  ) ?? [],
               ),
             ]),
           ].sort();
@@ -258,8 +260,9 @@ export class Families {
             const children = family?.students ?? [];
             const same =
               family !== undefined &&
+              children.every((child) => child.id !== null) &&
               sortedEqual(
-                children.map((child) => child.id),
+                children.flatMap((child) => (child.id === null ? [] : [child.id])),
                 choice.studentIds,
               ) &&
               mainsDiffer(children) &&
@@ -269,20 +272,20 @@ export class Families {
             }
             return { children, relativeId: choice.relativeId };
           });
+          // A confirm beyond what the Academic Vice Principal may do (several families, a child of
+          // another branch) is allowed by the Super Admin assignment alone: every entry names it
+          // (`.claude/rules/api.md`; permission review of the code, finding 2).
+          const beyond =
+            request.families.length > 1 ||
+            plans.some(({ children }) => children.some((child) => child.branchId !== branchId));
+          const allowedBy =
+            beyond && superAdminId !== undefined ? superAdminId : access.assignmentId;
           for (const { children, relativeId } of plans) {
             for (const child of children) {
               if (child.mainRelativeId === relativeId) {
                 continue;
               }
-              await this.moveMain(
-                transaction,
-                access,
-                superAdminId,
-                branchId,
-                child,
-                relativeId,
-                requestId,
-              );
+              await this.moveMain(transaction, access, allowedBy, child, relativeId, requestId);
             }
           }
           return (await this.read(transaction, branchId, superAdmin)) as unknown as JsonValue;
@@ -301,16 +304,19 @@ export class Families {
   private async moveMain(
     transaction: Transaction,
     access: Access,
-    superAdminId: string | undefined,
-    branchId: string,
+    assignmentId: string,
     child: Family['students'][number],
     relativeId: string,
     requestId: string,
   ): Promise<void> {
+    if (child.id === null) {
+      throw new Error('A child of the confirm is of a branch of the transaction.');
+    }
+    const studentId = child.id;
     const links = await transaction
       .selectFrom('student_relatives')
       .select(['id', 'relative_id', 'main_contact'])
-      .where('student_id', '=', child.id)
+      .where('student_id', '=', studentId)
       .where('unlinked_at', 'is', null)
       .execute();
     const previous = links.find((link) => link.main_contact);
@@ -328,12 +334,6 @@ export class Families {
       .set({ main_contact: true })
       .where('id', '=', next.id)
       .execute();
-    // A child of another branch is reached only through the Super Admin assignment: its
-    // entries name it (`.claude/rules/api.md`, the part one role allows).
-    const assignmentId =
-      child.branchId !== branchId && superAdminId !== undefined
-        ? superAdminId
-        : access.assignmentId;
     const entry = (id: string, from: boolean) =>
       this.audit.record(transaction, {
         branchId: child.branchId,
@@ -341,8 +341,8 @@ export class Families {
         assignmentId,
         action: 'relative.link_edit',
         record: { type: 'relative', id },
-        oldValue: { mainContact: from, studentId: child.id },
-        newValue: { mainContact: !from, studentId: child.id },
+        oldValue: { mainContact: from, studentId },
+        newValue: { mainContact: !from, studentId },
         details: { via: VIA },
         requestId,
       });

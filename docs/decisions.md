@@ -72,7 +72,7 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 | **Look first.** A new permission area `families` (view, edit) for the Super Admin and the Academic Vice Principal only | Build plan 11.33, item 5, names exactly these two roles; `relatives` would give the Principal `view`. Confirmed at the plan review of #421 |
 | **Look first.** The Academic Vice Principal sees another branch's children of a family counted with their branch only, no name and no id, and cannot confirm such a family | The build plan leaves families across branches to the Super Admin. Confirmed at the plan review of #421 |
 | A family is the connected group of active students linked through shared relatives; Change responsible keeps its direct reading | `edge/close-relatives` asks for one confirm per family; pairs overlap |
-| `family_links` gives the API every student id, never an answer | Whole families across branches are built in the API; the AVP's answer is tested to hold no other-branch id |
+| `family_links` joins whole families in SQL and numbers them per call; it answers no id of another branch | `.claude/rules/database.md`: a SECURITY DEFINER reader answers no id of another branch; replaces decision 12 of the plan (permission review of the code of #421, finding 1) |
 | The proposal: most of the family's children; own password (`password_changed_at`); earliest open chat; `relatives.created_at`, then id | `edge/close-relatives`, the order of the proposal |
 | One family per confirm for the Academic Vice Principal (`families_one_at_a_time`); the previous main contacts stay linked as records | `edge/close-relatives`: "one at a time"; the confirm only makes the chosen relative the main contact |
 

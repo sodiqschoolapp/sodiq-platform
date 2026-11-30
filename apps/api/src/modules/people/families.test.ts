@@ -429,6 +429,11 @@ describe('brothers and sisters under one responsible relative (task 11.33)', () 
       // The south child's entries are in the south branch and name the Super Admin assignment.
       const southEntry = (await fixEntries(across.mother))[0];
       expect(southEntry).toMatchObject({ branch_id: t.south, assignment_id: superAdminAssignment });
+      // A north entry of a confirm beyond the Academic Vice Principal's rights names it too.
+      expect((await fixEntries(one.mother))[0]).toMatchObject({
+        branch_id: t.north,
+        assignment_id: superAdminAssignment,
+      });
     });
 
     it('changes nothing in any family when one of them changed since the read', async () => {
@@ -487,6 +492,8 @@ describe('brothers and sisters under one responsible relative (task 11.33)', () 
         { studentIds: [first.id, second.id], relativeId: UNKNOWN },
         // A relative of another family, linked to no child of this one.
         { studentIds: [first.id, second.id], relativeId: stranger.mother },
+        // A relative linked to children of another branch only.
+        { studentIds: [first.id, second.id], relativeId: southChild.mother },
       ];
       for (const body of bodies) {
         refused(await confirm({ families: [body] }, t.vicePrincipal), 404, 'not_found');
@@ -663,7 +670,7 @@ describe('brothers and sisters under one responsible relative (task 11.33)', () 
     });
   });
 
-  describe('family_links (0199)', () => {
+  describe('family_links (0200)', () => {
     const read = (branches: string[]) =>
       t.app.get(Transactions).run(
         branches,
@@ -675,15 +682,22 @@ describe('brothers and sisters under one responsible relative (task 11.33)', () 
           ).rows,
       );
 
-    it('gives every student id, and the personal columns only for the branches of the transaction', async () => {
+    it('answers no id of another branch, and the personal columns only for the branches of the transaction', async () => {
       const { first, second, mother, father } = await twoParents(t.north, t.south);
       await parentAccount(mother, { ownPassword: true, chatAt: new Date('2026-11-02T08:00:00Z') });
-      const rows = (await read([t.north])).filter(
-        (row) => row.student_id === first.id || row.student_id === second.id,
-      );
+      const all = await read([t.north]);
+      // No row anywhere names the south child.
+      expect(JSON.stringify(all)).not.toContain(second.id);
+      const ownRows = all.filter((row) => row.student_id === first.id);
+      expect(ownRows).toHaveLength(2);
+      const familyNo = ownRows[0]?.family_no;
+      const rows = all.filter((row) => row.family_no === familyNo);
       expect(rows).toHaveLength(4);
-      for (const row of rows.filter((one) => one.student_id === second.id)) {
+      const south = rows.filter((row) => row.child_no !== ownRows[0]?.child_no);
+      expect(south).toHaveLength(2);
+      for (const row of south) {
         expect(row).toMatchObject({
+          student_id: null,
           branch_id: t.south,
           first_name: null,
           last_name: null,
@@ -691,9 +705,8 @@ describe('brothers and sisters under one responsible relative (task 11.33)', () 
           class_name: null,
         });
       }
-      const north = rows.filter((one) => one.student_id === first.id);
-      expect(north.every((row) => row.first_name === 'Aziza')).toBe(true);
-      // Both relatives are linked to the north child: their columns are given.
+      expect(ownRows.every((row) => row.first_name === 'Aziza')).toBe(true);
+      // Both relatives are linked to the north child: their ids and columns are given.
       const ofMother = rows.find((row) => row.relative_id === mother);
       expect(ofMother).toMatchObject({ relative_name: 'Malika Yusupova', own_password: true });
       expect(ofMother?.first_chat_at).toEqual(new Date('2026-11-02T08:00:00Z'));
@@ -701,23 +714,33 @@ describe('brothers and sisters under one responsible relative (task 11.33)', () 
         own_password: false,
         first_chat_at: null,
       });
+      // The Super Admin's transaction of every branch reads them all.
+      const whole = (await read([t.north, t.south])).filter(
+        (row) => row.student_id === first.id || row.student_id === second.id,
+      );
+      expect(whole).toHaveLength(4);
     });
 
-    it('gives no relative column for a relative linked to other branches only', async () => {
-      const { x, father } = await chain(t.south);
+    it('answers no id of a relative linked to other branches only, and joins a chain into one family', async () => {
+      const { a, b, father } = await chain(t.south);
       const rows = await read([t.north]);
-      const southOnly = rows.filter((row) => row.student_id === x.id);
-      expect(southOnly.length).toBeGreaterThan(0);
-      // The father is linked to B of north, so he is seen; X's names are null all the same.
-      expect(southOnly.every((row) => row.first_name === null)).toBe(true);
+      const familyNo = rows.find((row) => row.student_id === a.id)?.family_no;
+      expect(rows.find((row) => row.student_id === b.id)?.family_no).toBe(familyNo);
+      expect(
+        rows.filter((row) => row.family_no === familyNo && row.student_id === null),
+      ).toHaveLength(2);
+      // The father is linked to B of north, so he is seen.
       expect(rows.find((row) => row.relative_id === father)?.relative_name).toBe('Sardor Saidov');
       const onlySouth = await twoParents(t.south, t.south);
-      const fromNorth = (await read([t.north])).filter(
-        (row) => row.student_id === onlySouth.first.id,
-      );
-      expect(
-        fromNorth.every((row) => row.relative_name === null && row.own_password === null),
-      ).toBe(true);
+      const fromNorth = JSON.stringify(await read([t.north]));
+      for (const id of [
+        onlySouth.first.id,
+        onlySouth.second.id,
+        onlySouth.mother,
+        onlySouth.father,
+      ]) {
+        expect(fromNorth).not.toContain(id);
+      }
     });
 
     it('takes the earliest open chat and leaves an ended one out', async () => {
