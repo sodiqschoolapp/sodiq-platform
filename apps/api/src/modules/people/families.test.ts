@@ -764,6 +764,33 @@ describe('brothers and sisters under one responsible relative (task 11.33)', () 
       }
     });
 
+    it('puts every student in exactly one family: two families and a chain', async () => {
+      const one = await twoParents();
+      const two = await twoParents();
+      const { a, x, b } = await chain();
+      const rows = await read([t.north, t.south]);
+      const familiesOfStudent = new Map<string, Set<unknown>>();
+      for (const row of rows) {
+        if (typeof row.student_id !== 'string') continue;
+        const set = familiesOfStudent.get(row.student_id) ?? new Set<unknown>();
+        set.add(row.family_no);
+        familiesOfStudent.set(row.student_id, set);
+      }
+      // Across every row of the answer, each student has one family number.
+      for (const [id, numbers] of familiesOfStudent) {
+        expect(numbers.size, id).toBe(1);
+      }
+      const familyOf = (id: string) => [...(familiesOfStudent.get(id) ?? [])][0];
+      expect(familyOf(one.first.id)).toBe(familyOf(one.second.id));
+      expect(familyOf(two.first.id)).toBe(familyOf(two.second.id));
+      expect(familyOf(one.first.id)).not.toBe(familyOf(two.first.id));
+      // The chain A–X–B is one family, apart from the other two.
+      expect(familyOf(a.id)).toBe(familyOf(x.id));
+      expect(familyOf(b.id)).toBe(familyOf(x.id));
+      expect(familyOf(a.id)).not.toBe(familyOf(one.first.id));
+      expect(familyOf(a.id)).not.toBe(familyOf(two.first.id));
+    });
+
     it('takes the earliest open chat and leaves an ended one out', async () => {
       const { first, mother } = await twoParents();
       const account = await parentAccount(mother, {
