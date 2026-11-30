@@ -293,9 +293,30 @@ grant insert (group_membership_id) on journal_voids to sodiq_app;
 create trigger students_report_insert
   after insert on students referencing new table as new_rows
   for each statement execute function report_changed_branch();
+-- Of a student only the sex is read (the groups open to them): a rename or any other change of
+-- the record leaves the prepared totals as they are, as the closing test of 10.1b holds.
+create function students_report_sex() returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+declare
+  found jsonb;
+begin
+  select jsonb_agg(x) into found from (
+    select distinct n.branch_id
+    from new_rows n join old_rows o on o.id = n.id
+    where n.sex is distinct from o.sex or n.branch_id is distinct from o.branch_id
+  ) x;
+  if found is not null then
+    perform report_changed_rows(found);
+  end if;
+  return null;
+end;
+$$;
+
 create trigger students_report_update
   after update on students referencing old table as old_rows new table as new_rows
-  for each statement execute function report_changed_branch();
+  for each statement execute function students_report_sex();
 create trigger students_report_delete
   after delete on students referencing old table as old_rows
   for each statement execute function report_changed_branch();
