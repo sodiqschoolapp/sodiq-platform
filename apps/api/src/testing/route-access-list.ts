@@ -739,7 +739,10 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   'GET /api/people/parent-accounts/logins-to-remake': { branch: 'none', roles: ['super_admin'] },
   'POST /api/people/parent-accounts/logins-to-remake': { branch: 'none', roles: ['super_admin'] },
   // Task 11.33: the families with different responsible relatives (families.test.ts).
-  'GET /api/people/families': { branch: 'request', roles: ['super_admin', 'academic_vice_principal'] },
+  'GET /api/people/families': {
+    branch: 'request',
+    roles: ['super_admin', 'academic_vice_principal'],
+  },
   'POST /api/people/families/confirm': {
     branch: 'request',
     roles: ['super_admin', 'academic_vice_principal'],
