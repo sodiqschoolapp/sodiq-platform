@@ -199,7 +199,7 @@ export function GroupsPlacedNotice({ count }: { count: number }) {
   return (
     <p role="status" className="text-sm">
       {t('classes.groupsPlaced', { count, n: new Intl.NumberFormat(i18n.language).format(count) })}{' '}
-      <Link to="/groups/placement" className="text-link">
+      <Link to="/groups" className="text-link">
         {t('classes.reviewGroups')}
       </Link>
     </p>

@@ -81,8 +81,6 @@ export const PEOPLE_PAGES: readonly (IndexedPage & { area: string })[] = [
  */
 export const CLASS_PAGES: readonly (IndexedPage & { area: string; action?: Action })[] = [
   { titleKey: 'groups.title', to: '/groups', area: 'groups' },
-  // Task 3.2b: the bulk placement screen, for the roles that place.
-  { titleKey: 'groups.placement.title', to: '/groups/placement', area: 'groups', action: 'edit' },
 ];
 
 /** The pages under "Timetable" (task 3.4a), indexed when the menu of the role has the item. */

@@ -241,6 +241,7 @@ describe('the student results (08, Student results)', () => {
               countsFrom: null,
               leftSubjectOn: null,
               atLeaving: null,
+              notPlaced: [],
             },
           ],
           // The year is open: no year result (decision 1).

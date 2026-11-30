@@ -261,9 +261,7 @@ describe('a membership that puts a student into two lessons of one block', () =>
     await pupil(oxford);
     const team = await group(art, [oxford, cambridge]);
     await block(oxford, team, art);
-    await refusesTheClash(() =>
-      post('/api/groups/placement/automatic', { subjectId: art, grades: [7], from: MONDAY }),
-    );
+    await refusesTheClash(() => post(`/api/groups/${team}/set/automatic`, { from: MONDAY }));
   });
 
   it('refuses a class placement whose groups follow the student into the block’s group', async () => {

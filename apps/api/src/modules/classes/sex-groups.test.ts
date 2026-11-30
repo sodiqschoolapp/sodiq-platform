@@ -1,7 +1,7 @@
 import {
   automaticPlacementResultSchema,
   groupDetailSchema,
-  groupPlacementBoardSchema,
+  groupSetBoardSchema,
   studentDetailSchema,
   type StudentDetail,
 } from '@sodiq/shared';
@@ -250,18 +250,14 @@ describe('groups for one sex through the routes', () => {
       const girl = await pupil(oxford, 'female');
       const boy = await pupil(oxford, 'male');
       const boys = await groupOf([oxford], taekwondo, 'male');
-      const board = groupPlacementBoardSchema.parse(
-        (await get(`/api/groups/placement?subjectId=${taekwondo}&grades=7&on=2026-10-12`)).body,
+      const board = groupSetBoardSchema.parse(
+        (await get(`/api/groups/${boys}/set?on=2026-10-12`)).body,
       );
-      const listed = board.unplaced.map((one) => one.id);
+      const listed = board.notPlaced.map((one) => one.id);
       expect(listed).toContain(boy.id);
       expect(listed).not.toContain(girl.id);
       expect(board.groups.find((one) => one.id === boys)?.sex).toBe('male');
-      const result = await post('/api/groups/placement/automatic', {
-        subjectId: taekwondo,
-        grades: [7],
-        from: '2026-10-12',
-      });
+      const result = await post(`/api/groups/${boys}/set/automatic`, { from: '2026-10-12' });
       expect(result.status, JSON.stringify(result.body)).toBe(201);
       const placed = automaticPlacementResultSchema.parse(result.body).placed;
       expect(placed.filter((one) => one.studentId === boy.id || one.studentId === girl.id)).toEqual(

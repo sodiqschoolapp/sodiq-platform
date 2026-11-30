@@ -27,6 +27,7 @@ import {
   Field,
   SelectField,
   TextAreaField,
+  listValue,
   listValues,
   RequiredGroup,
   RequiredMark,
@@ -84,13 +85,33 @@ const VIEWS = ['list', 'absences', 'offers'] as const;
 
 type View = (typeof VIEWS)[number];
 
-export type ExemptionsSearch = ListSearch & { view?: View };
+/**
+ * Task 11.29: `create`, `students` and `subject` open the form for those students with a full
+ * exemption of that subject ("Exempt from this subject" of a set's page, `05`, Group sets).
+ */
+export type ExemptionsSearch = ListSearch & {
+  view?: View;
+  create?: 'true';
+  students?: string;
+  subject?: string;
+};
 
 export function exemptionsSearch(search: Record<string, unknown>): ExemptionsSearch {
   const result: ExemptionsSearch = listSearch(search);
   const view = search.view;
   if (typeof view === 'string' && (VIEWS as readonly string[]).includes(view)) {
     result.view = view as View;
+  }
+  if (search.create === 'true') result.create = 'true';
+  const uuid = /^[0-9a-f-]{36}$/i;
+  if (
+    typeof search.students === 'string' &&
+    search.students.split(',').every((one) => uuid.test(one))
+  ) {
+    result.students = search.students;
+  }
+  if (typeof search.subject === 'string' && uuid.test(search.subject)) {
+    result.subject = search.subject;
   }
   return result;
 }
@@ -148,7 +169,19 @@ export function ExemptionsPage(): React.JSX.Element {
     ...exemptionsQuery(branchId),
     enabled: branchId !== null && view === 'list',
   });
-  const [creating, setCreating] = useState<{ studentId?: string; date?: string } | null>(null);
+  const [creating, setCreating] = useState<{
+    studentId?: string;
+    date?: string;
+    studentIds?: string[];
+    subjectId?: string;
+  } | null>(() =>
+    search.create === 'true' && mayCreate
+      ? {
+          ...(search.students === undefined ? {} : { studentIds: search.students.split(',') }),
+          ...(search.subject === undefined ? {} : { subjectId: search.subject }),
+        }
+      : null,
+  );
   const language = i18n.language;
   const datesText = useDatesText();
   const go = (next: ExemptionsSearch, how: 'push' | 'replace' = 'push') => {
@@ -365,6 +398,8 @@ export function ExemptionsPage(): React.JSX.Element {
         <ExemptionFormDialog
           initialStudent={creating.studentId ?? null}
           initialDate={creating.date ?? null}
+          initialStudents={creating.studentIds ?? []}
+          initialSubject={creating.subjectId ?? null}
           onClose={() => {
             setCreating(null);
           }}
@@ -733,10 +768,16 @@ type FormField =
 function ExemptionFormDialog({
   initialStudent,
   initialDate,
+  initialStudents = [],
+  initialSubject = null,
   onClose,
 }: {
   initialStudent: string | null;
   initialDate: string | null;
+  /** Task 11.29: the students ticked on a set's page. */
+  initialStudents?: readonly string[];
+  /** Task 11.29: the subject of the set: a full exemption of it. */
+  initialSubject?: string | null;
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -772,10 +813,10 @@ function ExemptionFormDialog({
     requiredWhen: exemptionCreateRequiredWhen,
     initial: {
       classId: '',
-      studentIds: '',
-      kind: 'temporary',
-      scope: 'all',
-      subjectIds: '',
+      studentIds: listValue(initialStudents),
+      kind: initialSubject === null ? 'temporary' : 'full',
+      scope: initialSubject === null ? 'all' : 'chosen',
+      subjectIds: initialSubject ?? '',
       days: 'whole',
       startDate: initialDate ?? '',
       endDate: initialDate ?? '',

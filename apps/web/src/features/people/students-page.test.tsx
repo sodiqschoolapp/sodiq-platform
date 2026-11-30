@@ -3114,7 +3114,7 @@ describe('the classes of the students', () => {
     );
     expect(
       within(notice).getByRole('link', { name: en.classes.reviewGroups }).getAttribute('href'),
-    ).toBe('/groups/placement');
+    ).toBe('/groups');
     expect(
       calls.find((call) => call.route === `POST /api/classes/${uid(50)}/members`)?.body,
     ).toEqual({ students: [{ id: OTKIR.id, version: OTKIR.version }], from: '2026-10-12' });
