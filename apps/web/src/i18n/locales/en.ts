@@ -2561,6 +2561,8 @@ export const en = {
       nowTitle: 'Now',
       demo: 'Demo time',
       real: 'Real time',
+      intro:
+        'Every rule of the platform follows demo time: lesson locks, edit days, plan windows, scheduled moves and roles, closing and the reminders. Sign-in keeps real time, so nobody is signed out. Demo time only moves forward; the demo data workflow brings back real time.',
       moveTitle: 'Move forward',
       quick: { hour: '+1 hour', tomorrow: 'Tomorrow, 07:05', monday: 'Next Monday, 09:05' },
       date: 'Date',
@@ -4419,8 +4421,6 @@ export const en = {
       button_one: 'Logins to make again: {{count}}',
       button_other: 'Logins to make again: {{count}}',
       title: 'Logins to make again',
-      intro:
-        'These logins were made by the earlier rule. Each one gets the login of today’s rule; passwords do not change.',
       done_one: '{{count}} login made again.',
       done_other: '{{count}} logins made again.',
       changed: 'The list changed since it was shown and has been read again. Check it and confirm.',

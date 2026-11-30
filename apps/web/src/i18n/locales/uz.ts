@@ -2593,6 +2593,8 @@ export const uz: Texts<'one' | 'other'> = {
       nowTitle: 'Hozir',
       demo: 'Demo vaqt',
       real: 'Haqiqiy vaqt',
+      intro:
+        'Platformaning barcha qoidalari demo vaqtga amal qiladi: darslarning qulflanishi, tahrir kunlari, reja oynalari, rejalashtirilgan oʻtkazishlar va rollar, yopish va eslatmalar. Tizimga kirish haqiqiy vaqt boʻyicha qoladi, shuning uchun hech kim tizimdan chiqarilmaydi. Demo vaqt faqat oldinga yuradi; haqiqiy vaqtni demo maʼlumotlar jarayoni qaytaradi.',
       moveTitle: 'Oldinga surish',
       quick: { hour: '+1 soat', tomorrow: 'Ertaga, 07:05', monday: 'Keyingi dushanba, 09:05' },
       date: 'Sana',
@@ -4466,8 +4468,6 @@ export const uz: Texts<'one' | 'other'> = {
       button_one: 'Qayta yaratiladigan loginlar: {{count}}',
       button_other: 'Qayta yaratiladigan loginlar: {{count}}',
       title: 'Qayta yaratiladigan loginlar',
-      intro:
-        'Bu loginlar avvalgi qoida boʻyicha yaratilgan. Har biri bugungi qoida boʻyicha login oladi; parollar oʻzgarmaydi.',
       done_one: '{{count}} ta login qayta yaratildi.',
       done_other: '{{count}} ta login qayta yaratildi.',
       changed: 'Roʻyxat oʻzgardi va qayta oʻqildi. Tekshirib, tasdiqlang.',
