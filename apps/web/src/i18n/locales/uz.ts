@@ -4587,8 +4587,7 @@ export const uz: Texts<'one' | 'other'> = {
       responsible: 'Masʼul qarindosh',
       signedIn: 'portalga kirgan',
       proposed: 'taklif etilgan',
-      forSuperAdmin:
-        'Bu oilaning farzandi boshqa filialda oʻqiydi: buni Super Admin tuzatadi.',
+      forSuperAdmin: 'Bu oilaning farzandi boshqa filialda oʻqiydi: buni Super Admin tuzatadi.',
       emptyTitle: 'Har bir oilada bitta masʼul qarindosh bor',
       empty: 'Asosiy aloqasi har xil boʻlgan aka-uka va opa-singillar shu yerda chiqadi.',
       fixable_one: 'Tuzatiladigan {{count}} ta oila',

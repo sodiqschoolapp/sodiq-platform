@@ -50,6 +50,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'The entry to the people lists: staff, students, parents, vacancies, Head Teachers and accounts never used.',
   'page:/people/classes/$classId/parent-slips':
     'Lists the parents of a class with portal access and prints their sign-in slips with a login and one-time password, in a chosen language. A slip can be printed again, which replaces the earlier password.',
+  'page:/people/parents/families':
+    'Lists the families of brothers and sisters whose responsible relatives (main contacts) differ: the children, who is responsible for each now, the relatives linked to every child with the proposed one chosen, and apart the families with no relative common to all. The Super Admin sees every family; the Academic Vice Principal those with a child of the branch, a child of another branch counted only.',
   'page:/people/digest-log':
     'Lists the daily digests sent to parents through Telegram for a chosen date, with status, send time and attempts, filtered by status and paged newer or older.',
   'page:/people/head-teachers':

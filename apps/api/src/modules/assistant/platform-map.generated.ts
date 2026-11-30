@@ -1432,6 +1432,25 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Lists the parents and relatives of the branch's students with main phone and students. Opening one edits the record; filters find parents with no valid phone. Links lead to parents never signed in and the digest log."
   },
   {
+   "id": "page:/people/parents/families",
+   "path": "/people/parents/families",
+   "title": {
+    "uz": "Masʼul qarindoshi har xil boʻlgan aka-uka va opa-singillar",
+    "ru": "Братья и сёстры с разными ответственными родственниками",
+    "en": "Brothers and sisters with different responsible relatives"
+   },
+   "roles": [
+    "super_admin",
+    "academic_vice_principal"
+   ],
+   "params": {},
+   "search": {},
+   "operations": [
+    "FamiliesController_confirm"
+   ],
+   "description": "Lists the families of brothers and sisters whose responsible relatives (main contacts) differ: the children, who is responsible for each now, the relatives linked to every child with the proposed one chosen, and apart the families with no relative common to all. The Super Admin sees every family; the Academic Vice Principal those with a child of the branch, a child of another branch counted only."
+  },
+  {
    "id": "page:/people/report/$kind/$id",
    "path": "/people/report/$kind/$id",
    "title": {
@@ -18583,6 +18602,50 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "The last day of the period whose password resets are listed."
+  },
+  {
+   "id": "features/people/split-families-page.tsx#button:people.families.confirm",
+   "kind": "button",
+   "label": {
+    "uz": "Tasdiqlash",
+    "ru": "Подтвердить",
+    "en": "Confirm"
+   },
+   "pages": [
+    "/people/parents/families"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal"
+   ],
+   "operations": [
+    "FamiliesController_confirm"
+   ],
+   "opens": null,
+   "description": "The Academic Vice Principal’s confirm of one family: after a question, the chosen relative becomes the main contact of every child of the family; the others stay linked as records."
+  },
+  {
+   "id": "features/people/split-families-page.tsx#button:people.families.confirmAll",
+   "kind": "button",
+   "label": {
+    "uz": "Hammasini tasdiqlash",
+    "ru": "Подтвердить все",
+    "en": "Confirm all"
+   },
+   "pages": [
+    "/people/parents/families"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal"
+   ],
+   "operations": [
+    "FamiliesController_confirm"
+   ],
+   "opens": null,
+   "description": "The Super Admin’s one confirm of every family on the page: after a question, each family’s chosen relative becomes the main contact of all its children, in one step."
   },
   {
    "id": "features/people/staff-form.tsx#field:people.staff.academicDepartment",

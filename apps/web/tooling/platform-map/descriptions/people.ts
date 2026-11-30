@@ -127,6 +127,10 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Closes the dialog; before Confirm nothing is renamed.',
   'features/people/parent-logins-dialog.tsx#button:people.parentLogins.confirm':
     'Renames every login of the list in one step, as shown; passwords stay, and linked chats are told the new login by the bot.',
+  'features/people/split-families-page.tsx#button:people.families.confirm':
+    'The Academic Vice Principal’s confirm of one family: after a question, the chosen relative becomes the main contact of every child of the family; the others stay linked as records.',
+  'features/people/split-families-page.tsx#button:people.families.confirmAll':
+    'The Super Admin’s one confirm of every family on the page: after a question, each family’s chosen relative becomes the main contact of all its children, in one step.',
   'features/people/parent-slip.tsx#button:people.parentSlips.print':
     'Prints the sheet of parent slips, four to a page.',
   'features/people/parent-slip.tsx#button:problems.retry':
