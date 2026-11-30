@@ -1719,6 +1719,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "GroupsController_reviewed",
     "GroupsController_withdraw",
     "GroupTransfersController_cancel",
+    "RelativesController_changeResponsible",
     "RelativesController_ofStudent",
     "RelativesController_unlink",
     "StudentPhotosController_removePhoto",
@@ -16304,6 +16305,260 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Holds why the release from the other branch is declined."
   },
   {
+   "id": "features/people/change-responsible.tsx#button:form.cancel",
+   "kind": "button",
+   "label": {
+    "uz": "Bekor qilish",
+    "ru": "Отмена",
+    "en": "Cancel"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Closes Change responsible without a change."
+  },
+  {
+   "id": "features/people/change-responsible.tsx#button:people.relatives.changeResponsibleConfirm",
+   "kind": "button",
+   "label": {
+    "uz": "Masʼulni almashtirish",
+    "ru": "Сменить ответственного",
+    "en": "Change responsible"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [
+    "RelativesController_changeResponsible"
+   ],
+   "opens": null,
+   "description": "Makes the chosen relative the responsible relative, and the brothers and sisters too when ticked."
+  },
+  {
+   "id": "features/people/change-responsible.tsx#button:people.relatives.searchAgain",
+   "kind": "button",
+   "label": {
+    "uz": "Boshqa qarindoshni tanlash",
+    "ru": "Выбрать другого родственника",
+    "en": "Choose another relative"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Drops the relative chosen and goes back to the search."
+  },
+  {
+   "id": "features/people/change-responsible.tsx#field:people.relatives.forSiblings",
+   "kind": "field",
+   "label": {
+    "uz": "Ularning aka-uka va opa-singillari uchun ham",
+    "ru": "И для их братьев и сестёр",
+    "en": "For their brothers and sisters too"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Moves the brothers and sisters the previous relative was responsible for to the new one too; ticked by default."
+  },
+  {
+   "id": "features/people/change-responsible.tsx#field:people.relatives.fullNameField",
+   "kind": "field",
+   "label": {
+    "uz": "Familiya, ism, otasining ismi",
+    "ru": "Фамилия, имя, отчество",
+    "en": "Surname, name, patronymic"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The full name of a new relative who becomes the responsible relative."
+  },
+  {
+   "id": "features/people/change-responsible.tsx#field:people.relatives.newResponsible",
+   "kind": "field",
+   "label": {
+    "uz": "Yangi masʼul qarindosh",
+    "ru": "Новый ответственный родственник",
+    "en": "New responsible relative"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Chooses which linked relative becomes the responsible relative (main contact), or opens the search for another one."
+  },
+  {
+   "id": "features/people/change-responsible.tsx#field:people.relatives.phone",
+   "kind": "field",
+   "label": {
+    "uz": "Asosiy telefon",
+    "ru": "Основной телефон",
+    "en": "Main phone"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The main phone of the new relative; optional, left empty for none."
+  },
+  {
+   "id": "features/people/change-responsible.tsx#field:people.relatives.previousResponsible",
+   "kind": "field",
+   "label": {
+    "uz": "Oldingi masʼul qarindosh",
+    "ru": "Прежний ответственный",
+    "en": "The previous responsible relative"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Whether the previous responsible relative stays linked as a record (the default) or is unlinked."
+  },
+  {
+   "id": "features/people/change-responsible.tsx#field:people.relatives.relationship",
+   "kind": "field",
+   "label": {
+    "uz": "Qarindoshlik",
+    "ru": "Родство",
+    "en": "Relationship"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "How the found or new relative is related to the student."
+  },
+  {
    "id": "features/people/first-password-slip.tsx#button:people.account.closeSlip",
    "kind": "button",
    "label": {
@@ -17886,6 +18141,118 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Prints the personal data report."
   },
   {
+   "id": "features/people/relative-finder.tsx#button:people.relatives.createNew",
+   "kind": "button",
+   "label": {
+    "uz": "Yangi qarindosh yaratish",
+    "ru": "Создать нового родственника",
+    "en": "Create a new relative"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Opens the form of a new relative with what was typed in the search."
+  },
+  {
+   "id": "features/people/relative-finder.tsx#button:people.relatives.linkThisOne",
+   "kind": "button",
+   "label": {
+    "uz": "Shuni bogʻlash",
+    "ru": "Привязать этого",
+    "en": "Link this one"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Links this existing relative with the same name instead of creating a new one."
+  },
+  {
+   "id": "features/people/relative-finder.tsx#button:people.relatives.pick",
+   "kind": "button",
+   "label": {
+    "uz": "…ni bogʻlash",
+    "ru": "Привязать: …",
+    "en": "Link …"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Picks this relative to link: shows the name, the full phone and each child's first name, class and branch."
+  },
+  {
+   "id": "features/people/relative-finder.tsx#field:people.relatives.find",
+   "kind": "field",
+   "label": {
+    "uz": "Qarindoshni ism yoki telefon boʻyicha topish",
+    "ru": "Найти родственника по имени или телефону",
+    "en": "Find a relative by name or phone"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Searches every relative of the school by any words of the name or by 4 or more digits of the phone."
+  },
+  {
    "id": "features/people/relative-form.tsx#button:people.relatives.addExtraPhone",
    "kind": "button",
    "label": {
@@ -18029,35 +18396,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "The relative's surname, name and patronymic."
-  },
-  {
-   "id": "features/people/relative-form.tsx#field:people.relatives.noPhone",
-   "kind": "field",
-   "label": {
-    "uz": "Oʻz telefoni yoʻq",
-    "ru": "Нет своего телефона",
-    "en": "No phone of their own"
-   },
-   "pages": [
-    "/people/parents",
-    "/people/students"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Ticked when the relative has no phone of their own; notices then cannot reach them."
   },
   {
    "id": "features/people/relative-form.tsx#field:people.relatives.ownerChoice",
@@ -19446,6 +19784,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "The side panel of a staff member: the record, photo, subjects and languages, branches, status, availability, account and roles, and sign-in access."
   },
   {
+   "id": "features/people/student-form.tsx#button:people.relatives.searchAgain",
+   "kind": "button",
+   "label": {
+    "uz": "Boshqa qarindoshni tanlash",
+    "ru": "Выбрать другого родственника",
+    "en": "Choose another relative"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Drops the relative picked from the search, to search again or create a new one."
+  },
+  {
    "id": "features/people/student-form.tsx#button:people.students.restoreThis",
    "kind": "button",
    "label": {
@@ -19556,34 +19922,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "The first relative's surname, name and patronymic."
-  },
-  {
-   "id": "features/people/student-form.tsx#field:people.relatives.noPhone",
-   "kind": "field",
-   "label": {
-    "uz": "Oʻz telefoni yoʻq",
-    "ru": "Нет своего телефона",
-    "en": "No phone of their own"
-   },
-   "pages": [
-    "/people/students"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Ticked when the first relative has no phone of their own; notices then cannot reach them."
   },
   {
    "id": "features/people/student-form.tsx#field:people.relatives.phone",
@@ -21780,6 +22118,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Closes the choice of a new main contact without unlinking."
   },
   {
+   "id": "features/people/student-relatives.tsx#button:form.cancel:2",
+   "kind": "button",
+   "label": {
+    "uz": "Bekor qilish",
+    "ru": "Отмена",
+    "en": "Cancel"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Closes the choice of a new main contact without unlinking."
+  },
+  {
    "id": "features/people/student-relatives.tsx#button:people.relatives.add",
    "kind": "button",
    "label": {
@@ -21834,6 +22200,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Opens a form to change how this relative is linked: relationship, main contact and portal access."
+  },
+  {
+   "id": "features/people/student-relatives.tsx#button:people.relatives.changeResponsible",
+   "kind": "button",
+   "label": {
+    "uz": "Masʼulni almashtirish",
+    "ru": "Сменить ответственного",
+    "en": "Change responsible"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Opens Change responsible: another relative becomes the student's responsible relative (main contact)."
   },
   {
    "id": "features/people/student-relatives.tsx#button:people.relatives.unlink",
@@ -22007,6 +22401,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Ticked when this relative is the student's main contact."
   },
   {
+   "id": "features/people/student-relatives.tsx#field:people.relatives.mainContact:3",
+   "kind": "field",
+   "label": {
+    "uz": "Asosiy aloqa",
+    "ru": "Основной контакт",
+    "en": "Main contact"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Ticked when this relative is the student's main contact."
+  },
+  {
    "id": "features/people/student-relatives.tsx#field:people.relatives.newMain",
    "kind": "field",
    "label": {
@@ -22033,34 +22455,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "The relative who becomes the main contact when the current one is unlinked."
-  },
-  {
-   "id": "features/people/student-relatives.tsx#field:people.relatives.noPhone",
-   "kind": "field",
-   "label": {
-    "uz": "Oʻz telefoni yoʻq",
-    "ru": "Нет своего телефона",
-    "en": "No phone of their own"
-   },
-   "pages": [
-    "/people/students"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Ticked when the relative has no phone of their own; notices then cannot reach them."
   },
   {
    "id": "features/people/student-relatives.tsx#field:people.relatives.phone",
@@ -22147,6 +22541,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Ticked to give the relative a parent account for the portal; it is made when the class's slips are printed."
   },
   {
+   "id": "features/people/student-relatives.tsx#field:people.relatives.portalAccess:3",
+   "kind": "field",
+   "label": {
+    "uz": "Portalga kirish",
+    "ru": "Доступ к порталу",
+    "en": "Portal access"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Ticked to give the relative a parent account for the portal; it is made when the class's slips are printed."
+  },
+  {
    "id": "features/people/student-relatives.tsx#field:people.relatives.relationship",
    "kind": "field",
    "label": {
@@ -22176,6 +22598,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
   },
   {
    "id": "features/people/student-relatives.tsx#field:people.relatives.relationship:2",
+   "kind": "field",
+   "label": {
+    "uz": "Qarindoshlik",
+    "ru": "Родство",
+    "en": "Relationship"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "How the relative is related to the student, such as Father or Mother."
+  },
+  {
+   "id": "features/people/student-relatives.tsx#field:people.relatives.relationship:3",
    "kind": "field",
    "label": {
     "uz": "Qarindoshlik",

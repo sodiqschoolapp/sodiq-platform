@@ -175,8 +175,6 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'An extra phone of the relative, besides the main phone.',
   'features/people/relative-form.tsx#field:people.relatives.fullNameField':
     "The relative's surname, name and patronymic.",
-  'features/people/relative-form.tsx#field:people.relatives.noPhone':
-    'Ticked when the relative has no phone of their own; notices then cannot reach them.',
   'features/people/relative-form.tsx#field:people.relatives.ownerChoice':
     "Says whether the typed phone's current holder is the same person, to link them, or a different person, so the number has a new owner.",
   'features/people/relative-form.tsx#field:people.relatives.phone':
@@ -303,8 +301,6 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     "The first relative's email address.",
   'features/people/student-form.tsx#field:people.relatives.fullNameField':
     "The first relative's surname, name and patronymic.",
-  'features/people/student-form.tsx#field:people.relatives.noPhone':
-    'Ticked when the first relative has no phone of their own; notices then cannot reach them.',
   'features/people/student-form.tsx#field:people.relatives.phone':
     "The first relative's main phone; a phone already known links that person.",
   'features/people/student-form.tsx#field:people.relatives.portalAccess':
@@ -411,6 +407,36 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     "Opens a file choice to add a photo to the student's record.",
   'features/people/student-photo-section.tsx#button:people.staff.photo.remove':
     "Removes the student's photo after a confirmation; initials are shown instead.",
+  'features/people/change-responsible.tsx#field:people.relatives.relationship':
+    'How the found or new relative is related to the student.',
+  'features/people/change-responsible.tsx#field:people.relatives.newResponsible':
+    'Chooses which linked relative becomes the responsible relative (main contact), or opens the search for another one.',
+  'features/people/change-responsible.tsx#field:people.relatives.fullNameField':
+    'The full name of a new relative who becomes the responsible relative.',
+  'features/people/change-responsible.tsx#field:people.relatives.phone':
+    'The main phone of the new relative; optional, left empty for none.',
+  'features/people/change-responsible.tsx#button:people.relatives.searchAgain':
+    'Drops the relative chosen and goes back to the search.',
+  'features/people/change-responsible.tsx#field:people.relatives.previousResponsible':
+    'Whether the previous responsible relative stays linked as a record (the default) or is unlinked.',
+  'features/people/change-responsible.tsx#button:people.relatives.changeResponsibleConfirm':
+    'Makes the chosen relative the responsible relative, and the brothers and sisters too when ticked.',
+  'features/people/change-responsible.tsx#button:form.cancel':
+    'Closes Change responsible without a change.',
+  'features/people/change-responsible.tsx#field:people.relatives.forSiblings':
+    'Moves the brothers and sisters the previous relative was responsible for to the new one too; ticked by default.',
+  'features/people/relative-finder.tsx#field:people.relatives.find':
+    'Searches every relative of the school by any words of the name or by 4 or more digits of the phone.',
+  'features/people/relative-finder.tsx#button:people.relatives.pick':
+    "Picks this relative to link: shows the name, the full phone and each child's first name, class and branch.",
+  'features/people/relative-finder.tsx#button:people.relatives.createNew':
+    'Opens the form of a new relative with what was typed in the search.',
+  'features/people/relative-finder.tsx#button:people.relatives.linkThisOne':
+    'Links this existing relative with the same name instead of creating a new one.',
+  'features/people/student-form.tsx#button:people.relatives.searchAgain':
+    'Drops the relative picked from the search, to search again or create a new one.',
+  'features/people/student-relatives.tsx#button:people.relatives.changeResponsible':
+    "Opens Change responsible: another relative becomes the student's responsible relative (main contact).",
   'features/people/student-relatives.tsx#button:form.cancel':
     'Closes the choice of a new main contact without unlinking.',
   'features/people/student-relatives.tsx#button:people.relatives.add':
@@ -429,8 +455,6 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     "Ticked when this relative is the student's main contact.",
   'features/people/student-relatives.tsx#field:people.relatives.newMain':
     'The relative who becomes the main contact when the current one is unlinked.',
-  'features/people/student-relatives.tsx#field:people.relatives.noPhone':
-    'Ticked when the relative has no phone of their own; notices then cannot reach them.',
   'features/people/student-relatives.tsx#field:people.relatives.phone':
     "The relative's main phone; a phone already known links that person.",
   'features/people/student-relatives.tsx#field:people.relatives.portalAccess':
