@@ -95,12 +95,12 @@ describe('the group answers of the class paths and of an exemption change', () =
       ...extra,
     });
 
-  async function exempt(studentId: string, subjectId: string) {
+  async function exempt(studentId: string, subjectId: string, startDate = '2026-10-10') {
     const response = await post('/api/exemptions', {
       studentIds: [studentId],
       kind: 'full',
       subjectIds: [subjectId],
-      startDate: '2026-10-10',
+      startDate,
       endDate: null,
       slots: null,
       category: 'illness',
@@ -155,6 +155,11 @@ describe('the group answers of the class paths and of an exemption change', () =
         expect.objectContaining({ group_id: englishA, valid_until: '2027-06-01' }),
       ]);
       expect(await groupRows(one.id, maths)).toEqual([]);
+      // Spec review of the code, must-fix 5: the answer is audited, with its first day in no group.
+      const [entry] = await t.entries('student.group_not_placed', one.id);
+      expect(entry).toMatchObject({
+        new_value: { notPlaced: [{ subjectId: maths, from: '2026-10-12' }] },
+      });
     });
 
     // edge: "A student moves from 7 Yale to 7 Harvard … The move offers "Not placed yet" for
@@ -238,6 +243,24 @@ describe('the group answers of the class paths and of an exemption change', () =
       expect(placed.status, JSON.stringify(placed.body)).toBe(200);
       expect(await groupRows(two.id, english)).toEqual([
         expect.objectContaining({ group_id: e1, valid_from: '2026-10-21', cause: 'automatic' }),
+      ]);
+    });
+
+    // Spec review of the code, must-fix 3: "from the first day the exemption no longer covers",
+    // also a day before today.
+    it('places from the first day a void frees, also a day before today', async () => {
+      const oxford = await schoolClass();
+      const one = await pupil(oxford);
+      const e1 = await group([oxford], english);
+      const made = await exempt(one.id, english, '2026-10-05');
+      const response = await post(`/api/exemptions/${made.id}/void`, {
+        reason: 'Entered for the wrong student',
+        version: made.version,
+        groupAnswers: {},
+      });
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      expect(await groupRows(one.id, english)).toEqual([
+        expect.objectContaining({ group_id: e1, valid_from: '2026-10-05', cause: 'automatic' }),
       ]);
     });
 

@@ -5604,6 +5604,7 @@ export const uz: Texts<'one' | 'other'> = {
         group_reviewed: 'Guruhga joylashtirish koʻrib chiqildi',
         group_taken_out: 'Guruhdan chiqarildi',
         group_removed: 'Guruhga joylashtirish olib tashlandi',
+        group_not_placed: 'Guruhga joylashtirilmay qoldirildi',
         class_transferred: 'Boshqa sinfga koʻchirildi',
         class_transfer_changed: 'Sinfga koʻchirish oʻzgartirildi',
         class_transfer_cancelled: 'Sinfga koʻchirish bekor qilindi',

@@ -51,7 +51,20 @@ export const CLASS_GROUP_REFUSALS: Readonly<Record<string, ErrorCode>> = {
 };
 
 /** Task 11.29: the answer for one subject on a class path. */
-export type GroupAnswer = 'not_placed' | { readonly groupId: string };
+/**
+ * The answer of a subject: "Not placed yet", a chosen group, or (`leave`, never sent by a person)
+ * a subject the change does not touch: the exemption follow covers only the subjects it freed.
+ */
+export type GroupAnswer = 'not_placed' | 'leave' | { readonly groupId: string };
+
+/** A subject left "Not placed yet" where the student had a day in no group of it (audited). */
+export interface LeftNotPlaced {
+  readonly studentId: string;
+  readonly subjectId: string;
+  readonly from: SchoolDate;
+  /** The branch of the stretch's groups: the student's. */
+  readonly branchId: string;
+}
 
 /** A group as a class path reads it, after its lock. */
 export interface CoverGroup {
@@ -621,9 +634,10 @@ export async function planClassGroups(
     studentId: string,
     subjectId: string,
   ) => readonly { from: SchoolDate; until: SchoolDate }[] = () => [],
-): Promise<{ rows: CoverRow[]; refused: ErrorDetail[] }> {
+): Promise<{ rows: CoverRow[]; refused: ErrorDetail[]; notPlaced: LeftNotPlaced[] }> {
   const rows: CoverRow[] = [];
   const refused: ErrorDetail[] = [];
+  const notPlaced: LeftNotPlaced[] = [];
   for (const { index, row } of classRows) {
     if (row.from >= row.until) {
       continue;
@@ -635,7 +649,34 @@ export async function planClassGroups(
         continue;
       }
       const answer = required ? undefined : answerOf(row.studentId, subjectId);
+      if (answer === 'leave') {
+        continue;
+      }
       if (answer === 'not_placed') {
+        // Audited when it leaves a day in no group: the first such day of the stretch, where the
+        // subject binds the student (spec review of the code, must-fix 5).
+        const binding = [...stretch.groupIds].some((id) => {
+          const group = groups.get(id);
+          return group === undefined || openTo(group, sexOf(row.studentId));
+        });
+        const covering = [
+          ...heldOf(row.studentId).filter((one) => one.subjectId === subjectId),
+          ...exemptOf(row.studentId, subjectId),
+        ].filter((one) => one.from < one.until);
+        let day = stretch.from;
+        for (;;) {
+          const holding = covering.find((one) => one.from <= day && day < one.until);
+          if (holding === undefined) break;
+          day = holding.until;
+        }
+        if (binding && day < stretch.until) {
+          const branchId = [...stretch.groupIds]
+            .map((id) => groups.get(id)?.branchId)
+            .find((one) => one !== undefined);
+          if (branchId !== undefined) {
+            notPlaced.push({ studentId: row.studentId, subjectId, from: day, branchId });
+          }
+        }
         continue;
       }
       // A group the person chose is the one taken, as a named group of the import.
@@ -799,7 +840,7 @@ export async function planClassGroups(
       }
     }
   }
-  return { rows, refused };
+  return { rows, refused, notPlaced };
 }
 
 /**
@@ -1315,7 +1356,46 @@ export async function coverClassRows(
     requestId,
     input.importId,
   );
+  await recordNotPlaced(transaction, audit, access, planned.notPlaced, requestId);
   return { written: [...written, ...automatic], automatic };
+}
+
+/**
+ * Task 11.29 (CLAUDE.md, "Every change is audited"): a subject left "Not placed yet" by the
+ * person's answer is an entry `student.group_not_placed` on the student, in the transaction of
+ * the path, with each subject and its first day in no group.
+ */
+async function recordNotPlaced(
+  transaction: Transaction,
+  audit: Audit,
+  access: Access,
+  left: readonly LeftNotPlaced[],
+  requestId: string,
+): Promise<void> {
+  const byStudent = new Map<string, LeftNotPlaced[]>();
+  for (const one of left) {
+    const key = one.studentId.toLowerCase();
+    const seen = byStudent.get(key) ?? [];
+    const same = seen.find((was) => was.subjectId.toLowerCase() === one.subjectId.toLowerCase());
+    if (same === undefined) seen.push(one);
+    else if (one.from < same.from) seen.splice(seen.indexOf(same), 1, one);
+    byStudent.set(key, seen);
+  }
+  for (const subjects of byStudent.values()) {
+    const [first] = subjects;
+    if (first === undefined) continue;
+    await audit.record(transaction, {
+      branchId: first.branchId,
+      actorId: access.accountId,
+      assignmentId: access.assignmentId,
+      action: 'student.group_not_placed',
+      record: { type: 'student', id: first.studentId },
+      newValue: {
+        notPlaced: subjects.map((one) => ({ subjectId: one.subjectId, from: one.from })),
+      },
+      requestId,
+    });
+  }
 }
 
 /**

@@ -5552,6 +5552,7 @@ export const en = {
         group_reviewed: 'Group placement marked reviewed',
         group_taken_out: 'Taken out of a group',
         group_removed: 'Group placement removed',
+        group_not_placed: 'Left not placed in a group',
         class_transferred: 'Moved to another class',
         class_transfer_changed: 'Class move changed',
         class_transfer_cancelled: 'Class move cancelled',

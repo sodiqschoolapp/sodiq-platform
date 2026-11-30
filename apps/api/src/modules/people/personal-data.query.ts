@@ -137,6 +137,7 @@ export const ENTRY_ABOUT: Readonly<Record<PeopleAction, readonly About[]>> = {
   'student.group_reviewed': ['record'],
   'student.group_taken_out': ['record'],
   'student.group_removed': ['record'],
+  'student.group_not_placed': ['record'],
   // Task 3.3a: the moves of a student, on the student record.
   'student.class_transferred': ['record'],
   'student.class_transfer_changed': ['record'],

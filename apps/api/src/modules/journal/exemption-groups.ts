@@ -1,11 +1,10 @@
-import { schoolDateOf, type ErrorDetail, type ExemptionGroupAnswers } from '@sodiq/shared';
+import type { ErrorDetail, ExemptionGroupAnswers } from '@sodiq/shared';
 import { sql } from 'kysely';
-import { transactionMoment, type Transaction } from '../../database/transactions.js';
+import type { Transaction } from '../../database/transactions.js';
 import { ApiException } from '../../http/api-exception.js';
 import type { Access } from '../access/permission.guard.js';
 import type { Audit } from '../audit/audit.service.js';
 import { coverClassRows, groupAnswersOf, type GroupAnswer } from '../classes/class-groups.js';
-import { zoneOf } from '../classes/classes.service.js';
 
 /**
  * A full exemption as it stood before a change (task 11.29): its student and the days and
@@ -54,7 +53,9 @@ export async function fullExemptionsBefore(
  * while the student is in no group of the subject, the same step asks, for each subject it freed,
  * from the first day the exemption no longer covers: a group chosen, the smallest suitable one,
  * or "Not placed yet""). After the change is written, in its transaction: the days the exemption
- * covered that it no longer covers, from today on (decision 20), in a class that binds the student
+ * covered that it no longer covers, from the first of them (`07`; the spec review of the code,
+ * must-fix 3, replaced "from today on"), also a past one: a void, or an end dated before today,
+ * places from that day, as a backdated move does; in a class that binds the student
  * for a subject it covered, with no group row of the subject and no other full exemption of it.
  * Without `answers` such a day is refused `exemption_needs_group_answer`, the subjects named; with
  * them, those days are covered as a class path covers them (`coverClassRows`), for the freed
@@ -64,16 +65,11 @@ export async function followGroupsOfExemptions(
   transaction: Transaction,
   audit: Audit,
   access: Access,
-  branchId: string,
   before: readonly FullExemptionBefore[],
   answers: ExemptionGroupAnswers | undefined,
   requestId: string | undefined,
 ): Promise<void> {
   if (before.length === 0) return;
-  const today = schoolDateOf(
-    await transactionMoment(transaction),
-    await zoneOf(transaction, branchId),
-  );
   const gaps: {
     studentId: string;
     membershipId: string;
@@ -98,14 +94,17 @@ export async function followGroupsOfExemptions(
         select m.id as membership_id, m.class_id, m.valid_until, m.own_until, m.leaving_id,
           subject.subject_id,
           (
-            coalesce(class_row_gaps(m.id, subject.subject_id, ${today}::date), '{}'::datemultirange)
+            coalesce(
+              class_row_gaps(m.id, subject.subject_id, ${one.startDate}::date),
+              '{}'::datemultirange
+            )
             * datemultirange(daterange(${one.startDate}::date, ${one.endDate}::date + 1))
             - student_full_exemption_days(m.student_id, subject.subject_id)
           ) as days
         from class_memberships m
         cross join lateral (select class_group_subjects(m.class_id) as subject_id) subject
         where m.student_id = ${one.studentId}::uuid
-          and m.valid_from < m.valid_until and m.valid_until > ${today}::date
+          and m.valid_from < m.valid_until and m.valid_until > ${one.startDate}::date
           and (${one.allSubjects} or subject.subject_id = any(${sql.val([...one.subjectIds])}::uuid[]))
       )
       select membership_id, class_id, subject_id, lower(days)::text as first_day,
@@ -158,7 +157,7 @@ export async function followGroupsOfExemptions(
     const own = new Map(given.get(key) ?? []);
     for (const row of all.rows) {
       const subject = row.subject_id.toLowerCase();
-      if (!freed.has(`${key}|${subject}`)) own.set(subject, 'not_placed');
+      if (!freed.has(`${key}|${subject}`)) own.set(subject, 'leave');
     }
     answersByStudent.set(key, own);
   }

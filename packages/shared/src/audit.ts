@@ -172,6 +172,7 @@ export const AUDIT_ACTION_GROUPS = {
     'student.group_reviewed',
     'student.group_taken_out',
     'student.group_removed',
+    'student.group_not_placed',
     'student.class_transferred',
     'student.class_transfer_changed',
     'student.class_transfer_cancelled',

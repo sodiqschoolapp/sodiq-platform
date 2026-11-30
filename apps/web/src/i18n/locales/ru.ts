@@ -5830,6 +5830,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         group_reviewed: 'Зачисление в группу проверено',
         group_taken_out: 'Выведен из группы',
         group_removed: 'Зачисление в группу удалено',
+        group_not_placed: 'Оставлен без группы',
         class_transferred: 'Переведён в другой класс',
         class_transfer_changed: 'Перевод в класс изменён',
         class_transfer_cancelled: 'Перевод в класс отменён',
