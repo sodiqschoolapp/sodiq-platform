@@ -122,6 +122,7 @@ const SIBLINGS_SEEN =
 // against the branch of the request (every branch for the Super Admin) before the request key.
 const FM = 'src/modules/people/families.test.ts';
 const FAMILY_IDS = `${FM} > answers 404 for a student of another branch, an unknown one and an unknown or unlinked relative, with both branches unchanged`;
+const FAMILY_REPEAT = `${FM} > answers a repeat of the key with the stored list, refuses it from another account and checks every repeat again`;
 const PHONE_HOLDER =
   '04, Close relatives, and edge/close-relatives: the holder of a phone found by the phone match, in any branch; checked against the phone sent (relative_phone_changed), never read for the request';
 
@@ -394,7 +395,13 @@ export const PEOPLE_IDS: RouteIds = {
   ],
   'GET /api/people/students/:id/leaving-results': [studentPath([LEAVING_RESULTS])],
   'POST /api/people/families/confirm': [
-    branch('body:families[].studentIds', 'student', `${BODY}; ${QUERY}`, [FAMILY_IDS]),
-    branch('body:families[].relativeId', 'relative', `${BODY}; ${RELATIVES}`, [FAMILY_IDS]),
+    {
+      ...branch('body:families[].studentIds', 'student', `${BODY}; ${QUERY}`, [FAMILY_IDS]),
+      repeatIn: [FAMILY_REPEAT],
+    },
+    {
+      ...branch('body:families[].relativeId', 'relative', `${BODY}; ${RELATIVES}`, [FAMILY_IDS]),
+      repeatIn: [FAMILY_REPEAT],
+    },
   ],
 };

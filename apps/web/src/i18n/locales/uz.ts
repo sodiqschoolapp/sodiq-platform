@@ -1948,6 +1948,8 @@ export const uz: Texts<'one' | 'other'> = {
       RelativesController_find: 'Butun maktab boʻyicha qarindoshlarni topish',
       RelativesController_responsiblePreview: 'Masʼul qarindosh almashuvini oldindan koʻrish',
       RelativesController_changeResponsible: 'Masʼul qarindoshni almashtirish',
+      FamiliesController_list: 'Masʼul qarindoshi har xil oilalarni oʻqish',
+      FamiliesController_confirm: 'Aka-uka va opa-singillarga bitta masʼul qarindosh belgilash',
       RelativesController_unlink: 'Qarindoshni bogʻlanishdan chiqarish',
       ResultsReportsController_attendance: 'Davomat hisoboti',
       ResultsReportsController_attendanceExport: 'Davomat hisobotini eksport qilish',

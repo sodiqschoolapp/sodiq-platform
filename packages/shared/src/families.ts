@@ -86,8 +86,18 @@ export const familyChoiceSchema = z.strictObject({
 
 export type FamilyChoice = z.infer<typeof familyChoiceSchema>;
 
-export const familiesConfirmSchema = z.strictObject({
-  families: z.array(familyChoiceSchema).min(1).max(FAMILIES_CONFIRM_MAX),
-});
+export const familiesConfirmSchema = z
+  .strictObject({
+    families: z.array(familyChoiceSchema).min(1).max(FAMILIES_CONFIRM_MAX),
+  })
+  // A child is in one family: a body naming a child twice would move its mark twice and leave
+  // the family split (spec review of the code of #421, finding 2).
+  .refine(
+    (confirm) => {
+      const ids = confirm.families.flatMap((family) => family.studentIds);
+      return new Set(ids).size === ids.length;
+    },
+    { message: 'A child is named in one family only.', path: ['families'] },
+  );
 
 export type FamiliesConfirm = z.infer<typeof familiesConfirmSchema>;

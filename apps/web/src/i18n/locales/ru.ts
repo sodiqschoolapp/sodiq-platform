@@ -1923,6 +1923,8 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       RelativesController_find: 'Найти родственников по всей школе',
       RelativesController_responsiblePreview: 'Предпросмотр смены ответственного',
       RelativesController_changeResponsible: 'Сменить ответственного родственника',
+      FamiliesController_list: 'Прочитать семьи с разными ответственными родственниками',
+      FamiliesController_confirm: 'Назначить братьям и сёстрам одного ответственного родственника',
       RelativesController_unlink: 'Отвязать родственника',
       ResultsReportsController_attendance: 'Отчёт о посещаемости',
       ResultsReportsController_attendanceExport: 'Выгрузить отчёт о посещаемости',

@@ -117,7 +117,8 @@ export class Families {
       .map((relative) => ({
         id: relative.id,
         fullName: relative.fullName ?? '',
-        responsibleFor: relative.responsibleFor,
+        // Counted over the children shown: another branch's are counted by branch only.
+        responsibleFor: seen.filter((child) => child.mainRelativeId === relative.id).length,
         ownPassword: relative.ownPassword,
         common: relative.common,
       }))

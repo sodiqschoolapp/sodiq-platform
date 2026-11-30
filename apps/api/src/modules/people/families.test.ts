@@ -436,6 +436,19 @@ describe('brothers and sisters under one responsible relative (task 11.33)', () 
       });
     });
 
+    it('refuses a body that names a child in two families', async () => {
+      const { first, second, mother, father } = await twoParents();
+      const before = await bothBranches();
+      const response = await confirm({
+        families: [
+          { studentIds: [first.id, second.id], relativeId: mother },
+          { studentIds: [first.id, second.id], relativeId: father },
+        ],
+      });
+      refused(response, 400, 'validation_failed');
+      expect(await bothBranches()).toEqual(before);
+    });
+
     it('changes nothing in any family when one of them changed since the read', async () => {
       const one = await twoParents();
       const stale = await twoParents(t.north, t.south);
@@ -537,6 +550,14 @@ describe('brothers and sisters under one responsible relative (task 11.33)', () 
         404,
         'not_found',
       );
+      // A repeat with an unknown student, an unknown relative and a relative of another branch.
+      for (const repeat of [
+        { studentIds: [first.id, UNKNOWN], relativeId: mother },
+        { studentIds: [first.id, second.id], relativeId: UNKNOWN },
+        { studentIds: [first.id, second.id], relativeId: south.mother },
+      ]) {
+        refused(await confirm({ families: [repeat] }, t.vicePrincipal, '', key), 404, 'not_found');
+      }
       refused(await confirm(body, t.principal, '', key), 403, 'permission_denied');
       refused(await confirm(body, t.teacher, '', key), 403, 'permission_denied');
     });

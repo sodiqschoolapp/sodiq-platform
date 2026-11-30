@@ -1922,6 +1922,8 @@ export const en = {
       RelativesController_find: 'Find relatives of the whole school',
       RelativesController_responsiblePreview: 'Preview a change of the responsible relative',
       RelativesController_changeResponsible: 'Change the responsible relative',
+      FamiliesController_list: 'Read the families with different responsible relatives',
+      FamiliesController_confirm: 'Put brothers and sisters under one responsible relative',
       RelativesController_unlink: 'Unlink a relative',
       ResultsReportsController_attendance: 'Read the attendance report',
       ResultsReportsController_attendanceExport: 'Export the attendance report',
