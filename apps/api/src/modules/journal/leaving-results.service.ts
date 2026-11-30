@@ -155,6 +155,7 @@ export class LeavingResults {
           leftSubjectOn: null,
           atLeaving,
           decision: null,
+          noGroup: found.noGroup,
         };
         const record = finalQuarterRecord(input, 'at_leaving');
         results.push({
@@ -230,7 +231,19 @@ export async function subjectsOf(
       .execute(),
   ]);
   const classIds = [...new Set(classes.map((row) => row.class_id))];
-  const groupIds = [...new Set(groups.map((row) => row.group_id))];
+  // Task 11.29: the groups that draw from the student's classes, so a subject the student is in
+  // no group of still appears ("Exempt", "not placed, no lessons"; 07, Exemptions).
+  const drawing =
+    classIds.length === 0
+      ? []
+      : await transaction
+          .selectFrom('group_classes')
+          .select('group_id')
+          .where('class_id', 'in', classIds)
+          .execute();
+  const groupIds = [
+    ...new Set([...groups.map((row) => row.group_id), ...drawing.map((row) => row.group_id)]),
+  ];
   if (classIds.length === 0 && groupIds.length === 0) return [];
   const rows = await transaction
     .selectFrom('journals')

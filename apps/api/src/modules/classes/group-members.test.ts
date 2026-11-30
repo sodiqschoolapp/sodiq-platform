@@ -3,7 +3,7 @@ import {
   automaticPlacementResultSchema,
   groupListSchema,
   groupMembersSchema,
-  groupPlacementBoardSchema,
+  groupSetBoardSchema,
   studentDetailSchema,
   studentListSchema,
   type GroupMembers,
@@ -152,11 +152,13 @@ describe('group membership', () => {
       t.auditCount(),
     ]);
 
-  const board = (subjectId: string, grades: string, on = '2026-10-12', cookie = t.vicePrincipal) =>
-    get(`/api/groups/placement?subjectId=${subjectId}&grades=${grades}&on=${on}`, cookie);
+  /** Task 11.29: the set's page of a group's set (it replaced the screen by subject and grade). */
+  const board = (groupId: string, on = '2026-10-12', cookie = t.vicePrincipal) =>
+    get(`/api/groups/${groupId}/set?on=${on}`, cookie);
 
-  const automatic = (subjectId: string, grades: number[], from = '2026-10-12') =>
-    post('/api/groups/placement/automatic', { subjectId, grades, from });
+  /** Task 11.29: "Place automatically" of a group's set. */
+  const automatic = (groupId: string, from = '2026-10-12', cookie = t.vicePrincipal) =>
+    post(`/api/groups/${groupId}/set/automatic`, { from }, cookie);
 
   /** A signed-in account with a role in the North branch, or school-wide for the Senior Head Teacher. */
   async function signedIn(
@@ -520,12 +522,13 @@ describe('group membership', () => {
       expect(await rowsOf()).toEqual(before);
     });
 
-    it('refuses every role that does not edit groups, with nothing logged', async () => {
+    // Task 11.29 (decision 7): the Head Teacher of the subject places; one of another subject not.
+    it('refuses every role that does not place, and a Head Teacher of another subject, with nothing logged', async () => {
       const oxford = await schoolClass();
       const one = await pupil(oxford);
       const maths1 = await group([oxford]);
       const before = await rowsOf();
-      for (const cookie of [t.principal, headTeacher, tutor, t.teacher]) {
+      for (const cookie of [t.principal, otherHeadTeacher, tutor, t.teacher]) {
         refusedWith(await place(maths1, [one], '2026-10-12', cookie), 403, 'permission_denied');
       }
       expect(await rowsOf()).toEqual(before);
@@ -808,9 +811,9 @@ describe('group membership', () => {
       );
       refusedWith(
         await t.post(
-          '/api/groups/placement/automatic',
+          `/api/groups/${oldGroup}/set/automatic`,
           branch,
-          { subjectId: maths, grades: [7], from: '2026-01-12' },
+          { from: '2026-01-12' },
           t.admin,
         ),
         409,
@@ -820,26 +823,30 @@ describe('group membership', () => {
     });
   });
 
-  describe('the bulk placement screen and "Place automatically" (decisions 12 to 14)', () => {
-    it('lists the groups of the screen’s grades and the students not yet placed', async () => {
+  // Task 11.29: the set's page replaced the bulk screen by subject and grade (`05`, Group sets).
+  describe('the set\'s page and "Place automatically" (decisions 12 to 14 of 3.2b; task 11.29)', () => {
+    it('lists the groups of the set and the students not yet placed', async () => {
       const subject = await classes.subject({ grades: [9, 10] });
       const nine = await schoolClass(9);
       const ten = await schoolClass(10);
+      const elsewhere = await schoolClass(9);
       const placedLater = await pupil(nine, { grade: 9 });
       const waiting = await pupil(nine, { grade: 9 });
       const pair = await group([nine, ten], { subject, name: 'P-910' });
       const ninth = await group([nine], { subject, name: 'P-9' });
+      const apart = await group([elsewhere], { subject, name: 'P-9x' });
       placed(await place(ninth, [placedLater], '2026-11-02'));
-      const onNine = groupPlacementBoardSchema.parse((await board(subject, '9')).body);
-      expect(onNine.groups.map((one) => one.id)).toEqual([ninth]);
-      // A student placed from a later date is placed (decision 10).
-      expect(onNine.unplaced.map((one) => one.id)).toEqual([waiting.id]);
-      const onPair = groupPlacementBoardSchema.parse((await board(subject, '9,10')).body);
-      expect(onPair.groups.map((one) => one.id).sort()).toEqual([pair, ninth].sort());
-      refusedWith(await board(UNKNOWN, '9'), 404, 'not_found');
-      for (const cookie of [t.principal, headTeacher, tutor]) {
-        refusedWith(await board(subject, '9', '2026-10-12', cookie), 403, 'permission_denied');
-      }
+      const set = groupSetBoardSchema.parse((await board(ninth)).body);
+      // P-9 and P-910 share 9th class; P-9x shares none: another set.
+      expect(set.groups.map((one) => one.id).sort()).toEqual([pair, ninth].sort());
+      expect([pair, ninth]).toContain(set.key);
+      // A student placed from a later date is placed (decision 10 of 3.2b).
+      expect(set.notPlaced.map((one) => one.id)).toEqual([waiting.id]);
+      expect(
+        groupSetBoardSchema.parse((await board(apart)).body).groups.map((one) => one.id),
+      ).toEqual([apart]);
+      refusedWith(await board(UNKNOWN), 404, 'not_found');
+      refusedWith(await board(ninth, '2026-10-12', otherHeadTeacher), 403, 'permission_denied');
     });
 
     it('places every student into the smallest suitable group, tagged for review', async () => {
@@ -853,7 +860,7 @@ describe('group membership', () => {
       ];
       const alpha = await group([oxford, yale], { subject, name: 'A-8' });
       const beta = await group([oxford], { subject, name: 'B-8' });
-      const response = await automatic(subject, [8]);
+      const response = await automatic(beta);
       expect(response.status, JSON.stringify(response.body)).toBe(201);
       const result = automaticPlacementResultSchema.parse(response.body);
       expect(result.placed).toHaveLength(3);
@@ -889,8 +896,8 @@ describe('group membership', () => {
         request_id: reviewed.headers['x-request-id'],
         new_value: { review: false },
       });
-      const empty = groupPlacementBoardSchema.parse((await board(subject, '8')).body);
-      expect(empty.unplaced).toEqual([]);
+      const empty = groupSetBoardSchema.parse((await board(alpha)).body);
+      expect(empty.notPlaced).toEqual([]);
     });
 
     it('breaks a tie of sizes by the name of the group, the students in the order of their names', async () => {
@@ -901,16 +908,19 @@ describe('group membership', () => {
       // Created B first, so that the id would put it first: the name decides.
       const later = await group([oxford], { subject, name: 'Z-8' });
       const earlier = await group([oxford], { subject, name: 'Y-8' });
-      const response = await automatic(subject, [8]);
+      const response = await automatic(later);
       expect(automaticPlacementResultSchema.parse(response.body).placed).toEqual([
         { studentId: first.id, groupId: earlier },
         { studentId: second.id, groupId: later },
       ]);
     });
 
-    it('answers 404 for an unknown subject of a run, changing nothing', async () => {
+    it('answers 404 for an unknown group or one of another branch, changing nothing', async () => {
+      const southClass = await schoolClass(7, t.south, southYear);
+      const southGroup = await group([southClass], { branch: t.south, year: southYear });
       const before = await rowsOf();
-      refusedWith(await automatic(UNKNOWN, [7]), 404, 'not_found');
+      refusedWith(await automatic(UNKNOWN), 404, 'not_found');
+      refusedWith(await automatic(southGroup), 404, 'not_found');
       expect(await rowsOf()).toEqual(before);
     });
 
@@ -918,28 +928,29 @@ describe('group membership', () => {
       const subject = await classes.subject({ grades: [8] });
       const oxford = await schoolClass(8);
       const students = [await pupil(oxford, { grade: 8 }), await pupil(oxford, { grade: 8 })];
-      await group([oxford], { subject, size: 1 });
+      const small = await group([oxford], { subject, size: 1 });
       const before = await rowsOf();
-      const response = await automatic(subject, [8]);
+      const response = await automatic(small);
       refusedWith(response, 409, 'placement_no_seat');
       expect(detailsOf(response)).toHaveLength(1);
       expect(students.map((one) => one.id)).toContain(detailsOf(response)[0]?.recordId);
       expect(await rowsOf()).toEqual(before);
     });
 
-    it('uses only the screen’s groups: a grade 9 run leaves a 9 and 10 group alone (correction 1)', async () => {
+    it("uses only the set's groups: a run of one set leaves another set of the subject alone", async () => {
       const subject = await classes.subject({ grades: [9, 10] });
       const nine = await schoolClass(9);
       const ten = await schoolClass(10);
       const one = await pupil(nine, { grade: 9 });
-      const pair = await group([nine, ten], { subject });
-      const refused = await automatic(subject, [9]);
-      // The grade 9 screen shows no group: the student is not on it.
-      expect(automaticPlacementResultSchema.parse(refused.body).placed).toEqual([]);
-      const run = await automatic(subject, [9, 10]);
+      const other = await pupil(ten, { grade: 10 });
+      const pair = await group([nine], { subject });
+      const tenth = await group([ten], { subject });
+      const run = await automatic(pair);
       expect(automaticPlacementResultSchema.parse(run.body).placed).toEqual([
         { studentId: one.id, groupId: pair },
       ]);
+      expect(await rowsOfStudent(other.id)).toEqual([]);
+      expect(tenth).toBeTruthy();
     });
   });
 
@@ -1388,7 +1399,7 @@ describe('group membership', () => {
       const held = await holdOpen((transaction) =>
         writeInto(transaction, subject, tenth.id, [first], first, 'placement'),
       );
-      const run = automatic(subject, [9, 10]).then((response) => response);
+      const run = automatic(first).then((response) => response);
       await expect.poll(waitingForALock, { timeout: 20_000, interval: 50 }).toBeGreaterThan(0);
       held.release();
       expect(await held.done).toBeUndefined();
@@ -1417,7 +1428,7 @@ describe('group membership', () => {
       const held = await holdOpen((transaction) =>
         writeInto(transaction, subject, ninth.id, [first, second], first, 'automatic'),
       );
-      const run = automatic(subject, [9, 10]).then((response) => response);
+      const run = automatic(first).then((response) => response);
       await expect.poll(waitingForALock, { timeout: 20_000, interval: 50 }).toBeGreaterThan(0);
       held.release();
       expect(await held.done).toBeUndefined();
@@ -1444,7 +1455,7 @@ describe('group membership', () => {
       const left = await holdOpen((transaction) =>
         writeLeaving(transaction, leaver.id, '2026-10-12'),
       );
-      const run = automatic(subject, [9]).then((response) => response);
+      const run = automatic(g1).then((response) => response);
       await expect.poll(waitingForALock, { timeout: 20_000, interval: 50 }).toBeGreaterThan(0);
       left.release();
       expect(await left.done).toBeUndefined();

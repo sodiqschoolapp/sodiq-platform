@@ -333,6 +333,16 @@ const MESSAGE: Record<ErrorCode, string> = {
   group_membership_outside_year: 'The date is outside the academic year of the group.',
   group_membership_in_force: 'The group placement is in force.',
   group_membership_not_planned: 'The group placement has ended.',
+  group_membership_not_in_force: 'The group placement is not in force.',
+  group_membership_planned: 'The group placement is planned: withdraw it.',
+  group_take_out_exempt:
+    'The student is fully exempt: only the Academic Vice Principal takes them out.',
+  group_take_out_date: 'The date is outside the group placement.',
+  group_take_out_past_date: 'A past date is not allowed here.',
+  group_take_out_has_entries_today: "The student has entries today in the group's journal.",
+  group_take_out_has_entries:
+    "An entry was saved meanwhile in the group's journal: the placement is not removed.",
+  exemption_needs_group_answer: 'Each subject the exemption freed needs an answer.',
   group_has_members: 'The group has members in force or planned.',
   group_size_below_members: 'The group holds more members on some date from today on.',
   group_class_has_members: 'The group holds or held students of a class taken out.',

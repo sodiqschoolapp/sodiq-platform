@@ -20,6 +20,7 @@ import {
 } from '@sodiq/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, branchHeader } from '@/api/client';
 import { answerOf, ApiFailure } from '@/api/failure';
@@ -34,6 +35,12 @@ import { SECTION_TITLE } from '@/components/ui/control';
 import { useView } from '@/features/access/use-view';
 import { useClassFullText } from '@/features/classes/class-members';
 import { classesQuery } from '@/features/classes/classes-api';
+import {
+  answerSubjectsOf,
+  GroupAnswerFields,
+  readAnswers,
+  type TypedAnswers,
+} from '@/features/classes/group-answers';
 import { groupsQuery } from '@/features/classes/groups-api';
 import { schoolDateText } from '@/lib/dates';
 import { asFormSchema } from './form-schema';
@@ -143,9 +150,13 @@ export function ClassMoveForm({
   onStale,
   onCancel,
 }: MoveFormProps & { label: string; move: StudentMove | null }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { branchId } = useView();
   const classes = useQuery({ ...classesQuery(branchId), enabled: branchId !== null });
+  // Task 11.29 (`04`, Movements): the split or group subjects of the new class, each answered
+  // with the smallest suitable group (the default), a group chosen, or "Not placed yet".
+  const groups = useQuery({ ...groupsQuery(branchId), enabled: branchId !== null });
+  const [answers, setAnswers] = useState<TypedAnswers>({});
   const withLanguage = useLanguageConfirm(label);
   // Task 8.6: the entries of the journals left on or after the date.
   const { withEntries, dialog } = useJournalEntries({ movesDate: true });
@@ -164,15 +175,18 @@ export function ClassMoveForm({
       toClassId: move?.toClass?.id ?? '',
       from: move?.from ?? nextDay(student.today),
     },
-    read: (typed) =>
-      move === null
+    read: (typed) => {
+      const answered = readAnswers(answers, subjectsOf(typed.toClassId));
+      return move === null
         ? {
             studentId: student.id,
             version: student.version,
             toClassId: typed.toClassId,
             from: typed.from,
+            ...answered,
           }
-        : { version: student.version, toClassId: typed.toClassId, from: typed.from },
+        : { version: student.version, toClassId: typed.toClassId, from: typed.from, ...answered };
+    },
     save: async (input) => {
       const to = classes.data?.classes.find((one) => one.id === input.toClassId);
       const from = student.class;
@@ -221,6 +235,23 @@ export function ClassMoveForm({
   });
   const title =
     move === null ? t('people.students.moves.moveClass') : t('people.students.moves.changeTitle');
+  // A subject whose group the student keeps (one that also draws from the new class) is not asked.
+  function subjectsOf(classId: string) {
+    const all = groups.data?.groups ?? [];
+    return answerSubjectsOf(
+      all,
+      classId,
+      i18n.language,
+      (subjectId) =>
+        !(student.groups ?? []).some(
+          (held) =>
+            held.subjectId === subjectId &&
+            all.some(
+              (other) => other.id === held.id && other.classes.some((one) => one.id === classId),
+            ),
+        ),
+    );
+  }
   // H24: a full class named with its first day without a seat.
   const classFullText = useClassFullText(form.failure);
   return (
@@ -244,6 +275,11 @@ export function ClassMoveForm({
             {...form.bind('toClassId')}
           />
           <DateField label={t('people.students.moves.from')} {...form.bind('from')} />
+          <GroupAnswerFields
+            subjects={subjectsOf(form.bind('toClassId').value)}
+            answers={answers}
+            onChange={setAnswers}
+          />
         </RecordForm>
       )}
     </section>

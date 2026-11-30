@@ -445,6 +445,19 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     group_membership_in_force:
       'Ученик уже в группе. Отменить можно только зачисление, которое ещё не началось.',
     group_membership_not_planned: 'Это зачисление в группу закончилось. Отменять нечего.',
+    group_membership_not_in_force: 'Это зачисление в группу сегодня не действует, выводить нечего.',
+    group_membership_planned: 'Это зачисление в группу ещё не началось. Отмените его.',
+    group_take_out_exempt:
+      'У ученика полное освобождение от этого предмета. Вывести его из группы могут только заместитель директора по учебной работе или суперадминистратор.',
+    group_take_out_date: 'Выберите дату после первого дня зачисления и до его окончания.',
+    group_take_out_past_date:
+      'Прошедшую дату может выбрать только заместитель директора по учебной работе или суперадминистратор, в открытой четверти.',
+    group_take_out_has_entries_today:
+      'У ученика уже есть записи сегодня в журнале этой группы. Выведите его с завтрашнего дня.',
+    group_take_out_has_entries:
+      'Тем временем ученику что-то внесли в журнал этой группы, поэтому зачисление нельзя удалить. Выведите ученика ещё раз: зачисление закончится с даты.',
+    exemption_needs_group_answer:
+      'Для каждого предмета, от которого освобождало это освобождение, выберите группу, наименьшую подходящую группу или «Пока не распределён».',
     group_has_members:
       'В группе есть ученики сейчас или с более поздней даты. Сначала отмените их зачисление или переведите их, затем отправьте группу в архив.',
     group_size_below_members:
@@ -1744,8 +1757,10 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       GroupsController_groupMembers: 'Ученики группы',
       GroupsController_list: 'Список групп',
       GroupsController_place: 'Добавить учеников в группу',
-      GroupsController_placeAutomatically: 'Распределить учеников по группам',
-      GroupsController_placementBoard: 'Распределение по группам',
+      GroupsController_placeSetAutomatically: 'Распределить учеников набора групп автоматически',
+      GroupsController_sets: 'Смотреть наборы групп',
+      GroupsController_set: 'Смотреть набор групп',
+      GroupsController_takeOut: 'Вывести ученика из группы',
       GroupsController_restore: 'Восстановить группу',
       GroupsController_reviewed: 'Отметить членство в группе проверенным',
       GroupsController_slotCheck: 'Проверить общие уроки классов',
@@ -4329,6 +4344,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       },
       moves: {
         moveClass: 'Перевести в другой класс',
+        notPlaced: 'Пока не распределять в',
         moveGroup: 'Перевести в другую группу',
         change: 'Изменить перевод в {{target}}',
         cancel: 'Отменить перевод в {{target}}',
@@ -5812,6 +5828,9 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         group_joined: 'Зачислен в группу',
         group_withdrawn: 'Зачисление в группу отменено',
         group_reviewed: 'Зачисление в группу проверено',
+        group_taken_out: 'Выведен из группы',
+        group_removed: 'Зачисление в группу удалено',
+        group_not_placed: 'Оставлен без группы',
         class_transferred: 'Переведён в другой класс',
         class_transfer_changed: 'Перевод в класс изменён',
         class_transfer_cancelled: 'Перевод в класс отменён',
@@ -6238,6 +6257,69 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     mixedGroupsUnnamed: 'Группа этого класса',
   },
   groups: {
+    // Task 11.29: the group answers of a class path.
+    answers: {
+      title: 'Группы',
+      smallest: 'Наименьшая подходящая группа',
+      notPlaced: 'Пока не распределять',
+    },
+    set: {
+      bySet: 'По наборам',
+      allGroups: 'Все группы',
+      title: 'Набор групп',
+      automaticText_one:
+        '{{n}} нераспределённый ученик попадёт в наименьшую подходящую группу набора. Освобождённые пропускаются.',
+      automaticText_few:
+        '{{n}} нераспределённых ученика попадут в наименьшие подходящие группы набора. Освобождённые пропускаются.',
+      automaticText_many:
+        '{{n}} нераспределённых учеников попадут в наименьшие подходящие группы набора. Освобождённые пропускаются.',
+      automaticText_other:
+        '{{n}} нераспределённых ученика попадут в наименьшие подходящие группы набора. Освобождённые пропускаются.',
+      exempt: 'Освободить от этого предмета',
+      done: {
+        takenOut: 'Ученик выведен из группы с выбранной даты.',
+        removed: 'Зачисление удалено: записей не было.',
+        moved: 'Ученик переведён в другую группу.',
+        withdrawn: 'Запланированное зачисление отменено.',
+      },
+      groups: 'Группы набора',
+      notPlaced: 'Не распределены',
+      notPlacedCaption: 'Нераспределённые ученики',
+      exemptNoGroup: 'Освобождены, без группы',
+      noExempt: 'Нет освобождённых учеников без группы.',
+      exemptLine: 'Полное освобождение, с {{from}} по {{until}}',
+      noTeacher: 'Учителя пока нет',
+      teacher: 'Учитель: {{name}}',
+      vacancy: 'вакансия',
+      sex: {
+        male: 'Только мальчики',
+        female: 'Только девочки',
+      },
+      move: 'Перевести',
+      takeOut: 'Вывести из группы',
+      takeOutText:
+        'Если с начала зачисления ничего не внесено, оно удаляется, как будто его не было. Иначе ученик выходит из группы с выбранной даты.',
+      moveText: 'Ученик переходит в другую группу набора с выбранной даты.',
+      toGroup: 'В группу',
+      from: 'С даты',
+      othersCount_one: '{{n}} ученик других классов не показан.',
+      othersCount_few: '{{n}} ученика других классов не показаны.',
+      othersCount_many: '{{n}} учеников других классов не показаны.',
+      othersCount_other: '{{n}} ученика других классов не показаны.',
+      open: 'Открыть набор',
+      placed: 'Распределены',
+      exemptCount: 'Освобождены, без группы',
+      groupCount: 'Группы',
+      classes: 'Классы',
+      subject: 'Предмет',
+      teacherFilter: 'Учитель',
+      withNotPlaced: 'С нераспределёнными учениками',
+      archived: 'Показать архивные группы',
+      caption: 'Наборы групп',
+      empty: 'Наборов групп пока нет.',
+      unfold: 'Показать группы',
+      fold: 'Скрыть группы',
+    },
     title: 'Группы',
     classesLink: 'Классы',
     caption: 'Группы филиала',
@@ -8640,6 +8722,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         exempt: 'Освобождён',
         no_result: 'Нет итога',
         not_assessed: 'Не аттестован',
+        not_placed: 'Без группы, уроков нет',
       },
       work: '{{title}}: {{score}} из {{total}}, {{percent}}%',
       mark: 'Отметка {{mark}}',
@@ -8902,6 +8985,8 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       void: 'Аннулировать, внесено по ошибке',
       voidBatch: 'Аннулировать всю группу',
       voidReason: 'Почему аннулируется',
+      groupsAsked:
+        'Освобождение больше не покрывает предмет ученика без группы. Выберите группу для каждого или оставьте без группы.',
       check: 'Проверить',
       save: 'Сохранить',
       confirm: 'Освободить',
@@ -9074,6 +9159,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       backFromExemption: 'вернулся после освобождения',
       exemptResult: 'Освобождён',
       notAssessedResult: 'Не аттестован',
+      notPlacedResult: 'Без группы',
       keptShort: 'оставлен',
       basedOn: 'по {{expected}} из {{held}} уроков',
       exemptCell: {
@@ -9533,6 +9619,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
           exempt: 'Освобождён',
           not_assessed: 'Не аттестован',
           no_result: 'Нет результата',
+          not_placed: 'Не распределён',
         },
         result: '{{value}} · {{grade}}',
       },
@@ -9615,11 +9702,17 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       fewerSubjects_few: '{{count}}, меньше предметов',
       fewerSubjects_many: '{{count}}, меньше предметов',
       fewerSubjects_other: '{{count}}, меньше предметов',
-      states: { exempt: 'Освобождён', not_assessed: 'Не аттестован', no_result: 'Нет результата' },
+      states: {
+        exempt: 'Освобождён',
+        not_assessed: 'Не аттестован',
+        no_result: 'Нет результата',
+        not_placed: 'Не распределён, уроков нет',
+      },
       flags: {
         few_lessons: 'Мало уроков, решение при закрытии',
         attendance_only: 'Только посещаемость, решение при закрытии',
         left_subject: 'Выбыл с предмета {{date}}',
+        not_placed: 'Часть четверти не распределён, решение при закрытии',
       },
       provisional: 'Предварительно: четверть открыта',
       notOfficial: 'Неофициальная',
@@ -9658,6 +9751,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         exempt: 'Освобождён',
         not_assessed: 'Не аттестован',
         no_result: 'Нет результата',
+        not_placed: 'Не распределён, уроков нет',
       },
       closeAgain: 'Закрыть снова',
       closeAgainTitle: 'Закрыть {{journal}} снова',
@@ -9800,6 +9894,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         few_lessons: 'мало уроков',
         attendance_only: 'только посещаемость',
         left_subject: 'выбыл из предмета',
+        not_placed: 'не распределён',
       },
       decisions: {
         keep: 'Оставить число',
@@ -9841,6 +9936,8 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     notOfficial: 'Неофициальная: эта четверть не входит в годовой результат.',
     none: '—',
     notAssessed: 'Не аттестован',
+    notPlacedNoLessons: 'Не распределён, уроков нет',
+    yearDecisionMissing: 'Годовой оценки нет: не принято решение по четверти',
     attendanceOnly: 'Только посещаемость',
     openLessons: 'Уроки за показателем «{{part}}», {{subject}}',
     columns: {
@@ -9864,6 +9961,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     },
     labels: {
       provisional: 'предварительно',
+      notPlaced: 'не распределён с {{from}} по {{until}}',
       leftOut: 'не учтено: {{parts}}',
       countsFrom: 'с {{date}}',
       leftSubjectOn: 'вышел из предмета {{date}}',
@@ -9873,6 +9971,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       few_lessons: 'мало уроков: решается при закрытии',
       attendance_only: 'только посещаемость: решается при закрытии',
       left_subject: 'вышел из предмета: решается при закрытии',
+      not_placed: 'часть четверти не распределён: решение при закрытии',
     },
     yearTitle: 'Годовой результат',
     yearResult_one: '{{shown}}, оценка {{grade}} · по {{count}} из 4 четвертей',

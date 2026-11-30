@@ -45,6 +45,8 @@ import { Audit } from '../audit/audit.service.js';
 import {
   CLASS_GROUP_REFUSALS,
   coverClassRows,
+  groupAnswersOf,
+  refuseForeignAnswerGroups,
   lockPlacementGroups,
 } from '../classes/class-groups.js';
 import {
@@ -530,6 +532,7 @@ export class Students {
           refusingConstraints(
             () =>
               this.transactions.run(access.branchIds, async (transaction) => {
+                await refuseForeignAnswerGroups(transaction, input.groups, input.notPlaced);
                 const id = await this.createIn(transaction, access, input, requestId);
                 return this.readDetail(transaction, access, id);
               }),
@@ -662,6 +665,9 @@ export class Students {
       // Decision 9: every group the placement may touch, before its first write.
       const groups = await lockPlacementGroups(transaction, [placement.id], [id]);
       await writePlacement(transaction, this.audit, access, placement, rows, 'create', requestId);
+      // Task 11.29: the person's answers; the import names its groups instead.
+      const answers =
+        chosenGroups === undefined ? await groupAnswersOf(transaction, input, [id]) : undefined;
       // Task 3.2c: a group of every split or group subject of the
       // class from the start date; the refusal names the class field.
       await coverClassRows(
@@ -683,6 +689,7 @@ export class Students {
           giveBack: null,
           groups,
           pathOf: () => 'classId',
+          ...(answers === undefined ? {} : { answers }),
           ...(chosenGroups === undefined
             ? {}
             : {

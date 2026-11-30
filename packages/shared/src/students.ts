@@ -3,7 +3,7 @@ import { phoneLeftEmpty } from './phones.js';
 import { schoolGradeSchema } from './grades.js';
 import { schoolDateSchema } from './academic-year.js';
 import { personNameSchema } from './accounts.js';
-import { classNotRestoredSchema, studentClassSchema } from './classes.js';
+import { classNotRestoredSchema, groupAnswersShape, studentClassSchema } from './classes.js';
 import { studentGroupSchema } from './groups.js';
 import { moveClassSchema, moveGroupSchema, studentMoveSchema } from './moves.js';
 import { branchMoveLineSchema, studentBranchMoveSchema } from './branch-moves.js';
@@ -328,6 +328,8 @@ export const studentCreateSchema = z
      * zone (`student_needs_class`), optional for a later start.
      */
     classId: z.uuid().nullable().default(null),
+    /** Task 11.29: the answers for the class's split and group subjects (`groupAnswersShape`). */
+    ...groupAnswersShape,
   })
   .refine(documentPair, DOCUMENT_PAIR);
 
@@ -795,6 +797,7 @@ export const studentReturnSchema = z.strictObject({
   version: versionSchema,
   /** Into another class: the entries of the journals left on or after `from`, voided with a reason (task 8.6). */
   journalEntries: journalEntriesChoiceSchema.optional(),
+  ...groupAnswersShape,
 });
 
 export type StudentReturn = z.infer<typeof studentReturnSchema>;
@@ -806,6 +809,7 @@ export const studentRestoreSchema = z.strictObject({
   classId: z.uuid(),
   reason: statusReasonSchema,
   version: versionSchema,
+  ...groupAnswersShape,
 });
 
 export type StudentRestore = z.infer<typeof studentRestoreSchema>;

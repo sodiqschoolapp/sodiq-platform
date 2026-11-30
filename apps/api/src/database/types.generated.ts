@@ -827,6 +827,7 @@ export interface GroupMemberships {
   review: Generated<boolean>;
   student_id: string;
   subject_id: string;
+  taken_out_on: string | null;
   valid_from: string;
   valid_until: string;
   written_by_move_id: string | null;
@@ -1183,6 +1184,7 @@ export interface JournalVoids {
   created_at: Generated<Timestamp>;
   given_back_at: Timestamp | null;
   given_back_by: string | null;
+  group_membership_id: string | null;
   id: Generated<string>;
   leaving_id: string | null;
   mark: number | null;

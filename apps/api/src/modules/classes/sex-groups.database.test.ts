@@ -299,18 +299,33 @@ describe('groups for one sex in the database', () => {
     });
   });
 
+  /** Task 11.29 (0193): the binding rule as `class_row_needs_groups` reads it, for a class row. */
+  async function needsGroups(written: Promise<string>): Promise<boolean> {
+    const id = await written;
+    const found = await sql<{ needs: boolean | null }>`
+      select bool_or(class_row_needs_groups(m.id, m.class_id, '-infinity'::date)) as needs
+      from class_memberships m
+      where m.id = ${id}::uuid or m.student_id = ${id}::uuid
+    `.execute(database.migrator);
+    return found.rows[0]?.needs === true;
+  }
+
   describe('the students a subject binds', () => {
     it('lets a girl join a class whose taekwondo groups are all for the boys, without one', async () => {
       const oxford = await classes.schoolClass(north, year);
       await classes.group(north, year, taekwondo, [oxford], { sex: 'male' });
       const girl = await members.student(north, { startsOn: '2026-09-01', sex: 'female' });
-      await members.member({ branch: north, classId: oxford, studentId: girl, from: '2026-10-15' });
+      expect(
+        await needsGroups(
+          members.member({ branch: north, classId: oxford, studentId: girl, from: '2026-10-15' }),
+        ),
+      ).toBe(false);
       const boy = await members.student(north, { startsOn: '2026-09-01', sex: 'male' });
       expect(
-        await refusal(
+        await needsGroups(
           members.member({ branch: north, classId: oxford, studentId: boy, from: '2026-10-15' }),
         ),
-      ).toMatchObject({ code: CHECK_VIOLATION, constraint: 'class_memberships_need_groups' });
+      ).toBe(true);
     });
 
     it('lets a boy in with his taekwondo group, and binds a girl to gymnastics for the girls', async () => {
@@ -340,10 +355,10 @@ describe('groups for one sex in the database', () => {
       });
       const girl = await members.student(north, { startsOn: '2026-09-01', sex: 'female' });
       expect(
-        await refusal(
+        await needsGroups(
           members.member({ branch: north, classId: oxford, studentId: girl, from: '2026-10-15' }),
         ),
-      ).toMatchObject({ constraint: 'class_memberships_need_groups' });
+      ).toBe(true);
       expect(girls).toBeTruthy();
     });
 
@@ -353,10 +368,10 @@ describe('groups for one sex in the database', () => {
       await classes.group(north, year, pe, [oxford]);
       const girl = await members.student(north, { startsOn: '2026-09-01', sex: 'female' });
       expect(
-        await refusal(
+        await needsGroups(
           members.member({ branch: north, classId: oxford, studentId: girl, from: '2026-10-15' }),
         ),
-      ).toMatchObject({ constraint: 'class_memberships_need_groups' });
+      ).toBe(true);
     });
 
     it('lists no girl as a gap of a subject whose groups are all for the boys', async () => {

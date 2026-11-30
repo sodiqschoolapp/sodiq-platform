@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { leftEmpty, type RequiredWhen } from './required-when.js';
 import { schoolDateSchema } from './academic-year.js';
+import { groupAnswersShape } from './classes.js';
 import { accountNamedSchema } from './reset-entries.js';
 
 /**
@@ -207,13 +208,35 @@ export const exemptionCreateRequiredWhen: RequiredWhen = {
   endDate: (values) => values.kind === 'temporary' || !leftEmpty(values.slots),
 };
 
+/**
+ * Task 11.29 (`07`, Exemptions): "When such an exemption ends early, is cancelled or is voided
+ * while the student is in no group of the subject, the same step asks, for each subject it freed,
+ * from the first day the exemption no longer covers: a group chosen, the smallest suitable one, or
+ * "Not placed yet"." The change is refused `exemption_needs_group_answer` without this field
+ * when such a subject exists; with it, a subject in neither list takes the smallest group.
+ */
+export const exemptionGroupAnswersSchema = z.strictObject(groupAnswersShape);
+
+export type ExemptionGroupAnswers = z.infer<typeof exemptionGroupAnswersSchema>;
+
+const exemptionEditShape = {
+  ...exemptionFieldsShape,
+  version: z.int().min(1),
+  choices: choicesSchema,
+};
+
+/** The preview of an edit before the start: the edit without its group answers. */
+export const exemptionEditPreviewSchema = z
+  .strictObject(exemptionEditShape)
+  .superRefine((value, context) => {
+    checkFields(value, context);
+  });
+
+export type ExemptionEditPreview = z.infer<typeof exemptionEditPreviewSchema>;
+
 /** An edit before the start (`edge/exemptions`, row 4: "Before the start date every field can be changed"). */
 export const exemptionEditSchema = z
-  .strictObject({
-    ...exemptionFieldsShape,
-    version: z.int().min(1),
-    choices: choicesSchema,
-  })
+  .strictObject({ ...exemptionEditShape, groupAnswers: exemptionGroupAnswersSchema.optional() })
   .superRefine((value, context) => {
     checkFields(value, context);
   });
@@ -221,10 +244,16 @@ export const exemptionEditSchema = z
 export type ExemptionEdit = z.infer<typeof exemptionEditSchema>;
 
 /** A new end date, shorter or longer ("End" from a date; "the exemption must be longer"). */
-export const exemptionEndSchema = z.strictObject({
+export const exemptionEndPreviewSchema = z.strictObject({
   endDate: schoolDateSchema,
   version: z.int().min(1),
   choices: choicesSchema,
+});
+
+export type ExemptionEndPreview = z.infer<typeof exemptionEndPreviewSchema>;
+
+export const exemptionEndSchema = exemptionEndPreviewSchema.extend({
+  groupAnswers: exemptionGroupAnswersSchema.optional(),
 });
 
 export type ExemptionEnd = z.infer<typeof exemptionEndSchema>;
@@ -233,6 +262,7 @@ export type ExemptionEnd = z.infer<typeof exemptionEndSchema>;
 export const exemptionVoidSchema = z.strictObject({
   reason: trimmed(EXEMPTION_VOID_REASON_MAX),
   version: z.int().min(1),
+  groupAnswers: exemptionGroupAnswersSchema.optional(),
 });
 
 export type ExemptionVoid = z.infer<typeof exemptionVoidSchema>;
@@ -243,15 +273,22 @@ export const exemptionVoidPreviewSchema = z.strictObject({ version: z.int().min(
 export type ExemptionVoidPreview = z.infer<typeof exemptionVoidPreviewSchema>;
 
 /** The end of every live exemption of a batch, with the late-entry choices. */
-export const exemptionBatchEndSchema = z.strictObject({
+export const exemptionBatchEndPreviewSchema = z.strictObject({
   endDate: schoolDateSchema,
   choices: choicesSchema,
+});
+
+export type ExemptionBatchEndPreview = z.infer<typeof exemptionBatchEndPreviewSchema>;
+
+export const exemptionBatchEndSchema = exemptionBatchEndPreviewSchema.extend({
+  groupAnswers: exemptionGroupAnswersSchema.optional(),
 });
 
 export type ExemptionBatchEnd = z.infer<typeof exemptionBatchEndSchema>;
 
 export const exemptionBatchVoidSchema = z.strictObject({
   reason: trimmed(EXEMPTION_VOID_REASON_MAX),
+  groupAnswers: exemptionGroupAnswersSchema.optional(),
 });
 
 export type ExemptionBatchVoid = z.infer<typeof exemptionBatchVoidSchema>;

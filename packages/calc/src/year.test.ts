@@ -107,3 +107,25 @@ describe('yearResult', () => {
     expect(codeOf([q, q, q, 'missing' as QuarterOutcome])).toBe('out_of_range');
   });
 });
+
+// docs/spec/07-journal.md, Exemptions: a quarter "not placed, no lessons" is "never silently
+// dropped from the year result" (edge/students-classes-groups); the owner, 29 November 2026: no
+// year number while such a quarter is undecided; once it is "Not assessed", it is left out.
+describe('yearResult with a quarter "not placed, no lessons"', () => {
+  it('gives no number while the quarter is undecided, naming it', () => {
+    expect(yearResult([Fraction.whole(80n), 'not_placed', Fraction.whole(70n), 'exempt'])).toEqual({
+      kind: 'decision_missing',
+      quarters: [2],
+    });
+    expect(yearResult(['not_placed', 'not_placed', 'no_result', 'no_result'])).toEqual({
+      kind: 'decision_missing',
+      quarters: [1, 2],
+    });
+  });
+
+  it('leaves the quarter out once it is decided Not assessed', () => {
+    expect(
+      yearResult([Fraction.whole(80n), 'not_assessed', Fraction.whole(70n), 'exempt']),
+    ).toMatchObject({ kind: 'number', shown: 75n, basedOn: 2 });
+  });
+});

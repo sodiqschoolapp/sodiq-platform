@@ -459,6 +459,21 @@ export const uz: Texts<'one' | 'other'> = {
     group_membership_in_force:
       'Oʻquvchi allaqachon guruhda. Faqat hali boshlanmagan joylashtirishni bekor qilish mumkin.',
     group_membership_not_planned: 'Guruhga bu joylashtirish tugagan. Bekor qiladigan narsa yoʻq.',
+    group_membership_not_in_force:
+      'Guruhga bu joylashtirish bugun amalda emas, chiqaradigan narsa yoʻq.',
+    group_membership_planned: 'Guruhga bu joylashtirish hali boshlanmagan. Uni bekor qiling.',
+    group_take_out_exempt:
+      'Oʻquvchi bu fandan toʻliq ozod qilingan. Uni guruhdan faqat oʻquv ishlari boʻyicha direktor oʻrinbosari yoki super administrator chiqara oladi.',
+    group_take_out_date:
+      'Joylashtirishning birinchi kunidan keyingi va tugashidan oldingi sanani tanlang.',
+    group_take_out_past_date:
+      'Oʻtgan sanani faqat oʻquv ishlari boʻyicha direktor oʻrinbosari yoki super administrator, ochiq chorakda tanlay oladi.',
+    group_take_out_has_entries_today:
+      'Oʻquvchining bugun bu guruh jurnalida yozuvlari bor. Uni ertadan boshlab chiqaring.',
+    group_take_out_has_entries:
+      'Shu orada oʻquvchiga bu guruh jurnalida yozuv kiritildi, shuning uchun joylashtirishni olib tashlab boʻlmaydi. Oʻquvchini yana chiqaring: joylashtirish sanadan boshlab tugaydi.',
+    exemption_needs_group_answer:
+      'Ozodlik qamragan har bir fan uchun guruhni, eng kichik mos guruhni yoki «Hali joylashtirilmagan»ni tanlang.',
     group_has_members:
       'Guruhda hozir yoki keyingi sanadan oʻquvchilar bor. Avval ularni bekor qiling yoki koʻchiring, keyin guruhni arxivlang.',
     group_size_below_members:
@@ -1764,8 +1779,11 @@ export const uz: Texts<'one' | 'other'> = {
       GroupsController_groupMembers: 'Guruh oʻquvchilari',
       GroupsController_list: 'Guruhlar roʻyxati',
       GroupsController_place: 'Guruhga oʻquvchilar qoʻshish',
-      GroupsController_placeAutomatically: 'Oʻquvchilarni guruhlarga taqsimlash',
-      GroupsController_placementBoard: 'Guruhlarga taqsimlash jadvali',
+      GroupsController_placeSetAutomatically:
+        'Guruhlar toʻplami oʻquvchilarini avtomatik joylashtirish',
+      GroupsController_sets: 'Guruhlar toʻplamlarini koʻrish',
+      GroupsController_set: 'Guruhlar toʻplamini koʻrish',
+      GroupsController_takeOut: 'Oʻquvchini guruhdan chiqarish',
       GroupsController_restore: 'Guruhni tiklash',
       GroupsController_reviewed: 'Guruh aʼzoligini koʻrib chiqilgan deb belgilash',
       GroupsController_slotCheck: 'Sinflarning umumiy darslarini tekshirish',
@@ -4153,6 +4171,7 @@ export const uz: Texts<'one' | 'other'> = {
       },
       moves: {
         moveClass: 'Boshqa sinfga koʻchirish',
+        notPlaced: 'Hali joylashtirilmasin',
         moveGroup: 'Boshqa guruhga koʻchirish',
         change: '{{target}}ga koʻchirishni oʻzgartirish',
         cancel: '{{target}}ga koʻchirishni bekor qilish',
@@ -5583,6 +5602,9 @@ export const uz: Texts<'one' | 'other'> = {
         group_joined: 'Guruhga joylashtirildi',
         group_withdrawn: 'Guruhga joylashtirish bekor qilindi',
         group_reviewed: 'Guruhga joylashtirish koʻrib chiqildi',
+        group_taken_out: 'Guruhdan chiqarildi',
+        group_removed: 'Guruhga joylashtirish olib tashlandi',
+        group_not_placed: 'Guruhga joylashtirilmay qoldirildi',
         class_transferred: 'Boshqa sinfga koʻchirildi',
         class_transfer_changed: 'Sinfga koʻchirish oʻzgartirildi',
         class_transfer_cancelled: 'Sinfga koʻchirish bekor qilindi',
@@ -5998,6 +6020,63 @@ export const uz: Texts<'one' | 'other'> = {
     mixedGroupsUnnamed: 'Bu sinfning guruhi',
   },
   groups: {
+    // Task 11.29: the group answers of a class path.
+    answers: {
+      title: 'Guruhlar',
+      smallest: 'Eng mos boʻsh oʻrinli guruh',
+      notPlaced: 'Hali joylashtirilmasin',
+    },
+    set: {
+      bySet: 'Toʻplamlar boʻyicha',
+      allGroups: 'Barcha guruhlar',
+      title: 'Guruhlar toʻplami',
+      automaticText_one:
+        'Joylashtirilmagan {{n}} oʻquvchi toʻplamning eng kichik mos guruhiga tushadi. Ozod qilinganlar oʻtkazib yuboriladi.',
+      automaticText_other:
+        'Joylashtirilmagan {{n}} oʻquvchi toʻplamning eng kichik mos guruhlariga tushadi. Ozod qilinganlar oʻtkazib yuboriladi.',
+      exempt: 'Bu fandan ozod qilish',
+      done: {
+        takenOut: 'Oʻquvchi tanlangan sanadan guruhdan chiqarildi.',
+        removed: 'Joylashtirish olib tashlandi: hech narsa kiritilmagan edi.',
+        moved: 'Oʻquvchi boshqa guruhga oʻtkazildi.',
+        withdrawn: 'Rejalashtirilgan joylashtirish bekor qilindi.',
+      },
+      groups: 'Toʻplam guruhlari',
+      notPlaced: 'Joylashtirilmaganlar',
+      notPlacedCaption: 'Joylashtirilmagan oʻquvchilar',
+      exemptNoGroup: 'Ozod, guruhsiz',
+      noExempt: 'Guruhsiz ozod qilingan oʻquvchi yoʻq.',
+      exemptLine: 'Toʻliq ozodlik, {{from}} dan {{until}} gacha',
+      noTeacher: 'Oʻqituvchi hali yoʻq',
+      teacher: 'Oʻqituvchi: {{name}}',
+      vacancy: 'boʻsh oʻrin',
+      sex: {
+        male: 'Faqat oʻgʻil bolalar',
+        female: 'Faqat qizlar',
+      },
+      move: 'Oʻtkazish',
+      takeOut: 'Guruhdan chiqarish',
+      takeOutText:
+        'Joylashtirish boshlanganidan beri hech narsa kiritilmagan boʻlsa, u umuman boʻlmagandek olib tashlanadi. Aks holda oʻquvchi tanlangan sanadan guruhdan chiqadi.',
+      moveText: 'Oʻquvchi tanlangan sanadan toʻplamning boshqa guruhiga oʻtadi.',
+      toGroup: 'Guruhga',
+      from: 'Sanadan',
+      othersCount_one: 'Boshqa sinflarning {{n}} oʻquvchisi koʻrsatilmagan.',
+      othersCount_other: 'Boshqa sinflarning {{n}} oʻquvchisi koʻrsatilmagan.',
+      open: 'Toʻplamni ochish',
+      placed: 'Joylashtirilgan',
+      exemptCount: 'Ozod, guruhsiz',
+      groupCount: 'Guruhlar',
+      classes: 'Sinflar',
+      subject: 'Fan',
+      teacherFilter: 'Oʻqituvchi',
+      withNotPlaced: 'Joylashtirilmagan oʻquvchilari bor',
+      archived: 'Arxivdagi guruhlarni koʻrsatish',
+      caption: 'Guruhlar toʻplamlari',
+      empty: 'Hali guruhlar toʻplami yoʻq.',
+      unfold: 'Guruhlarni koʻrsatish',
+      fold: 'Guruhlarni yashirish',
+    },
     title: 'Guruhlar',
     classesLink: 'Sinflar',
     caption: 'Filial guruhlari',
@@ -8247,6 +8326,7 @@ export const uz: Texts<'one' | 'other'> = {
         exempt: 'Ozod',
         no_result: 'Natija yoʻq',
         not_assessed: 'Baholanmagan',
+        not_placed: 'Guruhga joylashtirilmagan, dars yoʻq',
       },
       work: '{{title}}: {{total}} dan {{score}}, {{percent}}%',
       mark: 'Belgi {{mark}}',
@@ -8489,6 +8569,8 @@ export const uz: Texts<'one' | 'other'> = {
       void: 'Bekor qilish, xato kiritilgan',
       voidBatch: 'Butun guruhni bekor qilish',
       voidReason: 'Nima uchun bekor qilinadi',
+      groupsAsked:
+        'Ozodlik guruhsiz oʻquvchining fanini endi qamramaydi. Har biri uchun guruh tanlang yoki hali joylashtirmang.',
       check: 'Tekshirish',
       save: 'Saqlash',
       confirm: 'Ozod qilish',
@@ -8656,6 +8738,7 @@ export const uz: Texts<'one' | 'other'> = {
       backFromExemption: 'ozod qilishdan qaytdi',
       exemptResult: 'Ozod',
       notAssessedResult: 'Baholanmagan',
+      notPlacedResult: 'Joylashtirilmagan',
       keptShort: 'qoldirildi',
       basedOn: '{{held}} darsdan {{expected}} tasi boʻyicha',
       exemptCell: {
@@ -9082,7 +9165,12 @@ export const uz: Texts<'one' | 'other'> = {
         student: 'Oʻquvchi',
         empty: 'Bu sanada sinfda oʻquvchi yoʻq.',
         nothing: 'Chorak va sinfni tanlang.',
-        states: { exempt: 'Ozod', not_assessed: 'Baholanmagan', no_result: 'Natija yoʻq' },
+        states: {
+          exempt: 'Ozod',
+          not_assessed: 'Baholanmagan',
+          no_result: 'Natija yoʻq',
+          not_placed: 'Joylashtirilmagan',
+        },
         result: '{{value}} · {{grade}}',
       },
       mastery: {
@@ -9162,11 +9250,17 @@ export const uz: Texts<'one' | 'other'> = {
       students: 'Oʻquvchilar',
       fewerSubjects_one: '{{count}}, fanlar kamroq',
       fewerSubjects_other: '{{count}}, fanlar kamroq',
-      states: { exempt: 'Ozod', not_assessed: 'Baholanmagan', no_result: 'Natija yoʻq' },
+      states: {
+        exempt: 'Ozod',
+        not_assessed: 'Baholanmagan',
+        no_result: 'Natija yoʻq',
+        not_placed: 'Joylashtirilmagan, darslar yoʻq',
+      },
       flags: {
         few_lessons: 'Darslar kam, yopishda hal qilinadi',
         attendance_only: 'Faqat davomat, yopishda hal qilinadi',
         left_subject: '{{date}} fandan chiqqan',
+        not_placed: 'Chorakning bir qismida joylashtirilmagan, yopishda hal qilinadi',
       },
       provisional: 'Dastlabki: chorak ochiq',
       notOfficial: 'Rasmiy emas',
@@ -9203,6 +9297,7 @@ export const uz: Texts<'one' | 'other'> = {
         exempt: 'Ozod',
         not_assessed: 'Baholanmadi',
         no_result: 'Natija yoʻq',
+        not_placed: 'Joylashtirilmagan, darslar yoʻq',
       },
       closeAgain: 'Yana yopish',
       closeAgainTitle: '{{journal}} ni yana yopish',
@@ -9318,6 +9413,7 @@ export const uz: Texts<'one' | 'other'> = {
         few_lessons: 'kam dars',
         attendance_only: 'faqat davomat',
         left_subject: 'fandan chiqqan',
+        not_placed: 'joylashtirilmagan',
       },
       decisions: {
         keep: 'Raqamni qoldirish',
@@ -9360,6 +9456,8 @@ export const uz: Texts<'one' | 'other'> = {
     notOfficial: 'Rasmiy emas: bu chorak yillik natijaga kirmaydi.',
     none: '—',
     notAssessed: 'Baholanmagan',
+    notPlacedNoLessons: 'Joylashtirilmagan, darslar yoʻq',
+    yearDecisionMissing: 'Yillik baho yoʻq: chorak boʻyicha qaror qabul qilinmagan',
     attendanceOnly: 'Faqat davomat',
     openLessons: '{{subject}}: «{{part}}» ortidagi darslar',
     columns: {
@@ -9383,6 +9481,7 @@ export const uz: Texts<'one' | 'other'> = {
     },
     labels: {
       provisional: 'dastlabki',
+      notPlaced: '{{from}} dan {{until}} gacha joylashtirilmagan',
       leftOut: 'hisobga olinmadi: {{parts}}',
       countsFrom: '{{date}} dan',
       leftSubjectOn: '{{date}} kuni fandan chiqdi',
@@ -9392,6 +9491,7 @@ export const uz: Texts<'one' | 'other'> = {
       few_lessons: 'darslar kam: yopishda hal qilinadi',
       attendance_only: 'faqat davomat: yopishda hal qilinadi',
       left_subject: 'fandan chiqdi: yopishda hal qilinadi',
+      not_placed: 'chorakning bir qismida joylashtirilmagan: yopishda hal qilinadi',
     },
     yearTitle: 'Yillik natija',
     yearResult_one: '{{shown}}, baho {{grade}} · 4 chorakdan {{count}} tasi boʻyicha',

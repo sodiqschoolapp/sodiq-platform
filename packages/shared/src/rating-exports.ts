@@ -35,11 +35,14 @@ export interface RatingExportTexts {
     readonly exempt: string;
     readonly not_assessed: string;
     readonly no_result: string;
+    /** Task 11.29: "not placed, no lessons". */
+    readonly not_placed: string;
   };
   readonly flags: {
     readonly few_lessons: string;
     readonly attendance_only: string;
     readonly left_subject: string;
+    readonly not_placed: string;
   };
   readonly yes: string;
   readonly fileName: string;
@@ -68,11 +71,17 @@ const en: RatingExportTexts = {
     class: 'Class',
     students: 'Students',
   },
-  states: { exempt: 'Exempt', not_assessed: 'Not assessed', no_result: 'No result' },
+  states: {
+    exempt: 'Exempt',
+    not_assessed: 'Not assessed',
+    no_result: 'No result',
+    not_placed: 'Not placed, no lessons',
+  },
   flags: {
     few_lessons: 'Few lessons, to be decided',
     attendance_only: 'Attendance only, to be decided',
     left_subject: 'Left the subject on {{date}}',
+    not_placed: 'Not placed for part of the quarter, to be decided',
   },
   yes: 'Yes',
   fileName: 'rating',
@@ -97,11 +106,17 @@ const ru: RatingExportTexts = {
     class: 'Класс',
     students: 'Учеников',
   },
-  states: { exempt: 'Освобождён', not_assessed: 'Не аттестован', no_result: 'Нет результата' },
+  states: {
+    exempt: 'Освобождён',
+    not_assessed: 'Не аттестован',
+    no_result: 'Нет результата',
+    not_placed: 'Не распределён, уроков нет',
+  },
   flags: {
     few_lessons: 'Мало уроков, решение при закрытии',
     attendance_only: 'Только посещаемость, решение при закрытии',
     left_subject: 'Выбыл с предмета {{date}}',
+    not_placed: 'Часть четверти не распределён, решение при закрытии',
   },
   yes: 'Да',
   fileName: 'reyting',
@@ -126,11 +141,17 @@ const uz: RatingExportTexts = {
     class: 'Sinf',
     students: 'Oʻquvchilar',
   },
-  states: { exempt: 'Ozod', not_assessed: 'Baholanmagan', no_result: 'Natija yoʻq' },
+  states: {
+    exempt: 'Ozod',
+    not_assessed: 'Baholanmagan',
+    no_result: 'Natija yoʻq',
+    not_placed: 'Joylashtirilmagan, darslar yoʻq',
+  },
   flags: {
     few_lessons: 'Darslar kam, yopishda hal qilinadi',
     attendance_only: 'Faqat davomat, yopishda hal qilinadi',
     left_subject: '{{date}} fandan chiqqan',
+    not_placed: 'Chorakning bir qismida joylashtirilmagan, yopishda hal qilinadi',
   },
   yes: 'Ha',
   fileName: 'reyting',

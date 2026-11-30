@@ -121,10 +121,19 @@ const NOT_FORM_FIELDS: Readonly<Record<string, { count: number; reason: string }
     reason:
       'The "Trust this device" switch is optional (trustDevice is optional in the schema); a raw checkbox, so no mark is needed.',
   },
-  'features/classes/group-placement-page.tsx': {
+  'features/classes/group-answers.tsx': {
+    count: 1,
+    reason:
+      'One answer per subject, the smallest suitable group by default: an empty choice is an answer, so no mark (task 11.29).',
+  },
+  'features/classes/group-set-page.tsx': {
     count: 3,
     reason:
-      "The subject, grades and date choose which placement table the page shows; the save sends the table's rows.",
+      'The date the set is shown on, and the group and date of a move or take-out, each with its default (today, the first other group, tomorrow).',
+  },
+  'features/classes/groups-page.tsx': {
+    count: 1,
+    reason: "The switch 'Show archived groups' chooses what the list shows.",
   },
   'features/journal/branch-exports-page.tsx': {
     count: 2,

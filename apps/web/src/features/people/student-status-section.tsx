@@ -37,6 +37,7 @@ import type { PanelEditing } from '@/components/list/use-panel-editing';
 import { ErrorState } from '@/components/states';
 import { useView } from '@/features/access/use-view';
 import { GroupSeatRefusal, useClassFullText } from '@/features/classes/class-members';
+import { useGroupAnswers } from '@/features/classes/group-answers';
 import { classesQuery, classMembersQuery } from '@/features/classes/classes-api';
 import { yearsQuery } from '@/features/setup/setup-api';
 
@@ -477,6 +478,8 @@ export function ReturnForm({ student, label, onChanged, onStale, onCancel }: Cha
   const { t } = useTranslation();
   const confirm = useConfirm();
   const left = student.classLeft ?? null;
+  // Task 11.29 (`04`, Movements): the groups of the class returned to, answered per subject.
+  const groupAnswers = useGroupAnswers();
   const form = useRecordForm<ReturnField, StudentReturn>({
     schema: RETURN_SCHEMA,
     initial: {
@@ -495,6 +498,7 @@ export function ReturnForm({ student, label, onChanged, onStale, onCancel }: Cha
       contract: typedContract(typed.contractNumber, typed.contractSignedOn),
       reason: typed.reason.trim() === '' ? null : typed.reason,
       version: student.version,
+      ...groupAnswers.read(typed.classId),
     }),
     save: async (input) => {
       const chosen = choice.nameOf(input.classId);
@@ -622,6 +626,7 @@ export function ReturnForm({ student, label, onChanged, onStale, onCancel }: Cha
             }}
           />
         )}
+        {groupAnswers.fieldsFor(classId.value)}
         <GroupSeatRefusal error={form.failure} />
         <Field
           label={t('people.students.contractNumber')}
@@ -648,10 +653,15 @@ type RestoreField = 'from' | 'classId' | 'reason';
 export function RestoreForm({ student, label, onChanged, onStale, onCancel }: ChangeFormProps) {
   const { t } = useTranslation();
   const confirm = useConfirm();
+  const groupAnswers = useGroupAnswers();
   const form = useRecordForm<RestoreField, StudentRestore>({
     schema: RESTORE_SCHEMA,
     initial: { from: student.statuses.at(-1)?.from ?? '', classId: '', reason: '' },
-    read: (typed) => ({ ...typed, version: student.version }),
+    read: (typed) => ({
+      ...typed,
+      version: student.version,
+      ...groupAnswers.read(typed.classId),
+    }),
     save: async (input) => {
       const chosen = choice.nameOf(input.classId);
       const go = await confirm({
@@ -742,6 +752,7 @@ export function RestoreForm({ student, label, onChanged, onStale, onCancel }: Ch
             }}
           />
         )}
+        {groupAnswers.fieldsFor(classId.value)}
         <GroupSeatRefusal error={form.failure} />
         <Field label={t('people.students.reason')} {...form.bind('reason')} />
       </RecordForm>

@@ -1,4 +1,10 @@
-import type { AttendanceMark, QuarterLesson, RatingExamEntry, Work } from '@sodiq/calc';
+import type {
+  NoGroupSpan,
+  AttendanceMark,
+  QuarterLesson,
+  RatingExamEntry,
+  Work,
+} from '@sodiq/calc';
 import { lessonStateOf, type CarriedIn, type ExemptionKind } from '@sodiq/shared';
 import { sql } from 'kysely';
 import type { Transaction } from '../../database/transactions.js';
@@ -89,6 +95,76 @@ export interface StudentSubjectQuarter {
   readonly ratingExam: RatingExamEntry | null;
   readonly leftSubjectOn: string | null;
   readonly atLeaving: string | null;
+  /**
+   * Task 11.29: the stretches of the quarter in a class that binds the student for the subject
+   * and in no group of it, split where a full exemption of the subject begins or ends.
+   */
+  readonly noGroup: readonly NoGroupSpan[];
+}
+
+/**
+ * Task 11.29 (`07`, Exemptions): the days of the quarter each student spent in a class whose
+ * split or group subject binds them (a group of the stretch open to the student's sex, as
+ * `class_row_needs_groups` reads it) with no group row of the subject, each marked whether a
+ * full exemption of the subject covered it; sorted, adjacent stretches of one mark joined.
+ */
+async function noGroupOf(
+  transaction: Transaction,
+  studentIds: readonly string[],
+  quarter: { readonly startDate: string; readonly endDate: string },
+  subjectId: string,
+): Promise<Map<string, NoGroupSpan[]>> {
+  const found = await sql<{ student_id: string; from: string; until: string; covered: boolean }>`
+    with gaps as (
+      select m.student_id,
+        coalesce(class_row_gaps(m.id, ${subjectId}::uuid, ${quarter.startDate}::date), '{}'::datemultirange)
+          * datemultirange(daterange(coalesce(run.from_day, '-infinity'::date), coalesce(run.until_day, 'infinity'::date)))
+          * datemultirange(daterange(${quarter.startDate}::date, ${quarter.endDate}::date + 1)) as days
+      from class_memberships m
+      join students s on s.id = m.student_id
+      cross join lateral class_group_subject_runs(m.class_id) run
+      where m.student_id = any(${sql.val([...studentIds])}::uuid[])
+        and m.valid_from < m.valid_until
+        and m.valid_from <= ${quarter.endDate}::date and m.valid_until > ${quarter.startDate}::date
+        and run.subject_id = ${subjectId}::uuid
+        and exists (
+          select 1 from groups g where g.id = any(run.group_ids) and (g.sex is null or g.sex = s.sex)
+        )
+    ),
+    split as (
+      select g.student_id, r as days, true as covered
+      from gaps g, unnest(g.days * student_full_exemption_days(g.student_id, ${subjectId}::uuid)) r
+      union all
+      select g.student_id, r, false
+      from gaps g, unnest(g.days - student_full_exemption_days(g.student_id, ${subjectId}::uuid)) r
+    )
+    select student_id, lower(days)::text as from, upper(days)::text as until, covered
+    from split where not isempty(days)
+    order by student_id, lower(days)
+  `.execute(transaction);
+  const answer = new Map<string, NoGroupSpan[]>();
+  for (const row of found.rows) {
+    const list = answer.get(row.student_id) ?? [];
+    const last = list.at(-1);
+    // Two class rows (or runs) may give the same days: a stretch that touches or overlaps the last
+    // one of its mark is joined to it, the part past the last one kept otherwise (spec review of
+    // the code, should-fix 3: never dropped).
+    if (
+      last !== undefined &&
+      row.from <= last.until &&
+      last.coveredByFullExemption === row.covered
+    ) {
+      if (row.until > last.until) list[list.length - 1] = { ...last, until: row.until };
+    } else if (last !== undefined && row.from < last.until) {
+      if (row.until > last.until) {
+        list.push({ from: last.until, until: row.until, coveredByFullExemption: row.covered });
+      }
+    } else {
+      list.push({ from: row.from, until: row.until, coveredByFullExemption: row.covered });
+    }
+    answer.set(row.student_id, list);
+  }
+  return answer;
 }
 
 /** What the caller already read of one journal of the quarter (the grid's own). */
@@ -418,7 +494,9 @@ export async function subjectQuarterLessons(
           .where('student_id', 'in', [...input.studentIds])
           .execute();
 
+  const noGroups = await noGroupOf(transaction, input.studentIds, quarter, input.subjectId);
   for (const studentId of input.studentIds) {
+    const noGroup = noGroups.get(studentId) ?? [];
     const ownClassRows = classRows.filter((row) => row.studentId === studentId);
     const subjectRows = [...ownClassRows, ...groupRows.filter((row) => row.studentId === studentId)]
       .flatMap((row) => {
@@ -516,7 +594,12 @@ export async function subjectQuarterLessons(
     if (atLeaving === null && last !== undefined && last.until <= quarter.endDate) {
       // Still a student of the branch the day after (a class row then or later in the quarter).
       const stays = ownClassRows.some((row) => row.until > last.until);
-      if (stays) leftSubjectOn = addDays(last.until, -1);
+      // Task 11.29: taken out or left "Not placed yet" in a class that still binds the student
+      // is "not placed", never "left the subject".
+      const notPlacedAfter = noGroup.some(
+        (span) => span.from <= last.until && last.until < span.until,
+      );
+      if (stays && !notPlacedAfter) leftSubjectOn = addDays(last.until, -1);
     }
 
     answer.set(studentId, {
@@ -527,6 +610,7 @@ export async function subjectQuarterLessons(
       ratingExam,
       leftSubjectOn,
       atLeaving,
+      noGroup,
     });
   }
   return answer;

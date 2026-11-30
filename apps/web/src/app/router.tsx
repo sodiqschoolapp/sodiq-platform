@@ -38,8 +38,8 @@ import { SubjectImportPage } from '@/features/setup/subject-import-page';
 import { LoadImportPage } from '@/features/timetable/load-import-page';
 import { PatternImportPage } from '@/features/timetable/pattern-import-page';
 import { ClassesPage } from '@/features/classes/classes-page';
-import { GroupPlacementPage } from '@/features/classes/group-placement-page';
-import { GroupsPage } from '@/features/classes/groups-page';
+import { GroupSetPage } from '@/features/classes/group-set-page';
+import { GroupsPage, groupsSearch } from '@/features/classes/groups-page';
 import { LoadPage } from '@/features/timetable/load-page';
 import { loadSearch } from '@/features/timetable/load-search';
 import { BuilderPage } from '@/features/timetable/builder-page';
@@ -502,16 +502,16 @@ const classesRoute = createRoute({
 const groupsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/groups',
-  validateSearch: listSearch,
+  validateSearch: groupsSearch,
   component: guarded('groups', GroupsPage),
 });
 
-/** The bulk placement into groups (task 3.2b), for the roles that place. */
-const groupPlacementRoute = createRoute({
+/** Task 11.29: the set's page of a group's set (`05`, Group sets), for every reader of groups. */
+const groupSetRoute = createRoute({
   getParentRoute: () => appRoute,
-  path: '/groups/placement',
+  path: '/groups/sets/$groupId',
   validateSearch: listSearch,
-  component: guarded('groups', GroupPlacementPage, 'edit'),
+  component: guarded('groups', GroupSetPage),
 });
 
 /** The entry of the Timetable item (task 3.4a). */
@@ -1115,7 +1115,7 @@ const routeTree = rootRoute.addChildren([
     pastMarkImportRoute,
     classesRoute,
     groupsRoute,
-    groupPlacementRoute,
+    groupSetRoute,
     timetableRoute,
     builderRoute,
     dayRoute,

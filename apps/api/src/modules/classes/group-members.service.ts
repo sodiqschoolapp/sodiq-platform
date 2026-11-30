@@ -1,16 +1,24 @@
-import { refuseScheduledMoveRow } from './student-moves.js';
+import { pastMoverOf, refuseScheduledMoveRow } from './student-moves.js';
 import { Injectable } from '@nestjs/common';
+import { sql } from 'kysely';
 import {
   nextDay,
   schoolDateOf,
-  type AutomaticPlacement,
+  groupSetsOf,
   type AutomaticPlacementResult,
   type ErrorCode,
   type ErrorDetail,
   type GroupMembers as GroupMembersAnswer,
   type GroupPlacement,
-  type GroupPlacementBoard,
-  type GroupPlacementQuery,
+  type GroupSetAutomatic,
+  type GroupSetBoard,
+  type GroupSetList,
+  type GroupSetListQuery,
+  type GroupSetQuery,
+  type GroupTakeOut,
+  type GroupTakeOutResult,
+  type SchoolGroup,
+  type UnplacedStudent,
   type SchoolDate,
   isOwnClassRole,
   sexSchema,
@@ -21,6 +29,7 @@ import { ApiException } from '../../http/api-exception.js';
 import { inGroupScope } from '../access/group-scope.js';
 import type { Access } from '../access/permission.guard.js';
 import { Audit } from '../audit/audit.service.js';
+import { followJournal, lockStudentEntries, settle } from '../journal/journal-entries.js';
 import { notFound, refusingConstraints } from '../setup/setup-refusals.js';
 import { lockPlacementStudents, type PlacementStudent } from './class-placement.js';
 import { branchOf, zoneOf } from './classes.service.js';
@@ -31,7 +40,8 @@ import {
   peakWith,
   lockGroups,
 } from './group-membership-rows.js';
-import { classesOfGroups, readGroupRow, type GroupRow } from './group-rows.js';
+import { classesOfGroups, readGroupRow, readGroups, type GroupRow } from './group-rows.js';
+import { readerOf } from './groups.service.js';
 import { openTo, SeatBook, sexesOf, smallestGroup } from './class-groups.js';
 
 /** A group as a placement reads it, after its lock. */
@@ -79,6 +89,60 @@ const studentDetail = (index: number, studentId: string, code: ErrorCode): Error
   message: `The student is refused: ${code}.`,
   recordId: studentId,
 });
+
+/** Whether the student has an entry in the group's journals on or after the day (0193). */
+async function hasEntries(
+  transaction: Transaction,
+  studentId: string,
+  groupId: string,
+  from: SchoolDate,
+): Promise<boolean> {
+  const found = await sql<{ has: boolean }>`
+    select group_member_has_entries(${studentId}::uuid, ${groupId}::uuid, ${from}::date) as has
+  `.execute(transaction);
+  return found.rows[0]?.has === true;
+}
+
+/** Whether the quarter of the year that holds the day is closed. */
+async function quarterClosedOn(
+  transaction: Transaction,
+  yearId: string,
+  day: SchoolDate,
+): Promise<boolean> {
+  const found = await sql<{ closed: boolean }>`
+    select coalesce(bool_or(quarter_is_closed(q.id)), false) as closed
+    from quarters q
+    where q.academic_year_id = ${yearId}::uuid and q.start_date <= ${day}::date and q.end_date >= ${day}::date
+  `.execute(transaction);
+  return found.rows[0]?.closed === true;
+}
+
+/** Whether a full exemption of the subject (or of all subjects) is in force on the day (0193). */
+async function fullyExemptOn(
+  transaction: Transaction,
+  studentId: string,
+  subjectId: string,
+  day: SchoolDate,
+): Promise<boolean> {
+  const found = await sql<{ exempt: boolean }>`
+    select student_full_exemption_days(${studentId}::uuid, ${subjectId}::uuid) @> ${day}::date as exempt
+  `.execute(transaction);
+  return found.rows[0]?.exempt === true;
+}
+
+/** The classes of a set's groups, once each, by grade and name. */
+function setClassesOf(groups: readonly SchoolGroup[]) {
+  const byId = new Map(
+    groups.flatMap((group) =>
+      group.classes.map(
+        (one) => [one.id, { id: one.id, grade: one.grade, name: one.name }] as const,
+      ),
+    ),
+  );
+  return [...byId.values()].sort(
+    (a, b) => a.grade - b.grade || a.name.localeCompare(b.name, 'en') || (a.id < b.id ? -1 : 1),
+  );
+}
 
 /** The class row of a student that holds `day` in one of `classIds`, rows with days only. */
 function classRowOn(student: PlacementStudent, classIds: ReadonlySet<string>, day: SchoolDate) {
@@ -156,7 +220,7 @@ export class GroupMembers {
     return refusingConstraints(
       () =>
         this.transactions.run(access.branchIds, async (transaction) => {
-          await readGroupRow(transaction, groupId);
+          await this.refuseOutsideScope(transaction, access, groupId);
           const students = await lockPlacementStudents(
             transaction,
             input.students.map((student) => student.id),
@@ -241,7 +305,11 @@ export class GroupMembers {
       () =>
         this.transactions.run(access.branchIds, async (transaction) => {
           const studentId = await this.memberOf(transaction, groupId, memberId);
+          await this.refuseOutsideScope(transaction, access, groupId);
           await lockPlacementStudents(transaction, [studentId]);
+          // The student's journal entries before the first write of a group row, in the order of
+          // a move (`.claude/rules/journal.md`).
+          await lockStudentEntries(transaction, [studentId]);
           await lockGroups(transaction, [groupId]);
           const row = await transaction
             .selectFrom('group_memberships')
@@ -304,6 +372,181 @@ export class GroupMembers {
     );
   }
 
+  /**
+   * "Take out of the group" (`05`, Group sets; task 11.29): for a member in force or past, when
+   * the placement was wrong and the right group is not decided yet.
+   *
+   * - With nothing entered for the student in the group's journals since the row began, and its
+   *   first day in no closed quarter, the row is removed "as if it never was" (`removed`).
+   * - Otherwise it ends on `from` (`taken_out`): tomorrow by default, from the injected clock
+   *   in the branch's time zone; today only with nothing entered today; a past date only for the
+   *   Super Admin and the Academic Vice Principal, in an open quarter. Entries on or after the
+   *   date are refused, so the person moves the date past them (decision 19).
+   * - A Head Teacher or a Senior Head Teacher may not take out a student under a full exemption
+   *   of the subject in force on the date (correction 2 of the plan review; `07`, Exemptions:
+   *   only "the Academic Vice Principal or the Super Admin takes them out").
+   *
+   * A planned row is withdrawn, never taken out; a row of a scheduled move goes with the move.
+   */
+  takeOut(
+    access: Access,
+    groupId: string,
+    memberId: string,
+    input: GroupTakeOut,
+    requestId: string,
+  ): Promise<GroupTakeOutResult> {
+    const branchId = branchOf(access);
+    return refusingConstraints(
+      () =>
+        this.transactions.run(access.branchIds, async (transaction) => {
+          const studentId = await this.memberOf(transaction, groupId, memberId);
+          await this.refuseOutsideScope(transaction, access, groupId);
+          await lockPlacementStudents(transaction, [studentId]);
+          // The student's journal entries before anything is read or written, on both paths
+          // (`.claude/rules/journal.md`; the review of the code, round 1, finding 4): a cell saved
+          // at the same moment commits first, so `hasEntries` sees it and the row is taken out
+          // from a date instead of removed.
+          await lockStudentEntries(transaction, [studentId]);
+          await lockGroups(transaction, [groupId]);
+          const row = await transaction
+            .selectFrom('group_memberships')
+            .innerJoin('groups', 'groups.id', 'group_memberships.group_id')
+            .select([
+              'group_memberships.valid_from',
+              'group_memberships.valid_until',
+              'group_memberships.ended_by',
+              'group_memberships.cause',
+              'group_memberships.written_by_move_id',
+              'group_memberships.ended_by_move_id',
+              'group_memberships.subject_id',
+              'groups.academic_year_id',
+            ])
+            .where('group_memberships.id', '=', memberId)
+            .executeTakeFirstOrThrow();
+          const today = schoolDateOf(
+            await transactionMoment(transaction),
+            await zoneOf(transaction, branchId),
+          );
+          if (row.valid_from >= row.valid_until || row.valid_until <= today) {
+            throw new ApiException('group_membership_not_in_force', 409);
+          }
+          if (row.valid_from > today) {
+            throw new ApiException('group_membership_planned', 409);
+          }
+          await refuseScheduledMoveRow(transaction, row);
+          const past = pastMoverOf(access);
+          const from = input.from ?? nextDay(today);
+          const removable =
+            !(await hasEntries(transaction, studentId, groupId, row.valid_from)) &&
+            !(await quarterClosedOn(transaction, row.academic_year_id, row.valid_from));
+          // The exemption decides the part only the Academic Vice Principal and the Super Admin
+          // may do; the audit entry then names that assignment (api rules, task 2.1).
+          const exemptNow = await fullyExemptOn(
+            transaction,
+            studentId,
+            row.subject_id,
+            removable ? today : from,
+          );
+          if (past === undefined && exemptNow) {
+            throw new ApiException('group_take_out_exempt', 409);
+          }
+          if (removable) {
+            await transaction
+              .updateTable('group_memberships')
+              // 0193 sets its own end too: a give-back never grows it back.
+              .set({ valid_until: row.valid_from, ended_by: 'removed', leaving_id: null })
+              .where('id', '=', memberId)
+              .execute();
+            await this.audit.record(transaction, {
+              branchId,
+              actorId: access.accountId,
+              assignmentId: past !== undefined && exemptNow ? past.id : access.assignmentId,
+              action: 'student.group_removed',
+              record: { type: 'student', id: studentId },
+              oldValue: {
+                groupId,
+                membershipId: memberId,
+                from: row.valid_from,
+                until: row.valid_until,
+              },
+              newValue: { until: row.valid_from, endedBy: 'removed' },
+              requestId,
+            });
+            return { result: 'removed' as const, from: row.valid_from };
+          }
+          if (from <= row.valid_from || from >= row.valid_until) {
+            throw new ApiException('group_take_out_date', 409);
+          }
+          if (from < today && past === undefined) {
+            throw new ApiException('group_take_out_past_date', 403);
+          }
+          if (from < today && (await quarterClosedOn(transaction, row.academic_year_id, from))) {
+            throw new ApiException('group_quarter_closed', 409);
+          }
+          if (from === today && (await hasEntries(transaction, studentId, groupId, from))) {
+            throw new ApiException('group_take_out_has_entries_today', 409);
+          }
+          // `05`, Group sets: "the entries on or after the date handled as for a backdated
+          // transfer": listed, then voided with a reason, or the date moved past them.
+          const follow = await followJournal(transaction, studentId, from);
+          await transaction
+            .updateTable('group_memberships')
+            .set({
+              valid_until: from,
+              ended_by: 'taken_out',
+              leaving_id: null,
+              ended_by_move_id: null,
+            })
+            .where('id', '=', memberId)
+            .execute();
+          const journal = await settle(transaction, follow, {
+            source: { groupMembershipId: memberId },
+            actorId: access.accountId,
+            choice: input.journalEntries,
+            voidable: from < today,
+            opensOptional: false,
+          });
+          await this.audit.record(transaction, {
+            branchId,
+            actorId: access.accountId,
+            assignmentId:
+              past !== undefined && (from < today || exemptNow) ? past.id : access.assignmentId,
+            action: 'student.group_taken_out',
+            record: { type: 'student', id: studentId },
+            oldValue: {
+              groupId,
+              membershipId: memberId,
+              from: row.valid_from,
+              until: row.valid_until,
+            },
+            newValue: {
+              until: from,
+              endedBy: 'taken_out',
+              ...(journal.journalVoids.length === 0 ? {} : { journalVoids: journal.journalVoids }),
+            },
+            requestId,
+          });
+          return { result: 'taken_out' as const, from };
+        }),
+      GROUP_MEMBERSHIP_REFUSALS,
+    );
+  }
+
+  /** 403 unless the reader's scope fits the group (task 11.29: the Head Teachers place). */
+  private async refuseOutsideScope(
+    transaction: Transaction,
+    access: Access,
+    groupId: string,
+  ): Promise<void> {
+    const row = await readGroupRow(transaction, groupId);
+    const classIds = ((await classesOfGroups(transaction, [groupId])).get(groupId) ?? []).map(
+      (one) => one.id,
+    );
+    if (inGroupScope(access.permitting, { subjectId: row.subject_id, classIds }) === undefined) {
+      throw new ApiException('permission_denied', 403);
+    }
+  }
+
   /** "Mark reviewed": the tag "placed automatically, review" goes, for good (decision 3). */
   reviewed(
     access: Access,
@@ -351,68 +594,159 @@ export class GroupMembers {
   }
 
   /**
-   * The bulk placement screen (decision 14): the groups of the subject that
-   * draw only from classes of the screen's grades, in the year that holds the
-   * date, and the students not yet placed.
+   * The Groups page by set (`05`, Group sets; task 11.29): one row per set of the groups the
+   * reader sees, with the students of its classes placed, not placed and exempt in no group
+   * today. A set is shown when the reader's scope fits one of its groups; a Tutor's counts are
+   * the whole set's (decision 17). Archived groups only under the switch.
    */
-  board(access: Access, query: GroupPlacementQuery): Promise<GroupPlacementBoard> {
+  sets(access: Access, query: GroupSetListQuery): Promise<GroupSetList> {
     const branchId = branchOf(access);
     return this.transactions.run(access.branchIds, async (transaction) => {
-      await this.requireSubject(transaction, query.subjectId);
       const today = schoolDateOf(
         await transactionMoment(transaction),
         await zoneOf(transaction, branchId),
       );
-      const groups = await this.screenGroups(transaction, query.subjectId, query.grades, query.on);
-      const unplaced = await this.unplacedOf(transaction, query.subjectId, groups, query.on);
-      const answer: GroupPlacementBoard['groups'] = [];
-      for (const group of groups) {
-        answer.push({
+      const all = (await readGroups(transaction, readerOf(access))).filter(
+        (group) => query.archived === 'true' || !group.archived,
+      );
+      const byId = new Map(all.map((group) => [group.id, group]));
+      const sets = groupSetsOf(
+        all.map((group) => ({
+          id: group.id,
+          subjectId: group.subject.id,
+          academicYearId: group.academicYearId,
+          classIds: group.classes.map((one) => one.id),
+        })),
+      );
+      const rows: GroupSetList['sets'] = [];
+      for (const ids of sets) {
+        const groups = ids.flatMap((id) => byId.get(id) ?? []);
+        const [first] = groups;
+        if (first === undefined) continue;
+        const inScope = groups.some(
+          (group) =>
+            inGroupScope(access.permitting, {
+              subjectId: group.subject.id,
+              classIds: group.classes.map((one) => one.id),
+            }) !== undefined,
+        );
+        if (!inScope) continue;
+        if (query.subjectId !== undefined && first.subject.id !== query.subjectId) continue;
+        if (query.academicYearId !== undefined && first.academicYearId !== query.academicYearId)
+          continue;
+        if (
+          query.grade !== undefined &&
+          !groups.some((group) => group.classes.some((one) => one.grade === query.grade))
+        )
+          continue;
+        if (
+          query.teacherId !== undefined &&
+          !groups.some((group) => group.teacher?.id === query.teacherId)
+        )
+          continue;
+        const classes = setClassesOf(groups);
+        const open = groups
+          .filter((group) => !group.archived)
+          .map((group) => ({
+            id: group.id,
+            classIds: group.classes.map((one) => one.id.toLowerCase()),
+            sex: group.sex,
+          }));
+        const notPlaced = await this.unplacedOf(transaction, first.subject.id, open, today);
+        const exempt = await this.exemptNoGroupOf(transaction, first.subject.id, open, today);
+        let placed = 0;
+        for (const group of open) placed += await this.membersOn(transaction, group.id, today);
+        if (query.notPlaced === 'true' && notPlaced.length === 0) continue;
+        rows.push({
+          key: first.id,
+          subject: first.subject,
+          classes,
+          groups,
+          placed,
+          notPlaced: notPlaced.length,
+          exemptNoGroup: exempt.length,
+        });
+      }
+      return { sets: rows, today };
+    });
+  }
+
+  /**
+   * The set's page (`05`, Group sets; task 11.29) on a date (today by default): the groups of
+   * the set of the path's group side by side, the students not placed on the date and the exempt
+   * students in no group. 404 for an unknown or another branch's group, 403 outside the scope;
+   * a Tutor reads the students of own classes and a count of the others (decision 17).
+   */
+  board(access: Access, groupId: string, query: GroupSetQuery): Promise<GroupSetBoard> {
+    const branchId = branchOf(access);
+    return this.transactions.run(access.branchIds, async (transaction) => {
+      const today = schoolDateOf(
+        await transactionMoment(transaction),
+        await zoneOf(transaction, branchId),
+      );
+      const on = query.on ?? today;
+      const set = await this.setOf(transaction, access, groupId);
+      const shows = this.showsOf(access, set);
+      const open = set.groups.filter((group) => !group.archived);
+      const notPlaced = await this.unplacedOf(transaction, set.subject.id, open, on);
+      const exempt = await this.exemptNoGroupOf(transaction, set.subject.id, open, on);
+      const groups: GroupSetBoard['groups'] = [];
+      for (const group of set.groups) {
+        groups.push({
           id: group.id,
           name: group.name,
           language: group.language,
           classes: group.classes,
           maxSize: group.maxSize,
           sex: group.sex,
-          members: await this.membersOn(transaction, group.id, query.on),
-          free: group.maxSize - (await groupMembersPeak(transaction, group.id, query.on, null)),
+          members: await this.membersOn(transaction, group.id, on),
+          free: group.maxSize - (await groupMembersPeak(transaction, group.id, on, null)),
+          teacher: group.teacher,
+          archived: group.archived,
         });
       }
-      return { groups: answer, unplaced, today };
+      const named = notPlaced.filter((one) => shows(one.class.id));
+      const namedExempt = exempt.filter((one) => shows(one.class.id));
+      return {
+        key: set.key,
+        subject: set.subject,
+        classes: set.classes,
+        groups,
+        notPlaced: named.map(({ classFrom, ...one }) => ({ ...one, from: classFrom })),
+        exemptNoGroup: namedExempt,
+        othersCount: notPlaced.length - named.length + (exempt.length - namedExempt.length),
+        on,
+        today,
+      };
     });
   }
 
   /**
-   * "Place automatically" (`edge/students-classes-groups`: "Bulk placement
-   * puts students into the smallest suitable group and tags them \"placed
-   * automatically, review\""): every student the screen lists as not placed
-   * on the date, chosen again after the students are locked, into the
-   * screen's groups only (correction 1 of the review of #92): the group that
-   * draws from the student's class with a free seat on every date of the row
-   * and the fewest members on the date, ties by name then id; the students in
-   * the order of surname, first name and UID, each taking its seat before the
-   * next is decided (decision 12). All or none (decision 13).
+   * "Place automatically" on a set's page (`05`, Group sets: "puts every student not placed
+   * into the smallest suitable group … and skips exempt students"; `edge/students-classes-
+   * groups`: "Bulk placement puts students into the smallest suitable group and tags them
+   * \"placed automatically, review\""): every student the page lists as not placed on the date,
+   * chosen again after the students are locked, into the set's groups only: the group that draws
+   * from the student's class with a free seat on every date of the row and the fewest members on
+   * the date, ties by name then id; the students in the order of surname, first name and UID,
+   * each taking its seat before the next is decided. All or none.
    */
   automatic(
     access: Access,
-    input: AutomaticPlacement,
+    groupId: string,
+    input: GroupSetAutomatic,
     requestId: string,
   ): Promise<AutomaticPlacementResult> {
     return refusingConstraints(
       () =>
         this.transactions.run(access.branchIds, async (transaction) => {
-          await this.requireSubject(transaction, input.subjectId);
-          const seen = await this.screenGroups(
-            transaction,
-            input.subjectId,
-            input.grades,
-            input.from,
-          );
+          const set = await this.setOf(transaction, access, groupId);
+          const seen = set.groups.filter((group) => !group.archived);
           // A date of a closed year: its groups stay as they were.
-          if (seen.some((group) => group.yearStatus === 'closed')) {
+          if (set.yearStatus === 'closed') {
             throw new ApiException('group_year_closed', 409);
           }
-          const candidates = await this.unplacedOf(transaction, input.subjectId, seen, input.from);
+          const candidates = await this.unplacedOf(transaction, set.subject.id, seen, input.from);
           if (candidates.length === 0) {
             return { placed: [] };
           }
@@ -426,15 +760,14 @@ export class GroupMembers {
               seen.map((group) => group.id),
             )
           ).filter((group) => !group.archived);
-          // Read again under the locks: a placement that came first is no
-          // longer a candidate (spec review of the plan, must-fix 2).
+          // Read again under the locks: a placement that came first is no longer a candidate.
           const screen = groups.map((group) => ({
             id: group.id,
             classIds: group.classIds,
             sex: group.sex,
           }));
           const still = new Set(
-            (await this.unplacedOf(transaction, input.subjectId, screen, input.from)).map(
+            (await this.unplacedOf(transaction, set.subject.id, screen, input.from)).map(
               (one) => one.id,
             ),
           );
@@ -444,7 +777,7 @@ export class GroupMembers {
           for (const group of groups) {
             this.checkGroup(group, input.from);
           }
-          // One rule for the screen and the class paths (task 3.2c, decision 7).
+          // One rule for the set's page and the class paths (task 3.2c, decision 7).
           const book = new SeatBook(transaction);
           const sexes = await sexesOf(
             transaction,
@@ -708,57 +1041,150 @@ export class GroupMembers {
   }
 
   /**
-   * The groups of the screen (decision 14 with correction 1): active groups
-   * of the subject whose classes are all of the screen's grades, in the year
-   * that holds the date; by name.
+   * The set of the path's group (task 11.29, decision 9): the groups of its subject and year,
+   * active ones and the path's own, linked by a shared class (`groupSetsOf`), by name; 404 for
+   * an unknown or another branch's group, 403 when the reader's scope fits none of them.
    */
-  private async screenGroups(
+  private async setOf(transaction: Transaction, access: Access, groupId: string) {
+    const row = await readGroupRow(transaction, groupId);
+    const all = (await readGroups(transaction, readerOf(access))).filter(
+      (group) =>
+        group.subject.id === row.subject_id &&
+        group.academicYearId === row.academic_year_id &&
+        (!group.archived || group.id === row.id),
+    );
+    const sets = groupSetsOf(
+      all.map((group) => ({
+        id: group.id,
+        subjectId: group.subject.id,
+        academicYearId: group.academicYearId,
+        classIds: group.classes.map((one) => one.id),
+      })),
+    );
+    const ids = new Set(sets.find((one) => one.includes(row.id)) ?? [row.id]);
+    const groups = all.filter((group) => ids.has(group.id));
+    const [first] = groups;
+    if (first === undefined) {
+      throw notFound();
+    }
+    const scoped = groups.some(
+      (group) =>
+        inGroupScope(access.permitting, {
+          subjectId: group.subject.id,
+          classIds: group.classes.map((one) => one.id),
+        }) !== undefined,
+    );
+    if (!scoped) {
+      throw new ApiException('permission_denied', 403);
+    }
+    return {
+      key: first.id,
+      subject: first.subject,
+      yearStatus: first.yearStatus,
+      classes: setClassesOf(groups),
+      groups: groups.map((group) => ({
+        id: group.id,
+        name: group.name,
+        language: group.language,
+        maxSize: group.maxSize,
+        sex: group.sex,
+        archived: group.archived,
+        teacher: group.teacher,
+        classes: group.classes.map((one) => ({ id: one.id, grade: one.grade, name: one.name })),
+        classIds: group.classes.map((one) => one.id.toLowerCase()),
+      })),
+    };
+  }
+
+  /**
+   * Which students of a set the reader names (decision 17, as `members`): every one for a
+   * reader whose scope fits a group of the set other than as a Tutor; a Tutor those of own classes.
+   */
+  private showsOf(
+    access: Access,
+    set: {
+      readonly subject: { readonly id: string };
+      readonly groups: readonly { readonly classIds: readonly string[] }[];
+    },
+  ): (classId: string) => boolean {
+    const wide = set.groups.some(
+      (group) =>
+        inGroupScope(
+          access.permitting.filter((assignment) => !isOwnClassRole(assignment.role)),
+          { subjectId: set.subject.id, classIds: group.classIds },
+        ) !== undefined,
+    );
+    const own = new Set(
+      access.permitting
+        .filter((assignment) => isOwnClassRole(assignment.role))
+        .flatMap((assignment) => assignment.classIds),
+    );
+    return (classId) => wide || own.has(classId.toLowerCase());
+  }
+
+  /**
+   * The exempt students in no group on a day (`05`, Group sets; `07`, Exemptions): a class row
+   * on the day in a class a group of the set open to them draws from, no group row of the subject
+   * on the day, and a full exemption of the subject (or of all subjects) in force on the day, not
+   * voided; with its kind and dates, never its reason. By surname, first name and UID.
+   */
+  private async exemptNoGroupOf(
     transaction: Transaction,
     subjectId: string,
-    grades: readonly number[],
+    groups: readonly { id: string; classIds: readonly string[]; sex: Sex | null }[],
     day: SchoolDate,
-  ) {
-    const rows = await transaction
-      .selectFrom('groups')
-      .innerJoin('academic_years', 'academic_years.id', 'groups.academic_year_id')
-      .select([
-        'groups.id',
-        'groups.name',
-        'groups.language',
-        'groups.max_size',
-        'groups.sex',
-        'academic_years.status as year_status',
-      ])
-      .where('groups.subject_id', '=', subjectId)
-      .where('groups.archived_at', 'is', null)
-      .where('academic_years.start_date', '<=', day)
-      .where('academic_years.end_date', '>=', day)
-      .orderBy('groups.name_key')
-      .orderBy('groups.id')
-      .execute();
-    const classes = await classesOfGroups(
-      transaction,
-      rows.map((row) => row.id),
-    );
-    return rows
-      .map((row) => ({
-        id: row.id,
-        name: row.name,
-        language: row.language as 'uz' | 'ru',
-        maxSize: row.max_size,
-        sex: row.sex === null ? null : sexSchema.parse(row.sex),
-        yearStatus: row.year_status,
-        classes: (classes.get(row.id) ?? []).map((one) => ({
-          id: one.id,
-          grade: one.grade,
-          name: one.name,
-        })),
-        classIds: (classes.get(row.id) ?? []).map((one) => one.id.toLowerCase()),
-      }))
-      .filter(
+  ): Promise<GroupSetBoard['exemptNoGroup']> {
+    const classIds = [...new Set(groups.flatMap((group) => group.classIds))];
+    if (classIds.length === 0) {
+      return [];
+    }
+    const found = await sql<{
+      id: string;
+      uid: string;
+      first_name: string;
+      last_name: string;
+      sex: string;
+      class_id: string;
+      grade: number;
+      name: string;
+      start_date: string;
+      end_date: string;
+    }>`
+      select distinct on (s.last_name, s.first_name, s.uid, s.id)
+        s.id, s.uid, s.first_name, s.last_name, s.sex, c.id as class_id, c.grade, c.name,
+        e.start_date::text as start_date, e.end_date::text as end_date
+      from class_memberships m
+      join students s on s.id = m.student_id
+      join classes c on c.id = m.class_id
+      join exemptions e on e.student_id = s.id
+        and e.kind = 'full' and e.voided_at is null
+        and e.start_date <= ${day}::date and e.end_date >= ${day}::date
+        and (e.all_subjects or exists (
+          select 1 from exemption_subjects x where x.exemption_id = e.id and x.subject_id = ${subjectId}::uuid
+        ))
+      where m.class_id = any(${sql.val(classIds)}::uuid[])
+        and m.valid_from < m.valid_until and m.valid_from <= ${day}::date and m.valid_until > ${day}::date
+        and not exists (
+          select 1 from group_memberships g
+          where g.student_id = s.id and g.subject_id = ${subjectId}::uuid
+            and g.valid_from < g.valid_until and g.valid_from <= ${day}::date and g.valid_until > ${day}::date
+        )
+      order by s.last_name, s.first_name, s.uid, s.id, e.start_date
+    `.execute(transaction);
+    const open = (row: { class_id: string; sex: string }) =>
+      groups.some(
         (group) =>
-          group.classes.length > 0 && group.classes.every((one) => grades.includes(one.grade)),
+          group.classIds.some((one) => one.toLowerCase() === row.class_id.toLowerCase()) &&
+          (group.sex === null || group.sex === row.sex),
       );
+    return found.rows.filter(open).map((row) => ({
+      id: row.id,
+      uid: row.uid,
+      firstName: row.first_name,
+      lastName: row.last_name,
+      class: { id: row.class_id, grade: row.grade, name: row.name },
+      exemption: { kind: 'full' as const, from: row.start_date, until: row.end_date },
+    }));
   }
 
   /**
@@ -771,7 +1197,7 @@ export class GroupMembers {
     subjectId: string,
     groups: readonly { id: string; classIds: readonly string[]; sex: Sex | null }[],
     day: SchoolDate,
-  ): Promise<GroupPlacementBoard['unplaced']> {
+  ): Promise<UnplacedStudent[]> {
     const classIds = [...new Set(groups.flatMap((group) => group.classIds))];
     if (classIds.length === 0) {
       return [];
@@ -807,6 +1233,11 @@ export class GroupMembers {
               .where('group_memberships.valid_until', '>', day),
           ),
         ),
+      )
+      // Task 11.29, decision 2: a student under a full exemption of the subject in force on the
+      // day needs no group and is not counted as not placed (proposal, section 4, Counters).
+      .where(
+        sql<boolean>`not (student_full_exemption_days(students.id, ${subjectId}::uuid) @> ${day}::date)`,
       )
       .orderBy('students.last_name')
       .orderBy('students.first_name')

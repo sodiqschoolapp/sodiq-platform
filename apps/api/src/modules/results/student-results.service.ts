@@ -16,6 +16,7 @@ import {
   type StudentQuarterOutcome,
 } from '@sodiq/calc';
 import {
+  previousDay,
   schoolDateOf,
   studentAttendanceSchema,
   studentResultLessonsSchema,
@@ -515,6 +516,11 @@ async function resultsIn(context: Context, yearId: string | undefined): Promise<
         countsFrom: outcome.from,
         leftSubjectOn: outcome.leftSubjectOn,
         atLeaving: outcome.atLeaving,
+        // Task 11.29: "not placed from … to …", each stretch to its last day.
+        notPlaced: (outcome.notPlaced ?? []).map((span) => ({
+          from: span.from,
+          until: previousDay(span.until),
+        })),
       });
     }
     if (subject === undefined) continue;
@@ -714,6 +720,36 @@ async function quartersOf(context: Context, yearId: string): Promise<QuarterRow[
 }
 
 /**
+ * Task 11.29 (decision 13): for a student in no group of the subject all quarter, the journal of
+ * the first group by name of the subject that draws from the student's class, as the closing
+ * checklist lists them, over the stretches in no group.
+ */
+async function setJournalSpan(
+  context: Context,
+  subjectId: string,
+  quarter: QuarterRow,
+  noGroup: readonly { from: string; until: string }[],
+): Promise<{ journalId: string; unitName: string; from: string; until: string } | undefined> {
+  const first = noGroup[0];
+  const lastSpan = noGroup.at(-1);
+  if (first === undefined || lastSpan === undefined) return undefined;
+  const found = await sql<{ id: string }>`
+    select j.id from class_memberships m
+    join group_classes gc on gc.class_id = m.class_id
+    join groups f on f.id = gc.group_id and f.subject_id = ${subjectId}::uuid and f.archived_at is null
+    join journals j on j.group_id = f.id and j.subject_id = f.subject_id
+      and j.academic_year_id = f.academic_year_id
+    where m.student_id = ${context.studentId}::uuid and m.valid_from < m.valid_until
+      and m.valid_from <= ${quarter.endDate}::date and m.valid_until > ${quarter.startDate}::date
+    order by m.valid_from desc, f.name_key, f.id
+    limit 1
+  `.execute(context.transaction);
+  const journalId = found.rows[0]?.id;
+  if (journalId === undefined) return undefined;
+  return { journalId, unitName: '', from: first.from, until: previousDay(lastSpan.until) };
+}
+
+/**
  * The student's lessons of one subject in one quarter with the reader's reading
  * of the journal of the last membership; `undefined` when the student had no
  * journal of it there or no lesson of it was held (decision 9).
@@ -738,17 +774,22 @@ async function subjectQuarter(
       ...(columns === undefined ? {} : { columns }),
     })
   ).get(context.studentId);
-  // A rating entry with no held lesson still makes a result, as the grid shows it.
+  // A rating entry with no held lesson still makes a result, as the grid shows it; task 11.29:
+  // so do days in no group of the subject ("Exempt", "not placed, no lessons").
   if (
     found === undefined ||
-    (found.heldInJournals === 0 && found.lessons.length === 0 && found.ratingExam === null)
+    (found.heldInJournals === 0 &&
+      found.lessons.length === 0 &&
+      found.ratingExam === null &&
+      found.noGroup.length === 0)
   ) {
     return undefined;
   }
-  const last = found.spans.reduce<(typeof found.spans)[number] | undefined>(
-    (latest, span) => (latest === undefined || span.until > latest.until ? span : latest),
-    undefined,
-  );
+  const last =
+    found.spans.reduce<(typeof found.spans)[number] | undefined>(
+      (latest, span) => (latest === undefined || span.until > latest.until ? span : latest),
+      undefined,
+    ) ?? (await setJournalSpan(context, subjectId, quarter, found.noGroup));
   if (last === undefined) return undefined;
   const [journal] = await journalRowOf(
     context.transaction,
@@ -804,6 +845,7 @@ function inputOf(
     leftSubjectOn: one.found.leftSubjectOn,
     atLeaving: one.found.atLeaving,
     decision,
+    noGroup: one.found.noGroup,
   };
 }
 
@@ -830,6 +872,8 @@ function outcomeShown(outcome: StudentQuarterOutcome, withoutRating: boolean): Q
       return { kind: 'exempt' };
     case 'not_assessed':
       return { kind: 'not_assessed' };
+    case 'not_placed':
+      return { kind: 'not_placed', undecided: outcome.undecided };
     default:
       return { kind: 'no_result' };
   }
@@ -856,6 +900,9 @@ export function yearShown(
     return outcome === undefined ? 'no_result' : outcomeForYear(outcome);
   });
   const year = yearResult(four);
+  if (year.kind === 'decision_missing') {
+    return { kind: 'decision_missing' as const, quarters: [...year.quarters] };
+  }
   return year.kind === 'no_result'
     ? { kind: 'no_result' as const }
     : {

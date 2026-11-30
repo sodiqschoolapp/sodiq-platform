@@ -20,7 +20,13 @@ import {
   membersPeak,
   MEMBERSHIP_REFUSALS,
 } from './class-membership-rows.js';
-import { CLASS_GROUP_REFUSALS, coverClassRows, lockPlacementGroups } from './class-groups.js';
+import {
+  CLASS_GROUP_REFUSALS,
+  coverClassRows,
+  groupAnswersOf,
+  lockPlacementGroups,
+  refuseForeignAnswerGroups,
+} from './class-groups.js';
 import { CLASS_PATH_GROUP_REFUSALS, withdrawGroupRows } from './group-membership-rows.js';
 import {
   lockPlacementStudents,
@@ -102,6 +108,7 @@ export class ClassMembers {
       () =>
         this.transactions.run(access.branchIds, async (transaction) => {
           const placement = await this.classOf(transaction, classId);
+          await refuseForeignAnswerGroups(transaction, input.groups, input.notPlaced);
           const students = await lockPlacementStudents(
             transaction,
             input.students.map((student) => student.id),
@@ -139,11 +146,17 @@ export class ClassMembers {
           );
           // Task 3.2c: a group of every split or group subject of the class
           // from the same date, all or none.
+          const answers = await groupAnswersOf(
+            transaction,
+            input,
+            input.students.map((student) => student.id),
+          );
           const covered = await coverClassRows(
             transaction,
             this.audit,
             access,
             {
+              ...(answers === undefined ? {} : { answers }),
               classRows: rows.map((row) => ({
                 index: input.students.findIndex((student) => student.id === row.studentId),
                 row: {

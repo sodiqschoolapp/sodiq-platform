@@ -75,7 +75,21 @@ const resultQuarterSchema = z.object({
   closed: z.boolean(),
 });
 
-export const RESULT_FLAGS = ['few_lessons', 'attendance_only', 'left_subject'] as const;
+/** Task 11.29: `not_placed`, "not placed from … to …" (07, Exemptions). */
+export const RESULT_FLAGS = [
+  'few_lessons',
+  'attendance_only',
+  'left_subject',
+  'not_placed',
+] as const;
+
+/** A stretch in no group covered by no exemption: `until` is the last day (task 11.29). */
+export const notPlacedSpanSchema = z.object({
+  from: schoolDateSchema,
+  until: schoolDateSchema,
+});
+
+export type NotPlacedSpanShown = z.infer<typeof notPlacedSpanSchema>;
 
 /** The outcome of a quarter as shown (`edge/00-definitions`, Result states). */
 export const quarterOutcomeShownSchema = z.discriminatedUnion('kind', [
@@ -93,6 +107,8 @@ export const quarterOutcomeShownSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('exempt') }),
   z.object({ kind: z.literal('not_assessed') }),
   z.object({ kind: z.literal('no_result') }),
+  /** Task 11.29: "not placed, no lessons"; `undecided` blocks closing. */
+  z.object({ kind: z.literal('not_placed'), undecided: z.boolean() }),
 ]);
 
 export type QuarterOutcomeShown = z.infer<typeof quarterOutcomeShownSchema>;
@@ -114,6 +130,8 @@ const resultSubjectQuarterSchema = z.object({
   countsFrom: schoolDateSchema.nullable(),
   leftSubjectOn: schoolDateSchema.nullable(),
   atLeaving: schoolDateSchema.nullable(),
+  /** Task 11.29: "not placed from … to …". */
+  notPlaced: z.array(notPlacedSpanSchema),
 });
 
 export type ResultSubjectQuarter = z.infer<typeof resultSubjectQuarterSchema>;
@@ -127,6 +145,8 @@ const yearShownSchema = z.discriminatedUnion('kind', [
     basedOn: z.int().min(1).max(4),
   }),
   z.object({ kind: z.literal('no_result') }),
+  /** Task 11.29: a quarter "not placed, no lessons" is undecided: no number (1 to 4). */
+  z.object({ kind: z.literal('decision_missing'), quarters: z.array(z.int().min(1).max(4)) }),
 ]);
 
 export const studentResultsSchema = z.object({

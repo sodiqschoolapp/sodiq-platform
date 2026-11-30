@@ -25,6 +25,7 @@ import { Audit } from '../audit/audit.service.js';
 import {
   CLASS_GROUP_REFUSALS,
   coverClassRows,
+  refuseUnknownSubjects,
   groupSubjectRuns,
   lockClassGroups,
   openTo,
@@ -428,6 +429,9 @@ export class BranchMoves {
               throw notFound();
             }
           }
+          // Task 11.29 (permission review of the code, should-fix 2): a subject left "Not placed
+          // yet" that the school does not have is not found, never dropped.
+          await refuseUnknownSubjects(transaction, input.notPlaced ?? []);
           const sending = await this.transactions.joinSendingBranch(transaction, moveId, branchId);
           if (sending === undefined) {
             throw notFound();
@@ -602,6 +606,22 @@ export class BranchMoves {
               giveBack: null,
               groups,
               pathOf: () => 'groups',
+              // Task 11.29: a subject left "Not placed yet" at the acceptance.
+              ...(input.notPlaced === undefined || input.notPlaced.length === 0
+                ? {}
+                : {
+                    answers: new Map([
+                      [
+                        move.studentId.toLowerCase(),
+                        new Map(
+                          input.notPlaced.map((subject) => [
+                            subject.toLowerCase(),
+                            'not_placed' as const,
+                          ]),
+                        ),
+                      ],
+                    ]),
+                  }),
             },
             requestId,
           );

@@ -4,6 +4,7 @@ import {
   type StudentQuarterOutcome,
 } from '@sodiq/calc';
 import { schoolDateOf } from '@sodiq/shared';
+import { sql } from 'kysely';
 import type { Transaction } from '../../database/transactions.js';
 import {
   gridWeights,
@@ -74,7 +75,60 @@ async function membersOf(
           .where('valid_from', '<=', quarter.endDate)
           .where('valid_until', '>', quarter.startDate)
           .execute();
-  return rows.map((row) => row.student_id).sort();
+  const ids = rows.map((row) => row.student_id);
+  // Task 11.29 (`07`, Exemptions: "The subject still appears with that result in the results, the
+  // report card and the closing checklist"): a student of the group's classes in no group of the
+  // subject all quarter is in no journal; listed under the first group of the subject by name
+  // that draws from the student's class (decision 13).
+  if (journal.groupId !== null) {
+    const unplaced = await sql<{ student_id: string }>`
+      select distinct m.student_id
+      from class_memberships m
+      join group_classes gc on gc.class_id = m.class_id and gc.group_id = ${journal.groupId}::uuid
+      where m.valid_from < m.valid_until
+        and m.valid_from <= ${quarter.endDate}::date and m.valid_until > ${quarter.startDate}::date
+        and not exists (
+          select 1 from group_memberships g
+          where g.student_id = m.student_id and g.subject_id = ${journal.subjectId}::uuid
+            and g.valid_from < g.valid_until
+            and g.valid_from <= ${quarter.endDate}::date and g.valid_until > ${quarter.startDate}::date
+        )
+        -- Bound by the subject in the quarter as noGroupOf reads it (spec review of the code,
+        -- should-fix 2): a run of the subject of the class over a day of the row in the quarter,
+        -- with a group open to the student's sex.
+        and exists (
+          select 1
+          from class_group_subject_runs(m.class_id) run
+          join students s on s.id = m.student_id
+          where run.subject_id = ${journal.subjectId}::uuid
+            and daterange(coalesce(run.from_day, '-infinity'::date), coalesce(run.until_day, 'infinity'::date))
+              && daterange(
+                greatest(m.valid_from, ${quarter.startDate}::date),
+                least(m.valid_until, ${quarter.endDate}::date + 1)
+              )
+            and exists (
+              select 1 from groups o where o.id = any(run.group_ids) and (o.sex is null or o.sex = s.sex)
+            )
+        )
+        -- One journal per student (the review of the code, round 1, finding 2): the first group
+        -- by name of the latest class row of the quarter that has a group of the subject, as
+        -- setJournalSpan of student-results.service.ts reads it.
+        and ${journal.groupId}::uuid = (
+          select f.id from class_memberships m2
+          join group_classes fc on fc.class_id = m2.class_id
+          join groups f on f.id = fc.group_id and f.subject_id = ${journal.subjectId}::uuid
+            and f.archived_at is null
+          join journals j on j.group_id = f.id and j.subject_id = f.subject_id
+            and j.academic_year_id = f.academic_year_id
+          where m2.student_id = m.student_id and m2.valid_from < m2.valid_until
+            and m2.valid_from <= ${quarter.endDate}::date and m2.valid_until > ${quarter.startDate}::date
+          order by m2.valid_from desc, f.name_key, f.id
+          limit 1
+        )
+    `.execute(transaction);
+    ids.push(...unplaced.rows.map((row) => row.student_id));
+  }
+  return [...new Set(ids)].sort();
 }
 
 /**
@@ -198,7 +252,9 @@ async function outcomesOfQuarter(
         const one = found.get(studentId);
         const stored = decisions.get(studentId);
         const given: StudentQuarterInput | null =
-          weights.quarterly === null || one === undefined || one.heldInJournals === 0
+          weights.quarterly === null ||
+          one === undefined ||
+          (one.heldInJournals === 0 && one.noGroup.length === 0)
             ? null
             : {
                 weights: weights.quarterly,
@@ -214,6 +270,7 @@ async function outcomesOfQuarter(
                 leftSubjectOn: one.leftSubjectOn,
                 atLeaving: one.atLeaving,
                 decision: stored?.decision ?? null,
+                noGroup: one.noGroup,
               };
         outcomes.set(studentId, {
           outcome: given === null ? null : studentQuarterOutcome(given),

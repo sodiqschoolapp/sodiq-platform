@@ -134,11 +134,6 @@ export const PLANS_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     group: 'classes',
     description: 'The list of classes as an Excel file; the export is logged.',
   },
-  'GET /api/groups/placement': {
-    group: 'classes',
-    description:
-      'The group placement board of one subject for grades on a date: the groups with their members and free seats, and the students of those grades not yet placed.',
-  },
   'GET /api/groups/slot-check': {
     group: 'classes',
     description:

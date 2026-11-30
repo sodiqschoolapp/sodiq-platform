@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { schoolDateSchema } from './academic-year.js';
-import { classGradeSchema } from './classes.js';
+import { classGradeSchema, groupAnswersShape } from './classes.js';
 import { journalEntriesChoiceSchema } from './journal-entries.js';
 
 /**
@@ -48,6 +48,7 @@ export const classTransferSchema = z.strictObject({
   confirmLanguage: z.boolean().optional(),
   /** The entries of the old journals on or after `from`, voided with a reason (task 8.6). */
   journalEntries: journalEntriesChoiceSchema.optional(),
+  ...groupAnswersShape,
 });
 
 export type ClassTransfer = z.infer<typeof classTransferSchema>;
@@ -59,6 +60,7 @@ export const classTransferChangeSchema = z.strictObject({
   from: schoolDateSchema,
   confirmLanguage: z.boolean().optional(),
   journalEntries: journalEntriesChoiceSchema.optional(),
+  ...groupAnswersShape,
 });
 
 export type ClassTransferChange = z.infer<typeof classTransferChangeSchema>;

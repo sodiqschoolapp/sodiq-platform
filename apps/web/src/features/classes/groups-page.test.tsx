@@ -17,12 +17,12 @@ import { panelAction } from '@/testing/panel';
 import { fakeApi, json, NORTH, refusal, renderApp, sessionOf } from '@/testing/render-app';
 import { setWindowWidth } from '@/testing/window-width';
 
-const PATH = '/groups';
+const PATH = '/groups?by=groups';
 /**
  * The list with "All" chosen in its status filter: it opens on the active
  * groups (owner, 28 November 2026), and some tests read an archived one.
  */
-const EVERY_STATUS = `${PATH}?f=${encodeURIComponent(JSON.stringify({ status: '*' }))}`;
+const EVERY_STATUS = `${PATH}&f=${encodeURIComponent(JSON.stringify({ status: '*' }))}`;
 
 const uid = (n: number): string => `0199a000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 

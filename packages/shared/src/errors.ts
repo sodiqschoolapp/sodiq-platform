@@ -581,6 +581,22 @@ export const ERROR_CODES = [
   'group_membership_in_force',
   /** The group placement has ended: there is nothing to withdraw (task 3.2b). */
   'group_membership_not_planned',
+  /** A group placement that is not in force today is not taken out (task 11.29). */
+  'group_membership_not_in_force',
+  /** A planned group placement is withdrawn, never taken out (task 11.29). */
+  'group_membership_planned',
+  /** A Head Teacher or Senior Head Teacher does not take out a student under a full exemption of the subject in force (task 11.29; `07`, Exemptions). */
+  'group_take_out_exempt',
+  /** The date of a take-out lies after the first day of the placement and before its end (task 11.29). */
+  'group_take_out_date',
+  /** A past date of a take-out is for the Super Admin and the Academic Vice Principal, in an open quarter (task 11.29; `05`, Group sets). */
+  'group_take_out_past_date',
+  /** "Today" is allowed only if nothing is entered for the student today in the group's journal (task 11.29; `05`, Group sets). */
+  'group_take_out_has_entries_today',
+  /** A removal "as if it never was" met an entry saved meanwhile (`group_memberships_removed_empty`, 0193): taken out again, the row ends from a date (task 11.29). */
+  'group_take_out_has_entries',
+  /** The end, void or edit of a full exemption that freed a student in no group asks for each subject it freed: a group, the smallest suitable one, or "Not placed yet" (task 11.29; `07`, Exemptions). */
+  'exemption_needs_group_answer',
   /** A group with members in force or planned is not archived (task 3.2b, decision 16). */
   'group_has_members',
   /** The maximum size of a group cannot drop below its members of a date from today on (task 3.2b, decision 16). */

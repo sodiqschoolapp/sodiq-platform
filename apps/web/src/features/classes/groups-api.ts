@@ -1,9 +1,13 @@
 import {
   automaticPlacementResultSchema,
   groupMembersSchema,
-  groupPlacementBoardSchema,
-  type AutomaticPlacement,
+  groupSetBoardSchema,
+  groupSetListSchema,
+  groupTakeOutResultSchema,
   type GroupPlacement,
+  type GroupSetAutomatic,
+  type GroupSetListQuery,
+  type GroupTakeOut,
   groupDetailSchema,
   groupListSchema,
   groupSlotCheckSchema,
@@ -108,27 +112,34 @@ export const groupMembersQuery = (branchId: string | null, id: string) =>
     enabled: branchId !== null,
   });
 
-/** The bulk placement screen (task 3.2b, decision 14): one subject, one grade or a pair, a date. */
-export const placementBoardQuery = (
-  branchId: string | null,
-  subjectId: string,
-  grades: readonly number[],
-  on: string,
-) =>
+/** Task 11.29: the Groups page by set, with the filters the server applies. */
+export const groupSetsQuery = (branchId: string | null, query: GroupSetListQuery) =>
   queryOptions({
-    queryKey: [...groupsKey(branchId), 'placement', subjectId, grades.join(','), on],
+    queryKey: [...groupsKey(branchId), 'sets', query],
     queryFn: async () =>
-      groupPlacementBoardSchema.parse(
+      groupSetListSchema.parse(
+        await answerOf(api.GET('/api/groups/sets', { params: { header: branchHeader(), query } })),
+      ),
+    enabled: branchId !== null,
+  });
+
+/** Task 11.29: the set's page of a group's set on a date. */
+export const groupSetQuery = (branchId: string | null, groupId: string, on: string) =>
+  queryOptions({
+    queryKey: [...groupsKey(branchId), 'set', groupId, on],
+    queryFn: async () =>
+      groupSetBoardSchema.parse(
         await answerOf(
-          api.GET('/api/groups/placement', {
+          api.GET('/api/groups/{id}/set', {
             params: {
               header: branchHeader(),
-              query: { subjectId, grades: grades.join(','), on },
+              path: { id: groupId },
+              query: on === '' ? {} : { on },
             },
           }),
         ),
       ),
-    enabled: branchId !== null && subjectId !== '' && grades.length > 0 && on !== '',
+    enabled: branchId !== null && groupId !== '',
   });
 
 export const placeInGroup = (id: string, placement: GroupPlacement) =>
@@ -153,10 +164,20 @@ export const markReviewed = (id: string, memberId: string) =>
     }),
   ).then((answer) => groupMembersSchema.parse(answer));
 
-export const placeAutomatically = (input: AutomaticPlacement) =>
+/** Task 11.29: "Place automatically" of a set, from a date; exempt students are skipped. */
+export const placeAutomatically = (groupId: string, input: GroupSetAutomatic) =>
   answerOf(
-    api.POST('/api/groups/placement/automatic', {
-      params: { header: branchHeader() },
+    api.POST('/api/groups/{id}/set/automatic', {
+      params: { header: branchHeader(), path: { id: groupId } },
       body: input,
     }),
   ).then((answer) => automaticPlacementResultSchema.parse(answer));
+
+/** Task 11.29: "Take out of the group", from a date (tomorrow by default). */
+export const takeOutMember = (id: string, memberId: string, input: GroupTakeOut) =>
+  answerOf(
+    api.POST('/api/groups/{id}/members/{memberId}/take-out', {
+      params: { header: branchHeader(), path: { id, memberId } },
+      body: input,
+    }),
+  ).then((answer) => groupTakeOutResultSchema.parse(answer));

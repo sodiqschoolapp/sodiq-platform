@@ -25,6 +25,8 @@ export const GROUP_MEMBERSHIP_REFUSALS: Readonly<Record<string, ErrorCode>> = {
   // of one published block (0060, `group_memberships_block_students`).
   lesson_block_student_twice: 'membership_lesson_clash',
   group_memberships_withdraw_planned: 'group_membership_in_force',
+  // Task 11.29 (0193): an entry written at the same moment as a removal.
+  group_memberships_removed_empty: 'group_take_out_has_entries',
   class_year_closed: 'group_year_closed',
   group_class_has_members: 'group_class_has_members',
   group_has_members: 'group_has_members',
@@ -63,6 +65,8 @@ export interface StoredGroupMembership {
   writtenByMoveId: string | null;
   /** The move that cut or emptied the row (task 3.3a, 0050), if any. */
   endedByMoveId: string | null;
+  /** Task 11.29: the day the row was taken out from, kept through a later cut (0193). */
+  takenOutOn: SchoolDate | null;
 }
 
 /** The group rows of one student the transaction sees, by start; of one branch when `branchId` is given (task 3.3c). */
@@ -85,6 +89,7 @@ export async function groupMembershipsOf(
       'cause',
       'written_by_move_id',
       'ended_by_move_id',
+      'taken_out_on',
     ])
     .where('student_id', '=', studentId)
     .$if(branchId !== undefined, (query) => query.where('branch_id', '=', branchId ?? ''))
@@ -103,6 +108,7 @@ export async function groupMembershipsOf(
     cause: row.cause,
     writtenByMoveId: row.written_by_move_id,
     endedByMoveId: row.ended_by_move_id,
+    takenOutOn: row.taken_out_on,
   }));
 }
 

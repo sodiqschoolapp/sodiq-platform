@@ -563,3 +563,248 @@ describe('refused input', () => {
     ).toBe('out_of_range');
   });
 });
+
+// docs/spec/07-journal.md, Exemptions: "A student in no group of a subject is in none of its
+// journals." Exempt when every day in no group was covered by a full exemption; "not placed, no
+// lessons" or "not placed from … to …" otherwise (task 11.29; the owner's approval of
+// 29 November 2026, calculation version 10).
+describe('07 Exemptions: a student in no group', () => {
+  const covered = { from: '2026-11-03', until: '2026-12-29', coveredByFullExemption: true };
+  const uncovered = { from: '2026-11-03', until: '2026-11-24', coveredByFullExemption: false };
+
+  // Row 3.5 of the proposal, a full-year exemption that began after some lessons of the quarter:
+  // the quarter's result comes from those lessons, unflagged (the days in no group are covered).
+  it('takes the result from the lessons before a full exemption that left the student in no group', () => {
+    const outcome = numberOf(
+      studentQuarterOutcome(
+        input({ lessons: times(20, () => lesson(1, 80, 80)), noGroup: [covered] }),
+      ),
+    );
+    expect(outcome.flags).toEqual([]);
+    expect(outcome.undecided).toBe(false);
+  });
+
+  it('is Exempt with no lessons when every day in no group was covered', () => {
+    const outcome = studentQuarterOutcome(input({ heldInJournals: 0, noGroup: [covered] }));
+    expect(outcome).toMatchObject({ kind: 'exempt', cause: 'exempt_in_no_group', flags: [] });
+    expect(outcome.notPlaced).toEqual([]);
+    expect(outcomeForYear(outcome)).toBe('exempt');
+  });
+
+  it('is Exempt whatever the rating entry', () => {
+    const outcome = studentQuarterOutcome(
+      input({
+        weights: WITH_RATING,
+        heldInJournals: 0,
+        ratingExam: { kind: 'score', score: 80 },
+        noGroup: [covered],
+      }),
+    );
+    expect(outcome).toMatchObject({ kind: 'exempt', cause: 'exempt_in_no_group' });
+  });
+
+  it('a decision on an exempt quarter in no group is stale', () => {
+    const outcome = studentQuarterOutcome(
+      input({ heldInJournals: 0, noGroup: [covered], decision: 'not_assessed' }),
+    );
+    expect(outcome).toMatchObject({ kind: 'exempt', staleDecision: true });
+  });
+
+  it('is "not placed, no lessons", undecided, with no lessons and an uncovered day', () => {
+    const outcome = studentQuarterOutcome(input({ heldInJournals: 0, noGroup: [uncovered] }));
+    expect(outcome).toMatchObject({ kind: 'not_placed', flags: ['not_placed'], undecided: true });
+    expect(outcome.notPlaced).toEqual([{ from: '2026-11-03', until: '2026-11-24' }]);
+    expect(outcomeForYear(outcome)).toBe('not_placed');
+  });
+
+  it('partly exempt and partly not placed with no lessons is "not placed, no lessons"', () => {
+    const outcome = studentQuarterOutcome(
+      input({
+        heldInJournals: 0,
+        noGroup: [
+          { from: '2026-11-03', until: '2026-11-10', coveredByFullExemption: true },
+          { from: '2026-11-10', until: '2026-12-29', coveredByFullExemption: false },
+        ],
+      }),
+    );
+    expect(outcome).toMatchObject({ kind: 'not_placed', undecided: true });
+    expect(outcome.notPlaced).toEqual([{ from: '2026-11-10', until: '2026-12-29' }]);
+  });
+
+  it('"not placed, no lessons" takes only Not assessed', () => {
+    const base = { heldInJournals: 0, noGroup: [uncovered] };
+    expect(studentQuarterOutcome(input({ ...base, decision: 'not_assessed' }))).toMatchObject({
+      kind: 'not_assessed',
+      flags: ['not_placed'],
+      staleDecision: false,
+    });
+    for (const decision of ['keep', 'exempt'] as const) {
+      expect(studentQuarterOutcome(input({ ...base, decision }))).toMatchObject({
+        kind: 'not_placed',
+        undecided: true,
+        staleDecision: true,
+      });
+    }
+  });
+
+  it('a rating entry with no lessons and an uncovered day gives no number', () => {
+    const outcome = studentQuarterOutcome(
+      input({
+        weights: WITH_RATING,
+        heldInJournals: 0,
+        ratingExam: { kind: 'score', score: 90 },
+        noGroup: [uncovered],
+      }),
+    );
+    expect(outcome.kind).toBe('not_placed');
+  });
+
+  it('only exempt lessons and an uncovered day are never Exempt', () => {
+    const outcome = studentQuarterOutcome(
+      input({ lessons: times(6, () => lesson(5)), noGroup: [uncovered] }),
+    );
+    expect(outcome).toMatchObject({ kind: 'not_placed', undecided: true });
+    // The same lessons with the days in no group covered stay "Exempt", as before.
+    expect(
+      studentQuarterOutcome(input({ lessons: times(6, () => lesson(5)), noGroup: [covered] })),
+    ).toMatchObject({ kind: 'exempt', cause: 'no_lesson_remains' });
+  });
+
+  it('lessons and an uncovered day give a number flagged "not placed from … to …"', () => {
+    const outcome = numberOf(
+      studentQuarterOutcome(
+        input({ lessons: times(20, () => lesson(1, 80, 80)), noGroup: [uncovered] }),
+      ),
+    );
+    expect(outcome.flags).toEqual(['not_placed']);
+    expect(outcome.undecided).toBe(true);
+    expect(outcome.notPlaced).toEqual([{ from: '2026-11-03', until: '2026-11-24' }]);
+  });
+
+  it('a flagged number takes keep or Not assessed, never Exempt', () => {
+    const base = { lessons: times(20, () => lesson(1, 80, 80)), noGroup: [uncovered] };
+    expect(numberOf(studentQuarterOutcome(input({ ...base, decision: 'keep' })))).toMatchObject({
+      decision: 'keep',
+      undecided: false,
+    });
+    expect(studentQuarterOutcome(input({ ...base, decision: 'not_assessed' })).kind).toBe(
+      'not_assessed',
+    );
+    expect(studentQuarterOutcome(input({ ...base, decision: 'exempt' }))).toMatchObject({
+      kind: 'number',
+      undecided: true,
+      staleDecision: true,
+    });
+  });
+
+  it('refuses Exempt when not_placed and few_lessons are raised together', () => {
+    const outcome = studentQuarterOutcome(
+      input({
+        lessons: [...times(3, () => lesson(1, 80, 80)), ...times(9, () => lesson(5))],
+        heldInJournals: 30,
+        noGroup: [uncovered],
+        decision: 'exempt',
+      }),
+    );
+    expect(outcome).toMatchObject({
+      kind: 'number',
+      flags: ['few_lessons', 'not_placed'],
+      staleDecision: true,
+    });
+  });
+
+  it('covered days in no group beside lessons raise no flag', () => {
+    const outcome = numberOf(
+      studentQuarterOutcome(
+        input({ lessons: times(20, () => lesson(1, 80, 80)), noGroup: [covered] }),
+      ),
+    );
+    expect(outcome.flags).toEqual([]);
+  });
+
+  it('nothing entered with an uncovered day stays No result, labelled', () => {
+    const outcome = studentQuarterOutcome(
+      input({ lessons: times(4, () => lesson(null)), noGroup: [uncovered] }),
+    );
+    expect(outcome).toMatchObject({ kind: 'no_result' });
+    expect(outcome.notPlaced).toEqual([{ from: '2026-11-03', until: '2026-11-24' }]);
+  });
+
+  it('at leaving raises no flag on a number, and keeps "not placed, no lessons" undecided: false', () => {
+    const number = numberOf(
+      studentQuarterOutcome(
+        input({
+          lessons: times(20, () => lesson(1, 80, 80)),
+          noGroup: [uncovered],
+          atLeaving: '2026-12-01',
+        }),
+      ),
+    );
+    expect(number.flags).toEqual([]);
+    const none = studentQuarterOutcome(
+      input({ heldInJournals: 0, noGroup: [uncovered], atLeaving: '2026-12-01' }),
+    );
+    expect(none).toMatchObject({ kind: 'not_placed', undecided: false, flags: [] });
+    // Decision 4 (spec review of the code, must-fix 8): the year of a leaver with such a quarter
+    // has no number either, the quarter named; never a mean of the other quarters.
+    expect(
+      yearResult([Fraction.whole(80n), outcomeForYear(none), 'no_result', 'no_result']),
+    ).toEqual({ kind: 'decision_missing', quarters: [2] });
+  });
+
+  // edge/students-classes-groups, the cancel of 10 February: exempt since the quarter began, the
+  // exemption cancelled with "Not placed yet", not placed to the end: never Exempt.
+  it('the 10 February cancel row: "not placed, no lessons", never Exempt', () => {
+    const outcome = studentQuarterOutcome(
+      input({
+        heldInJournals: 0,
+        noGroup: [
+          { from: '2027-01-11', until: '2027-02-11', coveredByFullExemption: true },
+          { from: '2027-02-11', until: '2027-03-20', coveredByFullExemption: false },
+        ],
+      }),
+    );
+    expect(outcome).toMatchObject({ kind: 'not_placed', undecided: true });
+  });
+
+  it('no span in no group and no lessons stays No result', () => {
+    expect(studentQuarterOutcome(input({ heldInJournals: 0, noGroup: [] })).kind).toBe('no_result');
+  });
+
+  it.each([
+    [[{ from: '2026-11-10', until: '2026-11-10', coveredByFullExemption: false }]],
+    [[{ from: '2026-11-10', until: '2026-11-03', coveredByFullExemption: false }]],
+    [
+      [
+        { from: '2026-11-10', until: '2026-11-20', coveredByFullExemption: false },
+        { from: '2026-11-15', until: '2026-11-25', coveredByFullExemption: true },
+      ],
+    ],
+    [
+      [
+        { from: '2026-11-20', until: '2026-11-25', coveredByFullExemption: false },
+        { from: '2026-11-03', until: '2026-11-10', coveredByFullExemption: true },
+      ],
+    ],
+  ])(
+    'refuses spans in no group that are empty, reversed, overlapping or out of order',
+    (noGroup) => {
+      expect(codeOf(() => studentQuarterOutcome(input({ heldInJournals: 0, noGroup })))).toBe(
+        'out_of_range',
+      );
+    },
+  );
+
+  it('refuses a span date that is not a day', () => {
+    expect(
+      codeOf(() =>
+        studentQuarterOutcome(
+          input({
+            heldInJournals: 0,
+            noGroup: [{ from: '2026-02-30', until: '2026-03-02', coveredByFullExemption: true }],
+          }),
+        ),
+      ),
+    ).toBe('not_a_date');
+  });
+});

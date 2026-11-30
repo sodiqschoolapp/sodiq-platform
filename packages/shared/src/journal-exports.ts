@@ -121,6 +121,8 @@ export interface JournalExportTexts {
   readonly exempt: string;
   /** Task 9.2a: a result decided "Not assessed". */
   readonly notAssessed: string;
+  /** Task 11.29: "not placed, no lessons". */
+  readonly notPlaced: string;
   readonly noResult: string;
   readonly provisionalResult: string;
   readonly basedOn: string;
@@ -172,6 +174,7 @@ const en: JournalExportTexts = {
   cancelled: 'Cancelled',
   exempt: 'Exempt',
   notAssessed: 'Not assessed',
+  notPlaced: 'Not placed, no lessons',
   noResult: 'No result',
   provisionalResult: 'provisional',
   basedOn: 'based on {{expected}} of {{held}} lessons',
@@ -231,6 +234,7 @@ const ru: JournalExportTexts = {
   cancelled: 'Отменён',
   exempt: 'Освобождён',
   notAssessed: 'Не аттестован',
+  notPlaced: 'Без группы, уроков нет',
   noResult: 'Нет итога',
   provisionalResult: 'предварительно',
   basedOn: 'по {{expected}} из {{held}} уроков',
@@ -290,6 +294,7 @@ const uz: JournalExportTexts = {
   cancelled: 'Bekor qilingan',
   exempt: 'Ozod',
   notAssessed: 'Baholanmagan',
+  notPlaced: 'Guruhga joylashtirilmagan, dars yoʻq',
   noResult: 'Natija yoʻq',
   provisionalResult: 'dastlabki',
   basedOn: '{{held}} ta darsdan {{expected}} tasi asosida',

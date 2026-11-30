@@ -12,7 +12,15 @@
  *     exempt) and N the lessons held in the student's journals (decisions 2 and 10);
  *   - `attendance_only` when no classwork number, no homework number and no rating score was
  *     used: "did not sit" assesses nothing (decision 4);
- *   - `left_subject` when the student moved to a class without the subject (decision 5).
+ *   - `left_subject` when the student moved to a class without the subject (decision 5);
+ *   - `not_placed` when some day of the quarter the student spent in no group of the subject was
+ *     covered by no full exemption (task 11.29; 07, Exemptions: "not placed from … to …").
+ * - A student in no group of a subject (task 11.29; 07, Exemptions; the owner's approval of
+ *   29 November 2026, version 10): with no lessons, "Exempt" (`exempt_in_no_group`) when every
+ *   day in no group was covered by a full exemption, whatever the rating entry; otherwise the
+ *   state "not placed, no lessons" (`not_placed`), undecided until "Not assessed", the only
+ *   decision it takes. Days in no group covered by no exemption never make "Exempt", also when
+ *   every lesson held was exempt. At leaving no flag is raised and the state is never undecided.
  *   A result at leaving raises none: the student is left out of the closing checklist
  *   (decision 6), and its date wins over a "left the subject" date (decision 12).
  * - One decision per student, subject and quarter covers every flag raised: `keep` and
@@ -34,7 +42,24 @@ import type { QuarterOutcome } from './year.js';
 
 export type FlagDecision = 'keep' | 'exempt' | 'not_assessed';
 
-export type ResultFlag = 'few_lessons' | 'attendance_only' | 'left_subject';
+export type ResultFlag = 'few_lessons' | 'attendance_only' | 'left_subject' | 'not_placed';
+
+/**
+ * A stretch of the quarter on which the student was in a class that binds them for the subject
+ * and in no group of it: `[from, until)` as `YYYY-MM-DD`. The caller splits a stretch where a
+ * full exemption of the subject begins or ends, so each is covered wholly or not at all.
+ */
+export interface NoGroupSpan {
+  readonly from: string;
+  readonly until: string;
+  readonly coveredByFullExemption: boolean;
+}
+
+/** A stretch in no group covered by no exemption, for "not placed from … to …" (until excluded). */
+export interface NotPlacedSpan {
+  readonly from: string;
+  readonly until: string;
+}
 
 export interface StudentQuarterInput extends QuarterResultInput {
   /**
@@ -51,6 +76,11 @@ export interface StudentQuarterInput extends QuarterResultInput {
   readonly atLeaving: string | null;
   /** The Academic Vice Principal's decision on a flagged result. */
   readonly decision: FlagDecision | null;
+  /**
+   * The stretches in no group of the subject, sorted, not overlapping (task 11.29). Absent in a
+   * record written before version 10, read as none.
+   */
+  readonly noGroup?: readonly NoGroupSpan[];
 }
 
 export type QuarterNumber = Extract<QuarterResult, { kind: 'number' }>;
@@ -62,6 +92,11 @@ interface OutcomeLabels {
   readonly leftSubjectOn: string | null;
   readonly atLeaving: string | null;
   readonly flags: readonly ResultFlag[];
+  /**
+   * The stretches in no group covered by no exemption (task 11.29); always given by
+   * `studentQuarterOutcome`, absent in a record of an earlier version (none).
+   */
+  readonly notPlaced?: readonly NotPlacedSpan[];
   /** A decision was given that the current data does not allow; it is not applied. */
   readonly staleDecision: boolean;
 }
@@ -77,7 +112,12 @@ export type StudentQuarterOutcome =
     })
   | (OutcomeLabels & {
       readonly kind: 'exempt';
-      readonly cause: 'no_lesson_remains' | 'decided';
+      readonly cause: 'no_lesson_remains' | 'decided' | 'exempt_in_no_group';
+    })
+  | (OutcomeLabels & {
+      /** "Not placed, no lessons" (task 11.29): no number; blocks closing while undecided. */
+      readonly kind: 'not_placed';
+      readonly undecided: boolean;
     })
   | (OutcomeLabels & { readonly kind: 'not_assessed' })
   | (OutcomeLabels & { readonly kind: 'no_result' });
@@ -123,6 +163,27 @@ function checkedDecision(decision: FlagDecision | null): FlagDecision | null {
   throw new CalcInputError('out_of_range', `Unknown decision ${String(decision)}.`);
 }
 
+/** The stretches in no group, checked: real days, `from < until`, sorted, not overlapping. */
+function checkedNoGroup(spans: readonly NoGroupSpan[] | undefined): readonly NoGroupSpan[] {
+  if (spans === undefined) return [];
+  let last: string | null = null;
+  return spans.map((span, index) => {
+    const from = checkedDate(span.from, `noGroup[${index}].from`) ?? '';
+    const until = checkedDate(span.until, `noGroup[${index}].until`) ?? '';
+    if (from >= until || (last !== null && from < last)) {
+      throw new CalcInputError(
+        'out_of_range',
+        'noGroup must be sorted, non-empty, not overlapping.',
+      );
+    }
+    if (typeof span.coveredByFullExemption !== 'boolean') {
+      throw new CalcInputError('out_of_range', 'noGroup coveredByFullExemption must be a boolean.');
+    }
+    last = until;
+    return { from, until, coveredByFullExemption: span.coveredByFullExemption };
+  });
+}
+
 export function studentQuarterOutcome(input: StudentQuarterInput): StudentQuarterOutcome {
   const held = wholeNumber(input.heldInJournals, 'heldInJournals');
   if (held < 0n) {
@@ -135,6 +196,10 @@ export function studentQuarterOutcome(input: StudentQuarterInput): StudentQuarte
   const leftSubjectOn = checkedDate(input.leftSubjectOn, 'leftSubjectOn');
   const atLeaving = checkedDate(input.atLeaving, 'atLeaving');
   const decision = checkedDecision(input.decision);
+  const noGroup = checkedNoGroup(input.noGroup);
+  const notPlaced = noGroup
+    .filter((span) => !span.coveredByFullExemption)
+    .map(({ from: start, until }) => ({ from: start, until }));
 
   // Every input is checked by `quarterResult`, also when the outcome is "Exempt".
   const result = quarterResult(input);
@@ -148,8 +213,42 @@ export function studentQuarterOutcome(input: StudentQuarterInput): StudentQuarte
     from,
     leftSubjectOn,
     atLeaving,
+    notPlaced,
   };
 
+  // No lesson left to measure, with days in no group covered by no exemption: "not placed, no
+  // lessons", never "Exempt" and never a number (07, Exemptions), whatever the rating entry.
+  if (expected === 0 && notPlaced.length > 0) {
+    if (atLeaving !== null) {
+      return {
+        ...labels,
+        kind: 'not_placed',
+        undecided: false,
+        flags: [],
+        staleDecision: decision !== null,
+      };
+    }
+    if (decision === 'not_assessed') {
+      return { ...labels, kind: 'not_assessed', flags: ['not_placed'], staleDecision: false };
+    }
+    return {
+      ...labels,
+      kind: 'not_placed',
+      undecided: true,
+      flags: ['not_placed'],
+      staleDecision: decision !== null,
+    };
+  }
+  // No lessons, and every day in no group covered by a full exemption: "Exempt".
+  if (input.lessons.length === 0 && noGroup.length > 0) {
+    return {
+      ...labels,
+      kind: 'exempt',
+      cause: 'exempt_in_no_group',
+      flags: [],
+      staleDecision: decision !== null,
+    };
+  }
   if (input.lessons.length > 0 && expected === 0) {
     return {
       ...labels,
@@ -172,6 +271,7 @@ export function studentQuarterOutcome(input: StudentQuarterInput): StudentQuarte
       input.ratingExam?.kind === 'score';
     if (!assessed) flags.push('attendance_only');
     if (leftSubjectOn !== null) flags.push('left_subject');
+    if (notPlaced.length > 0) flags.push('not_placed');
   }
 
   const allowed =
@@ -208,6 +308,8 @@ export function outcomeForYear(outcome: StudentQuarterOutcome): QuarterOutcome {
       return 'not_assessed';
     case 'no_result':
       return 'no_result';
+    case 'not_placed':
+      return 'not_placed';
     default:
       throw new CalcInputError('out_of_range', 'Unknown outcome.');
   }

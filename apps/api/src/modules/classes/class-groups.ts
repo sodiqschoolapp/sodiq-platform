@@ -50,6 +50,22 @@ export const CLASS_GROUP_REFUSALS: Readonly<Record<string, ErrorCode>> = {
   group_memberships_sex: 'group_member_sex',
 };
 
+/** Task 11.29: the answer for one subject on a class path. */
+/**
+ * The answer of a subject: "Not placed yet", a chosen group, or (`leave`, never sent by a person)
+ * a subject the change does not touch: the exemption follow covers only the subjects it freed.
+ */
+export type GroupAnswer = 'not_placed' | 'leave' | { readonly groupId: string };
+
+/** A subject left "Not placed yet" where the student had a day in no group of it (audited). */
+export interface LeftNotPlaced {
+  readonly studentId: string;
+  readonly subjectId: string;
+  readonly from: SchoolDate;
+  /** The branch of the stretch's groups: the student's. */
+  readonly branchId: string;
+}
+
 /** A group as a class path reads it, after its lock. */
 export interface CoverGroup {
   id: string;
@@ -126,6 +142,8 @@ export interface CoverRow {
   endedByMoveId: string | null;
   /** The row a take-back grows again (task 3.5c, decision 1), instead of a new row. */
   growId?: string;
+  /** Task 11.29: a row given back to the day of its take-out ends `taken_out` again (0193). */
+  takenOut?: boolean;
 }
 
 /** A group row written, as the audit entry of the change names it (should-fix 9). */
@@ -453,6 +471,15 @@ export async function planGiveBack(
     let end = capped ? holder.until : row.ownUntil;
     let endMove = capped ? (holder.endedByMoveId ?? null) : null;
     let endLeaving = capped ? holder.leavingId : null;
+    // Task 11.29 (the review of the code, round 1, finding 3): a row taken out before the cut
+    // comes back to the day of its take-out, ended so again, never past it (0193).
+    let takenOut = false;
+    if (row.takenOutOn !== null && row.takenOutOn <= end) {
+      end = row.takenOutOn;
+      endMove = null;
+      endLeaving = null;
+      takenOut = true;
+    }
     const next = cut
       .slice(index + 1)
       .find(
@@ -473,7 +500,8 @@ export async function planGiveBack(
     const leavingId =
       until < end && leave !== null ? leave.leavingId : until < row.ownUntil ? endLeaving : null;
     const endedByMoveId = leavingId === null && until < row.ownUntil ? endMove : null;
-    if (until < row.ownUntil && leavingId === null && endedByMoveId === null) {
+    const backToTakeOut = takenOut && until === end && leavingId === null && endedByMoveId === null;
+    if (until < row.ownUntil && leavingId === null && endedByMoveId === null && !backToTakeOut) {
       continue;
     }
     if (!(await book.fits(group, { from: start, until }))) {
@@ -494,6 +522,7 @@ export async function planGiveBack(
       writtenByMoveId: takenBack.moveId ?? null,
       endedByMoveId,
       growId: row.id,
+      ...(backToTakeOut ? { takenOut: true } : {}),
     });
   }
   return given;
@@ -604,9 +633,24 @@ export async function planClassGroups(
    * in the only group open to the student is not tagged for review.
    */
   sexOf: (studentId: string) => Sex | null = () => null,
-): Promise<{ rows: CoverRow[]; refused: ErrorDetail[] }> {
+  /**
+   * Task 11.29 (`04`, Movements; `edge/students-classes-groups`, first row): the person's answer
+   * for a subject: "Not placed yet" leaves it with no group; a chosen group is the one taken, a
+   * `placement` row checked as one; nothing given is the smallest suitable group (the default).
+   */
+  answerOf: (studentId: string, subjectId: string) => GroupAnswer | undefined = () => undefined,
+  /**
+   * Task 11.29 (`07`, Exemptions): the days a full exemption of the subject (or of all
+   * subjects) covers, which need no group; the answer applies to the days after it.
+   */
+  exemptOf: (
+    studentId: string,
+    subjectId: string,
+  ) => readonly { from: SchoolDate; until: SchoolDate }[] = () => [],
+): Promise<{ rows: CoverRow[]; refused: ErrorDetail[]; notPlaced: LeftNotPlaced[] }> {
   const rows: CoverRow[] = [];
   const refused: ErrorDetail[] = [];
+  const notPlaced: LeftNotPlaced[] = [];
   for (const { index, row } of classRows) {
     if (row.from >= row.until) {
       continue;
@@ -617,9 +661,43 @@ export async function planClassGroups(
       if (refusedSubjects.has(subjectId)) {
         continue;
       }
+      const answer = required ? undefined : answerOf(row.studentId, subjectId);
+      if (answer === 'leave') {
+        continue;
+      }
+      if (answer === 'not_placed') {
+        // Audited when it leaves a day in no group: the first such day of the stretch, where the
+        // subject binds the student (spec review of the code, must-fix 5).
+        const binding = [...stretch.groupIds].some((id) => {
+          const group = groups.get(id);
+          return group === undefined || openTo(group, sexOf(row.studentId));
+        });
+        const covering = [
+          ...heldOf(row.studentId).filter((one) => one.subjectId === subjectId),
+          ...exemptOf(row.studentId, subjectId),
+        ].filter((one) => one.from < one.until);
+        let day = stretch.from;
+        for (;;) {
+          const holding = covering.find((one) => one.from <= day && day < one.until);
+          if (holding === undefined) break;
+          day = holding.until;
+        }
+        if (binding && day < stretch.until) {
+          const branchId = [...stretch.groupIds]
+            .map((id) => groups.get(id)?.branchId)
+            .find((one) => one !== undefined);
+          if (branchId !== undefined) {
+            notPlaced.push({ studentId: row.studentId, subjectId, from: day, branchId });
+          }
+        }
+        continue;
+      }
+      // A group the person chose is the one taken, as a named group of the import.
+      const strict = required || answer !== undefined;
       const held = [
         ...heldOf(row.studentId).filter((one) => one.subjectId === subjectId),
         ...rows.filter((one) => one.studentId === row.studentId && one.subjectId === subjectId),
+        ...(required ? [] : exemptOf(row.studentId, subjectId)),
       ]
         .filter((one) => one.from < one.until)
         .sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
@@ -630,13 +708,15 @@ export async function planClassGroups(
         const group = groups.get(id);
         return group === undefined || openTo(group, sex);
       });
-      const named = preferredOf(row.studentId, subjectId)?.toLowerCase();
+      const named = (
+        answer === undefined ? preferredOf(row.studentId, subjectId) : answer.groupId
+      )?.toLowerCase();
       const namedGroup = named === undefined ? undefined : groups.get(named);
       // A group the person named for the student (the student import) that is
       // for the other sex is refused, also where the subject does not bind the
       // student (spec review of the code, must-fix 1): "an unsuitable group is a
       // problem of the row" (04, Excel import).
-      if (required && namedGroup !== undefined && !openTo(namedGroup, sex)) {
+      if (strict && namedGroup !== undefined && !openTo(namedGroup, sex)) {
         refused.push({
           path: pathOf(index),
           code: 'group_member_sex',
@@ -661,12 +741,12 @@ export async function planClassGroups(
       // `edge/students-classes-groups`, first row: "a student placed in the only
       // group open to them is not tagged".
       const onlyOne = offered.length === 1;
-      const preferredId = preferredOf(row.studentId, subjectId)?.toLowerCase();
+      const preferredId = named;
       const preferred =
         preferredId === undefined
           ? undefined
           : offered.find((group) => group.id.toLowerCase() === preferredId);
-      if (required && preferred === undefined) {
+      if (strict && preferred === undefined) {
         refused.push(
           preferredId === undefined
             ? {
@@ -703,10 +783,10 @@ export async function planClassGroups(
         const best =
           preferred !== undefined && (await book.fits(preferred, { from: day, until: stop }))
             ? preferred
-            : required
+            : strict
               ? undefined
               : await smallestGroup(book, offered, { from: day, until: stop });
-        if (best === undefined && required && preferred !== undefined) {
+        if (best === undefined && strict && preferred !== undefined) {
           refused.push({
             path: pathOf(index),
             code: 'class_group_chosen_full',
@@ -732,7 +812,7 @@ export async function planClassGroups(
         book.add(best.id, { from: day, until: stop });
         const ownEnd = atEnd ? row.ownUntil : stop;
         // One stay: a named group's row that ends where this one begins grows instead.
-        const touching = required
+        const touching = strict
           ? rows.find(
               (one) =>
                 one.studentId === row.studentId &&
@@ -761,8 +841,8 @@ export async function planClassGroups(
           until: stop,
           ownUntil: ownEnd,
           leavingId: atEnd && row.until < row.ownUntil ? row.leavingId : null,
-          cause: required ? 'placement' : 'automatic',
-          review: !required && !onlyOne,
+          cause: strict ? 'placement' : 'automatic',
+          review: !strict && !onlyOne,
           writtenByMoveId: moveId,
           endedByMoveId:
             atEnd && row.until < row.ownUntil && row.leavingId === null
@@ -773,7 +853,165 @@ export async function planClassGroups(
       }
     }
   }
-  return { rows, refused };
+  return { rows, refused, notPlaced };
+}
+
+/**
+ * Task 11.29 (`.claude/rules/api.md`, one 404 per body id): a group chosen in the request's
+ * answers that the branch does not hold, or an unknown one, is 404 before the path decides
+ * anything else of the request.
+ */
+export async function refuseForeignAnswerGroups(
+  transaction: Transaction,
+  groups: readonly { groupId: string; subjectId?: string }[] | undefined,
+  notPlaced?: readonly string[],
+): Promise<void> {
+  await refuseUnknownSubjects(transaction, [
+    ...(groups ?? []).flatMap((one) => (one.subjectId === undefined ? [] : [one.subjectId])),
+    ...(notPlaced ?? []),
+  ]);
+  if (groups === undefined || groups.length === 0) return;
+  const ids = [...new Set(groups.map((one) => one.groupId.toLowerCase()))];
+  const found = await transaction
+    .selectFrom('groups')
+    .select('id')
+    .where('id', 'in', ids)
+    .execute();
+  if (found.length !== ids.length) throw notFound();
+}
+
+/**
+ * Task 11.29 (permission review of the code, should-fix 2): a subject named by the answers that
+ * the school does not have is 404, never accepted and dropped. Subjects are school-wide.
+ */
+export async function refuseUnknownSubjects(
+  transaction: Transaction,
+  subjectIds: readonly string[],
+): Promise<void> {
+  const ids = [...new Set(subjectIds.map((one) => one.toLowerCase()))];
+  if (ids.length === 0) return;
+  const found = await transaction
+    .selectFrom('subjects')
+    .select('id')
+    .where('id', 'in', ids)
+    .execute();
+  if (found.length !== ids.length) throw notFound();
+}
+
+/**
+ * Task 11.29: the answers of a class path's request for its students (`groupAnswersShape`): a
+ * chosen group of another branch or an unknown one is 404 before anything is decided; a subject
+ * both chosen and left "Not placed yet" is refused as invalid input.
+ */
+export async function groupAnswersOf(
+  transaction: Transaction,
+  input: {
+    readonly groups?: readonly { subjectId: string; groupId: string }[] | undefined;
+    readonly notPlaced?: readonly string[] | undefined;
+  },
+  studentIds: readonly string[],
+): Promise<Map<string, Map<string, GroupAnswer>> | undefined> {
+  const chosen = input.groups ?? [];
+  const left = input.notPlaced ?? [];
+  if (chosen.length === 0 && left.length === 0) return undefined;
+  await refuseUnknownSubjects(transaction, [...chosen.map((one) => one.subjectId), ...left]);
+  const twice = chosen.find((one) =>
+    left.some((subject) => subject.toLowerCase() === one.subjectId.toLowerCase()),
+  );
+  if (twice !== undefined) {
+    throw new ApiException('validation_failed', 400, undefined, [
+      {
+        path: 'notPlaced',
+        code: 'validation_failed',
+        message: 'A subject is either given a group or left not placed.',
+        recordId: twice.subjectId,
+      },
+    ]);
+  }
+  if (chosen.length > 0) {
+    const found = await transaction
+      .selectFrom('groups')
+      .select(['id', 'subject_id'])
+      .where(
+        'id',
+        'in',
+        chosen.map((one) => one.groupId),
+      )
+      .execute();
+    for (const one of chosen) {
+      const group = found.find((row) => row.id.toLowerCase() === one.groupId.toLowerCase());
+      if (group === undefined) throw notFound();
+      if (group.subject_id.toLowerCase() !== one.subjectId.toLowerCase()) {
+        throw new ApiException('class_group_not_offered', 409, undefined, [
+          {
+            path: 'groups',
+            code: 'class_group_not_offered',
+            message: 'The chosen group is of another subject.',
+            recordId: one.groupId,
+            subjectId: one.subjectId,
+          },
+        ]);
+      }
+    }
+  }
+  const bySubject = new Map<string, GroupAnswer>([
+    ...chosen.map((one) => [one.subjectId.toLowerCase(), { groupId: one.groupId }] as const),
+    ...left.map((subject) => [subject.toLowerCase(), 'not_placed' as const] as const),
+  ]);
+  return new Map(studentIds.map((id) => [id.toLowerCase(), bySubject]));
+}
+
+/** The answer of a map by student and subject, ids compared folded. */
+function answerIn(
+  answers: ReadonlyMap<string, ReadonlyMap<string, GroupAnswer>> | undefined,
+  studentId: string,
+  subjectId: string,
+): GroupAnswer | undefined {
+  if (answers === undefined) return undefined;
+  for (const [student, bySubject] of answers) {
+    if (student.toLowerCase() !== studentId.toLowerCase()) continue;
+    for (const [subject, answer] of bySubject) {
+      if (subject.toLowerCase() === subjectId.toLowerCase()) return answer;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Task 11.29 (`07`, Exemptions): the full exemptions of the students, not voided, as day ranges
+ * (`until` the day after the last), each with its subject, or `null` for all subjects.
+ */
+export async function fullExemptionsOf(
+  transaction: Transaction,
+  studentIds: readonly string[],
+): Promise<Map<string, { subjectId: string | null; from: SchoolDate; until: SchoolDate }[]>> {
+  const found = new Map<
+    string,
+    { subjectId: string | null; from: SchoolDate; until: SchoolDate }[]
+  >();
+  if (studentIds.length === 0) return found;
+  const rows = await sql<{
+    student_id: string;
+    subject_id: string | null;
+    start_date: string;
+    until: string;
+  }>`
+    select e.student_id, s.subject_id, e.start_date::text as start_date,
+      (e.end_date + 1)::text as until
+    from exemptions e
+    left join exemption_subjects s on s.exemption_id = e.id
+    where e.student_id = any(${sql.val([...studentIds])}::uuid[])
+      and e.kind = 'full' and e.voided_at is null and e.start_date <= e.end_date
+      and (e.all_subjects or s.subject_id is not null)
+    order by e.start_date
+  `.execute(transaction);
+  for (const row of rows.rows) {
+    const key = row.student_id.toLowerCase();
+    const list = found.get(key) ?? [];
+    list.push({ subjectId: row.subject_id, from: row.start_date, until: row.until });
+    found.set(key, list);
+  }
+  return found;
 }
 
 /** Throws the refusals of `planClassGroups`, all or none (decision 3); the code is the first one's. */
@@ -934,10 +1172,13 @@ export function joinCoverRows(
 
 /** The end of a group row a class path writes: a leaving, a move, or none (its own end). */
 function endedAs(row: CoverRow): {
-  ended_by: 'leaving' | 'transfer' | null;
+  ended_by: 'leaving' | 'transfer' | 'taken_out' | null;
   leaving_id: string | null;
   ended_by_move_id: string | null;
 } {
+  if (row.takenOut === true) {
+    return { ended_by: 'taken_out', leaving_id: null, ended_by_move_id: null };
+  }
   if (row.leavingId !== null) {
     return { ended_by: 'leaving', leaving_id: row.leavingId, ended_by_move_id: null };
   }
@@ -1044,6 +1285,11 @@ export async function coverClassRows(
     required?: boolean;
     /** The import whose rows these are, for the entries of the named rows. */
     importId?: string;
+    /**
+     * Task 11.29: the person's answer for a subject, by student id then subject id: a chosen
+     * group or "Not placed yet"; a subject not named takes the smallest suitable group.
+     */
+    answers?: ReadonlyMap<string, ReadonlyMap<string, GroupAnswer>>;
   },
   requestId: string,
 ): Promise<{ written: GroupRowWritten[]; automatic: GroupRowWritten[] }> {
@@ -1086,6 +1332,7 @@ export async function coverClassRows(
     transaction,
     input.classRows.map(({ row }) => row.classId),
   );
+  const exempt = await fullExemptionsOf(transaction, studentIds);
   const planned = await planClassGroups(
     book,
     groups,
@@ -1102,6 +1349,23 @@ export async function coverClassRows(
     (studentId, subjectId) => input.preferred?.get(studentId)?.get(subjectId),
     input.required ?? false,
     (studentId) => sexes.get(studentId.toLowerCase()) ?? null,
+    (studentId, subjectId) =>
+      answerIn(input.answers, studentId, subjectId) ??
+      // Task 11.29 (the review of the code, round 1, finding 3): a give-back leaves a subject the
+      // student was taken out of as the take-out left it: back under "not placed", never placed
+      // again by default.
+      (input.giveBack !== null &&
+      (own.get(studentId) ?? []).some(
+        (row) =>
+          row.takenOutOn !== null &&
+          (groups.get(row.groupId.toLowerCase())?.subjectId ?? subjectOf.get(row.id)) === subjectId,
+      )
+        ? 'leave'
+        : undefined),
+    (studentId, subjectId) =>
+      (exempt.get(studentId.toLowerCase()) ?? []).filter(
+        (one) => one.subjectId === null || one.subjectId.toLowerCase() === subjectId.toLowerCase(),
+      ),
   );
   refuseNoSeat(
     [...planned.refused].sort(
@@ -1120,7 +1384,46 @@ export async function coverClassRows(
     requestId,
     input.importId,
   );
+  await recordNotPlaced(transaction, audit, access, planned.notPlaced, requestId);
   return { written: [...written, ...automatic], automatic };
+}
+
+/**
+ * Task 11.29 (CLAUDE.md, "Every change is audited"): a subject left "Not placed yet" by the
+ * person's answer is an entry `student.group_not_placed` on the student, in the transaction of
+ * the path, with each subject and its first day in no group.
+ */
+async function recordNotPlaced(
+  transaction: Transaction,
+  audit: Audit,
+  access: Access,
+  left: readonly LeftNotPlaced[],
+  requestId: string,
+): Promise<void> {
+  const byStudent = new Map<string, LeftNotPlaced[]>();
+  for (const one of left) {
+    const key = one.studentId.toLowerCase();
+    const seen = byStudent.get(key) ?? [];
+    const same = seen.find((was) => was.subjectId.toLowerCase() === one.subjectId.toLowerCase());
+    if (same === undefined) seen.push(one);
+    else if (one.from < same.from) seen.splice(seen.indexOf(same), 1, one);
+    byStudent.set(key, seen);
+  }
+  for (const subjects of byStudent.values()) {
+    const [first] = subjects;
+    if (first === undefined) continue;
+    await audit.record(transaction, {
+      branchId: first.branchId,
+      actorId: access.accountId,
+      assignmentId: access.assignmentId,
+      action: 'student.group_not_placed',
+      record: { type: 'student', id: first.studentId },
+      newValue: {
+        notPlaced: subjects.map((one) => ({ subjectId: one.subjectId, from: one.from })),
+      },
+      requestId,
+    });
+  }
 }
 
 /**

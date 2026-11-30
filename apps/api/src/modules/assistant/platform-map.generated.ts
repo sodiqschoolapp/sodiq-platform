@@ -565,6 +565,12 @@ export const PLATFORM_MAP_SOURCE: unknown = {
         "uz"
        ]
       },
+      "notPlaced": {
+       "kind": "enum",
+       "values": [
+        "yes"
+       ]
+      },
       "status": {
        "kind": "enum",
        "values": [
@@ -575,6 +581,9 @@ export const PLATFORM_MAP_SOURCE: unknown = {
       "subject": {
        "kind": "id"
       },
+      "teacher": {
+       "kind": "id"
+      },
       "year": {
        "kind": "id"
       }
@@ -582,6 +591,18 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     },
     "open": {
      "kind": "id"
+    },
+    "by": {
+     "kind": "enum",
+     "values": [
+      "groups"
+     ]
+    },
+    "archived": {
+     "kind": "enum",
+     "values": [
+      "true"
+     ]
     }
    },
    "operations": [
@@ -590,21 +611,32 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "GroupsController_reviewed",
     "GroupsController_withdraw"
    ],
-   "description": "Lists the groups of the branch: subject, classes drawn from, language, students, teacher, average and attendance. Here one adds a group, edits or archives it, and opens the placement of students."
+   "description": "Lists the groups of the branch by set (the groups of one subject joined by a shared class), with the students placed, not placed and exempt in no group, and opens the page of a set; \"All groups\" lists every group with subject, classes, language, students and teacher. Here one adds a group, edits or archives it."
   },
   {
-   "id": "page:/groups/placement",
-   "path": "/groups/placement",
+   "id": "page:/groups/sets/$groupId",
+   "path": "/groups/sets/$groupId",
    "title": {
-    "uz": "Guruhlarga taqsimlash",
-    "ru": "Распределение по группам",
-    "en": "Group placement"
+    "uz": "Guruhlar toʻplami",
+    "ru": "Набор групп",
+    "en": "Group set"
    },
    "roles": [
     "super_admin",
-    "academic_vice_principal"
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
    ],
-   "params": {},
+   "params": {
+    "groupId": {
+     "kind": "id"
+    }
+   },
    "search": {
     "q": {
      "kind": "text"
@@ -621,9 +653,12 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     }
    },
    "operations": [
-    "GroupsController_placeAutomatically"
+    "GroupsController_placeSetAutomatically",
+    "GroupsController_takeOut",
+    "GroupsController_withdraw",
+    "GroupTransfersController_transfer"
    ],
-   "description": "Places students into groups in bulk: choose a subject, grades and a date, tick the students not yet in a group of the subject and put them into a chosen group, or place them automatically."
+   "description": "The group set of a group: its groups side by side, the students not placed and the exempt students in no group; places, moves, takes out and withdraws."
   },
   {
    "id": "page:/integration-keys",
@@ -895,6 +930,18 @@ export const PLATFORM_MAP_SOURCE: unknown = {
       "absences",
       "offers"
      ]
+    },
+    "create": {
+     "kind": "enum",
+     "values": [
+      "true"
+     ]
+    },
+    "students": {
+     "kind": "text"
+    },
+    "subject": {
+     "kind": "id"
     }
    },
    "operations": [
@@ -4037,7 +4084,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
-    "/groups/placement",
+    "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
     "/journal/discipline",
@@ -4125,7 +4172,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
-    "/groups/placement",
+    "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
     "/journal/discipline",
@@ -4213,7 +4260,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
-    "/groups/placement",
+    "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
     "/journal/discipline",
@@ -4301,7 +4348,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
-    "/groups/placement",
+    "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
     "/journal/discipline",
@@ -4389,7 +4436,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
-    "/groups/placement",
+    "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
     "/journal/discipline",
@@ -4477,7 +4524,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
-    "/groups/placement",
+    "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
     "/journal/discipline",
@@ -4565,7 +4612,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
-    "/groups/placement",
+    "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
     "/journal/discipline",
@@ -4653,7 +4700,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
-    "/groups/placement",
+    "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
     "/journal/discipline",
@@ -4741,7 +4788,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
-    "/groups/placement",
+    "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
     "/journal/discipline",
@@ -5050,7 +5097,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
-    "/groups/placement",
+    "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
     "/journal/discipline",
@@ -5134,7 +5181,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
-    "/groups/placement",
+    "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
     "/journal/discipline",
@@ -10120,7 +10167,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Shows a group's record, its shared lesson slots and its students, and holds the actions to edit, put students in, archive or restore it."
   },
   {
-   "id": "features/classes/group-placement-page.tsx#button:groups.placement.automatic",
+   "id": "features/classes/group-set-page.tsx#button:groups.cancel",
+   "kind": "button",
+   "label": {
+    "uz": "Bekor qilish",
+    "ru": "Отмена",
+    "en": "Cancel"
+   },
+   "pages": [
+    "/groups/sets/$groupId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Closes the move or take-out without a change."
+  },
+  {
+   "id": "features/classes/group-set-page.tsx#button:groups.placement.automatic",
    "kind": "button",
    "label": {
     "uz": "Avtomatik taqsimlash",
@@ -10128,21 +10202,124 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Place automatically"
    },
    "pages": [
-    "/groups/placement"
+    "/groups/sets/$groupId"
    ],
    "parent": null,
    "roles": [
     "super_admin",
-    "academic_vice_principal"
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
    ],
    "operations": [
-    "GroupsController_placeAutomatically"
+    "GroupsController_placeSetAutomatically"
    ],
    "opens": null,
-   "description": "Puts every listed student into the smallest group with a free seat, after a confirmation; each is tagged for review."
+   "description": "Puts every student not placed into the smallest suitable group of the set, after a confirmation; exempt students are skipped."
   },
   {
-   "id": "features/classes/group-placement-page.tsx#column:groups.placement.class",
+   "id": "features/classes/group-set-page.tsx#button:groups.set.move",
+   "kind": "button",
+   "label": {
+    "uz": "Oʻtkazish",
+    "ru": "Перевести",
+    "en": "Move"
+   },
+   "pages": [
+    "/groups/sets/$groupId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Opens the move of the member to another group of the set from a date."
+  },
+  {
+   "id": "features/classes/group-set-page.tsx#button:groups.set.takeOut",
+   "kind": "button",
+   "label": {
+    "uz": "Guruhdan chiqarish",
+    "ru": "Вывести из группы",
+    "en": "Take out of the group"
+   },
+   "pages": [
+    "/groups/sets/$groupId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Opens the take-out of the member from the group, tomorrow by default."
+  },
+  {
+   "id": "features/classes/group-set-page.tsx#button:groups.set.takeOut:2",
+   "kind": "button",
+   "label": {
+    "uz": "Guruhdan chiqarish",
+    "ru": "Вывести из группы",
+    "en": "Take out of the group"
+   },
+   "pages": [
+    "/groups/sets/$groupId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [
+    "GroupsController_takeOut",
+    "GroupsController_withdraw",
+    "GroupTransfersController_transfer"
+   ],
+   "opens": null,
+   "description": "Takes the member out of the group: removed when nothing was entered, otherwise ended from the date."
+  },
+  {
+   "id": "features/classes/group-set-page.tsx#button:groups.withdraw",
+   "kind": "button",
+   "label": {
+    "uz": "Bekor qilish",
+    "ru": "Отменить",
+    "en": "Withdraw"
+   },
+   "pages": [
+    "/groups/sets/$groupId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [
+    "GroupsController_takeOut",
+    "GroupsController_withdraw",
+    "GroupTransfersController_transfer"
+   ],
+   "opens": null,
+   "description": "Withdraws the member's planned placement."
+  },
+  {
+   "id": "features/classes/group-set-page.tsx#column:groups.placement.class",
    "kind": "column",
    "label": {
     "uz": "Sinf",
@@ -10150,19 +10327,26 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Class"
    },
    "pages": [
-    "/groups/placement"
+    "/groups/sets/$groupId"
    ],
    "parent": null,
    "roles": [
     "super_admin",
-    "academic_vice_principal"
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
    ],
    "operations": [],
    "opens": null,
    "description": "Shows the student's class."
   },
   {
-   "id": "features/classes/group-placement-page.tsx#column:groups.placement.student",
+   "id": "features/classes/group-set-page.tsx#column:groups.placement.student",
    "kind": "column",
    "label": {
     "uz": "Oʻquvchi",
@@ -10170,19 +10354,26 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Student"
    },
    "pages": [
-    "/groups/placement"
+    "/groups/sets/$groupId"
    ],
    "parent": null,
    "roles": [
     "super_admin",
-    "academic_vice_principal"
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
    ],
    "operations": [],
    "opens": null,
-   "description": "Shows the student not yet in a group of the subject."
+   "description": "Shows the student of the set's classes not placed in a group of its subject."
   },
   {
-   "id": "features/classes/group-placement-page.tsx#column:people.students.uid",
+   "id": "features/classes/group-set-page.tsx#column:people.students.uid",
    "kind": "column",
    "label": {
     "uz": "UID",
@@ -10190,39 +10381,26 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "UID"
    },
    "pages": [
-    "/groups/placement"
+    "/groups/sets/$groupId"
    ],
    "parent": null,
    "roles": [
     "super_admin",
-    "academic_vice_principal"
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
    ],
    "operations": [],
    "opens": null,
-   "description": "Shows the unique ID of the student not yet in a group."
+   "description": "Shows the unique ID of the student not placed in a group of the set."
   },
   {
-   "id": "features/classes/group-placement-page.tsx#field:groups.placement.grades",
-   "kind": "field",
-   "label": {
-    "uz": "Parallellar",
-    "ru": "Параллели",
-    "en": "Grades"
-   },
-   "pages": [
-    "/groups/placement"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "academic_vice_principal"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Chooses the grade, or pair of grades, whose classes are looked at."
-  },
-  {
-   "id": "features/classes/group-placement-page.tsx#field:groups.placement.on",
+   "id": "features/classes/group-set-page.tsx#field:groups.placement.on",
    "kind": "field",
    "label": {
     "uz": "Sana",
@@ -10230,36 +10408,239 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Date"
    },
    "pages": [
-    "/groups/placement"
+    "/groups/sets/$groupId"
    ],
    "parent": null,
    "roles": [
     "super_admin",
-    "academic_vice_principal"
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
    ],
    "operations": [],
    "opens": null,
-   "description": "Sets the date the placement is checked on and starts from."
+   "description": "Sets the date the students not placed are listed on and a placement starts from."
   },
   {
-   "id": "features/classes/group-placement-page.tsx#field:groups.placement.subject",
+   "id": "features/classes/group-set-page.tsx#field:groups.set.from",
    "kind": "field",
+   "label": {
+    "uz": "Sanadan",
+    "ru": "С даты",
+    "en": "From"
+   },
+   "pages": [
+    "/groups/sets/$groupId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Sets the first day of the move or of the take-out."
+  },
+  {
+   "id": "features/classes/group-set-page.tsx#field:groups.set.toGroup",
+   "kind": "field",
+   "label": {
+    "uz": "Guruhga",
+    "ru": "В группу",
+    "en": "To group"
+   },
+   "pages": [
+    "/groups/sets/$groupId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Chooses the group of the set the member moves to."
+  },
+  {
+   "id": "features/classes/group-sets-list.tsx#column:groups.set.classes",
+   "kind": "column",
+   "label": {
+    "uz": "Sinflar",
+    "ru": "Классы",
+    "en": "Classes"
+   },
+   "pages": [
+    "/groups"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the classes the set's groups draw from."
+  },
+  {
+   "id": "features/classes/group-sets-list.tsx#column:groups.set.exemptCount",
+   "kind": "column",
+   "label": {
+    "uz": "Ozod, guruhsiz",
+    "ru": "Освобождены, без группы",
+    "en": "Exempt, no group"
+   },
+   "pages": [
+    "/groups"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows how many students are fully exempt from the subject and in no group today."
+  },
+  {
+   "id": "features/classes/group-sets-list.tsx#column:groups.set.groupCount",
+   "kind": "column",
+   "label": {
+    "uz": "Guruhlar",
+    "ru": "Группы",
+    "en": "Groups"
+   },
+   "pages": [
+    "/groups"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows how many groups the set has."
+  },
+  {
+   "id": "features/classes/group-sets-list.tsx#column:groups.set.notPlaced",
+   "kind": "column",
+   "label": {
+    "uz": "Joylashtirilmaganlar",
+    "ru": "Не распределены",
+    "en": "Not placed"
+   },
+   "pages": [
+    "/groups"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows how many students of the set's classes are in no group of its subject today."
+  },
+  {
+   "id": "features/classes/group-sets-list.tsx#column:groups.set.placed",
+   "kind": "column",
+   "label": {
+    "uz": "Joylashtirilgan",
+    "ru": "Распределены",
+    "en": "Placed"
+   },
+   "pages": [
+    "/groups"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows how many students of the set are in a group today."
+  },
+  {
+   "id": "features/classes/group-sets-list.tsx#column:groups.set.subject",
+   "kind": "column",
    "label": {
     "uz": "Fan",
     "ru": "Предмет",
     "en": "Subject"
    },
    "pages": [
-    "/groups/placement"
+    "/groups"
    ],
    "parent": null,
    "roles": [
     "super_admin",
-    "academic_vice_principal"
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
    ],
    "operations": [],
    "opens": null,
-   "description": "Chooses the subject whose unplaced students are listed."
+   "description": "Shows the subject of the group set; opens the set's groups."
   },
   {
    "id": "features/classes/groups-page.tsx#button:groups.add",
@@ -10327,6 +10708,60 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Closes the new group form without saving."
+  },
+  {
+   "id": "features/classes/groups-page.tsx#button:groups.set.allGroups",
+   "kind": "button",
+   "label": {
+    "uz": "Barcha guruhlar",
+    "ru": "Все группы",
+    "en": "All groups"
+   },
+   "pages": [
+    "/groups"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the list of every group."
+  },
+  {
+   "id": "features/classes/groups-page.tsx#button:groups.set.bySet",
+   "kind": "button",
+   "label": {
+    "uz": "Toʻplamlar boʻyicha",
+    "ru": "По наборам",
+    "en": "By set"
+   },
+   "pages": [
+    "/groups"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the groups by set."
   },
   {
    "id": "features/classes/groups-page.tsx#column:groups.columns.classes",

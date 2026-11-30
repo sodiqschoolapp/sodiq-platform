@@ -895,6 +895,10 @@ export function JournalGridView({
             if (result.kind === 'not_assessed') {
               return <span data-result="not_assessed">{t('journal.grid.notAssessedResult')}</span>;
             }
+            // Task 11.29 (`07`, Exemptions): "not placed, no lessons", decided at closing.
+            if (result.kind === 'not_placed') {
+              return <span data-result="not_placed">{t('journal.grid.notPlacedResult')}</span>;
+            }
             return (
               <span data-result={result.shown}>
                 {result.shown}

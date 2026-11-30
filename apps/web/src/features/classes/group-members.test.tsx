@@ -2,11 +2,11 @@ import {
   type AcademicYear,
   type GroupDetail,
   type GroupMembers,
-  type GroupPlacementBoard,
+  type GroupSetBoard,
   type SchoolGroup,
   type StudentListItem,
 } from '@sodiq/shared';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
@@ -155,7 +155,7 @@ async function openGroup(
     'GET /api/people/students': () => studentsAnswer(options.students ?? []),
     ...options.extra,
   });
-  renderApp(`/groups?open=${M1.id}`, options.language ?? 'en');
+  renderApp(`/groups?by=groups&open=${M1.id}`, options.language ?? 'en');
   const texts = options.language === 'ru' ? ru : en;
   const panel = await screen.findByRole('complementary', { name: M1.name });
   await within(panel).findByRole('heading', { name: texts.groups.members });
@@ -269,7 +269,14 @@ describe('the Students tab of a group', () => {
   });
 });
 
-const BOARD: GroupPlacementBoard = {
+// Task 11.29: the set's page replaced the bulk screen by subject and grade (`05`, Group sets).
+const BOARD: GroupSetBoard = {
+  key: M1.id,
+  subject: M1.subject,
+  classes: [
+    { id: OXFORD.id, grade: 7, name: 'Oxford' },
+    { id: PRINCETON.id, grade: 7, name: 'Princeton' },
+  ],
   groups: [
     {
       id: M1.id,
@@ -283,16 +290,18 @@ const BOARD: GroupPlacementBoard = {
       sex: null,
       members: 2,
       free: 18,
+      teacher: null,
+      archived: false,
     },
   ],
-  unplaced: [
+  notPlaced: [
     {
       id: uid(701),
       uid: '2607101',
       firstName: 'Aziza',
       lastName: 'Qodirova',
       class: { id: OXFORD.id, grade: 7, name: 'Oxford' },
-      classFrom: '2026-09-02',
+      from: '2026-09-02',
     },
     {
       id: uid(702),
@@ -300,54 +309,65 @@ const BOARD: GroupPlacementBoard = {
       firstName: 'Bobur',
       lastName: 'Toshmatov',
       class: { id: PRINCETON.id, grade: 7, name: 'Princeton' },
-      classFrom: '2026-09-02',
+      from: '2026-09-02',
     },
   ],
+  exemptNoGroup: [
+    {
+      id: uid(703),
+      uid: '2607103',
+      firstName: 'Dilshod',
+      lastName: 'Ergashev',
+      class: { id: OXFORD.id, grade: 7, name: 'Oxford' },
+      exemption: { kind: 'full', from: '2026-10-01', until: '2027-05-31' },
+    },
+  ],
+  othersCount: 0,
+  on: '2026-10-10',
   today: '2026-10-10',
 };
 
-/** The placement screen with maths and grade 7 chosen. */
-async function openPlacement(
-  board: GroupPlacementBoard = BOARD,
+/** The set's page of the set of 7-M-1. */
+async function openSet(
+  board: GroupSetBoard = BOARD,
   extra: Record<string, (body: unknown) => Response> = {},
+  language: 'en' | 'ru' = 'en',
 ) {
   setWindowWidth(1440);
   const calls = fakeApi({
-    'GET /api/auth/session': () => json(vice()),
-    'GET /api/groups': () => json({ groups: [M1] }),
-    'GET /api/people/students': () => studentsAnswer([]),
-    'GET /api/groups/placement': () => json(board),
+    'GET /api/auth/session': () => json(vice(language)),
+    [`GET /api/groups/${M1.id}/set`]: () => json(board),
+    [`GET /api/groups/${M1.id}/members`]: () => json(TAB),
     ...extra,
   });
-  renderApp('/groups/placement');
-  await screen.findByRole('heading', { name: en.groups.placement.title, level: 1 });
-  fireEvent.change(await screen.findByLabelText(en.groups.placement.subject), {
-    target: { value: MATHS.id },
+  renderApp(`/groups/sets/${M1.id}`, language);
+  await screen.findByRole('heading', {
+    name: `${language === 'ru' ? M1.subject.names.ru : M1.subject.names.en} · 7 Oxford, 7 Princeton`,
+    level: 1,
   });
-  fireEvent.change(screen.getByLabelText(en.groups.placement.grades), { target: { value: '7' } });
   return calls;
 }
 
-// `05`: "A bulk screen places students ... into groups for one subject and
-// one grade, or one pair of grades, at a time"; decision 14, corrections 1 and 2.
-describe('the bulk placement screen', () => {
-  it('reads the screen of the subject, grades and date, with the groups beside the list', async () => {
-    const calls = await openPlacement();
+// `05`, Group sets: "the groups of the set side by side … the students of the set's classes who
+// are not placed on a chosen date … the exempt students in no group, with the exemption's kind
+// and dates".
+describe("the set's page", () => {
+  it('shows the groups of the set, the students not placed and the exempt students in no group', async () => {
+    await openSet();
     await waitFor(() => {
       expect(document.querySelectorAll('tbody tr')).toHaveLength(2);
     });
-    expect(calls.find((call) => call.route === 'GET /api/groups/placement')?.query).toBe(
-      `?subjectId=${MATHS.id}&grades=7&on=2026-10-10`,
-    );
-    const groups = screen
-      .getByRole('heading', { name: en.groups.placement.groups })
-      .closest('section');
+    const groups = screen.getByRole('heading', { name: en.groups.set.groups }).closest('section');
     expect(groups?.textContent).toContain('7-M-1');
     expect(groups?.textContent).toContain('2 of 20 taken · fewest free seats ahead 18');
+    const exempt = screen
+      .getByRole('heading', { name: en.groups.set.exemptNoGroup })
+      .closest('section');
+    expect(exempt?.textContent).toContain('Ergashev Dilshod');
   });
 
   it('puts the ticked students into a chosen group from the date', async () => {
-    const calls = await openPlacement(BOARD, {
+    const calls = await openSet(BOARD, {
       [`POST /api/groups/${M1.id}/members`]: () => json(TAB, 201),
     });
     await waitFor(() => {
@@ -357,7 +377,6 @@ describe('the bulk placement screen', () => {
     fireEvent.click(first as HTMLElement);
     const action = en.groups.placement.putInto.replace('{{group}}', M1.name);
     fireEvent.click(await screen.findByRole('button', { name: action }));
-    // A placement that has begun is changed by a transfer: the action asks first.
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog.textContent).toContain('Qodirova Aziza');
     fireEvent.click(within(dialog).getByRole('button', { name: action }));
@@ -369,8 +388,8 @@ describe('the bulk placement screen', () => {
   });
 
   it('places every student automatically after asking, and says how many', async () => {
-    const calls = await openPlacement(BOARD, {
-      'POST /api/groups/placement/automatic': () =>
+    const calls = await openSet(BOARD, {
+      [`POST /api/groups/${M1.id}/set/automatic`]: () =>
         json(
           {
             placed: [
@@ -389,13 +408,13 @@ describe('the bulk placement screen', () => {
       await screen.findByText(en.groups.placement.placedAutomatically_other.replace('{{n}}', '2')),
     ).toBeDefined();
     expect(
-      calls.find((call) => call.route === 'POST /api/groups/placement/automatic')?.body,
-    ).toEqual({ subjectId: MATHS.id, grades: [7], from: '2026-10-10' });
+      calls.find((call) => call.route === `POST /api/groups/${M1.id}/set/automatic`)?.body,
+    ).toEqual({ from: '2026-10-10' });
   });
 
   it('names the students no group has a seat for, from the details of the refusal', async () => {
-    await openPlacement(BOARD, {
-      'POST /api/groups/placement/automatic': () =>
+    await openSet(BOARD, {
+      [`POST /api/groups/${M1.id}/set/automatic`]: () =>
         Response.json(
           {
             error: {
@@ -424,42 +443,43 @@ describe('the bulk placement screen', () => {
     ).toBeDefined();
   });
 
-  it('draws the screen in Russian', async () => {
-    setWindowWidth(1440);
-    fakeApi({
-      'GET /api/auth/session': () => json(vice('ru')),
-      'GET /api/groups': () => json({ groups: [M1] }),
-      'GET /api/people/students': () => studentsAnswer([]),
-      'GET /api/groups/placement': () => json(BOARD),
+  // The date is left to the server: tomorrow by default (05, Group sets).
+  it('takes a member out of the group, from tomorrow by default', async () => {
+    const calls = await openSet(BOARD, {
+      [`POST /api/groups/${M1.id}/members/${TAB.members[0]?.id ?? ''}/take-out`]: () =>
+        json({ result: 'taken_out', from: '2026-10-11' }),
     });
-    renderApp('/groups/placement', 'ru');
-    await screen.findByRole('heading', { name: ru.groups.placement.title, level: 1 });
-    expect(await screen.findByLabelText(ru.groups.placement.subject)).toBeDefined();
+    const [takeOut] = await screen.findAllByRole('button', { name: en.groups.set.takeOut });
+    fireEvent.click(takeOut as HTMLElement);
+    const confirmTakeOut = screen.getAllByRole('button', { name: en.groups.set.takeOut });
+    fireEvent.click(confirmTakeOut.at(-1) as HTMLElement);
+    expect(await screen.findByText(en.groups.set.done.takenOut)).toBeDefined();
+    expect(calls.find((call) => call.route.endsWith('/take-out'))?.body).toEqual({});
+  });
+
+  it('offers "Exempt from this subject" to the Academic Vice Principal for the ticked students', async () => {
+    await openSet();
+    await waitFor(() => {
+      expect(document.querySelectorAll('tbody tr')).toHaveLength(2);
+    });
+    const [first] = screen.getAllByRole('checkbox').slice(1);
+    fireEvent.click(first as HTMLElement);
+    expect(await screen.findByRole('button', { name: en.groups.set.exempt })).toBeDefined();
+  });
+
+  it('draws the page in Russian', async () => {
+    await openSet(BOARD, {}, 'ru');
     expect(
       await screen.findByRole('button', { name: ru.groups.placement.automatic }),
     ).toBeDefined();
-    const groups = screen
-      .getByRole('heading', { name: ru.groups.placement.groups })
-      .closest('section');
+    const groups = screen.getByRole('heading', { name: ru.groups.set.groups }).closest('section');
     expect(groups?.textContent).toContain('2 из 20');
   });
 
   it('says when everyone is placed', async () => {
-    await openPlacement({ ...BOARD, unplaced: [] });
+    await openSet({ ...BOARD, notPlaced: [] });
     expect(await screen.findByText(en.groups.placement.emptyTitle)).toBeDefined();
     expect(screen.queryByRole('button', { name: en.groups.placement.automatic })).toBeNull();
-  });
-
-  it('says what a group is for when the branch has none', async () => {
-    setWindowWidth(1440);
-    fakeApi({
-      'GET /api/auth/session': () => json(vice()),
-      'GET /api/groups': () => json({ groups: [] }),
-      'GET /api/people/students': () => studentsAnswer([]),
-    });
-    renderApp('/groups/placement');
-    expect(await screen.findByText(en.groups.empty)).toBeDefined();
-    cleanup();
   });
 });
 

@@ -7,8 +7,6 @@ import { FixedClock } from '../../testing/fixed-clock.js';
 import { MembersKit, groupMemberValues, memberValues } from '../../testing/members-kit.js';
 import { createTestDatabase, type TestDatabase } from '../../testing/test-database.js';
 
-const CHECK_VIOLATION = '23514';
-
 /** Wednesday 14 October 2026, 10:00 in Tashkent. */
 const NOW = '2026-10-14T10:00:00+05:00';
 
@@ -229,172 +227,192 @@ describe('groups on the class side in the database', () => {
     });
   });
 
-  describe('class_memberships_need_groups', () => {
-    it('refuses at the commit a class row of a class split for a subject without a group row', async () => {
+  // Task 11.29, decision 1 (Look first, the requirement changed): "When a class membership is
+  // saved, every split or group subject of that class that binds the student is answered from
+  // the same date: a group chosen, the smallest suitable one, or "Not placed yet"" and "A subject
+  // that a full exemption in force covers needs no group" (edge/students-classes-groups, first
+  // row, 29 November 2026). The commit check of 0049 went (0193); the paths answer each subject.
+  describe('a class row with a binding subject in no group (task 11.29)', () => {
+    it('saves a class row of a class split for a subject without a group row: "Not placed yet"', async () => {
       const oxford = await classes.schoolClass(north, northYear);
       await classes.group(north, northYear, maths, [oxford]);
       const student = await members.student(north, { startsOn: '2026-09-01' });
-      const failure = await refusal(
-        members.member({ branch: north, classId: oxford, studentId: student, from: '2026-10-12' }),
-      );
-      expect(failure).toMatchObject({
-        code: CHECK_VIOLATION,
-        constraint: 'class_memberships_need_groups',
+      await members.member({
+        branch: north,
+        classId: oxford,
+        studentId: student,
+        from: '2026-10-12',
       });
-      expect(
-        await database.migrator
-          .selectFrom('class_memberships')
-          .select('id')
-          .where('student_id', '=', student)
-          .execute(),
-      ).toEqual([]);
-    });
-
-    it('lets in a class row with group rows over every day it holds', async () => {
-      const oxford = await classes.schoolClass(north, northYear);
-      const group = await classes.group(north, northYear, maths, [oxford]);
-      const student = await members.student(north, { startsOn: '2026-09-01' });
-      await together({ branch: north, classId: oxford, studentId: student, from: '2026-10-12' }, [
-        { branch: north, groupId: group, subjectId: maths, studentId: student, from: '2026-10-12' },
-      ]);
-      // Two rows back to back cover it too.
-      const other = await members.student(north, { startsOn: '2026-09-01' });
-      const second = await classes.group(north, northYear, maths, [oxford]);
-      await together({ branch: north, classId: oxford, studentId: other, from: '2026-10-12' }, [
-        {
-          branch: north,
-          groupId: group,
-          subjectId: maths,
-          studentId: other,
-          from: '2026-10-12',
-          ownUntil: '2026-12-01',
-        },
-        { branch: north, groupId: second, subjectId: maths, studentId: other, from: '2026-12-01' },
+      // Not placed: listed by the gaps from the class row's first day.
+      expect(await gaps(north, [oxford], maths, '2026-10-12')).toEqual([
+        { student_id: student, class_id: oxford, first_day: '2026-10-12' },
       ]);
     });
 
-    it('refuses a group row that starts a day after the class row, and a day missing at the end', async () => {
-      const oxford = await classes.schoolClass(north, northYear);
-      const group = await classes.group(north, northYear, maths, [oxford]);
-      const late = await members.student(north, { startsOn: '2026-09-01' });
-      expect(
-        await refusal(
-          together({ branch: north, classId: oxford, studentId: late, from: '2026-10-12' }, [
-            {
-              branch: north,
-              groupId: group,
-              subjectId: maths,
-              studentId: late,
-              from: '2026-10-13',
-            },
-          ]),
-        ),
-      ).toMatchObject({ constraint: 'class_memberships_need_groups' });
-      const early = await members.student(north, { startsOn: '2026-09-01' });
-      expect(
-        await refusal(
-          together({ branch: north, classId: oxford, studentId: early, from: '2026-10-12' }, [
-            {
-              branch: north,
-              groupId: group,
-              subjectId: maths,
-              studentId: early,
-              from: '2026-10-12',
-              ownUntil: '2027-05-31',
-            },
-          ]),
-        ),
-      ).toMatchObject({ constraint: 'class_memberships_need_groups' });
-    });
-
-    it('refuses at the commit a return row of a class split for a subject without a group row (task 3.3b)', async () => {
-      const oxford = await classes.schoolClass(north, northYear);
-      const group = await classes.group(north, northYear, maths, [oxford]);
-      const student = await members.student(north, { startsOn: '2026-09-01' });
-      expect(
-        await refusal(
-          members.member({
-            branch: north,
-            classId: oxford,
-            studentId: student,
-            from: '2026-10-12',
-            cause: 'return',
-          }),
-        ),
-      ).toMatchObject({ constraint: 'class_memberships_need_groups' });
-      // With its group row it goes in.
-      await together(
-        {
-          branch: north,
-          classId: oxford,
-          studentId: student,
-          from: '2026-10-12',
-          cause: 'return',
-        },
-        [
-          {
-            branch: north,
-            groupId: group,
-            subjectId: maths,
-            studentId: student,
-            from: '2026-10-12',
-            cause: 'automatic',
-            review: true,
-          },
-        ],
-      );
-    });
-
-    it('refuses a class feeding two subjects with only one placed', async () => {
+    it('saves a class row feeding two subjects with only one placed, and a return row with none', async () => {
       const oxford = await classes.schoolClass(north, northYear);
       const mathsGroup = await classes.group(north, northYear, maths, [oxford]);
       await classes.group(north, northYear, english, [oxford]);
       const student = await members.student(north, { startsOn: '2026-09-01' });
-      expect(
-        await refusal(
-          together({ branch: north, classId: oxford, studentId: student, from: '2026-10-12' }, [
-            {
-              branch: north,
-              groupId: mathsGroup,
-              subjectId: maths,
-              studentId: student,
-              from: '2026-10-12',
-            },
-          ]),
-        ),
-      ).toMatchObject({ constraint: 'class_memberships_need_groups' });
+      await together({ branch: north, classId: oxford, studentId: student, from: '2026-10-12' }, [
+        {
+          branch: north,
+          groupId: mathsGroup,
+          subjectId: maths,
+          studentId: student,
+          from: '2026-10-12',
+        },
+      ]);
+      expect(await gaps(north, [oxford], maths, '2026-10-12')).toEqual([]);
+      expect(await gaps(north, [oxford], english, '2026-10-12')).toEqual([
+        { student_id: student, class_id: oxford, first_day: '2026-10-12' },
+      ]);
+      const back = await members.student(north, { startsOn: '2026-09-01' });
+      await members.member({
+        branch: north,
+        classId: oxford,
+        studentId: back,
+        from: '2026-10-12',
+        cause: 'return',
+      });
     });
+  });
 
-    it('refuses a group created in the transaction of the class row, after it', async () => {
+  // Task 11.29, decision 2 (Look first): the days of a full exemption that covers the subject
+  // are not gaps (proposal, section 4, Counters); a temporary one, a voided one or one of
+  // another subject leaves them gaps.
+  describe('group_placement_gaps with exemptions (task 11.29)', () => {
+    const account = () => classes.account();
+    async function exemption(input: {
+      student: string;
+      kind: 'full' | 'temporary';
+      from: string;
+      until: string;
+      subjects?: readonly string[];
+      voided?: boolean;
+      /** A full exemption ended early ("End" from a date), as the service writes it. */
+      endsOn?: string;
+    }) {
+      const granter = await account();
+      await inBranch(north, async (transaction) => {
+        await transaction
+          .insertInto('audit_log')
+          .values({ occurred_at: new Date(NOW), branch_id: north, action: 'test.exemptions' })
+          .execute();
+        const row = await transaction
+          .insertInto('exemptions')
+          .values({
+            branch_id: north,
+            student_id: input.student,
+            year_id: northYear,
+            batch_id: '019a0000-0000-7000-8000-000000000193',
+            kind: input.kind,
+            all_subjects: input.subjects === undefined,
+            start_date: input.from,
+            end_date: input.until,
+            category: 'illness',
+            detail: 'A certificate from the clinic',
+            granted_by: granter,
+            granted_at: new Date(0),
+            version: 0,
+            changed_at: new Date(0),
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        for (const subject of input.subjects ?? []) {
+          await transaction
+            .insertInto('exemption_subjects')
+            .values({ branch_id: north, exemption_id: row.id, subject_id: subject })
+            .execute();
+        }
+        if (input.endsOn !== undefined) {
+          await transaction
+            .updateTable('exemptions')
+            .set({ end_date: input.endsOn, end_cause: 'end' })
+            .where('id', '=', row.id)
+            .execute();
+        }
+        if (input.voided === true) {
+          await transaction
+            .updateTable('exemptions')
+            .set({
+              voided_at: new Date(0),
+              voided_by: granter,
+              void_cause: 'error',
+              void_reason: 'Entered for the wrong student',
+            })
+            .where('id', '=', row.id)
+            .execute();
+        }
+      });
+    }
+
+    it('leaves out the days of a full exemption of the subject, and of all subjects', async () => {
       const oxford = await classes.schoolClass(north, northYear);
-      const student = await members.student(north, { startsOn: '2026-09-01' });
-      const failure = await refusal(
-        together(
-          { branch: north, classId: oxford, studentId: student, from: '2026-10-12' },
-          [],
-          async (transaction) => {
-            const group = await transaction
-              .insertInto('groups')
-              .values({
-                branch_id: north,
-                academic_year_id: northYear,
-                subject_id: maths,
-                name: 'G-Same',
-                language: 'uz',
-                max_size: 20,
-              })
-              .returning('id')
-              .executeTakeFirstOrThrow();
-            await transaction
-              .insertInto('group_classes')
-              .values({ group_id: group.id, class_id: oxford, branch_id: north })
-              .execute();
-          },
-        ),
-      );
-      expect(failure).toMatchObject({ constraint: 'class_memberships_need_groups' });
+      await classes.group(north, northYear, english, [oxford]);
+      const chosen = await pupil(oxford);
+      const all = await pupil(oxford);
+      const part = await pupil(oxford);
+      await exemption({
+        student: chosen.student,
+        kind: 'full',
+        from: '2026-09-01',
+        until: '2027-05-31',
+        subjects: [english],
+      });
+      await exemption({
+        student: all.student,
+        kind: 'full',
+        from: '2026-09-01',
+        until: '2027-05-31',
+      });
+      // Exempt to 9 February: not placed from 10 February.
+      await exemption({
+        student: part.student,
+        kind: 'full',
+        from: '2026-09-01',
+        until: '2027-05-31',
+        endsOn: '2027-02-09',
+        subjects: [english],
+      });
+      expect(await gaps(north, [oxford], english, '2026-10-12')).toEqual([
+        { student_id: part.student, class_id: oxford, first_day: '2027-02-10' },
+      ]);
     });
 
+    it("keeps the gaps of a temporary, a voided or another subject's full exemption", async () => {
+      const oxford = await classes.schoolClass(north, northYear);
+      await classes.group(north, northYear, english, [oxford]);
+      const temporary = await pupil(oxford);
+      const voided = await pupil(oxford);
+      const other = await pupil(oxford);
+      await exemption({
+        student: temporary.student,
+        kind: 'temporary',
+        from: '2026-09-01',
+        until: '2027-05-31',
+      });
+      await exemption({
+        student: voided.student,
+        kind: 'full',
+        from: '2026-09-01',
+        until: '2027-05-31',
+        voided: true,
+      });
+      await exemption({
+        student: other.student,
+        kind: 'full',
+        from: '2026-09-01',
+        until: '2027-05-31',
+        subjects: [maths],
+      });
+      expect(
+        (await gaps(north, [oxford], english, '2026-10-12')).map((one) => one.student_id).sort(),
+      ).toEqual([temporary.student, voided.student, other.student].sort());
+    });
+  });
+
+  describe('class_group_subjects and a group that comes later', () => {
     it('refuses nothing when the group comes later: a group created, a class added, a group archived', async () => {
       const oxford = await classes.schoolClass(north, northYear);
       const yale = await classes.schoolClass(north, northYear);

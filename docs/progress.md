@@ -2,6 +2,21 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 30 November 2026: group sets, Head Teachers place, exempt students without a group (task 11.29)
+
+- Built: calculation version 10, a student in no group of a subject: "Exempt" in no group, "not placed, no lessons", the flag `not_placed`, and the year's "decision missing". Migration 0193 drops the commit check of a group per class row and adds `taken_out` and `removed`. The Groups page by set, the set's page (place, Place automatically, move, take out, withdraw, Exempt from this subject), placing by Head Teachers under `group_transfers` `edit`. "Not placed yet" and chosen groups on every class path, full exemptions in place of a group, and the group answers when a full exemption ends, is voided or is edited.
+- Left out: the rollover (9.5b, From line added); the report card (no task builds one yet); keys (11.30). The Results tab shows a subject in no group all quarter through the journal of the set's first group.
+- The next sessions must know:
+  - A student may now be in no group of a binding subject. Read it through `noGroup` of `subjectQuarterLessons`, never as "left the subject".
+  - `group_placement_gaps` leaves out full-exemption days. A student "Not placed yet" still blocks the timetable's publish.
+  - Every class path takes `groups` and `notPlaced`. A new class path passes them to `coverClassRows` (`answers`) and checks chosen groups with `refuseForeignAnswerGroups` first.
+  - "Not placed, no lessons" is an `undecided` item of the checklist with the flag `not_placed`; no new item kind.
+  - A take-out from a past date voids entries as a backdated transfer does (`followJournal`, `settle`, source `groupMembershipId`). A new writer of group rows locks the entries first.
+  - A subject left "Not placed yet" is audited (`student.group_not_placed`) by `coverClassRows`; an internal "do not touch" answer is `leave`, never `not_placed`.
+  - A new class path form uses `useGroupAnswers` (`features/classes/group-answers.tsx`).
+  - The demo decimal-switch test runs 0193 before the switch (`LATER_COLUMNS`): a later migration whose functions the results read goes there too.
+- Not added from the spec review of the code, with the reason: a lock test of an exemption end against a class transfer (both lock the student's class and group rows through `lockStudents`; the existing same-moment tests of 8.5 cover the order); a close route test refused by "not placed, no lessons" (it is the existing `undecided` item, whose refusal of the close is tested in `closing.test.ts`; the listing is tested in `no-group.database.test.ts`); a coverage test of the import, the cancel and undo of a move and a leaving, and the merge (they pass no answers and keep the smallest group, as before).
+
 ## 29 November 2026: links to other pages look like buttons (outside the build plan)
 
 The owner's feedback of 27 November, confirmed 29 November with a screenshot of the Journals page: the links at the top of pages looked like text. Decisions: `docs/decisions.md`, "29 November 2026: links to other pages look like buttons".

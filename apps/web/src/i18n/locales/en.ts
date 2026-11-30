@@ -451,6 +451,20 @@ export const en = {
       'The student is already in the group. Only a placement that has not begun can be withdrawn.',
     group_membership_not_planned:
       'This placement in the group has ended. There is nothing to withdraw.',
+    group_membership_not_in_force:
+      'This group placement is not in force today, so there is nothing to take out.',
+    group_membership_planned: 'This group placement has not started yet. Withdraw it instead.',
+    group_take_out_exempt:
+      'The student has a full exemption from this subject. Only the Academic Vice Principal or the Super Admin can take them out of the group.',
+    group_take_out_date: 'Choose a date after the first day of the placement and before its end.',
+    group_take_out_past_date:
+      'A past date is only for the Academic Vice Principal or the Super Admin, in an open quarter.',
+    group_take_out_has_entries_today:
+      "The student already has entries today in this group's journal. Take them out from tomorrow.",
+    group_take_out_has_entries:
+      "Something was entered for the student in this group's journal meanwhile, so the placement cannot be removed. Take the student out again: the placement then ends from a date.",
+    exemption_needs_group_answer:
+      'Choose, for each subject the exemption freed, a group, the smallest suitable group or "Not placed yet".',
     group_has_members:
       'The group has students now or from a later date. Withdraw or move them first, then archive the group.',
     group_size_below_members:
@@ -1741,8 +1755,10 @@ export const en = {
       GroupsController_groupMembers: 'Read the students of a group',
       GroupsController_list: 'Read the group list',
       GroupsController_place: 'Add students to a group',
-      GroupsController_placeAutomatically: 'Place students into groups',
-      GroupsController_placementBoard: 'Read the group placement board',
+      GroupsController_placeSetAutomatically: "Place a group set's students automatically",
+      GroupsController_sets: 'Read the group sets',
+      GroupsController_set: 'Read a group set',
+      GroupsController_takeOut: 'Take a student out of a group',
       GroupsController_restore: 'Restore a group',
       GroupsController_reviewed: 'Mark a group membership reviewed',
       GroupsController_slotCheck: 'Check the shared slots of classes',
@@ -4110,6 +4126,7 @@ export const en = {
       },
       moves: {
         moveClass: 'Move to another class',
+        notPlaced: 'Not placed yet in',
         moveGroup: 'Move to another group',
         change: 'Change the move to {{target}}',
         cancel: 'Cancel the move to {{target}}',
@@ -5533,6 +5550,9 @@ export const en = {
         group_joined: 'Placed in a group',
         group_withdrawn: 'Placement in a group withdrawn',
         group_reviewed: 'Group placement marked reviewed',
+        group_taken_out: 'Taken out of a group',
+        group_removed: 'Group placement removed',
+        group_not_placed: 'Left not placed in a group',
         class_transferred: 'Moved to another class',
         class_transfer_changed: 'Class move changed',
         class_transfer_cancelled: 'Class move cancelled',
@@ -5945,6 +5965,63 @@ export const en = {
     mixedGroupsUnnamed: 'A group of this class',
   },
   groups: {
+    // Task 11.29: the group answers of a class path.
+    answers: {
+      title: 'Groups',
+      smallest: 'The smallest suitable group',
+      notPlaced: 'Not placed yet',
+    },
+    set: {
+      bySet: 'By set',
+      allGroups: 'All groups',
+      title: 'Group set',
+      automaticText_one:
+        '{{n}} student not placed goes into the smallest suitable group of the set. Exempt students are skipped.',
+      automaticText_other:
+        '{{n}} students not placed go into the smallest suitable groups of the set. Exempt students are skipped.',
+      exempt: 'Exempt from this subject',
+      done: {
+        takenOut: 'Taken out of the group from the date chosen.',
+        removed: 'The placement was removed: nothing had been entered.',
+        moved: 'Moved to the other group.',
+        withdrawn: 'The planned placement was withdrawn.',
+      },
+      groups: 'Groups of the set',
+      notPlaced: 'Not placed',
+      notPlacedCaption: 'Students not placed',
+      exemptNoGroup: 'Exempt, no group',
+      noExempt: 'No exempt student in no group.',
+      exemptLine: 'Full exemption, {{from}} to {{until}}',
+      noTeacher: 'No teacher yet',
+      teacher: 'Teacher: {{name}}',
+      vacancy: 'vacancy',
+      sex: {
+        male: 'Boys only',
+        female: 'Girls only',
+      },
+      move: 'Move',
+      takeOut: 'Take out of the group',
+      takeOutText:
+        'With nothing entered since the placement began, it is removed as if it never was. Otherwise the student leaves the group from the date.',
+      moveText: 'The student moves to another group of the set from the date.',
+      toGroup: 'To group',
+      from: 'From',
+      othersCount_one: '{{n}} student of other classes is not shown.',
+      othersCount_other: '{{n}} students of other classes are not shown.',
+      open: 'Open the set',
+      placed: 'Placed',
+      exemptCount: 'Exempt, no group',
+      groupCount: 'Groups',
+      classes: 'Classes',
+      subject: 'Subject',
+      teacherFilter: 'Teacher',
+      withNotPlaced: 'With students not placed',
+      archived: 'Show archived groups',
+      caption: 'Group sets',
+      empty: 'No group set yet.',
+      unfold: 'Show the groups',
+      fold: 'Hide the groups',
+    },
     title: 'Groups',
     classesLink: 'Classes',
     caption: 'Groups of the branch',
@@ -8173,6 +8250,7 @@ export const en = {
         exempt: 'Exempt',
         no_result: 'No result',
         not_assessed: 'Not assessed',
+        not_placed: 'Not placed, no lessons',
       },
       work: '{{title}}: {{score}} of {{total}}, {{percent}}%',
       mark: 'Mark {{mark}}',
@@ -8415,6 +8493,8 @@ export const en = {
       void: 'Void, entered in error',
       voidBatch: 'Void the whole batch',
       voidReason: 'Why it is voided',
+      groupsAsked:
+        'The exemption no longer covers a subject of a student in no group. Choose a group for each, or leave it not placed yet.',
       check: 'Check',
       save: 'Save',
       confirm: 'Grant the exemption',
@@ -8581,6 +8661,7 @@ export const en = {
       backFromExemption: 'back from exemption',
       exemptResult: 'Exempt',
       notAssessedResult: 'Not assessed',
+      notPlacedResult: 'Not placed',
       keptShort: 'kept',
       basedOn: 'based on {{expected}} of {{held}} lessons',
       exemptCell: {
@@ -9005,7 +9086,12 @@ export const en = {
         student: 'Student',
         empty: 'No students in this class on the date.',
         nothing: 'Choose a quarter and a class.',
-        states: { exempt: 'Exempt', not_assessed: 'Not assessed', no_result: 'No result' },
+        states: {
+          exempt: 'Exempt',
+          not_assessed: 'Not assessed',
+          no_result: 'No result',
+          not_placed: 'Not placed',
+        },
         result: '{{value}} · {{grade}}',
       },
       mastery: {
@@ -9085,11 +9171,17 @@ export const en = {
       students: 'Students',
       fewerSubjects_one: '{{count}}, fewer subjects',
       fewerSubjects_other: '{{count}}, fewer subjects',
-      states: { exempt: 'Exempt', not_assessed: 'Not assessed', no_result: 'No result' },
+      states: {
+        exempt: 'Exempt',
+        not_assessed: 'Not assessed',
+        no_result: 'No result',
+        not_placed: 'Not placed, no lessons',
+      },
       flags: {
         few_lessons: 'Few lessons, to be decided',
         attendance_only: 'Attendance only, to be decided',
         left_subject: 'Left the subject on {{date}}',
+        not_placed: 'Not placed for part of the quarter, to be decided',
       },
       provisional: 'Provisional: the quarter is open',
       notOfficial: 'Not official',
@@ -9126,6 +9218,7 @@ export const en = {
         exempt: 'Exempt',
         not_assessed: 'Not assessed',
         no_result: 'No result',
+        not_placed: 'Not placed, no lessons',
       },
       closeAgain: 'Close again',
       closeAgainTitle: 'Close {{journal}} again',
@@ -9240,6 +9333,7 @@ export const en = {
         few_lessons: 'few lessons',
         attendance_only: 'attendance only',
         left_subject: 'left the subject',
+        not_placed: 'not placed',
       },
       decisions: {
         keep: 'Keep the number',
@@ -9282,6 +9376,8 @@ export const en = {
     notOfficial: 'Not official: this quarter is left out of the year result.',
     none: '—',
     notAssessed: 'Not assessed',
+    notPlacedNoLessons: 'Not placed, no lessons',
+    yearDecisionMissing: 'No year result: a quarter decision is missing',
     attendanceOnly: 'Attendance only',
     openLessons: 'Lessons behind {{part}}, {{subject}}',
     columns: {
@@ -9305,6 +9401,7 @@ export const en = {
     },
     labels: {
       provisional: 'provisional',
+      notPlaced: 'not placed from {{from}} to {{until}}',
       leftOut: 'left out: {{parts}}',
       countsFrom: 'from {{date}}',
       leftSubjectOn: 'left the subject on {{date}}',
@@ -9314,6 +9411,7 @@ export const en = {
       few_lessons: 'few lessons: decided at closing',
       attendance_only: 'attendance alone: decided at closing',
       left_subject: 'left the subject: decided at closing',
+      not_placed: 'not placed for part of the quarter: decided at closing',
     },
     yearTitle: 'Year result',
     yearResult_one: '{{shown}}, grade {{grade}} · based on {{count}} of 4 quarters',

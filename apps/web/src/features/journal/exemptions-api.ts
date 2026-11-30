@@ -1,4 +1,5 @@
 import {
+  type ExemptionGroupAnswers,
   REQUEST_KEY_HEADER,
   exemptionAbsencesSchema,
   exemptionBatchChangedSchema,
@@ -144,11 +145,12 @@ export const endExemption = (
   endDate: string,
   version: number,
   choices: ExemptionChoice[],
+  groupAnswers?: ExemptionGroupAnswers,
 ) =>
   answerOf(
     api.POST('/api/exemptions/{id}/end', {
       params: { header: branchHeader(), path: { id } },
-      body: { endDate, version, choices },
+      body: { endDate, version, choices, ...(groupAnswers === undefined ? {} : { groupAnswers }) },
     }),
   ).then((answer) => exemptionSchema.parse(answer));
 
@@ -160,11 +162,16 @@ export const previewVoid = (id: string, version: number) =>
     }),
   ).then((answer) => exemptionPreviewSchema.parse(answer));
 
-export const voidExemption = (id: string, reason: string, version: number) =>
+export const voidExemption = (
+  id: string,
+  reason: string,
+  version: number,
+  groupAnswers?: ExemptionGroupAnswers,
+) =>
   answerOf(
     api.POST('/api/exemptions/{id}/void', {
       params: { header: branchHeader(), path: { id } },
-      body: { reason, version },
+      body: { reason, version, ...(groupAnswers === undefined ? {} : { groupAnswers }) },
     }),
   ).then((answer) => exemptionSchema.parse(answer));
 
@@ -175,11 +182,11 @@ export const previewBatchVoid = (batchId: string) =>
     }),
   ).then((answer) => exemptionPreviewSchema.parse(answer));
 
-export const voidBatch = (batchId: string, reason: string) =>
+export const voidBatch = (batchId: string, reason: string, groupAnswers?: ExemptionGroupAnswers) =>
   answerOf(
     api.POST('/api/exemptions/batches/{batchId}/void', {
       params: { header: branchHeader(), path: { batchId } },
-      body: { reason },
+      body: { reason, ...(groupAnswers === undefined ? {} : { groupAnswers }) },
     }),
   ).then((answer) => exemptionBatchChangedSchema.parse(answer));
 

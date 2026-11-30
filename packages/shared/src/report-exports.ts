@@ -74,6 +74,8 @@ export interface ReportExportTexts {
     readonly exempt: string;
     readonly not_assessed: string;
     readonly no_result: string;
+    /** Task 11.29: "not placed, no lessons". */
+    readonly not_placed: string;
   };
   readonly total: string;
   readonly contract: { readonly under: string; readonly equal: string; readonly over: string };
@@ -148,7 +150,12 @@ const en: ReportExportTexts = {
     weekday: 'Day',
     time: 'Time',
   },
-  states: { exempt: 'Exempt', not_assessed: 'Not assessed', no_result: 'No result' },
+  states: {
+    exempt: 'Exempt',
+    not_assessed: 'Not assessed',
+    no_result: 'No result',
+    not_placed: 'Not placed, no lessons',
+  },
   total: 'Total',
   contract: { under: 'Under', equal: 'Equal', over: 'Over' },
   fileNames: {
@@ -222,7 +229,12 @@ const ru: ReportExportTexts = {
     weekday: 'День',
     time: 'Время',
   },
-  states: { exempt: 'Освобождён', not_assessed: 'Не аттестован', no_result: 'Нет результата' },
+  states: {
+    exempt: 'Освобождён',
+    not_assessed: 'Не аттестован',
+    no_result: 'Нет результата',
+    not_placed: 'Не распределён, уроков нет',
+  },
   total: 'Итого',
   contract: { under: 'Меньше', equal: 'Равно', over: 'Больше' },
   fileNames: {
@@ -296,7 +308,12 @@ const uz: ReportExportTexts = {
     weekday: 'Kun',
     time: 'Vaqt',
   },
-  states: { exempt: 'Ozod', not_assessed: 'Baholanmagan', no_result: 'Natija yoʻq' },
+  states: {
+    exempt: 'Ozod',
+    not_assessed: 'Baholanmagan',
+    no_result: 'Natija yoʻq',
+    not_placed: 'Joylashtirilmagan, darslar yoʻq',
+  },
   total: 'Jami',
   contract: { under: 'Kam', equal: 'Teng', over: 'Koʻp' },
   fileNames: {

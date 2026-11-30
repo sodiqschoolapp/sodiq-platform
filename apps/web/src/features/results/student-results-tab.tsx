@@ -69,7 +69,8 @@ export function labelsOf(
   row: Pick<
     ResultSubjectQuarter,
     'outcome' | 'basedOn' | 'countsFrom' | 'leftSubjectOn' | 'atLeaving'
-  >,
+  > &
+    Partial<Pick<ResultSubjectQuarter, 'notPlaced'>>,
   t: TFunction,
   language: string,
 ): string[] {
@@ -102,6 +103,15 @@ export function labelsOf(
   if (row.atLeaving !== null) {
     labels.push(t('results.labels.atLeaving', { date: schoolDateText(row.atLeaving, language) }));
   }
+  // Task 11.29: "not placed from … to …" (07, Exemptions).
+  for (const span of row.notPlaced ?? []) {
+    labels.push(
+      t('results.labels.notPlaced', {
+        from: schoolDateText(span.from, language),
+        until: schoolDateText(span.until, language),
+      }),
+    );
+  }
   return labels;
 }
 
@@ -113,6 +123,8 @@ export function outcomeText(outcome: QuarterOutcomeShown, t: TFunction): string 
       return t('journal.grid.exemptResult');
     case 'not_assessed':
       return t('results.notAssessed');
+    case 'not_placed':
+      return t('results.notPlacedNoLessons');
     default:
       return t('journal.grid.noResult');
   }
@@ -278,7 +290,9 @@ export function StudentResultsTab({ studentId }: { studentId: string }): React.J
                       grade: one.year.grade,
                       count: one.year.basedOn,
                     })
-                  : t('journal.grid.noResult')}
+                  : one.year?.kind === 'decision_missing'
+                    ? t('results.yearDecisionMissing')
+                    : t('journal.grid.noResult')}
               </li>
             ))}
           </ul>

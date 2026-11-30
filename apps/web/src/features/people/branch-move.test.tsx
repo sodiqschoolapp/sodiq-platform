@@ -439,6 +439,8 @@ describe('the move to another branch', () => {
       [texts.placeAutomatically, false],
       ['E-1 · 3 free seats', false],
       ['E-2 · 0 free seats', true],
+      // Task 11.29 (`04`, Movements): or left "Not placed yet".
+      [en.groups.answers.notPlaced, false],
     ]);
     fireEvent.change(group, { target: { value: uid(80) } });
     fireEvent.click(within(row).getByRole('button', { name: en.form.save }));

@@ -33,6 +33,8 @@ const STUDENT: Record<string, ParseKeys> = {
   scholarshipAmount: 'people.students.scholarshipAmount',
   consentSignedOn: 'people.students.consentSignedOn',
   status: 'people.students.status',
+  // Task 11.29: the subjects left "Not placed yet" (`student.group_not_placed`).
+  notPlaced: 'people.students.moves.notPlaced',
 };
 
 const STAFF: Record<string, ParseKeys> = {

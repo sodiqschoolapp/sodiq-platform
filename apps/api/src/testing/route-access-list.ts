@@ -850,11 +850,18 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   'POST /api/groups/:id/restore': { branch: 'request', roles: CLASS_EDITORS },
   // Task 3.2b (pull request #92, decision 6): members read under `view`, placed under `edit`.
   'GET /api/groups/:id/members': { branch: 'request', roles: CLASS_VIEWERS },
-  'POST /api/groups/:id/members': { branch: 'request', roles: CLASS_EDITORS },
-  'POST /api/groups/:id/members/:memberId/withdraw': { branch: 'request', roles: CLASS_EDITORS },
+  // Task 11.29 (decision 7): placed and withdrawn under `group_transfers` `edit`, the Head
+  // Teachers' scope decided in the route (classes/group-sets.test.ts).
+  'POST /api/groups/:id/members': { branch: 'request', roles: GROUP_MOVERS },
+  'POST /api/groups/:id/members/:memberId/withdraw': { branch: 'request', roles: GROUP_MOVERS },
+  'POST /api/groups/:id/members/:memberId/take-out': { branch: 'request', roles: GROUP_MOVERS },
   'POST /api/groups/:id/members/:memberId/reviewed': { branch: 'request', roles: CLASS_EDITORS },
-  'GET /api/groups/placement': { branch: 'request', roles: CLASS_EDITORS },
-  'POST /api/groups/placement/automatic': { branch: 'request', roles: CLASS_EDITORS },
+  // Task 11.29: the Groups page by set and the set's page under `groups` `view`, in the scope
+  // the route decides; "Place automatically" of a set under `group_transfers` `edit`. The bulk
+  // screen by subject and grade is gone (decision 10).
+  'GET /api/groups/sets': { branch: 'request', roles: CLASS_VIEWERS },
+  'GET /api/groups/:id/set': { branch: 'request', roles: CLASS_VIEWERS },
+  'POST /api/groups/:id/set/automatic': { branch: 'request', roles: GROUP_MOVERS },
   // Task 3.3a (pull request #95): class transfers under `classes` `edit` (decision 3);
   // group transfers under the new area `group_transfers` (decision 2, Look first), the
   // Head Teachers' scope decided in the route (people/group-transfers.test.ts); the

@@ -29,8 +29,13 @@ const groupOf = (action: string) =>
   `${O} > answers 404 to ${action} for another branch’s or an unknown group, changing nothing`;
 const rowOf = (action: string) =>
   `${O} > answers 404 to ${action} for another branch’s or an unknown member row, changing nothing`;
-const BOARD = `${O} > answers 404 for an unknown subject, and none of another branch’s groups or students for a subject both branches have`;
-const AUTOMATIC = `${O} > answers 404 for an unknown subject and places none of another branch’s students, changing nothing there`;
+const BOARD = `${O} > answers 404 for another branch’s or an unknown group, and names none of another branch’s groups or students`;
+const AUTOMATIC = `${O} > answers 404 for another branch’s or an unknown group and places none of another branch’s students, changing nothing there`;
+const SETS = `${O} > answers none of another branch’s sets for its year, a person of it, an unknown subject or year`;
+const GS = 'src/modules/classes/group-sets.test.ts';
+const SET_PATH = `${GS} > answers 404 for a set of an unknown group or another branch's`;
+const TAKE_OUT = `${GS} > answers 404 for a member of another group, of another branch or unknown, changing nothing`;
+const TAKE_OUT_SEEN = `${GS} > answers 404 for a seen entry of another branch or an unknown one on a take-out, changing nothing`;
 const GROUP_EXPORT = `${O} > answers 404 for another branch’s or an unknown group, logging nothing`;
 const CT = 'src/modules/people/class-transfers.test.ts';
 const CLASS_MOVES = `${CT} > answers 404 for a student, a class or a move it cannot see, and changes nothing`;
@@ -43,6 +48,7 @@ const SEEN_CHANGE = `${JT} > on the change of a scheduled class move`;
 const SEEN_GROUP = `${JT} > on a group move and the change of a scheduled one`;
 const TAKE_BACK = `${JT} > on the cancel and undo of class and group moves and of a leaving, with journal rows in both branches`;
 
+const GA = `src/modules/classes/group-answers.test.ts > answers 404 on every path that takes a chosen group or a subject, changing nothing`;
 const PATH = '.claude/rules/api.md, task 1.3';
 const BODY = '.claude/rules/api.md, task 1.5';
 const QUERY = 'CLAUDE.md, "A query never returns another branch\'s rows"';
@@ -96,6 +102,9 @@ export const CLASSES_IDS: RouteIds = {
   'POST /api/classes/:id/members': [
     branch('path:id', 'class', PATH, [MEMBERS, PUT_INTO_CLASS]),
     branch('body:students[].id', 'student', BODY, [MEMBERS, PUT_INTO_CLASS]),
+    branch('body:groups[].groupId', 'group', BODY, [GA]),
+    subject('body:groups[].subjectId', [GA]),
+    subject('body:notPlaced', [GA]),
   ],
   'POST /api/classes/:id/members/:memberId/withdraw': [
     branch('path:id', 'class', PATH, [MEMBER_WITHDRAW]),
@@ -105,11 +114,17 @@ export const CLASSES_IDS: RouteIds = {
     branch('body:studentId', 'student', BODY, [CLASS_MOVES]),
     branch('body:toClassId', 'class', BODY, [CLASS_MOVES]),
     branch(SEEN, 'journal entry', BODY, [SEEN_MOVE]),
+    branch('body:groups[].groupId', 'group', BODY, [GA]),
+    subject('body:groups[].subjectId', [GA]),
+    subject('body:notPlaced', [GA]),
   ],
   'POST /api/classes/transfers/:id/change': [
     branch('path:id', 'student move', PATH, [CLASS_MOVES]),
     branch('body:toClassId', 'class', BODY, [CLASS_MOVES]),
     branch(SEEN, 'journal entry', BODY, [SEEN_CHANGE]),
+    branch('body:groups[].groupId', 'group', BODY, [GA]),
+    subject('body:groups[].subjectId', [GA]),
+    subject('body:notPlaced', [GA]),
   ],
   'POST /api/classes/transfers/:id/cancel': [
     branch('path:id', 'student move', PATH, [CLASS_MOVES, TAKE_BACK]),
@@ -123,8 +138,13 @@ export const CLASSES_IDS: RouteIds = {
     subject('body:subjectId', [GROUP_BODY]),
   ],
   'GET /api/groups/slot-check': [branch('query:classIds', 'class', QUERY, [SLOT_CHECK])],
-  'GET /api/groups/placement': [subject('query:subjectId', [BOARD])],
-  'POST /api/groups/placement/automatic': [subject('body:subjectId', [AUTOMATIC])],
+  'GET /api/groups/sets': [
+    subject('query:subjectId', [SETS]),
+    branch('query:teacherId', 'staff', QUERY, [SETS]),
+    branch('query:academicYearId', 'academic year', QUERY, [SETS]),
+  ],
+  'GET /api/groups/:id/set': [branch('path:id', 'group', PATH, [BOARD, SET_PATH])],
+  'POST /api/groups/:id/set/automatic': [branch('path:id', 'group', PATH, [AUTOMATIC])],
   'POST /api/groups/export': [branch('body:ids', 'group', BODY, [GROUP_EXPORT])],
   'GET /api/groups/:id': [branch('path:id', 'group', PATH, [GROUP_PATH])],
   'PUT /api/groups/:id': [
@@ -141,6 +161,11 @@ export const CLASSES_IDS: RouteIds = {
   'POST /api/groups/:id/members/:memberId/withdraw': [
     branch('path:id', 'group', PATH, [groupOf('withdraw')]),
     branch('path:memberId', 'group membership', PATH, [rowOf('withdraw')]),
+  ],
+  'POST /api/groups/:id/members/:memberId/take-out': [
+    branch('path:id', 'group', PATH, [TAKE_OUT]),
+    branch('path:memberId', 'group membership', PATH, [TAKE_OUT]),
+    branch(SEEN, 'journal entry', BODY, [TAKE_OUT_SEEN]),
   ],
   'POST /api/groups/:id/members/:memberId/reviewed': [
     branch('path:id', 'group', PATH, [groupOf('reviewed')]),

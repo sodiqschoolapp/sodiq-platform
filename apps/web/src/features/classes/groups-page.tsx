@@ -15,6 +15,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ListPage } from '@/components/list/list-page';
 import {
+  listSearch,
   OPENS_ON_ACTIVE,
   type Column,
   type Filter,
@@ -22,11 +23,11 @@ import {
 } from '@/components/list/list-state';
 import { useExport } from '@/components/list/use-export';
 import { useNewRecord } from '@/components/list/use-new-record';
-import { GridViewIcon, MoveGroupIcon } from '@/components/icons';
+import { GridViewIcon } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { PageLink } from '@/components/page-links';
 import { Button } from '@/components/ui/button';
-import { PANEL } from '@/components/ui/control';
+import { CHECKBOX, CHECKBOX_TARGET, PANEL } from '@/components/ui/control';
 import { useView } from '@/features/access/use-view';
 import { sessionQuery } from '@/features/auth/session';
 import { nameOf, yearsQuery } from '@/features/setup/setup-api';
@@ -35,8 +36,22 @@ import { SM, useMinWidth } from '@/lib/use-min-width';
 import { classesQuery } from './classes-api';
 import { GroupForm } from './group-form';
 import { GroupPanel } from './group-panel';
+import { GroupSetsList } from './group-sets-list';
 import { groupTeacherText } from './group-teacher';
 import { createGroup, groupsQuery, invalidateGroups } from './groups-api';
+
+/**
+ * Task 11.29: the Groups page lists groups by set (`05`, Group sets); `by=groups` shows the list of
+ * every group, `archived=true` the archived groups among the sets.
+ */
+export type GroupsSearch = ListSearch & { by?: 'groups'; archived?: 'true' };
+
+export function groupsSearch(search: Record<string, unknown>): GroupsSearch {
+  const result: GroupsSearch = listSearch(search);
+  if (search.by === 'groups') result.by = 'groups';
+  if (search.archived === 'true') result.archived = 'true';
+  return result;
+}
 
 /** The classes of a group as a cell: "Split of 7 Oxford", or "7 Oxford, 7 Princeton". */
 const classesText = (group: SchoolGroup): string =>
@@ -55,7 +70,8 @@ const classesText = (group: SchoolGroup): string =>
 export function GroupsPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const search = useSearch({ from: '/app/groups' });
+  const search: GroupsSearch = useSearch({ from: '/app/groups' });
+  const bySet = search.by !== 'groups';
   const { role, branchId } = useView();
   const queryClient = useQueryClient();
   const newRecord = useNewRecord();
@@ -107,8 +123,52 @@ export function GroupsPage() {
   });
 
   const open = (next: ListSearch, how: 'push' | 'replace'): void => {
-    void navigate({ to: '/groups', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/groups',
+      search: {
+        ...next,
+        ...(search.by === undefined ? {} : { by: search.by }),
+        ...(search.archived === undefined ? {} : { archived: search.archived }),
+      },
+      replace: how === 'replace',
+    });
   };
+  const views = (
+    <div className="mb-3 flex flex-wrap items-center gap-3">
+      <Button
+        variant={bySet ? 'default' : 'secondary'}
+        onClick={() => {
+          void navigate({ to: '/groups', search: {} });
+        }}
+      >
+        {t('groups.set.bySet')}
+      </Button>
+      <Button
+        variant={bySet ? 'secondary' : 'default'}
+        onClick={() => {
+          void navigate({ to: '/groups', search: { by: 'groups' } });
+        }}
+      >
+        {t('groups.set.allGroups')}
+      </Button>
+      {bySet && (
+        <label className={`${CHECKBOX_TARGET} text-sm`}>
+          <input
+            type="checkbox"
+            className={CHECKBOX}
+            checked={search.archived === 'true'}
+            onChange={(event) => {
+              void navigate({
+                to: '/groups',
+                search: event.target.checked ? { archived: 'true' } : {},
+              });
+            }}
+          />
+          {t('groups.set.archived')}
+        </label>
+      )}
+    </div>
+  );
 
   const columns = useMemo(
     (): Column<SchoolGroup>[] => [
@@ -248,142 +308,149 @@ export function GroupsPage() {
             <PageLink to="/classes" icon={GridViewIcon}>
               {t('groups.classesLink')}
             </PageLink>
-            {canEdit && (
-              <PageLink to="/groups/placement" icon={MoveGroupIcon}>
-                {t('groups.placementLink')}
-              </PageLink>
-            )}
           </>
         }
       />
-      <ListPage
-        listId="groups"
-        caption={t('groups.caption')}
-        rows={groups.data?.groups}
-        error={groups.error ?? years.error ?? classes.error ?? subjects.error ?? undefined}
-        onRetry={() => {
-          void groups.refetch();
-          void years.refetch();
-          void classes.refetch();
-          void subjects.refetch();
-        }}
-        rowId={(row) => row.id}
-        rowName={(row) => row.name}
-        columns={columns}
-        filters={filters}
-        onExport={canExport ? exporter.onExport : undefined}
-        exportState={exporter.state}
-        search={search}
-        onSearchChange={open}
-        empty={{
-          title: t('groups.emptyTitle'),
-          text: ownClassesOnly
-            ? t('groups.emptyTutor')
-            : noYear
-              ? t('groups.emptyNoYear')
-              : t('groups.empty'),
-          action:
-            canCreate && newRecord.value === null && missing === null ? (
-              <Button
-                // Issue #105, H19: the empty page's first action is primary.
-                disabled={formsLoading}
-                onClick={() => {
-                  newRecord.start(true);
-                }}
-              >
-                {t('groups.add')}
-              </Button>
-            ) : undefined,
-        }}
-        view={
-          wide
-            ? undefined
-            : ({ rows, open: openGroup }) => (
-                <ul className="grid gap-3">
-                  {rows.map((row) => (
-                    <li key={row.id} data-group-card="" className={`${PANEL} grid gap-2 p-4`}>
-                      <button
-                        type="button"
-                        className="text-link justify-self-start"
-                        onClick={() => {
-                          openGroup(row.id);
-                        }}
-                      >
-                        {row.name}
-                      </button>
-                      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                        {(
-                          [
-                            [
-                              t('groups.grade'),
-                              row.grades.map((one) => number.format(one)).join(', '),
-                            ],
-                            [t('groups.columns.subject'), nameOf(row.subject.names, language)],
-                            [t('groups.students'), number.format(row.students)],
-                            [
-                              t('groups.columns.language'),
-                              t(`people.staff.languages.${row.language}`),
-                            ],
-                            [t('groups.teacher'), groupTeacherText(t, row)],
-                            [t('groups.average'), t('groups.notYet')],
-                            [t('groups.attendance'), t('groups.notYet')],
-                          ] as const
-                        ).map(([term, value]) => (
-                          <div key={term} className="grid gap-0.5">
-                            <dt className="text-muted-foreground">{term}</dt>
-                            <dd>{value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    </li>
-                  ))}
-                </ul>
-              )
-        }
-        creating={
-          newRecord.value === null
-            ? undefined
-            : {
-                key: 'group',
-                title: t('groups.newTitle'),
-                content: ({ saved, close, open: openHolder }) => (
-                  <div className="grid gap-4">
-                    <GroupForm
-                      group={null}
-                      years={years.data?.years ?? []}
-                      classes={classes.data?.classes ?? []}
-                      subjects={subjects.data?.subjects ?? []}
-                      label={t('groups.newTitle')}
-                      onSave={async (record) => {
-                        if (!('version' in record)) {
-                          saved((await create.mutateAsync(record)).id);
-                        }
-                      }}
-                      onOpenTaken={openHolder}
-                    />
-                    <div>
-                      <Button variant="ghost" onClick={close}>
-                        {t('groups.cancel')}
-                      </Button>
-                    </div>
-                  </div>
-                ),
-                ...newRecord.handlers,
-              }
-        }
-        panel={(row) => (
-          <GroupPanel
-            key={row.id}
-            row={row}
+      {bySet ? (
+        <GroupSetsList
+          search={search}
+          onSearchChange={open}
+          archived={search.archived === 'true'}
+          toolbar={views}
+        />
+      ) : (
+        <>
+          {views}
+          <ListPage
+            listId="groups"
+            caption={t('groups.caption')}
+            rows={groups.data?.groups}
+            error={groups.error ?? years.error ?? classes.error ?? subjects.error ?? undefined}
+            onRetry={() => {
+              void groups.refetch();
+              void years.refetch();
+              void classes.refetch();
+              void subjects.refetch();
+            }}
+            rowId={(row) => row.id}
+            rowName={(row) => row.name}
             columns={columns}
-            years={years.data?.years ?? []}
-            classes={classes.data?.classes ?? []}
-            subjects={subjects.data?.subjects ?? []}
-            canEdit={canEdit}
-            canArchive={canArchive}
+            filters={filters}
+            onExport={canExport ? exporter.onExport : undefined}
+            exportState={exporter.state}
+            search={search}
+            onSearchChange={open}
+            empty={{
+              title: t('groups.emptyTitle'),
+              text: ownClassesOnly
+                ? t('groups.emptyTutor')
+                : noYear
+                  ? t('groups.emptyNoYear')
+                  : t('groups.empty'),
+              action:
+                canCreate && newRecord.value === null && missing === null ? (
+                  <Button
+                    // Issue #105, H19: the empty page's first action is primary.
+                    disabled={formsLoading}
+                    onClick={() => {
+                      newRecord.start(true);
+                    }}
+                  >
+                    {t('groups.add')}
+                  </Button>
+                ) : undefined,
+            }}
+            view={
+              wide
+                ? undefined
+                : ({ rows, open: openGroup }) => (
+                    <ul className="grid gap-3">
+                      {rows.map((row) => (
+                        <li key={row.id} data-group-card="" className={`${PANEL} grid gap-2 p-4`}>
+                          <button
+                            type="button"
+                            className="text-link justify-self-start"
+                            onClick={() => {
+                              openGroup(row.id);
+                            }}
+                          >
+                            {row.name}
+                          </button>
+                          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                            {(
+                              [
+                                [
+                                  t('groups.grade'),
+                                  row.grades.map((one) => number.format(one)).join(', '),
+                                ],
+                                [t('groups.columns.subject'), nameOf(row.subject.names, language)],
+                                [t('groups.students'), number.format(row.students)],
+                                [
+                                  t('groups.columns.language'),
+                                  t(`people.staff.languages.${row.language}`),
+                                ],
+                                [t('groups.teacher'), groupTeacherText(t, row)],
+                                [t('groups.average'), t('groups.notYet')],
+                                [t('groups.attendance'), t('groups.notYet')],
+                              ] as const
+                            ).map(([term, value]) => (
+                              <div key={term} className="grid gap-0.5">
+                                <dt className="text-muted-foreground">{term}</dt>
+                                <dd>{value}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </li>
+                      ))}
+                    </ul>
+                  )
+            }
+            creating={
+              newRecord.value === null
+                ? undefined
+                : {
+                    key: 'group',
+                    title: t('groups.newTitle'),
+                    content: ({ saved, close, open: openHolder }) => (
+                      <div className="grid gap-4">
+                        <GroupForm
+                          group={null}
+                          years={years.data?.years ?? []}
+                          classes={classes.data?.classes ?? []}
+                          subjects={subjects.data?.subjects ?? []}
+                          label={t('groups.newTitle')}
+                          onSave={async (record) => {
+                            if (!('version' in record)) {
+                              saved((await create.mutateAsync(record)).id);
+                            }
+                          }}
+                          onOpenTaken={openHolder}
+                        />
+                        <div>
+                          <Button variant="ghost" onClick={close}>
+                            {t('groups.cancel')}
+                          </Button>
+                        </div>
+                      </div>
+                    ),
+                    ...newRecord.handlers,
+                  }
+            }
+            panel={(row) => (
+              <GroupPanel
+                key={row.id}
+                row={row}
+                columns={columns}
+                years={years.data?.years ?? []}
+                classes={classes.data?.classes ?? []}
+                subjects={subjects.data?.subjects ?? []}
+                canEdit={canEdit}
+                canArchive={canArchive}
+              />
+            )}
           />
-        )}
-      />
+        </>
+      )}
     </>
   );
 }

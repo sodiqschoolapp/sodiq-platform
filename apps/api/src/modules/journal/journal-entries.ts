@@ -45,7 +45,9 @@ export type JournalSource =
   | { readonly leavingId: string }
   | { readonly branchMoveId: string }
   | { readonly returnStatusId: string }
-  | { readonly mergeId: string };
+  | { readonly mergeId: string }
+  /** Task 11.29: a take-out of a group from a past date (`05`, Group sets). */
+  | { readonly groupMembershipId: string };
 
 /** An entry of the student, with what the void keeps. */
 export interface MetEntry {
@@ -366,6 +368,7 @@ const sourceColumns = (source: JournalSource) => ({
   branch_move_id: 'branchMoveId' in source ? source.branchMoveId : null,
   return_status_id: 'returnStatusId' in source ? source.returnStatusId : null,
   merge_id: 'mergeId' in source ? source.mergeId : null,
+  group_membership_id: 'groupMembershipId' in source ? source.groupMembershipId : null,
 });
 
 const howOf = (source: JournalSource): 'transfer' | 'leaving' =>
@@ -632,6 +635,8 @@ const sourceFilter = (source: JournalSource) => {
     return sql`v.branch_move_id = ${columns.branch_move_id}::uuid`;
   if (columns.return_status_id !== null)
     return sql`v.return_status_id = ${columns.return_status_id}::uuid`;
+  if (columns.group_membership_id !== null)
+    return sql`v.group_membership_id = ${columns.group_membership_id}::uuid`;
   return sql`v.merge_id = ${columns.merge_id}::uuid`;
 };
 

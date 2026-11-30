@@ -22,11 +22,12 @@ const MIGRATIONS = path.resolve(
 );
 const SWITCH = '0189_work_amounts_switch.sql';
 /**
- * Later migrations that add columns only and that today's code reads (task 11.27: the codes of
- * subjects, plan items and works). Run on the database before the switch, outside the runner, so
- * the code of this branch finds them; the switch itself is still 0189 alone.
+ * Later migrations that today's code reads (task 11.27: the codes of subjects, plan items and
+ * works; task 11.29: the days of a full exemption and the stretches in no group the results read,
+ * functions and guards only, no row changed). Run on the database before the switch, outside the
+ * runner, so the code of this branch finds them; the switch itself is still 0189 alone.
  */
-const LATER_COLUMNS = ['0191_plan_codes.sql'];
+const LATER_COLUMNS = ['0191_plan_codes.sql', '0193_group_sets.sql'];
 
 const PASSWORD = 'demo-decimal-switch-password-1';
 /** A Friday of quarter 1, three weeks into the year: the journals are filled up to the day before. */

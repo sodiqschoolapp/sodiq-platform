@@ -101,20 +101,43 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Restores the archived group after a confirmation; it is checked again against its classes and subject.',
   'features/classes/group-panel.tsx#panel':
     "Shows a group's record, its shared lesson slots and its students, and holds the actions to edit, put students in, archive or restore it.",
-  'features/classes/group-placement-page.tsx#button:groups.placement.automatic':
-    'Puts every listed student into the smallest group with a free seat, after a confirmation; each is tagged for review.',
-  'features/classes/group-placement-page.tsx#column:groups.placement.class':
-    "Shows the student's class.",
-  'features/classes/group-placement-page.tsx#column:groups.placement.student':
-    'Shows the student not yet in a group of the subject.',
-  'features/classes/group-placement-page.tsx#column:people.students.uid':
-    'Shows the unique ID of the student not yet in a group.',
-  'features/classes/group-placement-page.tsx#field:groups.placement.grades':
-    'Chooses the grade, or pair of grades, whose classes are looked at.',
-  'features/classes/group-placement-page.tsx#field:groups.placement.on':
-    'Sets the date the placement is checked on and starts from.',
-  'features/classes/group-placement-page.tsx#field:groups.placement.subject':
-    'Chooses the subject whose unplaced students are listed.',
+  'features/classes/group-set-page.tsx#column:people.students.uid':
+    'Shows the unique ID of the student not placed in a group of the set.',
+  'features/classes/group-set-page.tsx#column:groups.placement.student':
+    "Shows the student of the set's classes not placed in a group of its subject.",
+  'features/classes/group-set-page.tsx#column:groups.placement.class': "Shows the student's class.",
+  'features/classes/group-set-page.tsx#field:groups.placement.on':
+    'Sets the date the students not placed are listed on and a placement starts from.',
+  'features/classes/group-set-page.tsx#button:groups.placement.automatic':
+    'Puts every student not placed into the smallest suitable group of the set, after a confirmation; exempt students are skipped.',
+  'features/classes/group-set-page.tsx#button:groups.withdraw':
+    "Withdraws the member's planned placement.",
+  'features/classes/group-set-page.tsx#button:groups.set.move':
+    'Opens the move of the member to another group of the set from a date.',
+  'features/classes/group-set-page.tsx#button:groups.set.takeOut':
+    'Opens the take-out of the member from the group, tomorrow by default.',
+  'features/classes/group-set-page.tsx#field:groups.set.toGroup':
+    'Chooses the group of the set the member moves to.',
+  'features/classes/group-set-page.tsx#field:groups.set.from':
+    'Sets the first day of the move or of the take-out.',
+  'features/classes/group-set-page.tsx#button:groups.set.takeOut:2':
+    'Takes the member out of the group: removed when nothing was entered, otherwise ended from the date.',
+  'features/classes/group-set-page.tsx#button:groups.cancel':
+    'Closes the move or take-out without a change.',
+  'features/classes/group-sets-list.tsx#column:groups.set.subject':
+    "Shows the subject of the group set; opens the set's groups.",
+  'features/classes/group-sets-list.tsx#column:groups.set.classes':
+    "Shows the classes the set's groups draw from.",
+  'features/classes/group-sets-list.tsx#column:groups.set.groupCount':
+    'Shows how many groups the set has.',
+  'features/classes/group-sets-list.tsx#column:groups.set.placed':
+    'Shows how many students of the set are in a group today.',
+  'features/classes/group-sets-list.tsx#column:groups.set.notPlaced':
+    "Shows how many students of the set's classes are in no group of its subject today.",
+  'features/classes/group-sets-list.tsx#column:groups.set.exemptCount':
+    'Shows how many students are fully exempt from the subject and in no group today.',
+  'features/classes/groups-page.tsx#button:groups.set.bySet': 'Shows the groups by set.',
+  'features/classes/groups-page.tsx#button:groups.set.allGroups': 'Shows the list of every group.',
   'features/classes/groups-page.tsx#button:groups.add': 'Opens the form of a new group.',
   'features/classes/groups-page.tsx#button:groups.cancel':
     'Closes the new group form without saving.',
