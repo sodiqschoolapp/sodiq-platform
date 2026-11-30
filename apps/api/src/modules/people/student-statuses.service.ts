@@ -41,6 +41,8 @@ import { planMemberships, type StoredMembership } from '../classes/membership-pl
 import {
   CLASS_GROUP_REFUSALS,
   coverClassRows,
+  groupAnswersOf,
+  refuseForeignAnswerGroups,
   lockClassGroups,
   lockPlacementGroups,
   type GroupRowWritten,
@@ -317,6 +319,7 @@ export class StudentStatuses {
           version: input.version,
           before: async (transaction) => {
             placement = await this.classOfBody(transaction, branchId, input.classId);
+            await refuseForeignAnswerGroups(transaction, input.groups);
             nextYear = await this.nextYearStart(transaction, branchId);
           },
           plan: (rows, today) => planReturn(rows, input.from, input.reason, today, nextYear),
@@ -369,6 +372,8 @@ export class StudentStatuses {
               cause: 'return',
               leaving: leavingEnded(context),
               confirmLanguage: input.confirmLanguage === true,
+              groups: input.groups,
+              notPlaced: input.notPlaced,
             });
           },
         }),
@@ -391,37 +396,44 @@ export class StudentStatuses {
     const branchId = branchOf(access);
     let placement: PlacementClass | undefined;
     let nextYear: string | null = null;
-    return atClassFields(() =>
-      this.change(access, id, requestId, {
-        action: 'student.graduate_restored',
-        version: input.version,
-        before: async (transaction) => {
-          placement = await this.classOfBody(transaction, branchId, input.classId);
-          nextYear = await this.nextYearStart(transaction, branchId);
-        },
-        plan: (rows, today) => planRestore(rows, input.from, input.reason, today, nextYear),
-        newValue: { from: input.from, classId: input.classId },
-        reason: input.reason,
-        also: async (transaction) => {
-          const named = placedBy(placement);
-          // The grade of the class (decision 6), under `student_graduates`
-          // `edit`; the Super Admin also holds `students` `edit`, and a test
-          // pins it. `students_grade_class` (0045) checks it.
-          await transaction
-            .updateTable('students')
-            .set({ grade: named.grade })
-            .where('id', '=', id)
-            .execute();
-          const placed = await this.placeBack(transaction, access, requestId, id, named, {
-            from: input.from,
-            cause: 'restore',
-            leaving: null,
-            confirmLanguage: false,
-          });
-          return { ...placed, newValue: { grade: named.grade, ...placed.newValue } };
-        },
-      }),
-    );
+    // Task 11.29: a chosen group of another branch or an unknown one is 404 before the state.
+    return this.transactions
+      .run(access.branchIds, (transaction) => refuseForeignAnswerGroups(transaction, input.groups))
+      .then(() =>
+        atClassFields(() =>
+          this.change(access, id, requestId, {
+            action: 'student.graduate_restored',
+            version: input.version,
+            before: async (transaction) => {
+              placement = await this.classOfBody(transaction, branchId, input.classId);
+              nextYear = await this.nextYearStart(transaction, branchId);
+            },
+            plan: (rows, today) => planRestore(rows, input.from, input.reason, today, nextYear),
+            newValue: { from: input.from, classId: input.classId },
+            reason: input.reason,
+            also: async (transaction) => {
+              const named = placedBy(placement);
+              // The grade of the class (decision 6), under `student_graduates`
+              // `edit`; the Super Admin also holds `students` `edit`, and a test
+              // pins it. `students_grade_class` (0045) checks it.
+              await transaction
+                .updateTable('students')
+                .set({ grade: named.grade })
+                .where('id', '=', id)
+                .execute();
+              const placed = await this.placeBack(transaction, access, requestId, id, named, {
+                from: input.from,
+                cause: 'restore',
+                leaving: null,
+                confirmLanguage: false,
+                groups: input.groups,
+                notPlaced: input.notPlaced,
+              });
+              return { ...placed, newValue: { grade: named.grade, ...placed.newValue } };
+            },
+          }),
+        ),
+      );
   }
 
   /**
@@ -590,6 +602,9 @@ export class StudentStatuses {
       /** The leaving the return ends: its row and first inactive day. */
       leaving: { id: string; from: string } | null;
       confirmLanguage: boolean;
+      /** Task 11.29: the answers for the class's split and group subjects. */
+      groups?: readonly { subjectId: string; groupId: string }[] | undefined;
+      notPlaced?: readonly string[] | undefined;
     },
   ): Promise<ChangeAlso> {
     await classesInService(transaction, [named.id]);
@@ -647,11 +662,13 @@ export class StudentStatuses {
       input.leaving !== null &&
       left !== undefined &&
       left.classId.toLowerCase() === placement.id.toLowerCase();
+    const answers = await groupAnswersOf(transaction, input, [id]);
     const covered = await coverClassRows(
       transaction,
       this.audit,
       access,
       {
+        ...(answers === undefined ? {} : { answers }),
         classRows: rows.map((row) => ({
           index: 0,
           row: {

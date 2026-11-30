@@ -4,6 +4,12 @@ import {
   exemptionAbsencesSchema,
   exemptionBatchChangedSchema,
   exemptionBatchEndSchema,
+  exemptionBatchEndPreviewSchema,
+  type ExemptionBatchEndPreview,
+  exemptionEditPreviewSchema,
+  type ExemptionEditPreview,
+  exemptionEndPreviewSchema,
+  type ExemptionEndPreview,
   exemptionBatchParamsSchema,
   exemptionBatchVoidSchema,
   exemptionCreatedSchema,
@@ -179,7 +185,7 @@ export class ExemptionsController {
   batchEndPreview(
     @CurrentAccess() access: Access,
     @ValidParams(exemptionBatchParamsSchema) params: ExemptionBatchParams,
-    @ValidBody(exemptionBatchEndSchema) input: ExemptionBatchEnd,
+    @ValidBody(exemptionBatchEndPreviewSchema) input: ExemptionBatchEndPreview,
   ): Promise<ExemptionPreview> {
     return this.exemptions.batchEndPreview(access, params.batchId, input);
   }
@@ -287,7 +293,7 @@ export class ExemptionsController {
   editPreview(
     @CurrentAccess() access: Access,
     @ValidParams(exemptionParamsSchema) params: ExemptionParams,
-    @ValidBody(exemptionEditSchema) input: ExemptionEdit,
+    @ValidBody(exemptionEditPreviewSchema) input: ExemptionEditPreview,
   ): Promise<ExemptionPreview> {
     return this.exemptions.editPreview(access, params.id, input);
   }
@@ -311,7 +317,7 @@ export class ExemptionsController {
   endPreview(
     @CurrentAccess() access: Access,
     @ValidParams(exemptionParamsSchema) params: ExemptionParams,
-    @ValidBody(exemptionEndSchema) input: ExemptionEnd,
+    @ValidBody(exemptionEndPreviewSchema) input: ExemptionEndPreview,
   ): Promise<ExemptionPreview> {
     return this.exemptions.endPreview(access, params.id, input);
   }

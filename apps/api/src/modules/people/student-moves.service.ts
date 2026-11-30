@@ -31,6 +31,8 @@ import {
 import {
   CLASS_GROUP_REFUSALS,
   coverClassRows,
+  groupAnswersOf,
+  refuseForeignAnswerGroups,
   lockClassGroups,
   type ClassRowToCover,
 } from '../classes/class-groups.js';
@@ -152,6 +154,7 @@ export class StudentMoves {
           // lock (`.claude/rules/api.md`), then the quarters, then the student.
           await seenStudent(transaction, input.studentId);
           await seenClass(transaction, branchId, input.toClassId);
+          await refuseForeignAnswerGroups(transaction, input.groups);
           const today = await this.students.todayIn(transaction, branchId);
           this.pastAllowed(access, input.from, today);
           await this.lockQuarters(transaction, access, input.from, 'class_quarter_closed');
@@ -183,6 +186,7 @@ export class StudentMoves {
           const studentId = await studentOfMove(transaction, branchId, moveId, 'class');
           const stored = await storedMove(transaction, branchId, studentId, moveId);
           await seenClass(transaction, branchId, input.toClassId);
+          await refuseForeignAnswerGroups(transaction, input.groups);
           const today = await this.students.todayIn(transaction, branchId);
           this.pastAllowed(access, input.from, today);
           await this.lockQuarters(
@@ -221,6 +225,8 @@ export class StudentMoves {
               // was saved, for these two classes; it is not asked again.
               answeredFor: { fromClassId: move.fromClassId, toClassId: move.toClassId },
               replacesMoveId: move.id,
+              groups: input.groups,
+              notPlaced: input.notPlaced,
             },
             requestId,
           );
@@ -487,6 +493,9 @@ export class StudentMoves {
       answeredFor?: { fromClassId: string | null; toClassId: string | null };
       /** The cancelled move a change replaces (task 3.5c, H34). */
       replacesMoveId?: string;
+      /** Task 11.29: the answers for the new class's split and group subjects. */
+      groups?: readonly { subjectId: string; groupId: string }[] | undefined;
+      notPlaced?: readonly string[] | undefined;
     },
     requestId: string,
   ): Promise<Moved> {
@@ -619,11 +628,13 @@ export class StudentMoves {
         was: row.validUntil,
       });
     }
+    const answers = await groupAnswersOf(transaction, input, [student.id]);
     const covered = await coverClassRows(
       transaction,
       this.audit,
       access,
       {
+        ...(answers === undefined ? {} : { answers }),
         classRows: [
           {
             index: 0,

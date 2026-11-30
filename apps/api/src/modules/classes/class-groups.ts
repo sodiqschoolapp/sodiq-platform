@@ -50,6 +50,9 @@ export const CLASS_GROUP_REFUSALS: Readonly<Record<string, ErrorCode>> = {
   group_memberships_sex: 'group_member_sex',
 };
 
+/** Task 11.29: the answer for one subject on a class path. */
+export type GroupAnswer = 'not_placed' | { readonly groupId: string };
+
 /** A group as a class path reads it, after its lock. */
 export interface CoverGroup {
   id: string;
@@ -604,6 +607,20 @@ export async function planClassGroups(
    * in the only group open to the student is not tagged for review.
    */
   sexOf: (studentId: string) => Sex | null = () => null,
+  /**
+   * Task 11.29 (`04`, Movements; `edge/students-classes-groups`, first row): the person's answer
+   * for a subject: "Not placed yet" leaves it with no group; a chosen group is the one taken, a
+   * `placement` row checked as one; nothing given is the smallest suitable group (the default).
+   */
+  answerOf: (studentId: string, subjectId: string) => GroupAnswer | undefined = () => undefined,
+  /**
+   * Task 11.29 (`07`, Exemptions): the days a full exemption of the subject (or of all
+   * subjects) covers, which need no group; the answer applies to the days after it.
+   */
+  exemptOf: (
+    studentId: string,
+    subjectId: string,
+  ) => readonly { from: SchoolDate; until: SchoolDate }[] = () => [],
 ): Promise<{ rows: CoverRow[]; refused: ErrorDetail[] }> {
   const rows: CoverRow[] = [];
   const refused: ErrorDetail[] = [];
@@ -617,9 +634,16 @@ export async function planClassGroups(
       if (refusedSubjects.has(subjectId)) {
         continue;
       }
+      const answer = required ? undefined : answerOf(row.studentId, subjectId);
+      if (answer === 'not_placed') {
+        continue;
+      }
+      // A group the person chose is the one taken, as a named group of the import.
+      const strict = required || answer !== undefined;
       const held = [
         ...heldOf(row.studentId).filter((one) => one.subjectId === subjectId),
         ...rows.filter((one) => one.studentId === row.studentId && one.subjectId === subjectId),
+        ...(required ? [] : exemptOf(row.studentId, subjectId)),
       ]
         .filter((one) => one.from < one.until)
         .sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
@@ -630,13 +654,15 @@ export async function planClassGroups(
         const group = groups.get(id);
         return group === undefined || openTo(group, sex);
       });
-      const named = preferredOf(row.studentId, subjectId)?.toLowerCase();
+      const named = (
+        answer === undefined ? preferredOf(row.studentId, subjectId) : answer.groupId
+      )?.toLowerCase();
       const namedGroup = named === undefined ? undefined : groups.get(named);
       // A group the person named for the student (the student import) that is
       // for the other sex is refused, also where the subject does not bind the
       // student (spec review of the code, must-fix 1): "an unsuitable group is a
       // problem of the row" (04, Excel import).
-      if (required && namedGroup !== undefined && !openTo(namedGroup, sex)) {
+      if (strict && namedGroup !== undefined && !openTo(namedGroup, sex)) {
         refused.push({
           path: pathOf(index),
           code: 'group_member_sex',
@@ -661,12 +687,12 @@ export async function planClassGroups(
       // `edge/students-classes-groups`, first row: "a student placed in the only
       // group open to them is not tagged".
       const onlyOne = offered.length === 1;
-      const preferredId = preferredOf(row.studentId, subjectId)?.toLowerCase();
+      const preferredId = named;
       const preferred =
         preferredId === undefined
           ? undefined
           : offered.find((group) => group.id.toLowerCase() === preferredId);
-      if (required && preferred === undefined) {
+      if (strict && preferred === undefined) {
         refused.push(
           preferredId === undefined
             ? {
@@ -703,10 +729,10 @@ export async function planClassGroups(
         const best =
           preferred !== undefined && (await book.fits(preferred, { from: day, until: stop }))
             ? preferred
-            : required
+            : strict
               ? undefined
               : await smallestGroup(book, offered, { from: day, until: stop });
-        if (best === undefined && required && preferred !== undefined) {
+        if (best === undefined && strict && preferred !== undefined) {
           refused.push({
             path: pathOf(index),
             code: 'class_group_chosen_full',
@@ -732,7 +758,7 @@ export async function planClassGroups(
         book.add(best.id, { from: day, until: stop });
         const ownEnd = atEnd ? row.ownUntil : stop;
         // One stay: a named group's row that ends where this one begins grows instead.
-        const touching = required
+        const touching = strict
           ? rows.find(
               (one) =>
                 one.studentId === row.studentId &&
@@ -761,8 +787,8 @@ export async function planClassGroups(
           until: stop,
           ownUntil: ownEnd,
           leavingId: atEnd && row.until < row.ownUntil ? row.leavingId : null,
-          cause: required ? 'placement' : 'automatic',
-          review: !required && !onlyOne,
+          cause: strict ? 'placement' : 'automatic',
+          review: !strict && !onlyOne,
           writtenByMoveId: moveId,
           endedByMoveId:
             atEnd && row.until < row.ownUntil && row.leavingId === null
@@ -774,6 +800,140 @@ export async function planClassGroups(
     }
   }
   return { rows, refused };
+}
+
+/**
+ * Task 11.29 (`.claude/rules/api.md`, one 404 per body id): a group chosen in the request's
+ * answers that the branch does not hold, or an unknown one, is 404 before the path decides
+ * anything else of the request.
+ */
+export async function refuseForeignAnswerGroups(
+  transaction: Transaction,
+  groups: readonly { groupId: string }[] | undefined,
+): Promise<void> {
+  if (groups === undefined || groups.length === 0) return;
+  const ids = [...new Set(groups.map((one) => one.groupId.toLowerCase()))];
+  const found = await transaction
+    .selectFrom('groups')
+    .select('id')
+    .where('id', 'in', ids)
+    .execute();
+  if (found.length !== ids.length) throw notFound();
+}
+
+/**
+ * Task 11.29: the answers of a class path's request for its students (`groupAnswersShape`): a
+ * chosen group of another branch or an unknown one is 404 before anything is decided; a subject
+ * both chosen and left "Not placed yet" is refused as invalid input.
+ */
+export async function groupAnswersOf(
+  transaction: Transaction,
+  input: {
+    readonly groups?: readonly { subjectId: string; groupId: string }[] | undefined;
+    readonly notPlaced?: readonly string[] | undefined;
+  },
+  studentIds: readonly string[],
+): Promise<Map<string, Map<string, GroupAnswer>> | undefined> {
+  const chosen = input.groups ?? [];
+  const left = input.notPlaced ?? [];
+  if (chosen.length === 0 && left.length === 0) return undefined;
+  const twice = chosen.find((one) =>
+    left.some((subject) => subject.toLowerCase() === one.subjectId.toLowerCase()),
+  );
+  if (twice !== undefined) {
+    throw new ApiException('validation_failed', 400, undefined, [
+      {
+        path: 'notPlaced',
+        code: 'validation_failed',
+        message: 'A subject is either given a group or left not placed.',
+        recordId: twice.subjectId,
+      },
+    ]);
+  }
+  if (chosen.length > 0) {
+    const found = await transaction
+      .selectFrom('groups')
+      .select(['id', 'subject_id'])
+      .where(
+        'id',
+        'in',
+        chosen.map((one) => one.groupId),
+      )
+      .execute();
+    for (const one of chosen) {
+      const group = found.find((row) => row.id.toLowerCase() === one.groupId.toLowerCase());
+      if (group === undefined) throw notFound();
+      if (group.subject_id.toLowerCase() !== one.subjectId.toLowerCase()) {
+        throw new ApiException('class_group_not_offered', 409, undefined, [
+          {
+            path: 'groups',
+            code: 'class_group_not_offered',
+            message: 'The chosen group is of another subject.',
+            recordId: one.groupId,
+            subjectId: one.subjectId,
+          },
+        ]);
+      }
+    }
+  }
+  const bySubject = new Map<string, GroupAnswer>([
+    ...chosen.map((one) => [one.subjectId.toLowerCase(), { groupId: one.groupId }] as const),
+    ...left.map((subject) => [subject.toLowerCase(), 'not_placed' as const] as const),
+  ]);
+  return new Map(studentIds.map((id) => [id.toLowerCase(), bySubject]));
+}
+
+/** The answer of a map by student and subject, ids compared folded. */
+function answerIn(
+  answers: ReadonlyMap<string, ReadonlyMap<string, GroupAnswer>> | undefined,
+  studentId: string,
+  subjectId: string,
+): GroupAnswer | undefined {
+  if (answers === undefined) return undefined;
+  for (const [student, bySubject] of answers) {
+    if (student.toLowerCase() !== studentId.toLowerCase()) continue;
+    for (const [subject, answer] of bySubject) {
+      if (subject.toLowerCase() === subjectId.toLowerCase()) return answer;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Task 11.29 (`07`, Exemptions): the full exemptions of the students, not voided, as day ranges
+ * (`until` the day after the last), each with its subject, or `null` for all subjects.
+ */
+export async function fullExemptionsOf(
+  transaction: Transaction,
+  studentIds: readonly string[],
+): Promise<Map<string, { subjectId: string | null; from: SchoolDate; until: SchoolDate }[]>> {
+  const found = new Map<
+    string,
+    { subjectId: string | null; from: SchoolDate; until: SchoolDate }[]
+  >();
+  if (studentIds.length === 0) return found;
+  const rows = await sql<{
+    student_id: string;
+    subject_id: string | null;
+    start_date: string;
+    until: string;
+  }>`
+    select e.student_id, s.subject_id, e.start_date::text as start_date,
+      (e.end_date + 1)::text as until
+    from exemptions e
+    left join exemption_subjects s on s.exemption_id = e.id
+    where e.student_id = any(${sql.val([...studentIds])}::uuid[])
+      and e.kind = 'full' and e.voided_at is null and e.start_date <= e.end_date
+      and (e.all_subjects or s.subject_id is not null)
+    order by e.start_date
+  `.execute(transaction);
+  for (const row of rows.rows) {
+    const key = row.student_id.toLowerCase();
+    const list = found.get(key) ?? [];
+    list.push({ subjectId: row.subject_id, from: row.start_date, until: row.until });
+    found.set(key, list);
+  }
+  return found;
 }
 
 /** Throws the refusals of `planClassGroups`, all or none (decision 3); the code is the first one's. */
@@ -1044,6 +1204,11 @@ export async function coverClassRows(
     required?: boolean;
     /** The import whose rows these are, for the entries of the named rows. */
     importId?: string;
+    /**
+     * Task 11.29: the person's answer for a subject, by student id then subject id: a chosen
+     * group or "Not placed yet"; a subject not named takes the smallest suitable group.
+     */
+    answers?: ReadonlyMap<string, ReadonlyMap<string, GroupAnswer>>;
   },
   requestId: string,
 ): Promise<{ written: GroupRowWritten[]; automatic: GroupRowWritten[] }> {
@@ -1086,6 +1251,7 @@ export async function coverClassRows(
     transaction,
     input.classRows.map(({ row }) => row.classId),
   );
+  const exempt = await fullExemptionsOf(transaction, studentIds);
   const planned = await planClassGroups(
     book,
     groups,
@@ -1102,6 +1268,11 @@ export async function coverClassRows(
     (studentId, subjectId) => input.preferred?.get(studentId)?.get(subjectId),
     input.required ?? false,
     (studentId) => sexes.get(studentId.toLowerCase()) ?? null,
+    (studentId, subjectId) => answerIn(input.answers, studentId, subjectId),
+    (studentId, subjectId) =>
+      (exempt.get(studentId.toLowerCase()) ?? []).filter(
+        (one) => one.subjectId === null || one.subjectId.toLowerCase() === subjectId.toLowerCase(),
+      ),
   );
   refuseNoSeat(
     [...planned.refused].sort(

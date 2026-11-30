@@ -129957,6 +129957,13 @@ export interface operations {
                      * @default null
                      */
                     classId?: string | null;
+                    groups?: {
+                        /** Format: uuid */
+                        subjectId: string;
+                        /** Format: uuid */
+                        groupId: string;
+                    }[];
+                    notPlaced?: string[];
                 };
             };
         };
@@ -136702,6 +136709,13 @@ export interface operations {
                             version: number;
                         }[];
                     };
+                    groups?: {
+                        /** Format: uuid */
+                        subjectId: string;
+                        /** Format: uuid */
+                        groupId: string;
+                    }[];
+                    notPlaced?: string[];
                 };
             };
         };
@@ -137861,6 +137875,13 @@ export interface operations {
                     classId: string;
                     reason: string;
                     version: number;
+                    groups?: {
+                        /** Format: uuid */
+                        subjectId: string;
+                        /** Format: uuid */
+                        groupId: string;
+                    }[];
+                    notPlaced?: string[];
                 };
             };
         };
@@ -138758,6 +138779,13 @@ export interface operations {
                             version: number;
                         }[];
                     };
+                    groups?: {
+                        /** Format: uuid */
+                        subjectId: string;
+                        /** Format: uuid */
+                        groupId: string;
+                    }[];
+                    notPlaced?: string[];
                 };
             };
         };
@@ -139348,6 +139376,13 @@ export interface operations {
                             version: number;
                         }[];
                     };
+                    groups?: {
+                        /** Format: uuid */
+                        subjectId: string;
+                        /** Format: uuid */
+                        groupId: string;
+                    }[];
+                    notPlaced?: string[];
                 };
             };
         };
@@ -145952,6 +145987,7 @@ export interface operations {
                         /** Format: uuid */
                         groupId: string;
                     }[];
+                    notPlaced?: string[];
                     confirmLanguage?: boolean;
                     journalEntries?: {
                         reason: string;
@@ -162074,6 +162110,13 @@ export interface operations {
                     }[];
                     /** Format: date */
                     from: string;
+                    groups?: {
+                        /** Format: uuid */
+                        subjectId: string;
+                        /** Format: uuid */
+                        groupId: string;
+                    }[];
+                    notPlaced?: string[];
                 };
             };
         };
@@ -175006,6 +175049,15 @@ export interface operations {
                         /** @enum {string} */
                         choice: "keep" | "exempt";
                     }[];
+                    groupAnswers?: {
+                        groups?: {
+                            /** Format: uuid */
+                            subjectId: string;
+                            /** Format: uuid */
+                            groupId: string;
+                        }[];
+                        notPlaced?: string[];
+                    };
                 };
             };
         };
@@ -175757,6 +175809,15 @@ export interface operations {
             content: {
                 "application/json": {
                     reason: string;
+                    groupAnswers?: {
+                        groups?: {
+                            /** Format: uuid */
+                            subjectId: string;
+                            /** Format: uuid */
+                            groupId: string;
+                        }[];
+                        notPlaced?: string[];
+                    };
                 };
             };
         };
@@ -176523,6 +176584,15 @@ export interface operations {
                         /** @enum {string} */
                         choice: "keep" | "exempt";
                     }[];
+                    groupAnswers?: {
+                        groups?: {
+                            /** Format: uuid */
+                            subjectId: string;
+                            /** Format: uuid */
+                            groupId: string;
+                        }[];
+                        notPlaced?: string[];
+                    };
                 };
             };
         };
@@ -179057,6 +179127,15 @@ export interface operations {
                         /** @enum {string} */
                         choice: "keep" | "exempt";
                     }[];
+                    groupAnswers?: {
+                        groups?: {
+                            /** Format: uuid */
+                            subjectId: string;
+                            /** Format: uuid */
+                            groupId: string;
+                        }[];
+                        notPlaced?: string[];
+                    };
                 };
             };
         };
@@ -179813,6 +179892,15 @@ export interface operations {
                 "application/json": {
                     reason: string;
                     version: number;
+                    groupAnswers?: {
+                        groups?: {
+                            /** Format: uuid */
+                            subjectId: string;
+                            /** Format: uuid */
+                            groupId: string;
+                        }[];
+                        notPlaced?: string[];
+                    };
                 };
             };
         };

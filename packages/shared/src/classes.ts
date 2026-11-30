@@ -325,6 +325,34 @@ export type ClassMemberParams = z.infer<typeof classMemberParamsSchema>;
  * the person saw (`version` of the list or the record), so that a student
  * changed meanwhile is refused `student_changed` (decision 17).
  */
+/** At most this many subjects are answered on one class path (task 11.29). */
+export const GROUP_ANSWERS_MAX = 50;
+
+const uniqueSubjects = (ids: readonly string[]) =>
+  new Set(ids.map((id) => id.toLowerCase())).size === ids.length;
+
+/**
+ * Task 11.29 (`04`, Movements; `edge/students-classes-groups`, first row): on joining or moving
+ * to a class, each split or group subject of the new class that binds the student is answered:
+ * a group chosen (`groups`), "Not placed yet" (`notPlaced`), or, when the subject is in
+ * neither, the smallest suitable group, tagged "placed automatically, review" (the default). A
+ * group that also draws from the new class goes on, as before.
+ */
+export const groupAnswersShape = {
+  groups: z
+    .array(z.strictObject({ subjectId: z.uuid(), groupId: z.uuid() }))
+    .max(GROUP_ANSWERS_MAX)
+    .refine((groups) => uniqueSubjects(groups.map((one) => one.subjectId)), {
+      message: 'One group per subject.',
+    })
+    .optional(),
+  notPlaced: z
+    .array(z.uuid())
+    .max(GROUP_ANSWERS_MAX)
+    .refine(uniqueSubjects, { message: 'A subject is named once.' })
+    .optional(),
+};
+
 export const classPlacementSchema = z.strictObject({
   students: z
     .array(z.strictObject({ id: z.uuid(), version: z.int().min(0) }))
@@ -334,6 +362,7 @@ export const classPlacementSchema = z.strictObject({
       message: 'A student is named once.',
     }),
   from: schoolDateSchema,
+  ...groupAnswersShape,
 });
 
 export type ClassPlacement = z.infer<typeof classPlacementSchema>;

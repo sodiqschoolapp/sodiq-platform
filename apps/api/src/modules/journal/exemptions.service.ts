@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { refuseForeignAnswerGroups } from '../classes/class-groups.js';
+import { fullExemptionsBefore, followGroupsOfExemptions } from './exemption-groups.js';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   EXEMPTION_FILE_TYPES,
@@ -904,7 +906,19 @@ export class Exemptions {
     return refusingConstraints(
       () =>
         this.transactions.run(access.branchIds, async (transaction) => {
+          // Task 11.29: the full exemption as it stood, for the groups it no longer frees.
+          await refuseForeignAnswerGroups(transaction, input.groupAnswers?.groups);
+          const before = await fullExemptionsBefore(transaction, [id]);
           await this.editRun(transaction, access, id, input, requestId, false);
+          await followGroupsOfExemptions(
+            transaction,
+            this.audit,
+            access,
+            branchId,
+            before,
+            input.groupAnswers,
+            requestId,
+          );
           const [found] = await exemptionsOf(transaction, branchId, [id]);
           if (found === undefined) throw notFound();
           return found;
@@ -1060,6 +1074,8 @@ export class Exemptions {
     return refusingConstraints(
       () =>
         this.transactions.run(access.branchIds, async (transaction) => {
+          await refuseForeignAnswerGroups(transaction, input.groupAnswers?.groups);
+          const before = await fullExemptionsBefore(transaction, [id]);
           await this.endRun(
             transaction,
             access,
@@ -1069,6 +1085,15 @@ export class Exemptions {
             requestId,
             false,
             input.version,
+          );
+          await followGroupsOfExemptions(
+            transaction,
+            this.audit,
+            access,
+            branchId,
+            before,
+            input.groupAnswers,
+            requestId,
           );
           const [found] = await exemptionsOf(transaction, branchId, [id]);
           if (found === undefined) throw notFound();
@@ -1265,6 +1290,8 @@ export class Exemptions {
     return refusingConstraints(
       () =>
         this.transactions.run(access.branchIds, async (transaction) => {
+          await refuseForeignAnswerGroups(transaction, input.groupAnswers?.groups);
+          const before = await fullExemptionsBefore(transaction, [id]);
           await this.voidRun(
             transaction,
             access,
@@ -1273,6 +1300,15 @@ export class Exemptions {
             requestId,
             false,
             input.version,
+          );
+          await followGroupsOfExemptions(
+            transaction,
+            this.audit,
+            access,
+            branchId,
+            before,
+            input.groupAnswers,
+            requestId,
           );
           const [found] = await exemptionsOf(transaction, branchId, [id]);
           if (found === undefined) throw notFound();
@@ -1521,6 +1557,8 @@ export class Exemptions {
           // The ids of the choices before any refusal of the batch (permission review of 10.3b).
           await refuseForeignChoices(transaction, branchId, input.choices);
           const ids = await this.liveOfBatch(transaction, branchId, batchId);
+          const before = await fullExemptionsBefore(transaction, ids);
+          await refuseForeignAnswerGroups(transaction, input.groupAnswers?.groups);
           await this.endRun(
             transaction,
             access,
@@ -1530,6 +1568,15 @@ export class Exemptions {
             requestId,
             false,
             null,
+          );
+          await followGroupsOfExemptions(
+            transaction,
+            this.audit,
+            access,
+            branchId,
+            before,
+            input.groupAnswers,
+            requestId,
           );
           return { exemptions: await exemptionsOf(transaction, branchId, ids) };
         }),
@@ -1558,7 +1605,18 @@ export class Exemptions {
       () =>
         this.transactions.run(access.branchIds, async (transaction) => {
           const ids = await this.liveOfBatch(transaction, branchId, batchId);
+          const before = await fullExemptionsBefore(transaction, ids);
+          await refuseForeignAnswerGroups(transaction, input.groupAnswers?.groups);
           await this.voidRun(transaction, access, ids, input.reason, requestId, false, null);
+          await followGroupsOfExemptions(
+            transaction,
+            this.audit,
+            access,
+            branchId,
+            before,
+            input.groupAnswers,
+            requestId,
+          );
           return { exemptions: await exemptionsOf(transaction, branchId, ids) };
         }),
       EXEMPTION_REFUSALS,

@@ -80,6 +80,7 @@ const PA_RELATIVE = `${PA} > answers 404 for a relative of another branch or unk
 const TG_RELATIVE = `src/modules/auth/telegram.test.ts > answers 404 for a relative of another branch or unknown`;
 const PA_EXPORT = `${PA} > answers 404 in the file for a relative of another branch or unknown, with nothing logged`;
 
+const GA = `src/modules/classes/group-answers.test.ts > answers 404 on every path that takes a chosen group, changing nothing`;
 const PATH = '.claude/rules/api.md, task 1.3';
 const BODY = '.claude/rules/api.md, task 1.5';
 const QUERY = 'CLAUDE.md, "A query never returns another branch\'s rows"';
@@ -212,6 +213,9 @@ export const PEOPLE_IDS: RouteIds = {
     none('body:relatives[]<kind=existing>.relativeId', 'relative', PHONE_HOLDER),
     none('body:relatives[]<kind=new_owner>.previousId', 'relative', PHONE_HOLDER),
     branch('body:classId', 'class', BODY, [CREATE_CLASS, CREATE_CLASS_GROUPS]),
+    branch('body:groups[].groupId', 'group', BODY, [GA]),
+    subject('body:groups[].subjectId', []),
+    subject('body:notPlaced', []),
   ],
   'POST /api/people/staff/imports/:id/preview': [
     branch('path:id', 'staff import', PATH, [STAFF_IMPORT]),
@@ -243,11 +247,17 @@ export const PEOPLE_IDS: RouteIds = {
     studentPath([STATUSES]),
     branch('body:classId', 'class', BODY, [RETURN_CLASS]),
     branch(SEEN, 'journal entry', BODY, [SEEN_LEAVING]),
+    branch('body:groups[].groupId', 'group', BODY, [GA]),
+    subject('body:groups[].subjectId', []),
+    subject('body:notPlaced', []),
   ],
   'POST /api/people/students/:id/return/cancel': [studentPath([STATUSES])],
   'POST /api/people/students/:id/restore': [
     studentPath([STATUSES]),
     branch('body:classId', 'class', BODY, [RETURN_CLASS]),
+    branch('body:groups[].groupId', 'group', BODY, [GA]),
+    subject('body:groups[].subjectId', []),
+    subject('body:notPlaced', []),
   ],
   'POST /api/people/students/:id/delete': [studentPath([STATUSES])],
   'GET /api/people/students/:id/history': [studentPath([HISTORY, HISTORY_MOVED])],
@@ -272,6 +282,7 @@ export const PEOPLE_IDS: RouteIds = {
     subject('body:groups[].subjectId', [ACCEPT]),
     branch('body:groups[].groupId', 'group', BODY, [ACCEPT]),
     branch(SEEN, 'journal entry', BODY, [SEEN_ACCEPT]),
+    subject('body:notPlaced', []),
   ],
   'POST /api/people/branch-moves/:id/decline': [
     branch('path:id', 'branch move', PATH, [ACCEPT, DECLINE]),

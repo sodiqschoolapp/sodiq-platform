@@ -25,6 +25,7 @@ import { Audit } from '../audit/audit.service.js';
 import {
   CLASS_GROUP_REFUSALS,
   coverClassRows,
+  groupAnswersOf,
   groupSubjectRuns,
   lockClassGroups,
   openTo,
@@ -602,6 +603,22 @@ export class BranchMoves {
               giveBack: null,
               groups,
               pathOf: () => 'groups',
+              // Task 11.29: a subject left "Not placed yet" at the acceptance.
+              ...(input.notPlaced === undefined || input.notPlaced.length === 0
+                ? {}
+                : {
+                    answers: new Map([
+                      [
+                        move.studentId.toLowerCase(),
+                        new Map(
+                          input.notPlaced.map((subject) => [
+                            subject.toLowerCase(),
+                            'not_placed' as const,
+                          ]),
+                        ),
+                      ],
+                    ]),
+                  }),
             },
             requestId,
           );

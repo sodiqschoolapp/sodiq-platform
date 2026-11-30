@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { schoolDateSchema } from './academic-year.js';
-import { classGradeSchema } from './classes.js';
+import { classGradeSchema, groupAnswersShape } from './classes.js';
 import { moveClassSchema } from './moves.js';
 import { journalEntriesChoiceSchema } from './journal-entries.js';
 
@@ -59,6 +59,8 @@ export const branchMoveAcceptSchema = z.strictObject({
         new Set(groups.map((group) => group.subjectId.toLowerCase())).size === groups.length,
       { message: 'One group per subject.' },
     ),
+  /** Task 11.29: the subjects left "Not placed yet" (`04`, Movements). */
+  notPlaced: groupAnswersShape.notPlaced,
   confirmLanguage: z.boolean().optional(),
   /** The entries of the sending branch's journals on or after the date, voided with a reason (task 8.6). */
   journalEntries: journalEntriesChoiceSchema.optional(),
