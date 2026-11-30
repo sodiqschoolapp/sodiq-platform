@@ -548,6 +548,21 @@ export const PEOPLE_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     basis: { kind: 'read', route: 'GET /api/people/parent-accounts/logins-to-remake', args: {} },
   },
 
+  // Task 11.33: brothers and sisters under one responsible relative.
+  'GET /api/people/families': {
+    group: 'students',
+    description:
+      'The families of brothers and sisters whose main contacts differ: the children, the relatives linked to them (common to every child or not), the proposed responsible relative, and the families with no common relative apart.',
+  },
+  'POST /api/people/families/confirm': {
+    kind: 'change',
+    group: 'students',
+    description:
+      'Makes the chosen relative (relativeId, linked to every child) the main contact of every child of each family (studentIds as the list showed them); the others stay linked as records. The Academic Vice Principal sends one family of the branch.',
+    basis: { kind: 'read', route: 'GET /api/people/families', args: {} },
+    outdatedCodes: ['families_changed'],
+  },
+
   // Branch moves.
   'GET /api/people/branch-moves/targets': {
     group: 'students',
