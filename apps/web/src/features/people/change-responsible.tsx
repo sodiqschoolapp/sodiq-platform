@@ -153,11 +153,12 @@ export function ChangeResponsible({
               },
               relationship: relationship as Relationship,
             };
+    const moving = forSiblings && hasSiblings(preview.data);
     change.mutate({
       to,
       previous,
-      forSiblings: forSiblings && hasSiblings(preview.data),
-      seen: preview.data.siblings.map((one) => one.id),
+      forSiblings: moving,
+      seen: moving ? preview.data.siblings.map((one) => one.id) : [],
     });
   };
   const current = relatives.find((one) => one.mainContact);

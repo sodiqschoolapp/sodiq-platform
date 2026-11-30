@@ -379,9 +379,17 @@ export class ResponsibleChanges {
               }
               const siblingLinks = await this.writes.linksOf(transaction, id);
               const linked = siblingLinks.some((link) => link.relative_id === newId);
+              // A brother or sister of another branch is reached only through the
+              // Super Admin assignment: its entries name it (`.claude/rules/api.md`,
+              // the part one role allows; permission review of the code, finding 1).
+              const superAdmin = superAdminOf(access);
+              const allowedBy =
+                siblingBranch === branchId || superAdmin === undefined
+                  ? access
+                  : { ...access, assignmentId: superAdmin };
               await this.moveMain(
                 transaction,
-                access,
+                allowedBy,
                 siblingBranch,
                 id,
                 linked

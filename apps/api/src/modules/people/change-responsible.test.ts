@@ -524,4 +524,137 @@ describe('Change responsible (task 11.32)', () => {
       expect(await mainOf(created.id)).toBe(relativeId);
     });
   });
+
+  // Permission review of the code (task 11.32).
+  describe('the review of the code', () => {
+    it('names the Super Admin assignment on the entries of another branch', async () => {
+      const { aziza, charos, father } = await family();
+      const browser = await t.kit.completeSession('Dilshod', 'Ergashev');
+      await t.kit.giveRole(browser.account.id, {
+        role: 'academic_vice_principal',
+        branchId: t.north,
+      });
+      await t.kit.giveRole(browser.account.id, { role: 'super_admin' });
+      const assignments = await t.database.migrator
+        .selectFrom('assignments')
+        .select(['id', 'role'])
+        .where('account_id', '=', browser.account.id)
+        .orderBy('id')
+        .execute();
+      const vice = assignments.find((one) => one.role === 'academic_vice_principal')?.id;
+      const superAdmin = assignments.find((one) => one.role === 'super_admin')?.id;
+      // The Academic Vice Principal assignment is the first by id: the one the guard names.
+      expect(assignments[0]?.id).toBe(vice);
+      const seen = (await previewed(aziza.id, father, browser.cookie)).siblings.map(
+        (one) => one.id,
+      );
+      const response = await change(
+        aziza.id,
+        { to: { kind: 'linked', relativeId: father }, previous: 'keep', forSiblings: true, seen },
+        browser.cookie,
+      );
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      const south = (await t.entries('relative.link', father)).filter(
+        (entry) => (entry.new_value as { studentId?: string }).studentId === charos.id,
+      );
+      expect(south).toEqual([
+        expect.objectContaining({ branch_id: t.south, assignment_id: superAdmin }),
+      ]);
+      const north = (await t.entries('relative.link_edit', father)).filter(
+        (entry) => (entry.new_value as { studentId?: string }).studentId === aziza.id,
+      );
+      expect(north).toEqual([expect.objectContaining({ branch_id: t.north, assignment_id: vice })]);
+    });
+
+    it('refuses the brothers and sisters seen without "for them too"', async () => {
+      const { aziza, bobur, father } = await family();
+      const before = await f.rowsOfBranch(t.north);
+      refused(
+        await change(aziza.id, {
+          to: { kind: 'linked', relativeId: father },
+          previous: 'keep',
+          forSiblings: false,
+          seen: [bobur.id],
+        }),
+        400,
+        'validation_failed',
+      );
+      expect(await f.rowsOfBranch(t.north)).toEqual(before);
+    });
+
+    it('answers relatives_changed for a seen id of another branch or unknown, writing nothing', async () => {
+      const { aziza, bobur, charos, father } = await family();
+      const north = await f.rowsOfBranch(t.north);
+      const south = await f.rowsOfBranch(t.south);
+      for (const seen of [[bobur.id, charos.id], [bobur.id, UNKNOWN], [charos.id]]) {
+        refused(
+          await change(aziza.id, {
+            to: { kind: 'linked', relativeId: father },
+            previous: 'keep',
+            forSiblings: true,
+            seen,
+          }),
+          409,
+          'relatives_changed',
+        );
+      }
+      expect(await f.rowsOfBranch(t.north)).toEqual(north);
+      expect(await f.rowsOfBranch(t.south)).toEqual(south);
+    });
+
+    it('refuses a new owner whose earlier relative is unknown or of another branch, writing nothing', async () => {
+      const { aziza, charos } = await family();
+      const southRelative = (await f.links(charos.id))[0]?.relative_id ?? '';
+      const north = await f.rowsOfBranch(t.north);
+      const south = await f.rowsOfBranch(t.south);
+      for (const previousId of [UNKNOWN, southRelative]) {
+        refused(
+          await change(aziza.id, {
+            to: {
+              kind: 'new_owner',
+              relative: { fullName: 'Bahodir Qodirov', phone: f.phone(), workplace: '', email: '' },
+              previousId,
+              previousPhone: null,
+              relationship: 'father',
+            },
+            previous: 'keep',
+            forSiblings: false,
+            seen: [],
+          }),
+          409,
+          'relative_phone_changed',
+        );
+      }
+      expect(await f.rowsOfBranch(t.north)).toEqual(north);
+      expect(await f.rowsOfBranch(t.south)).toEqual(south);
+    });
+
+    it('refuses a link that sends no phone for a relative who has one', async () => {
+      const { aziza, mother } = await family();
+      const other = await f.student([], t.north);
+      const before = await f.rowsOfBranch(t.north);
+      refused(
+        await t.post(
+          `/api/people/students/${other.id}/relatives`,
+          t.north,
+          f.existing(mother, null, true),
+          t.vicePrincipal,
+        ),
+        409,
+        'relative_phone_changed',
+      );
+      expect(await f.rowsOfBranch(t.north)).toEqual(before);
+      expect(await mainOf(aziza.id)).toBe(mother);
+    });
+
+    it('changes nothing on a refused preview', async () => {
+      const { charos, father } = await family();
+      const north = await f.rowsOfBranch(t.north);
+      const south = await f.rowsOfBranch(t.south);
+      refused(await preview(charos.id, father), 404, 'not_found');
+      refused(await preview(UNKNOWN, father), 404, 'not_found');
+      expect(await f.rowsOfBranch(t.north)).toEqual(north);
+      expect(await f.rowsOfBranch(t.south)).toEqual(south);
+    });
+  });
 });

@@ -561,11 +561,18 @@ export type ResponsiblePreview = z.infer<typeof responsiblePreviewSchema>;
  * sisters, and the ids of those the preview listed (`seen`): a set that
  * changed meanwhile is refused `relatives_changed`.
  */
-export const responsibleChangeSchema = z.strictObject({
-  to: responsibleTargetSchema,
-  previous: z.enum(['keep', 'unlink']),
-  forSiblings: z.boolean(),
-  seen: z.array(z.uuid()).max(100),
-});
+export const responsibleChangeSchema = z
+  .strictObject({
+    to: responsibleTargetSchema,
+    previous: z.enum(['keep', 'unlink']),
+    forSiblings: z.boolean(),
+    seen: z.array(z.uuid()).max(100),
+  })
+  // `seen` belongs to "for them too": without it the list is refused, never dropped
+  // (`.claude/rules/api.md`, task 5.6b-3; permission review of the code, finding 3).
+  .refine((change) => change.forSiblings || change.seen.length === 0, {
+    message: 'The brothers and sisters seen go with "for them too".',
+    path: ['seen'],
+  });
 
 export type ResponsibleChange = z.infer<typeof responsibleChangeSchema>;
