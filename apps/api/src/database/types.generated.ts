@@ -805,6 +805,12 @@ export interface ForcedDeletes {
   rows: Json;
 }
 
+export interface GivenLogins {
+  account_id: string;
+  given_at: Timestamp;
+  login: string;
+}
+
 export interface GroupClasses {
   branch_id: string;
   class_id: string;
@@ -1640,6 +1646,13 @@ export interface LoadImports {
   version_id: string;
 }
 
+export interface LoginNotices {
+  id: Generated<string>;
+  retired_login: string;
+  telegram_link_id: string;
+  told_at: Timestamp | null;
+}
+
 export interface Notifications {
   account_id: string;
   branch_id: string | null;
@@ -1946,6 +1959,13 @@ export interface ResultChecks {
   id: Generated<string>;
   started_at: Timestamp;
   summary: Generated<Json>;
+}
+
+export interface RetiredLogins {
+  account_id: string;
+  login: string;
+  retired_at: Timestamp;
+  retired_by: string;
 }
 
 export interface RoomClosures {
@@ -2689,6 +2709,7 @@ export interface DB {
   feedback_reports: FeedbackReports;
   floors: Floors;
   forced_deletes: ForcedDeletes;
+  given_logins: GivenLogins;
   group_classes: GroupClasses;
   group_memberships: GroupMemberships;
   groups: Groups;
@@ -2747,6 +2768,7 @@ export interface DB {
   lesson_plans: LessonPlans;
   lessons: Lessons;
   load_imports: LoadImports;
+  login_notices: LoginNotices;
   notifications: Notifications;
   parent_slips: ParentSlips;
   password_reset_links: PasswordResetLinks;
@@ -2773,6 +2795,7 @@ export interface DB {
   request_keys: RequestKeys;
   result_check_differences: ResultCheckDifferences;
   result_checks: ResultChecks;
+  retired_logins: RetiredLogins;
   room_closures: RoomClosures;
   rooms: Rooms;
   scheduled_runs: ScheduledRuns;
