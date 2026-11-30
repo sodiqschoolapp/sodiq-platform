@@ -1,6 +1,6 @@
 # Spec change proposal: one family account per student, sign-up through the bot, logins made again
 
-Requested by the owner, 30 November 2026, in chat. Status: **approved by the owner in full on 30 November 2026 and applied** (`docs/spec-changes.md`, 30 November 2026, one family account per student). The decisions made without the owner at the end of §7 were approved with it.
+Requested by the owner, 30 November 2026, in chat. Status: **approved by the owner in full on 30 November 2026 and applied** (`docs/spec-changes.md`, 30 November 2026, one family account per student). The decisions made without the owner at the end of §7 were approved with it. The tasks that build it are 11.31 to 11.36 in `docs/build-plan.md`; the owner lifted their gate on 30 November 2026, in chat.
 
 ## 1. The request
 
