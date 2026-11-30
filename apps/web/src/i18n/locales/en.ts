@@ -462,7 +462,7 @@ export const en = {
     group_take_out_has_entries_today:
       "The student already has entries today in this group's journal. Take them out from tomorrow.",
     group_take_out_has_entries:
-      "The student has entries in this group's journal on or after this date. Choose a later date.",
+      "Something was entered for the student in this group's journal meanwhile, so the placement cannot be removed. Take the student out again: the placement then ends from a date.",
     exemption_needs_group_answer:
       'Choose, for each subject the exemption freed, a group, the smallest suitable group or "Not placed yet".',
     group_has_members:

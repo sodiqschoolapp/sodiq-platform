@@ -341,7 +341,7 @@ const MESSAGE: Record<ErrorCode, string> = {
   group_take_out_past_date: 'A past date is not allowed here.',
   group_take_out_has_entries_today: "The student has entries today in the group's journal.",
   group_take_out_has_entries:
-    "The student has entries in the group's journal on or after the date.",
+    "An entry was saved meanwhile in the group's journal: the placement is not removed.",
   exemption_needs_group_answer: 'Each subject the exemption freed needs an answer.',
   group_has_members: 'The group has members in force or planned.',
   group_size_below_members: 'The group holds more members on some date from today on.',

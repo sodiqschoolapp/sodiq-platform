@@ -471,7 +471,7 @@ export const uz: Texts<'one' | 'other'> = {
     group_take_out_has_entries_today:
       'Oʻquvchining bugun bu guruh jurnalida yozuvlari bor. Uni ertadan boshlab chiqaring.',
     group_take_out_has_entries:
-      'Oʻquvchining bu guruh jurnalida shu sanada yoki undan keyin yozuvlari bor. Keyinroq sanani tanlang.',
+      'Shu orada oʻquvchiga bu guruh jurnalida yozuv kiritildi, shuning uchun joylashtirishni olib tashlab boʻlmaydi. Oʻquvchini yana chiqaring: joylashtirish sanadan boshlab tugaydi.',
     exemption_needs_group_answer:
       'Ozodlik qamragan har bir fan uchun guruhni, eng kichik mos guruhni yoki «Hali joylashtirilmagan»ni tanlang.',
     group_has_members:

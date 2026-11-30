@@ -572,6 +572,18 @@ describe('07 Exemptions: a student in no group', () => {
   const covered = { from: '2026-11-03', until: '2026-12-29', coveredByFullExemption: true };
   const uncovered = { from: '2026-11-03', until: '2026-11-24', coveredByFullExemption: false };
 
+  // Row 3.5 of the proposal, a full-year exemption that began after some lessons of the quarter:
+  // the quarter's result comes from those lessons, unflagged (the days in no group are covered).
+  it('takes the result from the lessons before a full exemption that left the student in no group', () => {
+    const outcome = numberOf(
+      studentQuarterOutcome(
+        input({ lessons: times(20, () => lesson(1, 80, 80)), noGroup: [covered] }),
+      ),
+    );
+    expect(outcome.flags).toEqual([]);
+    expect(outcome.undecided).toBe(false);
+  });
+
   it('is Exempt with no lessons when every day in no group was covered', () => {
     const outcome = studentQuarterOutcome(input({ heldInJournals: 0, noGroup: [covered] }));
     expect(outcome).toMatchObject({ kind: 'exempt', cause: 'exempt_in_no_group', flags: [] });

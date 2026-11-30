@@ -593,7 +593,7 @@ export const ERROR_CODES = [
   'group_take_out_past_date',
   /** "Today" is allowed only if nothing is entered for the student today in the group's journal (task 11.29; `05`, Group sets). */
   'group_take_out_has_entries_today',
-  /** Entries of the student on or after the date in the group's journal: move the date past them (task 11.29, decision 19). */
+  /** A removal "as if it never was" met an entry saved meanwhile (`group_memberships_removed_empty`, 0193): taken out again, the row ends from a date (task 11.29). */
   'group_take_out_has_entries',
   /** The end, void or edit of a full exemption that freed a student in no group asks for each subject it freed: a group, the smallest suitable one, or "Not placed yet" (task 11.29; `07`, Exemptions). */
   'exemption_needs_group_answer',
