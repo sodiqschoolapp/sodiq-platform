@@ -4,7 +4,7 @@ Not written yet for most of Signing in and roles: task 3.7 describes what is bui
 
 ## Integration keys
 
-<!-- Sources: spec 02 (Integration keys; Accounts and sign-in: build order), 13 (Security), edge/people-roles-accounts (Who can act; Accounts and sign-in; Personal data and the audit log); docs/spec-changes.md, 21 November 2026; tasks 10.9 and 10.10 -->
+<!-- Sources: spec 02 (Integration keys; Accounts and sign-in: build order), 13 (Security), edge/people-roles-accounts (Who can act; Accounts and sign-in; Personal data and the audit log); docs/spec-changes.md, 21 November 2026; tasks 10.9, 10.10 and 11.30; spec 05 (Group sets) -->
 
 **What it is.** Some departments keep a platform of their own. An integration key lets such a platform do the work of the people on the key, as if they typed it in this platform. This page covers the keys and what a department platform can do with one.
 
@@ -44,8 +44,9 @@ No other role sees the page.
 
 - Each request names one person on the key by their staff ID. The platform can do only what that person's Teacher, Head Teacher and Senior Head Teacher roles allow in this platform: the same branch, subjects, own classes and own lessons, the same edit period, locks and checks. Their other roles (Tutor, Academic Vice Principal, Principal and the rest) do not count through the key.
 - It can work in the journal (attendance, works and their totals, numbers, topics, comments), send and decide unlock requests, write lesson plans and plan requests, keep master plans, and read the timetable views, the rating, the early-warning list and the reports these roles see.
+- For a Head Teacher or a Senior Head Teacher, it can read the group sets of their own subjects (the groups, their members, the students not placed and the exempt students in no group, by name, with the exemption's kind and dates but never its reason), place students not placed (also with **Place automatically**), move a student to another group of the set, change, cancel or undo that move, take a student out of a group, and withdraw a planned placement, with the same dates, seats and checks as on the set's page. A past date stays with the Academic Vice Principal and the Super Admin in this platform. Through a key, groups are never created, edited, archived or exported, and nobody is exempted. A Teacher's key can do none of this.
 - It can read the person's notifications and mark them read, but only the notices sent to them as a Teacher, Head Teacher or Senior Head Teacher. A notice sent to them as a Tutor (or in any other role), and every notice from before this was built, is not listed through the key and stays unread until the person reads it here.
-- It can never export anything, open a student's record, move students between groups, or touch the person's own account (password, second step, sessions, language, notification settings, photo). Tutor work (Ma'naviyat soati, the Homework slot) is done in this platform only.
+- It can never export anything, open a student's record, create, change or archive groups, exempt a student, or touch the person's own account (password, second step, sessions, language, notification settings, photo). Tutor work (Ma'naviyat soati, the Homework slot) is done in this platform only.
 - Percents, averages, results and grades are always calculated here. The platform sends what a person types and can read the results.
 - Every change made through a key is the person's change in the audit log, with the key named: the Audit log page and the history of a journal cell show "**via English platform**" (**English platform orqali**) after the person's name.
 - The server checks the key and the person again on every request. Each key may make 300 requests a minute. The list of keys shows the key's last use.

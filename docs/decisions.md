@@ -65,6 +65,18 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 30 November 2026: group sets and group moves through an integration key (task 11.30)
+
+Plan approved on pull request #416 with corrections 1 (the group list and a group's page are refused `integration_key_route_closed` in the key test) and 2 (`moveId` is `null` for a row of a class move, tested). Stop-list item 5 approved by the owner on 29 November 2026 in chat and through the `/spec-change` of group sets. Flagged on issue #42.
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** `groups` stays in `NEVER_THROUGH_KEYS`; only `KEY_GROUP_SET_READS` (the sets, one set, a group's members) pass, by name | `02`, Integration keys: the sets are read through a key, groups are never created, edited or archived; decision 1 |
+| **Look first.** Group moves through a key are four new routes answering ids only (`GroupMovesController`), the same work as `/api/groups/transfers`, which keeps answering the student's record for the screens | `02`: "Never through a key: … a student's record"; decision 2 |
+| The UID is in the answers to a key beside the name and class | `02`: "the names in a journal, class or group are not a record"; the journal grid gives it to keys since 10.10; decision 3 |
+| "Place automatically" is open to keys as a placement; "Mark reviewed" stays closed (`groups` `edit`) | `05`, Group sets; decisions 4 and 7 |
+| A group member carries `moveId`: the group move that wrote the row, `null` for a placement and a class move's row | A key needs the move id to change, cancel or undo; decision 6, correction 2 |
+
 ## 30 November 2026: group sets, Head Teachers place, exempt students without a group (task 11.29)
 
 Plan approved on pull request #415 with corrections 1 (decision 7 is Look first), 2 (a Head Teacher may not take out a student under a full exemption) and 3 (the removal and an entry at the same moment, both orders). The change of `packages/calc` (version 10) was approved by the owner on 29 November 2026 in chat (stop-list item 4), with no year number while a quarter is "not placed, no lessons" and undecided. Flagged on issue #42.

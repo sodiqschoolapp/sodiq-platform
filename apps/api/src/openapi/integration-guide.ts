@@ -234,7 +234,8 @@ export const KEY_OPERATION_TEXTS: Readonly<Record<string, string>> = {
     'Move the member’s row to another group of the set from a date. Answers the move by ids (`moveId`, the student, both groups, the date), never the student’s record. A past date is refused to a Head Teacher.',
   GroupMovesController_change:
     'Change a scheduled group move (one that has not begun): another group or another date.',
-  GroupMovesController_cancel: 'Cancel a scheduled group move: the student stays in the first group.',
+  GroupMovesController_cancel:
+    'Cancel a scheduled group move: the student stays in the first group.',
   GroupMovesController_undo:
     'Undo a group move that has begun, with a reason: the student is back in the first group from the move’s date.',
   NotificationsController_list:

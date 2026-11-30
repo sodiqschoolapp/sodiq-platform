@@ -169,7 +169,11 @@ describe('the routes open to integration keys', () => {
     ]) {
       expect(fault(requires('groups', 'view'), [], name), name).toBeUndefined();
     }
-    for (const name of ['GroupsController.list', 'GroupsController.detail', 'GroupsController.create']) {
+    for (const name of [
+      'GroupsController.list',
+      'GroupsController.detail',
+      'GroupsController.create',
+    ]) {
       expect(fault(requires('groups', 'view'), [], name), name).toMatch(/never open to keys/);
     }
     expect(fault(requires('groups', 'export'), [], 'GroupsController.sets')).toMatch(/export/);

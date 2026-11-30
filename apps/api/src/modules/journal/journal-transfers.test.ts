@@ -1,4 +1,9 @@
-import { apiErrorSchema, studentDetailSchema, type StudentDetail } from '@sodiq/shared';
+import {
+  apiErrorSchema,
+  groupMoveResultSchema,
+  studentDetailSchema,
+  type StudentDetail,
+} from '@sodiq/shared';
 import { sql } from 'kysely';
 import { type Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -935,6 +940,37 @@ describe('transfers and leaving inside the journal', () => {
       const moveId = (await fresh(s.branch, student.id)).scheduledMoves[0]?.id ?? '';
       await refusesEach([foreign, UNKNOWN], (id) =>
         t.post(`/api/groups/transfers/${moveId}/change`, s.branch, {
+          toGroupId: to,
+          from: '2026-10-05',
+          ...choice(own, id),
+        }),
+      );
+    });
+
+    // Task 11.30: the same move on a group set, by the member's row, and the change of its move.
+    it('on a group move of a set and the change of its move', async () => {
+      const { s, student, own, foreign, first, second } = await both('group', true);
+      const row = await t.database.migrator
+        .selectFrom('group_memberships')
+        .select(['id', 'group_id'])
+        .where('student_id', '=', student.id)
+        .executeTakeFirstOrThrow();
+      const to = row.group_id === first ? second : first;
+      await refusesEach([foreign, UNKNOWN], (id) =>
+        t.post(`/api/groups/${row.group_id}/members/${row.id}/move`, s.branch, {
+          toGroupId: to,
+          from: '2026-10-05',
+          ...choice(own, id),
+        }),
+      );
+      const moved = await t.post(`/api/groups/${row.group_id}/members/${row.id}/move`, s.branch, {
+        toGroupId: to,
+        from: '2026-10-12',
+      });
+      expect(moved.status, JSON.stringify(moved.body)).toBe(200);
+      const moveId = groupMoveResultSchema.parse(moved.body).moveId;
+      await refusesEach([foreign, UNKNOWN], (id) =>
+        t.post(`/api/groups/moves/${moveId}/change`, s.branch, {
           toGroupId: to,
           from: '2026-10-05',
           ...choice(own, id),

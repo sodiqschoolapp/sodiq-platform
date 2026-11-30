@@ -68,6 +68,7 @@ const member = (n: number, fields: Partial<GroupMembers['members'][number]> = {}
   until: '2027-06-01',
   state: 'current' as const,
   review: false,
+  moveId: null as string | null,
   ...fields,
 });
 

@@ -603,6 +603,11 @@ export const OTHER_SCOPES: RouteScopes = {
   'POST /api/groups/transfers/:id/change': transferLines(),
   'POST /api/groups/transfers/:id/cancel': transferLines(),
   'POST /api/groups/transfers/:id/undo': transferLines(),
+  // Task 11.30: the same moves on a group set, by ids; a session and a key.
+  'POST /api/groups/:id/members/:memberId/move': setMoveLines(),
+  'POST /api/groups/moves/:moveId/change': setMoveLines(),
+  'POST /api/groups/moves/:moveId/cancel': setMoveLines(),
+  'POST /api/groups/moves/:moveId/undo': setMoveLines(),
 
   // --- Timetable views ----------------------------------------------------------------------
   'GET /api/timetable/views/choices': [
@@ -809,6 +814,28 @@ function setChangeLines(): ScopeLine[] {
       refusedIn: [
         `${GROUP_SETS} > lets the Senior Head Teacher place in own subjects in another branch, and refuses another subject`,
         `${GROUP_SETS} > lets the Senior Head Teacher read, place automatically, take out and withdraw in own subjects in another branch, and refuses mathematics there`,
+      ],
+    },
+  ];
+}
+
+function setMoveLines(): ScopeLine[] {
+  return [
+    {
+      roles: ['head_teacher'],
+      scope: 'subjects',
+      rule: '05, Group sets, Who: the Head Teacher moves in the sets of own subjects; 02, Integration keys (task 11.30)',
+      refusedIn: [
+        `${GROUP_TRANSFERS} > refuses as the record’s group transfer: another subject, a group not of the class, a full group, a past date for a Head Teacher`,
+        'src/modules/classes/group-set-keys.test.ts > refuses a Head Teacher of English every route in a mathematics set',
+      ],
+    },
+    {
+      roles: ['senior_head_teacher'],
+      scope: 'subjects',
+      rule: '02, Senior Head Teacher: everything a Head Teacher can do, for own subjects, in every branch',
+      refusedIn: [
+        'src/modules/classes/group-set-keys.test.ts > lets a Senior Head Teacher of English place in every branch',
       ],
     },
   ];

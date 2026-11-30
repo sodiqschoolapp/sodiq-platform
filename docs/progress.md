@@ -2,6 +2,15 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 30 November 2026: group sets and group moves through an integration key (task 11.30)
+
+- Built: the reads of the group sets (`GET /api/groups/sets`, `GET /api/groups/:id/set`, `GET /api/groups/:id/members`) and placing, "Place automatically", withdraw and take-out opened to keys with `@OpenToKeys()`. Four new routes, `POST /api/groups/:id/members/:memberId/move` and `POST /api/groups/moves/:moveId/{change,cancel,undo}` (`GroupMovesController`), run the work of `/api/groups/transfers` and answer the move by ids (`groupMoveResultSchema`), never the student's record; they are open to keys. A member carries `moveId`, the group move that wrote the row (`null` for a placement and for a class move's row). `group_transfers` left `NEVER_THROUGH_KEYS`; `groups` stays on it, with `KEY_GROUP_SET_READS` naming the three reads. `KEY_ROUTES`, `KEY_OPERATION_TEXTS` and a guide section "Group sets and moves", section 4 and the worked example 9.8 of `docs/integration-guide.md`, the permission checklist, the assistant's lines and tools (with the action names in three languages), the handbook's Integration keys.
+- Tests: `group-set-keys.test.ts` (a fake department platform for a Head Teacher of English who is also the Academic Vice Principal, a Senior Head Teacher and a Teacher), the set moves in `group-transfers.test.ts` and `journal-transfers.test.ts`, `key-routes.test.ts`.
+- Left out: no screen changes (the set's page keeps `/api/groups/transfers`); no reverse pairs for the new moves in `reverses.ts`, as none exist for the old ones.
+- The next sessions must know:
+  - A route open to keys never answers `studentDetailSchema`: give it an answer of ids and names, as the set moves do.
+  - A `groups` route opens to keys only by name in `KEY_GROUP_SET_READS`.
+
 ## 30 November 2026: group sets, Head Teachers place, exempt students without a group (task 11.29)
 
 - Built: calculation version 10, a student in no group of a subject: "Exempt" in no group, "not placed, no lessons", the flag `not_placed`, and the year's "decision missing". Migration 0193 drops the commit check of a group per class row and adds `taken_out` and `removed`. The Groups page by set, the set's page (place, Place automatically, move, take out, withdraw, Exempt from this subject), placing by Head Teachers under `group_transfers` `edit`. "Not placed yet" and chosen groups on every class path, full exemptions in place of a group, and the group answers when a full exemption ends, is voided or is edited.

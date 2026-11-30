@@ -162,10 +162,10 @@ describe('group sets and group moves through an integration key', () => {
    */
   const pools = new Map<string, string[]>();
 
-  async function pupil(classId = yale): Promise<string> {
+  function pupil(classId = yale): Promise<string> {
     const next = pools.get(classId)?.shift();
-    if (next === undefined) throw new Error('The pool of the class is empty.');
-    return next;
+    if (next === undefined) return Promise.reject(new Error('The pool of the class is empty.'));
+    return Promise.resolve(next);
   }
 
   /** A student of the class from 2 September. */
@@ -531,27 +531,33 @@ describe('group sets and group moves through an integration key', () => {
       ['members', () => keyGet(`/api/groups/${mathsOne}/members`)],
       [
         'place',
-        () => keyPost(`/api/groups/${mathsOne}/members`, { students: [{ id: waiting }], from: TOMORROW }),
+        () =>
+          keyPost(`/api/groups/${mathsOne}/members`, {
+            students: [{ id: waiting }],
+            from: TOMORROW,
+          }),
       ],
       ['automatic', () => keyPost(`/api/groups/${mathsOne}/set/automatic`, { from: TOMORROW })],
       [
         'move',
-        () => keyPost(`/api/groups/${mathsTwo}/members/${twoRow}/move`, {
-          toGroupId: mathsOne,
-          from: '2026-10-27',
-        }),
+        () =>
+          keyPost(`/api/groups/${mathsTwo}/members/${twoRow}/move`, {
+            toGroupId: mathsOne,
+            from: '2026-10-27',
+          }),
       ],
       [
         'change',
-        () => keyPost(`/api/groups/moves/${moveId}/change`, { toGroupId: mathsTwo, from: '2026-10-26' }),
+        () =>
+          keyPost(`/api/groups/moves/${moveId}/change`, {
+            toGroupId: mathsTwo,
+            from: '2026-10-26',
+          }),
       ],
       ['cancel', () => keyPost(`/api/groups/moves/${moveId}/cancel`, {})],
       ['undo', () => keyPost(`/api/groups/moves/${moveId}/undo`, { reason: 'Wrong group.' })],
       ['take out', () => keyPost(`/api/groups/${mathsOne}/members/${member}/take-out`)],
-      [
-        'withdraw',
-        () => keyPost(`/api/groups/${mathsTwo}/members/${twoRow}/withdraw`),
-      ],
+      ['withdraw', () => keyPost(`/api/groups/${mathsTwo}/members/${twoRow}/withdraw`)],
     ];
     for (const [what, response] of refusals) {
       refusedWith(await response(), 403, 'permission_denied', what);
@@ -608,33 +614,41 @@ describe('group sets and group moves through an integration key', () => {
       ['members', () => keyGet(`/api/groups/${southA}/members`)],
       [
         'place',
-        () => keyPost(`/api/groups/${southA}/members`, { students: [{ id: other }], from: TOMORROW }),
+        () =>
+          keyPost(`/api/groups/${southA}/members`, { students: [{ id: other }], from: TOMORROW }),
       ],
       ['automatic', () => keyPost(`/api/groups/${southA}/set/automatic`, { from: TOMORROW })],
       [
         'move to',
-        () => keyPost(`/api/groups/${groupA}/members/${ownRow}/move`, {
-          toGroupId: southB,
-          from: '2026-10-19',
-        }),
+        () =>
+          keyPost(`/api/groups/${groupA}/members/${ownRow}/move`, {
+            toGroupId: southB,
+            from: '2026-10-19',
+          }),
       ],
       [
         'move of',
-        () => keyPost(`/api/groups/${southA}/members/${southRow}/move`, {
-          toGroupId: groupB,
-          from: '2026-10-19',
-        }),
+        () =>
+          keyPost(`/api/groups/${southA}/members/${southRow}/move`, {
+            toGroupId: groupB,
+            from: '2026-10-19',
+          }),
       ],
       [
         'member',
-        () => keyPost(`/api/groups/${groupA}/members/${southRow}/move`, {
-          toGroupId: groupB,
-          from: '2026-10-19',
-        }),
+        () =>
+          keyPost(`/api/groups/${groupA}/members/${southRow}/move`, {
+            toGroupId: groupB,
+            from: '2026-10-19',
+          }),
       ],
       [
         'change',
-        () => keyPost(`/api/groups/moves/${southMove}/change`, { toGroupId: groupB, from: '2026-10-26' }),
+        () =>
+          keyPost(`/api/groups/moves/${southMove}/change`, {
+            toGroupId: groupB,
+            from: '2026-10-26',
+          }),
       ],
       ['cancel', () => keyPost(`/api/groups/moves/${southMove}/cancel`, {})],
       ['undo', () => keyPost(`/api/groups/moves/${southMove}/undo`, { reason: 'Wrong group.' })],
@@ -752,26 +766,28 @@ describe('group sets and group moves through an integration key', () => {
       ['Mark reviewed', () => keyPost(`/api/groups/${groupA}/members/${row}/reviewed`)],
       [
         'the record’s group transfer',
-        () => keyPost('/api/groups/transfers', {
-          studentId: student,
-          memberId: row,
-          toGroupId: groupB,
-          from: '2026-10-19',
-        }),
+        () =>
+          keyPost('/api/groups/transfers', {
+            studentId: student,
+            memberId: row,
+            toGroupId: groupB,
+            from: '2026-10-19',
+          }),
       ],
       [
         'an exemption',
-        () => keyPost('/api/exemptions', {
-          studentIds: [student],
-          kind: 'full',
-          subjectIds: [english],
-          startDate: TODAY,
-          endDate: null,
-          slots: null,
-          category: 'competition',
-          detail: 'An invented contest',
-          choices: [],
-        }),
+        () =>
+          keyPost('/api/exemptions', {
+            studentIds: [student],
+            kind: 'full',
+            subjectIds: [english],
+            startDate: TODAY,
+            endDate: null,
+            slots: null,
+            category: 'competition',
+            detail: 'An invented contest',
+            choices: [],
+          }),
       ],
     ];
     for (const [what, response] of closed) {
@@ -808,6 +824,54 @@ describe('group sets and group moves through an integration key', () => {
       'permission_denied',
       'mathematics',
     );
+    // Moves in mathematics are refused to the Senior Head Teacher of English too.
+    const inMaths = await pupil();
+    const row = await placedBySession(mathsOne, inMaths);
+    ok(
+      await t.post(
+        '/api/groups/transfers',
+        t.north,
+        { studentId: inMaths, memberId: row, toGroupId: mathsTwo, from: '2026-10-19' },
+        t.vicePrincipal,
+      ),
+    );
+    const moveId = (
+      await t.database.migrator
+        .selectFrom('student_moves')
+        .select('id')
+        .where('student_id', '=', inMaths)
+        .executeTakeFirstOrThrow()
+    ).id;
+    const before = await rowsOf();
+    const refusals: [string, () => PromiseLike<Response>][] = [
+      [
+        'move',
+        () =>
+          keyPost(
+            `/api/groups/${mathsOne}/members/${row}/move`,
+            { toGroupId: mathsTwo, from: '2026-10-12' },
+            senior,
+          ),
+      ],
+      [
+        'change',
+        () =>
+          keyPost(
+            `/api/groups/moves/${moveId}/change`,
+            { toGroupId: mathsTwo, from: '2026-10-26' },
+            senior,
+          ),
+      ],
+      ['cancel', () => keyPost(`/api/groups/moves/${moveId}/cancel`, {}, senior)],
+      [
+        'undo',
+        () => keyPost(`/api/groups/moves/${moveId}/undo`, { reason: 'Wrong group.' }, senior),
+      ],
+    ];
+    for (const [what, response] of refusals) {
+      refusedWith(await response(), 403, 'permission_denied', what);
+    }
+    expect(await rowsOf()).toEqual(before);
   });
 
   it('refuses a person whose key roles hold no Head Teacher post (a Teacher) on every route', async () => {
@@ -829,28 +893,34 @@ describe('group sets and group moves through an integration key', () => {
       ['members', () => keyGet(`/api/groups/${groupA}/members`, teacher)],
       [
         'place',
-        () => keyPost(
-          `/api/groups/${groupA}/members`,
-          { students: [{ id: waiting }], from: TOMORROW },
-          teacher,
-        ),
+        () =>
+          keyPost(
+            `/api/groups/${groupA}/members`,
+            { students: [{ id: waiting }], from: TOMORROW },
+            teacher,
+          ),
       ],
-      ['automatic', () => keyPost(`/api/groups/${groupA}/set/automatic`, { from: TOMORROW }, teacher)],
+      [
+        'automatic',
+        () => keyPost(`/api/groups/${groupA}/set/automatic`, { from: TOMORROW }, teacher),
+      ],
       [
         'move',
-        () => keyPost(
-          `/api/groups/${groupA}/members/${row}/move`,
-          { toGroupId: groupB, from: '2026-10-20' },
-          teacher,
-        ),
+        () =>
+          keyPost(
+            `/api/groups/${groupA}/members/${row}/move`,
+            { toGroupId: groupB, from: '2026-10-20' },
+            teacher,
+          ),
       ],
       [
         'change',
-        () => keyPost(
-          `/api/groups/moves/${move.moveId}/change`,
-          { toGroupId: groupB, from: '2026-10-26' },
-          teacher,
-        ),
+        () =>
+          keyPost(
+            `/api/groups/moves/${move.moveId}/change`,
+            { toGroupId: groupB, from: '2026-10-26' },
+            teacher,
+          ),
       ],
       ['cancel', () => keyPost(`/api/groups/moves/${move.moveId}/cancel`, {}, teacher)],
       [
