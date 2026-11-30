@@ -464,7 +464,7 @@ export const en = {
     group_take_out_has_entries:
       "The student has entries in this group's journal on or after this date. Choose a later date.",
     exemption_needs_group_answer:
-      'Choose, for each subject the exemption freed, a group, the smallest suitable group or \"Not placed yet\".',
+      'Choose, for each subject the exemption freed, a group, the smallest suitable group or "Not placed yet".',
     group_has_members:
       'The group has students now or from a later date. Withdraw or move them first, then archive the group.',
     group_size_below_members:

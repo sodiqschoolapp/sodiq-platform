@@ -118,9 +118,7 @@ export const groupSetsQuery = (branchId: string | null, query: GroupSetListQuery
     queryKey: [...groupsKey(branchId), 'sets', query],
     queryFn: async () =>
       groupSetListSchema.parse(
-        await answerOf(
-          api.GET('/api/groups/sets', { params: { header: branchHeader(), query } }),
-        ),
+        await answerOf(api.GET('/api/groups/sets', { params: { header: branchHeader(), query } })),
       ),
     enabled: branchId !== null,
   });
@@ -133,7 +131,11 @@ export const groupSetQuery = (branchId: string | null, groupId: string, on: stri
       groupSetBoardSchema.parse(
         await answerOf(
           api.GET('/api/groups/{id}/set', {
-            params: { header: branchHeader(), path: { id: groupId }, query: on === '' ? {} : { on } },
+            params: {
+              header: branchHeader(),
+              path: { id: groupId },
+              query: on === '' ? {} : { on },
+            },
           }),
         ),
       ),

@@ -76,7 +76,12 @@ const resultQuarterSchema = z.object({
 });
 
 /** Task 11.29: `not_placed`, "not placed from … to …" (07, Exemptions). */
-export const RESULT_FLAGS = ['few_lessons', 'attendance_only', 'left_subject', 'not_placed'] as const;
+export const RESULT_FLAGS = [
+  'few_lessons',
+  'attendance_only',
+  'left_subject',
+  'not_placed',
+] as const;
 
 /** A stretch in no group covered by no exemption: `until` is the last day (task 11.29). */
 export const notPlacedSpanSchema = z.object({

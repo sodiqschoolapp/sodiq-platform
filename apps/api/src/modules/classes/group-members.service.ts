@@ -133,7 +133,9 @@ async function fullyExemptOn(
 function setClassesOf(groups: readonly SchoolGroup[]) {
   const byId = new Map(
     groups.flatMap((group) =>
-      group.classes.map((one) => [one.id, { id: one.id, grade: one.grade, name: one.name }] as const),
+      group.classes.map(
+        (one) => [one.id, { id: one.id, grade: one.grade, name: one.name }] as const,
+      ),
     ),
   );
   return [...byId.values()].sort(
@@ -428,7 +430,10 @@ export class GroupMembers {
           const removable =
             !(await hasEntries(transaction, studentId, groupId, row.valid_from)) &&
             !(await quarterClosedOn(transaction, row.academic_year_id, row.valid_from));
-          if (past === undefined && (await fullyExemptOn(transaction, studentId, row.subject_id, removable ? today : from))) {
+          if (
+            past === undefined &&
+            (await fullyExemptOn(transaction, studentId, row.subject_id, removable ? today : from))
+          ) {
             throw new ApiException('group_take_out_exempt', 409);
           }
           if (removable) {
@@ -443,7 +448,12 @@ export class GroupMembers {
               assignmentId: access.assignmentId,
               action: 'student.group_removed',
               record: { type: 'student', id: studentId },
-              oldValue: { groupId, membershipId: memberId, from: row.valid_from, until: row.valid_until },
+              oldValue: {
+                groupId,
+                membershipId: memberId,
+                from: row.valid_from,
+                until: row.valid_until,
+              },
               newValue: { until: row.valid_from, endedBy: 'removed' },
               requestId,
             });
@@ -466,7 +476,12 @@ export class GroupMembers {
           }
           await transaction
             .updateTable('group_memberships')
-            .set({ valid_until: from, ended_by: 'taken_out', leaving_id: null, ended_by_move_id: null })
+            .set({
+              valid_until: from,
+              ended_by: 'taken_out',
+              leaving_id: null,
+              ended_by_move_id: null,
+            })
             .where('id', '=', memberId)
             .execute();
           await this.audit.record(transaction, {
@@ -475,7 +490,12 @@ export class GroupMembers {
             assignmentId: past !== undefined && from < today ? past.id : access.assignmentId,
             action: 'student.group_taken_out',
             record: { type: 'student', id: studentId },
-            oldValue: { groupId, membershipId: memberId, from: row.valid_from, until: row.valid_until },
+            oldValue: {
+              groupId,
+              membershipId: memberId,
+              from: row.valid_from,
+              until: row.valid_until,
+            },
             newValue: { until: from, endedBy: 'taken_out' },
             requestId,
           });
@@ -1055,7 +1075,10 @@ export class GroupMembers {
    */
   private showsOf(
     access: Access,
-    set: { readonly subject: { readonly id: string }; readonly groups: readonly { readonly classIds: readonly string[] }[] },
+    set: {
+      readonly subject: { readonly id: string };
+      readonly groups: readonly { readonly classIds: readonly string[] }[];
+    },
   ): (classId: string) => boolean {
     const wide = set.groups.some(
       (group) =>

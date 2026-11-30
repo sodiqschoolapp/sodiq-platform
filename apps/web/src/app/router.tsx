@@ -506,19 +506,6 @@ const groupsRoute = createRoute({
   component: guarded('groups', GroupsPage),
 });
 
-/**
- * The bulk placement into groups (task 3.2b) went with task 11.29: the set's page replaced it
- * (decision 10), and its address leads to the Groups page by set.
- */
-const groupPlacementRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: '/groups/placement',
-  beforeLoad: () => {
-    // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router's way to redirect
-    throw redirect({ to: '/groups' });
-  },
-});
-
 /** Task 11.29: the set's page of a group's set (`05`, Group sets), for every reader of groups. */
 const groupSetRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -1128,7 +1115,6 @@ const routeTree = rootRoute.addChildren([
     pastMarkImportRoute,
     classesRoute,
     groupsRoute,
-    groupPlacementRoute,
     groupSetRoute,
     timetableRoute,
     builderRoute,

@@ -118,6 +118,11 @@ export const SEARCH_KINDS: Readonly<Record<string, ValueKind>> = {
   floor: { kind: 'id' },
   version: { kind: 'id' },
   id: { kind: 'id' },
+  // Task 11.29: the students and the subject the exemption form opens with.
+  students: { kind: 'text' },
+  create: { kind: 'text' },
+  by: { kind: 'text' },
+  archived: { kind: 'text' },
 };
 
 /**
@@ -128,6 +133,10 @@ export const SEARCH_KINDS: Readonly<Record<string, ValueKind>> = {
 export const UNREAD_FILTERS: Readonly<
   Record<string, { kind: 'id' | 'text' | 'number'; reason: string }>
 > = {
+  'features/classes/group-sets-list.tsx#teacher': {
+    kind: 'id',
+    reason: 'The options are the teachers of the groups of the sets read.',
+  },
   'features/journal/exemptions-page.tsx#class': {
     kind: 'text',
     reason: "The options are the class names of the rows read (a class's name, not its id).",

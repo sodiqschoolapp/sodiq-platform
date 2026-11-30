@@ -23,9 +23,9 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'page:/forced-deletes':
     'Lists lessons, buildings, floors and rooms deleted for good in the last 30 days, with the reason and who deleted them. A record can be restored from here while its 30 days run. It opens on the records that can still be restored; the restored ones and those past 30 days are shown by their numbers beside the filters or the state filter.',
   'page:/groups':
-    'Lists the groups of the branch: subject, classes drawn from, language, students, teacher, average and attendance. Here one adds a group, edits or archives it, and opens the placement of students.',
-  'page:/groups/placement':
-    'Places students into groups in bulk: choose a subject, grades and a date, tick the students not yet in a group of the subject and put them into a chosen group, or place them automatically.',
+    'Lists the groups of the branch by set (the groups of one subject joined by a shared class), with the students placed, not placed and exempt in no group, and opens the page of a set; "All groups" lists every group with subject, classes, language, students and teacher. Here one adds a group, edits or archives it.',
+  'page:/groups/sets/$groupId':
+    'The group set of a group: its groups side by side, the students not placed and the exempt students in no group; places, moves, takes out and withdraws.',
   'page:/integration-keys':
     'Lists the integration keys that let a department platform work for chosen people. Here one creates a key (its secret is shown once), changes its end date or people, and revokes it. It opens on the active keys; the revoked ones and those past their end date are shown by their numbers beside the filters or the state filter.',
   'page:/journal':

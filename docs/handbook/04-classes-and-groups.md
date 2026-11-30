@@ -1,0 +1,66 @@
+# Classes and groups
+
+## Group sets
+
+**What it is.** The groups of one subject in one academic year that share a class, directly or through another group, form a group set: for example the three English groups made from 7 Yale, 7 Oxford and 7 Princeton, or the two mathematics groups of 7 Harvard. The platform works a set out from the groups' classes. Nobody types it, and when a group gains or loses a class its set changes with it.
+
+**Who can use it.**
+
+| Role | What the role may do | Where |
+| --- | --- | --- |
+| Super Admin | See every set; place, move, take out and withdraw; exempt from the subject | Every branch |
+| Academic Vice Principal | The same as the Super Admin | Own branch |
+| Senior Head Teacher | See the sets of own subjects; place, move, take out and withdraw | Own subjects, every branch |
+| Head Teacher | See the sets of own subjects; place, move, take out and withdraw | Own subjects, own branch |
+| Principal, Vice Principal for Spiritual and Moral Education, Head Tutor | See every set | Own branch |
+| Tutor, Class teacher | See the sets that draw from own classes; only the students of own classes are named | Own classes |
+
+Head Teachers and Senior Head Teachers cannot exempt a student, and cannot create, edit or archive a group.
+
+**How it works.**
+
+1. Open Classes and groups → Groups (**Guruhlar**). The page opens **By set** (**Toʻplamlar boʻyicha**): one row per set, with the subject, the classes, the number of groups, and the students placed, not placed and exempt in no group today.
+2. Filter by subject, grade, teacher, or "With students not placed". Tick **Show archived groups** to see archived groups in their sets. **All groups** (**Barcha guruhlar**) shows the list of every group, as before.
+3. Open a row to see its groups, then **Open the set** (**Toʻplamni ochish**).
+4. The set's page shows the groups side by side (teacher, members, free seats, for girls or boys only), the students of the set's classes not placed on the date chosen (today by default), and the exempt students in no group, with the dates of their exemption.
+5. Tick students and choose **Put into 7-E-1** to place them from the date, or press **Place automatically** (**Avtomatik joylashtirish**): every student not placed goes into the smallest suitable group, and exempt students are skipped.
+6. For a member of a group: **Move** (**Oʻtkazish**) to another group of the set from a date, **Take out of the group** (**Guruhdan chiqarish**), or **Withdraw** a placement that has not started.
+7. The Academic Vice Principal and the Super Admin can tick students and choose **Exempt from this subject** (**Bu fandan ozod qilish**). The exemption form opens with the students and the subject filled in, as a full exemption.
+
+**Rules.**
+
+- "Take out of the group": when nothing was entered for the student in the group's journal since the placement began, the placement is removed as if it never was. Otherwise the student leaves the group from the date chosen, tomorrow by default. What was entered before stays in that journal and counts in the student's results.
+- "Today" is allowed for a take-out only when nothing is entered for the student today. A past date is for the Academic Vice Principal and the Super Admin only, in an open quarter, and only after the student's last entry in that journal.
+- A student taken out is listed under "not placed" until someone places them.
+- A full exemption from the subject frees the student from being in a group of it while the exemption lasts. A temporary exemption frees no one.
+- A Head Teacher cannot take out a student who has a full exemption from the subject in force. The Academic Vice Principal does that.
+- A student left "Not placed yet" still counts as not placed for the timetable: publishing waits until the student is placed. A student exempt in no group does not hold the timetable back.
+
+**Moving a student to another class.** On a class move the platform keeps every group that also draws from the new class. For each other split or group subject of the new class it takes the smallest suitable group, tagged "placed automatically, review", unless the subject is ticked under **Not placed yet in** (**Hali joylashtirilmasin**). A ticked subject leaves the student under "not placed" on that subject's set. A subject the student is fully exempt from needs no group while the exemption lasts.
+
+**Ending a full exemption.** When a full exemption ends early or is voided while the student is in no group of the subject, the end or void asks about each such subject. Each takes the smallest suitable group from the first day it no longer covers, unless it is ticked "Not placed yet".
+
+**Results.**
+
+- A quarter in which the student had no lessons of the subject, and every day spent in no group was covered by a full exemption, has the result "Exempt". The year result leaves that quarter out.
+- A quarter with no lessons and days in no group that no exemption covered is "Not placed, no lessons". It is listed on the closing checklist and the quarter cannot close until the Academic Vice Principal places the student from a date in the quarter or sets "Not assessed". While it is undecided the year result shows "No year result: a quarter decision is missing".
+- A quarter with lessons and such days gets its result from those lessons, labelled "not placed from … to …". It is decided at closing: keep the number, or "Not assessed".
+
+**What happens if…**
+
+| Case | What happens |
+| --- | --- |
+| 7 Oxford is newly split into three English groups with 7 Yale and 7 Princeton, and 50 students are in none of them | The set shows the 50 under "not placed". The Academic Vice Principal or the Head Teacher of English places them, by hand or with **Place automatically**. |
+| A Head Teacher of English tries to place a student into a mathematics group, or into a group of another branch | Refused: another subject, or another branch. |
+| A Head Teacher of English sees a student who should be exempt | The Head Teacher cannot exempt. The student stays under "not placed" until the Academic Vice Principal exempts or someone places them. |
+| A student is placed in the wrong group on 1 December | **Take out of the group**. With nothing entered, the placement is removed. Otherwise it ends on the date chosen. |
+| A student moves from 7 Yale to 7 Oxford and is in an English group that draws from both | The student stays in that group. |
+| A full English exemption is cancelled on 10 February for a student in no English group | The cancel asks about English: the smallest suitable group from 11 February, or "Not placed yet". |
+
+**What the person sees.**
+
+- "The student has a full exemption from this subject. Only the Academic Vice Principal or the Super Admin can take them out of the group."
+- "The student already has entries today in this group's journal. Take them out from tomorrow."
+- "A past date is only for the Academic Vice Principal or the Super Admin, in an open quarter."
+
+<!-- Sources: spec 05 (Group, Group sets), 04 (Movements, Excel import), 07 (Exemptions, Effect on totals), 02 (Head Teacher), edge/students-classes-groups (the rows of 29 November 2026); task 11.29, pull request #415 -->
