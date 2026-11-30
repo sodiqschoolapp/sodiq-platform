@@ -47,6 +47,11 @@ const NOT_FORM_FIELDS: Readonly<Record<string, { count: number; reason: string }
     reason:
       'Task 11.20: the search of the actions filters the page, and the switch of an area and of an action are saved when pressed; none sends a record a schema checks.',
   },
+  'features/people/split-families-page.tsx': {
+    count: 1,
+    reason:
+      'Task 11.33: the radios of a family always hold the proposed relative or another one chosen, and Confirm sends it; no empty choice exists, so no mark is owed.',
+  },
   'components/language-chooser.tsx': {
     count: 1,
     reason: 'The language switch of the top bar acts at once; it sends no record a schema checks.',

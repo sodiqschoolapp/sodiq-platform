@@ -51,6 +51,11 @@ export const en = {
       'This parent has chosen a password already and gets no new slip. If the password is forgotten, reset it on the Parent page.',
     parent_logins_changed:
       'The list of logins to make again changed since it was shown. It has been read again: check it and confirm.',
+    families_changed:
+      'The list of families changed since it was shown. It has been read again: check it and confirm.',
+    families_one_at_a_time: 'Confirm one family at a time.',
+    family_across_branches:
+      'This family has a child in another branch: the Super Admin puts it under one responsible relative.',
     parent_no_account:
       'This parent has no account yet. Print the slips of a class of the child first.',
     parent_portal_off:
@@ -1917,6 +1922,8 @@ export const en = {
       RelativesController_find: 'Find relatives of the whole school',
       RelativesController_responsiblePreview: 'Preview a change of the responsible relative',
       RelativesController_changeResponsible: 'Change the responsible relative',
+      FamiliesController_list: 'Read the families with different responsible relatives',
+      FamiliesController_confirm: 'Put brothers and sisters under one responsible relative',
       RelativesController_unlink: 'Unlink a relative',
       ResultsReportsController_attendance: 'Read the attendance report',
       ResultsReportsController_attendanceExport: 'Export the attendance report',
@@ -2136,6 +2143,7 @@ export const en = {
       monitoring: 'System status and feedback',
       parent_accounts: 'Parent accounts and slips',
       parent_logins: 'Parent logins made again',
+      families: 'Brothers and sisters under one responsible relative',
       past_marks: 'Past marks from before go-live',
       personal_data_report: 'Personal data report',
       plan_masters: 'Master plans',
@@ -4515,6 +4523,32 @@ export const en = {
       fromDate: 'From {{date}}',
       period: '{{from}} – {{until}}',
       overlapDays: 'Overlaps on: {{days}}.',
+    },
+    families: {
+      title: 'Brothers and sisters with different responsible relatives',
+      link: 'Families with different responsible relatives',
+      confirmAllTitle_one: 'Put {{count}} family under one responsible relative?',
+      confirmAllTitle_other: 'Put {{count}} families under one responsible relative?',
+      confirmOneTitle: 'Make {{name}} the responsible relative of these children?',
+      confirmText:
+        'The chosen relative becomes the main contact of every child of the family. The other relatives stay linked as records.',
+      confirmAll: 'Confirm all',
+      confirm: 'Confirm',
+      otherRelative: 'another relative',
+      responsibleNow: 'responsible now: {{name}}',
+      elsewhere_one: '{{count}} child in {{branch}}',
+      elsewhere_other: '{{count}} children in {{branch}}',
+      responsible: 'Responsible relative',
+      signedIn: 'signed in',
+      proposed: 'proposed',
+      forSuperAdmin: 'A child of this family studies in another branch: the Super Admin fixes it.',
+      emptyTitle: 'Every family has one responsible relative',
+      empty: 'Brothers and sisters with different main contacts appear here.',
+      fixable_one: '{{count}} family to fix',
+      fixable_other: '{{count}} families to fix',
+      apart_one: '{{count}} family with no common relative',
+      apart_other: '{{count}} families with no common relative',
+      apartText: 'Link one relative to every child of the family first.',
     },
     relatives: {
       title: 'Parents',

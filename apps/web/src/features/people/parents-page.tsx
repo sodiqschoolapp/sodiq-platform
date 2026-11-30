@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { ListPage } from '@/components/list/list-page';
 import { type Column, type Filter, type ListSearch } from '@/components/list/list-state';
 import { PageHeader } from '@/components/page-header';
+import { PageLink } from '@/components/page-links';
+import { GroupIcon } from '@/components/icons';
 import { buttonVariants } from '@/components/ui/button';
 import { useView } from '@/features/access/use-view';
 import { ParentLoginsButton } from './parent-logins-dialog';
@@ -33,6 +35,8 @@ export function ParentsPage() {
   const canReadDigestLog = role !== null && permits(PERMISSIONS, role, 'digest_log', 'view');
   // Task 11.31: "Logins to make again: N", the Super Admin alone (`parent_logins`).
   const canRemakeLogins = role !== null && permits(PERMISSIONS, role, 'parent_logins', 'view');
+  // Task 11.33: brothers and sisters under one responsible relative.
+  const canFixFamilies = role !== null && permits(PERMISSIONS, role, 'families', 'view');
   const all = useQuery(relativesQuery(branchId));
   // "No valid phone" comes from the server, which knows the active students
   // of the branch (task 2.5b-1, decision 3).
@@ -111,6 +115,13 @@ export function ParentsPage() {
           { label: t('home.title'), to: '/' },
           { label: t('people.title'), to: '/people' },
         ]}
+        related={
+          canFixFamilies ? (
+            <PageLink to="/people/parents/families" icon={GroupIcon}>
+              {t('people.families.link')}
+            </PageLink>
+          ) : undefined
+        }
         actions={
           canReadNeverUsed || canReadDigestLog || canRemakeLogins ? (
             <>

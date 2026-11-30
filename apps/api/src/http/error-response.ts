@@ -213,6 +213,9 @@ const MESSAGE: Record<ErrorCode, string> = {
   parent_no_account: 'The parent has no account yet: print the slips of a class first.',
   parent_logins_changed:
     'The logins to make again changed since the preview: read the preview again.',
+  families_changed: 'A family changed since the list was read: read the list again.',
+  families_one_at_a_time: 'The Academic Vice Principal confirms one family at a time.',
+  family_across_branches: 'A family with a child in another branch is fixed by the Super Admin.',
   parent_portal_off: 'The relative has portal access off on every link to the class.',
   staff_left: 'The staff member has left.',
   role_branch_not_person: 'The branch is not one of the branches of the person.',

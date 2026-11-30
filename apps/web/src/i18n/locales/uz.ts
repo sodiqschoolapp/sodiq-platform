@@ -48,6 +48,11 @@ export const uz: Texts<'one' | 'other'> = {
       'Bu ota-ona parolni allaqachon tanlagan, unga yangi varaqa chop etilmaydi. Parol unutilgan boʻlsa, uni ota-ona sahifasida tiklang.',
     parent_logins_changed:
       'Qayta yaratiladigan loginlar roʻyxati oʻzgardi. U qayta oʻqildi: tekshirib, tasdiqlang.',
+    families_changed:
+      'Oilalar roʻyxati koʻrsatilganidan beri oʻzgardi. U qayta oʻqildi: tekshirib, tasdiqlang.',
+    families_one_at_a_time: 'Oilalarni bittadan tasdiqlang.',
+    family_across_branches:
+      'Bu oilada boshqa filialda oʻqiydigan farzand bor: bitta masʼul qarindoshni Super Admin belgilaydi.',
     parent_no_account:
       'Bu ota-onaning hali akkaunti yoʻq. Avval farzandi sinfining varaqalarini chop eting.',
     parent_portal_off:
@@ -1943,6 +1948,8 @@ export const uz: Texts<'one' | 'other'> = {
       RelativesController_find: 'Butun maktab boʻyicha qarindoshlarni topish',
       RelativesController_responsiblePreview: 'Masʼul qarindosh almashuvini oldindan koʻrish',
       RelativesController_changeResponsible: 'Masʼul qarindoshni almashtirish',
+      FamiliesController_list: 'Masʼul qarindoshi har xil oilalarni oʻqish',
+      FamiliesController_confirm: 'Aka-uka va opa-singillarga bitta masʼul qarindosh belgilash',
       RelativesController_unlink: 'Qarindoshni bogʻlanishdan chiqarish',
       ResultsReportsController_attendance: 'Davomat hisoboti',
       ResultsReportsController_attendanceExport: 'Davomat hisobotini eksport qilish',
@@ -2162,6 +2169,7 @@ export const uz: Texts<'one' | 'other'> = {
       monitoring: 'Tizim holati va fikrlar',
       parent_accounts: 'Ota-onalar hisoblari va varaqchalar',
       parent_logins: 'Qayta yaratilgan ota-ona loginlari',
+      families: 'Aka-uka va opa-singillar bitta masʼul qarindosh ostida',
       past_marks: 'Ishga tushishdan oldingi baholar',
       personal_data_report: 'Shaxsiy maʼlumotlar hisoboti',
       plan_masters: 'Master-rejalar',
@@ -4561,6 +4569,32 @@ export const uz: Texts<'one' | 'other'> = {
       fromDate: '{{date}} dan',
       period: '{{from}} – {{until}}',
       overlapDays: 'Ustma-ust tushadi: {{days}}.',
+    },
+    families: {
+      title: 'Masʼul qarindoshi har xil boʻlgan aka-uka va opa-singillar',
+      link: 'Masʼul qarindoshi har xil oilalar',
+      confirmAllTitle_one: '{{count}} ta oilaga bitta masʼul qarindosh belgilansinmi?',
+      confirmAllTitle_other: '{{count}} ta oilaga bitta masʼul qarindosh belgilansinmi?',
+      confirmOneTitle: '{{name}} bu farzandlarning masʼul qarindoshi qilinsinmi?',
+      confirmText:
+        'Tanlangan qarindosh oiladagi har bir farzandning asosiy aloqasi boʻladi. Boshqa qarindoshlar yozuv sifatida bogʻlangan holda qoladi.',
+      confirmAll: 'Hammasini tasdiqlash',
+      confirm: 'Tasdiqlash',
+      otherRelative: 'boshqa qarindosh',
+      responsibleNow: 'hozir masʼul: {{name}}',
+      elsewhere_one: '{{branch}} filialida {{count}} ta farzand',
+      elsewhere_other: '{{branch}} filialida {{count}} ta farzand',
+      responsible: 'Masʼul qarindosh',
+      signedIn: 'portalga kirgan',
+      proposed: 'taklif etilgan',
+      forSuperAdmin: 'Bu oilaning farzandi boshqa filialda oʻqiydi: buni Super Admin tuzatadi.',
+      emptyTitle: 'Har bir oilada bitta masʼul qarindosh bor',
+      empty: 'Asosiy aloqasi har xil boʻlgan aka-uka va opa-singillar shu yerda chiqadi.',
+      fixable_one: 'Tuzatiladigan {{count}} ta oila',
+      fixable_other: 'Tuzatiladigan {{count}} ta oila',
+      apart_one: 'Umumiy qarindoshi yoʻq {{count}} ta oila',
+      apart_other: 'Umumiy qarindoshi yoʻq {{count}} ta oila',
+      apartText: 'Avval bitta qarindoshni oiladagi har bir farzandga bogʻlang.',
     },
     relatives: {
       title: 'Ota-onalar',

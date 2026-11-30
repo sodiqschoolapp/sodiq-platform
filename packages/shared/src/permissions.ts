@@ -976,6 +976,19 @@ export const PERMISSIONS = freezeTable({
     super_admin: ['view', 'edit'],
   }),
   /**
+   * Brothers and sisters under one responsible relative (task 11.33, pull request #421;
+   * `edge/close-relatives`, "Brothers and sisters have different responsible relatives"): the
+   * list of families whose main contacts differ (`view`) and the confirm that makes the chosen
+   * relative the main contact of every child (`edit`). A new area for new routes, approved by
+   * the owner with the spec change of 30 November 2026 (build plan 11.33, item 5: "the page for
+   * the Super Admin and the Academic Vice Principal (own branch) only"); the Academic Vice
+   * Principal fixes one family of the branch at a time, which the route checks.
+   */
+  families: rows({
+    super_admin: ['view', 'edit'],
+    academic_vice_principal: ['view', 'edit'],
+  }),
+  /**
    * The parent portal (task 11.2, pull request #294): the pages of the own children of a
    * Parent account, read only (`10`, What parents see). Approved by the owner on 6 November
    * 2026 with the spec change (build plan 11.2, stop-list item 5): "the permission area

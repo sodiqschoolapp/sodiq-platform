@@ -2648,6 +2648,7 @@ export * from './subject-import.js';
 export * from './past-marks.js';
 
 export * from './parent-accounts.js';
+export * from './families.js';
 export { latinSpelling } from './names.js';
 export * from './portal.js';
 export {
