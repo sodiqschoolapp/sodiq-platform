@@ -73,3 +73,35 @@ Staff, vacancies and working hours, students, relatives and parents, Head Teache
 | The relative chosen is already responsible | "This relative is already the responsible relative." |
 | Someone changed the brothers and sisters between opening and saving | "The brothers and sisters changed meanwhile. Check the list again." Nothing is changed. |
 | A new relative's phone belongs to another relative | Refused, with that relative named: find them with the search instead. |
+
+### Brothers and sisters under one responsible relative
+
+Brothers and sisters have one responsible relative, who holds the family account. When the mother is responsible for one child and the father for another, this page puts the family under one of them.
+
+**Who uses it.** The Super Admin, for the whole school, and the Academic Vice Principal, for the families with a child in the branch.
+
+**How it works.**
+
+1. **People → Parents**, then **Families with different responsible relatives** (**Masʼul qarindoshi har xil oilalar**).
+2. Each family shows its children (name, class, branch), who is responsible for each now, and the relatives linked to every child. One of them is chosen already and marked **proposed**.
+3. Keep the proposal or choose another relative linked to every child.
+4. The Super Admin presses **Confirm all** once for every family on the page. The Academic Vice Principal presses **Confirm** on one family at a time.
+
+**Rules.**
+
+- A family is every student linked through shared relatives: a child of the mother, a child of the mother and the father, and a child of the father are one family.
+- Only active students count, and only families whose children have different responsible relatives are listed.
+- The proposal is a relative linked to every child: the one already responsible for most of the family's children; then the one who has signed in with a password of their own; then the one whose Telegram chat was linked first; then the record created first.
+- The chosen relative becomes the main contact of every child of the family. The previous responsible relatives stay linked as records.
+- A family with no relative linked to every child is listed apart and cannot be confirmed: link one relative to every child first.
+- The Academic Vice Principal sees a child of another branch only as a count ("1 child in South"); such a family is fixed by the Super Admin.
+- Every changed link is in the audit log, marked as made by this page.
+
+**What happens if…**
+
+| Case | What happens |
+| --- | --- |
+| Someone changed a family between opening the page and confirming | "The list of families changed since it was shown." Nothing is changed in any family; the page reads the list again. |
+| The Academic Vice Principal tries to confirm a family with a child in another branch | Not offered; the server refuses it: the Super Admin fixes it. |
+| Brothers and sisters share no relative record (the mother was entered twice) | They are not found as a family. Merge the two records of the mother, or link one relative to both children; the family then appears. |
+| Every family already has one responsible relative | "Every family has one responsible relative". |
