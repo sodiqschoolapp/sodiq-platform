@@ -41,6 +41,7 @@ export type AccountKey =
   | 'auditVice'
   | 'auditPrincipal'
   | 'relatives'
+  | 'responsible'
   | 'phoneOwners'
   | 'phoneOwnersOther'
   | 'samePerson'

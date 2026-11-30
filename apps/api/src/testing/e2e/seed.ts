@@ -1082,6 +1082,42 @@ try {
   }
   seeded.relatives = { login: relativesVice.login, password: relativesVice.firstPassword };
 
+  // An Academic Vice Principal of one branch, with the planned year around
+  // today, for the search of relatives and "Change responsible" (task 11.32).
+  const responsibleVice = await create('Feruza', 'Olimova');
+  const responsibleBranch = await insertBranch(migrator, 'Responsible browser test branch');
+  classBranches.push(responsibleBranch);
+  await transactions.run([responsibleBranch], (transaction) =>
+    assignments.give(transaction, {
+      accountId: responsibleVice.id,
+      role: 'academic_vice_principal',
+      branchId: responsibleBranch,
+      givenBy: null,
+    }),
+  );
+  await migrator.transaction().execute(async (transaction) => {
+    const year = await transaction
+      .insertInto('academic_years')
+      .values({
+        branch_id: responsibleBranch,
+        start_date: startDate,
+        end_date: isoDate(new Date(yearStart.getTime() + 364 * dayMs)),
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await transaction
+      .insertInto('quarters')
+      .values(
+        [1, 2, 3, 4].map((number) => ({
+          branch_id: responsibleBranch,
+          academic_year_id: year.id,
+          number,
+        })),
+      )
+      .execute();
+  });
+  seeded.responsible = { login: responsibleVice.login, password: responsibleVice.firstPassword };
+
   // Two branches, each with an Academic Vice Principal of its own, for the
   // new owner of a phone (task 2.5b-1): branch B has a student whose relative
   // holds +998 90 555 01 37; the Academic Vice Principal of A gives the number
