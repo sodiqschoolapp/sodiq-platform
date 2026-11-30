@@ -1,4 +1,5 @@
 import {
+  phoneLeftEmpty,
   classDisplayName,
   DEFAULT_PHONE_PREFIX,
   phoneText,
@@ -96,7 +97,6 @@ export type StudentField =
   | 'contractSignedOn'
   // The relative of a new student (task 2.5a): the main contact.
   | 'relativePhone'
-  | 'relativeNoPhone'
   | 'relativeName'
   | 'relativeRelationship'
   | 'relativeWorkplace'
@@ -267,7 +267,7 @@ const REQUIRED_WHEN: RequiredWhen = {
 
 /**
  * Whether the relative part of a new student was left as it opened: no name, no
- * relationship, no phone past the country code, no "no phone" tick, no
+ * relationship, no phone past the country code, no
  * workplace, email or extra phone. Such a student is saved with no relative
  * (`04`, Relatives are optional; owner, 7 November 2026).
  */
@@ -277,7 +277,6 @@ function relativeLeftEmpty(typed: Record<StudentField, string>): boolean {
     typed.relativeName.trim() === '' &&
     typed.relativeRelationship === '' &&
     (phone === '' || phone === DEFAULT_PHONE_PREFIX) &&
-    typed.relativeNoPhone !== CHECKED &&
     typed.relativeWorkplace.trim() === '' &&
     typed.relativeEmail.trim() === '' &&
     extraPhonesTyped(RELATIVE_EXTRA_FIELDS, typed).every((one) => one.trim() === '')
@@ -388,7 +387,6 @@ export function StudentForm({
       contractNumber: contract?.number ?? '',
       contractSignedOn: contract?.signedOn ?? '',
       relativePhone: `${DEFAULT_PHONE_PREFIX} `,
-      relativeNoPhone: '',
       relativeName: '',
       relativeRelationship: '',
       relativeWorkplace: '',
@@ -447,7 +445,7 @@ export function StudentForm({
       }
       // The relative found by the phone is linked; otherwise a new one is
       // created (`04`, Adding a relative). The only relative is the main contact.
-      const noPhone = typed.relativeNoPhone === CHECKED;
+      const noPhone = phoneLeftEmpty(typed.relativePhone);
       const phoneNow = noPhone ? null : storedPhone(typed.relativePhone);
       const link = {
         relationship: typed.relativeRelationship,
@@ -769,14 +767,14 @@ export function StudentForm({
             bind={bind}
             found={(() => {
               const typedPhone = form.bind('relativePhone').value;
-              const noPhone = form.bind('relativeNoPhone').value === CHECKED;
+              const noPhone = phoneLeftEmpty(typedPhone);
               return !noPhone && match !== null && storedPhone(typedPhone) === match.phone
                 ? match.holder
                 : null;
             })()}
             staff={(() => {
               const typedPhone = form.bind('relativePhone').value;
-              const noPhone = form.bind('relativeNoPhone').value === CHECKED;
+              const noPhone = phoneLeftEmpty(typedPhone);
               return !noPhone && staffMatch !== null && storedPhone(typedPhone) === staffMatch.phone
                 ? staffMatch
                 : null;
@@ -840,32 +838,24 @@ function RelativeStep({
 }) {
   const staffHere = found === null ? (staff?.staff ?? null) : null;
   const { t } = useTranslation();
-  const noPhone = bind('relativeNoPhone').value === CHECKED;
   const phone = bind('relativePhone');
   const option = (value: string, text: string) => ({ value, label: text });
   return (
     <fieldset className="grid gap-4">
       <legend className="mb-2 text-base font-semibold">{t('people.relatives.stepTitle')}</legend>
-      <CheckboxField
-        label={t('people.relatives.noPhone')}
-        {...bind('relativeNoPhone')}
-        note={noPhone ? t('people.relatives.noPhoneMain') : undefined}
+      <PhoneField
+        label={t('people.relatives.phone')}
+        {...phone}
+        note={smsWarning(phone.value) ? t('people.relatives.noSms') : undefined}
+        // The lookup starts once a whole number is typed (H26), and again on leaving.
+        onChange={(event) => {
+          phone.onChange(event);
+          onPhoneDone(event.target.value);
+        }}
+        onBlur={() => {
+          onPhoneDone(phone.value);
+        }}
       />
-      {!noPhone && (
-        <PhoneField
-          label={t('people.relatives.phone')}
-          {...phone}
-          note={smsWarning(phone.value) ? t('people.relatives.noSms') : undefined}
-          // The lookup starts once a whole number is typed (H26), and again on leaving.
-          onChange={(event) => {
-            phone.onChange(event);
-            onPhoneDone(event.target.value);
-          }}
-          onBlur={() => {
-            onPhoneDone(phone.value);
-          }}
-        />
-      )}
       {staff !== null && found === null && <StaffPhoneNote match={staff} />}
       {found !== null && (
         <OwnerChoice
@@ -913,11 +903,7 @@ function RelativeStep({
         {...bind('relativeRelationship')}
       />
       <CheckboxField label={t('people.relatives.portalAccess')} {...bind('relativePortal')} />
-      <NoticesField
-        label={t('people.relatives.receivesNotices')}
-        hasPhone={!noPhone}
-        {...bind('relativeNotices')}
-      />
+      <NoticesField label={t('people.relatives.receivesNotices')} {...bind('relativeNotices')} />
     </fieldset>
   );
 }

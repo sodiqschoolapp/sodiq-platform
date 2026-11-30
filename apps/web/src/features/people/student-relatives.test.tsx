@@ -457,6 +457,9 @@ describe("the student's Relatives tab", () => {
     const panel = await openPanel();
     fireEvent.click(tabOf(panel, en.people.students.tabs.relatives));
     fireEvent.click(await within(panel).findByRole('button', { name: en.people.relatives.add }));
+    fireEvent.click(
+      await within(panel).findByRole('button', { name: en.people.relatives.createNew }),
+    );
     const form = await within(panel).findByRole('form', {
       name: en.people.relatives.formLabel.replace('{{name}}', 'Oʻtkir Rahimov'),
     });
@@ -492,23 +495,45 @@ describe("the student's Relatives tab", () => {
     }
   });
 
-  // Decision 8: a relative with no phone of their own gets no notices.
-  it('shows "receives notices" off and locked for a relative with no phone of their own', async () => {
-    openList(TWO);
+  // Task 11.32, decision 6: notices follow the switch alone; a phone left empty is no phone.
+  it('keeps "receives notices" as set for a relative whose phone is left empty, and sends no phone', async () => {
+    const calls = openList(TWO);
     renderApp(PATH);
     const panel = await openPanel();
     fireEvent.click(tabOf(panel, en.people.students.tabs.relatives));
     fireEvent.click(await within(panel).findByRole('button', { name: en.people.relatives.add }));
+    fireEvent.click(
+      await within(panel).findByRole('button', { name: en.people.relatives.createNew }),
+    );
     const form = await within(panel).findByRole('form', {
       name: en.people.relatives.formLabel.replace('{{name}}', 'Oʻtkir Rahimov'),
     });
+    expect(within(form).queryByRole('checkbox', { name: en.people.relatives.noPhone })).toBeNull();
     const notices = within(form).getByRole<HTMLInputElement>('checkbox', {
       name: en.people.relatives.receivesNotices,
     });
     expect(notices.checked).toBe(true);
-    fireEvent.click(within(form).getByRole('checkbox', { name: en.people.relatives.noPhone }));
-    expect(notices.checked).toBe(false);
-    expect(notices.disabled).toBe(true);
+    expect(notices.disabled).toBe(false);
+    fireEvent.change(within(form).getByLabelText(en.people.relatives.fullNameField), {
+      target: { value: 'Nodir Rahimov' },
+    });
+    fireEvent.change(within(form).getByLabelText(en.people.relatives.relationship), {
+      target: { value: 'uncle' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
+    await waitFor(() => {
+      expect(
+        calls.some((call) => call.route === `POST /api/people/students/${OTKIR.id}/relatives`),
+      ).toBe(true);
+    });
+    const sent = calls.find(
+      (call) => call.route === `POST /api/people/students/${OTKIR.id}/relatives`,
+    );
+    expect(sent?.body).toMatchObject({
+      kind: 'new',
+      relative: { fullName: 'Nodir Rahimov', phone: null },
+      receivesNotices: true,
+    });
   });
 });
 
@@ -556,6 +581,9 @@ describe('the extra phones of a relative', () => {
     const panel = await openPanel();
     fireEvent.click(tabOf(panel, en.people.students.tabs.relatives));
     fireEvent.click(await within(panel).findByRole('button', { name: en.people.relatives.add }));
+    fireEvent.click(
+      await within(panel).findByRole('button', { name: en.people.relatives.createNew }),
+    );
     const form = await within(panel).findByRole('form', {
       name: en.people.relatives.formLabel.replace('{{name}}', 'Oʻtkir Rahimov'),
     });
@@ -605,6 +633,9 @@ describe('the extra phones of a relative', () => {
     const panel = await openPanel();
     fireEvent.click(tabOf(panel, en.people.students.tabs.relatives));
     fireEvent.click(await within(panel).findByRole('button', { name: en.people.relatives.add }));
+    fireEvent.click(
+      await within(panel).findByRole('button', { name: en.people.relatives.createNew }),
+    );
     const form = await within(panel).findByRole('form', {
       name: en.people.relatives.formLabel.replace('{{name}}', 'Oʻtkir Rahimov'),
     });
@@ -795,6 +826,9 @@ describe('a typed phone of a staff member (edge/close-relatives, "A teacher is a
     const panel = await openPanel();
     fireEvent.click(tabOf(panel, en.people.students.tabs.relatives));
     fireEvent.click(await within(panel).findByRole('button', { name: en.people.relatives.add }));
+    fireEvent.click(
+      await within(panel).findByRole('button', { name: en.people.relatives.createNew }),
+    );
     const form = await within(panel).findByRole('form', {
       name: en.people.relatives.formLabel.replace('{{name}}', 'Oʻtkir Rahimov'),
     });

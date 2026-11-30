@@ -1,9 +1,9 @@
 import {
   DEFAULT_PHONE_PREFIX,
+  phoneLeftEmpty,
   phoneText,
   RELATIVE_EXTRA_PHONES_MAX,
   relativeRecordSchema,
-  receivesNotices,
   relativePhoneSchema,
   smsCapable,
   type RelativeDetail,
@@ -24,15 +24,7 @@ import { useRecordForm, type FieldBinding } from '@/components/form/use-record-f
 import { asFormSchema } from './form-schema';
 
 type RelativeField =
-  | 'fullName'
-  | 'phone'
-  | 'noPhone'
-  | 'workplace'
-  | 'email'
-  | 'extraCount'
-  | 'extra1'
-  | 'extra2'
-  | 'extra3';
+  'fullName' | 'phone' | 'workplace' | 'email' | 'extraCount' | 'extra1' | 'extra2' | 'extra3';
 
 /**
  * The fields of the extra phones of a form (task 2.5b-2): how many are shown,
@@ -418,7 +410,7 @@ export function OwnerChoice({
 
 /**
  * The record of a relative (`04`, Close relatives: full name, main phone,
- * workplace, email; the extra phones of task 2.5b-2). "No phone of their own" empties the phone (decision 8).
+ * workplace, email; the extra phones of task 2.5b-2). A phone left empty is no phone (task 11.32).
  * A phone held by another relative is refused with that relative named.
  */
 export function RelativeForm({
@@ -442,14 +434,13 @@ export function RelativeForm({
     initial: {
       fullName: relative.fullName,
       phone: relative.phone === null ? `${DEFAULT_PHONE_PREFIX} ` : phoneText(relative.phone),
-      noPhone: relative.phone === null ? CHECKED : '',
       workplace: relative.identity?.workplace ?? '',
       email: relative.identity?.email ?? '',
       ...extraPhonesInitial(EXTRA_FIELDS, relative.extraPhones.map(phoneText)),
     },
     read: (typed) => ({
       fullName: typed.fullName,
-      phone: typed.noPhone === CHECKED ? null : typed.phone,
+      phone: phoneLeftEmpty(typed.phone) ? null : typed.phone,
       workplace: typed.workplace,
       email: typed.email,
       // The whole list, always: the edit refuses a record without it (task 2.5b-2).
@@ -467,7 +458,6 @@ export function RelativeForm({
       }
     },
   });
-  const noPhone = form.bind('noPhone').value === CHECKED;
   const phone = form.bind('phone');
   const holder = phoneHolderOf(form.failure);
   return (
@@ -477,19 +467,16 @@ export function RelativeForm({
         autoComplete="off"
         {...form.bind('fullName')}
       />
-      <CheckboxField label={t('people.relatives.noPhone')} {...form.bind('noPhone')} />
-      {!noPhone && (
-        <PhoneField
-          label={t('people.relatives.phone')}
-          {...phone}
-          note={smsWarning(phone.value) ? t('people.relatives.noSms') : undefined}
-          otherError={
-            holder === null
-              ? undefined
-              : t('people.relatives.takenBy', { name: holder.fullName, count: holder.students })
-          }
-        />
-      )}
+      <PhoneField
+        label={t('people.relatives.phone')}
+        {...phone}
+        note={smsWarning(phone.value) ? t('people.relatives.noSms') : undefined}
+        otherError={
+          holder === null
+            ? undefined
+            : t('people.relatives.takenBy', { name: holder.fullName, count: holder.students })
+        }
+      />
       <ExtraPhonesField
         count={form.bind(EXTRA_FIELDS.count)}
         phones={EXTRA_FIELDS.phones.map((field) => form.bind(field))}
@@ -514,24 +501,14 @@ export function RelativeForm({
 }
 
 /**
- * The "receives notices" switch of a link: off and locked for a relative with
- * no phone of their own, whatever is stored (decision 8, `receivesNotices`
- * of packages/shared); the stored switch is sent as it was.
+ * The "receives notices" switch of a link: as stored, also for a relative
+ * with no phone (task 11.32, decision 6: the digest and the announcements go
+ * through the bot, never to a phone).
  */
 export function NoticesField({
   label,
   note,
-  hasPhone,
   ...bound
-}: FieldBinding & { label: string; note?: string | undefined; hasPhone: boolean }) {
-  const shown = receivesNotices({ receivesNotices: bound.value === CHECKED }, hasPhone ? '' : null);
-  return (
-    <CheckboxField
-      label={label}
-      note={note}
-      {...bound}
-      value={shown ? CHECKED : ''}
-      disabled={!hasPhone}
-    />
-  );
+}: FieldBinding & { label: string; note?: string | undefined }) {
+  return <CheckboxField label={label} note={note} {...bound} />;
 }

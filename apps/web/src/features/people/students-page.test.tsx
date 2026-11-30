@@ -604,6 +604,9 @@ describe('the profile of a student', () => {
     const tabs = await within(panel).findByRole('radiogroup');
     fireEvent.click(within(tabs).getByRole('radio', { name: en.people.students.tabs.relatives }));
     fireEvent.click(await within(panel).findByRole('button', { name: en.people.relatives.add }));
+    fireEvent.click(
+      await within(panel).findByRole('button', { name: en.people.relatives.createNew }),
+    );
     const form = await within(panel).findByRole('form', {
       name: en.people.relatives.formLabel.replace('{{name}}', 'Oʻtkir Rahimov'),
     });
