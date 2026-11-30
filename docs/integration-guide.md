@@ -5230,7 +5230,7 @@ Request body (`application/json`):
 {
   students: {
     id: uuid;
-  }[];  // items ≥ 1, items ≤ 60
+  }[];  // items ≥ 1, items ≤ 100
   from: date;
 }
 ```

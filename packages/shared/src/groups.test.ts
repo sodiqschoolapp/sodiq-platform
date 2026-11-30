@@ -54,6 +54,16 @@ describe('groupCreateSchema', () => {
       false,
     );
   });
+
+  // The owner raised the limit from 60 to 100 on 30 November 2026 (the
+  // Istirohat Moliya group of three classes, 63 students); the class limit
+  // stays 60.
+  it("takes a group of 100 and refuses one of 101", () => {
+    expect(GROUP_MAX_SIZE).toBe(100);
+    expect(groupCreateSchema.safeParse({ ...valid, maxSize: 63 }).success).toBe(true);
+    expect(groupCreateSchema.safeParse({ ...valid, maxSize: 100 }).success).toBe(true);
+    expect(groupCreateSchema.safeParse({ ...valid, maxSize: 101 }).success).toBe(false);
+  });
 });
 
 describe('groupSlotQuerySchema', () => {
@@ -100,6 +110,10 @@ describe('groupPlacementSchema', () => {
     expect(
       groupPlacementSchema.safeParse({ students: [student(1), upper], from: '2026-10-14' }).success,
     ).toBe(false);
+    const hundred = Array.from({ length: 100 }, (_, n) => student(n + 1));
+    expect(groupPlacementSchema.safeParse({ students: hundred, from: "2026-10-14" }).success).toBe(
+      true,
+    );
     const many = Array.from({ length: GROUP_PLACEMENT_MAX_STUDENTS + 1 }, (_, n) => student(n + 1));
     expect(groupPlacementSchema.safeParse({ students: many, from: '2026-10-14' }).success).toBe(
       false,

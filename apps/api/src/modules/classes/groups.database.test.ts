@@ -163,7 +163,12 @@ describe('groups in the database', () => {
     it('holds the bounds of the shared constants', async () => {
       const classId = await kit.schoolClass(north, northYear);
       expect(GROUP_NAME_MAX_LENGTH).toBe(40);
-      expect(GROUP_MAX_SIZE).toBe(60);
+      // Raised from 60 by the owner on 30 November 2026 (migration 0194).
+      expect(GROUP_MAX_SIZE).toBe(100);
+      await insertGroup(north, { classIds: [classId], size: 100 });
+      expect((await refusal(insertGroup(north, { classIds: [classId], size: 101 }))).code).toBe(
+        CHECK_VIOLATION,
+      );
       await insertGroup(north, { classIds: [classId], name: 'A'.repeat(GROUP_NAME_MAX_LENGTH) });
       await insertGroup(north, { classIds: [classId], size: GROUP_MAX_SIZE });
       for (const input of [

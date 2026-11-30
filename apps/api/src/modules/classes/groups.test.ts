@@ -382,6 +382,14 @@ describe('groups', () => {
         refusedWith(await post('/api/groups', body([own], { name })), 400, 'validation_failed');
       }
     });
+
+    it('takes a group of 100 students and refuses one of 101, changing nothing', async () => {
+      const own = await schoolClass();
+      expect((await create([own], { maxSize: 100 })).maxSize).toBe(100);
+      const before = await rowsOf();
+      refusedWith(await post('/api/groups', body([own], { maxSize: 101 })), 400, 'validation_failed');
+      expect(await rowsOf()).toEqual(before);
+    });
   });
 
   describe('who reads and who writes (decisions 2 and 11)', () => {
