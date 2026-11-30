@@ -53,4 +53,61 @@ export async function seedParents(input: {
     }
     say(`${branch.name}: ${String(accounts)} Parent accounts with the demo password`);
   }
+  await seedSplitFamily({ migrator, school, now, say });
+}
+
+/**
+ * Task 11.33: one family of brothers and sisters with different responsible relatives, so that
+ * the page of families can be tried on the demo school (build plan 11.33, Done when): the parent
+ * of a child of the second class of the first branch, who chose a password, and the parent of a
+ * child of its first class, who has none, each linked to the other child as a record. The page
+ * proposes the parent who signed in. The names are the demo's own, invented.
+ */
+async function seedSplitFamily(input: {
+  migrator: Database;
+  school: DemoSchool;
+  now: Date;
+  say: (line: string) => void;
+}): Promise<void> {
+  const { migrator, school, now, say } = input;
+  const branch = school.branches[0];
+  const signedIn = branch?.classes[1]?.students[0];
+  const notSignedIn = branch?.classes[0]?.students[0];
+  if (branch === undefined || signedIn === undefined || notSignedIn === undefined) return;
+  await migrator.transaction().execute(async (transaction) => {
+    const mainOf = async (studentId: string) =>
+      (
+        await transaction
+          .selectFrom('student_relatives')
+          .select('relative_id')
+          .where('student_id', '=', studentId)
+          .where('main_contact', '=', true)
+          .where('unlinked_at', 'is', null)
+          .executeTakeFirstOrThrow()
+      ).relative_id;
+    const first = await mainOf(signedIn.id);
+    const second = await mainOf(notSignedIn.id);
+    await transaction
+      .insertInto('student_relatives')
+      .values([
+        {
+          student_id: notSignedIn.id,
+          branch_id: branch.id,
+          relative_id: first,
+          relationship: 'guardian',
+          main_contact: false,
+          linked_at: now,
+        },
+        {
+          student_id: signedIn.id,
+          branch_id: branch.id,
+          relative_id: second,
+          relationship: 'guardian',
+          main_contact: false,
+          linked_at: now,
+        },
+      ])
+      .execute();
+  });
+  say(`${branch.name}: one family of brothers and sisters with two responsible relatives`);
 }
