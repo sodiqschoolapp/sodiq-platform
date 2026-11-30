@@ -10,7 +10,7 @@ import fc from 'fast-check';
 import { sql } from 'kysely';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Transactions } from '../../../database/transactions.js';
+import { Transactions, type Transaction } from '../../../database/transactions.js';
 import { setEditDays } from '../../../testing/branch-filter-sql.js';
 import { closeQuarter } from '../../../testing/closing-kit.js';
 import {
@@ -1103,7 +1103,16 @@ describe('the prepared report totals (task 9.3b-1)', () => {
       report_changed_plan: 'plan_id',
       report_changed_rating_entry: 'rating_exam_id',
       report_changed_branch: 'branch_id',
+      // Task 11.29 (0193): narrowed to what the results read; their own test is below.
+      students_report_sex: 'branch_id',
+      teaching_load_rows_report_published: 'branch_id',
+      timetable_versions_report_runs: 'branch_id',
     };
+    const narrowed = new Set([
+      'students_report_sex',
+      'teaching_load_rows_report_published',
+      'timetable_versions_report_runs',
+    ]);
     const exercised: string[] = [];
     for (const { name, fn } of watched.rows) {
       const column = needs[fn];
@@ -1119,7 +1128,8 @@ describe('the prepared report totals (task 9.3b-1)', () => {
       const any = await sql<{ n: string }>`
         select count(*)::text as n from ${sql.table(name)} where branch_id = ${c.s.branch}
       `.execute(t.database.migrator);
-      if (any.rows[0]?.n === '0') continue;
+      // An update that changes nothing the results read writes no row of a narrowed trigger.
+      if (any.rows[0]?.n === '0' || narrowed.has(fn)) continue;
       await t.database.migrator
         .deleteFrom('report_changes')
         .where('branch_id', '=', c.s.branch)
@@ -1154,6 +1164,66 @@ describe('the prepared report totals (task 9.3b-1)', () => {
     ]) {
       expect(exercised, name).toContain(name);
     }
+  });
+
+  // Task 11.29 (0193): the stretches in no group read a student's sex, the published versions'
+  // status, first day and number, and their load rows. Only a change of those marks the branch.
+  it('marks the branch from a change of sex, never from a rename or an unchanged version', async () => {
+    const c = await scene();
+    const student = c.aziz;
+    const changed = async (work: (transaction: Transaction) => Promise<unknown>) => {
+      await t.database.migrator
+        .deleteFrom('report_changes')
+        .where('branch_id', '=', c.s.branch)
+        .execute();
+      await t.database.migrator.transaction().execute(async (transaction) => {
+        await sql`select set_config('app.now', ${MOMENT}, true)`.execute(transaction);
+        await work(transaction);
+      });
+      return (await changesOf(c.s.branch)).length > 0;
+    };
+    expect(
+      await changed((transaction) =>
+        transaction
+          .updateTable('students')
+          .set({ last_name: 'Renamedov' })
+          .where('id', '=', student)
+          .execute(),
+      ),
+    ).toBe(false);
+    const sex = (
+      await t.database.migrator
+        .selectFrom('students')
+        .select('sex')
+        .where('id', '=', student)
+        .executeTakeFirstOrThrow()
+    ).sex;
+    expect(
+      await changed((transaction) =>
+        transaction
+          .updateTable('students')
+          .set({ sex: sex === 'male' ? 'female' : 'male' })
+          .where('id', '=', student)
+          .execute(),
+      ),
+    ).toBe(true);
+    const version = await t.database.migrator
+      .selectFrom('timetable_versions')
+      .select(['id', 'status'])
+      .where('id', '=', c.s.version)
+      .executeTakeFirstOrThrow();
+    expect(version.status).toBe('published');
+    expect(
+      await changed((transaction) =>
+        transaction
+          .updateTable('timetable_versions')
+          .set({ number: sql`number` })
+          .where('id', '=', version.id)
+          .execute(),
+      ),
+    ).toBe(false);
+    // A published version's load rows are never edited (`load_version_draft`): they change with
+    // the version's status, which the version's trigger reads.
   });
 
   it('stops between units when the process stops, keeping the change rows for the next run (the worker never waits on a long run)', async () => {
