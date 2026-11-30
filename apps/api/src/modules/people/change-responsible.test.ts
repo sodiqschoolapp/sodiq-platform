@@ -1,4 +1,4 @@
-import { responsiblePreviewSchema, studentRelativesSchema } from '@sodiq/shared';
+import { apiErrorSchema, responsiblePreviewSchema, studentRelativesSchema } from '@sodiq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { dayTemplatesKit, UNKNOWN, type DayTemplatesKit } from '../../testing/day-templates-kit.js';
 import { familyKit, type FamilyKit } from '../../testing/family-kit.js';
@@ -510,6 +510,11 @@ describe('Change responsible (task 11.32)', () => {
         t.vicePrincipal,
       );
       refused(linked, 409, 'relative_phone_exists');
+      // The holder is named (`04`, Changing a phone; the plan: "refused 409 with the holder").
+      expect(apiErrorSchema.parse(linked.body).error.details?.[0]?.holder).toEqual({
+        fullName: 'Kamila Nazarova',
+        students: 1,
+      });
     });
 
     it('links a relative found with no phone, of another branch', async () => {

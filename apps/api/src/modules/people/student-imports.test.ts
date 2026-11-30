@@ -890,6 +890,31 @@ describe('the student import', () => {
       }
     });
 
+    // Task 11.32 (`04`, Main phone: optional): two relatives of a row with no phone, side by side.
+    it('saves two relatives of a row with no phone', async () => {
+      const target = await newClass();
+      const answer = await uploaded([
+        studentRow(target.name, {
+          relative1FullName: 'Zulfiya Tojiyeva',
+          relative1Phone: '',
+          relative2FullName: 'Botir Tojiyev',
+          relative2Relationship: 'Father',
+        }),
+      ]);
+      expect(answer.clean).toBe(true);
+      expect((await confirmed(answer.importId)).outcome).toBe('saved');
+      const saved = await t.database.migrator
+        .selectFrom('relatives')
+        .select(['full_name', 'phone'])
+        .where('full_name', 'in', ['Zulfiya Tojiyeva', 'Botir Tojiyev'])
+        .orderBy('full_name')
+        .execute();
+      expect(saved).toEqual([
+        { full_name: 'Botir Tojiyev', phone: null },
+        { full_name: 'Zulfiya Tojiyeva', phone: null },
+      ]);
+    });
+
     it('a relative phone of a staff member of the branch makes the relative the same person, as by hand', async () => {
       const academic = await t.database.migrator
         .selectFrom('divisions')

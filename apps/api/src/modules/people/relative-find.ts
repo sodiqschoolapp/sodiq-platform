@@ -49,8 +49,9 @@ export class RelativeFinder {
                 grade: number | null;
                 class_name: string | null;
                 branch_name: string;
+                responsible: boolean;
               }>`
-                select relative_id, first_name, grade, class_name, branch_name
+                select relative_id, first_name, grade, class_name, branch_name, responsible
                 from relative_children(${ids}::uuid[], ${moment})
               `.execute(transaction)
             ).rows;
@@ -69,6 +70,7 @@ export class RelativeFinder {
                   ? null
                   : { grade: Number(child.grade), name: child.class_name },
               branchName: child.branch_name,
+              responsible: child.responsible,
             })),
         })),
         more: found.rows.length > SEARCH_LIMIT,

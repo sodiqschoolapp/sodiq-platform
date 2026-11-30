@@ -31,7 +31,7 @@ function useRested(typed: string): string {
 }
 
 /** A child of a relative found: "Zarina, 7 Oxford, North branch" (decision 2: nothing more). */
-export function childText(child: RelativeMatchChild, noClass: string): string {
+export function childText(child: Omit<RelativeMatchChild, 'responsible'>, noClass: string): string {
   const klass = child.class === null ? noClass : `${String(child.class.grade)} ${child.class.name}`;
   return `${child.firstName}, ${klass}, ${child.branchName}`;
 }
@@ -190,4 +190,37 @@ export function SameNameQuestion({
       ))}
     </section>
   );
+}
+
+/**
+ * The warning on the student create form (task 11.32, review correction 3;
+ * `04`, Change responsible): the new student's responsible relative is the
+ * relative found, so each child of that relative with another responsible
+ * relative is named, from what the search shows. A warning only.
+ */
+export function FoundSplitWarning({ match }: { match: RelativeMatch }) {
+  const { t } = useTranslation();
+  const others = match.children.filter((child) => !child.responsible);
+  if (others.length === 0) {
+    return null;
+  }
+  const noClass = t('people.relatives.noClass');
+  return (
+    <p role="status" className="text-sm">
+      {t('people.relatives.splitWarning', {
+        names: others.map((child) => childText(child, noClass)).join('; '),
+      })}
+    </p>
+  );
+}
+
+/** The same warning for the relative a typed phone found: read by the search of that phone. */
+export function HolderSplitWarning({ holderId, phone }: { holderId: string; phone: string }) {
+  const { branchId } = useView();
+  const found = useQuery(relativeFindQuery(branchId, phone.replace(/[^0-9]/g, '')));
+  const match = found.data?.items.find((one) => one.id === holderId);
+  if (found.isError) {
+    return <FailureAlert error={found.error} />;
+  }
+  return match === undefined ? null : <FoundSplitWarning match={match} />;
 }

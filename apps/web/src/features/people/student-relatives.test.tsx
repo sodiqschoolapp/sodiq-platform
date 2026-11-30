@@ -207,7 +207,15 @@ describe('the search in the relative step of a new student (task 11.32)', () => 
               fullName: 'Mohira Yusupova',
               phone: null,
               archived: false,
-              children: [{ firstName: 'Laylo', class: null, branchName: 'South' }],
+              children: [
+                { firstName: 'Laylo', class: null, branchName: 'South', responsible: true },
+                {
+                  firstName: 'Bekzod',
+                  class: { grade: 9, name: 'Yale' },
+                  branchName: 'North',
+                  responsible: false,
+                },
+              ],
             },
           ],
           more: false,
@@ -236,6 +244,10 @@ describe('the search in the relative step of a new student (task 11.32)', () => 
     expect(within(pick).getByText(`Laylo, ${en.people.relatives.noClass}, South`)).toBeDefined();
     fireEvent.click(pick);
     expect(within(form).queryByLabelText(en.people.relatives.fullNameField)).toBeNull();
+    // Review correction 3: Bekzod has another responsible relative; Laylo has this one.
+    const warning = within(form).getByText(/Brothers and sisters will have different/);
+    expect(warning.textContent).toContain('Bekzod, 9 Yale, North');
+    expect(warning.textContent).not.toContain('Laylo');
     type(en.people.relatives.relationship, 'mother');
     fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
     await waitFor(() => {
@@ -949,7 +961,14 @@ describe('the search of relatives and Change responsible (task 11.32)', () => {
     fullName: 'Nilufar Saidova',
     phone: null,
     archived: false,
-    children: [{ firstName: 'Zarina', class: { grade: 7, name: 'Oxford' }, branchName: 'South' }],
+    children: [
+      {
+        firstName: 'Zarina',
+        class: { grade: 7, name: 'Oxford' },
+        branchName: 'South',
+        responsible: true,
+      },
+    ],
   };
   const BOBUR = {
     id: uid(70),

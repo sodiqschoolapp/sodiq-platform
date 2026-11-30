@@ -452,6 +452,8 @@ export const relativeMatchChildSchema = z.object({
   firstName: z.string(),
   class: z.object({ grade: z.int(), name: z.string() }).nullable(),
   branchName: z.string(),
+  /** The relative found is this child's responsible relative (main contact): the warning of a split (task 11.32). */
+  responsible: z.boolean(),
 });
 
 export type RelativeMatchChild = z.infer<typeof relativeMatchChildSchema>;

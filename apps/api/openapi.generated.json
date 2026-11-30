@@ -839176,12 +839176,16 @@
                                 },
                                 "branchName": {
                                   "type": "string"
+                                },
+                                "responsible": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
                                 "firstName",
                                 "class",
-                                "branchName"
+                                "branchName",
+                                "responsible"
                               ],
                               "additionalProperties": false
                             }

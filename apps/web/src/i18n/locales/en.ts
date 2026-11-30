@@ -4566,7 +4566,6 @@ export const en = {
       elsewhereCount_one: 'Linked to {{count}} student of another branch',
       elsewhereCount_other: 'Linked to {{count}} students of other branches',
       noSms: 'This number cannot receive SMS.',
-      noPhoneMain: 'The main contact has no phone of their own: notices will not reach them.',
       found_one: 'Found: {{name}}, linked to {{count}} student. Saving links this person.',
       found_other: 'Found: {{name}}, linked to {{count}} students. Saving links this person.',
       takenBy_one: 'This phone belongs to {{name}}, linked to {{count}} student.',

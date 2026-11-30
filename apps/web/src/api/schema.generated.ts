@@ -150927,6 +150927,7 @@ export interface operations {
                                     name: string;
                                 } | null;
                                 branchName: string;
+                                responsible: boolean;
                             }[];
                         }[];
                         more: boolean;

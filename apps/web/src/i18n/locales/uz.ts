@@ -4613,7 +4613,6 @@ export const uz: Texts<'one' | 'other'> = {
       elsewhereCount_one: 'Boshqa filiallarning {{count}} ta oʻquvchisiga bogʻlangan',
       elsewhereCount_other: 'Boshqa filiallarning {{count}} ta oʻquvchisiga bogʻlangan',
       noSms: 'Bu raqamga SMS bormaydi.',
-      noPhoneMain: 'Asosiy aloqaning oʻz telefoni yoʻq: bildirishnomalar unga bormaydi.',
       found_one:
         'Topildi: {{name}}, {{count}} ta oʻquvchiga bogʻlangan. Saqlanganda shu kishi bogʻlanadi.',
       found_other:

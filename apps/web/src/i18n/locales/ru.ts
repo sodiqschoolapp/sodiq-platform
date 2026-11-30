@@ -4815,7 +4815,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       elsewhereCount_many: 'Привязан к {{count}} ученикам других филиалов',
       elsewhereCount_other: 'Привязан к {{count}} ученикам других филиалов',
       noSms: 'На этот номер не дойдут SMS.',
-      noPhoneMain: 'У основного контакта нет своего телефона: уведомления до него не дойдут.',
       found_one:
         'Найден: {{name}}, привязан к {{count}} ученику. При сохранении будет привязан этот человек.',
       found_few:

@@ -76,6 +76,7 @@ describe('the search of relatives (task 11.32)', () => {
           firstName: 'Zarina',
           class: { grade: klass.grade, name: klass.name },
           branchName: southName,
+          responsible: true,
         },
       ],
     });
@@ -86,6 +87,49 @@ describe('the search of relatives (task 11.32)', () => {
     // Cyrillic typed for a Latin name, and the words in any order.
     const cyrillic = await found('Рахимова Шахноза');
     expect(cyrillic.items.map((one) => one.fullName)).toContain('Shahnoza Rahimova');
+  });
+
+  it('lists a child who left with no class, and tells which children have another responsible relative', async () => {
+    const number = f.phone();
+    const first = await f.student(
+      [f.newRelative(number, { fullName: 'Robiya Nurmatova' })],
+      t.north,
+      {
+        firstName: 'Lola',
+      },
+    );
+    const relativeId = (await f.links(first.id))[0]?.relative_id ?? '';
+    // A brother whose responsible relative is his father; this relative is linked as a record.
+    await f.student(
+      [
+        f.newRelative(null, { fullName: 'Akmal Nurmatov', relationship: 'father' }),
+        f.existing(relativeId, number, false),
+      ],
+      t.north,
+      { firstName: 'Timur' },
+    );
+    const left = await t.post(
+      `/api/people/students/${first.id}/leaving`,
+      t.north,
+      { lastDay: '2026-10-01', reason: 'The family moves.', version: first.version },
+      t.vicePrincipal,
+    );
+    expect(left.status, JSON.stringify(left.body)).toBe(200);
+    const item = (await found('nurmatova robiya')).items[0];
+    expect(item?.children).toEqual([
+      {
+        firstName: 'Lola',
+        class: null,
+        branchName: expect.any(String) as string,
+        responsible: true,
+      },
+      {
+        firstName: 'Timur',
+        class: expect.objectContaining({ grade: 7 }) as unknown,
+        branchName: expect.any(String) as string,
+        responsible: false,
+      },
+    ]);
   });
 
   it('finds by the phone from 4 digits, never by 3', async () => {
@@ -257,6 +301,7 @@ describe('the readers of the search and of the brothers and sisters', () => {
         grade: 7,
         class_name: expect.any(String) as string,
         branch_name: expect.any(String) as string,
+        responsible: true,
       },
     ]);
     // 23:00 on 1 September in Tashkent: no class yet.

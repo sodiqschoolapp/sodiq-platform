@@ -68,7 +68,12 @@ import {
   StaffPhoneNote,
   type StaffMatch,
 } from './relative-form';
-import { RelativeFinder, SameNameQuestion } from './relative-finder';
+import {
+  FoundSplitWarning,
+  HolderSplitWarning,
+  RelativeFinder,
+  SameNameQuestion,
+} from './relative-finder';
 
 /** The fields of the form: one per input. */
 export type StudentField =
@@ -884,6 +889,7 @@ function RelativeStep({
                 picked.phone === null ? t('people.relatives.noPhone') : phoneText(picked.phone),
             })}
           </p>
+          <FoundSplitWarning match={picked} />
           <div>
             <Button
               type="button"
@@ -934,6 +940,9 @@ function RelativeStep({
               previousUnknown={bind('relativePreviousUnknown')}
               staffPhone={staff !== null}
             />
+          )}
+          {found !== null && found.id !== null && bind('relativeOwner').value !== NEW_OWNER && (
+            <HolderSplitWarning holderId={found.id} phone={phone.value} />
           )}
           {(found === null || (staff === null && bind('relativeOwner').value === NEW_OWNER)) && (
             <>
