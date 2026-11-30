@@ -387,7 +387,11 @@ describe('groups', () => {
       const own = await schoolClass();
       expect((await create([own], { maxSize: 100 })).maxSize).toBe(100);
       const before = await rowsOf();
-      refusedWith(await post('/api/groups', body([own], { maxSize: 101 })), 400, 'validation_failed');
+      refusedWith(
+        await post('/api/groups', body([own], { maxSize: 101 })),
+        400,
+        'validation_failed',
+      );
       expect(await rowsOf()).toEqual(before);
     });
   });
