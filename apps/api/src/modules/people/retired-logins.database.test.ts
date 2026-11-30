@@ -287,13 +287,21 @@ describe('retired logins in the database', () => {
     });
     await done;
     // The other side: an account with the old login, which waits on `accounts_login_key`.
-    const insert = new Promise<unknown>((resolve, reject) => {
-      account('h.ogli').then(resolve, reject);
+    // Its failure is caught at once: it comes while the test awaits the held side.
+    const insert = new Promise<unknown>((resolve) => {
+      account('h.ogli').then(
+        () => {
+          resolve(undefined);
+        },
+        (error: unknown) => {
+          resolve(error);
+        },
+      );
     });
     expect(await waitsOn(database.migrator, heldPid)).toBe(true);
     release();
     await held;
-    await expect(insert).rejects.toMatchObject({
+    expect(await insert).toMatchObject({
       code: UNIQUE_VIOLATION,
       constraint: 'given_logins_pkey',
     });
