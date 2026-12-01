@@ -126,11 +126,9 @@ test('asks for a reset from the sign-in page, chooses a new password with the li
   const isPhoto = (url: string) => new URL(url).pathname === '/api/auth/photo';
   const saved = page.waitForResponse(
     (response) => isPhoto(response.url()) && response.request().method() === 'PUT',
-    { timeout: 0 },
   );
   const read = page.waitForResponse(
     (response) => isPhoto(response.url()) && response.request().method() === 'GET' && response.ok(),
-    { timeout: 0 },
   );
   await photo.getByLabel(en.account.photoAdd).setInputFiles({
     name: 'photo.png',

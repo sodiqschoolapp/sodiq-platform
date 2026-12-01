@@ -11,6 +11,7 @@ The CI history was read: 23 CI runs since 15 November had a re-run, and each fai
 - **past-marks**: already fixed (e284d50, 28 November: fixed zip times).
 - **trusted-devices**: the wait checks the held pid.
 - **Browser tests**: `panelAction` waits for the menu; `password-reset` waits for the photo's save and read; `polish` waits for a settled row.
+- **The lint of `apps/api`** ran out of heap on this pull request's first CI run (the typed lint peaks near 4.8 GB, Node's default on the runner is about 4 GB): it now states a 6 GB heap in its script.
 - Named only:
   - `checkPage`'s dark class after `emulateMedia` (run 46160936032): not reproduced, no cause found;
   - the home "today" card missing (run 46297987966): one branch's change;
