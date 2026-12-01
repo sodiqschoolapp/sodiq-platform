@@ -265,6 +265,14 @@ export async function checkNewRecord(
  * the panel's header, a button of a part of the panel (a tab's own "Add"), or an item of its
  * "More" menu, which is opened for it. Waits until the action is there, as a click does: the
  * panel may still be reading the record. Click it after.
+ *
+ * Task 11.37: each round waits for the state it reads, never for a time. Before, a round clicked
+ * "More" and counted its items at once, before the menu had rendered, then closed it again; on a
+ * slow runner every round of the 5 s wait did so and the action was never found (moves.spec.ts,
+ * pages.spec.ts, people.spec.ts in CI). And a menu closed with Escape was waited for by its
+ * button's `aria-expanded` only, while its inert backdrop still covered the panel and caught the
+ * next click (moves.spec.ts, CI of 25 November 2026). Now the menu is waited for to be open
+ * before its items are read, and to be gone after it is closed.
  */
 export async function panelAction(panel: Locator, name: string): Promise<Locator> {
   const page = panel.page();
@@ -274,6 +282,7 @@ export async function panelAction(panel: Locator, name: string): Promise<Locator
   const inPanel = panel.getByRole('button', { name, exact: true });
   const more = actions.locator('[aria-haspopup="menu"]');
   const item = page.getByRole('menuitem', { name, exact: true });
+  const menu = page.getByRole('menu');
   let found: Locator | null = null;
   await expect
     .poll(
@@ -286,11 +295,15 @@ export async function panelAction(panel: Locator, name: string): Promise<Locator
           if ((await more.getAttribute('aria-expanded')) !== 'true') {
             await more.click();
           }
+          // Its items are read once the menu is open, not while it is still rendering.
+          await expect(menu).toBeVisible();
           if ((await item.count()) > 0) {
             found = item;
-          } else if ((await more.getAttribute('aria-expanded')) === 'true') {
-            // Not there yet: the menu is closed again with its own button, and asked again.
+          } else {
+            // Not there yet: the menu is closed again with its own button and waited for to be
+            // gone, and asked again.
             await more.click();
+            await expect(menu).toHaveCount(0);
           }
         }
         return found !== null;
@@ -308,6 +321,8 @@ export async function panelAction(panel: Locator, name: string): Promise<Locator
       await page.keyboard.press('Escape');
       await expect(more).toHaveAttribute('aria-expanded', 'false');
     }
+    // Gone, with its backdrop, before the button is clicked.
+    await expect(menu).toHaveCount(0);
   }
   return found;
 }

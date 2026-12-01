@@ -3565,12 +3565,22 @@ describe('the closing checklist (07, Closing a quarter)', () => {
       const b = await closed();
       const other = await closed();
       const stateOf = async () => ({
+        // In a fixed order (task 11.37): CI once read the same ids in another physical order.
         reopenings: await t.database.migrator
           .selectFrom('quarter_reopenings')
           .selectAll()
+          .orderBy('id')
           .execute(),
-        closings: await t.database.migrator.selectFrom('quarter_closings').select('id').execute(),
-        audit: await t.database.migrator.selectFrom('audit_log').select('id').execute(),
+        closings: await t.database.migrator
+          .selectFrom('quarter_closings')
+          .select('id')
+          .orderBy('id')
+          .execute(),
+        audit: await t.database.migrator
+          .selectFrom('audit_log')
+          .select('id')
+          .orderBy('id')
+          .execute(),
       });
       // The roles are given first: giving one writes to the audit log.
       const viceBrowser = await account();

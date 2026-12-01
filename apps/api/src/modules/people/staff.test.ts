@@ -113,7 +113,7 @@ describe('staff records', () => {
       'timetable_versions',
       'timetable_version_out_of_date_causes',
     ] as const) {
-      rows[table] = await sql`select * from ${sql.table(table)} order by 1, 2`.execute(
+      rows[table] = await sql`select * from ${sql.table(table)} as r order by r::text`.execute(
         t.database.migrator,
       );
     }

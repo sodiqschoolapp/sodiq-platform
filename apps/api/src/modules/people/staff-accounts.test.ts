@@ -131,7 +131,7 @@ describe('the account section of a staff record', () => {
       'staff_branches',
       'staff_status_role_ends',
     ] as const) {
-      rows[table] = await sql`select * from ${sql.table(table)} order by 1`.execute(
+      rows[table] = await sql`select * from ${sql.table(table)} as r order by r::text`.execute(
         t.database.migrator,
       );
     }
