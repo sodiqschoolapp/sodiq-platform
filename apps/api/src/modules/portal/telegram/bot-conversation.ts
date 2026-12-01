@@ -506,6 +506,8 @@ export class BotConversation {
       .where('searched_at', '>', since)
       .executeTakeFirstOrThrow();
     if (Number(counted.searches) >= BOT_SEARCHES_PER_HOUR) {
+      // Not stored (finding 11 of the plan's review); still an answer, so the conversation lasts.
+      await this.save(transaction, chatId, now, { step: chat.step });
       return this.message(chatId, texts.tooManySearches);
     }
     await transaction
