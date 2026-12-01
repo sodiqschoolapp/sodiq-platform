@@ -251,6 +251,10 @@ const NOT_FORM_FIELDS: Readonly<Record<string, { count: number; reason: string }
     count: 1,
     reason: 'The year picker of the list, a view choice.',
   },
+  'features/portal/telegram-claim-page.tsx': {
+    count: 1,
+    reason: 'The login the bot gave is shown read only; it is not typed and not sent.',
+  },
   'features/portal/digest-log-page.tsx': {
     count: 2,
     reason: 'Filters of the digest log.',
