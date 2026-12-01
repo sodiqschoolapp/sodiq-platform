@@ -106,12 +106,11 @@ test('a mother finds her son through the bot and chooses her password in the min
   await page.getByRole('button', { name: en.portal.claim.submit }).click();
   await expect(page).toHaveURL(/\/portal\/[0-9a-f-]+\/today$/);
 
-  // The same button again is refused: the key works once.
+  // The same button again opens the portal of the linked chat, with no form (the owner,
+  // 1 December 2026: the form shown again after the password was chosen was confusing). The key
+  // still works once: `telegram-claim.test.ts` refuses it the second time.
   await page.context().clearCookies();
   await page.goto(`${address.pathname}${address.search}${launchHash()}`);
-  await languageChooser(page).selectOption('en');
-  await page.getByLabel(en.password.new, { exact: true }).fill('another-password-2');
-  await page.getByLabel(en.password.repeat, { exact: true }).fill('another-password-2');
-  await page.getByRole('button', { name: en.portal.claim.submit }).click();
-  await expect(page.getByText(en.errors.claim_key_invalid)).toBeVisible();
+  await expect(page).toHaveURL(/\/portal\/[0-9a-f-]+\/today$/);
+  await expect(page.getByLabel(en.password.new, { exact: true })).toHaveCount(0);
 });

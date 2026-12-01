@@ -7,6 +7,7 @@ Newest entry first. Each finished task adds an entry: what was built, what was l
 - The owner, testing the bot on 1 December 2026: the "Send my number" button stayed after the phone was shared, and the bot's "Open the app" pressed again after the password was chosen showed "Choose your password" again.
 - The phone: once the own phone is taken, the webhook sends "Thank you, your number is saved." with `remove_keyboard` (`TelegramBot.removeKeyboard`), after the commit and before its answer (the notice keeps its Confirm button; a message holds one keyboard only). Its failure is ignored. Test: `bot-sign-up.test.ts`, the steps.
 - The claim page first signs in by the launch data, as `/portal/telegram` does: a linked chat opens the portal with no form and no claim; only a chat that is not linked sees the form. Tests: `telegram-claim-page.test.tsx`.
+- **Look first**, a test changed because the requirement changed: the end of `e2e/bot-sign-up.spec.ts` pressed "Open the app" again and expected the form and `claim_key_invalid`; it now expects the portal and no form. The key still works once: `telegram-claim.test.ts` refuses it the second time.
 
 ## 1 December 2026: steady CI (task 11.37)
 
