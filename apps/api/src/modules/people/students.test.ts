@@ -132,7 +132,7 @@ describe('student records', () => {
       'student_statuses',
       'student_accounts',
     ] as const) {
-      rows[table] = await sql`select * from ${sql.table(table)} order by 1, 2`.execute(
+      rows[table] = await sql`select * from ${sql.table(table)} as r order by r::text`.execute(
         t.database.migrator,
       );
     }

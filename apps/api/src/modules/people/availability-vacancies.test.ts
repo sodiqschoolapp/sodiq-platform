@@ -140,7 +140,7 @@ describe('availability and vacancies', () => {
       'timetable_version_out_of_date_causes',
     ] as const) {
       rows[table] = (
-        await sql`select * from ${sql.table(table)} order by 1, 2`.execute(t.database.migrator)
+        await sql`select * from ${sql.table(table)} as r order by r::text`.execute(t.database.migrator)
       ).rows;
     }
     return rows;

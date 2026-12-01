@@ -122,7 +122,7 @@ describe('the student export, the consent list and the "No class" counter', () =
   async function snapshot(): Promise<Record<string, unknown>> {
     const rows: Record<string, unknown> = { audit: await t.auditCount() };
     for (const table of ['students', 'student_uids', 'student_contracts', 'student_statuses']) {
-      rows[table] = await sql`select * from ${sql.table(table)} order by 1, 2`.execute(
+      rows[table] = await sql`select * from ${sql.table(table)} as r order by r::text`.execute(
         t.database.migrator,
       );
     }

@@ -128,7 +128,7 @@ describe('the export of the staff and vacancy lists', () => {
       'staff_statuses',
       'audit_log',
     ] as const) {
-      rows[table] = await sql`select * from ${sql.table(table)} order by 1`.execute(
+      rows[table] = await sql`select * from ${sql.table(table)} as r order by r::text`.execute(
         t.database.migrator,
       );
     }

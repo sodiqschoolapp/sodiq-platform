@@ -154,7 +154,7 @@ describe('leaving, return and delete of a student', () => {
       'journal_optional_cells',
     ] as const) {
       rows[table] = (
-        await sql`select * from ${sql.table(table)} order by 1, 2`.execute(t.database.migrator)
+        await sql`select * from ${sql.table(table)} as r order by r::text`.execute(t.database.migrator)
       ).rows;
     }
     return rows;
