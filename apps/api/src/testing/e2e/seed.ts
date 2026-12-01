@@ -1232,6 +1232,19 @@ try {
   });
   seeded.families = { login: familiesVice.login, password: familiesVice.firstPassword };
 
+  // The Super Admin of the switch to family accounts (task 11.34): reads the preview only, so
+  // the shared school of the browser tests is never switched. Invented names.
+  const familySwitch = await create('Zuhra', 'Mirzayeva');
+  await transactions.run([], (transaction) =>
+    assignments.give(transaction, {
+      accountId: familySwitch.id,
+      role: 'super_admin',
+      branchId: null,
+      givenBy: null,
+    }),
+  );
+  seeded.familySwitch = { login: familySwitch.login, password: familySwitch.firstPassword };
+
   // Two branches, each with an Academic Vice Principal of its own, for the
   // new owner of a phone (task 2.5b-1): branch B has a student whose relative
   // holds +998 90 555 01 37; the Academic Vice Principal of A gives the number

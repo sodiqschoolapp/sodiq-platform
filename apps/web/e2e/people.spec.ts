@@ -1065,3 +1065,30 @@ test('an Academic Vice Principal puts brothers and sisters under one responsible
     .click();
   await expect(page.getByText(texts.emptyTitle)).toBeVisible();
 });
+
+// Task 11.34 (edge/close-relatives, last row): the Super Admin opens the switch to family
+// accounts from the Parents list and reads its preview. The switch itself is not confirmed here:
+// it is made once for the whole school, and the browser tests share one school (the route tests
+// of family-switch.test.ts confirm it). All names are invented.
+test('a Super Admin reads the preview of the switch to family accounts', async ({ page }) => {
+  const account = accountOf('familySwitch');
+  await page.goto('/sign-in');
+  await languageChooser(page).selectOption('en');
+  await signIn(page, en, account.login, account.password);
+  await changeFirstPassword(page, en, account);
+  await expect(heading(page, en.setUp.title)).toBeVisible();
+  await page.getByRole('button', { name: en.setUp.start, exact: true }).click();
+  const key = await page.locator('dd').innerText();
+  await page.getByLabel(en.setUp.code, { exact: true }).fill(codeNow(key));
+  await page.getByRole('button', { name: en.setUp.confirm, exact: true }).click();
+  await page.getByRole('checkbox', { name: en.setUp.saved }).check();
+  await page.getByRole('button', { name: en.setUp.continue, exact: true }).click();
+  await expect(heading(page, en.home.title)).toBeVisible();
+
+  const texts = en.people.familySwitch;
+  await page.goto('/people/parents');
+  await page.getByRole('link', { name: texts.link }).click();
+  await expect(heading(page, texts.title)).toBeVisible();
+  await expect(page.getByRole('heading', { name: texts.splitTitle })).toBeVisible();
+  await expect(page.getByRole('button', { name: texts.confirm, exact: true })).toBeVisible();
+});

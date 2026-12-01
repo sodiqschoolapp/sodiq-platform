@@ -170,7 +170,7 @@ export function FamilySwitchPage() {
             <ul className="grid gap-1">
               {shown.noMainContact.map((student, index) => (
                 <li key={`${student.lastName}-${student.firstName}-${String(index)}`}>
-                  {`${student.lastName} ${student.firstName}`}
+                  {[student.lastName, student.firstName].join(' ')}
                   <span className="text-muted-foreground">
                     {' · '}
                     {[student.className, student.branchName]

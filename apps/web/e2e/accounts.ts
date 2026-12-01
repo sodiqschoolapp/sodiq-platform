@@ -43,6 +43,8 @@ export type AccountKey =
   | 'relatives'
   | 'responsible'
   | 'families'
+  // Task 11.34: the Super Admin of the switch to family accounts (the preview only).
+  | 'familySwitch'
   | 'phoneOwners'
   | 'phoneOwnersOther'
   | 'samePerson'
