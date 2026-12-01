@@ -3698,6 +3698,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     unlinkThisText:
       'Портал больше не будет открываться из этого чата без пароля, и здесь вы выйдете из аккаунта.',
     chatLine: 'Привязан {{date}} · сообщения на языке: {{language}}',
+    chatPhone: 'Номер, отправленный боту: {{phone}}',
     chatUnnamed: 'Чат Telegram',
     thisChat: 'Этот чат',
     chatLanguage: 'Язык сообщений',
@@ -3822,6 +3823,12 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       title: 'Вход',
       opening: 'Открываем портал…',
       chatLinkedContinue: 'Открыть портал',
+    },
+    claim: {
+      title: 'Выберите пароль',
+      text: 'Это логин вашей семьи. Выберите пароль: с ним вы будете входить и в браузере.',
+      openFromBot: 'Откройте эту страницу кнопкой школьного бота в Telegram.',
+      submit: 'Сохранить и открыть',
     },
     chooseChild: 'Выберите ребёнка',
     childName: '{{first}} {{last}}',
@@ -4682,6 +4689,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       resetLanguage: 'Язык бланка',
       telegram: 'Чаты Telegram',
       telegramLinked: 'Привязан {{date}} · сообщения на языке: {{language}}',
+      telegramPhone: 'Номер, отправленный боту: {{phone}}',
       telegramNone: 'Не привязан',
       unlink: 'Отвязать',
       unlinkTitle: 'Отвязать чат «{{chat}}» у {{name}}?',
@@ -6807,6 +6815,10 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         request_unsent:
           'Подготовленный запрос на правку для {{unit}}, {{quarter}}-я четверть, ещё не отправлен.',
         request_refused: 'Ваш запрос отклонён: {{unit}}, {{quarter}}-я четверть: {{reason}}.',
+      },
+      portal: {
+        bot_claims_limit:
+          '{{student}} ({{className}}): {{date}} исчерпан лимит в 3 подключения через бота. Проверьте, та ли это семья.',
       },
       journal: {
         lesson_about_to_lock:

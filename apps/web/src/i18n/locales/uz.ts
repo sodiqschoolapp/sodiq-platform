@@ -3547,6 +3547,7 @@ export const uz: Texts<'one' | 'other'> = {
     access: 'Kirish va xavfsizlik',
     unlinkThisText: 'Portal endi bu chatdan parolsiz ochilmaydi va bu yerda akkauntdan chiqasiz.',
     chatLine: 'Bogʻlangan: {{date}} · xabarlar tili: {{language}}',
+    chatPhone: 'Botga ulashilgan raqam: {{phone}}',
     chatUnnamed: 'Telegram chati',
     thisChat: 'Shu chat',
     chatLanguage: 'Xabarlar tili',
@@ -3671,6 +3672,12 @@ export const uz: Texts<'one' | 'other'> = {
       title: 'Kirish',
       opening: 'Portal ochilmoqda…',
       chatLinkedContinue: 'Portalni ochish',
+    },
+    claim: {
+      title: 'Parolingizni tanlang',
+      text: 'Bu oilangizning logini. Parol tanlang: brauzerda ham u bilan kirasiz.',
+      openFromBot: 'Bu sahifani maktabning Telegram boti tugmasi orqali oching.',
+      submit: 'Saqlash va ochish',
     },
     chooseChild: 'Farzandni tanlang',
     childName: '{{first}} {{last}}',
@@ -4498,6 +4505,7 @@ export const uz: Texts<'one' | 'other'> = {
       resetLanguage: 'Varaqa tili',
       telegram: 'Telegram chatlari',
       telegramLinked: 'Bogʻlangan: {{date}} · xabarlar tili: {{language}}',
+      telegramPhone: 'Botga ulashilgan raqam: {{phone}}',
       telegramNone: 'Bogʻlanmagan',
       unlink: 'Uzish',
       unlinkTitle: '{{name}} akkauntidagi “{{chat}}” chatini uzasizmi?',
@@ -6508,6 +6516,10 @@ export const uz: Texts<'one' | 'other'> = {
           '{{unit}}, {{quarter}}-chorak uchun tayyorlangan tahrir soʻrovi hali yuborilmagan.',
         request_refused:
           '{{unit}}, {{quarter}}-chorak boʻyicha soʻrovingiz rad etildi: {{reason}}.',
+      },
+      portal: {
+        bot_claims_limit:
+          '{{student}} ({{className}}) uchun {{date}} kuni bot orqali ulanish urinishlari chegarasi (3) tugadi. Oila toʻgʻriligini tekshiring.',
       },
       journal: {
         lesson_about_to_lock:

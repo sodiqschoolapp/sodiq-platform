@@ -3509,6 +3509,7 @@ export const en = {
     unlinkThisText:
       'The portal will no longer open from this chat without the password, and you will be signed out here.',
     chatLine: 'Linked {{date}} · messages in {{language}}',
+    chatPhone: 'Phone shared with the bot: {{phone}}',
     chatUnnamed: 'Telegram chat',
     thisChat: 'This chat',
     chatLanguage: 'Language of the messages',
@@ -3632,6 +3633,12 @@ export const en = {
       title: 'Sign in',
       opening: 'Opening the portal…',
       chatLinkedContinue: 'Open the portal',
+    },
+    claim: {
+      title: 'Choose your password',
+      text: 'This is the login of your family. Choose a password; you will sign in with it in a browser too.',
+      openFromBot: 'Open this page with the button of the school\'s Telegram bot.',
+      submit: 'Save and open',
     },
     chooseChild: 'Choose a child',
     childName: '{{first}} {{last}}',
@@ -4453,6 +4460,7 @@ export const en = {
       resetLanguage: 'Language of the slip',
       telegram: 'Telegram chats',
       telegramLinked: 'Linked {{date}} · messages in {{language}}',
+      telegramPhone: 'Phone shared with the bot: {{phone}}',
       telegramNone: 'Not linked',
       unlink: 'Unlink',
       unlinkTitle: 'Unlink the chat “{{chat}}” of {{name}}?',
@@ -6444,6 +6452,10 @@ export const en = {
           'The edit request prepared for {{unit}}, quarter {{quarter}} is still waiting to be sent.',
         request_refused:
           'Your edit request for {{unit}}, quarter {{quarter}} is refused: {{reason}}.',
+      },
+      portal: {
+        bot_claims_limit:
+          '{{student}} ({{className}}) reached the limit of 3 sign-ups through the bot on {{date}}. Check that the family is the right one.',
       },
       journal: {
         lesson_about_to_lock:
