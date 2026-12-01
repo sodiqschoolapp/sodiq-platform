@@ -140,4 +140,4 @@ The owner chose **2**.
 | **11.41 Soat: lessons numbered by the bell schedule** | §2b: the bell schedule per branch and the soat everywhere a lesson is numbered. | 5 (a new area `bell_schedules` for the new routes; no role gains another right). 3: none, a new table only. |
 | **11.42 The timetable on a phone** | §2a: Kun as option A, Hafta as option C, after 11.41. | none |
 
-11.38 comes first (owner), then 11.39, 11.40, 11.41 and 11.42.
+The order (owner, 2 December 2026): 11.38, then 11.41 and 11.42, then 11.39 and 11.40.
