@@ -16994,9 +16994,9 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "id": "features/people/parent-account-part.tsx#button:people.parentAccount.unlink",
    "kind": "button",
    "label": {
-    "uz": "Telegramni uzish",
-    "ru": "Отвязать Telegram",
-    "en": "Unlink Telegram"
+    "uz": "Uzish",
+    "ru": "Отвязать",
+    "en": "Unlink"
    },
    "pages": [
     "/people/parents"
@@ -28733,6 +28733,25 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "How many times sending was tried."
+  },
+  {
+   "id": "features/portal/digest-log-page.tsx#column:digest.log.chat",
+   "kind": "column",
+   "label": {
+    "uz": "Chat",
+    "ru": "Чат",
+    "en": "Chat"
+   },
+   "pages": [
+    "/people/digest-log"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The Telegram chat the digest went to, by its Telegram first name (one of up to five chats of the account)."
   },
   {
    "id": "features/portal/digest-log-page.tsx#column:digest.log.children",

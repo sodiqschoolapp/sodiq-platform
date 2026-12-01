@@ -80,7 +80,8 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     telegram_sign_in_needed: 'Вход через Telegram не выполнен. Войдите с логином и паролем.',
     telegram_chat_linked:
       'Этот Telegram уже привязан к другому родительскому аккаунту. Сначала выйдите из него там или откройте портал в браузере.',
-    no_telegram_link: 'Этот чат Telegram уже не привязан к аккаунту. В списке — чаты, привязанные сейчас.',
+    no_telegram_link:
+      'Этот чат Telegram уже не привязан к аккаунту. В списке — чаты, привязанные сейчас.',
     telegram_chats_full:
       'Этот аккаунт уже привязан к пяти чатам Telegram. Отвяжите один из них в приложении, открытом из другого чата, или обратитесь в школу.',
     integration_key_person_refused:
@@ -3679,17 +3680,24 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     },
   },
   parent: {
-    telegram: 'Telegram',
-    telegramLinked: 'Привязан с {{date}}',
+    telegram: 'Привязанные чаты Telegram',
     telegramNone: 'Не привязан. Откройте портал из бота школы и один раз войдите там.',
-    unlink: 'Отвязать Telegram',
-    unlinkTitle: 'Отвязать Telegram?',
-    unlinkText: 'Портал больше не будет открываться из Telegram без вашего пароля.',
+    unlink: 'Отвязать',
+    unlinkTitle: 'Отвязать чат «{{name}}»?',
+    unlinkText:
+      'Портал больше не будет открываться из этого чата без пароля. Остальные чаты останутся привязанными.',
     title: 'Ваш аккаунт',
     language: 'Язык',
     password: 'Сменить пароль',
     signOut: 'Выйти',
     access: 'Вход и безопасность',
+    unlinkThisText:
+      'Портал больше не будет открываться из этого чата без пароля, и здесь вы выйдете из аккаунта.',
+    chatLine: 'Привязан {{date}} · сообщения на языке: {{language}}',
+    chatUnnamed: 'Чат Telegram',
+    thisChat: 'Этот чат',
+    chatLanguage: 'Язык сообщений',
+    chatsLimit: 'К аккаунту можно привязать до пяти чатов.',
   },
   digest: {
     settings: {
@@ -4669,13 +4677,14 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       resetText:
         'Все сеансы родителя завершатся, и будет напечатан новый бланк, действующий 7 дней.',
       resetLanguage: 'Язык бланка',
-      telegram: 'Telegram',
-      telegramLinked: 'Привязан с {{date}}',
+      telegram: 'Чаты Telegram',
+      telegramLinked: 'Привязан {{date}} · сообщения на языке: {{language}}',
       telegramNone: 'Не привязан',
-      unlink: 'Отвязать Telegram',
-      unlinkTitle: 'Отвязать Telegram у {{name}}?',
+      unlink: 'Отвязать',
+      unlinkTitle: 'Отвязать чат «{{chat}}» у {{name}}?',
       unlinkText:
-        'Портал больше не будет открываться из Telegram родителя без пароля. Пароль не меняется.',
+        'Портал больше не будет открываться из этого чата без пароля. Пароль и остальные чаты останутся.',
+      chatUnnamed: 'Чат Telegram',
     },
     // Task 11.31: the Parent logins made again.
     parentLogins: {

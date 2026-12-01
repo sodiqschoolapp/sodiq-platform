@@ -83,7 +83,8 @@ export const uz: Texts<'one' | 'other'> = {
     telegram_sign_in_needed: 'Telegram orqali kirib boʻlmadi. Login va parolingiz bilan kiring.',
     telegram_chat_linked:
       'Bu Telegram boshqa ota-ona akkauntiga bogʻlangan. Avval u yerda chiqing yoki portalni brauzerda oching.',
-    no_telegram_link: 'Bu Telegram chati akkauntga endi bogʻlanmagan. Roʻyxatda hozir bogʻlangan chatlar.',
+    no_telegram_link:
+      'Bu Telegram chati akkauntga endi bogʻlanmagan. Roʻyxatda hozir bogʻlangan chatlar.',
     telegram_chats_full:
       'Bu akkaunt allaqachon beshta Telegram chatiga bogʻlangan. Boshqa chatdan ochilgan ilovada ulardan birini uzing yoki maktabga murojaat qiling.',
     integration_key_person_refused:
@@ -3530,17 +3531,22 @@ export const uz: Texts<'one' | 'other'> = {
     },
   },
   parent: {
-    telegram: 'Telegram',
-    telegramLinked: '{{date}} dan bogʻlangan',
+    telegram: 'Bogʻlangan Telegram chatlari',
     telegramNone: 'Bogʻlanmagan. Portalni maktab botidan oching va u yerda bir marta kiring.',
-    unlink: 'Telegramni uzish',
-    unlinkTitle: 'Telegram uzilsinmi?',
-    unlinkText: 'Portal endi Telegramdan parolingizsiz ochilmaydi.',
+    unlink: 'Uzish',
+    unlinkTitle: '“{{name}}” chatini uzasizmi?',
+    unlinkText: 'Portal endi u chatdan parolsiz ochilmaydi. Boshqa chatlar bogʻlangan qoladi.',
     title: 'Akkauntingiz',
     language: 'Til',
     password: 'Parolni oʻzgartirish',
     signOut: 'Chiqish',
     access: 'Kirish va xavfsizlik',
+    unlinkThisText: 'Portal endi bu chatdan parolsiz ochilmaydi va bu yerda akkauntdan chiqasiz.',
+    chatLine: 'Bogʻlangan: {{date}} · xabarlar tili: {{language}}',
+    chatUnnamed: 'Telegram chati',
+    thisChat: 'Shu chat',
+    chatLanguage: 'Xabarlar tili',
+    chatsLimit: 'Akkauntga beshtagacha chat bogʻlash mumkin.',
   },
   digest: {
     settings: {
@@ -4487,12 +4493,13 @@ export const uz: Texts<'one' | 'other'> = {
       resetText:
         'Ota-onaning barcha seanslari tugaydi va 7 kun amal qiladigan yangi varaqa chop etiladi.',
       resetLanguage: 'Varaqa tili',
-      telegram: 'Telegram',
-      telegramLinked: '{{date}} dan bogʻlangan',
+      telegram: 'Telegram chatlari',
+      telegramLinked: 'Bogʻlangan: {{date}} · xabarlar tili: {{language}}',
       telegramNone: 'Bogʻlanmagan',
-      unlink: 'Telegramni uzish',
-      unlinkTitle: '{{name}} uchun Telegram uzilsinmi?',
-      unlinkText: 'Portal endi ota-onaning Telegramidan parolsiz ochilmaydi. Parol oʻzgarmaydi.',
+      unlink: 'Uzish',
+      unlinkTitle: '{{name}} akkauntidagi “{{chat}}” chatini uzasizmi?',
+      unlinkText: 'Portal endi u chatdan parolsiz ochilmaydi. Parol va boshqa chatlar qoladi.',
+      chatUnnamed: 'Telegram chati',
     },
     // Task 11.31: the Parent logins made again.
     parentLogins: {

@@ -90,8 +90,9 @@ export function PasswordPage() {
       setChanged(true);
     },
     onError: (error) => {
-      // Task 11.4: the change stands; the session owes no step any more.
-      if (error instanceof ApiFailure && error.code === 'telegram_chat_linked') {
+      // Task 11.4: the change stands; the session owes no step any more. Task 11.35: also when
+      // the account already has five chats.
+      if (linkRefused(error)) {
         void refreshSession(queryClient);
       }
     },
@@ -194,8 +195,9 @@ export function PasswordPage() {
           }}
         />
         <FailureAlert error={change.error ?? signOut.error} />
-        {/* Task 11.4: the password changed, the chat stayed linked to another account. */}
-        {change.error instanceof ApiFailure && change.error.code === 'telegram_chat_linked' ? (
+        {/* Task 11.4: the password changed, the chat stayed linked to another account; task
+            11.35: or the account already has five chats. */}
+        {linkRefused(change.error) ? (
           <Link to="/portal" className={buttonVariants({ variant: 'default', size })}>
             {t('portal.telegram.chatLinkedContinue')}
           </Link>
@@ -228,5 +230,13 @@ export function PasswordPage() {
         )}
       </form>
     </Frame>
+  );
+}
+
+/** Tasks 11.4 and 11.35: the password change stood, and only the chat's link was refused. */
+function linkRefused(error: unknown): boolean {
+  return (
+    error instanceof ApiFailure &&
+    (error.code === 'telegram_chat_linked' || error.code === 'telegram_chats_full')
   );
 }

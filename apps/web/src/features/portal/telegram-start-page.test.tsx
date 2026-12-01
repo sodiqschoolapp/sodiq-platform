@@ -87,6 +87,27 @@ describe('the start page of the mini app', () => {
     await screen.findByText(en.errors.telegram_chat_linked);
   });
 
+  // Task 11.35: a sixth chat of the account (`10`, Telegram: "with five open links it is refused
+  // until one is unlinked").
+  it('says so when the account already has five chats', async () => {
+    fakeApi({
+      'GET /api/auth/session': () => refusal('not_signed_in', 401),
+      'POST /api/auth/sign-in': (body) =>
+        typeof body === 'object' && body !== null && 'login' in body
+          ? refusal('telegram_chats_full', 409)
+          : refusal('telegram_sign_in_needed', 401),
+    });
+    renderApp('/portal/telegram');
+    fireEvent.change(await screen.findByLabelText(en.signIn.login), {
+      target: { value: 'd.karimova' },
+    });
+    fireEvent.change(screen.getByLabelText(en.signIn.password), {
+      target: { value: 'invented-password-12' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: en.signIn.submit }));
+    await screen.findByText(en.errors.telegram_chats_full);
+  });
+
   it('goes to the forced password change first, which sends the launch again', async () => {
     let session = sessionOf({ ...PARENT, mustChangePassword: true });
     const calls = fakeApi({

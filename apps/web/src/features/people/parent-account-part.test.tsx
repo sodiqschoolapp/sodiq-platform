@@ -60,8 +60,17 @@ const RESET_ROUTE = `POST /api/people/parents/${MOTHER.id}/password-reset`;
 
 const UNLINK_ROUTE = `POST /api/people/parents/${MOTHER.id}/telegram-unlink`;
 
-function open(telegramLinkedAt: string | null = null, responsible = true) {
-  let linkedAt = telegramLinkedAt;
+const CHAT_A = '0190a000-0000-7000-8000-0000000000c1';
+const CHAT_B = '0190a000-0000-7000-8000-0000000000c2';
+
+/** Task 11.35: the chats of the account, as the account part reads them. */
+const TWO_CHATS = [
+  { id: CHAT_A, firstName: 'Dilfuza', language: 'ru', linkedAt: '2026-10-08T05:00:00.000Z' },
+  { id: CHAT_B, firstName: null, language: 'uz', linkedAt: '2026-10-09T05:00:00.000Z' },
+] as const;
+
+function open(telegramChats: readonly (typeof TWO_CHATS)[number][] = [], responsible = true) {
+  let chats = [...telegramChats];
   const calls = fakeApi({
     'GET /api/auth/session': () =>
       json(sessionOf({ assignments: [{ role: 'academic_vice_principal', branchId: NORTH.id }] })),
@@ -85,12 +94,13 @@ function open(telegramLinkedAt: string | null = null, responsible = true) {
             otherBranch: false,
             className: '7 Oxford',
           },
-          telegramLinkedAt: linkedAt,
+          telegramChats: chats,
         },
       }),
     [RESET_ROUTE]: () => json(RESET),
-    [UNLINK_ROUTE]: () => {
-      linkedAt = null;
+    [UNLINK_ROUTE]: (body) => {
+      const { linkId } = body as { linkId: string };
+      chats = chats.filter((chat) => chat.id !== linkId);
       return nothing();
     },
   });
@@ -99,37 +109,46 @@ function open(telegramLinkedAt: string | null = null, responsible = true) {
 }
 
 describe('the Parent account on the Parent panel', () => {
-  // Task 11.4: "Unlink Telegram" on the Parent page (`edge/close-relatives`).
-  it('names the Telegram link and unlinks it after asking', async () => {
-    const { calls } = open('2026-10-08T05:00:00.000Z');
+  // Task 11.4, several chats since task 11.35 (`10`, Telegram: "the Parent page shows the same
+  // list to staff"; `edge/close-relatives`: "\"Unlink\" on the Parent page ends one chat's link").
+  it('lists the chats and unlinks one after asking, naming the chat and the parent', async () => {
+    const { calls } = open(TWO_CHATS);
     const part = await screen.findByRole('region', { name: en.people.parentAccount.title });
-    await waitFor(() => {
-      expect(part.textContent).toContain(
-        en.people.parentAccount.telegramLinked.replace('{{date}}', '8 October 2026'),
-      );
-    });
-    fireEvent.click(within(part).getByRole('button', { name: en.people.parentAccount.unlink }));
+    const list = await within(part).findByRole('list', { name: en.people.parentAccount.telegram });
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.textContent).toContain('Dilfuza');
+    expect(rows[0]?.textContent).toContain('Linked 8 October 2026');
+    expect(rows[0]?.textContent).toContain('messages in Русский');
+    expect(rows[1]?.textContent).toContain(en.people.parentAccount.chatUnnamed);
+    fireEvent.click(
+      within(rows[1] as HTMLElement).getByRole('button', { name: en.people.parentAccount.unlink }),
+    );
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog.textContent).toContain('Dilfuza Rahimova');
+    expect(dialog.textContent).toContain(en.people.parentAccount.chatUnnamed);
     expect(calls.some((call) => call.route === UNLINK_ROUTE)).toBe(false);
     fireEvent.click(within(dialog).getByRole('button', { name: en.people.parentAccount.unlink }));
     await waitFor(() => {
-      expect(part.textContent).toContain(en.people.parentAccount.telegramNone);
+      expect(within(list).getAllByRole('listitem')).toHaveLength(1);
     });
-    expect(calls.filter((call) => call.route === UNLINK_ROUTE)).toHaveLength(1);
-    expect(within(part).queryByRole('button', { name: en.people.parentAccount.unlink })).toBeNull();
+    expect(calls.filter((call) => call.route === UNLINK_ROUTE).map((call) => call.body)).toEqual([
+      { linkId: CHAT_B },
+    ]);
   });
 
   // Task 11.34: only the responsible relative holds the family account.
   it('says when the relative is not the responsible relative, and still unlinks the chat', async () => {
-    open('2026-10-08T05:00:00.000Z', false);
+    open(TWO_CHATS, false);
     const part = await screen.findByRole('region', { name: en.people.parentAccount.title });
     await waitFor(() => {
       expect(part.querySelector('[data-not-responsible]')?.textContent).toBe(
         en.people.parentAccount.notResponsibleHeld,
       );
     });
-    expect(within(part).getByRole('button', { name: en.people.parentAccount.unlink })).toBeTruthy();
+    expect(
+      within(part).getAllByRole('button', { name: en.people.parentAccount.unlink }),
+    ).toHaveLength(2);
   });
 
   it('offers no unlink without a link', async () => {
