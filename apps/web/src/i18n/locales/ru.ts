@@ -3697,7 +3697,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     chatUnnamed: 'Чат Telegram',
     thisChat: 'Этот чат',
     chatLanguage: 'Язык сообщений',
-    chatsLimit: 'К аккаунту можно привязать до пяти чатов.',
   },
   digest: {
     settings: {

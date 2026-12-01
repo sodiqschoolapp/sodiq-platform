@@ -164,10 +164,41 @@ describe('the routes of the parents digest', () => {
         attempts: 8,
       })
       .execute();
+    // Task 11.35 (permission review of the code of #423, should-fix 4): a second chat of the same
+    // account, with its own digest of the same day; each row names its chat.
+    const second = await t.database.migrator
+      .insertInto('telegram_links')
+      .values({
+        account_id: parent.accountId,
+        telegram_user_id: '7200099',
+        linked_at: new Date('2026-10-02T10:00:00+05:00'),
+        first_name: 'Aziza',
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await t.database.migrator
+      .insertInto('digests')
+      .values({
+        account_id: parent.accountId,
+        digest_date: '2026-10-21',
+        telegram_link_id: second.id,
+        due_at: new Date('2026-10-21T19:00:00+05:00'),
+        next_try_at: new Date('2026-10-21T19:00:00+05:00'),
+        status: 'blocked',
+      })
+      .execute();
     const response = await request(t.kit.server).get('/api/digest-log').set('Cookie', t.admin);
     expect(response.status).toBe(200);
     const log = digestLogSchema.parse(response.body);
-    expect(log.total).toBe(1);
+    expect(log.total).toBe(2);
+    expect(
+      log.rows
+        .map((row) => [row.status, row.chatName])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    ).toEqual([
+      ['blocked', 'Aziza'],
+      ['failed', null],
+    ]);
     const relative = await t.database.migrator
       .selectFrom('relative_accounts')
       .innerJoin('relatives', 'relatives.id', 'relative_accounts.relative_id')
@@ -175,7 +206,7 @@ describe('the routes of the parents digest', () => {
       .where('relative_accounts.account_id', '=', parent.accountId)
       .executeTakeFirstOrThrow();
     expect(relative.full_name).not.toBe('');
-    expect(log.rows[0]).toMatchObject({
+    expect(log.rows.find((row) => row.status === 'failed')).toMatchObject({
       digestDate: '2026-10-21',
       parentName: relative.full_name,
       status: 'failed',
@@ -227,6 +258,8 @@ describe('the routes of the parents digest', () => {
     expect(response.status, JSON.stringify(response.body)).toBe(200);
     expect(relativeReportSchema.parse(response.body).relative.account?.digests).toEqual([
       { digestDate: '2026-10-21', status: 'failed', sentAt: null },
+      // Task 11.35: the digest of the second chat of the account (the send log test above).
+      { digestDate: '2026-10-21', status: 'blocked', sentAt: null },
     ]);
   });
 });

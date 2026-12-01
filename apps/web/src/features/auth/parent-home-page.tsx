@@ -141,7 +141,6 @@ function TelegramSection(): React.JSX.Element {
   return (
     <AccountSection title={t('parent.telegram')}>
       {body}
-      <p className="text-xs text-muted-foreground">{t('parent.chatsLimit')}</p>
       <FailureAlert error={unlink.error} />
     </AccountSection>
   );

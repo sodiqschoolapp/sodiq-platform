@@ -3546,7 +3546,6 @@ export const uz: Texts<'one' | 'other'> = {
     chatUnnamed: 'Telegram chati',
     thisChat: 'Shu chat',
     chatLanguage: 'Xabarlar tili',
-    chatsLimit: 'Akkauntga beshtagacha chat bogʻlash mumkin.',
   },
   digest: {
     settings: {

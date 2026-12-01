@@ -156,6 +156,19 @@ describe('the Telegram chat link', () => {
     return { studentId, relativeId, account, login: account.login };
   }
 
+  /** A further chat of a linked parent, linked and then ended: its link id. */
+  async function endedLinkOf(linked: { login: string; account: { id: string } }): Promise<string> {
+    const chatId = chat();
+    cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD, launch(chatId)));
+    const link = await openLinkOfChat(chatId);
+    await t.database.migrator
+      .updateTable('telegram_links')
+      .set({ ended_at: t.clock.now(), end_reason: 'unlinked' })
+      .where('id', '=', link?.id ?? '')
+      .execute();
+    return link?.id ?? '';
+  }
+
   /** A parent linked to a new chat through the mini app, with the session it opened. */
   async function linkedParent(branch = t.north) {
     const one = await parent(branch);
@@ -1229,7 +1242,10 @@ describe('the Telegram chat link', () => {
       refusedWith(await ownChats(), 401, 'not_signed_in');
       const stranger = await linkedParent();
       const strangers = (await linksOf(stranger.account.id))[0]?.id ?? '';
-      for (const id of [strangers, UNKNOWN]) {
+      // Permission review of the code of #423, should-fix 1: an ended link of another account is
+      // 404 too, never 409, which would tell that it exists.
+      const strangersEnded = await endedLinkOf(stranger);
+      for (const id of [strangers, strangersEnded, UNKNOWN]) {
         const before = await rowsOf();
         refusedWith(await unlinkOwn(id, linked.cookie), 404, 'not_found');
         refusedWith(await unlinkOwn(id, t.teacher), 404, 'not_found');
@@ -1426,12 +1442,47 @@ describe('the Telegram chat link', () => {
       const linked = await linkedParent();
       const stranger = await linkedParent();
       const strangers = (await linksOf(stranger.account.id))[0]?.id ?? '';
-      for (const linkId of [strangers, UNKNOWN]) {
+      const strangersEnded = await endedLinkOf(stranger);
+      for (const linkId of [strangers, strangersEnded, UNKNOWN]) {
         const before = await rowsOf();
         refusedWith(await unlinkBy(linked.relativeId, linkId), 404, 'not_found');
         refusedWith(await unlinkBy(linked.relativeId, linkId, t.north, t.admin), 404, 'not_found');
         expect(await rowsOf()).toEqual(before);
       }
+    });
+
+    // Permission review of the code of #423, should-fix 2: a relative of the branch with no
+    // account has no chat to unlink.
+    it('answers 404 for a relative with no account, with nothing changed', async () => {
+      const { relativeId } = await parents.student(t.north);
+      const stranger = await linkedParent();
+      const strangers = (await linksOf(stranger.account.id))[0]?.id ?? '';
+      const before = await rowsOf();
+      refusedWith(await unlinkBy(relativeId, strangers), 404, 'not_found');
+      refusedWith(await unlinkBy(relativeId, strangers, t.north, t.admin), 404, 'not_found');
+      expect(await rowsOf()).toEqual(before);
+    });
+
+    // Permission review of the code of #423, should-fix 3: the chats as each reader of the account
+    // part reads them; another branch's reader is refused the record.
+    it('lists the chats to the Super Admin, and nothing to a reader of another branch', async () => {
+      const linked = await linkedParent();
+      const read = await t.get(
+        `/api/people/parents/${linked.relativeId}/account`,
+        t.north,
+        t.admin,
+      );
+      expect(read.status, JSON.stringify(read.body)).toBe(200);
+      expect(parentAccountSchema.parse(read.body).account?.telegramChats).toMatchObject([
+        { firstName: 'Invented', language: 'uz' },
+      ]);
+      const elsewhere = await t.get(
+        `/api/people/parents/${linked.relativeId}/account`,
+        t.south,
+        southVice,
+      );
+      refusedWith(elsewhere, 404, 'not_found');
+      expect(JSON.stringify(elsewhere.body)).not.toContain('Invented');
     });
 
     it('refuses a body without the chat, or with a field of another kind', async () => {

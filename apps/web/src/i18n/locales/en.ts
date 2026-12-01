@@ -3508,7 +3508,6 @@ export const en = {
     chatUnnamed: 'Telegram chat',
     thisChat: 'This chat',
     chatLanguage: 'Language of the messages',
-    chatsLimit: 'Up to five chats can be linked to the account.',
   },
   digest: {
     settings: {
