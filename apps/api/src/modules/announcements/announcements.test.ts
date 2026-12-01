@@ -952,11 +952,12 @@ describe('announcements and events', () => {
   });
 
   describe('the bot’s messages', () => {
-    it('sends one message to each parent reached, in the parent’s language, in plain text', async () => {
+    it('sends one message to each chat reached, in the chat’s language, in plain text', async () => {
       await t.database.migrator
-        .updateTable('accounts')
+        // Task 11.35: the chat's language (`10`, Language), no longer the account's.
+        .updateTable('telegram_links')
         .set({ language: 'ru' })
-        .where('id', '=', motherA.accountId)
+        .where('account_id', '=', motherA.accountId)
         .execute();
       const one = await made(a.branch, event({ kind: 'grades', grades: [7] }), cookies.vice);
       await send(one.id);
@@ -1309,9 +1310,10 @@ describe('announcements and events', () => {
         ['uz', 'Sodiq maktabi: eʼlon'],
       ] as const) {
         await t.database.migrator
-          .updateTable('accounts')
+          // Task 11.35: the chat's language (`10`, Language), no longer the account's.
+          .updateTable('telegram_links')
           .set({ language })
-          .where('id', '=', motherA.accountId)
+          .where('account_id', '=', motherA.accountId)
           .execute();
         const one = await made(
           a.branch,
