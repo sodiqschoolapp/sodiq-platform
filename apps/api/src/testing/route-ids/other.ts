@@ -75,6 +75,8 @@ const SEND_404 = `${F} > refuses a question with a file of another branch, anoth
 const FILE_RULE =
   '02, Assistant, Audit: the person sees their own conversations and their files; task 11.22';
 
+const TG_OWN = `src/modules/auth/telegram.test.ts > refuses without a session, another account’s chat, an unknown one, one already ended and a staff account`;
+
 const OWN_RULE = '.claude/rules/api.md, @AnySignedIn: never on one named in the request';
 
 const line = (
@@ -155,6 +157,10 @@ export const OTHER_IDS: RouteIds = {
   ],
   'POST /api/audit/entries/:id/show': [
     line('path:id', 'audit entry', 'branch', '.claude/rules/api.md, task 1.3', [SHOW]),
+  ],
+  // Task 11.35: a chat of the parent's own account.
+  'DELETE /api/auth/telegram-links/:linkId': [
+    line('path:linkId', 'Telegram link', 'own', OWN_RULE, [TG_OWN]),
   ],
   'DELETE /api/auth/trusted-devices/:id': [
     line('path:id', 'trusted device (session)', 'own', OWN_RULE, [DEVICE]),

@@ -138,11 +138,11 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 
 ## The routes in numbers
 
-- Routes of the application: 589, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
-- Without sign-in: 5. For the own account: 24. The parent portal: 8. With a permission of the table: 551.
+- Routes of the application: 590, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
+- Without sign-in: 5. For the own account: 25. The parent portal: 8. With a permission of the table: 551.
 - Open to integration keys: 108 (tasks 10.10 and 10.11).
 - Routes with a limit inside the route: 176.
-- Routes that take an id: 450, with 952 ids (branch 792, school 107, own 20, none 33).
+- Routes that take an id: 451, with 954 ids (branch 792, school 107, own 22, none 33).
 - Areas of the permission table: 72.
 
 ## Routes without a role
@@ -160,7 +160,7 @@ Without sign-in (`PUBLIC_ROUTES`, `apps/api/src/testing/route-access-list.ts`; h
 Every signed-in account, for its own account only (`@AnySignedIn`):
 
 - `DELETE /api/auth/photo`
-- `DELETE /api/auth/telegram-link` (a parent session too, task 11.1)
+- `DELETE /api/auth/telegram-links/:linkId` (a parent session too, task 11.1)
 - `DELETE /api/auth/trusted-devices/:id`
 - `GET /api/auth/digest-frequency` (a parent session too, task 11.1)
 - `GET /api/auth/photo`
@@ -168,6 +168,7 @@ Every signed-in account, for its own account only (`@AnySignedIn`):
 - `GET /api/auth/session` (a parent session too, task 11.1)
 - `GET /api/auth/sessions`
 - `GET /api/auth/sign-in-history`
+- `GET /api/auth/telegram-links` (a parent session too, task 11.1)
 - `GET /api/auth/trusted-devices`
 - `GET /api/notifications`
 - `POST /api/auth/password` (a parent session too, task 11.1)
@@ -730,6 +731,7 @@ For every id a route takes, in its path, its query or its body, the record it na
 
 | Route | Id | Record | Kind | Proved by |
 | --- | --- | --- | --- | --- |
+| `DELETE /api/auth/telegram-links/:linkId` | `path:linkId` | Telegram link | own | `src/modules/auth/telegram.test.ts > refuses without a session, another account’s chat, an unknown one, one already ended and a staff account` |
 | `DELETE /api/auth/trusted-devices/:id` | `path:id` | trusted device (session) | own | `src/modules/auth/trusted-devices.test.ts > but not by another account: its id is answered as not found and stays signed in` |
 | `DELETE /api/exemptions/:id/document` | `path:id` | exemption | branch | `src/modules/journal/exemption-files.test.ts > answers 404 for another branch’s and an unknown exemption, and 409 for a voided one` |
 | `DELETE /api/feedback-reports/:id/handled` | `path:id` | feedback report | school | `src/modules/feedback/feedback-list.test.ts > answers 404 for an unknown report, and writes nothing` |
@@ -1116,6 +1118,7 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `POST /api/people/parent-accounts/never-used/export` | `body:ids` | relative | branch | `src/modules/people/parent-accounts.test.ts > answers 404 in the file for a relative of another branch or unknown, with nothing logged` |
 | `POST /api/people/parents/:relativeId/password-reset` | `path:relativeId` | relative | branch | `src/modules/people/parent-accounts.test.ts > answers 404 for a relative of another branch or unknown` |
 | `POST /api/people/parents/:relativeId/telegram-unlink` | `path:relativeId` | relative | branch | `src/modules/auth/telegram.test.ts > answers 404 for a relative of another branch or unknown` |
+| `POST /api/people/parents/:relativeId/telegram-unlink` | `body:linkId` | Telegram link | own | `src/modules/auth/telegram.test.ts > answers 404 for a chat of another account or unknown, with nothing changed` |
 | `POST /api/people/relatives/:id/merge` | `path:id` | relative | branch | `src/modules/people/relative-owners.test.ts > answers 404 for a path id or an otherId of another branch and an unknown one`<br>`src/modules/people/relative-owners.test.ts > answers 404 to the Super Admin for a path id outside the branch of the request and unknown ids` |
 | `POST /api/people/relatives/:id/merge` | `body:otherId` | relative | branch | `src/modules/people/relative-owners.test.ts > answers 404 for a path id or an otherId of another branch and an unknown one`<br>`src/modules/people/relative-owners.test.ts > answers 404 to the Super Admin for a path id outside the branch of the request and unknown ids` |
 | `POST /api/people/relatives/:id/report` | `path:id` | relative | branch | `src/modules/people/personal-data.test.ts > answers 404 for a person of another branch, an unknown id and a vacancy, writing nothing` |

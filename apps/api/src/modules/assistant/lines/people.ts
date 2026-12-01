@@ -507,7 +507,7 @@ export const PEOPLE_LINES: Readonly<Record<string, AssistantRouteLine>> = {
   'GET /api/people/parents/:relativeId/account': {
     group: 'students',
     description:
-      'The Parent account of a relative: login, signed in, the latest slip and the Telegram link.',
+      'The Parent account of a relative: login, signed in, the latest slip and the linked Telegram chats (up to five).',
   },
   'POST /api/people/parents/:relativeId/password-reset': {
     kind: 'change',
@@ -519,7 +519,8 @@ export const PEOPLE_LINES: Readonly<Record<string, AssistantRouteLine>> = {
   'POST /api/people/parents/:relativeId/telegram-unlink': {
     kind: 'change',
     group: 'students',
-    description: 'Ends the Telegram link of a Parent account.',
+    description:
+      'Ends the Telegram link of one chat of a Parent account, named by its id from the account part (telegramChats).',
     basis: PARENT_ACCOUNT_BASIS,
     records: ['path:relativeId'],
   },

@@ -39,7 +39,7 @@ describe('the routes that work without sign-in', () => {
   it('are found among all routes of the application', () => {
     expect(routesOf(app).map((route) => route.name)).toEqual([
       'DELETE /api/auth/photo',
-      'DELETE /api/auth/telegram-link',
+      'DELETE /api/auth/telegram-links/:linkId',
       'DELETE /api/auth/trusted-devices/:id',
       'DELETE /api/exemptions/:id/document',
       'DELETE /api/feedback-reports/:id/handled',
@@ -73,6 +73,7 @@ describe('the routes that work without sign-in', () => {
       'GET /api/auth/session',
       'GET /api/auth/sessions',
       'GET /api/auth/sign-in-history',
+      'GET /api/auth/telegram-links',
       'GET /api/auth/trusted-devices',
       'GET /api/classes',
       'GET /api/classes/:id',

@@ -332,9 +332,12 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   'POST /api/auth/sign-out-everywhere': 'any_signed_in',
   'PUT /api/auth/language': 'any_signed_in_parent',
   // Task 11.4 (approved by the owner on 6 November 2026: "the `parent` role links and unlinks
-  // its own chat"; plan of #298, review decision 4, Look first): the fifth route of a parent
-  // session. A staff session is answered 409 `no_telegram_link` (telegram.test.ts).
-  'DELETE /api/auth/telegram-link': 'any_signed_in_parent',
+  // its own chat"; plan of #298, review decision 4, Look first), one chat of several since task
+  // 11.35 (approved with the spec change of 30 November 2026: "the `parent` role reads and
+  // unlinks the chats of its own account"). A staff session has no chat: the list is empty and
+  // a link id is answered 404 (telegram.test.ts).
+  'GET /api/auth/telegram-links': 'any_signed_in_parent',
+  'DELETE /api/auth/telegram-links/:linkId': 'any_signed_in_parent',
   // Task 11.5 (approved by the owner on 6 November 2026: "the `parent` role edits its own
   // frequency and language"; plan of #299, decision 1, Look first): the sixth and seventh
   // routes of a parent session. A staff session is answered 403 (digest.routes.test.ts).
