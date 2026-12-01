@@ -37,6 +37,7 @@ export function ParentsPage() {
   const canRemakeLogins = role !== null && permits(PERMISSIONS, role, 'parent_logins', 'view');
   // Task 11.33: brothers and sisters under one responsible relative.
   const canFixFamilies = role !== null && permits(PERMISSIONS, role, 'families', 'view');
+  const canSwitchFamilies = role !== null && permits(PERMISSIONS, role, 'family_accounts', 'view');
   const all = useQuery(relativesQuery(branchId));
   // "No valid phone" comes from the server, which knows the active students
   // of the branch (task 2.5b-1, decision 3).
@@ -116,10 +117,19 @@ export function ParentsPage() {
           { label: t('people.title'), to: '/people' },
         ]}
         related={
-          canFixFamilies ? (
-            <PageLink to="/people/parents/families" icon={GroupIcon}>
-              {t('people.families.link')}
-            </PageLink>
+          canFixFamilies || canSwitchFamilies ? (
+            <>
+              {canFixFamilies ? (
+                <PageLink to="/people/parents/families" icon={GroupIcon}>
+                  {t('people.families.link')}
+                </PageLink>
+              ) : null}
+              {canSwitchFamilies ? (
+                <PageLink to="/people/parents/family-switch" icon={GroupIcon}>
+                  {t('people.familySwitch.link')}
+                </PageLink>
+              ) : null}
+            </>
           ) : undefined
         }
         actions={

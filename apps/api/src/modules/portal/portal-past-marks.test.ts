@@ -349,6 +349,52 @@ describe('the past marks in the parent portal', () => {
     }
   });
 
+  // Task 11.34 (pull request #422): from the stored moment of the switch to family accounts, a
+  // relative who is not the child's main contact is refused as for another family's child.
+  it('answers 404 on each page after the switch for a relative who is not the main contact', async () => {
+    // Portal access on, receives notices on, the child active: every other value lets the second
+    // relative in; their own child keeps their account signed in after the switch.
+    const second = await parents.relativeOf(t.north, child);
+    await parents.childOf(t.north, second);
+    const session = await parents.session(second);
+    const at = new Date(MOMENT);
+    const statusesOf = async (cookie: string, accountId: string) => {
+      t.clock.set(MOMENT);
+      try {
+        await t.database.migrator
+          .updateTable('sessions')
+          .set({ created_at: at, last_used_at: at })
+          .where('account_id', '=', accountId)
+          .execute();
+        const statuses: number[] = [];
+        for (const page of ['grades', 'attendance?date=2026-09-07', 'homework?date=2026-09-07']) {
+          const response = await request(t.kit.server)
+            .get(`/api/portal/children/${child}/${page}`)
+            .set('Cookie', cookie);
+          statuses.push(response.status);
+        }
+        return statuses;
+      } finally {
+        t.clock.set(START);
+      }
+    };
+    const branchesOf = async (accountId: string) =>
+      (
+        await sql<{ b: string }>`
+          select b from portal_past_mark_branches(${accountId}::uuid, ${child}::uuid, ${at}) b
+        `.execute(t.database.migrator)
+      ).rows.map((one) => one.b);
+    expect(await statusesOf(session.cookie, session.account.id)).toEqual([200, 200, 200]);
+    expect(await branchesOf(session.account.id)).toEqual([t.north]);
+    await parents.switched(at, async () => {
+      expect(await statusesOf(session.cookie, session.account.id)).toEqual([404, 404, 404]);
+      expect(await branchesOf(session.account.id)).toEqual([]);
+      // The main contact still sees the child's past marks.
+      expect(await statusesOf(parent.cookie, parent.accountId)).toEqual([200, 200, 200]);
+      expect(await branchesOf(parent.accountId)).toEqual([t.north]);
+    });
+  });
+
   it('keeps showing the marks of the branch a child moved from (edge/academic-year)', async () => {
     await moveStudentBranch(
       t.database.migrator,

@@ -85,6 +85,7 @@ import { StudentImportPage } from '@/features/people/student-import-page';
 import { StudentsPage } from '@/features/people/students-page';
 import { ParentsPage } from '@/features/people/parents-page';
 import { SplitFamiliesPage } from '@/features/people/split-families-page';
+import { FamilySwitchPage } from '@/features/people/family-switch-page';
 import { DigestLogPage } from '@/features/portal/digest-log-page';
 import { VacanciesPage } from '@/features/people/vacancies-page';
 import { YearsPage } from '@/features/setup/years-page';
@@ -848,6 +849,13 @@ const splitFamiliesRoute = createRoute({
   component: guarded('families', SplitFamiliesPage),
 });
 
+/** The switch to family accounts, the Super Admin alone (task 11.34). */
+const familySwitchRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/people/parents/family-switch',
+  component: guarded('family_accounts', FamilySwitchPage),
+});
+
 /** The vacancies, the second section of the teacher list (task 2.2b). */
 const vacanciesRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -1173,6 +1181,7 @@ const routeTree = rootRoute.addChildren([
     parentSlipsRoute,
     parentsNeverUsedRoute,
     splitFamiliesRoute,
+    familySwitchRoute,
     digestLogRoute,
     announcementsRoute,
     announcementsManageRoute,

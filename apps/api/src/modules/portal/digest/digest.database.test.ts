@@ -1042,4 +1042,92 @@ describe('the parents digest', () => {
     expect(text).toContain('Nodir');
     expect(text).toMatch(listed('26-okt', 'kelmagan'));
   });
+
+  // Task 11.34 (pull request #422): from the stored moment of the switch to family accounts, the
+  // digest names only the children whose main contact (responsible relative) the account's
+  // relative is; the check just before sending applies it to a digest that fell due before.
+  describe('the switch to family accounts (task 11.34)', () => {
+    let zarina: string;
+    let mainZ: { accountId: string; chat: string };
+    let secondZ: { accountId: string; chat: string };
+    let monday: { subject: string; second: string };
+
+    const lessonOn = async (subjectId: string, date: string) =>
+      (
+        await t.database.migrator
+          .selectFrom('lessons')
+          .select('id')
+          .where('class_id', '=', s.otherClass)
+          .where('subject_id', '=', subjectId)
+          .where('lesson_date', '=', date)
+          .executeTakeFirstOrThrow()
+      ).id;
+
+    beforeAll(async () => {
+      // Zarina: her main contact and a second relative, each linked to a chat, daily. The second
+      // relative's link has portal access on and receives notices on, Zarina active: every
+      // other value lets the second relative in.
+      const family = await parents.student(s.branch);
+      zarina = family.studentId;
+      await named(zarina, 'Zarina');
+      await parents.members.member({
+        branch: s.branch,
+        classId: s.otherClass,
+        studentId: zarina,
+        from: '2026-09-01',
+      });
+      const second = await parents.relativeOf(s.branch, zarina);
+      mainZ = await linked(family.relativeId, '2026-11-22T10:00:00+05:00');
+      secondZ = await linked(second, '2026-11-22T10:00:00+05:00');
+      await frequency(mainZ.accountId, 'daily');
+      await frequency(secondZ.accountId, 'daily');
+      monday = {
+        subject: await lessonOn(s.subject, '2026-11-23'),
+        second: await lessonOn(s.secondSubject ?? '', '2026-11-23'),
+      };
+    }, 240_000);
+
+    it('names the child to a relative who is not the main contact before the switch, and not after', async () => {
+      await saveOn('2026-11-23T15:00:00+05:00', [
+        { lessonId: monday.subject, studentId: zarina, value: 0 },
+      ]);
+      await run('2026-11-23T19:00:00+05:00');
+      expect(messagesTo(mainZ.chat).join('\n')).toContain('Zarina');
+      expect(messagesTo(secondZ.chat).join('\n')).toContain('Zarina');
+      const before = {
+        main: messagesTo(mainZ.chat).length,
+        second: messagesTo(secondZ.chat).length,
+      };
+
+      await saveOn('2026-11-24T10:00:00+05:00', [
+        { lessonId: monday.second, studentId: zarina, value: 0 },
+      ]);
+      await parents.switched(new Date('2026-11-24T12:00:00+05:00'), async () => {
+        await run('2026-11-24T19:00:00+05:00');
+      });
+      expect(messagesTo(secondZ.chat).length).toBe(before.second);
+      expect((await digestOf(secondZ.accountId, '2026-11-24'))?.status).not.toBe('delivered');
+      // The main contact still gets Zarina.
+      expect(messagesTo(mainZ.chat).slice(before.main).join('\n')).toContain('Zarina');
+    });
+
+    it('sends nothing of a digest that fell due before the switch to an account the switch blocks', async () => {
+      await saveOn('2026-11-25T10:00:00+05:00', [
+        { lessonId: monday.second, studentId: zarina, value: 2 },
+      ]);
+      // Due at 19:00, before the switch; the switch at 19:00:30; the send at 19:01.
+      await at('2026-11-25T19:00:00+05:00', () => digest.tick());
+      expect((await digestOf(secondZ.accountId, '2026-11-25'))?.status).toBe('due');
+      const before = {
+        main: messagesTo(mainZ.chat).length,
+        second: messagesTo(secondZ.chat).length,
+      };
+      await parents.switched(new Date('2026-11-25T19:00:30+05:00'), async () => {
+        await run('2026-11-25T19:01:00+05:00');
+      });
+      expect(messagesTo(secondZ.chat).length).toBe(before.second);
+      expect((await digestOf(secondZ.accountId, '2026-11-25'))?.status).toBe('nothing');
+      expect(messagesTo(mainZ.chat).slice(before.main).join('\n')).toContain('Zarina');
+    });
+  });
 });

@@ -144,6 +144,11 @@ export type ParentClassParams = z.infer<typeof parentClassParamsSchema>;
 
 /** The account part of the Parent page. `account` is null before the first print. */
 export const parentAccountSchema = z.object({
+  /**
+   * Task 11.34: the relative is the responsible relative (main contact, portal access on) of an
+   * active student of the branch. Only the responsible relative holds the family account.
+   */
+  responsible: z.boolean(),
   account: z
     .object({
       login: z.string(),
@@ -248,8 +253,8 @@ export const familySwitchAccountSchema = z.object({
   ownPassword: z.boolean(),
   /** Open Telegram chat links, ended by the switch with no message. */
   openChats: z.number().int().min(0),
-  /** Open sessions, ended by the switch. */
-  openSessions: z.number().int().min(0),
+  /** Open sign-ins (browser sessions), ended by the switch. */
+  openSignIns: z.number().int().min(0),
 });
 
 export type FamilySwitchAccount = z.infer<typeof familySwitchAccountSchema>;

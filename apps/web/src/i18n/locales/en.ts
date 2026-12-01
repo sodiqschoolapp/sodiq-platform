@@ -51,6 +51,14 @@ export const en = {
       'This parent has chosen a password already and gets no new slip. If the password is forgotten, reset it on the Parent page.',
     parent_logins_changed:
       'The list of logins to make again changed since it was shown. It has been read again: check it and confirm.',
+    family_switch_done:
+      'The school has already switched to family accounts. Nothing more to do here.',
+    families_split:
+      'Some brothers and sisters still have different responsible relatives. Put each family under one relative first, then switch.',
+    family_switch_changed:
+      'The accounts to switch off changed since the preview was shown. It has been read again: check it and confirm.',
+    parent_not_responsible:
+      "This relative is not the responsible relative of a student here, so they have no family account. Make them responsible on the student's Relatives tab first.",
     families_changed:
       'The list of families changed since it was shown. It has been read again: check it and confirm.',
     families_one_at_a_time: 'Confirm one family at a time.',
@@ -1924,6 +1932,8 @@ export const en = {
       RelativesController_changeResponsible: 'Change the responsible relative',
       FamiliesController_list: 'Read the families with different responsible relatives',
       FamiliesController_confirm: 'Put brothers and sisters under one responsible relative',
+      FamilySwitchController_preview: 'Read the preview of the switch to family accounts',
+      FamilySwitchController_confirm: 'Switch the school to family accounts',
       RelativesController_unlink: 'Unlink a relative',
       ResultsReportsController_attendance: 'Read the attendance report',
       ResultsReportsController_attendanceExport: 'Export the attendance report',
@@ -2144,6 +2154,7 @@ export const en = {
       parent_accounts: 'Parent accounts and slips',
       parent_logins: 'Parent logins made again',
       families: 'Brothers and sisters under one responsible relative',
+      family_accounts: 'The switch to family accounts',
       past_marks: 'Past marks from before go-live',
       personal_data_report: 'Personal data report',
       plan_masters: 'Master plans',
@@ -4412,6 +4423,9 @@ export const en = {
     },
     parentAccount: {
       title: 'Parent account',
+      notResponsible: 'Not the responsible relative: no family account.',
+      notResponsibleHeld:
+        'Not the responsible relative: this account signs in only until the school switches to family accounts.',
       none: 'No account yet: it is made when the slips of a class are printed.',
       login: 'Login',
       signedIn: 'Signed in',
@@ -4550,6 +4564,32 @@ export const en = {
       apart_other: '{{count}} families with no common relative',
       apartText: 'Link one relative to every child of the family first.',
     },
+    familySwitch: {
+      link: 'Switch to family accounts',
+      title: 'Switch to family accounts',
+      intro:
+        'After the switch, only the responsible relative of each student signs in and sees the children. It is made once for the whole school.',
+      splitTitle: 'Brothers and sisters',
+      noneSplit: 'Every family has one responsible relative.',
+      split_one: '{{count}} family still has different responsible relatives. Fix it first.',
+      split_other: '{{count}} families still have different responsible relatives. Fix them first.',
+      accountsTitle_one: '{{count}} account to switch off',
+      accountsTitle_other: '{{count}} accounts to switch off',
+      noAccounts: 'No account will be switched off.',
+      signedIn: 'signed in',
+      notSignedIn: 'not signed in',
+      chats_one: '{{count}} Telegram chat',
+      chats_other: '{{count}} Telegram chats',
+      noMainTitle_one: '{{count}} student with relatives and no responsible relative',
+      noMainTitle_other: '{{count}} students with relatives and no responsible relative',
+      noMainText: 'These children are in no family account until a responsible relative is chosen.',
+      changed: 'The list changed since it was shown. It has been read again: check it and confirm.',
+      confirm: 'Switch to family accounts',
+      confirmTitle_one: 'Switch to family accounts and switch off {{count}} account?',
+      confirmTitle_other: 'Switch to family accounts and switch off {{count}} accounts?',
+      confirmText: 'Their sessions and Telegram chats end, with no message. This cannot be undone.',
+      switchedOn: 'The school switched to family accounts on {{date}} ({{login}}).',
+    },
     relatives: {
       title: 'Parents',
       caption: 'Parents of the students of the branch',
@@ -4560,6 +4600,7 @@ export const en = {
       fullNameField: 'Surname, name, patronymic',
       phone: 'Main phone',
       noPhone: 'No phone of their own',
+      recordOnly: 'Record only',
       find: 'Find a relative by name or phone',
       noneFound: 'No relative found. Check the spelling, or create a new relative.',
       moreFound: 'More relatives match. Type more of the name or phone.',
@@ -5464,11 +5505,15 @@ export const en = {
         moved: 'Telegram link moved to another chat',
         unlinked: 'Telegram link ended',
       },
+      family_accounts: {
+        switch: 'School switched to family accounts',
+      },
       parent_account: {
         slip: 'Parent slip printed',
         digest_frequency: 'Digest frequency chosen',
         first_sign_in: 'Parent signed in for the first time',
         login_remade: 'Parent login made again',
+        switched_off: 'Parent account switched off',
         never_used: 'Parent accounts never used: report read',
         never_used_export: 'Parent accounts never used: report exported',
       },

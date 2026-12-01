@@ -186,7 +186,7 @@ export class FamilySwitch {
       login: row.login,
       ownPassword: row.own_password,
       openChats: row.open_chats,
-      openSessions: row.open_sessions,
+      openSignIns: row.open_sessions,
     }));
     const noMain = await sql<{
       first_name: string;

@@ -72,6 +72,7 @@ function open(telegramLinkedAt: string | null = null) {
     [`GET /api/people/relatives/${MOTHER.id}`]: () => json(DETAIL),
     [`GET /api/people/parents/${MOTHER.id}/account`]: () =>
       json({
+        responsible: true,
         account: {
           login: 'd.rahimova',
           signedIn: true,

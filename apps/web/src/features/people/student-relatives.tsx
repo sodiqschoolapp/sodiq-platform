@@ -259,11 +259,12 @@ function RelativeRow({ relative }: { relative: StudentRelative }) {
     <div className="grid gap-2">
       <p className="font-semibold">
         {relative.fullName}
-        {relative.mainContact && (
-          <span className="ml-2 text-sm font-normal text-muted-foreground">
-            {t('people.relatives.mainContact')}
-          </span>
-        )}
+        <span className="ml-2 text-sm font-normal text-muted-foreground">
+          {/* Task 11.34: only the responsible relative holds the family account. */}
+          {relative.mainContact
+            ? t('people.relatives.mainContact')
+            : t('people.relatives.recordOnly')}
+        </span>
       </p>
       <dl className="grid gap-2 text-sm">
         {rows.map(([term, value]) => (
@@ -469,14 +470,19 @@ function LinkForm({
       {!relative.mainContact && (
         <CheckboxField label={t('people.relatives.mainContact')} {...form.bind('mainContact')} />
       )}
-      <CheckboxField label={t('people.relatives.portalAccess')} {...form.bind('portalAccess')} />
+      {/* Task 11.34: the two switches count, and are shown, only on the responsible link. */}
+      {(relative.mainContact || form.bind('mainContact').value === CHECKED) && (
+        <CheckboxField label={t('people.relatives.portalAccess')} {...form.bind('portalAccess')} />
+      )}
       {!relative.mainContact && form.bind('mainContact').value === CHECKED && (
         <SplitWarning studentId={studentId} relativeId={relative.relativeId} />
       )}
-      <NoticesField
-        label={t('people.relatives.receivesNotices')}
-        {...form.bind('receivesNotices')}
-      />
+      {(relative.mainContact || form.bind('mainContact').value === CHECKED) && (
+        <NoticesField
+          label={t('people.relatives.receivesNotices')}
+          {...form.bind('receivesNotices')}
+        />
+      )}
     </RecordForm>
   );
 }
@@ -742,11 +748,16 @@ function LinkFoundForm({
         <CheckboxField label={t('people.relatives.mainContact')} {...form.bind('mainContact')} />
       )}
       {!first && main && <SplitWarning studentId={studentId} relativeId={match.id} />}
-      <CheckboxField label={t('people.relatives.portalAccess')} {...form.bind('portalAccess')} />
-      <NoticesField
-        label={t('people.relatives.receivesNotices')}
-        {...form.bind('receivesNotices')}
-      />
+      {/* Task 11.34: the two switches count, and are shown, only on the responsible link. */}
+      {(first || main) && (
+        <CheckboxField label={t('people.relatives.portalAccess')} {...form.bind('portalAccess')} />
+      )}
+      {(first || main) && (
+        <NoticesField
+          label={t('people.relatives.receivesNotices')}
+          {...form.bind('receivesNotices')}
+        />
+      )}
     </RecordForm>
   );
 }
@@ -986,11 +997,16 @@ function NewRelativeForm({
       {!first && form.bind('mainContact').value === CHECKED && (
         <SplitWarning studentId={studentId} relativeId={found?.id ?? null} />
       )}
-      <CheckboxField label={t('people.relatives.portalAccess')} {...form.bind('portalAccess')} />
-      <NoticesField
-        label={t('people.relatives.receivesNotices')}
-        {...form.bind('receivesNotices')}
-      />
+      {/* Task 11.34: the two switches count, and are shown, only on the responsible link. */}
+      {(first || form.bind('mainContact').value === CHECKED) && (
+        <CheckboxField label={t('people.relatives.portalAccess')} {...form.bind('portalAccess')} />
+      )}
+      {(first || form.bind('mainContact').value === CHECKED) && (
+        <NoticesField
+          label={t('people.relatives.receivesNotices')}
+          {...form.bind('receivesNotices')}
+        />
+      )}
     </RecordForm>
   );
 }

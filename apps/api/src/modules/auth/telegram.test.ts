@@ -971,4 +971,44 @@ describe('the Telegram chat link', () => {
       }
     });
   });
+
+  // Task 11.34 (pull request #422): from the stored moment of the switch to family accounts, an
+  // account whose relative is the main contact (responsible relative) of no active child can no
+  // longer sign in: the chat opens nothing and its link ends, as for another family's account.
+  describe('the switch to family accounts (task 11.34)', () => {
+    /** The body of a sign-in that opened a session. */
+    const openedBody = (response: Response): unknown => {
+      cookieFrom(response);
+      return response.body;
+    };
+
+    it('refuses the opening and the sign-in of a relative who is not the main contact, the main contact still opens', async () => {
+      // The main contact of the child, linked to a chat; a second relative of the same child with
+      // portal access on, receives notices on, the child active: every other value lets them in.
+      const main = await linkedParent();
+      const second = await parents.relativeOf(t.north, main.studentId);
+      const { account } = await parents.session(second);
+      const chatId = chat();
+      const linkedCookie = cookieFrom(
+        await passwordSignIn(account.login, NEW_PASSWORD, launch(chatId)),
+      );
+      // Before the switch: as in 11.4.
+      expect(sessionResponseSchema.parse((await sessionOf(linkedCookie)).body).login).toBe(
+        account.login,
+      );
+      expect(
+        sessionResponseSchema.parse(openedBody(await launchSignIn(launch(chatId)))).login,
+      ).toBe(account.login);
+      await parents.switched(t.clock.now(), async () => {
+        refusedWith(await launchSignIn(launch(chatId)), 401, 'telegram_sign_in_needed');
+        expect(await linksOf(account.id)).toMatchObject([{ end_reason: 'blocked' }]);
+        // The session opened through the link ended with it; the password signs in no more.
+        expect((await sessionOf(linkedCookie)).status).toBe(401);
+        refusedWith(await passwordSignIn(account.login, NEW_PASSWORD), 401, 'sign_in_failed');
+        // The main contact of the child still opens the mini app from their chat.
+        const opened = await launchSignIn(launch(main.chatId));
+        expect(sessionResponseSchema.parse(openedBody(opened)).login).toBe(main.login);
+      });
+    });
+  });
 });

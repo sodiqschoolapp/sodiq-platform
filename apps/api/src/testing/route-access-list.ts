@@ -738,6 +738,9 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   // Task 11.31: the logins made again, the Super Admin alone, school-wide (parent-logins.test.ts).
   'GET /api/people/parent-accounts/logins-to-remake': { branch: 'none', roles: ['super_admin'] },
   'POST /api/people/parent-accounts/logins-to-remake': { branch: 'none', roles: ['super_admin'] },
+  // Task 11.34: the switch to family accounts, the Super Admin alone, school-wide (family-switch.test.ts).
+  'GET /api/people/parent-accounts/family-switch': { branch: 'none', roles: ['super_admin'] },
+  'POST /api/people/parent-accounts/family-switch': { branch: 'none', roles: ['super_admin'] },
   // Task 11.33: the families with different responsible relatives (families.test.ts).
   'GET /api/people/families': {
     branch: 'request',

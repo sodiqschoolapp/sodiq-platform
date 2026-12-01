@@ -1381,4 +1381,105 @@ describe('announcements and events', () => {
       }
     });
   });
+
+  // Task 11.34 (pull request #422): from the stored moment of the switch to family accounts, a
+  // parent is reached for, and sees, only the children whose main contact (responsible
+  // relative) the account's relative is; the check at the send applies it to a send queued
+  // before the switch.
+  describe('the switch to family accounts (task 11.34)', () => {
+    /**
+     * A child of class A with its main contact and a second relative, each with a session and a
+     * chat. The second relative's link has portal access on and receives notices on, the child
+     * active: every other value lets them in. The second relative is also the main contact of a
+     * child of their own in the other class, so their account still signs in after the switch.
+     */
+    const twoRelatives = async () => {
+      const child = await parents.student(a.branch);
+      await parents.members.member({
+        branch: a.branch,
+        classId: a.classId,
+        studentId: child.studentId,
+        from: '2026-09-01',
+      });
+      const second = await parents.relativeOf(a.branch, child.studentId);
+      const own = await parents.childOf(a.branch, second);
+      await parents.members.member({
+        branch: a.branch,
+        classId: a.otherClass,
+        studentId: own,
+        from: '2026-09-01',
+      });
+      return {
+        studentId: child.studentId,
+        main: await linked(child.relativeId),
+        second: await linked(second),
+      };
+    };
+    const forClassA = () =>
+      made(a.branch, news({ kind: 'classes', classIds: [a.classId] }), cookies.vice);
+    const recipientsOf = async (announcementId: string, account: string) =>
+      (
+        await sql<{ account_id: string; student_id: string }>`
+          select account_id, student_id
+          from announcement_recipients(${announcementId}::uuid, ${new Date(NOW)}, ${account}::uuid)
+        `.execute(t.database.migrator)
+      ).rows;
+
+    it('answers the portal of the child to a relative who is not the main contact before the switch, 404 after', async () => {
+      const family = await twoRelatives();
+      const one = await forClassA();
+      const before = await portal(family.studentId, family.second.cookie);
+      expect(before.status).toBe(200);
+      expect(titlesOf(before)).toContain(one.id);
+      await parents.switched(new Date(NOW), async () => {
+        const refused = await portal(family.studentId, family.second.cookie);
+        expect([refused.status, codeOf(refused)]).toEqual([404, 'not_found']);
+        // The main contact still sees it.
+        expect(titlesOf(await portal(family.studentId, family.main.cookie))).toContain(one.id);
+      });
+    });
+
+    it('reaches the relative who is not the main contact before the switch, and not after', async () => {
+      const family = await twoRelatives();
+      const one = await forClassA();
+      expect(await recipientsOf(one.id, family.second.accountId)).toEqual([
+        { account_id: family.second.accountId, student_id: family.studentId },
+      ]);
+      await parents.switched(new Date(NOW), async () => {
+        expect(await recipientsOf(one.id, family.second.accountId)).toEqual([]);
+        expect(await recipientsOf(one.id, family.main.accountId)).toEqual([
+          { account_id: family.main.accountId, student_id: family.studentId },
+        ]);
+        await send(one.id);
+      });
+      expect(toChat(family.second.chat)).toEqual([]);
+      expect(toChat(family.main.chat)).toHaveLength(1);
+    });
+
+    it('sends nothing of a send queued before the switch to the relative it takes out', async () => {
+      const family = await twoRelatives();
+      const one = await forClassA();
+      // The fan-out before the switch reaches both; the send after it reaches the main contact.
+      await delivery().fanOut(one.id);
+      expect(
+        (await deliveriesOf(one.id))
+          .filter((row) =>
+            [family.main.accountId, family.second.accountId].includes(row.account_id),
+          )
+          .map((row) => row.status),
+      ).toEqual(['due', 'due']);
+      await parents.switched(new Date(NOW), async () => {
+        await deliverDue();
+      });
+      const rowsOf = await deliveriesOf(one.id);
+      expect(rowsOf.find((row) => row.account_id === family.second.accountId)?.status).toBe(
+        'out_of_scope',
+      );
+      expect(rowsOf.find((row) => row.account_id === family.main.accountId)?.status).toBe(
+        'delivered',
+      );
+      expect(toChat(family.second.chat)).toEqual([]);
+      expect(toChat(family.main.chat)).toHaveLength(1);
+    });
+  });
 });

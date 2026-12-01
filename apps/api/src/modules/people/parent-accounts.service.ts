@@ -418,8 +418,12 @@ export class ParentAccounts {
     return this.transactions.run(access.branchIds, async (transaction) => {
       const today = await branchToday(transaction, branchId);
       const one = await this.inScope(transaction, relativeId, today);
+      // Task 11.34: whether the relative holds a family account here (a slip would be printed).
+      const responsible = (await this.ofBranch(transaction, today)).some(
+        (row) => row.relative_id === relativeId,
+      );
       if (one.accountId === null || one.login === null) {
-        return { account: null };
+        return { responsible, account: null };
       }
       const last = await transaction
         .selectFrom('sessions')
@@ -428,6 +432,7 @@ export class ParentAccounts {
         .executeTakeFirst();
       const at = last?.at ?? null;
       return {
+        responsible,
         account: {
           login: one.login,
           signedIn: one.mustChangePassword === false,

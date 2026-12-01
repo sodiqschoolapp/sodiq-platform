@@ -108,6 +108,65 @@ export class ParentsKit {
     });
   }
 
+  /**
+   * Task 11.34: makes a relative linked to the student its main contact (the responsible
+   * relative); the main contact before stays linked, no longer the main contact.
+   */
+  async makeMain(studentId: string, relativeId: string): Promise<void> {
+    await this.migrator.transaction().execute(async (transaction) => {
+      await sql`select set_config(${MOMENT_SETTING}, ${'2026-08-20T04:00:00.000Z'}, true)`.execute(
+        transaction,
+      );
+      await transaction
+        .updateTable('student_relatives')
+        .set({ main_contact: false })
+        .where('student_id', '=', studentId)
+        .where('unlinked_at', 'is', null)
+        .execute();
+      await transaction
+        .updateTable('student_relatives')
+        .set({ main_contact: true })
+        .where('student_id', '=', studentId)
+        .where('relative_id', '=', relativeId)
+        .where('unlinked_at', 'is', null)
+        .execute();
+    });
+  }
+
+  /** Task 11.34: a further relative of a student made its main contact (`relativeOf`, `makeMain`). */
+  async responsibleOf(
+    branch: string,
+    studentId: string,
+    input: { fullName?: string; portalAccess?: boolean; phone?: string | null } = {},
+  ): Promise<string> {
+    const relativeId = await this.relativeOf(branch, studentId, input);
+    await this.makeMain(studentId, relativeId);
+    return relativeId;
+  }
+
+  /**
+   * Task 11.34: runs `run` with the school switched to family accounts at `at` (a row of
+   * `family_accounts_switch`, by any existing account), and removes the row after, so that the
+   * later tests of a file read every link as before the switch.
+   */
+  async switched<T>(at: Date, run: () => Promise<T>): Promise<T> {
+    const by = await this.migrator
+      .selectFrom('accounts')
+      .select('id')
+      .orderBy('id')
+      .limit(1)
+      .executeTakeFirstOrThrow();
+    await this.migrator
+      .insertInto('family_accounts_switch')
+      .values({ switched_at: at, switched_by: by.id })
+      .execute();
+    try {
+      return await run();
+    } finally {
+      await this.migrator.deleteFrom('family_accounts_switch').execute();
+    }
+  }
+
   /** A Parent account of the relative, with a first password valid for 30 days. */
   async account(relativeId: string): Promise<CreatedAccount> {
     count += 1;
