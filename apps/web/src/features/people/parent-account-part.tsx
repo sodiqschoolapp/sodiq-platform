@@ -155,6 +155,12 @@ export function ParentAccountPart({ relativeId, name }: { relativeId: string; na
                           language: LANGUAGE_NAMES[chat.language],
                         })}
                       </span>
+                      {chat.phone === null ? null : (
+                        // Task 11.36 (decision 7): the phone the chat shared with the bot.
+                        <span className="text-xs text-muted-foreground">
+                          {t('people.parentAccount.telegramPhone', { phone: chat.phone })}
+                        </span>
+                      )}
                     </div>
                     {mayReset ? (
                       <Button

@@ -112,6 +112,11 @@ function TelegramSection(): React.JSX.Element {
                     language: LANGUAGE_NAMES[chat.language],
                   })}
                 </span>
+                {chat.phone === null ? null : (
+                  <span className="text-xs text-muted-foreground">
+                    {t('parent.chatPhone', { phone: chat.phone })}
+                  </span>
+                )}
               </div>
               <Button
                 variant="secondary"

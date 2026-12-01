@@ -72,6 +72,10 @@ const SCHOOL_WIDE_TABLES: Record<string, string> = {
     "The bot's message of a new login to a chat linked to a renamed Parent account; links and accounts have no branch (0160); a row holds a login, ids and a moment (task 11.31, plan of pull request #419).",
   telegram_links:
     'The Telegram chat link of a Parent account, which has no branch, written at sign-in before any branch is known; a row holds ids, a Telegram user id and moments (task 11.4, pull request #298).',
+  bot_chats:
+    "The conversation of one Telegram private chat with the school's bot before it is linked to any account (10, Signing up through the bot); the chat belongs to no branch and the public webhook has none until a branch is chosen; a row holds the step, the language, the shared phone, a chosen branch and grade and student ids, never a name (task 11.36, decision 2 of pull request #424, Look first).",
+  bot_name_searches:
+    "The moments of a chat's name searches, for the limit of 5 an hour (10, Limits); a chat has no branch; a row holds the chat id and a moment, never the name typed (task 11.36, decision 2 of pull request #424, Look first).",
   family_accounts_switch:
     'The one moment the whole school switched to family accounts, written once by the Super Admin (edge/close-relatives, last row; task 11.34, decision 3 of pull request #422, Look first): one row, no branch, nothing personal beyond the account that switched.',
   digest_settings:
@@ -110,6 +114,8 @@ const SCHOOL_WIDE_WITH_BRANCH: Record<string, string> = {
     'A notification belongs to an account and names the branch of its event as a label; a person reads their notifications from every branch at once, before any branch is chosen, and an event of the whole school has none. Every route reads the rows of the account of the session only (task 0.9, decided by the owner).',
   subscriptions:
     'A subscription is for one branch or for the whole school (03, Subscriptions: "Branch: One branch, or the whole school (the default)"); only the Super Admin, who works in every branch, reads the table, and the branch is a label of the row (task 11.28, review correction 1 of the plan of pull request #406, Look first).',
+  bot_chats:
+    'A bot conversation names the branch the parent chose as a label of the step; the chat itself belongs to no branch and is read only by the public webhook of that chat (task 11.36, decision 2 of pull request #424, Look first).',
 };
 
 /**
@@ -357,6 +363,8 @@ const SECURITY_DEFINER_FUNCTIONS: Record<string, string> = {
     "Every relative ever linked to one student, live link or not, the record's fields and its Parent account's state, for the student's personal data report, called only after the route found the student in the branch of the request (task 2.6b, decision 2 of pull request #76, Look first); relative_membership hides a relative with no live link from every transaction.",
   'relative_by_phone(text)':
     'The holder of an exact main phone in any branch, archived included: id, full name and the number of students linked live, for the phone typed first and the refused phone change (04, Close relatives: "the system shows the person"; task 2.5a, decision 3 of pull request #72, Look first).',
+  'bot_claim_key_branch(bytea)':
+    'The branch of a one-time key of the bot by the SHA-256 of the key, for the public claim route, which opens its transaction with that branch only; the hash alone answers nothing to a caller without the key (10, Signing up through the bot, step 7; task 11.36, pull request #424).',
   'relatives_found(text[],text,integer)':
     'The relatives of the whole school found by the folded words of the name or by 4+ digits of the phone, archived included, merged left out: id, full name, name key, phone, archived (04, Close relatives, Adding a relative; edge/close-relatives, the branch row: the search is the exception that finds every relative of the school; task 11.32, approved by the owner with the spec change of 30 November 2026, item 5, Look first).',
   'relative_children(uuid[],timestamp with time zone)':
@@ -1216,13 +1224,14 @@ describe('the catalog checks', () => {
       // Each name is a decision: assignments (0.7b), notifications (0.9), assignment_subjects
       // (decision 2 of pull request #63, Look first).
       // Task 11.28 adds the subscriptions (review correction 1 of the plan of pull request #406,
-      // Look first).
-      it('hold exactly the assignments, their subjects, the notifications and the subscriptions', () => {
+      // Look first). Task 11.36 adds the bot chats (decision 2 of pull request #424, Look first).
+      it('hold exactly the assignments, their subjects, the notifications, the subscriptions and the bot chats', () => {
         expect(Object.keys(SCHOOL_WIDE_WITH_BRANCH)).toEqual([
           'assignments',
           'assignment_subjects',
           'notifications',
           'subscriptions',
+          'bot_chats',
         ]);
       });
 

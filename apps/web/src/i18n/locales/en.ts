@@ -88,6 +88,10 @@ export const en = {
       'This Telegram is already linked to another parent account. Sign out of it there first, or use the portal in a browser.',
     no_telegram_link:
       'This Telegram chat is no longer linked to the account. The list shows the chats linked now.',
+    claim_key_invalid: 'This button has expired or was already used. Ask the bot again.',
+    account_has_password:
+      'This family account already has a password. Ask the family member who connected it, or ask the school for a reset.',
+    claim_not_allowed: 'This child cannot be connected through the bot. Contact the school.',
     telegram_chats_full:
       'This account is already linked to five Telegram chats. Unlink one in the app opened from another chat, or ask the school.',
     integration_key_person_refused:
@@ -3505,6 +3509,7 @@ export const en = {
     unlinkThisText:
       'The portal will no longer open from this chat without the password, and you will be signed out here.',
     chatLine: 'Linked {{date}} · messages in {{language}}',
+    chatPhone: 'Phone shared with the bot: {{phone}}',
     chatUnnamed: 'Telegram chat',
     thisChat: 'This chat',
     chatLanguage: 'Language of the messages',
@@ -3628,6 +3633,11 @@ export const en = {
       title: 'Sign in',
       opening: 'Opening the portal…',
       chatLinkedContinue: 'Open the portal',
+    },
+    claim: {
+      title: 'Choose your password',
+      openFromBot: "Open this page with the button of the school's Telegram bot.",
+      submit: 'Save and open',
     },
     chooseChild: 'Choose a child',
     childName: '{{first}} {{last}}',
@@ -4449,6 +4459,7 @@ export const en = {
       resetLanguage: 'Language of the slip',
       telegram: 'Telegram chats',
       telegramLinked: 'Linked {{date}} · messages in {{language}}',
+      telegramPhone: 'Phone shared with the bot: {{phone}}',
       telegramNone: 'Not linked',
       unlink: 'Unlink',
       unlinkTitle: 'Unlink the chat “{{chat}}” of {{name}}?',
@@ -5434,6 +5445,7 @@ export const en = {
       feedback_report: 'Feedback report',
       subscription: 'Subscription',
       telegram_link: 'Telegram chat',
+      bot_claim_key: 'Sign-up key of the bot',
       integration_key: 'Integration key',
       assistant_conversation: 'Assistant conversation',
       past_mark_upload: 'Upload of past marks',
@@ -5516,6 +5528,9 @@ export const en = {
         moved: 'Telegram link moved to another chat',
         unlinked: 'Telegram link ended',
         language_changed: 'Language of a Telegram chat changed',
+        claim_key_issued: 'Sign-up key given by the bot',
+        claimed: 'Family account claimed through the bot',
+        claim_key_expired: 'Sign-up key of the bot expired unused',
       },
       family_accounts: {
         switch: 'School switched to family accounts',
@@ -6437,6 +6452,10 @@ export const en = {
           'The edit request prepared for {{unit}}, quarter {{quarter}} is still waiting to be sent.',
         request_refused:
           'Your edit request for {{unit}}, quarter {{quarter}} is refused: {{reason}}.',
+      },
+      portal: {
+        bot_claims_limit:
+          '{{student}} ({{className}}) reached the limit of 3 sign-ups through the bot on {{date}}. Check that the family is the right one.',
       },
       journal: {
         lesson_about_to_lock:

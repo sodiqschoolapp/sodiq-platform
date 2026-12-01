@@ -64,6 +64,9 @@ const KEPT = [
   // move keeps them").
   'past_attendance',
   'past_works',
+  // Task 11.36: the bot's one-time keys and notices stay in the branch they were given in.
+  'bot_claim_keys',
+  'bot_claim_notices',
 ];
 /**
  * The tables whose key names the student under another column follow the
@@ -341,7 +344,10 @@ describe('branch moves in the database', () => {
           one !== 'exemption_move_offers' &&
           // Task 11.26: the kit writes no past mark; the portal test keeps them across a move.
           one !== 'past_attendance' &&
-          one !== 'past_works',
+          one !== 'past_works' &&
+          // Task 11.36: the kit writes no key or notice of the bot.
+          one !== 'bot_claim_keys' &&
+          one !== 'bot_claim_notices',
       )) {
         expect((await branchOf(table, student)).sort()).toEqual([north, south].sort());
       }

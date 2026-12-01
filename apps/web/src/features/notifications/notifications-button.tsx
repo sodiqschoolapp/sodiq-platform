@@ -38,6 +38,8 @@ const DATED_KINDS: ReadonlySet<string> = new Set([
   'results.closing_overdue',
   'plans.window_ending',
   'plans.window_missing',
+  // Task 11.36: the day of the bot's limit.
+  'portal.bot_claims_limit',
 ]);
 
 export function useNotificationText(): (item: Notification) => string {

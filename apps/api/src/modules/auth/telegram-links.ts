@@ -52,6 +52,14 @@ export interface ListedLink extends OpenLink {
   firstName: string | null;
   /** The chat's own language, else the account's (a link from before 11.35, decision 3). */
   language: Language;
+  /** Task 11.36: the phone the chat shared with the bot, or `null`. */
+  phone: string | null;
+}
+
+/** The phone a new link keeps: the claim's when given, else the chat's (task 11.36). */
+function phoneOfLink(given: string | null | undefined, chat: string | null): { phone?: string } {
+  const phone = given === undefined ? chat : given;
+  return phone === null ? {} : { phone };
 }
 
 /** The most open links of one account (`10`, Telegram; held by `telegram_links_five`, 0202). */
@@ -157,6 +165,7 @@ export class TelegramLinks {
         'telegram_links.linked_at',
         'telegram_links.first_name',
         'telegram_links.language',
+        'telegram_links.phone',
         'accounts.language as account_language',
       ])
       .where('telegram_links.account_id', '=', accountId)
@@ -170,6 +179,7 @@ export class TelegramLinks {
       linkedAt: row.linked_at,
       firstName: row.first_name,
       language: chatLanguage(row.language, row.account_language),
+      phone: row.phone,
     }));
   }
 
@@ -227,6 +237,11 @@ export class TelegramLinks {
       telegramUserId: string;
       /** Telegram's first name of the user, from the signed launch data (decision 6). */
       firstName?: string | undefined;
+      /**
+       * Task 11.36: the phone of a claim, kept with its key (0204); left out, the phone the chat
+       * shared with the bot, if any.
+       */
+      phone?: string | null;
       requestId?: string;
     },
   ): Promise<string> {
@@ -258,6 +273,13 @@ export class TelegramLinks {
       }
       await this.end(transaction, ofChat, 'blocked', { actorId: null, ...pick(actor) });
     }
+    // Task 11.36 (plan of #424, decision 7): the phone the chat shared with the bot and the
+    // language it chose there go with the link; never compared with a relative's phone.
+    const botChat = await transaction
+      .selectFrom('bot_chats')
+      .select(['phone', 'language'])
+      .where('telegram_user_id', '=', request.telegramUserId)
+      .executeTakeFirst();
     // The account row is held, so another link of this account waits; a first link of the same
     // chat by another account at the same moment has no row to lock and meets the index
     // instead: that one is answered as a chat linked to another account. A sixth open link of
@@ -269,6 +291,10 @@ export class TelegramLinks {
         telegram_user_id: request.telegramUserId,
         linked_at: now,
         ...(request.firstName === undefined ? {} : { first_name: request.firstName }),
+        ...phoneOfLink(request.phone, botChat?.phone ?? null),
+        ...(botChat?.language === undefined || botChat.language === null
+          ? {}
+          : { language: botChat.language }),
       })
       .returning('id')
       .executeTakeFirstOrThrow()

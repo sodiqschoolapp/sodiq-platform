@@ -2,6 +2,7 @@ import { passwordResetMailJob } from '../modules/auth/password-reset-mail.job.js
 import { tellMovedJob } from '../modules/auth/telegram-links.js';
 import { tellLoginJob } from '../modules/people/parent-logins.service.js';
 import { branchExportJob } from '../modules/journal/journal-exports.service.js';
+import { claimKeyExpiredJob } from '../modules/portal/telegram/bot-conversation.js';
 import { DIGEST_JOBS } from '../modules/portal/digest/digest.service.js';
 import { ANNOUNCEMENT_JOBS } from '../modules/announcements/announcement-jobs.js';
 import { deliverNotificationsJob } from '../modules/notifications/deliver.job.js';
@@ -29,6 +30,8 @@ export const JOB_DEFINITIONS: readonly JobDefinition<unknown>[] = [
   tellMovedJob,
   // Task 11.31: the new login told to each chat of a renamed Parent account.
   tellLoginJob,
+  // Task 11.36: the audit entry of a one-time key of the bot that expired unused.
+  claimKeyExpiredJob,
   // Task 11.5: the parents' digest, its tick every minute and its send.
   ...DIGEST_JOBS,
   ...ANNOUNCEMENT_JOBS,

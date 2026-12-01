@@ -684,7 +684,7 @@ export class PersonalData {
           ? []
           : await transaction
               .selectFrom('telegram_links')
-              .select(['linked_at', 'ended_at', 'end_reason', 'first_name', 'language'])
+              .select(['linked_at', 'ended_at', 'end_reason', 'first_name', 'language', 'phone'])
               .where('account_id', '=', accountId)
               .orderBy('linked_at')
               .orderBy('id')
@@ -789,6 +789,7 @@ export class PersonalData {
                     endReason: telegramLinkEndOf(link.end_reason),
                     firstName: link.first_name,
                     language: isLanguage(link.language) ? link.language : null,
+                    phone: link.phone,
                   })),
                   digests: digests.map((digest) => ({
                     digestDate: digest.digest_date,

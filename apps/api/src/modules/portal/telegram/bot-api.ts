@@ -71,6 +71,27 @@ export class TelegramBot {
     }
     throw new TelegramUnavailable(`Telegram answered ${String(answer.status)}.`);
   }
+
+  /**
+   * Task 11.36: stops the spinner of a pressed inline button (`answerCallbackQuery`). Its failure
+   * is ignored by the caller: no data depends on it (plan of #424, decision 12).
+   */
+  async answerCallback(callbackId: string): Promise<void> {
+    const telegram = this.config.telegram;
+    if (telegram === undefined) {
+      return;
+    }
+    try {
+      await this.fetcher(`https://api.telegram.org/bot${telegram.botToken}/answerCallbackQuery`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ callback_query_id: callbackId }),
+        signal: AbortSignal.timeout(5_000),
+      });
+    } catch {
+      // Nothing to do: the button stops spinning by itself.
+    }
+  }
 }
 
 /** The `sendMessage` call, also answered in the body of a webhook reply. */

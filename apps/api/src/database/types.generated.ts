@@ -308,6 +308,47 @@ export interface AuditLogSchool {
   request_id: string | null;
 }
 
+export interface BotChats {
+  branch_id: string | null;
+  candidates: Generated<string[]>;
+  expires_at: Timestamp;
+  grade: number | null;
+  language: string | null;
+  offered: Generated<string[]>;
+  phone: string | null;
+  phone_at: Timestamp | null;
+  step: string;
+  telegram_user_id: Int8;
+  updated_at: Timestamp;
+}
+
+export interface BotClaimKeys {
+  account_id: string;
+  branch_id: string;
+  created_at: Timestamp;
+  expired_logged_at: Timestamp | null;
+  expires_at: Timestamp;
+  id: Generated<string>;
+  key_hash: Buffer;
+  phone: string | null;
+  relative_id: string;
+  student_id: string;
+  telegram_user_id: Int8;
+  used_at: Timestamp | null;
+}
+
+export interface BotClaimNotices {
+  branch_id: string;
+  day: string;
+  student_id: string;
+  told_at: Timestamp;
+}
+
+export interface BotNameSearches {
+  searched_at: Timestamp;
+  telegram_user_id: Int8;
+}
+
 export interface BranchEditDays {
   branch_id: string;
   changed_at: Timestamp | null;
@@ -2525,6 +2566,7 @@ export interface TelegramLinks {
   id: Generated<string>;
   language: Generated<string | null>;
   linked_at: Timestamp;
+  phone: string | null;
   telegram_user_id: Int8;
   told_at: Timestamp | null;
 }
@@ -2675,6 +2717,10 @@ export interface DB {
   assistant_settings: AssistantSettings;
   audit_log: AuditLog;
   audit_log_school: AuditLogSchool;
+  bot_chats: BotChats;
+  bot_claim_keys: BotClaimKeys;
+  bot_claim_notices: BotClaimNotices;
+  bot_name_searches: BotNameSearches;
   branch_edit_days: BranchEditDays;
   branch_settings: BranchSettings;
   branches: Branches;

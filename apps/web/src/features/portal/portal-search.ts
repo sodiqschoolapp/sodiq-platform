@@ -23,6 +23,19 @@ export const portalTargetSearch = (
       }
     : {};
 
+/**
+ * Task 11.36: the start page of the mini app also takes the login the bot showed to a family whose
+ * account has a password of its own, to fill in the sign-in (the spec change's proposal, §4.3).
+ */
+export const telegramStartSearch = (
+  search: Record<string, unknown>,
+): { to?: 'announcements'; child?: string; login?: string } => ({
+  ...portalTargetSearch(search),
+  ...(typeof search.login === 'string' && /^[a-z0-9._-]{1,64}$/.test(search.login)
+    ? { login: search.login }
+    : {}),
+});
+
 export const portalQuarterSearch = (search: Record<string, unknown>): { quarter?: string } => {
   const parsed = portalGradesQuerySchema.safeParse({ quarter: search.quarter });
   return parsed.success && parsed.data.quarter !== undefined

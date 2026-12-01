@@ -75,6 +75,7 @@ describe('the frame of a parent', () => {
         firstName: 'Dilfuza',
         language: 'ru',
         linkedAt: '2026-11-02T05:00:00.000Z',
+        phone: '+998901234567',
         current: true,
       },
       {
@@ -82,6 +83,7 @@ describe('the frame of a parent', () => {
         firstName: null,
         language: 'uz',
         linkedAt: '2026-11-20T05:00:00.000Z',
+        phone: null,
         current: false,
       },
     ];
@@ -105,6 +107,9 @@ describe('the frame of a parent', () => {
         .replace('{{language}}', 'Русский'),
     );
     expect(rows[1]?.textContent).toContain(en.parent.chatUnnamed);
+    // Task 11.36: the phone the chat shared with the bot, none for the other.
+    expect(rows[0]?.textContent).toContain('+998901234567');
+    expect(rows[1]?.textContent).not.toContain('+998');
     expect(rows[1]?.textContent).not.toContain(en.parent.thisChat);
     fireEvent.click(within(rows[1] as HTMLElement).getByRole('button', { name: en.parent.unlink }));
     const dialog = await screen.findByRole('alertdialog');
@@ -128,6 +133,7 @@ describe('the frame of a parent', () => {
               firstName: 'Dilfuza',
               language: 'uz',
               linkedAt: '2026-11-02T05:00:00.000Z',
+              phone: null,
               current: true,
             },
           ],

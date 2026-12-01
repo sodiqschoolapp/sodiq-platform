@@ -638,6 +638,16 @@ export const NOTIFICATION_KINDS = {
     }),
     locksAt: z.iso.datetime({ offset: true }),
   }),
+  /**
+   * Task 11.36 (`10`, Signing up through the bot, Limits: "past the second, the Academic Vice
+   * Principal is told"): a student of the branch reached the 3 claims of a day through the bot;
+   * once per student and day (plan of #424, decision 4). Name and class only, no phone.
+   */
+  'portal.bot_claims_limit': z.strictObject({
+    student: z.string().min(1).max(250),
+    className: z.string().min(1).max(120),
+    date: schoolDateSchema,
+  }),
 } as const satisfies Record<string, z.ZodType>;
 
 export type NotificationKind = keyof typeof NOTIFICATION_KINDS;

@@ -159,6 +159,11 @@ export const telegramChatSchema = z.object({
   /** The language of the chat's messages (`10`, Language). */
   language: languageSchema,
   linkedAt: z.iso.datetime(),
+  /**
+   * Task 11.36: the phone the chat shared with the bot (`10`, Signing up through the bot, step 2),
+   * `null` for a chat linked without the bot's sign-up.
+   */
+  phone: z.string().nullable(),
 });
 
 export type TelegramChat = z.infer<typeof telegramChatSchema>;

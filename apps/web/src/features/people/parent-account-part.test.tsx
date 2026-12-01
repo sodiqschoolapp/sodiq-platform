@@ -65,8 +65,20 @@ const CHAT_B = '0190a000-0000-7000-8000-0000000000c2';
 
 /** Task 11.35: the chats of the account, as the account part reads them. */
 const TWO_CHATS = [
-  { id: CHAT_A, firstName: 'Dilfuza', language: 'ru', linkedAt: '2026-10-08T05:00:00.000Z' },
-  { id: CHAT_B, firstName: null, language: 'uz', linkedAt: '2026-10-09T05:00:00.000Z' },
+  {
+    id: CHAT_A,
+    firstName: 'Dilfuza',
+    language: 'ru',
+    linkedAt: '2026-10-08T05:00:00.000Z',
+    phone: '+998901234567',
+  },
+  {
+    id: CHAT_B,
+    firstName: null,
+    language: 'uz',
+    linkedAt: '2026-10-09T05:00:00.000Z',
+    phone: null,
+  },
 ] as const;
 
 function open(telegramChats: readonly (typeof TWO_CHATS)[number][] = [], responsible = true) {
@@ -120,6 +132,9 @@ describe('the Parent account on the Parent panel', () => {
     expect(rows[0]?.textContent).toContain('Dilfuza');
     expect(rows[0]?.textContent).toContain('Linked 8 October 2026');
     expect(rows[0]?.textContent).toContain('messages in Русский');
+    // Task 11.36 (decision 7): the phone the chat shared with the bot; none for the other.
+    expect(rows[0]?.textContent).toContain('Phone shared with the bot: +998901234567');
+    expect(rows[1]?.textContent).not.toContain('Phone shared');
     expect(rows[1]?.textContent).toContain(en.people.parentAccount.chatUnnamed);
     fireEvent.click(
       within(rows[1] as HTMLElement).getByRole('button', { name: en.people.parentAccount.unlink }),

@@ -41,6 +41,17 @@ describe('the start page of the mini app', () => {
     });
   });
 
+  // Task 11.36: the bot's button for a family whose account has a password of its own.
+  it('fills in the login the bot showed', async () => {
+    fakeApi({
+      'GET /api/auth/session': () => refusal('not_signed_in', 401),
+      'POST /api/auth/sign-in': () => refusal('telegram_sign_in_needed', 401),
+    });
+    renderApp('/portal/telegram?login=d.karimova');
+    const login = await screen.findByLabelText(en.signIn.login);
+    expect((login as HTMLInputElement).value).toBe('d.karimova');
+  });
+
   it('asks for the login and password once when the chat is not linked, and sends the launch with them', async () => {
     let signIns = 0;
     const calls = fakeApi({

@@ -8,7 +8,12 @@ import {
   redirect,
   type RouterHistory,
 } from '@tanstack/react-router';
-import { personalDataKindSchema, type Action, type Area } from '@sodiq/shared';
+import {
+  personalDataKindSchema,
+  telegramClaimSearchSchema,
+  type Action,
+  type Area,
+} from '@sodiq/shared';
 import { HomePage } from '@/features/access/home-page';
 import { AccountPage } from '@/features/auth/account-page';
 import { AuditPage } from '@/features/audit/audit-page';
@@ -72,9 +77,11 @@ import {
   portalQuarterSearch,
   portalSearch,
   portalTargetSearch,
+  telegramStartSearch,
 } from '@/features/portal/portal-search';
 import { PortalTimetablePage } from '@/features/portal/portal-timetable-page';
 import { PortalTodayPage } from '@/features/portal/portal-today-page';
+import { TelegramClaimPage } from '@/features/portal/telegram-claim-page';
 import { TelegramStartPage } from '@/features/portal/telegram-start-page';
 import { ResetEntriesPage, resetEntriesSearch } from '@/features/people/reset-entries-page';
 import { PeoplePage } from '@/features/people/people-page';
@@ -373,8 +380,20 @@ const portalAnnouncementsRoute = createRoute({
 const telegramStartRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/portal/telegram',
-  validateSearch: portalTargetSearch,
+  validateSearch: telegramStartSearch,
   component: TelegramStartPage,
+  pendingComponent: AuthPendingPage,
+});
+
+/**
+ * Task 11.36: the page the bot's "Choose a password" button opens (`MINI_APP_CLAIM_PATH`), with
+ * the one-time key and the login in its address. Open in any state.
+ */
+const telegramClaimRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/portal/telegram/claim',
+  validateSearch: telegramClaimSearchSchema,
+  component: TelegramClaimPage,
   pendingComponent: AuthPendingPage,
 });
 
@@ -1095,6 +1114,7 @@ const routeTree = rootRoute.addChildren([
   parentRoute,
   parentPasswordRoute,
   telegramStartRoute,
+  telegramClaimRoute,
   portalRoute.addChildren([
     portalIndexRoute,
     portalTodayRoute,

@@ -8637,6 +8637,38 @@ try {
       .execute();
   });
 
+  // Task 11.36: the sign-up through the bot (bot-sign-up.spec.ts). A branch of its own with a
+  // current year around today and one student of "7 Seeded" (below), whose responsible relative
+  // has no Parent account yet.
+  const botBranch = await insertBranch(migrator, 'Bot sign-up browser test branch');
+  classBranches.push(botBranch);
+  await migrator.transaction().execute(async (transaction) => {
+    const year = await transaction
+      .insertInto('academic_years')
+      .values({
+        branch_id: botBranch,
+        start_date: startDate,
+        end_date: isoDate(new Date(yearStart.getTime() + 364 * dayMs)),
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await transaction
+      .insertInto('quarters')
+      .values(
+        [1, 2, 3, 4].map((number) => ({
+          branch_id: botBranch,
+          academic_year_id: year.id,
+          number,
+        })),
+      )
+      .execute();
+    await transaction
+      .updateTable('academic_years')
+      .set({ status: 'current' })
+      .where('id', '=', year.id)
+      .execute();
+  });
+
   // Task 11.26: the import of past marks from before go-live (past-marks.spec.ts). A branch of its
   // own whose year began with the others, its quarter 1 dated over the first 90 days and its
   // go-live date a weekday 20 days ago; the past marks lie a week before it.
@@ -8779,6 +8811,68 @@ try {
         .execute();
     });
   }
+
+  // Task 11.36: the student of the bot's browser test and her mother, with no account yet.
+  const botClass = await migrator
+    .selectFrom('classes')
+    .select('id')
+    .where('branch_id', '=', botBranch)
+    .where('grade', '=', 7)
+    .executeTakeFirstOrThrow();
+  await migrator.transaction().execute(async (transaction) => {
+    const found = await sql<{ id: string }>`select uuidv7() as id`.execute(transaction);
+    const id = found.rows[0]?.id ?? '';
+    const uid = 'BOT-E2E-1';
+    await transaction
+      .insertInto('students')
+      .values({
+        id,
+        branch_id: botBranch,
+        uid,
+        first_name: 'Muhammad',
+        last_name: 'Salohiddinov',
+        name_key: studentNameKey('Salohiddinov', 'Muhammad'),
+        sex: 'male',
+        birth_date: '2013-05-06',
+        grade: 7,
+        starts_on: startDate,
+        created_by: slipsVice.id,
+      })
+      .execute();
+    await transaction
+      .insertInto('student_uids')
+      .values({ uid, student_id: id, branch_id: botBranch, held_from: yearStart })
+      .execute();
+    await transaction
+      .insertInto('student_contracts')
+      .values({ student_id: id, branch_id: botBranch, number: uid, signed_on: startDate })
+      .execute();
+    await transaction
+      .insertInto('student_statuses')
+      .values({
+        student_id: id,
+        branch_id: botBranch,
+        status: 'active',
+        valid_from: startDate,
+        cause: 'start',
+      })
+      .execute();
+    await linkRelative(transaction, id, botBranch, yearStart, {
+      fullName: 'Salohiddinova Zarina',
+    });
+    await transaction
+      .insertInto('class_memberships')
+      .values({
+        branch_id: botBranch,
+        student_id: id,
+        class_id: botClass.id,
+        valid_from: startDate,
+        valid_until: slipsUntil,
+        own_until: slipsUntil,
+        cause: 'placement',
+      })
+      .execute();
+  });
 
   // Task 11.2: the two children of the portal branch and their mother's Parent account.
   const portalUntil = isoDate(new Date(yearStart.getTime() + 365 * dayMs));

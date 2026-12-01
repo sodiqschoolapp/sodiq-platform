@@ -65,6 +65,26 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 1 December 2026: sign-up through the bot (task 11.36)
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** The bot's closest match folds more than `spellingKey` (yu/iu, ya/ia, a starting ye/e, a final iy/i, doubled letters) in `closest-students.ts` only; `spellingKey` and `students.name_key` are unchanged | `edge/close-relatives` lists these folds for the bot; changing `spellingKey` would rewrite stored keys and every list search. Confirmed at the plan review of #424 |
+| **Look first.** `bot_chats` and `bot_name_searches` are school-wide (`bot_chats` also in `SCHOOL_WIDE_WITH_BRANCH`, its chosen branch a label); `bot_claim_keys` and `bot_claim_notices` carry the student's branch and the row filter | A chat belongs to no branch and the public webhook has none until one is chosen. Confirmed at the plan review of #424 (decision 2, correction 2) |
+| **Look first.** The shared phone is kept with the chat, copied to each link made from it, and shown in the account's own chats list, on the Parent page (Super Admin, Academic Vice Principal), in the personal data report and in the claim's audit entry (its readers: the Super Admin, the Principal, the Academic Vice Principal); not on the Relatives tab. The phone is kept on the key too (0204), so a restart of the chat before the claim keeps it | `10` says "the staff who read relatives' contacts" and "A claim is logged with the chat and the phone"; the Relatives tab would widen an existing route (stop-list item 5). Confirmed at the plan review of #424 (decision 7); the audit entry and 0204 from the permission review of the code |
+| A "claim" for the limit of 3 a day is an issued key, counted per calendar day of the branch's time zone by the real clock; showing the login of an account with its own password is never counted or refused by it | `10`, Limits, is silent on what one claim is; review correction 1 of #424 |
+| After "Yes": the student active and responsible link with portal access; then the account (own password: the login; locked: contact the school); then the limit; then the account created if missing, the key, its entry and the expiry job | Review correction 1 of #424 |
+| The bot's account: an unusable random password, `must_change_password` true, ended when made; `account.create` with `via: bot`, no actor | `password_hash` is not null (0005); no first password is sent through the bot |
+| The login goes in the mini app button's address beside the key; the server sets the password of the key's account only. A family whose account has a password of its own gets a button to the usual sign-in with the login filled in | One public route, as `02` lists; the spec change's proposal, §4.3 |
+| The bot's texts follow the wording of the spec change's proposal (§4.3) where it gives one | The owner's own wording |
+| A claim is a password change: every session and chat link of the account end, then the new session and the chat's link begin | `10`, Telegram; review correction 3 of #424 (no sixth chat can arise, so no `telegram_chats_full` at a claim) |
+| A "Yes" locks the chat row, the student row (the count of its keys; no advisory lock), then the relative's account row (as the slips); one transaction per update holds the chosen branch, so the key commits with the chat's step | Review of the code: nested transactions could use up the pool; the student row is the lock Change responsible and the portal switch take |
+| The claim locks the key row, the student row (the lock of Change responsible and the portal-access switch), the relative's account row and the account row, in that order, and checks again after them | `.claude/rules/api.md`, the re-check after the lock |
+| A refused name search is not stored but still counts as an answer for the 30-minute conversation | Finding 11 of the plan's review; "expires 30 minutes after the last answer" |
+| The Academic Vice Principal is told by the in-app notification `portal.bot_claims_limit` (the student's name, class and the day), once per student and day (`bot_claim_notices`) | `10`: "the Academic Vice Principal is told" |
+| The bot's answers are the body of the webhook's reply; a pressed button is acknowledged by `answerCallbackQuery`, its failure ignored | The webhook answers one Bot API call |
+| A message of any kind in a new, expired or finished chat starts the conversation with the language question | The bot leads the parent; the 11.4 test of "another message answered with nothing" was rewritten (**Look first**: the requirement changed) |
+
 ## 1 December 2026: several chats per account, language per chat (task 11.35)
 
 | Decision | Reason |

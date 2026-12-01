@@ -82,6 +82,11 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       'Этот Telegram уже привязан к другому родительскому аккаунту. Сначала выйдите из него там или откройте портал в браузере.',
     no_telegram_link:
       'Этот чат Telegram уже не привязан к аккаунту. В списке — чаты, привязанные сейчас.',
+    claim_key_invalid:
+      'Срок действия этой кнопки истёк или она уже использована. Запросите бота снова.',
+    account_has_password:
+      'У этого семейного аккаунта уже есть пароль. Спросите члена семьи, который его подключил, или попросите школу сбросить пароль.',
+    claim_not_allowed: 'Этого ребёнка нельзя подключить через бота. Обратитесь в школу.',
     telegram_chats_full:
       'Этот аккаунт уже привязан к пяти чатам Telegram. Отвяжите один из них в приложении, открытом из другого чата, или обратитесь в школу.',
     integration_key_person_refused:
@@ -3694,6 +3699,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     unlinkThisText:
       'Портал больше не будет открываться из этого чата без пароля, и здесь вы выйдете из аккаунта.',
     chatLine: 'Привязан {{date}} · сообщения на языке: {{language}}',
+    chatPhone: 'Номер, отправленный боту: {{phone}}',
     chatUnnamed: 'Чат Telegram',
     thisChat: 'Этот чат',
     chatLanguage: 'Язык сообщений',
@@ -3818,6 +3824,11 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       title: 'Вход',
       opening: 'Открываем портал…',
       chatLinkedContinue: 'Открыть портал',
+    },
+    claim: {
+      title: 'Выберите пароль',
+      openFromBot: 'Откройте эту страницу кнопкой школьного бота в Telegram.',
+      submit: 'Сохранить и открыть',
     },
     chooseChild: 'Выберите ребёнка',
     childName: '{{first}} {{last}}',
@@ -4678,6 +4689,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       resetLanguage: 'Язык бланка',
       telegram: 'Чаты Telegram',
       telegramLinked: 'Привязан {{date}} · сообщения на языке: {{language}}',
+      telegramPhone: 'Номер, отправленный боту: {{phone}}',
       telegramNone: 'Не привязан',
       unlink: 'Отвязать',
       unlinkTitle: 'Отвязать чат «{{chat}}» у {{name}}?',
@@ -5751,6 +5763,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       feedback_report: 'Отзыв',
       subscription: 'Подписка',
       telegram_link: 'Чат Telegram',
+      bot_claim_key: 'Ключ регистрации бота',
       integration_key: 'Ключ интеграции',
       assistant_conversation: 'Разговор с помощником',
       past_mark_upload: 'Загрузка прошлых оценок',
@@ -5833,6 +5846,9 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         moved: 'Привязка Telegram перенесена в другой чат',
         unlinked: 'Привязка Telegram прекращена',
         language_changed: 'Изменён язык чата Telegram',
+        claim_key_issued: 'Бот выдал ключ регистрации',
+        claimed: 'Семейный аккаунт подключён через бота',
+        claim_key_expired: 'Ключ регистрации бота истёк неиспользованным',
       },
       family_accounts: {
         switch: 'Школа перешла на семейные аккаунты',
@@ -6800,6 +6816,10 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         request_unsent:
           'Подготовленный запрос на правку для {{unit}}, {{quarter}}-я четверть, ещё не отправлен.',
         request_refused: 'Ваш запрос отклонён: {{unit}}, {{quarter}}-я четверть: {{reason}}.',
+      },
+      portal: {
+        bot_claims_limit:
+          '{{student}} ({{className}}): {{date}} исчерпан лимит в 3 подключения через бота. Проверьте, та ли это семья.',
       },
       journal: {
         lesson_about_to_lock:

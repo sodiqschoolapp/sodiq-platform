@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, telegramInitDataSchema } from './auth.js';
 import type { Language } from './language.js';
 
 /**
@@ -59,9 +60,10 @@ export const TELEGRAM_TEXTS: Readonly<Record<Language, TelegramTexts>> = { uz, r
 export const MINI_APP_PATH = '/portal/telegram';
 
 /**
- * Task 11.4: the part of a Telegram update (Bot API, `Update`) that the webhook reads: a message
- * in a chat, its text and its sender's language. Telegram sends many more fields, and new ones
- * over time; they are let through and not read.
+ * Task 11.4: the part of a Telegram update (Bot API, `Update`) that the webhook reads. Telegram
+ * sends many more fields, and new ones over time; they are let through and not read. Task 11.36
+ * adds a shared contact, the marks of a forwarded message and the press of an inline button
+ * (`callback_query`).
  */
 export const telegramUpdateSchema = z.object({
   update_id: z.number().int(),
@@ -75,6 +77,27 @@ export const telegramUpdateSchema = z.object({
         })
         .optional(),
       text: z.string().max(4096).optional(),
+      /** Telegram's contact; `user_id` only when the contact is a Telegram user. */
+      contact: z
+        .object({
+          phone_number: z.string().max(64),
+          user_id: z.number().int().optional(),
+        })
+        .optional(),
+      /** Present on a forwarded message (Bot API 7: `forward_origin`; before: `forward_from`). */
+      forward_origin: z.unknown().optional(),
+      forward_from: z.unknown().optional(),
+      forward_date: z.unknown().optional(),
+    })
+    .optional(),
+  callback_query: z
+    .object({
+      id: z.string().max(128),
+      from: z.object({ id: z.number().int(), language_code: z.string().max(35).optional() }),
+      message: z
+        .object({ chat: z.object({ id: z.number().int(), type: z.string().max(32) }) })
+        .optional(),
+      data: z.string().max(64).optional(),
     })
     .optional(),
 });
@@ -88,6 +111,29 @@ export type TelegramUpdate = z.infer<typeof telegramUpdateSchema>;
  */
 export const telegramWebhookBodySchema = z.record(z.string(), z.unknown());
 
+/** A button under a message: one that sends data back to the bot, or one that opens the app. */
+export const inlineButtonSchema = z.union([
+  z.strictObject({ text: z.string(), callback_data: z.string().min(1).max(64) }),
+  z.strictObject({ text: z.string(), web_app: z.strictObject({ url: z.string() }) }),
+]);
+
+export type InlineButton = z.infer<typeof inlineButtonSchema>;
+
+/** The markup of a bot message (task 11.36): inline buttons, the contact button, or none. */
+export const botReplyMarkupSchema = z.union([
+  z.strictObject({ inline_keyboard: z.array(z.array(inlineButtonSchema)) }),
+  z.strictObject({
+    keyboard: z.array(
+      z.array(z.strictObject({ text: z.string(), request_contact: z.literal(true) })),
+    ),
+    resize_keyboard: z.literal(true),
+    one_time_keyboard: z.literal(true),
+  }),
+  z.strictObject({ remove_keyboard: z.literal(true) }),
+]);
+
+export type BotReplyMarkup = z.infer<typeof botReplyMarkupSchema>;
+
 /**
  * What the webhook answers: nothing, or one Bot API call in the body of the reply, which
  * Telegram makes for the bot ("Making requests when getting updates").
@@ -98,12 +144,195 @@ export const telegramWebhookAnswerSchema = z.union([
     method: z.literal('sendMessage'),
     chat_id: z.number().int(),
     text: z.string(),
-    reply_markup: z.strictObject({
-      inline_keyboard: z.array(
-        z.array(z.strictObject({ text: z.string(), web_app: z.strictObject({ url: z.string() }) })),
-      ),
-    }),
+    reply_markup: botReplyMarkupSchema.optional(),
   }),
 ]);
 
 export type TelegramWebhookAnswer = z.infer<typeof telegramWebhookAnswerSchema>;
+
+/**
+ * Task 11.36: the bot's sign-up page in the mini app (`10`, Signing up through the bot, step 7);
+ * the button adds `key` and `login` to it.
+ */
+export const MINI_APP_CLAIM_PATH = '/portal/telegram/claim';
+
+/** The one-time key of the bot: 32 random bytes in base64url, 43 characters. */
+export const BOT_CLAIM_KEY = /^[A-Za-z0-9_-]{43}$/;
+
+/** The public claim of a family account from the mini app (`02`, build order). */
+export const telegramClaimSchema = z.strictObject({
+  telegramInitData: telegramInitDataSchema,
+  key: z.string().regex(BOT_CLAIM_KEY),
+  password: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
+});
+
+export type TelegramClaim = z.infer<typeof telegramClaimSchema>;
+
+/** What the claim page reads from its address. */
+export const telegramClaimSearchSchema = z.object({
+  key: z.string().regex(BOT_CLAIM_KEY).optional().catch(undefined),
+  login: z.string().max(64).optional().catch(undefined),
+});
+
+/**
+ * Task 11.36: the texts of the bot's sign-up (`10`, Signing up through the bot), in the chat's
+ * language; `{…}` are filled by `fillBotText`. No first password is ever in them.
+ */
+export interface BotSignUpTexts {
+  /** The language step's buttons are the names of the languages (`BOT_LANGUAGE_NAMES`). */
+  askPhone: string;
+  sharePhone: string;
+  phoneNotOwn: string;
+  /** The notice of step 3, as `10` writes it in Uzbek. */
+  notice: string;
+  confirm: string;
+  chooseBranch: string;
+  noBranches: string;
+  chooseGrade: string;
+  /** `{grade}`. */
+  grade: string;
+  noGrades: string;
+  askName: string;
+  /** `{name}` and `{class}`. */
+  isThisYourChild: string;
+  yes: string;
+  no: string;
+  chooseChild: string;
+  /** `{name}` and `{class}`, one button. */
+  childButton: string;
+  noneOfThese: string;
+  notFound: string;
+  tooManySearches: string;
+  contactSchool: string;
+  tooManyClaims: string;
+  /** `{login}`. */
+  hasPassword: string;
+  /** `{login}`. */
+  choosePassword: string;
+  choosePasswordButton: string;
+  changeLanguage: string;
+  languageChanged: string;
+  /** A button of a step that is over: the step is asked again. */
+  pressAgain: string;
+}
+
+/** The names of the languages on the buttons of the language step, each in its own language. */
+export const BOT_LANGUAGE_NAMES: Readonly<Record<Language, string>> = {
+  uz: "O'zbekcha",
+  ru: 'Русский',
+  en: 'English',
+};
+
+/** The question of the language step, in the three languages at once. */
+export const BOT_CHOOSE_LANGUAGE = 'Tilni tanlang / Выберите язык / Choose a language';
+
+const signUpUz: BotSignUpTexts = {
+  askPhone: 'Telefon raqamingizni yuboring.',
+  sharePhone: '📱 Raqamni yuborish',
+  phoneNotOwn: 'Faqat oʻz raqamingizni tugma orqali ulashing.',
+  notice:
+    "Farzandlaringiz bir nechta filialda o'qisa, xohlagan bir farzandingizning filial, sinf va ism familiyasi bilan qidiring. Bittasini ulashingiz bilan boshqalari ham sizga ko'rinadi.",
+  confirm: 'Tasdiqlash',
+  chooseBranch: 'Farzandingiz qaysi filialda oʻqiydi?',
+  noBranches: 'Hozircha filial yoʻq. Maktabga murojaat qiling.',
+  chooseGrade: 'Nechanchi sinfda oʻqiydi?',
+  grade: '{grade}-sinf',
+  noGrades:
+    'Bu filialda bu yil sinflar yoʻq. Boshqa filialni tanlang yoki maktabga murojaat qiling.',
+  askName: 'Familiya va ism:',
+  isThisYourChild: 'Bu sizning farzandingizmi? {name}, {class}',
+  yes: 'Ha',
+  no: 'Yoʻq',
+  chooseChild: 'Farzandingizni tanlang:',
+  childButton: '{name}, {class}',
+  noneOfThese: 'Hech biri emas',
+  notFound: 'Oʻquvchi topilmadi. Yozilishini tekshiring.',
+  tooManySearches:
+    'Bir soatda qidiruvlar soni tugadi. Keyinroq urinib koʻring yoki maktabga murojaat qiling.',
+  contactSchool: 'Bu farzandni bot orqali ulab boʻlmaydi. Iltimos, maktabga murojaat qiling.',
+  tooManyClaims: 'Bugun bu farzand uchun urinishlar soni tugadi. Maktabga murojaat qiling.',
+  hasPassword:
+    'Bu farzand allaqachon ulangan, login: {login}. Parolni ulagan oila aʼzosidan soʻrang yoki maktabdan parolni tiklashni soʻrang.',
+  choosePassword: 'Hammasi tayyor. Parol oʻrnatish uchun ilovani oching. Login: {login}',
+  choosePasswordButton: 'Ilovani ochish',
+  changeLanguage: 'Tilni oʻzgartirish',
+  languageChanged: 'Til oʻzgartirildi.',
+  pressAgain: 'Bu tugma eskirgan. Iltimos, quyidagidan tanlang.',
+};
+
+const signUpRu: BotSignUpTexts = {
+  askPhone: 'Отправьте ваш номер телефона.',
+  sharePhone: '📱 Отправить номер',
+  phoneNotOwn: 'Поделитесь только своим номером через кнопку.',
+  notice:
+    'Если ваши дети учатся в разных филиалах, найдите любого из них по филиалу, классу, фамилии и имени. Как только вы подключите одного, остальные тоже станут вам видны.',
+  confirm: 'Подтвердить',
+  chooseBranch: 'В каком филиале учится ваш ребёнок?',
+  noBranches: 'Пока нет филиалов. Обратитесь в школу.',
+  chooseGrade: 'В каком классе?',
+  grade: '{grade} класс',
+  noGrades:
+    'В этом филиале в этом году нет классов. Выберите другой филиал или обратитесь в школу.',
+  askName: 'Фамилия и имя:',
+  isThisYourChild: 'Это ваш ребёнок? {name}, {class}',
+  yes: 'Да',
+  no: 'Нет',
+  chooseChild: 'Выберите вашего ребёнка:',
+  childButton: '{name}, {class}',
+  noneOfThese: 'Никто из них',
+  notFound: 'Ученик не найден. Проверьте написание.',
+  tooManySearches: 'Поиски на этот час закончились. Попробуйте позже или обратитесь в школу.',
+  contactSchool: 'Этого ребёнка нельзя подключить через бота. Пожалуйста, обратитесь в школу.',
+  tooManyClaims: 'На сегодня попытки для этого ребёнка закончились. Обратитесь в школу.',
+  hasPassword:
+    'Этот ребёнок уже подключён, логин: {login}. Спросите пароль у члена семьи, который подключил, или попросите школу сбросить пароль.',
+  choosePassword: 'Всё готово. Откройте приложение, чтобы задать пароль. Логин: {login}',
+  choosePasswordButton: 'Открыть приложение',
+  changeLanguage: 'Сменить язык',
+  languageChanged: 'Язык изменён.',
+  pressAgain: 'Эта кнопка устарела. Пожалуйста, выберите из следующего.',
+};
+
+const signUpEn: BotSignUpTexts = {
+  askPhone: 'Send your phone number.',
+  sharePhone: '📱 Send my number',
+  phoneNotOwn: 'Share only your own number, with the button.',
+  notice:
+    'If your children study in different branches, search for any one of them by branch, grade and full name. Once you connect one, the others will appear too.',
+  confirm: 'Confirm',
+  chooseBranch: 'Which branch does your child study at?',
+  noBranches: 'There are no branches yet. Contact the school.',
+  chooseGrade: 'Which grade?',
+  grade: 'Grade {grade}',
+  noGrades: 'This branch has no classes this year. Choose another branch or contact the school.',
+  askName: 'Surname and first name:',
+  isThisYourChild: 'Is this your child? {name}, {class}',
+  yes: 'Yes',
+  no: 'No',
+  chooseChild: 'Choose your child:',
+  childButton: '{name}, {class}',
+  noneOfThese: 'None of these',
+  notFound: 'No student found. Check the spelling.',
+  tooManySearches:
+    'You have used the searches of this hour. Try again later or contact the school.',
+  contactSchool: 'This child cannot be connected through the bot. Please contact the school.',
+  tooManyClaims: 'The attempts for this child are used up for today. Contact the school.',
+  hasPassword:
+    'This child is already connected, login {login}. Ask the family member who connected for the password, or ask the school to reset it.',
+  choosePassword: 'All set. Open the app to choose your password. Login: {login}',
+  choosePasswordButton: 'Open the app',
+  changeLanguage: 'Change language',
+  languageChanged: 'The language is changed.',
+  pressAgain: 'That button is out of date. Please choose from the following.',
+};
+
+export const BOT_SIGN_UP_TEXTS: Readonly<Record<Language, BotSignUpTexts>> = {
+  uz: signUpUz,
+  ru: signUpRu,
+  en: signUpEn,
+};
+
+/** A bot text with its `{name}` places filled. */
+export function fillBotText(text: string, values: Readonly<Record<string, string>>): string {
+  return text.replace(/\{(\w+)\}/g, (whole, name: string) => values[name] ?? whole);
+}

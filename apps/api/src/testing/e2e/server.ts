@@ -1,7 +1,7 @@
 import { rm } from 'node:fs/promises';
 import { rebuildE2eDatabase } from './database.js';
 import { E2E_MAIL_OUTBOX } from './mail.js';
-import { E2E_TELEGRAM_BOT_TOKEN } from './telegram.js';
+import { E2E_TELEGRAM_BOT_TOKEN, E2E_TELEGRAM_WEBHOOK_SECRET } from './telegram.js';
 
 // The API of the browser tests: Playwright starts it (apps/web/playwright.config.ts).
 // It is the API as it runs (src/main.ts), on a port of its own and on the
@@ -35,6 +35,8 @@ process.env.DEMO_CLOCK = '1';
 process.env.SENTRY_ENVIRONMENT = 'test';
 // Task 11.4: an invented bot token, so that portal.spec.ts can sign launch data as Telegram does.
 process.env.TELEGRAM_BOT_TOKEN = E2E_TELEGRAM_BOT_TOKEN;
+// Task 11.36: the webhook's secret, so that bot-sign-up.spec.ts can talk to the bot as Telegram.
+process.env.TELEGRAM_WEBHOOK_SECRET = E2E_TELEGRAM_WEBHOOK_SECRET;
 // Task 11.12: the scripted model of the assistant, which never leaves the server (the browser
 // tests have no Google key, and no session sees one).
 process.env.ASSISTANT_SCRIPTED_MODEL = '1';

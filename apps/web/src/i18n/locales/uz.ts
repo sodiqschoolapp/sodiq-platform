@@ -85,6 +85,11 @@ export const uz: Texts<'one' | 'other'> = {
       'Bu Telegram boshqa ota-ona akkauntiga bogʻlangan. Avval u yerda chiqing yoki portalni brauzerda oching.',
     no_telegram_link:
       'Bu Telegram chati akkauntga endi bogʻlanmagan. Roʻyxatda hozir bogʻlangan chatlar.',
+    claim_key_invalid:
+      'Bu tugmaning muddati tugagan yoki u allaqachon ishlatilgan. Botdan qaytadan soʻrang.',
+    account_has_password:
+      'Bu oila akkauntida allaqachon parol bor. Uni ulagan oila aʼzosidan soʻrang yoki maktabdan parolni tiklashni soʻrang.',
+    claim_not_allowed: 'Bu farzandni bot orqali ulab boʻlmaydi. Maktabga murojaat qiling.',
     telegram_chats_full:
       'Bu akkaunt allaqachon beshta Telegram chatiga bogʻlangan. Boshqa chatdan ochilgan ilovada ulardan birini uzing yoki maktabga murojaat qiling.',
     integration_key_person_refused:
@@ -3543,6 +3548,7 @@ export const uz: Texts<'one' | 'other'> = {
     access: 'Kirish va xavfsizlik',
     unlinkThisText: 'Portal endi bu chatdan parolsiz ochilmaydi va bu yerda akkauntdan chiqasiz.',
     chatLine: 'Bogʻlangan: {{date}} · xabarlar tili: {{language}}',
+    chatPhone: 'Botga ulashilgan raqam: {{phone}}',
     chatUnnamed: 'Telegram chati',
     thisChat: 'Shu chat',
     chatLanguage: 'Xabarlar tili',
@@ -3667,6 +3673,11 @@ export const uz: Texts<'one' | 'other'> = {
       title: 'Kirish',
       opening: 'Portal ochilmoqda…',
       chatLinkedContinue: 'Portalni ochish',
+    },
+    claim: {
+      title: 'Parolingizni tanlang',
+      openFromBot: 'Bu sahifani maktabning Telegram boti tugmasi orqali oching.',
+      submit: 'Saqlash va ochish',
     },
     chooseChild: 'Farzandni tanlang',
     childName: '{{first}} {{last}}',
@@ -4494,6 +4505,7 @@ export const uz: Texts<'one' | 'other'> = {
       resetLanguage: 'Varaqa tili',
       telegram: 'Telegram chatlari',
       telegramLinked: 'Bogʻlangan: {{date}} · xabarlar tili: {{language}}',
+      telegramPhone: 'Botga ulashilgan raqam: {{phone}}',
       telegramNone: 'Bogʻlanmagan',
       unlink: 'Uzish',
       unlinkTitle: '{{name}} akkauntidagi “{{chat}}” chatini uzasizmi?',
@@ -5486,6 +5498,7 @@ export const uz: Texts<'one' | 'other'> = {
       feedback_report: 'Fikr-mulohaza',
       subscription: 'Obuna',
       telegram_link: 'Telegram chati',
+      bot_claim_key: 'Botning roʻyxatdan oʻtish kaliti',
       integration_key: 'Integratsiya kaliti',
       assistant_conversation: 'Yordamchi suhbati',
       past_mark_upload: 'Oʻtgan baholar yuklamasi',
@@ -5568,6 +5581,9 @@ export const uz: Texts<'one' | 'other'> = {
         moved: 'Telegram bogʻlanishi boshqa chatga oʻtdi',
         unlinked: 'Telegram bogʻlanishi tugatildi',
         language_changed: 'Telegram chati tili oʻzgartirildi',
+        claim_key_issued: 'Bot roʻyxatdan oʻtish kalitini berdi',
+        claimed: 'Oila akkaunti bot orqali egallandi',
+        claim_key_expired: 'Botning roʻyxatdan oʻtish kaliti ishlatilmay tugadi',
       },
       family_accounts: {
         switch: 'Maktab oilaviy akkauntlarga oʻtdi',
@@ -6501,6 +6517,10 @@ export const uz: Texts<'one' | 'other'> = {
           '{{unit}}, {{quarter}}-chorak uchun tayyorlangan tahrir soʻrovi hali yuborilmagan.',
         request_refused:
           '{{unit}}, {{quarter}}-chorak boʻyicha soʻrovingiz rad etildi: {{reason}}.',
+      },
+      portal: {
+        bot_claims_limit:
+          '{{student}} ({{className}}) uchun {{date}} kuni bot orqali ulanish urinishlari chegarasi (3) tugadi. Oila toʻgʻriligini tekshiring.',
       },
       journal: {
         lesson_about_to_lock:

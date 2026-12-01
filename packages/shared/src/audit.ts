@@ -52,6 +52,10 @@ export const AUDIT_ACTION_GROUPS = {
     'telegram.moved',
     'telegram.unlinked',
     'telegram.language_changed',
+    // Task 11.36: the bot's one-time key given, a family account claimed with it, a key unused.
+    'telegram.claim_key_issued',
+    'telegram.claimed',
+    'telegram.claim_key_expired',
     // Task 11.5: the parent chose the frequency of the digest.
     'parent_account.digest_frequency',
     'account.second_step_started',

@@ -35,6 +35,8 @@ const SITES = [
   'modules/plans/plan-requests.service.ts: plans.request_sent',
   "modules/plans/plan-windows.service.ts: existing === undefined ? 'plans.window_opened' : 'plans.window_changed'",
   'modules/plans/plan-windows.service.ts: plans.window_extended',
+  // Task 11.36: the bot's limit of claims, to the Academic Vice Principals of the branch.
+  'modules/portal/telegram/bot-conversation.ts: portal.bot_claims_limit',
   'modules/results/closing.service.ts: results.closing_reminder',
   'modules/results/closing.service.ts: results.quarter_locked_now',
   'modules/results/closing.service.ts: results.recalculated',
@@ -137,9 +139,9 @@ describe('every call of notifications.send', () => {
     expect(sites.filter((site) => site.fault !== undefined)).toEqual([]);
   });
 
-  it('is on the list, and the list holds every call (52)', () => {
+  it('is on the list, and the list holds every call (53)', () => {
     expect(sites.map((site) => site.name).sort()).toEqual([...SITES].sort());
-    expect(SITES).toHaveLength(52);
+    expect(SITES).toHaveLength(53);
   });
 
   it('would catch a call that names no role, or gives no recipients with roles', () => {

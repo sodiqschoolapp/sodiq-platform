@@ -1352,6 +1352,12 @@ export const ERROR_CODES = [
   'no_telegram_link',
   /** Task 11.35: the account already has five open Telegram links (`10`, Telegram). */
   'telegram_chats_full',
+  /** Task 11.36: the bot's one-time key is unknown, used, past its 15 minutes or of another Telegram user (`10`, Signing up through the bot, step 7). */
+  'claim_key_invalid',
+  /** Task 11.36: the family account already has a password of its own; it is never taken over through the bot (`edge/close-relatives`). */
+  'account_has_password',
+  /** Task 11.36: the account is locked, or its relative is no longer responsible for the student with portal access on, or the student left (`10`, Which accounts). */
+  'claim_not_allowed',
   /** Task 10.9: a person put on an integration key is not active, has no account, has a locked account or holds no current Teacher, Head Teacher or Senior Head Teacher assignment (`02`, Integration keys). `details` names each one by `recordId`, its staff record. */
   'integration_key_person_refused',
   /** Task 10.9: the end date of an integration key is before today or more than a year ahead, in Asia/Tashkent (`02`, Integration keys). */
