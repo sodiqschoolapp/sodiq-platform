@@ -215,9 +215,12 @@ const MESSAGE: Record<ErrorCode, string> = {
     'The logins to make again changed since the preview: read the preview again.',
   families_changed: 'A family changed since the list was read: read the list again.',
   family_switch_done: 'The school has already switched to family accounts.',
-  families_split: 'Brothers and sisters still have different responsible relatives: put each family under one first.',
-  family_switch_changed: 'The accounts to switch off changed since the preview: read the preview again.',
-  parent_not_responsible: 'The relative is not the responsible relative of a student here.',
+  families_split:
+    'Brothers and sisters still have different responsible relatives: put each family under one first.',
+  family_switch_changed:
+    'The accounts to switch off changed since the preview: read the preview again.',
+  parent_not_responsible:
+    'The relative is not the responsible relative of an active student of this branch with portal access on.',
   families_one_at_a_time: 'The Academic Vice Principal confirms one family at a time.',
   family_across_branches: 'A family with a child in another branch is fixed by the Super Admin.',
   parent_portal_off: 'The relative has portal access off on every link to the class.',

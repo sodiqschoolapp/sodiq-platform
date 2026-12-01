@@ -33,7 +33,7 @@ import { Accounts, prepareFirstPassword } from '../auth/accounts.service.js';
 import { loginBase } from '../auth/login.js';
 import { PasswordResets } from '../auth/password-resets.service.js';
 import { Sessions } from '../auth/sessions.service.js';
-import { familyAccountsOn, parentAccountBlocked } from '../auth/parent-account.js';
+import { familyAccountsOn } from '../auth/parent-account.js';
 import { TelegramLinks } from '../auth/telegram-links.js';
 import { SignInThrottle } from '../auth/sign-in-throttle.service.js';
 import { notFound } from '../setup/setup-refusals.js';
@@ -319,14 +319,15 @@ export class ParentAccounts {
       if (account === undefined) {
         throw new ApiException('parent_no_account', 409);
       }
-      // Task 11.34 (review correction 1 of the plan of #422): the reset follows whether the
-      // account can still sign in. Before the switch an account reads every link as before and
-      // its reset stays as in 11.1; from the switch, an account that can no longer sign in (its
-      // relative the responsible relative of no active student with portal access on) is refused.
-      const at = await transactionMoment(transaction);
+      // Task 11.34 (review correction 1 of the plan of #422; permission review of the code,
+      // must-fix 2): before the switch to family accounts the reset stays as in 11.1. From the
+      // switch, it is for the responsible relative of an active student of this branch with
+      // portal access on (`edge/close-relatives`: "the Academic Vice Principal of a branch where
+      // one of the parent's children studies"): a relative responsible only in another branch,
+      // or nowhere, is refused here and reset by that branch or the Super Admin there.
       if (
-        (await familyAccountsOn(transaction, at)) &&
-        (await parentAccountBlocked(transaction, account.id, at))
+        (await familyAccountsOn(transaction, await transactionMoment(transaction))) &&
+        !(await this.ofBranch(transaction, today)).some((row) => row.relative_id === relativeId)
       ) {
         throw new ApiException('parent_not_responsible', 409);
       }

@@ -417,6 +417,28 @@ describe('the parent portal', () => {
       }
     });
 
+    // Task 11.34 (Done when: "the privacy tests of 11.2 to 11.7 pass with the new scope"): every
+    // case above again, with the school switched to family accounts before the moment; the
+    // parent is the main contact of its own children, so they stay, and nothing else comes in.
+    it('keeps every case above with the school switched to family accounts', async () => {
+      await parents.switched(new Date('2026-10-01T09:00:00+05:00'), async () => {
+        const ids = portalChildrenSchema
+          .parse(ok(await get(parent, '/api/portal/children')))
+          .children.map((one) => one.id);
+        expect(ids.sort()).toEqual([child, secondChild].sort());
+        for (const path of routes(child)) {
+          expect((await get(parent, path)).status, path).toBe(200);
+        }
+        for (const id of [otherFamily, linkOff, unlinked, left, notLinked, randomUUID()]) {
+          for (const path of routes(id)) {
+            const response = await get(parent, path);
+            expect([response.status, codeOf(response)], path).toEqual([404, 'not_found']);
+            expect(JSON.stringify(response.body)).not.toContain('Malika');
+          }
+        }
+      });
+    });
+
     it('refuses the next request once portal access is switched off, and answers again when on', async () => {
       const path = `/api/portal/children/${child}/timetable?date=2026-10-26`;
       expect((await get(parent, path)).status).toBe(200);

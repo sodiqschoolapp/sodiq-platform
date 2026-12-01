@@ -883,6 +883,22 @@ describe('the Parent accounts', () => {
       });
     });
 
+    // Permission review of the code of #422, must-fix 2: after the switch the reset is the
+    // branch's only for a relative responsible for an active student of that branch.
+    it('refuses after the switch the reset of a relative responsible only in another branch', async () => {
+      const { second } = await classWithTwo();
+      await parents.childOf(t.south, second);
+      await parents.session(second);
+      await parents.switched(t.clock.now(), async () => {
+        const before = await rowsOf();
+        refusedWith(await reset(second), 409, 'parent_not_responsible');
+        expect(await rowsOf()).toEqual(before);
+        // The branch where the relative is responsible resets it (the Super Admin there).
+        const allowed = await reset(second, t.south, t.admin);
+        expect(allowed.status, JSON.stringify(allowed.body)).toBe(200);
+      });
+    });
+
     it('resets the main contact after the switch', async () => {
       const { main } = await classWithTwo();
       await parents.session(main);
@@ -956,6 +972,7 @@ describe('the Parent accounts', () => {
     it('is empty before the first print, then names the login, the slip and the sign-in', async () => {
       const { classId, relativeId } = await classWithParent();
       expect(parentAccountSchema.parse((await accountOf(relativeId)).body)).toEqual({
+        responsible: true,
         account: null,
       });
       const slip = slipFor(await printed(classId), relativeId);

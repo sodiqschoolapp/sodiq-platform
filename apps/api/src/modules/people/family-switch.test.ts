@@ -8,7 +8,7 @@ import {
 import { sql } from 'kysely';
 import request, { type Response } from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { Transactions } from '../../database/transactions.js';
+import { Transactions, type Transaction } from '../../database/transactions.js';
 import { dayTemplatesKit, type DayTemplatesKit } from '../../testing/day-templates-kit.js';
 import { familyKit, type FamilyKit } from '../../testing/family-kit.js';
 import { ParentsKit } from '../../testing/parents-kit.js';
@@ -157,6 +157,14 @@ describe('family accounts and the switch (task 11.34)', () => {
     return query.execute();
   }
 
+  /** The jobs of the bot in the queue (every state). */
+  async function telegramJobs(): Promise<number> {
+    const found = await sql<{ n: number }>`
+      select count(*)::int as n from pgboss.job where name like 'telegram.%' or name like 'announcement%'
+    `.execute(t.database.migrator);
+    return found.rows[0]?.n ?? 0;
+  }
+
   const switchRow = () =>
     t.database.migrator.selectFrom('family_accounts_switch').selectAll().executeTakeFirst();
 
@@ -231,8 +239,11 @@ describe('family accounts and the switch (task 11.34)', () => {
       );
       expect(await switchRow()).toBeUndefined();
 
+      const jobsBefore = await telegramJobs();
       const done = await confirm(ready.accounts.map((one) => one.accountId));
       expect(done.status, JSON.stringify(done.body)).toBe(200);
+      // No message: no job of the bot was queued by the switch.
+      expect(await telegramJobs()).toBe(jobsBefore);
       const answer = familySwitchSchema.parse(done.body);
       expect(answer.switched?.at).toBe(t.clock.now().toISOString());
       expect(answer.accounts).toEqual([]);
@@ -288,6 +299,7 @@ describe('family accounts and the switch (task 11.34)', () => {
       const off = await schoolEntries('parent_account.switched_off', father.accountId);
       expect(off).toHaveLength(1);
       expect(off[0]?.details).toMatchObject({ chatsEnded: 1 });
+      expect(off[0]?.person_id).toBe(family.father);
 
       // Made once.
       refused(await confirm([]), 409, 'family_switch_done');
@@ -298,7 +310,7 @@ describe('family accounts and the switch (task 11.34)', () => {
     it('moves a child between accounts at once after the switch, and ends an account left with none', async () => {
       const family = await twoParents({ mother: 'Nodira Saidova', father: 'Sardor Saidov' });
       await makeResponsible(family.second, family.mother, t.south);
-      const mother = await parentOf(family.mother);
+      const mother = await parentOf(family.mother, true);
       const done = await confirm((await previewed()).accounts.map((one) => one.accountId));
       expect(done.status, JSON.stringify(done.body)).toBe(200);
       expect(await children(mother.cookie)).toEqual([family.first, family.second].sort());
@@ -325,6 +337,13 @@ describe('family accounts and the switch (task 11.34)', () => {
         .execute();
       expect(ended.length).toBeGreaterThan(0);
       expect(ended[0]?.ended_at).not.toBeNull();
+      // And her chat link (edge/close-relatives: "its sessions and chat links end").
+      const chat = await t.database.migrator
+        .selectFrom('telegram_links')
+        .select(['end_reason', 'told_at'])
+        .where('account_id', '=', mother.accountId)
+        .executeTakeFirstOrThrow();
+      expect([chat.end_reason, chat.told_at]).toEqual(['blocked', null]);
       // Made responsible again, her old session stays ended: she signs in again.
       await makeResponsible(family.second, family.mother, t.south);
       const again = await request(t.kit.server)
@@ -483,6 +502,128 @@ describe('family accounts and the switch (task 11.34)', () => {
       release();
       expect(await held).toBeUndefined();
       refused(await waiting, 409, 'family_switch_done');
+    });
+
+    /** A transaction held open after `work`, with its backend's pid. */
+    async function hold(work: (transaction: Transaction) => Promise<void>) {
+      let release: () => void = () => undefined;
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let ready: () => void = () => undefined;
+      const isReady = new Promise<void>((resolve) => {
+        ready = resolve;
+      });
+      let pid = 0;
+      const done = t.app
+        .get(Transactions)
+        .run([], async (transaction) => {
+          pid =
+            (await sql<{ pid: number }>`select pg_backend_pid() as pid`.execute(transaction))
+              .rows[0]?.pid ?? 0;
+          await work(transaction);
+          ready();
+          await released;
+        })
+        .catch((error: unknown) => error);
+      await Promise.race([isReady, done]);
+      return { release, done, pid: () => pid };
+    }
+
+    /** Waits until a backend of this database is blocked by the held transaction's pid. */
+    async function blockedBy(pid: number) {
+      await expect
+        .poll(
+          async () =>
+            (
+              await sql<{ n: number }>`
+                select count(*)::int as n from pg_stat_activity a
+                where a.datname = current_database() and ${pid}::int = any(pg_blocking_pids(a.pid))
+              `.execute(t.database.migrator)
+            ).rows[0]?.n ?? 0,
+          { timeout: 10_000 },
+        )
+        .toBeGreaterThan(0);
+    }
+
+    it('a password sign-in waiting on a switch that holds the account is refused (switch first)', async () => {
+      const family = await twoParents({ mother: 'Dilbar Hasanova', father: 'Otabek Hasanov' });
+      await makeResponsible(family.second, family.mother, t.south);
+      const father = await parentOf(family.father);
+      const seen = (await previewed()).accounts.map((one) => one.accountId);
+      expect(seen).toContain(father.accountId);
+      const admin = await t.database.migrator
+        .selectFrom('accounts')
+        .select('id')
+        .orderBy('id')
+        .executeTakeFirstOrThrow();
+      // The held side does what the switch does: the lock, the account row, the switch row.
+      const held = await hold(async (transaction) => {
+        await sql`select pg_advisory_xact_lock(hashtextextended(${FAMILY_SWITCH_LOCK}, 0))`.execute(
+          transaction,
+        );
+        await transaction
+          .selectFrom('accounts')
+          .select('id')
+          .where('id', '=', father.accountId)
+          .forUpdate()
+          .execute();
+        await transaction
+          .insertInto('family_accounts_switch')
+          .values({ switched_at: t.clock.now(), switched_by: admin.id })
+          .execute();
+      });
+      const signing = new Promise<Response>((resolve, reject) => {
+        signInKit(t.app).signIn(father.login, NEW_PASSWORD).then(resolve, reject);
+      });
+      await blockedBy(held.pid());
+      held.release();
+      expect(await held.done).toBeUndefined();
+      refused(await signing, 401, 'sign_in_failed');
+    });
+
+    it('a switch waiting on a sign-in that holds the account ends the new session (sign-in first)', async () => {
+      const family = await twoParents({ mother: 'Mohira Aliyeva', father: 'Bekzod Aliyev' });
+      await makeResponsible(family.second, family.mother, t.south);
+      const father = await parentOf(family.father);
+      const seen = (await previewed()).accounts.map((one) => one.accountId);
+      // The held side does what a sign-in does: the account row, then a new session.
+      let heldSession = '';
+      const held = await hold(async (transaction) => {
+        await transaction
+          .selectFrom('accounts')
+          .select('id')
+          .where('id', '=', father.accountId)
+          .forUpdate()
+          .execute();
+        heldSession = (
+          await transaction
+            .insertInto('sessions')
+            .values({
+              account_id: father.accountId,
+              token_hash: randomUUID().replace(/-/g, '').repeat(2),
+              created_at: t.clock.now(),
+              last_used_at: t.clock.now(),
+              trust_requested: false,
+            })
+            .returning('id')
+            .executeTakeFirstOrThrow()
+        ).id;
+      });
+      const switching = new Promise<Response>((resolve, reject) => {
+        confirm(seen).then(resolve, reject);
+      });
+      await blockedBy(held.pid());
+      held.release();
+      expect(await held.done).toBeUndefined();
+      const done = await switching;
+      expect(done.status, JSON.stringify(done.body)).toBe(200);
+      const session = await t.database.migrator
+        .selectFrom('sessions')
+        .select(['ended_at', 'end_reason'])
+        .where('id', '=', heldSession)
+        .executeTakeFirstOrThrow();
+      expect(session.end_reason).toBe('blocked');
     });
 
     it('a sign-in made before the switch is ended by it; one after the switch is refused', async () => {

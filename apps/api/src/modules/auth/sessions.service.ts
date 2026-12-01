@@ -345,6 +345,24 @@ export class Sessions {
       if (current.locked_at !== null) {
         return 'locked' as const;
       }
+      // Task 11.34 (spec review of the code of #422, must-fix 3): the switch to family accounts
+      // locks the account rows it switches off; a switch at the same moment either committed
+      // before this lock, and is read here, after it, or comes after this session and ends it.
+      // The moment is the later of this transaction's and the switch's, so a switch read after
+      // the wait counts even when this transaction began before it.
+      if (parent) {
+        let at = await transactionMoment(transaction);
+        const switched = await transaction
+          .selectFrom('family_accounts_switch')
+          .select('switched_at')
+          .executeTakeFirst();
+        if (switched !== undefined && switched.switched_at > at) {
+          at = switched.switched_at;
+        }
+        if (await parentAccountBlocked(transaction, account.id, at)) {
+          throw new ApiException('sign_in_failed', 401);
+        }
+      }
       const assignments = await currentAssignments(
         transaction,
         account.id,
@@ -569,6 +587,14 @@ export class Sessions {
             .updateTable('sessions')
             .set({ ended_at: at, end_reason: 'blocked' })
             .where('id', '=', used.id)
+            .where('ended_at', 'is', null)
+            .execute();
+          // And its chat links (permission review of the code of #422, should-fix 4), with no
+          // message, as the launch from such a chat ends its link.
+          await transaction
+            .updateTable('telegram_links')
+            .set({ ended_at: at, end_reason: 'blocked' })
+            .where('account_id', '=', used.account_id)
             .where('ended_at', 'is', null)
             .execute();
           return undefined;

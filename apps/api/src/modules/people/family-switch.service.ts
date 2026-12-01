@@ -140,10 +140,18 @@ export class FamilySwitch {
         .where('ended_at', 'is', null)
         .returning('id')
         .execute();
+      // The relative of the account (spec review of the code of #422, should-fix 2); the
+      // transaction holds every branch, so the row filter of relatives shows it.
+      const relative = await transaction
+        .selectFrom('relative_accounts')
+        .select('relative_id')
+        .where('account_id', '=', row.account_id)
+        .executeTakeFirst();
       await this.audit.record(transaction, {
         branchId: null,
         actorId: access.accountId,
         assignmentId: access.assignmentId,
+        ...(relative === undefined ? {} : { personId: relative.relative_id }),
         action: 'parent_account.switched_off',
         record: { type: 'account', id: row.account_id },
         oldValue: { login: row.login },

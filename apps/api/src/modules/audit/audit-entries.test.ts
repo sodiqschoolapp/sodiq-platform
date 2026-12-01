@@ -615,6 +615,47 @@ describe('the audit log page', () => {
       ).toEqual([]);
     });
 
+    // Task 11.34 (`.claude/rules/database.md`, a new audit action): the switch to family
+    // accounts and each account it switched off are found under the accounts.
+    it('finds the entries of the switch to family accounts under the accounts', async () => {
+      const record = await newId();
+      const off = await entry({
+        branch: null,
+        action: 'parent_account.switched_off',
+        record: { type: 'account', id: record },
+        oldValue: { login: 'r.yusupov' },
+      });
+      expect(
+        ids(
+          await readAll(
+            { ...ofRecord(record, 'account'), scope: 'all', group: 'accounts' },
+            t.admin,
+          ),
+        ),
+      ).toEqual([off]);
+      expect(
+        ids(
+          await readAll(
+            { ...ofRecord(record, 'account'), scope: 'all', group: 'journal' },
+            t.admin,
+          ),
+        ),
+      ).toEqual([]);
+      const account = (await t.kit.newAccount('Zuhra', 'Mirzayeva')).id;
+      const staff = await personOf(account, t.north, 'Zuhra', 'Mirzayeva');
+      const switched = await entry({
+        branch: null,
+        action: 'family_accounts.switch',
+        actor: account,
+      });
+      expect(
+        ids(await readAll({ person: `staff:${staff}`, scope: 'all', group: 'accounts' }, t.admin)),
+      ).toEqual([switched]);
+      expect(
+        ids(await readAll({ person: `staff:${staff}`, scope: 'all', group: 'journal' }, t.admin)),
+      ).toEqual([]);
+    });
+
     // Task 11.26 (`.claude/rules/database.md`, a new audit action): the upload, the confirm and
     // the withdrawal of past marks are named and found by the setup filter.
     it('finds the entries of past marks under the setup', async () => {

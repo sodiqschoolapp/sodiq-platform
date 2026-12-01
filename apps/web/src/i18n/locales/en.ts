@@ -4567,8 +4567,6 @@ export const en = {
     familySwitch: {
       link: 'Switch to family accounts',
       title: 'Switch to family accounts',
-      intro:
-        'After the switch, only the responsible relative of each student signs in and sees the children. It is made once for the whole school.',
       splitTitle: 'Brothers and sisters',
       noneSplit: 'Every family has one responsible relative.',
       split_one: '{{count}} family still has different responsible relatives. Fix it first.',

@@ -1,5 +1,4 @@
 import type { FamilySwitch } from '@sodiq/shared';
-import { Link } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +7,9 @@ import { useConfirm } from '@/components/confirm-dialog';
 import { FailureAlert } from '@/components/failure-alert';
 import { PageHeader } from '@/components/page-header';
 import { ErrorState, LoadingOutline } from '@/components/states';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
+import { GroupIcon } from '@/components/icons';
+import { PageLink } from '@/components/page-links';
 import { PANEL, SECTION_TITLE } from '@/components/ui/control';
 import { formatMoment } from '@/lib/dates';
 import { familySwitchKey, familySwitchQuery, switchToFamilyAccounts } from './family-switch-api';
@@ -112,9 +113,6 @@ export function FamilySwitchPage() {
     <>
       {header}
       <div className="grid gap-4">
-        <div className={PANEL}>
-          <p>{t('people.familySwitch.intro')}</p>
-        </div>
         <section className={PANEL} data-split={shown.splitFamilies}>
           <h2 className={SECTION_TITLE}>{t('people.familySwitch.splitTitle')}</h2>
           {shown.splitFamilies === 0 ? (
@@ -122,12 +120,9 @@ export function FamilySwitchPage() {
           ) : (
             <>
               <p>{t('people.familySwitch.split', { count: shown.splitFamilies })}</p>
-              <Link
-                to="/people/parents/families"
-                className={buttonVariants({ variant: 'secondary' })}
-              >
+              <PageLink to="/people/parents/families" icon={GroupIcon}>
                 {t('people.families.link')}
-              </Link>
+              </PageLink>
             </>
           )}
         </section>

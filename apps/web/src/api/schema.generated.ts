@@ -158875,6 +158875,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        responsible: boolean;
                         account: {
                             login: string;
                             signedIn: boolean;
@@ -161209,7 +161210,7 @@ export interface operations {
                             login: string;
                             ownPassword: boolean;
                             openChats: number;
-                            openSessions: number;
+                            openSignIns: number;
                         }[];
                         noMainContact: {
                             firstName: string;
@@ -161537,7 +161538,7 @@ export interface operations {
                             login: string;
                             ownPassword: boolean;
                             openChats: number;
-                            openSessions: number;
+                            openSignIns: number;
                         }[];
                         noMainContact: {
                             firstName: string;

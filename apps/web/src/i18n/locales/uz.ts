@@ -54,7 +54,7 @@ export const uz: Texts<'one' | 'other'> = {
     family_switch_changed:
       'Oʻchiriladigan akkauntlar roʻyxati koʻrsatilgandan keyin oʻzgardi. U qayta oʻqildi: tekshiring va tasdiqlang.',
     parent_not_responsible:
-      'Bu qarindosh bu yerdagi oʻquvchining masʼul qarindoshi emas, shuning uchun oilaviy akkaunti yoʻq. Avval uni oʻquvchining Qarindoshlar sahifasida masʼul qiling.',
+      'Bu qarindoshning bu yerda oilaviy akkaunti yoʻq: u bu filialning portalga kirishi yoqilgan faol oʻquvchisining masʼul qarindoshi emas. Avval oʻquvchining Qarindoshlar sahifasida uni masʼul qiling yoki portalga kirishni yoqing.',
     families_changed:
       'Oilalar roʻyxati koʻrsatilganidan beri oʻzgardi. U qayta oʻqildi: tekshirib, tasdiqlang.',
     families_one_at_a_time: 'Oilalarni bittadan tasdiqlang.',
@@ -4612,8 +4612,6 @@ export const uz: Texts<'one' | 'other'> = {
     familySwitch: {
       link: 'Oilaviy akkauntlarga oʻtish',
       title: 'Oilaviy akkauntlarga oʻtish',
-      intro:
-        'Oʻtishdan keyin har bir oʻquvchining faqat masʼul qarindoshi kiradi va farzandlarini koʻradi. Bu butun maktab uchun bir marta qilinadi.',
       splitTitle: 'Aka-uka va opa-singillar',
       noneSplit: 'Har bir oilaning bitta masʼul qarindoshi bor.',
       split_one: '{{count}} oilaning masʼul qarindoshlari hali har xil. Avval tuzating.',

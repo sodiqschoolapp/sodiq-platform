@@ -261,10 +261,10 @@ describe('family accounts in the database', () => {
     await linkAlso(north, second.student, first.relative, true);
     // B: a record only, with every switch on.
     const father = await recordOnly(north, second.student);
-    const before = await previewed(BEFORE);
-    expect(before).toContain(first.account);
-    expect(before).toContain(father.account);
-    expect(before).not.toContain(second.account);
+    // Exactly: of this test's accounts, the two the switch blocks and no other.
+    const own = new Set([first.account, second.account, father.account]);
+    const before = (await previewed(BEFORE)).filter((one) => own.has(one));
+    expect(before.sort()).toEqual([first.account, father.account].sort());
     // Each listed account is one the switch blocks and that signs in before it.
     await switchAt(SWITCHED);
     for (const account of [first.account, father.account]) {
@@ -336,6 +336,20 @@ describe('family accounts in the database', () => {
       where conname = 'sessions_end_reason_check'
     `.execute(database.migrator);
     expect(definition.rows[0]?.def).toContain("'blocked'");
+    // A session ended with it is written by the application.
+    const session = await sql<{ id: string }>`
+      insert into sessions (account_id, token_hash, created_at, last_used_at, trust_requested)
+      values (${admin}::uuid, ${'b'.repeat(64)}, ${MOMENT}, ${MOMENT}, false)
+      returning id
+    `.execute(database.app);
+    await sql`
+      update sessions set ended_at = ${MOMENT}, end_reason = 'blocked'
+      where id = ${session.rows[0]?.id ?? ''}::uuid
+    `.execute(database.app);
+    const ended = await sql<{ end_reason: string }>`
+      select end_reason from sessions where id = ${session.rows[0]?.id ?? ''}::uuid
+    `.execute(database.migrator);
+    expect(ended.rows[0]?.end_reason).toBe('blocked');
     await expect(
       sql`select parent_account_blocked_if(${admin}::uuid, ${SWITCHED}::timestamptz, true)`.execute(
         database.app,
