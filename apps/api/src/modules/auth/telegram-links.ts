@@ -1,5 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
-import type { Clock } from '@sodiq/shared';
+import { isLanguage, type Clock, type Language } from '@sodiq/shared';
 import { z } from 'zod';
 import { REAL_CLOCK } from '../../clock/clock.module.js';
 import { CONFIG } from '../../config/config.module.js';
@@ -14,7 +14,8 @@ import { parentAccountBlocked } from './parent-account.js';
 
 /**
  * Task 11.4: the notice to the earlier chat when a link moved to another chat (plan of #298,
- * decision 9). Enqueued in the transaction of the move with the ended link's id only and no
+ * decision 9). Since task 11.35 a link no longer moves (a further chat adds a link, plan of #423,
+ * decision 9): the job stays for notices already queued. Enqueued in the transaction of the move with the ended link's id only and no
  * branch: links and accounts are school-wide. Sent at once, at any hour: a security notice, not
  * the digest (11.5 owns quiet hours).
  */
@@ -46,10 +47,31 @@ export interface OpenLink {
   linkedAt: Date;
 }
 
+/** Task 11.35: an open link as the chats lists show it (`10`, Telegram). */
+export interface ListedLink extends OpenLink {
+  firstName: string | null;
+  /** The chat's own language, else the account's (a link from before 11.35, decision 3). */
+  language: Language;
+}
+
+/** The most open links of one account (`10`, Telegram; held by `telegram_links_five`, 0202). */
+export const MAX_OPEN_LINKS = 5;
+
 /**
- * The Telegram chat link of a Parent account (`10`, Signing in: Telegram; plan of #298). One
- * account to one chat and one chat to one account, held by the unique indexes of 0160; every
- * write takes the account row first, then the open link of the chat, in that order.
+ * Task 11.35 (plan of #423, decision 3): the language of a chat. A link from before 0202 has none
+ * of its own and reads the account's; a new one is Uzbek until chosen.
+ */
+export function chatLanguage(chat: string | null, account: string | null): Language {
+  if (chat !== null && isLanguage(chat)) return chat;
+  if (account !== null && isLanguage(account)) return account;
+  return 'uz';
+}
+
+/**
+ * The Telegram chat links of a Parent account (`10`, Signing in: Telegram; plans of #298 and
+ * #423). Up to five chats per account (the trigger `telegram_links_five`, 0202) and one chat to
+ * one account (the unique index of 0160); every write takes the account row first, then the open
+ * link of the chat, in that order.
  *
  * Moments are by `REAL_CLOCK` (decision 10): Telegram signs in real time, and sessions and
  * passwords follow it too (task 10.5, decision 1).
@@ -78,20 +100,77 @@ export class TelegramLinks {
     return checked.ok ? checked.launch : undefined;
   }
 
-  /** The open link of an account, if any. */
-  async openLinkOfAccount(
-    transaction: Transaction,
-    accountId: string,
-  ): Promise<OpenLink | undefined> {
-    const found = await transaction
+  /** Task 11.35 (decision 3): the language of a link, open or not. */
+  async languageOfLink(transaction: Transaction, linkId: string): Promise<Language> {
+    const row = await transaction
       .selectFrom('telegram_links')
-      .select(['id', 'account_id', 'linked_at'])
-      .where('account_id', '=', accountId)
+      .innerJoin('accounts', 'accounts.id', 'telegram_links.account_id')
+      .select(['telegram_links.language', 'accounts.language as account_language'])
+      .where('telegram_links.id', '=', linkId)
+      .executeTakeFirstOrThrow();
+    return chatLanguage(row.language, row.account_language);
+  }
+
+  /**
+   * Task 11.35 (plan of #423, decision 4): the language of an open link, chosen in the portal
+   * opened from that chat; audited `telegram.language_changed`. Nothing when it is already so.
+   */
+  async setLanguage(
+    transaction: Transaction,
+    linkId: string,
+    language: Language,
+    actor: { accountId: string; requestId?: string },
+  ): Promise<void> {
+    const link = await transaction
+      .selectFrom('telegram_links')
+      .select(['language'])
+      .where('id', '=', linkId)
+      .where('account_id', '=', actor.accountId)
       .where('ended_at', 'is', null)
+      .forUpdate()
       .executeTakeFirst();
-    return found === undefined
-      ? undefined
-      : { id: found.id, accountId: found.account_id, linkedAt: found.linked_at };
+    if (link === undefined || link.language === language) return;
+    await transaction
+      .updateTable('telegram_links')
+      .set({ language })
+      .where('id', '=', linkId)
+      .execute();
+    await this.audit.record(transaction, {
+      branchId: null,
+      actorId: actor.accountId,
+      action: 'telegram.language_changed',
+      record: { type: 'telegram_link', id: linkId },
+      oldValue: { language: link.language },
+      newValue: { language },
+      ...(actor.requestId === undefined ? {} : { requestId: actor.requestId }),
+    });
+  }
+
+  /** Task 11.35: the open links of an account, the earliest first. */
+  async openLinksOfAccount(transaction: Transaction, accountId: string): Promise<ListedLink[]> {
+    const rows = await transaction
+      .selectFrom('telegram_links')
+      .innerJoin('accounts', 'accounts.id', 'telegram_links.account_id')
+      .select([
+        'telegram_links.id',
+        'telegram_links.account_id',
+        'telegram_links.linked_at',
+        'telegram_links.first_name',
+        'telegram_links.language',
+        'accounts.language as account_language',
+      ])
+      .where('telegram_links.account_id', '=', accountId)
+      .where('telegram_links.ended_at', 'is', null)
+      .orderBy('telegram_links.linked_at')
+      .orderBy('telegram_links.id')
+      .execute();
+    return rows.map((row) => ({
+      id: row.id,
+      accountId: row.account_id,
+      linkedAt: row.linked_at,
+      firstName: row.first_name,
+      language: chatLanguage(row.language, row.account_language),
+    }));
   }
 
   /** The open link of a chat, locked until the end of the transaction. */
@@ -136,12 +215,20 @@ export class TelegramLinks {
    * password (decision 5: only once the session owes no step). The caller holds the account
    * row (`for update`). A chat linked to another account that can still sign in is refused
    * (decision 6); one linked to an account that can no longer sign in is ended `blocked`
-   * first (shared phone, `edge/close-relatives`). The account's link to another chat moves:
-   * it ends `moved` and the earlier chat is told.
+   * first (shared phone, `edge/close-relatives`). Task 11.35: a further chat adds a link, the
+   * account's other chats stay; a sixth open link is refused `telegram_chats_full` by the
+   * database (`telegram_links_five`, 0202), so the transaction of the sign-in rolls back.
    */
   async link(
     transaction: Transaction,
-    request: { accountId: string; sessionId: string; telegramUserId: string; requestId?: string },
+    request: {
+      accountId: string;
+      sessionId: string;
+      telegramUserId: string;
+      /** Telegram's first name of the user, from the signed launch data (decision 6). */
+      firstName?: string | undefined;
+      requestId?: string;
+    },
   ): Promise<string> {
     const now = this.clock.now();
     const actor: LinkEndActor = {
@@ -157,6 +244,7 @@ export class TelegramLinks {
         .where('id', '=', ofChat.id)
         .where('bot_blocked_at', 'is not', null)
         .execute();
+      await this.refreshFirstName(transaction, ofChat.id, request.firstName);
       await transaction
         .updateTable('sessions')
         .set({ telegram_link_id: ofChat.id })
@@ -170,19 +258,17 @@ export class TelegramLinks {
       }
       await this.end(transaction, ofChat, 'blocked', { actorId: null, ...pick(actor) });
     }
-    const ofAccount = await this.openLinkOfAccount(transaction, request.accountId);
-    if (ofAccount !== undefined) {
-      await this.end(transaction, ofAccount, 'moved', actor);
-    }
     // The account row is held, so another link of this account waits; a first link of the same
     // chat by another account at the same moment has no row to lock and meets the index
-    // instead: that one is answered as a chat linked to another account.
+    // instead: that one is answered as a chat linked to another account. A sixth open link of
+    // the account is refused by the trigger of 0202, the one count of the five.
     const created = await transaction
       .insertInto('telegram_links')
       .values({
         account_id: request.accountId,
         telegram_user_id: request.telegramUserId,
         linked_at: now,
+        ...(request.firstName === undefined ? {} : { first_name: request.firstName }),
       })
       .returning('id')
       .executeTakeFirstOrThrow()
@@ -190,6 +276,9 @@ export class TelegramLinks {
         const failure = error as { code?: unknown; constraint?: unknown };
         if (failure.code === '23505' && failure.constraint === 'telegram_links_open_chat_key') {
           throw new ApiException('telegram_chat_linked', 409);
+        }
+        if (failure.code === '23514' && failure.constraint === 'telegram_links_five') {
+          throw new ApiException('telegram_chats_full', 409);
         }
         throw error;
       });
@@ -203,7 +292,6 @@ export class TelegramLinks {
       actorId: request.accountId,
       action: 'telegram.linked',
       record: { type: 'telegram_link', id: created.id },
-      ...(ofAccount === undefined ? {} : { details: { movedFrom: ofAccount.id } }),
       ...(request.requestId === undefined ? {} : { requestId: request.requestId }),
     });
     return created.id;
@@ -233,32 +321,82 @@ export class TelegramLinks {
     }
   }
 
-  /** Ends the open link of an account, if it has one. Answers whether one was ended. */
-  async endOfAccount(
+  /**
+   * Task 11.35: ends every open link of an account but `keepLinkId` (the chat of the session
+   * that changed the password: "ends every other chat's link", `10`, Telegram). The caller holds
+   * the account row. Answers how many were ended.
+   */
+  async endAllOfAccount(
     transaction: Transaction,
     accountId: string,
     reason: LinkEnd,
     actor: LinkEndActor,
-    keepSessionId?: string,
-  ): Promise<boolean> {
-    const open = await transaction
+    keepLinkId?: string | null,
+  ): Promise<number> {
+    let query = transaction
       .selectFrom('telegram_links')
       .select(['id', 'account_id', 'linked_at'])
       .where('account_id', '=', accountId)
-      .where('ended_at', 'is', null)
+      .where('ended_at', 'is', null);
+    if (keepLinkId !== undefined && keepLinkId !== null) {
+      query = query.where('id', '<>', keepLinkId);
+    }
+    const open = await query.orderBy('id').forUpdate().execute();
+    for (const one of open) {
+      await this.end(
+        transaction,
+        { id: one.id, accountId: one.account_id, linkedAt: one.linked_at },
+        reason,
+        actor,
+      );
+    }
+    return open.length;
+  }
+
+  /**
+   * Task 11.35: ends one link of an account named by its id ("unlink" in the portal and on the
+   * Parent page). The caller holds the account row. A link of another account, or unknown, is
+   * `not_found`; one already ended is `ended_before`.
+   */
+  async endOneOfAccount(
+    transaction: Transaction,
+    accountId: string,
+    linkId: string,
+    actor: LinkEndActor,
+  ): Promise<'ended' | 'ended_before' | 'not_found'> {
+    const found = await transaction
+      .selectFrom('telegram_links')
+      .select(['id', 'account_id', 'linked_at', 'ended_at'])
+      .where('id', '=', linkId)
+      .where('account_id', '=', accountId)
       .forUpdate()
       .executeTakeFirst();
-    if (open === undefined) {
-      return false;
-    }
+    if (found === undefined) return 'not_found';
+    if (found.ended_at !== null) return 'ended_before';
     await this.end(
       transaction,
-      { id: open.id, accountId: open.account_id, linkedAt: open.linked_at },
-      reason,
+      { id: found.id, accountId: found.account_id, linkedAt: found.linked_at },
+      'unlinked',
       actor,
-      keepSessionId,
     );
-    return true;
+    return 'ended';
+  }
+
+  /** Task 11.35 (decision 6): Telegram's first name of a chat, as its latest launch gives it. */
+  async refreshFirstName(
+    transaction: Transaction,
+    linkId: string,
+    firstName: string | undefined,
+  ): Promise<void> {
+    if (firstName === undefined) return;
+    await transaction
+      .updateTable('telegram_links')
+      .set({ first_name: firstName })
+      .where('id', '=', linkId)
+      .where((builder) =>
+        builder.or([builder('first_name', 'is', null), builder('first_name', '<>', firstName)]),
+      )
+      .execute();
   }
 
   /**
@@ -270,8 +408,6 @@ export class TelegramLinks {
     link: OpenLink,
     reason: LinkEnd,
     actor: LinkEndActor,
-    /** A session that stays signed in, no longer through the link (a password change). */
-    keepSessionId?: string,
   ): Promise<void> {
     const now = this.clock.now();
     const ended = await transaction
@@ -287,14 +423,6 @@ export class TelegramLinks {
       .executeTakeFirst();
     if (ended === undefined) {
       return;
-    }
-    if (keepSessionId !== undefined) {
-      await transaction
-        .updateTable('sessions')
-        .set({ telegram_link_id: null })
-        .where('id', '=', keepSessionId)
-        .where('telegram_link_id', '=', link.id)
-        .execute();
     }
     const sessions = await transaction
       .updateTable('sessions')

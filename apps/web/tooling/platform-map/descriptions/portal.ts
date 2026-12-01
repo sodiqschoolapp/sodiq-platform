@@ -9,6 +9,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     "The parent's children the digest covers.",
   'features/portal/digest-log-page.tsx#column:digest.log.date': 'The day the digest is for.',
   'features/portal/digest-log-page.tsx#column:digest.log.login': "The parent's portal login.",
+  'features/portal/digest-log-page.tsx#column:digest.log.chat':
+    'The Telegram chat the digest went to, by its Telegram first name (one of up to five chats of the account).',
   'features/portal/digest-log-page.tsx#column:digest.log.parent': 'The parent the digest goes to.',
   'features/portal/digest-log-page.tsx#column:digest.log.sentAt': 'When the digest was sent.',
   'features/portal/digest-log-page.tsx#column:digest.log.status':

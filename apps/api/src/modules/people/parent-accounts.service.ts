@@ -340,9 +340,10 @@ export class ParentAccounts {
         personId: relativeId,
         requestId,
       });
-      // Task 11.4: a reset ends the Telegram link (`edge/close-relatives`: "every session and the
-      // Telegram link end"). The account row is held by the reset by now: the lock order of links.
-      await this.telegramLinks.endOfAccount(transaction, account.id, 'password_reset', {
+      // Task 11.4: a reset ends the Telegram links (`edge/close-relatives`: "every session and
+      // every Telegram link end"; task 11.35, all of them). The account row is held by the reset by
+      // now: the lock order of links.
+      await this.telegramLinks.endAllOfAccount(transaction, account.id, 'password_reset', {
         actorId: access.accountId,
         assignmentId: access.assignmentId,
         branchId,
@@ -381,18 +382,25 @@ export class ParentAccounts {
   }
 
   /**
-   * Task 11.4: "Unlink Telegram" on the Parent page (`edge/close-relatives`: "ends the link at
-   * once without a reset"), for the roles and the scope of the reset (plan of #298, decision 3).
-   * The sessions opened through the link end; logged as "unlinked by X for Y".
+   * Task 11.4: "Unlink Telegram" on the Parent page (`edge/close-relatives`: "ends one chat's
+   * link at once without a reset"), for the roles and the scope of the reset (plan of #298,
+   * decision 3); task 11.35: the chat named by `linkId`. The sessions opened through the link
+   * end; logged as "unlinked by X for Y". A link of another account, or unknown, is 404; one
+   * already ended is `no_telegram_link`.
    */
-  async unlinkTelegram(access: Access, relativeId: string, requestId: string): Promise<void> {
+  async unlinkTelegram(
+    access: Access,
+    relativeId: string,
+    linkId: string,
+    requestId: string,
+  ): Promise<void> {
     const branchId = branchOf(access);
     await this.transactions.run(access.branchIds, async (transaction) => {
       const today = await branchToday(transaction, branchId);
       const one = await this.inScope(transaction, relativeId, today);
       await this.lockRelatives(transaction, [relativeId]);
       if (one.accountId === null) {
-        throw new ApiException('no_telegram_link', 409);
+        throw new ApiException('not_found', 404);
       }
       // The account row first: the lock order of every link.
       await transaction
@@ -401,13 +409,16 @@ export class ParentAccounts {
         .where('id', '=', one.accountId)
         .forUpdate()
         .executeTakeFirstOrThrow();
-      const ended = await this.telegramLinks.endOfAccount(transaction, one.accountId, 'unlinked', {
+      const outcome = await this.telegramLinks.endOneOfAccount(transaction, one.accountId, linkId, {
         actorId: access.accountId,
         assignmentId: access.assignmentId,
         branchId,
         requestId,
       });
-      if (!ended) {
+      if (outcome === 'not_found') {
+        throw new ApiException('not_found', 404);
+      }
+      if (outcome === 'ended_before') {
         throw new ApiException('no_telegram_link', 409);
       }
     });
@@ -439,11 +450,16 @@ export class ParentAccounts {
           signedIn: one.mustChangePassword === false,
           lastSignInAt: at === null ? null : new Date(at).toISOString(),
           slip: await this.slipOf(transaction, one.accountId, branchId, this.realClock.now()),
-          // Task 11.4: when the open Telegram link began; never the Telegram id.
-          telegramLinkedAt:
-            (
-              await this.telegramLinks.openLinkOfAccount(transaction, one.accountId)
-            )?.linkedAt.toISOString() ?? null,
+          // Task 11.35: the open Telegram links (`10`, Telegram: "the Parent page shows the same
+          // list to staff"); never the Telegram id.
+          telegramChats: (
+            await this.telegramLinks.openLinksOfAccount(transaction, one.accountId)
+          ).map((link) => ({
+            id: link.id,
+            firstName: link.firstName,
+            language: link.language,
+            linkedAt: link.linkedAt.toISOString(),
+          })),
         },
       };
     });

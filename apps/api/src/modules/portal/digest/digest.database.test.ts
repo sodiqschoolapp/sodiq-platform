@@ -459,9 +459,10 @@ describe('the parents digest', () => {
 
   it('lists a correction once marked "corrected" and a late mark for an old lesson once', async () => {
     await t.database.migrator
-      .updateTable('accounts')
+      // Task 11.35: the chat's language (`10`, Language), no longer the account's.
+      .updateTable('telegram_links')
       .set({ language: 'en' })
-      .where('id', '=', motherA.accountId)
+      .where('account_id', '=', motherA.accountId)
       .execute();
     await saveOn('2026-10-20T10:00:00+05:00', [
       { lessonId: lessons.l19, studentId: kamron, workId: works.cw19, value: 5 },
@@ -1128,6 +1129,188 @@ describe('the parents digest', () => {
       expect(messagesTo(secondZ.chat).length).toBe(before.second);
       expect((await digestOf(secondZ.accountId, '2026-11-25'))?.status).toBe('nothing');
       expect(messagesTo(mainZ.chat).slice(before.main).join('\n')).toContain('Zarina');
+    });
+  });
+  // Task 11.35 (pull request #423): `10`, What it holds: "One message to each chat linked to a
+  // family account, in that chat's language ... covering what was saved since that chat's
+  // previous digest (the first digest covers what was saved since the chat was linked)". A
+  // family of its own (Malika and her mother), so the earlier tests' digests do not meet it.
+  describe('several chats of one account (task 11.35)', () => {
+    let malika: string;
+    let mother: { accountId: string; chat: string; relativeId: string };
+    let second: string;
+    let works26: { kept: string; cleared: string };
+
+    const digestOfChat = (chat: string, date: string) =>
+      t.database.migrator
+        .selectFrom('digests')
+        .innerJoin('telegram_links', 'telegram_links.id', 'digests.telegram_link_id')
+        .select(['digests.status', 'digests.period_from'])
+        .where('telegram_links.telegram_user_id', '=', chat)
+        .where('digests.digest_date', '=', date)
+        .executeTakeFirst();
+
+    /** A further chat of the mother's account, linked at the moment, in a language. */
+    const furtherChat = async (moment: string, language: 'uz' | 'ru' | 'en'): Promise<string> => {
+      nextChat += 1;
+      await t.database.migrator
+        .insertInto('telegram_links')
+        .values({
+          account_id: mother.accountId,
+          telegram_user_id: String(nextChat),
+          linked_at: new Date(moment),
+          language,
+        })
+        .execute();
+      return String(nextChat);
+    };
+
+    beforeAll(async () => {
+      const c = await parents.student(s.branch);
+      malika = c.studentId;
+      await named(malika, 'Malika');
+      await parents.members.member({
+        branch: s.branch,
+        classId: s.otherClass,
+        studentId: malika,
+        from: '2026-09-01',
+      });
+      mother = await linked(c.relativeId, '2026-10-01T10:00:00+05:00');
+      await t.database.migrator
+        .updateTable('telegram_links')
+        .set({ language: 'en' })
+        .where('telegram_user_id', '=', mother.chat)
+        .execute();
+      await frequency(mother.accountId, 'daily');
+      const work = async (title: string) =>
+        (
+          await t.database.migrator
+            .insertInto('journal_works')
+            .values({
+              branch_id: s.branch,
+              lesson_id: lessons.l26,
+              kind: 'classwork',
+              total: 10,
+              title,
+            })
+            .returning('id')
+            .executeTakeFirstOrThrow()
+        ).id;
+      works26 = { kept: await work('Kept quiz'), cleared: await work('Cleared quiz') };
+    }, 120_000);
+
+    it('sends each chat its own message in its own language, from the moment each was linked', async () => {
+      await saveOn('2026-10-26T15:00:00+05:00', [
+        { lessonId: lessons.l26, studentId: malika, value: 1 },
+        { lessonId: lessons.l26, studentId: malika, workId: works26.kept, value: 7 },
+      ]);
+      second = await furtherChat('2026-10-26T16:00:00+05:00', 'ru');
+      await saveOn('2026-10-26T17:00:00+05:00', [
+        { lessonId: lessons.l26, studentId: malika, workId: works26.cleared, value: 8 },
+      ]);
+      await run('2026-10-26T19:00:00+05:00');
+      const first = await digestOfChat(mother.chat, '2026-10-26');
+      const other = await digestOfChat(second, '2026-10-26');
+      expect(first?.status).toBe('delivered');
+      expect(other?.status).toBe('delivered');
+      expect(first?.period_from?.toISOString()).toBe(
+        new Date('2026-10-01T10:00:00+05:00').toISOString(),
+      );
+      expect(other?.period_from?.toISOString()).toBe(
+        new Date('2026-10-26T16:00:00+05:00').toISOString(),
+      );
+      const [english] = messagesTo(mother.chat);
+      const [russian] = messagesTo(second);
+      expect(english).toContain('<b>Digest of 26 October</b>');
+      expect(english).toContain('7/10');
+      expect(russian).toContain('Сводка на');
+      expect(russian).toContain('Malika');
+      // Saved before the second chat was linked: not in its first digest; saved after: in both.
+      expect(russian).not.toContain('7/10');
+      expect(russian).toContain('8/10');
+      expect(english).toContain('8/10');
+    });
+
+    it('lists "corrected" and "removed" to the chat that was sent the entry, and to a later chat only what is new to it', async () => {
+      const third = await furtherChat('2026-10-27T08:00:00+05:00', 'en');
+      await saveOn('2026-10-27T10:00:00+05:00', [
+        { lessonId: lessons.l26, studentId: malika, workId: works26.kept, value: 9 },
+        { lessonId: lessons.l26, studentId: malika, workId: works26.cleared, value: null },
+      ]);
+      const before = { first: messagesTo(mother.chat).length, third: messagesTo(third).length };
+      await run('2026-10-27T19:00:00+05:00');
+      const toFirst = messagesTo(mother.chat).slice(before.first).join('\n');
+      const toThird = messagesTo(third).slice(before.third).join('\n');
+      expect(toFirst).toContain('<b>9/10</b> (corrected)');
+      expect(toFirst).toMatch(listed('26 Oct', 'removed'));
+      expect(toThird).toContain('9/10');
+      expect(toThird).not.toContain('(corrected)');
+      expect(toThird).not.toContain('removed');
+      // Ends the third chat, so it takes no part in the tests below.
+      await t.database.migrator
+        .updateTable('telegram_links')
+        .set({ ended_at: new Date('2026-10-27T20:00:00+05:00'), end_reason: 'unlinked' })
+        .where('telegram_user_id', '=', third)
+        .execute();
+    });
+
+    it('marks only the chat that blocked the bot; the other chat gets its digest', async () => {
+      await t.database.migrator
+        .updateTable('telegram_links')
+        .set({ bot_blocked_at: new Date('2026-10-28T09:00:00+05:00') })
+        .where('telegram_user_id', '=', mother.chat)
+        .execute();
+      await saveOn('2026-10-28T10:00:00+05:00', [
+        { lessonId: lessons.l26, studentId: malika, workId: works26.kept, value: 10 },
+      ]);
+      const before = messagesTo(second).length;
+      await run('2026-10-28T19:00:00+05:00');
+      // A blocked chat is not on the tick's list: no digest; the other is delivered.
+      expect(await digestOfChat(mother.chat, '2026-10-28')).toBeUndefined();
+      expect((await digestOfChat(second, '2026-10-28'))?.status).toBe('delivered');
+      expect(messagesTo(second).slice(before).join('\n')).toContain('10/10');
+    });
+
+    it('gives "blocked" to the digest of a chat that blocked the bot after it fell due, and delivers the other', async () => {
+      await t.database.migrator
+        .updateTable('telegram_links')
+        .set({ bot_blocked_at: null })
+        .where('telegram_user_id', '=', mother.chat)
+        .execute();
+      await saveOn('2026-10-29T10:00:00+05:00', [
+        { lessonId: lessons.l26, studentId: malika, workId: works26.kept, value: 6 },
+      ]);
+      await at('2026-10-29T19:00:00+05:00', () => digest.tick());
+      await t.database.migrator
+        .updateTable('telegram_links')
+        .set({ bot_blocked_at: new Date('2026-10-29T19:00:30+05:00') })
+        .where('telegram_user_id', '=', mother.chat)
+        .execute();
+      await run('2026-10-29T19:01:00+05:00');
+      expect((await digestOfChat(mother.chat, '2026-10-29'))?.status).toBe('blocked');
+      expect((await digestOfChat(second, '2026-10-29'))?.status).toBe('delivered');
+      await t.database.migrator
+        .updateTable('telegram_links')
+        .set({ bot_blocked_at: null })
+        .where('telegram_user_id', '=', mother.chat)
+        .execute();
+    });
+
+    it('gives "no_chat" to the digest of a chat unlinked after it fell due, and delivers the other', async () => {
+      await saveOn('2026-10-30T10:00:00+05:00', [
+        { lessonId: lessons.l26, studentId: malika, workId: works26.kept, value: 5 },
+      ]);
+      await at('2026-10-30T19:00:00+05:00', () => digest.tick());
+      await t.database.migrator
+        .updateTable('telegram_links')
+        .set({ ended_at: new Date('2026-10-30T19:00:30+05:00'), end_reason: 'unlinked' })
+        .where('telegram_user_id', '=', second)
+        .execute();
+      const before = messagesTo(mother.chat).length;
+      await run('2026-10-30T19:01:00+05:00');
+      expect((await digestOfChat(second, '2026-10-30'))?.status).toBe('no_chat');
+      expect((await digestOfChat(mother.chat, '2026-10-30'))?.status).toBe('delivered');
+      expect(messagesTo(mother.chat).slice(before).join('\n')).toContain('5/10');
     });
   });
 });

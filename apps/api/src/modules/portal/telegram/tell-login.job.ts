@@ -1,8 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { isLanguage, loginRemadeText, TELEGRAM_TEXTS, type Clock } from '@sodiq/shared';
+import { loginRemadeText, TELEGRAM_TEXTS, type Clock } from '@sodiq/shared';
 import { REAL_CLOCK } from '../../../clock/clock.module.js';
 import type { Transaction } from '../../../database/transactions.js';
 import type { TellLogin } from '../../people/parent-logins.service.js';
+import { chatLanguage } from '../../auth/telegram-links.js';
 import { TelegramBot } from './bot-api.js';
 
 /**
@@ -34,6 +35,7 @@ export class TellLoginSender {
         'telegram_links.ended_at',
         'accounts.login',
         'accounts.language',
+        'telegram_links.language as chat_language',
       ])
       .where('login_notices.id', '=', data.noticeId)
       .forUpdate(['login_notices'])
@@ -50,7 +52,8 @@ export class TellLoginSender {
       .set({ told_at: this.clock.now() })
       .where('id', '=', data.noticeId)
       .execute();
-    const language = isLanguage(notice.language) ? notice.language : 'uz';
+    // Task 11.35: the chat's language, the account's for a link from before (plan of #423).
+    const language = chatLanguage(notice.chat_language, notice.language);
     const outcome = await this.bot.sendMessage(
       notice.telegram_user_id,
       loginRemadeText(TELEGRAM_TEXTS[language], notice.login),

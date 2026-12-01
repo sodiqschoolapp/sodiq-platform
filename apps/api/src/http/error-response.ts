@@ -727,7 +727,8 @@ const MESSAGE: Record<ErrorCode, string> = {
   telegram_sign_in_needed:
     'The Telegram launch did not sign in; sign in with the login and password.',
   telegram_chat_linked: 'This Telegram chat is linked to another parent account.',
-  no_telegram_link: 'The account has no Telegram link.',
+  no_telegram_link: 'The Telegram link named has already ended, or the account has none.',
+  telegram_chats_full: 'The account already has five open Telegram links.',
   integration_key_person_refused:
     'A person may not be put on an integration key: not active, locked or without a key role.',
   integration_key_end_refused: 'The end date is before today or more than a year ahead.',

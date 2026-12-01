@@ -15,6 +15,7 @@ const LOG: DigestLog = {
       digestDate: '2026-11-04',
       parentName: 'Dilfuza Karimova',
       login: 'd.karimova',
+      chatName: 'Dilfuza',
       children: [{ firstName: 'Kamron', className: '7-A' }],
       status: 'delivered',
       attempts: 1,
@@ -26,6 +27,7 @@ const LOG: DigestLog = {
       digestDate: '2026-11-04',
       parentName: 'Rustam Aliyev',
       login: 'r.aliyev',
+      chatName: null,
       children: [],
       status: 'blocked',
       attempts: 1,
@@ -59,6 +61,11 @@ describe('the digest send log', () => {
     expect(kamron?.textContent).toContain(en.digest.log.statuses.delivered);
     const blocked = rows().find((row) => row.textContent.includes('r.aliyev'));
     expect(blocked?.textContent).toContain(en.digest.log.statuses.blocked);
+    // Task 11.35: the chat each digest went to, by its Telegram first name.
+    const chatCell = (row: Element | undefined) =>
+      row?.querySelector('td[data-column="chat"]')?.textContent ?? row?.textContent;
+    expect(chatCell(kamron)).toContain('Dilfuza');
+    expect(chatCell(blocked)).toContain(en.digest.log.chatUnnamed);
   });
 
   // Spec review of the code, must-fix 3: the status and the page go to the server, so a busy day

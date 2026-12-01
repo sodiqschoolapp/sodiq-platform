@@ -4,6 +4,7 @@ import {
   relativeReportSchema,
   sessionResponseSchema,
   TELEGRAM_TEXTS,
+  telegramLinksListSchema,
 } from '@sodiq/shared';
 import { sql } from 'kysely';
 import request, { type Response } from 'supertest';
@@ -29,7 +30,8 @@ interface BotCall {
   body: Record<string, unknown>;
 }
 
-// Task 11.4 (pull request #298): the Telegram bot and the chat link. `10`, Signing in: Telegram;
+// Task 11.4 (pull request #298): the Telegram bot and the chat link; task 11.35 (pull request
+// #423): up to five chats per account, language per chat. `10`, Signing in: Telegram;
 // `02`, Accounts and sign-in (the webhook); `edge/close-relatives` (a shared phone; a forgotten
 // password or lost phone). Every name, token, secret and Telegram id is invented.
 describe('the Telegram chat link', () => {
@@ -93,13 +95,29 @@ describe('the Telegram chat link', () => {
   const sessionOf = (cookie: string) =>
     request(server()).get('/api/auth/session').set('Cookie', cookie);
 
-  const unlinkOwn = (cookie?: string) => {
-    const call = request(server()).delete('/api/auth/telegram-link');
+  // Task 11.35: one chat of several, named by its link.
+  const unlinkOwn = (linkId: string, cookie?: string) => {
+    const call = request(server()).delete(`/api/auth/telegram-links/${linkId}`);
     return cookie === undefined ? call : call.set('Cookie', cookie);
   };
 
-  const unlinkBy = (relativeId: string, branch = t.north, cookie = t.vicePrincipal) =>
-    t.post(`/api/people/parents/${relativeId}/telegram-unlink`, branch, {}, cookie);
+  const ownChats = (cookie?: string) => {
+    const call = request(server()).get('/api/auth/telegram-links');
+    return cookie === undefined ? call : call.set('Cookie', cookie);
+  };
+
+  const unlinkBy = (
+    relativeId: string,
+    linkId: string,
+    branch = t.north,
+    cookie = t.vicePrincipal,
+  ) => t.post(`/api/people/parents/${relativeId}/telegram-unlink`, branch, { linkId }, cookie);
+
+  /** A request started at once (a supertest request runs only once awaited). */
+  const started = (run: () => PromiseLike<Response>): Promise<Response> =>
+    new Promise<Response>((resolve, reject) => {
+      run().then(resolve, reject);
+    });
 
   const refusedWith = (response: Response, status: number, code: string) => {
     expect(response.status, JSON.stringify(response.body)).toBe(status);
@@ -136,6 +154,19 @@ describe('the Telegram chat link', () => {
     const { studentId, relativeId } = await parents.student(branch);
     const { account } = await parents.session(relativeId);
     return { studentId, relativeId, account, login: account.login };
+  }
+
+  /** A further chat of a linked parent, linked and then ended: its link id. */
+  async function endedLinkOf(linked: { login: string; account: { id: string } }): Promise<string> {
+    const chatId = chat();
+    cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD, launch(chatId)));
+    const link = await openLinkOfChat(chatId);
+    await t.database.migrator
+      .updateTable('telegram_links')
+      .set({ ended_at: t.clock.now(), end_reason: 'unlinked' })
+      .where('id', '=', link?.id ?? '')
+      .execute();
+    return link?.id ?? '';
   }
 
   /** A parent linked to a new chat through the mini app, with the session it opened. */
@@ -186,6 +217,51 @@ describe('the Telegram chat link', () => {
       await new Promise((resolve) => setTimeout(resolve, 25));
     }
     return false;
+  }
+
+  /**
+   * Whether at least `count` requests of this test database wait behind the held backend (5 s):
+   * on it, or on a request that waits on it (the second in the queue of a row lock waits on the
+   * first, which holds the row's tuple lock).
+   */
+  async function waitingOn(pid: number, count: number): Promise<boolean> {
+    for (let i = 0; i < 200; i += 1) {
+      const blocked = await sql<{ n: number }>`
+        with first as (
+          select pid from pg_stat_activity
+          where datname = current_database() and ${pid}::int = any(pg_blocking_pids(pid))
+        )
+        select count(*)::int as n from pg_stat_activity a
+        where a.datname = current_database()
+          and (${pid}::int = any(pg_blocking_pids(a.pid))
+            or pg_blocking_pids(a.pid) && array(select pid from first))
+      `.execute(t.database.migrator);
+      if ((blocked.rows[0]?.n ?? 0) >= count) return true;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    return false;
+  }
+
+  /**
+   * Two real routes in a fixed order behind the held account row (`inOrder` of
+   * .claude/rules/api.md): the second starts once the first waits; the answers in that order.
+   */
+  async function inOrderOnAccount(
+    accountId: string,
+    first: () => PromiseLike<Response>,
+    second: () => PromiseLike<Response>,
+  ): Promise<[Response, Response]> {
+    return t.database.app.connection().execute(async (holder) => {
+      await sql`begin`.execute(holder);
+      const pid = await pidOf(holder);
+      await sql`select id from accounts where id = ${accountId} for update`.execute(holder);
+      const one = started(first);
+      expect(await waitingOn(pid, 1)).toBe(true);
+      const two = started(second);
+      expect(await waitingOn(pid, 2)).toBe(true);
+      await sql`commit`.execute(holder);
+      return [await one, await two];
+    });
   }
 
   /** The school-wide audit entries of an action (links and sign-ins have no branch). */
@@ -298,7 +374,7 @@ describe('the Telegram chat link', () => {
       });
     });
 
-    it('answers in Telegram’s language of the user, and in the linked account’s once linked', async () => {
+    it('answers in Telegram’s language of the user, and in the linked chat’s once linked', async () => {
       const ru = await webhook(start(chat(), 'ru'), TEST_WEBHOOK_SECRET);
       expect((ru.body as { text: string }).text).toBe(TELEGRAM_TEXTS.ru.start);
       const de = await webhook(start(chat(), 'de'), TEST_WEBHOOK_SECRET);
@@ -310,8 +386,24 @@ describe('the Telegram chat link', () => {
         .set({ language: 'en' })
         .where('id', '=', linked.account.id)
         .execute();
+      // Task 11.35 (plan of #423, decisions 3 and 4): the chat's own language, Uzbek until chosen;
+      // the account's for a link from before, with none of its own.
+      const uz = await webhook(start(linked.chatId, 'ru'), TEST_WEBHOOK_SECRET);
+      expect((uz.body as { text: string }).text).toBe(TELEGRAM_TEXTS.uz.start);
+      await t.database.migrator
+        .updateTable('telegram_links')
+        .set({ language: null })
+        .where('account_id', '=', linked.account.id)
+        .execute();
       const en = await webhook(start(linked.chatId, 'ru'), TEST_WEBHOOK_SECRET);
       expect((en.body as { text: string }).text).toBe(TELEGRAM_TEXTS.en.start);
+      await t.database.migrator
+        .updateTable('telegram_links')
+        .set({ language: 'ru' })
+        .where('account_id', '=', linked.account.id)
+        .execute();
+      const ru2 = await webhook(start(linked.chatId, 'en'), TEST_WEBHOOK_SECRET);
+      expect((ru2.body as { text: string }).text).toBe(TELEGRAM_TEXTS.ru.start);
     });
 
     // Task 11.5 (Release 2 plan, reading 8): a chat that blocked the bot is skipped by the digest
@@ -408,9 +500,8 @@ describe('the Telegram chat link', () => {
       const links = await linksOf(one.account.id);
       expect(links).toHaveLength(1);
       expect(links[0]).toMatchObject({ telegram_user_id: String(chatId), ended_at: null });
-      expect(sessionResponseSchema.parse(signed.body).telegramLinkedAt).toBe(
-        t.clock.now().toISOString(),
-      );
+      // Task 11.35: the chat's Telegram first name, and Uzbek until its language is chosen.
+      expect(links[0]).toMatchObject({ first_name: 'Invented', language: 'uz' });
       expect(await schoolEntries('telegram.linked', links[0]?.id)).toHaveLength(1);
 
       const opened = await launchSignIn(launch(chatId));
@@ -573,8 +664,23 @@ describe('the Telegram chat link', () => {
     });
   });
 
-  describe('one account to one chat, one chat to one account', () => {
-    it('moves the link to a new chat, ends the old one and tells the old chat', async () => {
+  // Task 11.35 (pull request #423, decision 13, Look first): `10`, Telegram, 30 November 2026:
+  // "One account may be linked to up to five chats, and one chat to one account. Signing in from
+  // a further chat adds a link; with five open links it is refused until one is unlinked." The
+  // 11.4 tests of a link that moved to a new chat became the tests of a further chat.
+  describe('up to five chats per account, one chat to one account', () => {
+    /** Links four more chats to a linked parent: five open links in all. */
+    async function fiveChats(linked: { login: string }): Promise<number[]> {
+      const more: number[] = [];
+      for (let i = 0; i < 4; i += 1) {
+        const chatId = chat();
+        cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD, launch(chatId)));
+        more.push(chatId);
+      }
+      return more;
+    }
+
+    it('adds a further chat; the first stays, both open, and no notice is enqueued', async () => {
       const linked = await linkedParent();
       const newChat = chat();
       const before = await telegramJobs();
@@ -582,61 +688,142 @@ describe('the Telegram chat link', () => {
 
       const links = await linksOf(linked.account.id);
       expect(links.map((one) => [one.telegram_user_id, one.end_reason])).toEqual([
-        [String(linked.chatId), 'moved'],
+        [String(linked.chatId), null],
         [String(newChat), null],
       ]);
-      expect(await telegramJobs()).toEqual([...before, links[0]?.id]);
-      expect(await schoolEntries('telegram.moved', links[0]?.id)).toHaveLength(1);
-      // The session of the old chat ended; the new one is signed in.
-      expect((await sessionOf(linked.cookie)).status).toBe(401);
+      expect(await telegramJobs()).toEqual(before);
+      expect(await schoolEntries('telegram.moved', links[0]?.id)).toEqual([]);
+      expect(await schoolEntries('telegram.linked', links[1]?.id)).toHaveLength(1);
+      // Both sessions stay; both chats open the account.
+      expect((await sessionOf(linked.cookie)).status).toBe(200);
       expect((await sessionOf(opened)).status).toBe(200);
-      refusedWith(await launchSignIn(launch(linked.chatId)), 401, 'telegram_sign_in_needed');
-
-      // The worker's notice: in the account's language (Russian here, not the Uzbek fallback),
-      // to the old chat, once; the token and the chat are in no log line.
-      await t.database.migrator
-        .updateTable('accounts')
-        .set({ language: 'ru' })
-        .where('id', '=', linked.account.id)
-        .execute();
-      botCalls.length = 0;
-      const sender = t.app.get(TellMovedSender);
-      const linkId = links[0]?.id ?? '';
-      const lines = await logLinesOf(async () => {
-        await t.app
-          .get(Transactions)
-          .run([], (transaction) => sender.send(transaction, { linkId }));
-        await t.app
-          .get(Transactions)
-          .run([], (transaction) => sender.send(transaction, { linkId }));
-      });
-      expect(botCalls).toEqual([
-        {
-          method: 'sendMessage',
-          body: { chat_id: String(linked.chatId), text: TELEGRAM_TEXTS.ru.moved },
-        },
-      ]);
-      for (const secret of [TEST_BOT_TOKEN, String(linked.chatId)]) {
-        expect(lines.join('\n')).not.toContain(secret);
+      for (const chatId of [linked.chatId, newChat]) {
+        expect(sessionResponseSchema.parse((await launchSignIn(launch(chatId))).body).login).toBe(
+          linked.login,
+        );
       }
     });
 
-    it('tries the notice again when Telegram fails, and not when the chat blocked the bot', async () => {
+    // Plan of #423, decision 9: no link moves any more; a notice of a move already queued is still
+    // sent, in the chat's language (the account's for a link from before), and tried again.
+    describe('a notice of a move queued before 11.35', () => {
+      /** A link ended `moved`, as 11.4 wrote it, with no language of its own (a link from before). */
+      async function moved(language: string | null) {
+        const linked = await linkedParent();
+        const linkId = (await linksOf(linked.account.id))[0]?.id ?? '';
+        await t.database.migrator
+          .updateTable('telegram_links')
+          .set({ ended_at: t.clock.now(), end_reason: 'moved', language })
+          .where('id', '=', linkId)
+          .execute();
+        await t.database.migrator
+          .updateTable('accounts')
+          .set({ language: 'ru' })
+          .where('id', '=', linked.account.id)
+          .execute();
+        const send = () =>
+          t.app
+            .get(Transactions)
+            .run([], (transaction) => t.app.get(TellMovedSender).send(transaction, { linkId }));
+        return { linked, linkId, send };
+      }
+
+      it('tells the chat once, in the account’s language for a link from before, in the chat’s otherwise', async () => {
+        for (const [language, expected] of [
+          [null, TELEGRAM_TEXTS.ru.moved],
+          ['en', TELEGRAM_TEXTS.en.moved],
+        ] as const) {
+          const { linked, send } = await moved(language);
+          botCalls.length = 0;
+          const lines = await logLinesOf(async () => {
+            await send();
+            await send();
+          });
+          expect(botCalls).toEqual([
+            { method: 'sendMessage', body: { chat_id: String(linked.chatId), text: expected } },
+          ]);
+          for (const secret of [TEST_BOT_TOKEN, String(linked.chatId)]) {
+            expect(lines.join('\n')).not.toContain(secret);
+          }
+        }
+      });
+
+      it('tries the notice again when Telegram fails, and not when the chat blocked the bot', async () => {
+        const { linked, linkId, send } = await moved(null);
+        botAnswer = { ok: false, status: 502 };
+        await expect(send()).rejects.toThrow('Telegram answered 502.');
+        expect((await linksOf(linked.account.id))[0]?.told_at).toBeNull();
+        botAnswer = { ok: false, status: 403 };
+        const lines = await logLinesOf(send);
+        expect((await linksOf(linked.account.id))[0]?.told_at).not.toBeNull();
+        expect(lines).toEqual([`Link ${linkId}: not told, the chat blocked the bot. Telegram`]);
+        botAnswer = { ok: true, status: 200 };
+      });
+    });
+
+    it('refuses a sixth chat with no session and no failed attempt; a wrong password stays a failed attempt', async () => {
       const linked = await linkedParent();
-      cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD, launch(chat())));
-      const linkId = (await linksOf(linked.account.id))[0]?.id ?? '';
-      const send = () =>
-        t.app
-          .get(Transactions)
-          .run([], (transaction) => t.app.get(TellMovedSender).send(transaction, { linkId }));
-      botAnswer = { ok: false, status: 502 };
-      await expect(send()).rejects.toThrow('Telegram answered 502.');
-      expect((await linksOf(linked.account.id))[0]?.told_at).toBeNull();
-      botAnswer = { ok: false, status: 403 };
-      const lines = await logLinesOf(send);
-      expect((await linksOf(linked.account.id))[0]?.told_at).not.toBeNull();
-      expect(lines).toEqual([`Link ${linkId}: not told, the chat blocked the bot. Telegram`]);
-      botAnswer = { ok: true, status: 200 };
+      await fiveChats(linked);
+      const sixth = chat();
+      const before = await rowsOf();
+      refusedWith(
+        await passwordSignIn(linked.login, NEW_PASSWORD, launch(sixth)),
+        409,
+        'telegram_chats_full',
+      );
+      expect(await rowsOf()).toEqual(before);
+      expect(await openLinkOfChat(sixth)).toBeUndefined();
+      // Review correction 1 of the plan: only after the right password; a wrong one from the
+      // sixth chat is the ordinary refusal, counted.
+      refusedWith(
+        await passwordSignIn(linked.login, 'wrong-password-55', launch(sixth)),
+        401,
+        'sign_in_failed',
+      );
+      const failed = await schoolEntries('auth.sign_in_failed');
+      expect(failed.at(-1)).toMatchObject({ record_id: linked.account.id });
+      // Once one is unlinked, the sixth chat signs in.
+      const browser = cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD));
+      const first = (await linksOf(linked.account.id))[0]?.id ?? '';
+      expect((await unlinkOwn(first, browser)).status).toBe(204);
+      cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD, launch(sixth)));
+      expect((await openLinkOfChat(sixth))?.account_id).toBe(linked.account.id);
+    });
+
+    it('signs in again with the password from a chat already linked while five are open', async () => {
+      const linked = await linkedParent();
+      await fiveChats(linked);
+      cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD, launch(linked.chatId)));
+      expect(
+        (await linksOf(linked.account.id)).filter((one) => one.ended_at === null),
+      ).toHaveLength(5);
+    });
+
+    it('refuses a sixth chat on the first change of password; the password change stands', async () => {
+      const { relativeId } = await parents.student(t.north);
+      const account = await parents.account(relativeId);
+      const chatId = chat();
+      const cookie = cookieFrom(
+        await passwordSignIn(account.login, account.firstPassword, launch(chatId)),
+      );
+      // Five chats linked meanwhile (written as the routes write them), the account row first.
+      for (let i = 0; i < 5; i += 1) {
+        await t.database.app
+          .insertInto('telegram_links')
+          .values({
+            account_id: account.id,
+            telegram_user_id: String(chat()),
+            linked_at: t.clock.now(),
+          })
+          .execute();
+      }
+      refusedWith(
+        await changePassword(cookie, account.firstPassword, NEW_PASSWORD, launch(chatId)),
+        409,
+        'telegram_chats_full',
+      );
+      expect(await openLinkOfChat(chatId)).toBeUndefined();
+      cookieFrom(await passwordSignIn(account.login, NEW_PASSWORD));
     });
 
     it('refuses a chat linked to another account that can still sign in, with no session', async () => {
@@ -706,8 +893,8 @@ describe('the Telegram chat link', () => {
       }
     });
 
-    // Spec review of the code, must-fix 7: the other order, both real routes (`inOrder` of
-    // .claude/rules/api.md): the first sign-in waits on its account row while the second links
+    // Spec review of the code of #298, must-fix 7: the other order, both real routes (`inOrder`
+    // of .claude/rules/api.md): the first sign-in waits on its account row while the second links
     // the chat and commits; the first then meets that link and is refused.
     it('refuses the later of two sign-ins that link one chat, the first route held at its account', async () => {
       const first = await parent();
@@ -731,9 +918,10 @@ describe('the Telegram chat link', () => {
       expect(await linksOf(first.account.id)).toEqual([]);
     });
 
-    // Spec review of the code, must-fix 8: a move refused after it was written (the new chat
-    // linked by another account at the same moment) leaves the old link and enqueues no notice.
-    it('keeps the old link and enqueues no notice when a move is refused after it was written', async () => {
+    // Spec review of the code of #298, must-fix 8, since 11.35 a further chat in place of a move:
+    // refused after it waited (the chat linked by another account at the same moment), it leaves
+    // the account's link and enqueues nothing.
+    it('keeps the account’s link and enqueues nothing when a further chat is refused after a wait', async () => {
       const linked = await linkedParent();
       const other = await parent();
       const target = chat();
@@ -741,7 +929,7 @@ describe('the Telegram chat link', () => {
       await t.database.app.connection().execute(async (holder) => {
         await sql`begin`.execute(holder);
         const pid = await pidOf(holder);
-        // The other account's link of the chat, not yet committed: the move does not see it.
+        // The other account's link of the chat, not yet committed: the sign-in does not see it.
         await sql`select id from accounts where id = ${other.account.id} for update`.execute(
           holder,
         );
@@ -753,18 +941,53 @@ describe('the Telegram chat link', () => {
             linked_at: t.clock.now(),
           })
           .execute();
-        const moving = new Promise<Response>((resolve, reject) => {
+        const signingIn = new Promise<Response>((resolve, reject) => {
           passwordSignIn(linked.login, NEW_PASSWORD, launch(target)).then(resolve, reject);
         });
         expect(await waitsOn(pid)).toBe(true);
         await sql`commit`.execute(holder);
-        refusedWith(await moving, 409, 'telegram_chat_linked');
+        refusedWith(await signingIn, 409, 'telegram_chat_linked');
       });
       expect(await linksOf(linked.account.id)).toMatchObject([
         { telegram_user_id: String(linked.chatId), ended_at: null },
       ]);
       expect(await telegramJobs()).toEqual(jobsBefore);
       expect((await sessionOf(linked.cookie)).status).toBe(200);
+    });
+
+    // Spec review of the plan of #423, must-fix 4: two sign-ins from two new chats when the
+    // account has four links, both real routes in a fixed order behind the held account row; the
+    // first in order gets the fifth link, the second is refused. Both orders.
+    it('gives the fifth link to the first of two sign-ins from new chats, in either order', async () => {
+      for (const firstIsA of [true, false]) {
+        const linked = await linkedParent();
+        for (let i = 0; i < 3; i += 1) {
+          cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD, launch(chat())));
+        }
+        const chatA = chat();
+        const chatB = chat();
+        const [firstChat, secondChat] = firstIsA ? [chatA, chatB] : [chatB, chatA];
+        await t.database.app.connection().execute(async (holder) => {
+          await sql`begin`.execute(holder);
+          const pid = await pidOf(holder);
+          await sql`select id from accounts where id = ${linked.account.id} for update`.execute(
+            holder,
+          );
+          const first = started(() =>
+            passwordSignIn(linked.login, NEW_PASSWORD, launch(firstChat)),
+          );
+          expect(await waitingOn(pid, 1)).toBe(true);
+          const second = started(() =>
+            passwordSignIn(linked.login, NEW_PASSWORD, launch(secondChat)),
+          );
+          expect(await waitingOn(pid, 2)).toBe(true);
+          await sql`commit`.execute(holder);
+          cookieFrom(await first);
+          refusedWith(await second, 409, 'telegram_chats_full');
+        });
+        expect((await openLinkOfChat(firstChat))?.account_id).toBe(linked.account.id);
+        expect(await openLinkOfChat(secondChat)).toBeUndefined();
+      }
     });
   });
 
@@ -780,64 +1003,40 @@ describe('the Telegram chat link', () => {
       refusedWith(await launchSignIn(launch(linked.chatId)), 401, 'telegram_sign_in_needed');
     });
 
-    // Permission review of the code, must-fix 2: a sign-out in the mini app takes the account row
-    // before its own session, as a move of the link does, so the two wait and never deadlock.
-    it('waits for a move of the link that holds the account row, then signs out', async () => {
-      const linked = await linkedParent();
-      const opened = cookieFrom(await launchSignIn(launch(linked.chatId)));
-      const old = (await linksOf(linked.account.id))[0]?.id ?? '';
-      const newChat = chat();
-      const answer = await t.database.app.connection().execute(async (connection) => {
-        await sql`begin`.execute(connection);
-        const pid = (await sql<{ pid: number }>`select pg_backend_pid() as pid`.execute(connection))
-          .rows[0]?.pid;
-        // The held side is a moving sign-in: the account row first.
-        await sql`select id from accounts where id = ${linked.account.id} for update`.execute(
-          connection,
-        );
-        const signingOut = new Promise<Response>((resolve, reject) => {
-          request(server()).post('/api/auth/sign-out').set('Cookie', opened).then(resolve, reject);
+    // Permission review of the code of #298, must-fix 2, since 11.35 against a further chat in
+    // place of a move (plan of #423, decision 13): a sign-out in the mini app and a sign-in from
+    // a new chat both take the account row first; both real routes, in either order behind the
+    // held row, finish without a deadlock: the sign-out ends its own chat, the new chat is linked.
+    it('signs out of one chat while another chat is linked, in either order', async () => {
+      for (const signOutFirst of [true, false]) {
+        const linked = await linkedParent();
+        const opened = cookieFrom(await launchSignIn(launch(linked.chatId)));
+        const newChat = chat();
+        const signOut = () => request(server()).post('/api/auth/sign-out').set('Cookie', opened);
+        const signIn = () => passwordSignIn(linked.login, NEW_PASSWORD, launch(newChat));
+        await t.database.app.connection().execute(async (holder) => {
+          await sql`begin`.execute(holder);
+          const pid = await pidOf(holder);
+          await sql`select id from accounts where id = ${linked.account.id} for update`.execute(
+            holder,
+          );
+          const first = started(signOutFirst ? signOut : signIn);
+          expect(await waitingOn(pid, 1)).toBe(true);
+          const second = started(signOutFirst ? signIn : signOut);
+          expect(await waitingOn(pid, 2)).toBe(true);
+          await sql`commit`.execute(holder);
+          const [out, inn] = signOutFirst
+            ? [await first, await second]
+            : [await second, await first];
+          expect(out.status, JSON.stringify(out.body)).toBe(204);
+          cookieFrom(inn);
         });
-        let waited = false;
-        for (let i = 0; i < 200 && !waited; i += 1) {
-          const blocked = await sql<{ n: number }>`
-            select count(*)::int as n from pg_stat_activity
-            where datname = current_database() and ${pid}::int = any(pg_blocking_pids(pid))
-          `.execute(t.database.migrator);
-          waited = (blocked.rows[0]?.n ?? 0) > 0;
-          if (!waited) await new Promise((resolve) => setTimeout(resolve, 25));
-        }
-        expect(waited).toBe(true);
-        // Then what the move writes: the old link and its sessions ended, the new link.
-        const now = t.clock.now();
-        await connection
-          .updateTable('telegram_links')
-          .set({ ended_at: now, end_reason: 'moved' })
-          .where('id', '=', old)
-          .execute();
-        await connection
-          .updateTable('sessions')
-          .set({ ended_at: now, end_reason: 'telegram_unlinked' })
-          .where('telegram_link_id', '=', old)
-          .where('ended_at', 'is', null)
-          .execute();
-        await connection
-          .insertInto('telegram_links')
-          .values({
-            account_id: linked.account.id,
-            telegram_user_id: String(newChat),
-            linked_at: now,
-          })
-          .execute();
-        await sql`commit`.execute(connection);
-        return signingOut;
-      });
-      expect(answer.status, JSON.stringify(answer.body)).toBe(204);
-      expect((await linksOf(linked.account.id)).map((one) => one.end_reason)).toEqual([
-        'moved',
-        null,
-      ]);
-      expect((await openLinkOfChat(newChat))?.account_id).toBe(linked.account.id);
+        expect((await linksOf(linked.account.id)).map((one) => one.end_reason)).toEqual([
+          'sign_out',
+          null,
+        ]);
+        expect((await openLinkOfChat(newChat))?.account_id).toBe(linked.account.id);
+      }
     });
 
     it('stays on a sign-out of a browser session of the same parent', async () => {
@@ -849,17 +1048,46 @@ describe('the Telegram chat link', () => {
       expect(await linksOf(linked.account.id)).toMatchObject([{ ended_at: null }]);
     });
 
-    it('ends on a password change; the session that changed it stays signed in', async () => {
+    // Since 11.35 (decision 13, Look first): "A password change by the parent ends every other
+    // session and every other chat's link" (`10`, Telegram); 11.4 ended the own chat's link too.
+    it('keeps the own chat on a password change from it and ends every other chat', async () => {
       const linked = await linkedParent();
+      const other = chat();
+      const otherCookie = cookieFrom(
+        await passwordSignIn(linked.login, NEW_PASSWORD, launch(other)),
+      );
+      const browser = cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD));
       const changed = await changePassword(linked.cookie, NEW_PASSWORD, 'another-password-81');
       expect(changed.status).toBe(204);
-      expect(await linksOf(linked.account.id)).toMatchObject([{ end_reason: 'password_change' }]);
+      expect(
+        (await linksOf(linked.account.id)).map((one) => [one.telegram_user_id, one.end_reason]),
+      ).toEqual([
+        [String(linked.chatId), null],
+        [String(other), 'password_change'],
+      ]);
       expect((await sessionOf(linked.cookie)).status).toBe(200);
+      expect((await sessionOf(otherCookie)).status).toBe(401);
+      expect((await sessionOf(browser)).status).toBe(401);
+      cookieFrom(await launchSignIn(launch(linked.chatId)));
+      refusedWith(await launchSignIn(launch(other)), 401, 'telegram_sign_in_needed');
+    });
+
+    it('ends every chat on a password change from a browser', async () => {
+      const linked = await linkedParent();
+      cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD, launch(chat())));
+      const browser = cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD));
+      expect((await changePassword(browser, NEW_PASSWORD, 'another-password-82')).status).toBe(204);
+      expect((await linksOf(linked.account.id)).map((one) => one.end_reason)).toEqual([
+        'password_change',
+        'password_change',
+      ]);
+      expect((await sessionOf(browser)).status).toBe(200);
       refusedWith(await launchSignIn(launch(linked.chatId)), 401, 'telegram_sign_in_needed');
     });
 
-    it('ends on a reset by the Academic Vice Principal', async () => {
+    it('ends every chat on a reset by the Academic Vice Principal', async () => {
       const linked = await linkedParent();
+      cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD, launch(chat())));
       const reset = await t.post(
         `/api/people/parents/${linked.relativeId}/password-reset`,
         t.north,
@@ -867,39 +1095,254 @@ describe('the Telegram chat link', () => {
         t.vicePrincipal,
       );
       expect(reset.status, JSON.stringify(reset.body)).toBe(200);
-      expect(await linksOf(linked.account.id)).toMatchObject([{ end_reason: 'password_reset' }]);
-      refusedWith(await launchSignIn(launch(linked.chatId)), 401, 'telegram_sign_in_needed');
-    });
-
-    it('ends on the parent’s own "Unlink Telegram"', async () => {
-      const linked = await linkedParent();
-      const browser = cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD));
-      expect((await unlinkOwn(browser)).status).toBe(204);
-      expect(await linksOf(linked.account.id)).toMatchObject([
-        { end_reason: 'unlinked', ended_by: null },
+      expect((await linksOf(linked.account.id)).map((one) => one.end_reason)).toEqual([
+        'password_reset',
+        'password_reset',
       ]);
-      expect((await sessionOf(linked.cookie)).status).toBe(401);
-      expect((await sessionOf(browser)).status).toBe(200);
-      expect(
-        sessionResponseSchema.parse((await sessionOf(browser)).body).telegramLinkedAt,
-      ).toBeNull();
       refusedWith(await launchSignIn(launch(linked.chatId)), 401, 'telegram_sign_in_needed');
     });
 
-    it('refuses the own unlink without a session, without a link, and for a staff account', async () => {
-      refusedWith(await unlinkOwn(), 401, 'not_signed_in');
-      const one = await parent();
-      const browser = cookieFrom(await passwordSignIn(one.login, NEW_PASSWORD));
-      refusedWith(await unlinkOwn(browser), 409, 'no_telegram_link');
-      refusedWith(await unlinkOwn(t.teacher), 409, 'no_telegram_link');
+    // Spec review of the plan of #423, must-fix 4: a password change from chat A and a sign-in
+    // from new chat C meet on the account row; both real routes in a fixed order. The change
+    // first: the sign-in reads the new password under the lock and is refused. The sign-in first:
+    // the change ends C's link.
+    it('meets a sign-in from a new chat at a password change, in either order', async () => {
+      for (const changeFirst of [true, false]) {
+        const linked = await linkedParent();
+        const newChat = chat();
+        const change = () => changePassword(linked.cookie, NEW_PASSWORD, 'another-password-83');
+        const signIn = () => passwordSignIn(linked.login, NEW_PASSWORD, launch(newChat));
+        const [one, two] = await inOrderOnAccount(
+          linked.account.id,
+          changeFirst ? change : signIn,
+          changeFirst ? signIn : change,
+        );
+        const [changed, signed] = changeFirst ? [one, two] : [two, one];
+        expect(changed.status, JSON.stringify(changed.body)).toBe(204);
+        if (changeFirst) {
+          refusedWith(signed, 401, 'sign_in_failed');
+          expect(await openLinkOfChat(newChat)).toBeUndefined();
+        } else {
+          cookieFrom(signed);
+          const links = await linksOf(linked.account.id);
+          expect(links.map((one) => [one.telegram_user_id, one.end_reason])).toEqual([
+            [String(linked.chatId), null],
+            [String(newChat), 'password_change'],
+          ]);
+        }
+      }
+    });
+
+    it('meets a sign-in from a new chat at a reset, in either order', async () => {
+      for (const resetFirst of [true, false]) {
+        const linked = await linkedParent();
+        const newChat = chat();
+        const reset = () =>
+          t.post(
+            `/api/people/parents/${linked.relativeId}/password-reset`,
+            t.north,
+            { language: 'uz' },
+            t.vicePrincipal,
+          );
+        const signIn = () => passwordSignIn(linked.login, NEW_PASSWORD, launch(newChat));
+        const [one, two] = await inOrderOnAccount(
+          linked.account.id,
+          resetFirst ? reset : signIn,
+          resetFirst ? signIn : reset,
+        );
+        const [resetAnswer, signed] = resetFirst ? [one, two] : [two, one];
+        expect(resetAnswer.status, JSON.stringify(resetAnswer.body)).toBe(200);
+        if (resetFirst) {
+          refusedWith(signed, 401, 'sign_in_failed');
+          expect(await openLinkOfChat(newChat)).toBeUndefined();
+        } else {
+          cookieFrom(signed);
+          expect((await linksOf(linked.account.id)).map((one) => one.end_reason)).toEqual([
+            'password_reset',
+            'password_reset',
+          ]);
+        }
+      }
     });
   });
 
-  // Plan decision 12; spec review of the plan, should-fix 11: the reader of the links.
+  describe('the parent’s own list of chats', () => {
+    it('lists the open chats with first name, language and date, this one marked, never the Telegram id', async () => {
+      const linked = await linkedParent();
+      const other = chat();
+      cookieFrom(
+        await passwordSignIn(
+          linked.login,
+          NEW_PASSWORD,
+          signedLaunch({ telegramUserId: other, signedAt: t.clock.now(), firstName: 'Dilnoza' }),
+        ),
+      );
+      const listed = await ownChats(linked.cookie);
+      expect(listed.status, JSON.stringify(listed.body)).toBe(200);
+      const links = await linksOf(linked.account.id);
+      const now = t.clock.now().toISOString();
+      expect(telegramLinksListSchema.parse(listed.body)).toEqual({
+        chats: [
+          { id: links[0]?.id, firstName: 'Invented', language: 'uz', linkedAt: now, current: true },
+          { id: links[1]?.id, firstName: 'Dilnoza', language: 'uz', linkedAt: now, current: false },
+        ],
+      });
+      expect(JSON.stringify(listed.body)).not.toContain(String(other));
+      // A browser session marks none.
+      const browser = cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD));
+      expect(
+        telegramLinksListSchema
+          .parse((await ownChats(browser)).body)
+          .chats.map((one) => one.current),
+      ).toEqual([false, false]);
+    });
+
+    it('keeps the first name of the latest opening from the chat', async () => {
+      const linked = await linkedParent();
+      cookieFrom(
+        await launchSignIn(
+          signedLaunch({
+            telegramUserId: linked.chatId,
+            signedAt: t.clock.now(),
+            firstName: 'Aziza',
+          }),
+        ),
+      );
+      expect((await linksOf(linked.account.id))[0]?.first_name).toBe('Aziza');
+    });
+
+    it('unlinks one chat from another; the other chats stay', async () => {
+      const linked = await linkedParent();
+      const other = chat();
+      const otherCookie = cookieFrom(
+        await passwordSignIn(linked.login, NEW_PASSWORD, launch(other)),
+      );
+      const target = (await linksOf(linked.account.id))[1]?.id ?? '';
+      expect((await unlinkOwn(target, linked.cookie)).status).toBe(204);
+      expect(
+        (await linksOf(linked.account.id)).map((one) => [one.end_reason, one.ended_by]),
+      ).toEqual([
+        [null, null],
+        ['unlinked', null],
+      ]);
+      expect((await sessionOf(otherCookie)).status).toBe(401);
+      expect((await sessionOf(linked.cookie)).status).toBe(200);
+      refusedWith(await launchSignIn(launch(other)), 401, 'telegram_sign_in_needed');
+      expect(await schoolEntries('telegram.unlinked', target)).toHaveLength(1);
+      // The own chat too: its session ends with it.
+      const own = (await linksOf(linked.account.id))[0]?.id ?? '';
+      expect((await unlinkOwn(own, linked.cookie)).status).toBe(204);
+      expect((await sessionOf(linked.cookie)).status).toBe(401);
+    });
+
+    it('refuses without a session, another account’s chat, an unknown one, one already ended and a staff account', async () => {
+      const linked = await linkedParent();
+      const own = (await linksOf(linked.account.id))[0]?.id ?? '';
+      refusedWith(await unlinkOwn(own), 401, 'not_signed_in');
+      refusedWith(await ownChats(), 401, 'not_signed_in');
+      const stranger = await linkedParent();
+      const strangers = (await linksOf(stranger.account.id))[0]?.id ?? '';
+      // Permission review of the code of #423, should-fix 1: an ended link of another account is
+      // 404 too, never 409, which would tell that it exists.
+      const strangersEnded = await endedLinkOf(stranger);
+      for (const id of [strangers, strangersEnded, UNKNOWN]) {
+        const before = await rowsOf();
+        refusedWith(await unlinkOwn(id, linked.cookie), 404, 'not_found');
+        refusedWith(await unlinkOwn(id, t.teacher), 404, 'not_found');
+        expect(await rowsOf()).toEqual(before);
+      }
+      expect(telegramLinksListSchema.parse((await ownChats(t.teacher)).body)).toEqual({
+        chats: [],
+      });
+      const browser = cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD));
+      expect((await unlinkOwn(own, browser)).status).toBe(204);
+      refusedWith(await unlinkOwn(own, browser), 409, 'no_telegram_link');
+    });
+
+    // Spec review of the plan of #423, should-fix 11: no family member's first name while a step
+    // of sign-in is owed.
+    it('refuses the list and the unlink while the first password is still owed', async () => {
+      const linked = await linkedParent();
+      const own = (await linksOf(linked.account.id))[0]?.id ?? '';
+      const reset = await t.post(
+        `/api/people/parents/${linked.relativeId}/password-reset`,
+        t.north,
+        { language: 'uz' },
+        t.vicePrincipal,
+      );
+      const password = (reset.body as { slips: { password: string }[] }).slips[0]?.password ?? '';
+      const owing = cookieFrom(await passwordSignIn(linked.login, password));
+      const listed = await ownChats(owing);
+      refusedWith(listed, 403, 'password_change_required');
+      expect(JSON.stringify(listed.body)).not.toContain('Invented');
+      refusedWith(await unlinkOwn(own, owing), 403, 'password_change_required');
+    });
+  });
+
+  // Task 11.35 (plan of #423, decisions 3 and 4): the language of a chat.
+  describe('the language of a chat', () => {
+    const setLanguage = (cookie: string, language: string) =>
+      request(server()).put('/api/auth/language').set('Cookie', cookie).send({ language });
+
+    it('is chosen in the portal opened from that chat, also when the account’s is the same', async () => {
+      const linked = await linkedParent();
+      const other = chat();
+      cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD, launch(other)));
+      await t.database.migrator
+        .updateTable('accounts')
+        .set({ language: 'ru' })
+        .where('id', '=', linked.account.id)
+        .execute();
+      const opened = cookieFrom(await launchSignIn(launch(linked.chatId)));
+      // The chat is Uzbek until chosen, whatever the account's screen language.
+      expect(sessionResponseSchema.parse((await sessionOf(opened)).body).language).toBe('uz');
+      expect((await setLanguage(opened, 'ru')).status).toBe(204);
+      const links = await linksOf(linked.account.id);
+      expect(links.map((one) => one.language)).toEqual(['ru', 'uz']);
+      expect(sessionResponseSchema.parse((await sessionOf(opened)).body).language).toBe('ru');
+      expect(await schoolEntries('telegram.language_changed', links[0]?.id)).toMatchObject([
+        { old_value: { language: 'uz' }, new_value: { language: 'ru' } },
+      ]);
+      expect(await schoolEntries('account.language_changed', linked.account.id)).toEqual([]);
+    });
+
+    it('changes no chat from a browser', async () => {
+      const linked = await linkedParent();
+      const browser = cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD));
+      expect((await setLanguage(browser, 'en')).status).toBe(204);
+      expect((await linksOf(linked.account.id)).map((one) => one.language)).toEqual(['uz']);
+      expect(sessionResponseSchema.parse((await sessionOf(browser)).body).language).toBe('en');
+    });
+
+    it('reads the account’s language for a link from before (no language of its own)', async () => {
+      const linked = await linkedParent();
+      await t.database.migrator
+        .updateTable('telegram_links')
+        .set({ language: null })
+        .where('account_id', '=', linked.account.id)
+        .execute();
+      await t.database.migrator
+        .updateTable('accounts')
+        .set({ language: 'en' })
+        .where('id', '=', linked.account.id)
+        .execute();
+      expect(
+        telegramLinksListSchema.parse((await ownChats(linked.cookie)).body).chats,
+      ).toMatchObject([{ language: 'en' }]);
+      expect(sessionResponseSchema.parse((await sessionOf(linked.cookie)).body).language).toBe(
+        'en',
+      );
+    });
+  });
+
+  // Plan decision 12 of #298; spec review of the plan, should-fix 11: the reader of the links.
   describe('the personal data report of a relative', () => {
-    it('lists each link with its moments and end, never the Telegram id', async () => {
+    it('lists each link with its moments, end, first name and language, never the Telegram id', async () => {
       const linked = await linkedParent();
       cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD, launch(chat())));
+      const browser = cookieFrom(await passwordSignIn(linked.login, NEW_PASSWORD));
+      const first = (await linksOf(linked.account.id))[0]?.id ?? '';
+      expect((await unlinkOwn(first, browser)).status).toBe(204);
       const response = await t.post(
         `/api/people/relatives/${linked.relativeId}/report`,
         t.north,
@@ -909,66 +1352,152 @@ describe('the Telegram chat link', () => {
       expect(response.status, JSON.stringify(response.body)).toBe(200);
       const now = t.clock.now().toISOString();
       expect(relativeReportSchema.parse(response.body).relative.account?.telegramLinks).toEqual([
-        { linkedAt: now, endedAt: now, endReason: 'moved' },
-        { linkedAt: now, endedAt: null, endReason: null },
+        {
+          linkedAt: now,
+          endedAt: now,
+          endReason: 'unlinked',
+          firstName: 'Invented',
+          language: 'uz',
+        },
+        { linkedAt: now, endedAt: null, endReason: null, firstName: 'Invented', language: 'uz' },
       ]);
       expect(JSON.stringify(response.body)).not.toContain(String(linked.chatId));
     });
   });
 
-  describe('"Unlink Telegram" on the Parent page', () => {
-    it('ends the link at once for the Academic Vice Principal, "unlinked by X for Y"', async () => {
+  describe('"Unlink" of one chat on the Parent page', () => {
+    it('lists the chats and ends one at once for the Academic Vice Principal, "unlinked by X for Y"', async () => {
       const linked = await linkedParent();
+      const other = chat();
+      const otherCookie = cookieFrom(
+        await passwordSignIn(linked.login, NEW_PASSWORD, launch(other)),
+      );
       const account = parentAccountSchema.parse(
         (await t.get(`/api/people/parents/${linked.relativeId}/account`, t.north, t.vicePrincipal))
           .body,
       );
-      expect(account.account?.telegramLinkedAt).toBe(t.clock.now().toISOString());
+      const links = await linksOf(linked.account.id);
+      const now = t.clock.now().toISOString();
+      expect(account.account?.telegramChats).toEqual([
+        { id: links[0]?.id, firstName: 'Invented', language: 'uz', linkedAt: now },
+        { id: links[1]?.id, firstName: 'Invented', language: 'uz', linkedAt: now },
+      ]);
       expect(JSON.stringify(account)).not.toContain(String(linked.chatId));
 
-      expect((await unlinkBy(linked.relativeId)).status).toBe(204);
-      const links = await linksOf(linked.account.id);
-      expect(links).toMatchObject([{ end_reason: 'unlinked' }]);
-      expect(links[0]?.ended_by).not.toBeNull();
-      const entries = await t.entries('telegram.unlinked', links[0]?.id);
+      const target = links[1]?.id ?? '';
+      expect((await unlinkBy(linked.relativeId, target)).status).toBe(204);
+      const after = await linksOf(linked.account.id);
+      expect(after.map((one) => one.end_reason)).toEqual([null, 'unlinked']);
+      expect(after[1]?.ended_by).not.toBeNull();
+      const entries = await t.entries('telegram.unlinked', target);
       expect(entries).toMatchObject([
         { branch_id: t.north, details: { reason: 'unlinked', accountId: linked.account.id } },
       ]);
-      expect((await sessionOf(linked.cookie)).status).toBe(401);
-      refusedWith(await launchSignIn(launch(linked.chatId)), 401, 'telegram_sign_in_needed');
-      refusedWith(await unlinkBy(linked.relativeId), 409, 'no_telegram_link');
+      expect((await sessionOf(otherCookie)).status).toBe(401);
+      expect((await sessionOf(linked.cookie)).status).toBe(200);
+      refusedWith(await launchSignIn(launch(other)), 401, 'telegram_sign_in_needed');
+      refusedWith(await unlinkBy(linked.relativeId, target), 409, 'no_telegram_link');
     });
 
     it('allows the Super Admin', async () => {
       const linked = await linkedParent();
-      expect((await unlinkBy(linked.relativeId, t.north, t.admin)).status).toBe(204);
+      const own = (await linksOf(linked.account.id))[0]?.id ?? '';
+      expect((await unlinkBy(linked.relativeId, own, t.north, t.admin)).status).toBe(204);
     });
 
     it('refuses the Principal, a Tutor, a Teacher, a parent and the Vice Principal of another branch', async () => {
       const linked = await linkedParent();
+      const own = (await linksOf(linked.account.id))[0]?.id ?? '';
       for (const cookie of [t.principal, tutor, t.teacher, southVice]) {
         const before = await rowsOf();
-        refusedWith(await unlinkBy(linked.relativeId, t.north, cookie), 403, 'permission_denied');
+        refusedWith(
+          await unlinkBy(linked.relativeId, own, t.north, cookie),
+          403,
+          'permission_denied',
+        );
         expect(await rowsOf()).toEqual(before);
       }
       refusedWith(
-        await unlinkBy(linked.relativeId, t.north, linked.cookie),
+        await unlinkBy(linked.relativeId, own, t.north, linked.cookie),
         403,
         'permission_denied',
       );
       // In the own branch, the Vice Principal of the south reaches no relative of the north.
-      refusedWith(await unlinkBy(linked.relativeId, t.south, southVice), 404, 'not_found');
+      refusedWith(await unlinkBy(linked.relativeId, own, t.south, southVice), 404, 'not_found');
       expect(await linksOf(linked.account.id)).toMatchObject([{ ended_at: null }]);
     });
 
     it('answers 404 for a relative of another branch or unknown', async () => {
       const south = await linkedParent(t.south);
+      const southLink = (await linksOf(south.account.id))[0]?.id ?? '';
       for (const id of [south.relativeId, UNKNOWN]) {
         const before = await rowsOf();
-        refusedWith(await unlinkBy(id), 404, 'not_found');
-        refusedWith(await unlinkBy(id, t.north, t.admin), 404, 'not_found');
+        refusedWith(await unlinkBy(id, southLink), 404, 'not_found');
+        refusedWith(await unlinkBy(id, southLink, t.north, t.admin), 404, 'not_found');
         expect(await rowsOf()).toEqual(before);
       }
+    });
+
+    it('answers 404 for a chat of another account or unknown, with nothing changed', async () => {
+      const linked = await linkedParent();
+      const stranger = await linkedParent();
+      const strangers = (await linksOf(stranger.account.id))[0]?.id ?? '';
+      const strangersEnded = await endedLinkOf(stranger);
+      for (const linkId of [strangers, strangersEnded, UNKNOWN]) {
+        const before = await rowsOf();
+        refusedWith(await unlinkBy(linked.relativeId, linkId), 404, 'not_found');
+        refusedWith(await unlinkBy(linked.relativeId, linkId, t.north, t.admin), 404, 'not_found');
+        expect(await rowsOf()).toEqual(before);
+      }
+    });
+
+    // Permission review of the code of #423, should-fix 2: a relative of the branch with no
+    // account has no chat to unlink.
+    it('answers 404 for a relative with no account, with nothing changed', async () => {
+      const { relativeId } = await parents.student(t.north);
+      const stranger = await linkedParent();
+      const strangers = (await linksOf(stranger.account.id))[0]?.id ?? '';
+      const before = await rowsOf();
+      refusedWith(await unlinkBy(relativeId, strangers), 404, 'not_found');
+      refusedWith(await unlinkBy(relativeId, strangers, t.north, t.admin), 404, 'not_found');
+      expect(await rowsOf()).toEqual(before);
+    });
+
+    // Permission review of the code of #423, should-fix 3: the chats as each reader of the account
+    // part reads them; another branch's reader is refused the record.
+    it('lists the chats to the Super Admin, and nothing to a reader of another branch', async () => {
+      const linked = await linkedParent();
+      const read = await t.get(
+        `/api/people/parents/${linked.relativeId}/account`,
+        t.north,
+        t.admin,
+      );
+      expect(read.status, JSON.stringify(read.body)).toBe(200);
+      expect(parentAccountSchema.parse(read.body).account?.telegramChats).toMatchObject([
+        { firstName: 'Invented', language: 'uz' },
+      ]);
+      const elsewhere = await t.get(
+        `/api/people/parents/${linked.relativeId}/account`,
+        t.south,
+        southVice,
+      );
+      refusedWith(elsewhere, 404, 'not_found');
+      expect(JSON.stringify(elsewhere.body)).not.toContain('Invented');
+    });
+
+    it('refuses a body without the chat, or with a field of another kind', async () => {
+      const linked = await linkedParent();
+      const before = await rowsOf();
+      for (const body of [{}, { linkId: 'chat' }, { linkId: UNKNOWN, all: true }]) {
+        const response = await t.post(
+          `/api/people/parents/${linked.relativeId}/telegram-unlink`,
+          t.north,
+          body,
+          t.vicePrincipal,
+        );
+        expect(response.status).toBe(400);
+      }
+      expect(await rowsOf()).toEqual(before);
     });
   });
 

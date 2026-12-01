@@ -65,6 +65,24 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 1 December 2026: several chats per account, language per chat (task 11.35)
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** The unique index of one open link per account (`telegram_links_open_account_key`, 0160) is replaced by the trigger `telegram_links_five` under the account row; the chat's index stays | `10`, Telegram: "up to five chats, and one chat to one account". Approved in the build plan's line of 11.35; confirmed at the plan review of #423 |
+| **Look first.** `digests_key (account, date)` and `announcement_deliveries_key (announcement, account)` become keys per chat | "One message to each chat ... in that chat's language" (`10`, What it holds); every existing row meets the new keys. Confirmed at the plan review of #423 |
+| **Look first.** The 11.4 tests of a moved link, the refused move, the move against a sign-out, the own chat ended on a password change and the unlink without a chat are rewritten for several chats | The requirement changed (`10`, 30 November 2026); the lock-order proofs are kept by new same-moment pairs. Confirmed at the plan review of #423 |
+| A link from before 0202 has no language of its own and reads the account's; a new link is written `uz` (a column default) | No existing row changes; "Uzbek until chosen" for new chats |
+| The chat's language is chosen in the portal opened from that chat (the screen language too); in the bot from 11.36 | `10`, Language: "changed there or in the portal opened from that chat" |
+| The chat's Telegram first name comes from the signed launch data, refreshed at each opening | The only checked source; shown to the account's parent and to the Parent page's readers |
+| A sixth chat is refused `telegram_chats_full` only after the right password, not counted as a failed attempt; on the first change the password stands | Review correction 1 of the plan of #423 |
+| A password change from a chat keeps that chat; from a browser every chat ends; a reset ends all | `10`, Telegram |
+| Links no longer move; `telegram.tell_moved` stays for notices already queued | A further chat adds a link |
+| The digest's frequency stays per account; its period, language, "corrected/removed" memory and status are per chat | `10`, Frequency ("for all its chats") and What it holds |
+| The staff unlink stays under `parent_accounts` `create` and names the chat (`{ linkId }`) | As in 11.4 (decision 3 of #298); no role widened |
+| In the mini app opened from a chat, the session answer gives the chat's language as the screen language, so the chooser and the screens agree | Spec review of the code of #423, should-fix 3; a newly linked chat shows Uzbek screens until chosen |
+| The Parent page's unlink answers 404 for a relative with no account (was 409) | There is no chat of theirs to name |
+
 ## 1 December 2026: family accounts and the switch (task 11.34)
 
 | Decision | Reason |

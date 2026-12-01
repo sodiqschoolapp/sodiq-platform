@@ -67,6 +67,13 @@ export function DigestLogPage(): React.JSX.Element {
         sortValue: (row) => row.login,
       },
       {
+        // Task 11.35: the chat the digest went to, one of the account's several.
+        key: 'chat',
+        header: t('digest.log.chat'),
+        cell: (row) => row.chatName ?? t('digest.log.chatUnnamed'),
+        sortValue: (row) => row.chatName ?? '',
+      },
+      {
         key: 'children',
         header: t('digest.log.children'),
         cell: childrenOf,

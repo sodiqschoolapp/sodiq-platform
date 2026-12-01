@@ -2521,7 +2521,9 @@ export interface TelegramLinks {
   end_reason: string | null;
   ended_at: Timestamp | null;
   ended_by: string | null;
+  first_name: string | null;
   id: Generated<string>;
+  language: Generated<string | null>;
   linked_at: Timestamp;
   telegram_user_id: Int8;
   told_at: Timestamp | null;

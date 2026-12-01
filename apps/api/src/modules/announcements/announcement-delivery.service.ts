@@ -1,9 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { isLanguage, MINI_APP_PATH, TELEGRAM_TEXTS, type Language } from '@sodiq/shared';
+import { MINI_APP_PATH, TELEGRAM_TEXTS, type Language } from '@sodiq/shared';
 import { sql } from 'kysely';
 import { CONFIG } from '../../config/config.module.js';
 import type { AppConfig } from '../../config/config.js';
 import { transactionMoment, Transactions, type Transaction } from '../../database/transactions.js';
+import { chatLanguage } from '../auth/telegram-links.js';
 import { Jobs } from '../../jobs/jobs.service.js';
 import { DIGEST_ATTEMPTS, quietAt, retryMinutes } from '../portal/digest/digest-schedule.js';
 import { digestSettingsOf } from '../portal/digest/digest.service.js';
@@ -29,7 +30,10 @@ export class AnnouncementDelivery {
     @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
-  /** `announcements.fan_out`: one `due` delivery per Parent account the announcement reaches. */
+  /**
+   * `announcements.fan_out`: one `due` delivery per chat linked to a Parent account the
+   * announcement reaches (task 11.35, plan of #423, decision 2: each chat in its language).
+   */
   async fanOut(announcementId: string): Promise<void> {
     await this.transactions.run([], async (transaction) => {
       const now = await transactionMoment(transaction);
@@ -47,7 +51,9 @@ export class AnnouncementDelivery {
             next_try_at: now,
           })),
         )
-        .onConflict((conflict) => conflict.columns(['announcement_id', 'account_id']).doNothing())
+        .onConflict((conflict) =>
+          conflict.columns(['announcement_id', 'telegram_link_id']).doNothing(),
+        )
         .execute();
     });
   }
@@ -118,7 +124,7 @@ export class AnnouncementDelivery {
       await this.transactions.run(branchIds, async (transaction) => {
         const delivery = await transaction
           .selectFrom('announcement_deliveries')
-          .select(['announcement_id', 'account_id', 'status', 'attempts'])
+          .select(['announcement_id', 'account_id', 'telegram_link_id', 'status', 'attempts'])
           .where('id', '=', deliveryId)
           .forUpdate()
           .executeTakeFirst();
@@ -141,9 +147,11 @@ export class AnnouncementDelivery {
             ${delivery.announcement_id}::uuid, ${now}, ${delivery.account_id}::uuid
           )
         `.execute(transaction);
+        // Task 11.35: the delivery's own chat, of the account's several.
         const link = await transaction
           .selectFrom('telegram_links')
-          .select(['id', 'telegram_user_id', 'bot_blocked_at'])
+          .select(['id', 'telegram_user_id', 'bot_blocked_at', 'language'])
+          .where('id', '=', delivery.telegram_link_id)
           .where('account_id', '=', delivery.account_id)
           .where('ended_at', 'is', null)
           .executeTakeFirst();
@@ -151,7 +159,8 @@ export class AnnouncementDelivery {
           await this.close(transaction, deliveryId, 'no_chat');
           return;
         }
-        if (reach.rows.length === 0) {
+        const reached = reach.rows.filter((one) => one.telegram_link_id === link.id);
+        if (reached.length === 0) {
           await this.close(transaction, deliveryId, 'out_of_scope');
           return;
         }
@@ -164,11 +173,12 @@ export class AnnouncementDelivery {
           .select('language')
           .where('id', '=', delivery.account_id)
           .executeTakeFirstOrThrow();
-        const language: Language = isLanguage(account.language) ? account.language : 'uz';
+        // Task 11.35: the chat's language (`10`), the account's for a link from before.
+        const language: Language = chatLanguage(link.language, account.language);
         const outcome = await this.bot.sendMessage(
           link.telegram_user_id,
           announcementText(language, row),
-          this.button(language, reach.rows[0]?.student_id),
+          this.button(language, reached[0]?.student_id),
         );
         if (outcome === 'blocked') {
           await transaction

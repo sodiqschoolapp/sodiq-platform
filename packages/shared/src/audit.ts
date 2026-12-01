@@ -51,6 +51,7 @@ export const AUDIT_ACTION_GROUPS = {
     'telegram.linked',
     'telegram.moved',
     'telegram.unlinked',
+    'telegram.language_changed',
     // Task 11.5: the parent chose the frequency of the digest.
     'parent_account.digest_frequency',
     'account.second_step_started',

@@ -56,10 +56,11 @@ export function ParentAccountPart({ relativeId, name }: { relativeId: string; na
     },
   });
 
-  // Task 11.4: "Unlink Telegram", for the roles of the reset.
+  // Task 11.4: "Unlink", for the roles of the reset; task 11.35: one chat of several. The list
+  // is read again also after a refusal (a chat unlinked meanwhile, `no_telegram_link`).
   const unlink = useMutation({
-    mutationFn: () => unlinkParentTelegram(relativeId),
-    onSuccess: () => {
+    mutationFn: (linkId: string) => unlinkParentTelegram(relativeId, linkId),
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: parentAccountKey(branchId, relativeId) });
     },
   });
@@ -131,36 +132,59 @@ export function ParentAccountPart({ relativeId, name }: { relativeId: string; na
             )}
             <dt className="text-muted-foreground">{t('people.parentAccount.telegram')}</dt>
             <dd>
-              {account.data.account.telegramLinkedAt === null
+              {account.data.account.telegramChats.length === 0
                 ? t('people.parentAccount.telegramNone')
-                : t('people.parentAccount.telegramLinked', {
-                    date: when(account.data.account.telegramLinkedAt),
-                  })}
+                : null}
             </dd>
           </dl>
-          {mayReset && account.data.account.telegramLinkedAt !== null ? (
-            <div>
-              <Button
-                variant="secondary"
-                disabled={unlink.isPending}
-                onClick={() => {
-                  void (async () => {
-                    const yes = await confirm({
-                      title: t('people.parentAccount.unlinkTitle', { name }),
-                      text: t('people.parentAccount.unlinkText'),
-                      action: t('people.parentAccount.unlink'),
-                      destructive: true,
-                    });
-                    if (yes) {
-                      unlink.mutate();
-                    }
-                  })();
-                }}
-              >
-                {t('people.parentAccount.unlink')}
-              </Button>
-            </div>
-          ) : null}
+          {account.data.account.telegramChats.length === 0 ? null : (
+            // Task 11.35 (`10`, Telegram: "the Parent page shows the same list to staff").
+            <ul className="grid gap-2" aria-label={t('people.parentAccount.telegram')}>
+              {account.data.account.telegramChats.map((chat) => {
+                const chatName = chat.firstName ?? t('people.parentAccount.chatUnnamed');
+                return (
+                  <li
+                    key={chat.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm"
+                  >
+                    <div className="grid gap-0.5">
+                      <span className="font-semibold">{chatName}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {t('people.parentAccount.telegramLinked', {
+                          date: when(chat.linkedAt),
+                          language: LANGUAGE_NAMES[chat.language],
+                        })}
+                      </span>
+                    </div>
+                    {mayReset ? (
+                      <Button
+                        variant="secondary"
+                        disabled={unlink.isPending}
+                        onClick={() => {
+                          void (async () => {
+                            const yes = await confirm({
+                              title: t('people.parentAccount.unlinkTitle', {
+                                name,
+                                chat: chatName,
+                              }),
+                              text: t('people.parentAccount.unlinkText'),
+                              action: t('people.parentAccount.unlink'),
+                              destructive: true,
+                            });
+                            if (yes) {
+                              unlink.mutate(chat.id);
+                            }
+                          })();
+                        }}
+                      >
+                        {t('people.parentAccount.unlink')}
+                      </Button>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           {unlink.isError ? <FailureAlert error={unlink.error} /> : null}
           {mayReset && printed === null ? (
             <div className="flex flex-wrap items-end gap-2">

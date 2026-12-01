@@ -146,16 +146,19 @@ describe('the Parent accounts', () => {
 
   let nextChat = 7_300_000;
   /** Task 11.4: an open Telegram link of a Parent account, which a reset would end. */
-  async function linkChat(accountId: string): Promise<void> {
+  /** Links a chat to the account; answers the link's id (task 11.35: the unlink names it). */
+  async function linkChat(accountId: string): Promise<string> {
     nextChat += 1;
-    await t.database.migrator
+    const link = await t.database.migrator
       .insertInto('telegram_links')
       .values({
         account_id: accountId,
         telegram_user_id: String(nextChat),
         linked_at: t.clock.now(),
       })
-      .execute();
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    return link.id;
   }
 
   const slipFor = (answer: PrintedParentSlips, relativeId: string) =>
@@ -911,7 +914,7 @@ describe('the Parent accounts', () => {
     it('answers the account part and the Telegram unlink for a relative who is not the main contact', async () => {
       const { second } = await classWithTwo();
       const { account } = await parents.session(second);
-      await linkChat(account.id);
+      let linkId = await linkChat(account.id);
       for (const switched of [false, true]) {
         const check = async () => {
           const answer = await accountOf(second);
@@ -920,13 +923,13 @@ describe('the Parent accounts', () => {
           const unlinked = await t.post(
             `/api/people/parents/${second}/telegram-unlink`,
             t.north,
-            {},
+            { linkId },
             t.vicePrincipal,
           );
           expect(unlinked.status, JSON.stringify(unlinked.body)).toBe(204);
         };
         if (switched) {
-          await linkChat(account.id);
+          linkId = await linkChat(account.id);
           await parents.switched(t.clock.now(), check);
         } else {
           await check();

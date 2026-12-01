@@ -78,6 +78,7 @@ const PA_ONLY = `${PA} > answers 404 for a chosen relative of another branch, of
 const PA_RELATIVE = `${PA} > answers 404 for a relative of another branch or unknown`;
 // Task 11.4.
 const TG_RELATIVE = `src/modules/auth/telegram.test.ts > answers 404 for a relative of another branch or unknown`;
+const TG_CHAT = `src/modules/auth/telegram.test.ts > answers 404 for a chat of another account or unknown, with nothing changed`;
 const PA_EXPORT = `${PA} > answers 404 in the file for a relative of another branch or unknown, with nothing logged`;
 
 const GA = `src/modules/classes/group-answers.test.ts > answers 404 on every path that takes a chosen group or a subject, changing nothing`;
@@ -342,9 +343,17 @@ export const PEOPLE_IDS: RouteIds = {
   'POST /api/people/parents/:relativeId/password-reset': [
     branch('path:relativeId', 'relative', `${PATH}; ${RELATIVES}`, [PA_RELATIVE]),
   ],
-  // Task 11.4: "Unlink Telegram", the scope of the reset.
+  // Task 11.4: "Unlink Telegram", the scope of the reset; task 11.35: one chat, a link of the
+  // relative's own account (another account's link or an unknown one is 404).
   'POST /api/people/parents/:relativeId/telegram-unlink': [
     branch('path:relativeId', 'relative', `${PATH}; ${RELATIVES}`, [TG_RELATIVE]),
+    {
+      id: 'body:linkId',
+      record: 'Telegram link',
+      kind: 'own',
+      rule: 'Plan of #423: a chat of the account of the relative of the path',
+      refusedIn: [TG_CHAT],
+    },
   ],
   'GET /api/people/parents/:relativeId/account': [
     branch('path:relativeId', 'relative', `${PATH}; ${RELATIVES}`, [PA_RELATIVE]),

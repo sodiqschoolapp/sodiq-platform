@@ -11,6 +11,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { DIGEST_FREQUENCIES, digestFrequencySchema } from '@sodiq/shared';
 import { CHECKBOX, QUICK } from '@/components/ui/control';
 import { cn } from '@/lib/utils';
+import { LANGUAGE_NAMES } from '@/i18n/languages';
 import { ErrorState, LoadingOutline } from '@/components/states';
 import { chooseDigestFrequency, digestFrequencyQuery } from '@/features/portal/digest-api';
 import { PortalShell, PortalTitle } from '@/features/portal/portal-shell';
@@ -23,73 +24,123 @@ import { useLeaveSignedOut, useSignOut } from './use-sign-out';
  * The parent's own account page (task 11.1, decision 13; inside the portal's frame since 19
  * November 2026): no staff menu and no branch, only what the owner approved for the parent
  * (`10`: "a parent changes only their own password, language and digest frequency"): the
- * language, the digest, the Telegram link, the password change and sign-out.
+ * language, the digest, the linked Telegram chats, the password change and sign-out.
  */
 export function ParentHomePage(): React.JSX.Element {
   const { data: session } = useQuery(sessionQuery);
   const signOut = useSignOut();
   return (
     <ParentFrame signOut={signOut} name={session?.fullName ?? session?.login ?? ''}>
-      <TelegramSection linkedAt={session?.telegramLinkedAt ?? null} />
+      <TelegramSection />
       <DigestSection />
     </ParentFrame>
   );
 }
 
+/** Task 11.35: the chats linked to the parent's own account, the earliest first. */
+const telegramChatsQuery = {
+  queryKey: ['auth', 'telegram-links'] as const,
+  queryFn: () => answerOf(api.GET('/api/auth/telegram-links')),
+};
+
 /**
- * Task 11.4: the parent's own Telegram link ("the `parent` role links and unlinks its own
- * chat"): since when, and "Unlink Telegram". Unlinking from inside the mini app ends this session
- * too, which then leaves signed out.
+ * Task 11.4, several chats since task 11.35 (`10`, Telegram: "The portal lists the linked chats
+ * (Telegram first name, the shared phone, the date linked), and the parent can unlink any of
+ * them"): each chat with its language, this one marked, and "Unlink". Unlinking this chat ends
+ * this session too, which then leaves signed out.
  */
-function TelegramSection({ linkedAt }: { linkedAt: string | null }): React.JSX.Element {
+function TelegramSection(): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const leave = useLeaveSignedOut();
+  const chats = useQuery(telegramChatsQuery);
   const unlink = useMutation({
-    mutationFn: () => answerOf(api.DELETE('/api/auth/telegram-link')),
-    onSuccess: async () => {
-      const after = await refreshSession(queryClient).catch(() => null);
-      if (after === null) {
-        leave();
+    mutationFn: (linkId: string) =>
+      answerOf(api.DELETE('/api/auth/telegram-links/{linkId}', { params: { path: { linkId } } })),
+    onSettled: async (_answer, _error, linkId) => {
+      const current = chats.data?.chats.find((chat) => chat.id === linkId)?.current === true;
+      if (current) {
+        const after = await refreshSession(queryClient).catch(() => null);
+        if (after === null) {
+          leave();
+          return;
+        }
       }
+      await queryClient.invalidateQueries({ queryKey: telegramChatsQuery.queryKey });
     },
   });
+  let body;
+  if (chats.isError) {
+    body = (
+      <ErrorState
+        error={chats.error}
+        onRetry={() => {
+          void chats.refetch();
+        }}
+      />
+    );
+  } else if (chats.data === undefined) {
+    body = <LoadingOutline />;
+  } else if (chats.data.chats.length === 0) {
+    body = <p className="text-sm">{t('parent.telegramNone')}</p>;
+  } else {
+    body = (
+      <ul className="grid gap-2">
+        {chats.data.chats.map((chat) => {
+          const name = chat.firstName ?? t('parent.chatUnnamed');
+          return (
+            <li
+              key={chat.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
+            >
+              <div className="grid gap-0.5">
+                <span className="text-sm font-semibold">
+                  {name}
+                  {chat.current ? (
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      {t('parent.thisChat')}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {t('parent.chatLine', {
+                    date: momentText(i18n.language, chat.linkedAt, {
+                      month: 'long',
+                      timeZone: 'Asia/Tashkent',
+                    }),
+                    language: LANGUAGE_NAMES[chat.language],
+                  })}
+                </span>
+              </div>
+              <Button
+                variant="secondary"
+                disabled={unlink.isPending}
+                onClick={() => {
+                  void (async () => {
+                    const yes = await confirm({
+                      title: t('parent.unlinkTitle', { name }),
+                      text: chat.current ? t('parent.unlinkThisText') : t('parent.unlinkText'),
+                      action: t('parent.unlink'),
+                      destructive: true,
+                    });
+                    if (yes) {
+                      unlink.mutate(chat.id);
+                    }
+                  })();
+                }}
+              >
+                {t('parent.unlink')}
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
   return (
     <AccountSection title={t('parent.telegram')}>
-      <p className="text-sm">
-        {linkedAt === null
-          ? t('parent.telegramNone')
-          : t('parent.telegramLinked', {
-              date: momentText(i18n.language, linkedAt, {
-                month: 'long',
-                timeZone: 'Asia/Tashkent',
-              }),
-            })}
-      </p>
-      {linkedAt === null ? null : (
-        <div>
-          <Button
-            variant="secondary"
-            disabled={unlink.isPending}
-            onClick={() => {
-              void (async () => {
-                const yes = await confirm({
-                  title: t('parent.unlinkTitle'),
-                  text: t('parent.unlinkText'),
-                  action: t('parent.unlink'),
-                  destructive: true,
-                });
-                if (yes) {
-                  unlink.mutate();
-                }
-              })();
-            }}
-          >
-            {t('parent.unlink')}
-          </Button>
-        </div>
-      )}
+      {body}
       <FailureAlert error={unlink.error} />
     </AccountSection>
   );

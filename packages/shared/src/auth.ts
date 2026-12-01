@@ -119,17 +119,14 @@ export const sessionResponseSchema = z.object({
    */
   trustedUntil: z.iso.datetime().nullable(),
   /**
-   * The language of the account (`12`, Language: the choice is remembered).
+   * The language of the account (`12`, Language: the choice is remembered); task 11.35: in a
+   * parent session opened from a Telegram chat, once no step is owed, that chat's language
+   * (`10`, Language: "changed there or in the portal opened from that chat").
    * Present in every answer, also while a step is owed: it is a fact of the
    * account, not something shown. The web app applies it only once no step
    * is owed (task 0.8d).
    */
   language: languageSchema,
-  /**
-   * Task 11.4: for a parent session once no step is owed, when its account's open Telegram
-   * link began; `null` without a link, for staff and while a step is owed.
-   */
-  telegramLinkedAt: z.iso.datetime().nullable(),
   /**
    * The assignments in force now, for the menu and the role switcher (display
    * only: the server checks every request on all current assignments). Empty
@@ -150,6 +147,32 @@ export type SessionResponse = z.infer<typeof sessionResponseSchema>;
 export const setLanguageSchema = z.object({ language: languageSchema });
 
 export type SetLanguage = z.infer<typeof setLanguageSchema>;
+
+/**
+ * Task 11.35: a chat linked to a family account, as the portal and the Parent page list it
+ * (`10`, Telegram: "Telegram first name ... the date linked"); never the Telegram id.
+ */
+export const telegramChatSchema = z.object({
+  id: z.uuid(),
+  /** Telegram's first name, as the chat's latest opening gave it; `null` until then. */
+  firstName: z.string().nullable(),
+  /** The language of the chat's messages (`10`, Language). */
+  language: languageSchema,
+  linkedAt: z.iso.datetime(),
+});
+
+export type TelegramChat = z.infer<typeof telegramChatSchema>;
+
+/** Task 11.35: the chats of the parent's own account, the one of this session marked. */
+export const telegramLinksListSchema = z.object({
+  chats: z.array(telegramChatSchema.extend({ current: z.boolean() })),
+});
+
+export type TelegramLinksList = z.infer<typeof telegramLinksListSchema>;
+
+export const telegramLinkParamsSchema = z.strictObject({ linkId: z.uuid() });
+
+export type TelegramLinkParams = z.infer<typeof telegramLinkParamsSchema>;
 
 /** The open sessions of the signed-in account, for the profile. */
 export const sessionListSchema = z.object({
