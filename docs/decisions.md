@@ -80,6 +80,8 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 | Links no longer move; `telegram.tell_moved` stays for notices already queued | A further chat adds a link |
 | The digest's frequency stays per account; its period, language, "corrected/removed" memory and status are per chat | `10`, Frequency ("for all its chats") and What it holds |
 | The staff unlink stays under `parent_accounts` `create` and names the chat (`{ linkId }`) | As in 11.4 (decision 3 of #298); no role widened |
+| In the mini app opened from a chat, the session answer gives the chat's language as the screen language, so the chooser and the screens agree | Spec review of the code of #423, should-fix 3; a newly linked chat shows Uzbek screens until chosen |
+| The Parent page's unlink answers 404 for a relative with no account (was 409) | There is no chat of theirs to name |
 
 ## 1 December 2026: family accounts and the switch (task 11.34)
 
