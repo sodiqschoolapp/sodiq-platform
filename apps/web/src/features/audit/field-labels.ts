@@ -204,6 +204,8 @@ const LABELS: Record<string, Record<string, ParseKeys>> = {
   quarter: SETTINGS,
   vacancy: VACANCY,
   account: ACCOUNT,
+  // Task 11.35: the language of a chat (`telegram.language_changed`).
+  telegram_link: { language: 'parent.chats.language' },
   assignment: ACCOUNT,
   // Task 10.9: the fields of an integration key, as its form names them.
   integration_key: {

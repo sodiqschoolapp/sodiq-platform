@@ -9,6 +9,8 @@ export interface LaunchOptions {
   /** Telegram's moment of signing. */
   signedAt: Date;
   languageCode?: string;
+  /** Telegram's first name of the user; `Invented` when left out (task 11.35). */
+  firstName?: string;
   /** Another token signs: a forged launch. */
   botToken?: string;
   /** Fields added after signing (a changed launch). */
@@ -19,7 +21,7 @@ export interface LaunchOptions {
 export function signedLaunch(options: LaunchOptions): string {
   const user = JSON.stringify({
     id: options.telegramUserId,
-    first_name: 'Invented',
+    first_name: options.firstName ?? 'Invented',
     ...(options.languageCode === undefined ? {} : { language_code: options.languageCode }),
   });
   const fields: [string, string][] = [

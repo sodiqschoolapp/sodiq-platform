@@ -1,8 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { isLanguage, TELEGRAM_TEXTS, type Clock } from '@sodiq/shared';
+import { TELEGRAM_TEXTS, type Clock } from '@sodiq/shared';
 import { REAL_CLOCK } from '../../../clock/clock.module.js';
 import type { Transaction } from '../../../database/transactions.js';
 import type { TellMoved } from '../../auth/telegram-links.js';
+import { chatLanguage } from '../../auth/telegram-links.js';
 import { TelegramBot } from './bot-api.js';
 
 /**
@@ -31,6 +32,7 @@ export class TellMovedSender {
         'telegram_links.end_reason',
         'telegram_links.told_at',
         'accounts.language',
+        'telegram_links.language as chat_language',
       ])
       .where('telegram_links.id', '=', data.linkId)
       .forUpdate(['telegram_links'])
@@ -47,7 +49,8 @@ export class TellMovedSender {
       .set({ told_at: this.clock.now() })
       .where('id', '=', data.linkId)
       .execute();
-    const language = isLanguage(link.language) ? link.language : 'uz';
+    // Task 11.35: the chat's language, the account's for a link from before (plan of #423).
+    const language = chatLanguage(link.chat_language, link.language);
     const outcome = await this.bot.sendMessage(
       link.telegram_user_id,
       TELEGRAM_TEXTS[language].moved,

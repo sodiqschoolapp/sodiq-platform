@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { telegramChatSchema } from './auth.js';
 import { languageSchema } from './language.js';
 
 /**
@@ -138,6 +139,11 @@ export const parentRelativeParamsSchema = z.strictObject({ relativeId: z.uuid() 
 
 export type ParentRelativeParams = z.infer<typeof parentRelativeParamsSchema>;
 
+/** Task 11.35: "Unlink" of one chat on the Parent page. */
+export const parentTelegramUnlinkSchema = z.strictObject({ linkId: z.uuid() });
+
+export type ParentTelegramUnlink = z.infer<typeof parentTelegramUnlinkSchema>;
+
 export const parentClassParamsSchema = z.strictObject({ classId: z.uuid() });
 
 export type ParentClassParams = z.infer<typeof parentClassParamsSchema>;
@@ -155,8 +161,8 @@ export const parentAccountSchema = z.object({
       signedIn: z.boolean(),
       lastSignInAt: z.iso.datetime().nullable(),
       slip: parentSlipSchema.nullable(),
-      /** Task 11.4: when the open Telegram link began, or `null`; never the Telegram id. */
-      telegramLinkedAt: z.iso.datetime().nullable(),
+      /** Task 11.35: the open Telegram links, the earliest first; never the Telegram id. */
+      telegramChats: z.array(telegramChatSchema),
     })
     .nullable(),
 });

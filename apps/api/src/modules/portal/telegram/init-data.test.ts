@@ -19,9 +19,22 @@ describe('the launch data of the mini app', () => {
       launch: {
         telegramUserId: '7001',
         languageCode: 'ru',
+        firstName: 'Invented',
         signedAt: new Date(Math.floor(at(-60_000).getTime() / 1000) * 1000),
       },
     });
+  });
+
+  // Task 11.35 (plan of #423, decision 6): the first name of the chats list, as a link keeps it.
+  it('reads the first name trimmed, cut to 64 characters, and none when empty', () => {
+    const firstNameOf = (firstName: string): string | undefined => {
+      const result = check(signedLaunch({ telegramUserId: 7001, signedAt: at(-1000), firstName }));
+      return result.ok ? result.launch.firstName : 'refused';
+    };
+    expect(firstNameOf('  Dilnoza ')).toBe('Dilnoza');
+    expect(firstNameOf('   ')).toBeUndefined();
+    expect(firstNameOf('ё'.repeat(70))).toBe('ё'.repeat(64));
+    expect(firstNameOf('😀'.repeat(65))).toBe('😀'.repeat(64));
   });
 
   it('is accepted exactly 24 hours after signing and refused one second later', () => {

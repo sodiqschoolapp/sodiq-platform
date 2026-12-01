@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  isLanguage,
   PERSONAL_DATA_ENTRY_LIMIT,
   STUDENT_MERGE_FIELDS,
   scholarshipSchema,
@@ -683,7 +684,7 @@ export class PersonalData {
           ? []
           : await transaction
               .selectFrom('telegram_links')
-              .select(['linked_at', 'ended_at', 'end_reason'])
+              .select(['linked_at', 'ended_at', 'end_reason', 'first_name', 'language'])
               .where('account_id', '=', accountId)
               .orderBy('linked_at')
               .orderBy('id')
@@ -786,6 +787,8 @@ export class PersonalData {
                     linkedAt: link.linked_at.toISOString(),
                     endedAt: link.ended_at?.toISOString() ?? null,
                     endReason: telegramLinkEndOf(link.end_reason),
+                    firstName: link.first_name,
+                    language: isLanguage(link.language) ? link.language : null,
                   })),
                   digests: digests.map((digest) => ({
                     digestDate: digest.digest_date,

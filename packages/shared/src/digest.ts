@@ -101,6 +101,8 @@ export const digestLogRowSchema = z.object({
   /** The parent: the relative's full name and the login. */
   parentName: z.string(),
   login: z.string(),
+  /** Task 11.35: the chat the digest went to, by its Telegram first name; `null` when none is kept. */
+  chatName: z.string().nullable(),
   /** The children of the message when delivered; otherwise those the digest was for. */
   children: z.array(z.object({ firstName: z.string(), className: z.string().nullable() })),
   status: digestStatusSchema,

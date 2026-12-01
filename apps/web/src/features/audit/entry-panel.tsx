@@ -59,6 +59,8 @@ const RECORD_TYPES = [
   'past_mark_upload',
   // Task 11.28: a subscription of the school.
   'subscription',
+  // Task 11.4: a Telegram chat link of a family account (its language since task 11.35).
+  'telegram_link',
 ] as const;
 
 /** The name of a kind of record; a kind the list does not hold shows as stored. */

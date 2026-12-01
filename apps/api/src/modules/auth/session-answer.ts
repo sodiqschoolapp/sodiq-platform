@@ -1,4 +1,4 @@
-import { ROLES, type PersonName, type SessionResponse } from '@sodiq/shared';
+import { ROLES, type Language, type PersonName, type SessionResponse } from '@sodiq/shared';
 import type { BranchChoice } from '../access/current-assignments.js';
 import type { ActiveSession } from './sessions.service.js';
 
@@ -29,8 +29,11 @@ export function answerOf(
   session: ActiveSession,
   branches: BranchChoice[],
   names: AnswerNames,
-  /** Task 11.4: the parent's open Telegram link began then; `null` without one. */
-  telegramLinkedAt: Date | null = null,
+  /**
+   * Task 11.35 (plan of #423, decision 4): the language of the chat this session runs through,
+   * shown and chosen in the portal opened from that chat; `null` outside a chat.
+   */
+  chatLanguage: Language | null = null,
 ): SessionResponse {
   const owed = owesAStep(session);
   const resetBy =
@@ -48,9 +51,7 @@ export function answerOf(
     mustChangePassword: session.mustChangePassword,
     passwordResetBy: resetBy,
     trustedUntil: session.trustedUntil?.toISOString() ?? null,
-    language: session.language,
-    telegramLinkedAt:
-      owed || session.kind !== 'parent' ? null : (telegramLinkedAt?.toISOString() ?? null),
+    language: owed || chatLanguage === null ? session.language : chatLanguage,
     assignments: owed
       ? []
       : ROLES.flatMap((role) =>

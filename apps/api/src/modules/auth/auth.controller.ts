@@ -5,16 +5,20 @@ import {
   sessionResponseSchema,
   setLanguageSchema,
   signInSchema,
+  telegramLinkParamsSchema,
+  telegramLinksListSchema,
   type ChangePassword,
   type SessionList,
   type SessionResponse,
   type SetLanguage,
   type SignIn,
+  type TelegramLinkParams,
+  type TelegramLinksList,
 } from '@sodiq/shared';
 import { DeviceCookie, UserAgent, type DeviceCookieJar } from '../../http/device-cookie.js';
 import { ApiException } from '../../http/api-exception.js';
 import { RequestId } from '../../http/request-id.js';
-import { Returns, ReturnsNothing, ValidBody } from '../../http/schemas.js';
+import { Returns, ReturnsNothing, ValidBody, ValidParams } from '../../http/schemas.js';
 import { SessionCookie, type SessionCookieJar } from '../../http/session-cookie.js';
 import { AnySignedIn } from '../access/access.decorators.js';
 import {
@@ -189,20 +193,30 @@ export class AuthController {
   }
 
   /**
-   * Task 11.4: the parent ends their own Telegram link ("the `parent` role links and unlinks
-   * its own chat"); the sessions opened through it end. A staff account never has a link.
+   * Task 11.35: the chats linked to the parent's own account (`10`, Telegram: "The portal lists
+   * the linked chats"). A staff account has none. Refused while a sign-in step is owed.
    */
-  @Delete('telegram-link')
+  @Get('telegram-links')
+  @AnySignedIn({ parent: true })
+  @Returns(telegramLinksListSchema)
+  ownTelegramLinks(@CurrentSession() session: ActiveSession): Promise<TelegramLinksList> {
+    return this.sessions.ownTelegramLinks(session);
+  }
+
+  /**
+   * Task 11.4, one chat of several since task 11.35: the parent ends a link of their own account
+   * ("the parent can unlink any of them"); the sessions opened through it end. Another
+   * account's link or an unknown one is 404; one already ended is 409 `no_telegram_link`.
+   */
+  @Delete('telegram-links/:linkId')
   @AnySignedIn({ parent: true })
   @ReturnsNothing()
   async unlinkTelegram(
     @CurrentSession() session: ActiveSession,
+    @ValidParams(telegramLinkParamsSchema) params: TelegramLinkParams,
     @RequestId() requestId: string,
   ): Promise<void> {
-    const ended = await this.sessions.unlinkOwnTelegram(session, requestId);
-    if (!ended) {
-      throw new ApiException('no_telegram_link', 409);
-    }
+    await this.sessions.unlinkOwnTelegram(session, params.linkId, requestId);
   }
 
   private launchPart(

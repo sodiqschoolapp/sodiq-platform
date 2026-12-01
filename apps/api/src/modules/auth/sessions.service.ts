@@ -8,6 +8,7 @@ import {
   type SecondStepState,
   type SessionKind,
   type SessionResponse,
+  type TelegramLinksList,
 } from '@sodiq/shared';
 import { sql, type RawBuilder } from 'kysely';
 import { REAL_CLOCK } from '../../clock/clock.module.js';
@@ -422,6 +423,7 @@ export class Sessions {
           accountId: account.id,
           sessionId: session.id,
           telegramUserId: origin.telegram.telegramUserId,
+          firstName: origin.telegram.firstName,
           ...(origin.requestId === undefined ? {} : { requestId: origin.requestId }),
         });
       }
@@ -725,30 +727,55 @@ export class Sessions {
             ? null
             : await ownRelativeName(transaction, session.accountId),
       };
-      // Task 11.4: the parent's own Telegram link, for the Account page.
-      const link =
-        owed || session.kind !== 'parent'
-          ? undefined
-          : await this.telegramLinks.openLinkOfAccount(transaction, session.accountId);
-      const telegramLinkedAt = link?.linkedAt ?? null;
+      // Task 11.35 (plan of #423, decision 4): the language of the chat this session runs
+      // through, shown and chosen in the portal opened from it.
+      const chatLanguage =
+        owed || session.kind !== 'parent' || session.telegramLinkId === null
+          ? null
+          : await this.telegramLinks.languageOfLink(transaction, session.telegramLinkId);
       if (owed) {
-        return answerOf(session, [], names, telegramLinkedAt);
+        return answerOf(session, [], names);
       }
       return answerOf(
         session,
         await branchChoices(transaction, session.assignments),
         names,
-        telegramLinkedAt,
+        chatLanguage,
       );
     });
   }
 
   /**
-   * Task 11.4: the parent ends their own Telegram link, and the sessions opened through it, this
-   * one included when it was. Answers whether there was a link to end.
+   * Task 11.35: the chats linked to the parent's own account (`10`, Telegram: "The portal lists
+   * the linked chats"), with the one of this session marked.
    */
-  async unlinkOwnTelegram(session: ActiveSession, requestId?: string): Promise<boolean> {
+  async ownTelegramLinks(session: ActiveSession): Promise<TelegramLinksList> {
     return this.transactions.run([], async (transaction) => {
+      const links = await this.telegramLinks.openLinksOfAccount(transaction, session.accountId);
+      return {
+        chats: links.map((link) => ({
+          id: link.id,
+          firstName: link.firstName,
+          language: link.language,
+          linkedAt: link.linkedAt.toISOString(),
+          current: link.id === session.telegramLinkId,
+        })),
+      };
+    });
+  }
+
+  /**
+   * Task 11.4, one chat of several since task 11.35: the parent ends a link of their own account
+   * ("the parent can unlink any of them", `10`, Telegram), and the sessions opened through it,
+   * this one included when it was. Another account's link or an unknown id is 404; one already
+   * ended is `no_telegram_link`.
+   */
+  async unlinkOwnTelegram(
+    session: ActiveSession,
+    linkId: string,
+    requestId?: string,
+  ): Promise<void> {
+    const outcome = await this.transactions.run([], async (transaction) => {
       // The account row first: the lock order of every link.
       await transaction
         .selectFrom('accounts')
@@ -756,11 +783,17 @@ export class Sessions {
         .where('id', '=', session.accountId)
         .forUpdate()
         .executeTakeFirstOrThrow();
-      return this.telegramLinks.endOfAccount(transaction, session.accountId, 'unlinked', {
+      return this.telegramLinks.endOneOfAccount(transaction, session.accountId, linkId, {
         actorId: session.accountId,
         ...(requestId === undefined ? {} : { requestId }),
       });
     });
+    if (outcome === 'not_found') {
+      throw new ApiException('not_found', 404);
+    }
+    if (outcome === 'ended_before') {
+      throw new ApiException('no_telegram_link', 409);
+    }
   }
 
   /** Ends this session; other sessions of the account stay. */
@@ -976,6 +1009,14 @@ export class Sessions {
       if (account.locked_at !== null || own === undefined) {
         throw new ApiException('not_signed_in', 401);
       }
+      // Task 11.35 (review must-fix 1 of the plan of #423): the chat of this session takes the
+      // language too, also when the account's is already the one chosen.
+      if (session.telegramLinkId !== null) {
+        await this.telegramLinks.setLanguage(transaction, session.telegramLinkId, language, {
+          accountId: session.accountId,
+          ...(requestId === undefined ? {} : { requestId }),
+        });
+      }
       if (account.language === language) {
         return;
       }
@@ -1106,11 +1147,12 @@ export class Sessions {
           ...(origin.requestId === undefined ? {} : { requestId: origin.requestId }),
         });
       }
-      // Task 11.4: a password change ends the Telegram link (`10`, Telegram); this session
-      // stays signed in, no longer through the link. The change that completes the first sign-in
-      // (a first or reset password) is not such a change (plan of #298, decision 5).
+      // Task 11.35: a password change ends every other chat's link (`10`, Telegram: "that is
+      // how a family takes back a password it shared"); the chat of this session stays, and from
+      // a browser every link ends (plan of #423, decision 8). The change that completes the first
+      // sign-in (a first or reset password) is not such a change (plan of #298, decision 5).
       if (!session.mustChangePassword) {
-        await this.telegramLinks.endOfAccount(
+        await this.telegramLinks.endAllOfAccount(
           transaction,
           session.accountId,
           'password_change',
@@ -1118,7 +1160,7 @@ export class Sessions {
             actorId: session.accountId,
             ...(origin.requestId === undefined ? {} : { requestId: origin.requestId }),
           },
-          session.sessionId,
+          session.telegramLinkId,
         );
       }
       const trustEnded = await this.endTrust(
@@ -1156,6 +1198,7 @@ export class Sessions {
           accountId: session.accountId,
           sessionId: session.sessionId,
           telegramUserId: launch.telegramUserId,
+          firstName: launch.firstName,
           ...(origin.requestId === undefined ? {} : { requestId: origin.requestId }),
         });
       });
@@ -1212,6 +1255,7 @@ export class Sessions {
         .where('id', '=', link.id)
         .where('bot_blocked_at', 'is not', null)
         .execute();
+      await this.telegramLinks.refreshFirstName(transaction, link.id, launch.firstName);
       const now = this.clock.now();
       const session = await transaction
         .insertInto('sessions')

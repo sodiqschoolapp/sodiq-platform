@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { languageSchema } from './language.js';
 import { workAmountSchema, workTotalAmountSchema } from './work-amount.js';
 import { announcementDeliveryStatusSchema } from './announcements.js';
 import { studentMergeFieldSchema } from './student-merges.js';
@@ -97,6 +98,9 @@ const parentAccountReportSchema = z.strictObject({
       linkedAt: z.iso.datetime(),
       endedAt: z.iso.datetime().nullable(),
       endReason: telegramLinkEndSchema.nullable(),
+      /** Task 11.35: Telegram's first name of the chat and its language, as kept. */
+      firstName: z.string().nullable(),
+      language: languageSchema.nullable(),
     }),
   ),
   /** Task 11.5 (plan decision 15): each parents' digest of the account, never its text. */

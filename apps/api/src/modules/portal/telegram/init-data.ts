@@ -29,6 +29,11 @@ export interface TelegramLaunch {
   telegramUserId: string;
   /** Telegram's language of the user, when it is one of the platform's. */
   languageCode: string | undefined;
+  /**
+   * Task 11.35 (plan of #423, decision 6): Telegram's first name of the user, for the list of
+   * linked chats; at most 64 characters, `undefined` when empty.
+   */
+  firstName: string | undefined;
   signedAt: Date;
 }
 
@@ -105,7 +110,7 @@ export function checkLaunchData(initData: string, botToken: string, now: Date): 
 
 function userOf(
   text: string | undefined,
-): Pick<TelegramLaunch, 'telegramUserId' | 'languageCode'> | undefined {
+): Pick<TelegramLaunch, 'telegramUserId' | 'languageCode' | 'firstName'> | undefined {
   if (text === undefined) {
     return undefined;
   }
@@ -120,6 +125,7 @@ function userOf(
   }
   const id: unknown = (parsed as { id?: unknown }).id;
   const language: unknown = (parsed as { language_code?: unknown }).language_code;
+  const firstName: unknown = (parsed as { first_name?: unknown }).first_name;
   // Telegram's ids fit in 52 bits; a JSON number is read exactly up to 2^53.
   if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
     return undefined;
@@ -127,5 +133,13 @@ function userOf(
   return {
     telegramUserId: String(id),
     languageCode: typeof language === 'string' ? language : undefined,
+    firstName: firstNameOf(firstName),
   };
+}
+
+/** Telegram's first name, trimmed and cut to the 64 characters a link keeps (0202). */
+function firstNameOf(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = [...value.trim()].slice(0, 64).join('').trim();
+  return trimmed.length === 0 ? undefined : trimmed;
 }

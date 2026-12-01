@@ -86,7 +86,9 @@ export const en = {
       'The Telegram link did not sign you in. Sign in with your login and password.',
     telegram_chat_linked:
       'This Telegram is already linked to another parent account. Sign out of it there first, or use the portal in a browser.',
-    no_telegram_link: 'This account is not linked to Telegram.',
+    no_telegram_link: 'This Telegram chat is no longer linked to the account. The list shows the chats linked now.',
+    telegram_chats_full:
+      'This account is already linked to five Telegram chats. Unlink one in the app opened from another chat, or ask the school.',
     integration_key_person_refused:
       'A person you chose may not be put on the key: they must be active, with an account that is not locked, and hold the Teacher, Head Teacher or Senior Head Teacher role. Take them off the list.',
     integration_key_end_refused:
@@ -3528,6 +3530,8 @@ export const en = {
       date: 'Date',
       parent: 'Parent',
       login: 'Login',
+      chat: 'Chat',
+      chatUnnamed: 'Telegram chat',
       children: 'Children',
       status: 'Status',
       sentAt: 'Sent at',
@@ -5421,6 +5425,7 @@ export const en = {
       journal: 'Journal',
       feedback_report: 'Feedback report',
       subscription: 'Subscription',
+      telegram_link: 'Telegram chat',
       integration_key: 'Integration key',
       assistant_conversation: 'Assistant conversation',
       past_mark_upload: 'Upload of past marks',
@@ -5502,6 +5507,7 @@ export const en = {
         linked: 'Telegram linked',
         moved: 'Telegram link moved to another chat',
         unlinked: 'Telegram link ended',
+        language_changed: 'Language of a Telegram chat changed',
       },
       family_accounts: {
         switch: 'School switched to family accounts',

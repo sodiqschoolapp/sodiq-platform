@@ -3,6 +3,7 @@ import {
   parentAccountSchema,
   parentClassParamsSchema,
   parentRelativeParamsSchema,
+  parentTelegramUnlinkSchema,
   parentResetSchema,
   parentSlipListSchema,
   parentSlipPrintSchema,
@@ -12,6 +13,7 @@ import {
   type ParentAccount,
   type ParentClassParams,
   type ParentRelativeParams,
+  type ParentTelegramUnlink,
   type ParentReset,
   type ParentSlipList,
   type ParentSlipPrint,
@@ -91,9 +93,10 @@ export class ParentAccountsController {
   async unlinkTelegram(
     @CurrentAccess() access: Access,
     @ValidParams(parentRelativeParamsSchema) params: ParentRelativeParams,
+    @ValidBody(parentTelegramUnlinkSchema) body: ParentTelegramUnlink,
     @RequestId() requestId: string,
   ): Promise<void> {
-    await this.parents.unlinkTelegram(access, params.relativeId, requestId);
+    await this.parents.unlinkTelegram(access, params.relativeId, body.linkId, requestId);
   }
 
   /** The account part of the Parent page. */

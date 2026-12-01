@@ -93,15 +93,17 @@ export class DigestAdmin {
         digest_date: string;
         full_name: string | null;
         login: string;
+        chat_name: string | null;
         status: string;
         attempts: number;
         due_at: Date;
         sent_at: Date | null;
       }>`
-        select d.id, d.digest_date::text as digest_date, r.full_name, a.login, d.status,
-          d.attempts, d.due_at, d.sent_at
+        select d.id, d.digest_date::text as digest_date, r.full_name, a.login,
+          t.first_name as chat_name, d.status, d.attempts, d.due_at, d.sent_at
         from digests d
         join accounts a on a.id = d.account_id
+        join telegram_links t on t.id = d.telegram_link_id
         left join relative_accounts ra on ra.account_id = d.account_id
         left join relatives r on r.id = ra.relative_id
         where ${where}
@@ -125,6 +127,7 @@ export class DigestAdmin {
           digestDate: row.digest_date,
           parentName: row.full_name ?? '',
           login: row.login,
+          chatName: row.chat_name,
           children: parts
             // A delivered digest names the children of its message; any other, those it was for.
             .filter(

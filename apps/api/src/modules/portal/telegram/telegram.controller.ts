@@ -17,6 +17,7 @@ import { ApiException } from '../../../http/api-exception.js';
 import { Returns, ValidBody } from '../../../http/schemas.js';
 import { TelegramSecret } from '../../../http/telegram-secret.js';
 import { Public } from '../../auth/session.guard.js';
+import { chatLanguage } from '../../auth/telegram-links.js';
 
 /** The commands /start and /start with a parameter (a link `t.me/<bot>?start=…`). */
 const START = /^\/start(?:@[A-Za-z0-9_]+)?(?:\s|$)/;
@@ -93,7 +94,8 @@ export class TelegramController {
   }
 
   /**
-   * The language of the account the chat is linked to; else Telegram's language of the user
+   * Task 11.35: the language of the chat's open link (the account's for a link from before,
+   * plan of #423, decision 3); else Telegram's language of the user
    * when it is one of the platform's; else Uzbek (`10`, Language: "Uzbek until chosen").
    */
   private async languageOf(chatId: number, languageCode: string | undefined): Promise<Language> {
@@ -101,13 +103,13 @@ export class TelegramController {
       transaction
         .selectFrom('telegram_links')
         .innerJoin('accounts', 'accounts.id', 'telegram_links.account_id')
-        .select('accounts.language')
+        .select(['accounts.language', 'telegram_links.language as chat_language'])
         .where('telegram_links.telegram_user_id', '=', String(chatId))
         .where('telegram_links.ended_at', 'is', null)
         .executeTakeFirst(),
     );
-    if (linked !== undefined && isLanguage(linked.language)) {
-      return linked.language;
+    if (linked !== undefined) {
+      return chatLanguage(linked.chat_language, linked.language);
     }
     const spoken = languageCode?.slice(0, 2);
     return spoken !== undefined && isLanguage(spoken) ? spoken : 'uz';

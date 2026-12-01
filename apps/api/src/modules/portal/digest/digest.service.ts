@@ -6,7 +6,6 @@ import {
   MINI_APP_PATH,
   classDisplayName,
   digestFrequencySchema,
-  isLanguage,
   schoolDateOf,
   type DigestSettings,
   type Language,
@@ -23,6 +22,7 @@ import {
 import { defineJob } from '../../../jobs/job-definition.js';
 import { Jobs } from '../../../jobs/jobs.service.js';
 import { StudentResultsService } from '../../results/student-results.service.js';
+import { chatLanguage } from '../../auth/telegram-links.js';
 import { childSpans } from '../portal-scope.js';
 import { TelegramBot } from '../telegram/bot-api.js';
 import {
@@ -218,7 +218,10 @@ export class DigestService {
             // (a send held by the quiet hours, a worker that was down).
             next_try_at: new Date(now.getTime() + 2 * 60_000),
           })
-          .onConflict((conflict) => conflict.columns(['account_id', 'digest_date']).doNothing())
+          // Task 11.35 (plan of #423, decision 2): one digest per chat and date.
+          .onConflict((conflict) =>
+            conflict.columns(['telegram_link_id', 'digest_date']).doNothing(),
+          )
           .returning('id')
           .executeTakeFirst();
         if (made === undefined) continue;
@@ -250,7 +253,15 @@ export class DigestService {
     const start = await this.transactions.run([], async (transaction) => {
       const digest = await transaction
         .selectFrom('digests')
-        .select(['id', 'account_id', 'digest_date', 'status', 'attempts', 'next_try_at'])
+        .select([
+          'id',
+          'account_id',
+          'telegram_link_id',
+          'digest_date',
+          'status',
+          'attempts',
+          'next_try_at',
+        ])
         .where('id', '=', digestId)
         .forUpdate()
         .executeTakeFirst();
@@ -289,9 +300,12 @@ export class DigestService {
           .onConflict((conflict) => conflict.columns(['digest_id', 'student_id']).doNothing())
           .execute();
       }
+      // Task 11.35: the digest's own chat, of the account's several (`10`, What it holds: "One
+      // message to each chat linked to a family account").
       const link = await transaction
         .selectFrom('telegram_links')
-        .select(['id', 'linked_at', 'bot_blocked_at'])
+        .select(['id', 'linked_at', 'bot_blocked_at', 'language'])
+        .where('id', '=', digest.telegram_link_id)
         .where('account_id', '=', digest.account_id)
         .where('ended_at', 'is', null)
         .executeTakeFirst();
@@ -312,11 +326,12 @@ export class DigestService {
         })
         .where('id', '=', digestId)
         .execute();
-      // Plan decision 8: from the end of the last digest delivered or with nothing new.
+      // Plan decision 8: from the end of the last digest delivered or with nothing new; task
+      // 11.35, of this chat ("since that chat's previous digest"; the first since it was linked).
       const previous = await transaction
         .selectFrom('digests')
         .select('period_until')
-        .where('account_id', '=', digest.account_id)
+        .where('telegram_link_id', '=', digest.telegram_link_id)
         .where('status', 'in', ['delivered', 'nothing'])
         .where('period_until', 'is not', null)
         .orderBy('period_until', 'desc')
@@ -329,6 +344,7 @@ export class DigestService {
         .executeTakeFirstOrThrow();
       return {
         accountId: digest.account_id,
+        linkId: digest.telegram_link_id,
         digestDate: digest.digest_date,
         attempts,
         // Review correction 1: the end is taken before the journal is read.
@@ -336,12 +352,14 @@ export class DigestService {
         from: previous?.period_until ?? link.linked_at,
         /** No digest before: it covers what was saved since the chat was linked. */
         first: previous === undefined,
-        language: isLanguage(account.language) ? account.language : 'uz',
+        // Task 11.35: the chat's language (`10`, Language), the account's for a link from
+        // before (decision 3).
+        language: chatLanguage(link.language, account.language),
       };
     });
     if (start === null) return;
 
-    const read = await this.read(start.accountId, start.from, start.until);
+    const read = await this.read(start.accountId, start.linkId, start.from, start.until);
 
     await this.transactions.run([], async (transaction) => {
       const digest = await transaction
@@ -373,7 +391,7 @@ export class DigestService {
       const link = await transaction
         .selectFrom('telegram_links')
         .select(['id', 'telegram_user_id'])
-        .where('account_id', '=', start.accountId)
+        .where('id', '=', start.linkId)
         .where('ended_at', 'is', null)
         // Not locked: a sign-in, sign-out or reset of the parent never waits on Telegram's answer
         // (permission review of the code, should-fix 6). Only the digest's own row is held.
@@ -469,7 +487,12 @@ export class DigestService {
   }
 
   /** Each child's part, read at the moment of sending, in the branches of its journal. */
-  private async read(accountId: string, from: Date, until: Date): Promise<ChildRead[]> {
+  private async read(
+    accountId: string,
+    linkId: string,
+    from: Date,
+    until: Date,
+  ): Promise<ChildRead[]> {
     const scope = await this.transactions.run([], async (transaction) => {
       const children = await digestChildren(transaction, accountId);
       const today = schoolDateOf(until, DIGEST_TIME_ZONE);
@@ -508,6 +531,8 @@ export class DigestService {
           join digests d on d.id = e.digest_id
           left join subjects s on s.id = e.subject_id
           where e.account_id = ${accountId}::uuid
+            -- Task 11.35: what this chat was sent ("corrected" and "removed" per chat).
+            and d.telegram_link_id = ${linkId}::uuid
             and e.student_id = ${child.studentId}::uuid
             and d.status = 'delivered'
             and (e.lesson_date is null or e.lesson_date >= ${since}::date)
