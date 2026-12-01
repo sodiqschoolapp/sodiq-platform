@@ -2658,8 +2658,22 @@ export * from './families.js';
 export { latinSpelling } from './names.js';
 export * from './portal.js';
 export {
+  BOT_CHOOSE_LANGUAGE,
+  BOT_CLAIM_KEY,
+  BOT_LANGUAGE_NAMES,
+  BOT_SIGN_UP_TEXTS,
+  botReplyMarkupSchema,
+  fillBotText,
+  inlineButtonSchema,
   loginRemadeText,
+  MINI_APP_CLAIM_PATH,
   MINI_APP_PATH,
+  telegramClaimSchema,
+  telegramClaimSearchSchema,
+  type BotReplyMarkup,
+  type BotSignUpTexts,
+  type InlineButton,
+  type TelegramClaim,
   TELEGRAM_TEXTS,
   telegramUpdateSchema,
   telegramWebhookAnswerSchema,

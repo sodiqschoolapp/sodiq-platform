@@ -5,6 +5,8 @@ import { nodeFetch, TELEGRAM_FETCH, TelegramBot } from './telegram/bot-api.js';
 import { TelegramController } from './telegram/telegram.controller.js';
 import { TellMovedSender } from './telegram/tell-moved.job.js';
 import { TellLoginSender } from './telegram/tell-login.job.js';
+import { BotConversation, claimKeyExpiredJob } from './telegram/bot-conversation.js';
+import { ClaimKeyExpiry } from './telegram/claim-key-expired.job.js';
 import { tellLoginJob } from '../people/parent-logins.service.js';
 import { DigestAdmin } from './digest/digest-admin.service.js';
 import { DigestController } from './digest/digest.controller.js';
@@ -34,6 +36,8 @@ import { PortalController } from './portal.controller.js';
     { provide: TELEGRAM_FETCH, useValue: nodeFetch },
     TellMovedSender,
     TellLoginSender,
+    BotConversation,
+    ClaimKeyExpiry,
     DigestService,
     DigestAdmin,
     // The plan files are read from the photos' store under `plans/` (as `plans.module.ts`).
@@ -51,6 +55,7 @@ export class PortalModule implements OnModuleInit {
     private readonly runner: JobRunner,
     private readonly tellMoved: TellMovedSender,
     private readonly tellLogin: TellLoginSender,
+    private readonly claimKeys: ClaimKeyExpiry,
     private readonly digest: DigestService,
   ) {}
 
@@ -58,6 +63,8 @@ export class PortalModule implements OnModuleInit {
     this.runner.handle(tellMovedJob, (transaction, data) => this.tellMoved.send(transaction, data));
     // Task 11.31: the new login told to each chat of a renamed account.
     this.runner.handle(tellLoginJob, (transaction, data) => this.tellLogin.send(transaction, data));
+    // Task 11.36: a one-time key of the bot that expired unused is audited.
+    this.runner.handle(claimKeyExpiredJob, (transaction, data) => this.claimKeys.log(transaction, data));
     // Task 11.5: the parents' digest.
     this.runner.handleWithoutTransaction(digestTickJob, () => this.digest.tick());
     this.runner.handleWithoutTransaction(digestSendJob, (data) => this.digest.send(data.digestId));

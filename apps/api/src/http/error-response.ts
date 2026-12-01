@@ -729,6 +729,9 @@ const MESSAGE: Record<ErrorCode, string> = {
   telegram_chat_linked: 'This Telegram chat is linked to another parent account.',
   no_telegram_link: 'The Telegram link named has already ended, or the account has none.',
   telegram_chats_full: 'The account already has five open Telegram links.',
+  claim_key_invalid: 'The one-time key is unknown, used, expired or of another Telegram user.',
+  account_has_password: 'The family account already has a password of its own.',
+  claim_not_allowed: 'This family account cannot be claimed through the bot.',
   integration_key_person_refused:
     'A person may not be put on an integration key: not active, locked or without a key role.',
   integration_key_end_refused: 'The end date is before today or more than a year ahead.',

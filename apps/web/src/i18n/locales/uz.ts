@@ -85,6 +85,10 @@ export const uz: Texts<'one' | 'other'> = {
       'Bu Telegram boshqa ota-ona akkauntiga bogʻlangan. Avval u yerda chiqing yoki portalni brauzerda oching.',
     no_telegram_link:
       'Bu Telegram chati akkauntga endi bogʻlanmagan. Roʻyxatda hozir bogʻlangan chatlar.',
+    claim_key_invalid: 'Bu tugmaning muddati tugagan yoki u allaqachon ishlatilgan. Botdan qaytadan soʻrang.',
+    account_has_password:
+      'Bu oila akkauntida allaqachon parol bor. Uni ulagan oila aʼzosidan soʻrang yoki maktabdan parolni tiklashni soʻrang.',
+    claim_not_allowed: 'Bu farzandni bot orqali ulab boʻlmaydi. Maktabga murojaat qiling.',
     telegram_chats_full:
       'Bu akkaunt allaqachon beshta Telegram chatiga bogʻlangan. Boshqa chatdan ochilgan ilovada ulardan birini uzing yoki maktabga murojaat qiling.',
     integration_key_person_refused:
@@ -5568,6 +5572,9 @@ export const uz: Texts<'one' | 'other'> = {
         moved: 'Telegram bogʻlanishi boshqa chatga oʻtdi',
         unlinked: 'Telegram bogʻlanishi tugatildi',
         language_changed: 'Telegram chati tili oʻzgartirildi',
+        claim_key_issued: 'Bot roʻyxatdan oʻtish kalitini berdi',
+        claimed: 'Oila akkaunti bot orqali egallandi',
+        claim_key_expired: 'Botning roʻyxatdan oʻtish kaliti ishlatilmay tugadi',
       },
       family_accounts: {
         switch: 'Maktab oilaviy akkauntlarga oʻtdi',

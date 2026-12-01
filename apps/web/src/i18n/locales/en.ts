@@ -88,6 +88,10 @@ export const en = {
       'This Telegram is already linked to another parent account. Sign out of it there first, or use the portal in a browser.',
     no_telegram_link:
       'This Telegram chat is no longer linked to the account. The list shows the chats linked now.',
+    claim_key_invalid: 'This button has expired or was already used. Ask the bot again.',
+    account_has_password:
+      'This family account already has a password. Ask the family member who connected it, or ask the school for a reset.',
+    claim_not_allowed: 'This child cannot be connected through the bot. Contact the school.',
     telegram_chats_full:
       'This account is already linked to five Telegram chats. Unlink one in the app opened from another chat, or ask the school.',
     integration_key_person_refused:
@@ -5516,6 +5520,9 @@ export const en = {
         moved: 'Telegram link moved to another chat',
         unlinked: 'Telegram link ended',
         language_changed: 'Language of a Telegram chat changed',
+        claim_key_issued: 'Sign-up key given by the bot',
+        claimed: 'Family account claimed through the bot',
+        claim_key_expired: 'Sign-up key of the bot expired unused',
       },
       family_accounts: {
         switch: 'School switched to family accounts',

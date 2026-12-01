@@ -26,6 +26,8 @@ import { idleLimitMs } from './idle-limit.js';
 import { isLogin } from './login.js';
 import { hashPassword, verifyPassword } from './password-hash.js';
 import { closeOpenResetLinks } from './reset-links.js';
+import { claimKeyHash } from './claim-key.js';
+import { branchToday } from '../access/taught-scope.js';
 import { isParentAccount, ownRelativeName, parentAccountBlocked } from './parent-account.js';
 import { SecondStepRule } from './second-step-rule.js';
 import { answerOf, owesAStep } from './session-answer.js';
@@ -758,6 +760,7 @@ export class Sessions {
           firstName: link.firstName,
           language: link.language,
           linkedAt: link.linkedAt.toISOString(),
+          phone: link.phone,
           current: link.id === session.telegramLinkId,
         })),
       };
@@ -1310,6 +1313,211 @@ export class Sessions {
       throw new ApiException('telegram_sign_in_needed', 401);
     }
     return outcome;
+  }
+
+  /**
+   * Task 11.36: the claim of a family account from the mini app, with the bot's one-time key
+   * (`10`, Signing up through the bot, step 7; `02`, build order: "the mini app's claim of a
+   * family account, which checks Telegram's signature and a one-time key the bot gave that
+   * chat"; plan of #424). The launch data was checked by the caller (`TelegramLinks.launchOf`).
+   *
+   * Refused alike (410 `claim_key_invalid`) for an unknown key, a used one, one at or past its 15
+   * minutes, or one given to another Telegram user. Then the student's row (the lock of Change
+   * responsible, unlinking and the portal-access switch), the relative's account row of
+   * `relative_accounts` and the account row are locked, in that order, and checked again
+   * (decision 10): an own password is 409 `account_has_password`; a locked account, a relative
+   * no longer responsible, portal access off or a student no longer active is 409
+   * `claim_not_allowed`. Saving is a password change of the parent (decision 8): every other
+   * session and every chat link of the account end; then the key is used, a session opens and
+   * the chat is linked with its shared phone and language (a chat linked to another account that
+   * can still sign in refuses the whole claim, `telegram_chat_linked`).
+   */
+  async signInByClaim(
+    launch: TelegramLaunch,
+    key: string,
+    password: string,
+    origin: LaunchOrigin,
+  ): Promise<SignedIn> {
+    const hash = claimKeyHash(key);
+    const branchId = await this.transactions.run([], async (transaction) => {
+      const found = await sql<{ branch_id: string | null }>`
+        select bot_claim_key_branch(${hash}) as branch_id
+      `.execute(transaction);
+      return found.rows[0]?.branch_id ?? null;
+    });
+    if (branchId === null) {
+      throw new ApiException('claim_key_invalid', 410);
+    }
+    // Hashed before the locks are taken (task 9.4h, plan decision 5).
+    const newHash = await hashPassword(password);
+    const token = randomToken();
+    const deviceToken = origin.deviceToken ?? randomToken();
+    return this.transactions.run([branchId], async (transaction) => {
+      const now = this.clock.now();
+      const claim = await transaction
+        .selectFrom('bot_claim_keys')
+        .selectAll()
+        .where('key_hash', '=', hash)
+        .forUpdate()
+        .executeTakeFirst();
+      if (
+        claim === undefined ||
+        claim.used_at !== null ||
+        claim.expires_at.getTime() <= now.getTime() ||
+        claim.telegram_user_id !== launch.telegramUserId
+      ) {
+        throw new ApiException('claim_key_invalid', 410);
+      }
+      await transaction
+        .selectFrom('students')
+        .select('id')
+        .where('id', '=', claim.student_id)
+        .forUpdate()
+        .executeTakeFirst();
+      const held = await transaction
+        .selectFrom('relative_accounts')
+        .select('account_id')
+        .where('relative_id', '=', claim.relative_id)
+        .forUpdate()
+        .executeTakeFirst();
+      const account = await transaction
+        .selectFrom('accounts')
+        .select(['id', 'login', 'locked_at', 'must_change_password', 'language'])
+        .where('id', '=', claim.account_id)
+        .forUpdate()
+        .executeTakeFirstOrThrow();
+      if (!account.must_change_password) {
+        throw new ApiException('account_has_password', 409);
+      }
+      const today = await branchToday(transaction, branchId);
+      const responsible = await sql<{ ok: boolean }>`
+        select exists (
+          select 1 from student_relatives l
+          join relatives r on r.id = l.relative_id
+          where l.student_id = ${claim.student_id}::uuid and l.relative_id = ${claim.relative_id}::uuid
+            and l.unlinked_at is null and l.main_contact and l.portal_access
+            and r.archived_at is null and r.merged_into is null
+            and exists (
+              select 1 from student_statuses st
+              where st.student_id = l.student_id and st.status = 'active'
+                and st.valid_from <= ${today}::date
+                and (st.valid_until is null or st.valid_until > ${today}::date)
+            )
+        ) as ok
+      `.execute(transaction);
+      if (
+        account.locked_at !== null ||
+        held?.account_id !== account.id ||
+        responsible.rows[0]?.ok !== true
+      ) {
+        throw new ApiException('claim_not_allowed', 409);
+      }
+      await transaction
+        .updateTable('accounts')
+        .set({
+          password_hash: newHash,
+          must_change_password: false,
+          password_expires_at: null,
+          password_changed_at: now,
+          password_reset_by: null,
+          password_reset_at: null,
+        })
+        .where('id', '=', account.id)
+        .execute();
+      await closeOpenResetLinks(transaction, account.id, now);
+      await this.throttle.forget(transaction, account.login);
+      await this.writeEndsByTime(transaction, account.id);
+      await transaction
+        .updateTable('sessions')
+        .set({ ended_at: now, end_reason: 'password_change' })
+        .where('account_id', '=', account.id)
+        .where('ended_at', 'is', null)
+        .execute();
+      const actor = {
+        actorId: account.id,
+        ...(origin.requestId === undefined ? {} : { requestId: origin.requestId }),
+      };
+      await this.telegramLinks.endAllOfAccount(transaction, account.id, 'password_change', actor);
+      await transaction
+        .updateTable('bot_claim_keys')
+        .set({ used_at: now })
+        .where('id', '=', claim.id)
+        .execute();
+      const session = await transaction
+        .insertInto('sessions')
+        .values({
+          account_id: account.id,
+          token_hash: tokenHash(token),
+          created_at: now,
+          last_used_at: now,
+          user_agent: origin.userAgent ?? null,
+          trust_requested: false,
+          trusted_from: null,
+        })
+        .returning(['id', 'created_at'])
+        .executeTakeFirstOrThrow();
+      await transaction
+        .insertInto('known_devices')
+        .values({
+          token_hash: deviceTokenHash(deviceToken),
+          account_id: account.id,
+          first_signed_in_at: now,
+        })
+        .onConflict((conflict) => conflict.columns(['token_hash', 'account_id']).doNothing())
+        .execute();
+      const linkId = await this.telegramLinks.link(transaction, {
+        accountId: account.id,
+        sessionId: session.id,
+        telegramUserId: launch.telegramUserId,
+        firstName: launch.firstName,
+        ...(origin.requestId === undefined ? {} : { requestId: origin.requestId }),
+      });
+      const chat = await transaction
+        .selectFrom('bot_chats')
+        .select('phone')
+        .where('telegram_user_id', '=', launch.telegramUserId)
+        .executeTakeFirst();
+      // `10`, Audit: "A claim is logged with the chat and the phone".
+      await this.audit.record(transaction, {
+        branchId,
+        actorId: account.id,
+        action: 'telegram.claimed',
+        record: { type: 'bot_claim_key', id: claim.id },
+        details: {
+          accountId: account.id,
+          studentId: claim.student_id,
+          telegramUserId: launch.telegramUserId,
+          phone: chat?.phone ?? null,
+          telegramLinkId: linkId,
+        },
+        ...(origin.requestId === undefined ? {} : { requestId: origin.requestId }),
+      });
+      await this.audit.record(transaction, {
+        branchId: null,
+        actorId: account.id,
+        action: 'auth.sign_in',
+        record: { type: 'session', id: session.id },
+        details: { secondStep: 'not_needed', telegram: true, claim: true },
+        ...(origin.requestId === undefined ? {} : { requestId: origin.requestId }),
+      });
+      return {
+        token,
+        deviceToken,
+        session: {
+          sessionId: session.id,
+          accountId: account.id,
+          kind: 'parent' as const,
+          login: account.login,
+          secondStep: 'not_needed' as const,
+          mustChangePassword: false,
+          passwordResetBy: null,
+          trustedUntil: null,
+          language: languageOf(account.language),
+          telegramLinkId: linkId,
+          assignments: [],
+        },
+      };
+    });
   }
 
   /**

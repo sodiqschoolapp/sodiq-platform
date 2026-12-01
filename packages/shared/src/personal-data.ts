@@ -101,6 +101,8 @@ const parentAccountReportSchema = z.strictObject({
       /** Task 11.35: Telegram's first name of the chat and its language, as kept. */
       firstName: z.string().nullable(),
       language: languageSchema.nullable(),
+      /** Task 11.36: the phone the chat shared with the bot, `null` without it. */
+      phone: z.string().nullable(),
     }),
   ),
   /** Task 11.5 (plan decision 15): each parents' digest of the account, never its text. */

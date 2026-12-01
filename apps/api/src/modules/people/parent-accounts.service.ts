@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  latinSpelling,
   PARENT_FIRST_PASSWORD_VALID_DAYS,
   PARENT_RESET_PASSWORD_VALID_DAYS,
   type Clock,
@@ -30,13 +29,13 @@ import type { Access } from '../access/permission.guard.js';
 import { Audit } from '../audit/audit.service.js';
 import { exportList, oneCell } from '../audit/export-list.js';
 import { Accounts, prepareFirstPassword } from '../auth/accounts.service.js';
-import { loginBase } from '../auth/login.js';
 import { PasswordResets } from '../auth/password-resets.service.js';
 import { Sessions } from '../auth/sessions.service.js';
 import { familyAccountsOn } from '../auth/parent-account.js';
 import { TelegramLinks } from '../auth/telegram-links.js';
 import { SignInThrottle } from '../auth/sign-in-throttle.service.js';
 import { notFound } from '../setup/setup-refusals.js';
+import { createParentAccount, lockRelativeAccounts } from './parent-account-create.js';
 import { staffOfRelatives } from './same-person.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -103,21 +102,7 @@ function grouped(rows: readonly LinkedRow[]): Linked[] {
   return [...found.values()];
 }
 
-/**
- * The login of a relative (reading 1 of the Release 2 plan; owner, 29 November 2026): the staff
- * form, the first letter of the name, a dot and the surname, from a full name written as the
- * relative form asks and documents write it, surname first ("Surname, name, patronymic"):
- * "Valiyev Botir Ali oʻgʻli" gives `b.valiyev`. Only the first two words are read; the father's
- * name and "oʻgʻli" or "qizi" after them are not. Before, the first and the last word were
- * read, and a full name with a patronymic gave `b.ogli`. A one-word name gives its first
- * letter and itself. A Cyrillic name is read in Latin letters (decision 18).
- */
-export function parentLoginBase(fullName: string): string {
-  const words = latinSpelling(fullName).trim().split(/\s+/);
-  const surname = words[0] ?? '';
-  const name = words[1] ?? surname;
-  return loginBase(name, surname);
-}
+export { parentLoginBase } from './parent-account-create.js';
 
 /**
  * The Parent accounts of relatives (task 11.1; `10`, Signing in; `edge/close-relatives`): the
@@ -459,6 +444,7 @@ export class ParentAccounts {
             firstName: link.firstName,
             language: link.language,
             linkedAt: link.linkedAt.toISOString(),
+            phone: link.phone,
           })),
         },
       };
@@ -814,16 +800,7 @@ export class ParentAccounts {
   }
 
   private async lockRelatives(transaction: Transaction, ids: readonly string[]): Promise<void> {
-    if (ids.length === 0) {
-      return;
-    }
-    await transaction
-      .selectFrom('relative_accounts')
-      .select('relative_id')
-      .where('relative_id', 'in', [...ids])
-      .orderBy('relative_id')
-      .forUpdate()
-      .execute();
+    await lockRelativeAccounts(transaction, ids);
   }
 
   private async slipOf(
@@ -873,26 +850,15 @@ export class ParentAccounts {
     requestId: string,
     branchId: string,
   ): Promise<string> {
-    const base = parentLoginBase(one.fullName);
-    const [first, last] = base.split('.');
-    const created = await this.accounts.create(transaction, {
-      firstName: first ?? '',
-      lastName: last ?? '',
-      login: undefined,
-      createdBy: access.accountId,
-      requestId,
-      actingAssignmentId: access.assignmentId,
-      personId: one.relativeId,
-      firstPassword: password,
+    const created = await createParentAccount(this.accounts, transaction, {
+      relativeId: one.relativeId,
+      fullName: one.fullName,
+      password,
       validForMs: PARENT_FIRST_PASSWORD_VALID_MS,
+      actor: { accountId: access.accountId, assignmentId: access.assignmentId },
+      requestId,
       branchId,
-      details: { parent: true },
     });
-    await transaction
-      .updateTable('relative_accounts')
-      .set({ account_id: created.id, switched_on_at: await transactionMoment(transaction) })
-      .where('relative_id', '=', one.relativeId)
-      .execute();
     return created.login;
   }
 
