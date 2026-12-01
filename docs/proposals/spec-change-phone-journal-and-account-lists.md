@@ -78,6 +78,26 @@ The topic and the works of a lesson come from its plan item, and the lesson card
    - Both are for the readers of staff accounts today (`account_access` view: the Super Admin, the Principal, the Academic Vice Principal).
    - The list's Excel export follows the filter.
 
+## 2a. The timetable on a phone (owner, 2 December 2026)
+
+Three layouts were drawn at 375 × 667 on a design canvas ("Jadval on a phone: options"): A, a day list; B, a timeline; C, a week grid. The owner chose **A for "Kun" and C for "Hafta"**, and asked for more of the class name in the week grid: each cell shows the grade, the class or group name (ellipsis when it does not fit) and the room. Print, PDF and Excel go in the page's "⋯" menu. Both fit one screen with no scrolling.
+
+## 2b. Soat: lessons numbered by the bell schedule (owner, 2 December 2026)
+
+Staff count bell periods ("soat"). At Aeroport the day has 8 soats from 09:00 to 15:30. Lunch takes the 6th Monday to Thursday, and the 5th and 6th on Friday (one 90-minute "Juma tushligi" slot). The platform numbered lessons by their place among the template's lesson slots, so the lesson at 14:00 was "6" Monday to Thursday and "5" on Friday, where staff say "7-soat".
+
+Three options were offered:
+1. a slot type that counts as a period (the proposal of 27 November): it fails on Friday's single 90-minute lunch;
+2. a bell schedule per branch, matched by clock time;
+3. a soat typed on each slot of each template.
+
+The owner chose **2**.
+
+- Each branch keeps a bell schedule: its soats, numbered from 1, with start and end times, applying from a date, entered by the Academic Vice Principal. A lesson's soat is the soat whose time holds its start.
+- Everywhere a lesson is shown, typed or chosen by its number, the number is its soat ("5-soat"): views, the teacher home, prints, exports, the journal and plans, the portal, bulk cancels, one-day moves, exams, the timetable import, the assistant. A week view's rows are soats.
+- A branch with no bell schedule keeps the old numbering. Clash checks keep clock time.
+- The inventory of every place a number is shown, typed or stored (`docs/proposals/spec-change-period-numbers.md`, sections 1 to 3) is the map for the task. Stored positions are not rewritten; a stored number typed before (a bulk cancel's numbers) keeps what was typed.
+
 ## 3. Decided without the owner (for the owner to confirm or change)
 
 - **A comma is read as the point everywhere**, on a computer too, so one rule holds for every field. Typing "7,5" in the grid saves 7.5, where it was refused.
@@ -85,6 +105,9 @@ The topic and the works of a lesson come from its plan item, and the lesson card
 - **The colours of the attendance buttons** (owner: "not too eye catching, darkish or oily"): the chosen button is a light tint with its text in the mark's colour, never a solid fill, as `docs/design-system.md` (Status labels) already sets for the journal's marks: Keldi the success tint, Kelmadi and Kirmadi the danger tint, Kech the warning tint; the others white with muted text. Each pair is in the contrast test in both themes.
 - **The tab counters count students to mark**, without exempt students. Attendance counts a mark. A work counts a number or "not graded".
 - **The families rule's three relationships** are father, mother and guardian, from the relationship list of `04`.
+- **One bell schedule per branch**, not per weekday or per grade: Aeroport's bells are the same every day, and a lunch inside a soat is shown by its slot. A weekday with other bells would be a later change.
+- **A soat holds a lesson whose start falls in its time**, so a 35-minute lesson of grades 0–4 starting at 09:00 is the 1st soat like a 40-minute one.
+- **The word is "soat"** in Uzbek ("5-soat"); "урок" in Russian ("5-й урок"); "period" in English ("Period 5").
 
 ## 4. Spec changes
 
@@ -101,6 +124,11 @@ The topic and the works of a lesson come from its plan item, and the lesson card
   - the switch row: the switch, once made, is not offered again.
 - **`edge/people-roles-accounts`**, the "400 first passwords" row: "A report lists accounts never used." becomes "The Staff list filters staff by the state of their account."
 
+- **`03`, School setup:** a new row, Bell schedule.
+- **`06`, Timetable:** Model, a new term Soat; Views and outputs, the teacher home, the week rows and the views on a phone.
+- **`07` and `09`:** a lesson's heading and the lesson card show the soat.
+- **`14`, Rule tests:** a comma read as the point (review of pull request #428).
+
 ## 5. Tasks
 
 | Task | What | Stop-list items |
@@ -109,4 +137,7 @@ The topic and the works of a lesson come from its plan item, and the lesson card
 | **11.39 Parents: states, filters, the families rule, the switch button** | §2, items 1 to 4. | 5 (what the list shows to the readers of parent accounts; no role gains a right). 3: none, no existing row changes. |
 | **11.40 Staff: the Account filter, Last slip, "Accounts never used" removed** | §2, item 5. | 5 (the same: the readers of staff accounts only). |
 
-11.38 comes first (owner), then 11.39 and 11.40.
+| **11.41 Soat: lessons numbered by the bell schedule** | §2b: the bell schedule per branch and the soat everywhere a lesson is numbered. | 5 (a new area `bell_schedules` for the new routes; no role gains another right). 3: none, a new table only. |
+| **11.42 The timetable on a phone** | §2a: Kun as option A, Hafta as option C, after 11.41. | none |
+
+11.38 comes first (owner), then 11.39, 11.40, 11.41 and 11.42.

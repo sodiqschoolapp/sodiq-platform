@@ -14,6 +14,7 @@ The timetable is generated automatically and then edited by hand in a grid, all 
 | Pattern entry | Weekday, slot, class or group, subject, teacher, room. Repeats every week. |
 | Dated lesson | A real lesson on a real date, generated from the published pattern using the academic calendar and that day's template. On publishing, dated lessons are created up to the end of the academic year, so every future lesson has a date from the first day. Days off produce no lessons. A dated lesson is one column in the journal. |
 | Parallel group lessons | All groups of one subject that share a class, directly or through other groups of that subject (7-M-1, 7-M-2 and so on), placed in the same period, each with its own teacher and room. Placed and moved as one block. Groups that share no class are separate blocks, even in one grade: English for 3 Oxford and 3 Princeton can be at another time than English for 3 Cambridge and 3 Durham. |
+| Soat | A lesson's number in the day: its soat from the branch's bell schedule (`03`), never its place among the template's lesson slots (owner, 2 December 2026). Wherever a lesson is shown, typed or chosen by its number (views, the teacher home, prints and exports, the journal and plans, the portal, a bulk cancel, a one-day move, an exam, the timetable import, the assistant), the number is its soat. Clash checks keep real clock time. |
 | Slot | A lesson slot of the day template. A lesson always fills exactly one lesson slot. Break and lunch slots cannot hold lessons, and no lesson can have a time typed by hand. |
 
 A version is not bound to a month or a quarter: it stays in force until a new version replaces it, and never runs past the end of the academic year. In practice the school publishes one version per quarter, often all four before the year starts, and another when something changes: a new teacher, a changed load, a vacancy filled.
@@ -173,7 +174,9 @@ The rule behind every row: the past is never rewritten, and a journal belongs to
 
 ## Views and outputs
 
-- Teacher home page: today's lessons as a list (period, time, class or group, subject, room, button to open the journal) and the week as a table.
+- Teacher home page: today's lessons as a list (soat, time, class or group, subject, room, button to open the journal) and the week as a table.
+- A week view's rows are the soats of the bell schedule; a soat that is a break for the class (lunch) shows the slot's name, greyed.
+- **On a phone** (owner, 2 December 2026), a view fits one screen without scrolling (375 × 667 px), with Print, PDF and Excel in the page's menu. **Day:** a strip of the week's days at the top, then one row per lesson: the soat, the start and end time, the class or group, the subject and the room; a free soat as a thin row; the lesson now lightly highlighted; a change marked in words. **Week:** a grid of soat rows and day columns, each cell with the grade, the class or group name (cut with an ellipsis when it does not fit) and the room; today's column lightly highlighted; the tapped lesson's details below the grid.
 - Views by class, by teacher, by room and the whole school; by day and by week.
 - Tutors see the school timetable and their class; Head Tutors the school timetable and every class of the branch; Head Teachers and Senior Head Teachers the teachers of their subjects; Principal and Vice Principals the whole branch; students and parents their own week in Release 2.
 - Print, PDF and Excel for one class, one teacher, one room or the whole school.

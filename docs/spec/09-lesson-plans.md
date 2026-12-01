@@ -71,7 +71,7 @@ Nothing opens without an approved request, also when the school itself caused th
 
 ## In the journal
 
-- The header of each lesson shows the lesson number and the topic, shortened to fit. Clicking it opens the lesson card: number, date, slot, topic, classworks, homeworks, objectives, materials.
+- The header of each lesson shows the lesson number and the topic, shortened to fit. Clicking it opens the lesson card: number, date, soat (`03`, Bell schedule), topic, classworks, homeworks, objectives, materials.
 - Columns follow the plan. A lesson has one classwork column for each classwork of its plan item, and one homework column for each homework of its plan item. A lesson with neither shows attendance only; no empty columns are shown. The titles come from the plan, so to grade a work the teacher only sets the total and types the numbers. If a planned work was not done or not graded, the teacher marks it "not held" and its column is removed from that lesson; this is kept in history. A work that was not in the plan is added on the lesson card or in the plan, under the rules below.
 - The lesson card lists the homeworks of this lesson's plan item, which are this lesson's homework columns.
 - Future lessons are shown as columns with number and topic, so the teacher sees what comes next. Nothing can be entered in them.
