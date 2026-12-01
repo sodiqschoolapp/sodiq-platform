@@ -409,12 +409,12 @@ export class ParentAccounts {
         .where('id', '=', one.accountId)
         .forUpdate()
         .executeTakeFirstOrThrow();
-      const outcome = await this.telegramLinks.endOneOfAccount(
-        transaction,
-        one.accountId,
-        linkId,
-        { actorId: access.accountId, assignmentId: access.assignmentId, branchId, requestId },
-      );
+      const outcome = await this.telegramLinks.endOneOfAccount(transaction, one.accountId, linkId, {
+        actorId: access.accountId,
+        assignmentId: access.assignmentId,
+        branchId,
+        requestId,
+      });
       if (outcome === 'not_found') {
         throw new ApiException('not_found', 404);
       }

@@ -100,7 +100,9 @@ describe('the frame of a parent', () => {
     expect(rows[0]?.textContent).toContain('Dilfuza');
     expect(rows[0]?.textContent).toContain(en.parent.thisChat);
     expect(rows[0]?.textContent).toContain(
-      en.parent.chatLine.replace('{{date}}', '2 November 2026, 10:00').replace('{{language}}', 'Русский'),
+      en.parent.chatLine
+        .replace('{{date}}', '2 November 2026, 10:00')
+        .replace('{{language}}', 'Русский'),
     );
     expect(rows[1]?.textContent).toContain(en.parent.chatUnnamed);
     expect(rows[1]?.textContent).not.toContain(en.parent.thisChat);

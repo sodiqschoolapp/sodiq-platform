@@ -1099,11 +1099,12 @@ describe('the Telegram chat link', () => {
         const newChat = chat();
         const change = () => changePassword(linked.cookie, NEW_PASSWORD, 'another-password-83');
         const signIn = () => passwordSignIn(linked.login, NEW_PASSWORD, launch(newChat));
-        const [changed, signed] = await inOrderOnAccount(
+        const [one, two] = await inOrderOnAccount(
           linked.account.id,
           changeFirst ? change : signIn,
           changeFirst ? signIn : change,
-        ).then(([a, b]) => (changeFirst ? [a, b] : [b, a]) as [Response, Response]);
+        );
+        const [changed, signed] = changeFirst ? [one, two] : [two, one];
         expect(changed.status, JSON.stringify(changed.body)).toBe(204);
         if (changeFirst) {
           refusedWith(signed, 401, 'sign_in_failed');
@@ -1131,11 +1132,12 @@ describe('the Telegram chat link', () => {
             t.vicePrincipal,
           );
         const signIn = () => passwordSignIn(linked.login, NEW_PASSWORD, launch(newChat));
-        const [resetAnswer, signed] = await inOrderOnAccount(
+        const [one, two] = await inOrderOnAccount(
           linked.account.id,
           resetFirst ? reset : signIn,
           resetFirst ? signIn : reset,
-        ).then(([a, b]) => (resetFirst ? [a, b] : [b, a]) as [Response, Response]);
+        );
+        const [resetAnswer, signed] = resetFirst ? [one, two] : [two, one];
         expect(resetAnswer.status, JSON.stringify(resetAnswer.body)).toBe(200);
         if (resetFirst) {
           refusedWith(signed, 401, 'sign_in_failed');

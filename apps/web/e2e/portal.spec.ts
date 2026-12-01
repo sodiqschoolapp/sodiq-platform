@@ -177,11 +177,12 @@ test('a father opens the portal from Telegram: once with the password, then with
   await expect(page.getByText('Biology').first()).toBeVisible();
   await expect(page.getByLabel(en.signIn.password, { exact: true })).toHaveCount(0);
 
-  // The Account page names the link; a sign-out in the mini app ends it.
+  // The Account page lists the chat, marked as this one (task 11.35: up to five chats); a
+  // sign-out in the mini app ends its link.
   await openPortalAccount(page);
-  await expect(page.getByRole('region', { name: en.parent.telegram })).toContainText(
-    en.parent.telegramLinked.replace('{{date}}', ''),
-  );
+  const chats = page.getByRole('region', { name: en.parent.telegram });
+  await expect(chats.getByRole('listitem')).toHaveCount(1);
+  await expect(chats.getByRole('listitem')).toContainText(en.parent.thisChat);
   await page.getByRole('button', { name: en.parent.signOut, exact: true }).click();
   await expect(page).toHaveURL(/\/sign-in/);
   await page.goto(address);
