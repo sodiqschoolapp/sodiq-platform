@@ -73,6 +73,28 @@ export class TelegramBot {
   }
 
   /**
+   * Sends a message that takes the reply keyboard away (`remove_keyboard`): the phone button once
+   * the phone is taken (the owner, 1 December 2026). Its failure is ignored by the caller: the
+   * button stays on the screen, and the conversation goes on.
+   */
+  async removeKeyboard(chatId: string, text: string): Promise<void> {
+    const telegram = this.config.telegram;
+    if (telegram === undefined) {
+      return;
+    }
+    try {
+      await this.fetcher(`https://api.telegram.org/bot${telegram.botToken}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text, reply_markup: { remove_keyboard: true } }),
+        signal: AbortSignal.timeout(5_000),
+      });
+    } catch {
+      // Nothing to do: the keyboard stays, the next step comes all the same.
+    }
+  }
+
+  /**
    * Task 11.36: stops the spinner of a pressed inline button (`answerCallbackQuery`). Its failure
    * is ignored by the caller: no data depends on it (plan of #424, decision 12).
    */

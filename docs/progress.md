@@ -2,6 +2,12 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 1 December 2026: the bot takes the phone button away; the claim page opens the portal of a linked chat (outside the build plan)
+
+- The owner, testing the bot on 1 December 2026: the "Send my number" button stayed after the phone was shared, and the bot's "Open the app" pressed again after the password was chosen showed "Choose your password" again.
+- The phone: once the own phone is taken, the webhook sends "Thank you, your number is saved." with `remove_keyboard` (`TelegramBot.removeKeyboard`), after the commit and before its answer (the notice keeps its Confirm button; a message holds one keyboard only). Its failure is ignored. Test: `bot-sign-up.test.ts`, the steps.
+- The claim page first signs in by the launch data, as `/portal/telegram` does: a linked chat opens the portal with no form and no claim; only a chat that is not linked sees the form. Tests: `telegram-claim-page.test.tsx`.
+
 ## 1 December 2026: steady CI (task 11.37)
 
 The CI history was read: 23 CI runs since 15 November had a re-run, and each failed part's cause is named below with its fix.

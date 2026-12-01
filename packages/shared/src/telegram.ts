@@ -183,6 +183,8 @@ export interface BotSignUpTexts {
   askPhone: string;
   sharePhone: string;
   phoneNotOwn: string;
+  /** Sent once the own phone is taken, with the phone button taken away. */
+  phoneSaved: string;
   /** The notice of step 3, as `10` writes it in Uzbek. */
   notice: string;
   confirm: string;
@@ -230,6 +232,7 @@ const signUpUz: BotSignUpTexts = {
   askPhone: 'Telefon raqamingizni yuboring.',
   sharePhone: '📱 Raqamni yuborish',
   phoneNotOwn: 'Faqat oʻz raqamingizni tugma orqali ulashing.',
+  phoneSaved: 'Rahmat, raqamingiz saqlandi.',
   notice:
     "Farzandlaringiz bir nechta filialda o'qisa, xohlagan bir farzandingizning filial, sinf va ism familiyasi bilan qidiring. Bittasini ulashingiz bilan boshqalari ham sizga ko'rinadi.",
   confirm: 'Tasdiqlash',
@@ -264,6 +267,7 @@ const signUpRu: BotSignUpTexts = {
   askPhone: 'Отправьте ваш номер телефона.',
   sharePhone: '📱 Отправить номер',
   phoneNotOwn: 'Поделитесь только своим номером через кнопку.',
+  phoneSaved: 'Спасибо, номер сохранён.',
   notice:
     'Если ваши дети учатся в разных филиалах, найдите любого из них по филиалу, классу, фамилии и имени. Как только вы подключите одного, остальные тоже станут вам видны.',
   confirm: 'Подтвердить',
@@ -297,6 +301,7 @@ const signUpEn: BotSignUpTexts = {
   askPhone: 'Send your phone number.',
   sharePhone: '📱 Send my number',
   phoneNotOwn: 'Share only your own number, with the button.',
+  phoneSaved: 'Thank you, your number is saved.',
   notice:
     'If your children study in different branches, search for any one of them by branch, grade and full name. Once you connect one, the others will appear too.',
   confirm: 'Confirm',
