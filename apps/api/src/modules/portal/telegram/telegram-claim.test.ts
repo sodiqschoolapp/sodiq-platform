@@ -253,6 +253,38 @@ describe('the claim of a family account through the bot', () => {
       expect(audit).not.toContain(secret);
     }
 
+    // Decision 7 (Look first): the shared phone is on the Parent page of the Academic Vice
+    // Principal, and on no relatives' read, the Relatives tab of the Spiritual Vice Principal
+    // included.
+    const vice = (
+      await signInKit(t.app, {
+        newAccountsHold: { role: 'academic_vice_principal', branchId: t.north },
+      }).completeSession('Northvice', 'Sultonov')
+    ).cookie;
+    const page = await t.get(`/api/people/parents/${relativeId}/account`, t.north, vice);
+    expect(page.status, JSON.stringify(page.body)).toBe(200);
+    expect(
+      (page.body as { account: { telegramChats: { phone: string | null }[] } }).account
+        .telegramChats[0]?.phone,
+    ).toBe(PHONE);
+    const spiritual = (
+      await signInKit(t.app, {
+        newAccountsHold: { role: 'spiritual_vice_principal', branchId: t.north },
+      }).completeSession('Spiritual', 'Rustamov')
+    ).cookie;
+    for (const [path, cookie] of [
+      [`/api/people/students/${studentId}/relatives`, spiritual],
+      [`/api/people/students/${studentId}/relatives`, vice],
+      [`/api/people/relatives/${relativeId}`, vice],
+    ] as const) {
+      const read = await t.get(path, t.north, cookie);
+      expect(read.status, JSON.stringify(read.body)).toBe(200);
+      expect(JSON.stringify(read.body)).not.toContain('998901112233');
+    }
+    expect(
+      (await t.get(`/api/people/parents/${relativeId}/account`, t.north, spiritual)).status,
+    ).toBe(403);
+
     // The same key again is refused, and nothing changes.
     const before = await rowsOf();
     refusedWith(await claim(key, launch(chatId), 'another-pass-123'), 410, 'claim_key_invalid');
