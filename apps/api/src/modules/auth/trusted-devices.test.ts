@@ -78,17 +78,22 @@ function helpers(database: () => TestDatabase) {
     return found.rows;
   }
 
-  /** How many connections to the test database wait for a lock right now. */
-  async function waitingForALock(): Promise<number> {
+  /**
+   * How many connections to the test database are blocked by the held transaction `held` (its
+   * `pg_backend_pid()`). Task 11.37: this counted any lock not granted in the database, so a
+   * short wait of another backend let the test release the held lock before the request was
+   * blocked by it, and the code passed first (CI, 17 November 2026; `.claude/rules/api.md`, the
+   * line of task 10.8).
+   */
+  async function blockedBy(held: number): Promise<number> {
     const found = await sql<{ waiting: number }>`
-      select count(distinct l.pid)::int as waiting
-      from pg_locks l join pg_stat_activity a on a.pid = l.pid
-      where a.datname = current_database() and not l.granted
+      select count(*)::int as waiting from pg_stat_activity
+      where datname = current_database() and ${held}::int = any(pg_blocking_pids(pid))
     `.execute(database().migrator);
     return found.rows[0]?.waiting ?? 0;
   }
 
-  return { sessionsOf, auditOf, waitingForALock };
+  return { sessionsOf, auditOf, blockedBy };
 }
 
 // Edge cases, "Accounts and sign-in": with "Trust this device" a browser stays
@@ -842,7 +847,7 @@ describe('a trusted device of an account with a second step', () => {
   let app: INestApplication;
   let kit: SignInKit;
   const clock = new FixedClock(START);
-  const { sessionsOf, auditOf, waitingForALock } = helpers(() => database);
+  const { sessionsOf, auditOf, blockedBy } = helpers(() => database);
 
   beforeAll(async () => {
     database = await createTestDatabase();
@@ -1081,17 +1086,23 @@ describe('a trusted device of an account with a second step', () => {
     });
 
     // The lock is written and its transaction stays open.
+    let heldPid: number | undefined;
     const locking = app.get(Transactions).run([], async (transaction) => {
+      const pid = (await sql<{ pid: number }>`select pg_backend_pid() as pid`.execute(transaction))
+        .rows[0]?.pid;
       await app.get(AccountLocks).lock(transaction, {
         accountId: account.id,
         lockedBy: administrator.id,
         reason: 'Dismissed today.',
       });
+      heldPid = pid;
       await held;
     });
+    // The lock is written before the code is sent: the code must wait for it, not pass first.
+    await expect.poll(() => heldPid, { timeout: 20_000, interval: 50 }).toBeDefined();
     const passing = kit.passSecondStep(cookie, code).then((response) => response);
     try {
-      await expect.poll(waitingForALock, { timeout: 20_000, interval: 50 }).toBe(1);
+      await expect.poll(() => blockedBy(heldPid ?? 0), { timeout: 20_000, interval: 50 }).toBe(1);
     } finally {
       release();
     }
