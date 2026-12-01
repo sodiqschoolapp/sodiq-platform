@@ -318,6 +318,7 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   'POST /api/auth/password-reset/confirm': 'public',
   // Task 11.4 (`02`: "the Telegram bot's webhook, which checks the secret Telegram sends with
   // each update"; plan of #298, review decision 1, Look first).
+  'POST /api/telegram/claim': 'public',
   'POST /api/telegram/webhook': 'public',
   // Task 11.1 (decision 2 of pull request #292, Look first): a parent session reaches the four
   // routes marked `any_signed_in_parent` only ("signs in and changes its own password and
@@ -1798,6 +1799,8 @@ export const PUBLIC_ROUTES: Record<string, string> = {
     'The new password is chosen with the link of the mail, without a session (task 2.3c-2, decision 1 of #66).',
   'POST /api/auth/sign-in':
     "Sign-in cannot require a session; from task 11.4 also the mini app opened from a linked Telegram chat, a step of sign-in that checks Telegram's signature.",
+  'POST /api/telegram/claim':
+    "The mini app's claim of a family account with the bot's one-time key, made before the family has a password; it checks Telegram's signature and the key (02, Accounts and sign-in: build order; task 11.36, approved by the owner with the spec change of 30 November 2026, item 5).",
   'POST /api/telegram/webhook':
     'Telegram calls it without a session; it checks the secret Telegram sends with each update (02, Accounts and sign-in: build order; task 11.4).',
 };

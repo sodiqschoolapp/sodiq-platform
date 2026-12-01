@@ -1,5 +1,7 @@
 import { Module, type OnModuleInit } from '@nestjs/common';
 import { JobRunner } from '../../jobs/job-runner.js';
+import { AuthModule } from '../auth/auth.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { tellMovedJob } from '../auth/telegram-links.js';
 import { nodeFetch, TELEGRAM_FETCH, TelegramBot } from './telegram/bot-api.js';
 import { TelegramController } from './telegram/telegram.controller.js';
@@ -26,7 +28,8 @@ import { PortalController } from './portal.controller.js';
  * Telegram bot's webhook and the notice of a moved link (task 11.4).
  */
 @Module({
-  imports: [TimetableModule, ResultsModule],
+  // Task 11.36: the bot creates family accounts and tells the Academic Vice Principal.
+  imports: [TimetableModule, ResultsModule, AuthModule, NotificationsModule],
   controllers: [PortalController, TelegramController, DigestController],
   providers: [
     PortalTimetable,

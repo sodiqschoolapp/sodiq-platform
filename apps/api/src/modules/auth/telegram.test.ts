@@ -3,6 +3,8 @@ import {
   parentAccountSchema,
   relativeReportSchema,
   sessionResponseSchema,
+  BOT_CHOOSE_LANGUAGE,
+  BOT_SIGN_UP_TEXTS,
   TELEGRAM_TEXTS,
   telegramLinksListSchema,
 } from '@sodiq/shared';
@@ -353,33 +355,30 @@ describe('the Telegram chat link', () => {
 
     // Review correction 3: Telegram's call carries no Origin and no Sec-Fetch-Site, and the
     // same-site guard of changing requests lets it through without being loosened.
-    it('answers /start with the button that opens the mini app, in Uzbek until known', async () => {
-      const response = await webhook(start(chat()), TEST_WEBHOOK_SECRET);
+    // Task 11.36 (`10`, Signing up through the bot; **Look first**, rewritten because the
+    // requirement changed): /start in a chat that is not linked begins the sign-up with the
+    // language question; a linked chat gets "Open the app" and "Change language".
+    it('answers /start in a chat that is not linked with the language question', async () => {
+      const response = await webhook(start(chat(), 'ru'), TEST_WEBHOOK_SECRET);
 
       expect(response.status).toBe(200);
       expect(response.body).toEqual({
         method: 'sendMessage',
         chat_id: nextChat,
-        text: TELEGRAM_TEXTS.uz.start,
+        text: BOT_CHOOSE_LANGUAGE,
         reply_markup: {
           inline_keyboard: [
             [
-              {
-                text: TELEGRAM_TEXTS.uz.openPortal,
-                web_app: { url: `${WEB_ORIGIN}/portal/telegram` },
-              },
+              { text: "O'zbekcha", callback_data: 'l:uz' },
+              { text: 'Русский', callback_data: 'l:ru' },
+              { text: 'English', callback_data: 'l:en' },
             ],
           ],
         },
       });
     });
 
-    it('answers in Telegram’s language of the user, and in the linked chat’s once linked', async () => {
-      const ru = await webhook(start(chat(), 'ru'), TEST_WEBHOOK_SECRET);
-      expect((ru.body as { text: string }).text).toBe(TELEGRAM_TEXTS.ru.start);
-      const de = await webhook(start(chat(), 'de'), TEST_WEBHOOK_SECRET);
-      expect((de.body as { text: string }).text).toBe(TELEGRAM_TEXTS.uz.start);
-
+    it('answers /start in a linked chat with the app and the language, in the chat’s language', async () => {
       const linked = await linkedParent();
       await t.database.migrator
         .updateTable('accounts')
@@ -389,7 +388,22 @@ describe('the Telegram chat link', () => {
       // Task 11.35 (plan of #423, decisions 3 and 4): the chat's own language, Uzbek until chosen;
       // the account's for a link from before, with none of its own.
       const uz = await webhook(start(linked.chatId, 'ru'), TEST_WEBHOOK_SECRET);
-      expect((uz.body as { text: string }).text).toBe(TELEGRAM_TEXTS.uz.start);
+      expect(uz.body).toEqual({
+        method: 'sendMessage',
+        chat_id: linked.chatId,
+        text: TELEGRAM_TEXTS.uz.start,
+        reply_markup: {
+          inline_keyboard: [
+            [
+              {
+                text: TELEGRAM_TEXTS.uz.openPortal,
+                web_app: { url: `${WEB_ORIGIN}/portal/telegram` },
+              },
+            ],
+            [{ text: BOT_SIGN_UP_TEXTS.uz.changeLanguage, callback_data: 'cl' }],
+          ],
+        },
+      });
       await t.database.migrator
         .updateTable('telegram_links')
         .set({ language: null })
@@ -402,8 +416,23 @@ describe('the Telegram chat link', () => {
         .set({ language: 'ru' })
         .where('account_id', '=', linked.account.id)
         .execute();
-      const ru2 = await webhook(start(linked.chatId, 'en'), TEST_WEBHOOK_SECRET);
-      expect((ru2.body as { text: string }).text).toBe(TELEGRAM_TEXTS.ru.start);
+      const ru = await webhook(start(linked.chatId, 'en'), TEST_WEBHOOK_SECRET);
+      expect(ru.body).toEqual({
+        method: 'sendMessage',
+        chat_id: linked.chatId,
+        text: TELEGRAM_TEXTS.ru.start,
+        reply_markup: {
+          inline_keyboard: [
+            [
+              {
+                text: TELEGRAM_TEXTS.ru.openPortal,
+                web_app: { url: `${WEB_ORIGIN}/portal/telegram` },
+              },
+            ],
+            [{ text: BOT_SIGN_UP_TEXTS.ru.changeLanguage, callback_data: 'cl' }],
+          ],
+        },
+      });
     });
 
     // Task 11.5 (Release 2 plan, reading 8): a chat that blocked the bot is skipped by the digest
@@ -436,10 +465,10 @@ describe('the Telegram chat link', () => {
       expect(await mark()).toBeNull();
     });
 
-    it('answers nothing to another message, a group chat or an update without a message', async () => {
+    it('answers nothing to a group chat, a command or an update without a message', async () => {
       for (const body of [
-        start(chat(), undefined, 'private', 'hello'),
         start(chat(), undefined, 'group'),
+        start(chat(), undefined, 'private', '/help'),
         { update_id: 2, my_chat_member: { chat: { id: 1 } } },
       ]) {
         const response = await webhook(body, TEST_WEBHOOK_SECRET);
@@ -1183,8 +1212,8 @@ describe('the Telegram chat link', () => {
       const now = t.clock.now().toISOString();
       expect(telegramLinksListSchema.parse(listed.body)).toEqual({
         chats: [
-          { id: links[0]?.id, firstName: 'Invented', language: 'uz', linkedAt: now, current: true },
-          { id: links[1]?.id, firstName: 'Dilnoza', language: 'uz', linkedAt: now, current: false },
+          { id: links[0]?.id, firstName: 'Invented', language: 'uz', linkedAt: now, phone: null, current: true },
+          { id: links[1]?.id, firstName: 'Dilnoza', language: 'uz', linkedAt: now, phone: null, current: false },
         ],
       });
       expect(JSON.stringify(listed.body)).not.toContain(String(other));
@@ -1358,8 +1387,16 @@ describe('the Telegram chat link', () => {
           endReason: 'unlinked',
           firstName: 'Invented',
           language: 'uz',
+          phone: null,
         },
-        { linkedAt: now, endedAt: null, endReason: null, firstName: 'Invented', language: 'uz' },
+        {
+          linkedAt: now,
+          endedAt: null,
+          endReason: null,
+          firstName: 'Invented',
+          language: 'uz',
+          phone: null,
+        },
       ]);
       expect(JSON.stringify(response.body)).not.toContain(String(linked.chatId));
     });
@@ -1379,8 +1416,8 @@ describe('the Telegram chat link', () => {
       const links = await linksOf(linked.account.id);
       const now = t.clock.now().toISOString();
       expect(account.account?.telegramChats).toEqual([
-        { id: links[0]?.id, firstName: 'Invented', language: 'uz', linkedAt: now },
-        { id: links[1]?.id, firstName: 'Invented', language: 'uz', linkedAt: now },
+        { id: links[0]?.id, firstName: 'Invented', language: 'uz', linkedAt: now, phone: null },
+        { id: links[1]?.id, firstName: 'Invented', language: 'uz', linkedAt: now, phone: null },
       ]);
       expect(JSON.stringify(account)).not.toContain(String(linked.chatId));
 

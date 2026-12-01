@@ -229,10 +229,10 @@ export class BotConversation {
     said: Said,
   ): Promise<TelegramWebhookAnswer> {
     const now = this.clock.now();
-    let chat = await this.lockChat(transaction, chatId, now);
+    const chat = await this.lockChat(transaction, chatId, now);
     // `10`: the conversation expires 30 minutes after the last answer; /start begins again.
     if (said.kind === 'start' || chat === undefined || chat.expiresAt.getTime() <= now.getTime()) {
-      chat = await this.restart(transaction, chatId, now);
+      await this.restart(transaction, chatId, now);
       return this.message(chatId, BOT_CHOOSE_LANGUAGE, languageButtons('l'));
     }
     const texts = BOT_SIGN_UP_TEXTS[chat.language ?? 'uz'];

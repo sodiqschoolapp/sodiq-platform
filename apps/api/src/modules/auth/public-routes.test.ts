@@ -510,6 +510,7 @@ describe('the routes that work without sign-in', () => {
       'POST /api/setup/subscriptions/:id/cancel',
       'POST /api/setup/subscriptions/:id/renewed',
       'POST /api/setup/subscriptions/:id/restore',
+      'POST /api/telegram/claim',
       'POST /api/telegram/webhook',
       'POST /api/timetable/absences',
       'POST /api/timetable/absences/:id/journal-substitute',
