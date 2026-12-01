@@ -173,7 +173,8 @@ export class ParentsKit {
     const created = await this.app.get(Transactions).run([], (transaction) =>
       this.app.get(Accounts).create(transaction, {
         firstName: 'Parent',
-        lastName: `Kit${'x'.repeat(count)}`,
+        // Letters of the count (a short login for any number of accounts; task 11.35 makes many).
+        lastName: `Kit${lettersOf(count)}`,
         createdBy: null,
         validForMs: 30 * 24 * 60 * 60 * 1000,
       }),
@@ -201,4 +202,15 @@ export class ParentsKit {
     }
     return { account, cookie };
   }
+}
+
+/** A number written in the letters a to z (1 is 'b'), so that each count gives its own name. */
+function lettersOf(value: number): string {
+  let rest = value;
+  let text = '';
+  do {
+    text = String.fromCharCode(97 + (rest % 26)) + text;
+    rest = Math.floor(rest / 26);
+  } while (rest > 0);
+  return text;
 }
