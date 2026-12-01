@@ -767,12 +767,19 @@ describe('the Parent logins made again', () => {
         .get(Transactions)
         .run([], (transaction) => t.app.get(TellLoginSender).send(transaction, { noticeId }));
 
-    it('tells the chat its new login once, in the account language, and logs no chat or login', async () => {
+    // Task 11.35: in the chat's language (`10`, Telegram: "Each chat keeps its own language for
+    // the bot's messages"), no longer the account's.
+    it('tells the chat its new login once, in the chat language, and logs no chat or login', async () => {
       const one = await noticeOf();
       await t.database.migrator
         .updateTable('accounts')
-        .set({ language: 'ru' })
+        .set({ language: 'en' })
         .where('id', '=', one.accountId)
+        .execute();
+      await t.database.migrator
+        .updateTable('telegram_links')
+        .set({ language: 'ru' })
+        .where('account_id', '=', one.accountId)
         .execute();
       botCalls.length = 0;
       const lines = await logLinesOf(async () => {
