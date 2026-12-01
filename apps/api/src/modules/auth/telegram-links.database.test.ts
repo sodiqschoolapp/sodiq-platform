@@ -1,4 +1,6 @@
+import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Database } from '../../database/database.js';
 import { insertBranch } from '../../testing/branch-filter-sql.js';
 import { MembersKit } from '../../testing/members-kit.js';
 import { createTestDatabase, type TestDatabase } from '../../testing/test-database.js';
@@ -8,8 +10,9 @@ const CHECK_VIOLATION = '23514';
 const UNIQUE_VIOLATION = '23505';
 const AT = new Date('2026-11-07T10:00:00+05:00');
 
-// Task 11.4 (pull request #298): the Telegram chat links of db/migrations/0160. "One account is
-// linked to one chat, and one chat to one account" (`10`, Telegram) is held by the database; a
+// Task 11.4 (pull request #298): the Telegram chat links of db/migrations/0160; task 11.35
+// (pull request #423, 0202): "up to five chats, and one chat to one account" (`10`, Telegram) is
+// held by the database; a
 // link belongs to a Parent account only; the application may end a link, never delete or move
 // one. Every name and Telegram id is invented.
 describe('Telegram links in the database', () => {
@@ -86,13 +89,127 @@ describe('Telegram links in the database', () => {
     await database.destroy();
   });
 
-  it('holds one open link per account', async () => {
+  // Task 11.35 (plan of #423, decisions 1 and 13, Look first): the requirement changed from
+  // one open link per account to five (`10`, Telegram: "One account may be linked to up to five
+  // chats"), so the test of one link per account became the test of five.
+  it('holds at most five open links per account', async () => {
     const parent = await parentAccount();
-    await insertLink(parent, nextChat());
+    for (let i = 0; i < 5; i += 1) {
+      await insertLink(parent, nextChat());
+    }
     expect(await codeOf(insertLink(parent, nextChat()))).toMatchObject({
-      code: UNIQUE_VIOLATION,
-      constraint: 'telegram_links_open_account_key',
+      code: CHECK_VIOLATION,
+      constraint: 'telegram_links_five',
     });
+  });
+
+  it('does not count an ended link among the five', async () => {
+    const parent = await parentAccount();
+    const links = [];
+    for (let i = 0; i < 5; i += 1) {
+      links.push(await insertLink(parent, nextChat()));
+    }
+    await database.app
+      .updateTable('telegram_links')
+      .set({ ended_at: AT, end_reason: 'unlinked' })
+      .where('id', '=', links[0]?.id ?? '')
+      .execute();
+    await insertLink(parent, nextChat());
+  });
+
+  it('refuses an ended link set open again', async () => {
+    const link = await insertLink(await parentAccount(), nextChat());
+    await database.app
+      .updateTable('telegram_links')
+      .set({ ended_at: AT, end_reason: 'unlinked' })
+      .where('id', '=', link.id)
+      .execute();
+    expect(
+      await codeOf(
+        database.app
+          .updateTable('telegram_links')
+          .set({ ended_at: null, end_reason: null })
+          .where('id', '=', link.id)
+          .execute(),
+      ),
+    ).toMatchObject({ code: CHECK_VIOLATION, constraint: 'telegram_link_ended' });
+  });
+
+  it('writes a new link in Uzbek until its language is chosen, and takes only the three', async () => {
+    const link = await insertLink(await parentAccount(), nextChat());
+    const row = await database.app
+      .selectFrom('telegram_links')
+      .select(['language', 'first_name'])
+      .where('id', '=', link.id)
+      .executeTakeFirstOrThrow();
+    expect(row).toEqual({ language: 'uz', first_name: null });
+    await database.app
+      .updateTable('telegram_links')
+      .set({ language: 'ru', first_name: 'Dilnoza' })
+      .where('id', '=', link.id)
+      .execute();
+    expect(
+      await codeOf(
+        database.app
+          .updateTable('telegram_links')
+          .set({ language: 'de' })
+          .where('id', '=', link.id)
+          .execute(),
+      ),
+    ).toMatchObject({ code: CHECK_VIOLATION, constraint: 'telegram_links_language_check' });
+    expect(
+      await codeOf(
+        database.app
+          .updateTable('telegram_links')
+          .set({ first_name: '' })
+          .where('id', '=', link.id)
+          .execute(),
+      ),
+    ).toMatchObject({ code: CHECK_VIOLATION, constraint: 'telegram_links_first_name_check' });
+  });
+
+  it('counts a fifth link written at the same moment: the second waits on the account and is refused', async () => {
+    const parent = await parentAccount();
+    for (let i = 0; i < 4; i += 1) {
+      await insertLink(parent, nextChat());
+    }
+    let release: () => void = () => undefined;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let heldPid = 0;
+    let inserted: () => void = () => undefined;
+    const done = new Promise<void>((resolve) => {
+      inserted = resolve;
+    });
+    // The held side: the fifth link, not committed.
+    const held = database.app.transaction().execute(async (transaction) => {
+      heldPid =
+        (await sql<{ pid: number }>`select pg_backend_pid() as pid`.execute(transaction)).rows[0]
+          ?.pid ?? 0;
+      await transaction
+        .insertInto('telegram_links')
+        .values({ account_id: parent, telegram_user_id: nextChat(), linked_at: AT })
+        .execute();
+      inserted();
+      await released;
+    });
+    await done;
+    // The other side: a sixth chat, which waits on the account's row and then counts five.
+    const sixth = new Promise<unknown>((resolve) => {
+      insertLink(parent, nextChat()).then(
+        () => {
+          resolve(undefined);
+        },
+        (error: unknown) => {
+          resolve(error);
+        },
+      );
+    });
+    expect(await waitsOn(database.migrator, heldPid)).toBe(true);
+    release();
+    await held;
+    expect(await sixth).toMatchObject({ code: CHECK_VIOLATION, constraint: 'telegram_links_five' });
   });
 
   it('holds one open link per chat', async () => {
@@ -196,3 +313,16 @@ describe('Telegram links in the database', () => {
     ).toMatchObject({ code: CHECK_VIOLATION, constraint: 'sessions_end_reason_check' });
   });
 });
+
+/** Whether a backend of this test database waits on the held one (up to 5 s). */
+async function waitsOn(connection: Database, pid: number): Promise<boolean> {
+  for (let i = 0; i < 200; i += 1) {
+    const blocked = await sql<{ n: number }>`
+      select count(*)::int as n from pg_stat_activity
+      where datname = current_database() and ${pid}::int = any(pg_blocking_pids(pid))
+    `.execute(connection);
+    if ((blocked.rows[0]?.n ?? 0) > 0) return true;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  return false;
+}
