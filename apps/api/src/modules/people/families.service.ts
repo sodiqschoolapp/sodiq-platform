@@ -80,6 +80,25 @@ export class Families {
     return familiesOf(found.rows);
   }
 
+  /**
+   * The number of families whose main contacts differ, in the whole school (task 11.34: the
+   * switch to family accounts waits for none). The transaction must hold every branch, as the
+   * Super Admin's list does: `family_links` names relatives only for the branches it holds.
+   */
+  async splitCount(transaction: Transaction): Promise<number> {
+    return (await this.families(transaction)).filter((family) => mainsDiffer(family.students))
+      .length;
+  }
+
+  /** Every branch of the school, for a transaction of the Super Admin's school-wide work. */
+  async everyBranch(): Promise<readonly string[]> {
+    return this.transactions.run([], async (transaction) =>
+      (await transaction.selectFrom('branches').select('id').orderBy('id').execute()).map(
+        (row) => row.id,
+      ),
+    );
+  }
+
   /** The family as the reader may see it: other branches counted for a reader without the Super Admin. */
   private answerOf(family: Family, branchId: string, superAdmin: boolean): SplitFamily {
     const seen = family.students.filter((child) => superAdmin || child.branchId === branchId);

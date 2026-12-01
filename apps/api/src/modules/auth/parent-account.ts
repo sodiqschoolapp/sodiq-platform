@@ -41,3 +41,15 @@ export async function ownRelativeName(
   `.execute(transaction);
   return found.rows[0]?.name ?? null;
 }
+
+/**
+ * Whether the school had switched to family accounts at a moment (task 11.34; 0201,
+ * `family_accounts_on`): from then on only the links where the relative is the main contact
+ * count. Read from the stored moment on every request, never kept.
+ */
+export async function familyAccountsOn(transaction: Transaction, at: Date): Promise<boolean> {
+  const found = await sql<{ on: boolean }>`
+    select family_accounts_on(${at}) as on
+  `.execute(transaction);
+  return found.rows[0]?.on === true;
+}

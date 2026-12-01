@@ -74,6 +74,8 @@ export const ENTRY_ABOUT: Readonly<Record<PeopleAction, readonly About[]>> = {
   'parent_account.slip': ['record', 'person'],
   'parent_account.first_sign_in': ['account'],
   'parent_account.login_remade': ['account', 'person'],
+  // Task 11.34: an account switched off by the switch to family accounts; record the account.
+  'parent_account.switched_off': ['account'],
   'parent_account.never_used': ['none'],
   'parent_account.never_used_export': ['none'],
   'account.linked': ['account', 'person'],

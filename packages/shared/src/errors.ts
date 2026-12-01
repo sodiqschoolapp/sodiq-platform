@@ -345,6 +345,14 @@ export const ERROR_CODES = [
   'parent_logins_changed',
   /** A family of the confirm changed since it was read (task 11.33): its children, its main contacts, or the chosen relative no longer linked to every child. Read the list again. */
   'families_changed',
+  /** The school already switched to family accounts (task 11.34): the switch is made once. */
+  'family_switch_done',
+  /** Brothers and sisters still have different responsible relatives (task 11.34; edge/close-relatives, last row: "after the brothers and sisters are put under one responsible relative"). */
+  'families_split',
+  /** The accounts to switch off changed since the preview (task 11.34): read the preview again. */
+  'family_switch_changed',
+  /** The relative is not the responsible relative (main contact) of an active student of the class or branch with portal access on: no slip, and no reset once the school switched to family accounts (task 11.34). */
+  'parent_not_responsible',
   /** The Academic Vice Principal confirms one family at a time (task 11.33; edge/close-relatives: "fixes the families with a child in their branch one at a time"). */
   'families_one_at_a_time',
   /** A family with a child of another branch is fixed by the Super Admin (task 11.33, build plan: "families across branches left to the Super Admin"). */

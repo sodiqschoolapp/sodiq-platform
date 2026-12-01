@@ -50,6 +50,8 @@ export const HEAVY_AREAS: readonly string[] = [
   'parent_accounts',
   // Task 11.31: the Parent logins made again.
   'parent_logins',
+  // Task 11.34: the switch to family accounts, which switches accounts off.
+  'family_accounts',
   'integration_keys',
 ];
 

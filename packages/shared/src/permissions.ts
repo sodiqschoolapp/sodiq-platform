@@ -989,6 +989,16 @@ export const PERMISSIONS = freezeTable({
     academic_vice_principal: ['view', 'edit'],
   }),
   /**
+   * The switch to family accounts (task 11.34, pull request #422; `edge/close-relatives`, last
+   * row): the preview (`view`) and the one confirm that switches off the accounts of relatives
+   * responsible for no active student (`edit`). A new area for new routes, approved by the owner
+   * with the spec change of 30 November 2026 (build plan 11.34, item 5: "the switch for the Super
+   * Admin only"); `parent_accounts` and `families` also let the Academic Vice Principal in.
+   */
+  family_accounts: rows({
+    super_admin: ['view', 'edit'],
+  }),
+  /**
    * The parent portal (task 11.2, pull request #294): the pages of the own children of a
    * Parent account, read only (`10`, What parents see). Approved by the owner on 6 November
    * 2026 with the spec change (build plan 11.2, stop-list item 5): "the permission area

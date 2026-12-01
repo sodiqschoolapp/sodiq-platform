@@ -558,16 +558,21 @@ export class Sessions {
         return undefined;
       }
       // Task 11.1 (decision 6): a Parent account that can no longer sign in reaches nothing.
+      // Task 11.34 (plan of #422, decision 7): and this request ends the session, written in
+      // this transaction, which returns and so commits (`edge/close-relatives`: "its sessions
+      // and chat links end"); a later return of the responsibility needs a new sign-in.
       const parent = await isParentAccount(transaction, used.account_id);
-      if (
-        parent &&
-        (await parentAccountBlocked(
-          transaction,
-          used.account_id,
-          await transactionMoment(transaction),
-        ))
-      ) {
-        return undefined;
+      if (parent) {
+        const at = await transactionMoment(transaction);
+        if (await parentAccountBlocked(transaction, used.account_id, at)) {
+          await transaction
+            .updateTable('sessions')
+            .set({ ended_at: at, end_reason: 'blocked' })
+            .where('id', '=', used.id)
+            .where('ended_at', 'is', null)
+            .execute();
+          return undefined;
+        }
       }
       return {
         sessionId: used.id,

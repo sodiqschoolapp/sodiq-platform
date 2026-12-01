@@ -33,6 +33,7 @@ import { Accounts, prepareFirstPassword } from '../auth/accounts.service.js';
 import { loginBase } from '../auth/login.js';
 import { PasswordResets } from '../auth/password-resets.service.js';
 import { Sessions } from '../auth/sessions.service.js';
+import { familyAccountsOn, parentAccountBlocked } from '../auth/parent-account.js';
 import { TelegramLinks } from '../auth/telegram-links.js';
 import { SignInThrottle } from '../auth/sign-in-throttle.service.js';
 import { notFound } from '../setup/setup-refusals.js';
@@ -149,7 +150,7 @@ export class ParentAccounts {
     return this.transactions.run(access.branchIds, async (transaction) => {
       const found = await this.classOf(transaction, classId);
       const today = await branchToday(transaction, branchId);
-      const linked = grouped(await this.ofClass(transaction, classId, today, true));
+      const linked = grouped(await this.ofClass(transaction, classId, today, 'slips'));
       const now = this.realClock.now();
       return {
         classId,
@@ -203,7 +204,7 @@ export class ParentAccounts {
     const before = await this.transactions.run(access.branchIds, async (transaction) => {
       await this.classOf(transaction, classId);
       const today = await branchToday(transaction, branchId);
-      return grouped(await this.ofClass(transaction, classId, today, true));
+      return grouped(await this.ofClass(transaction, classId, today, 'slips'));
     });
     const prepared = await Promise.all(
       before
@@ -224,15 +225,15 @@ export class ParentAccounts {
       // (the snapshot of `repeatable read`: the relatives `refuseOutside` found).
       const ids = [
         ...new Set([
-          ...grouped(await this.ofClass(transaction, classId, today, true))
+          ...grouped(await this.ofClass(transaction, classId, today, 'slips'))
             .map((one) => one.relativeId)
             .filter(inPrint),
           ...named,
         ]),
       ].sort();
       await this.lockRelatives(transaction, ids);
-      const linked = grouped(await this.ofClass(transaction, classId, today, true)).filter((one) =>
-        inPrint(one.relativeId),
+      const linked = grouped(await this.ofClass(transaction, classId, today, 'slips')).filter(
+        (one) => inPrint(one.relativeId),
       );
       const now = this.realClock.now();
       const slips: PrintedParentSlip[] = [];
@@ -317,6 +318,17 @@ export class ParentAccounts {
         .executeTakeFirst();
       if (account === undefined) {
         throw new ApiException('parent_no_account', 409);
+      }
+      // Task 11.34 (review correction 1 of the plan of #422): the reset follows whether the
+      // account can still sign in. Before the switch an account reads every link as before and
+      // its reset stays as in 11.1; from the switch, an account that can no longer sign in (its
+      // relative the responsible relative of no active student with portal access on) is refused.
+      const at = await transactionMoment(transaction);
+      if (
+        (await familyAccountsOn(transaction, at)) &&
+        (await parentAccountBlocked(transaction, account.id, at))
+      ) {
+        throw new ApiException('parent_not_responsible', 409);
       }
       const reset = await this.resets.byAdministrator(transaction, {
         accountId: account.id,
@@ -553,7 +565,8 @@ export class ParentAccounts {
 
   /**
    * The relatives linked live to the students who are members of the class today and active;
-   * with `portalOnly`, only the links with portal access on (`edge/close-relatives`: "each
+   * `main`, only the links where the relative is the main contact (task 11.34); `slips`, those
+   * with portal access on too (`edge/close-relatives`: "each
    * relative linked to a student of the class with portal access on"). Merged and archived
    * relatives never.
    */
@@ -561,7 +574,7 @@ export class ParentAccounts {
     transaction: Transaction,
     classId: string,
     today: SchoolDate,
-    portalOnly: boolean,
+    which: 'all' | 'main' | 'slips',
   ): Promise<LinkedRow[]> {
     let query = transaction
       .selectFrom('class_memberships as m')
@@ -599,7 +612,12 @@ export class ParentAccounts {
             ),
         ),
       );
-    if (portalOnly) {
+    if (which !== 'all') {
+      // Task 11.34: a slip only for the responsible relative (`edge/close-relatives`, first
+      // passwords: "a slip is printed for the responsible relative of each student").
+      query = query.where('l.main_contact', '=', true);
+    }
+    if (which === 'slips') {
       query = query.where('l.portal_access', '=', true);
     }
     return query
@@ -611,7 +629,10 @@ export class ParentAccounts {
       .execute();
   }
 
-  /** The relatives linked with portal access on to the active students of the branch. */
+  /**
+   * The responsible relatives (main contact, task 11.34) linked with portal access on to the
+   * active students of the branch.
+   */
   private async ofBranch(transaction: Transaction, today: SchoolDate): Promise<LinkedRow[]> {
     return transaction
       .selectFrom('students as s')
@@ -631,6 +652,7 @@ export class ParentAccounts {
       ])
       .where('l.unlinked_at', 'is', null)
       .where('l.portal_access', '=', true)
+      .where('l.main_contact', '=', true)
       .where('r.archived_at', 'is', null)
       .where('r.merged_into', 'is', null)
       .where((builder) =>
@@ -710,8 +732,9 @@ export class ParentAccounts {
 
   /**
    * Every id of `printAgain` is a relative of the class: 404 for one of another branch or
-   * unknown, 409 `parent_portal_off` for one linked to the class with portal access off on
-   * every link.
+   * unknown, then 409 `parent_not_responsible` for one who is the main contact of no active
+   * student of the class (task 11.34: a slip only for the responsible relative), then 409
+   * `parent_portal_off` for a main contact whose links to the class all have portal access off.
    */
   private async refuseOutside(
     transaction: Transaction,
@@ -723,13 +746,19 @@ export class ParentAccounts {
       return;
     }
     const all = new Set(
-      (await this.ofClass(transaction, classId, today, false)).map((row) => row.relative_id),
+      (await this.ofClass(transaction, classId, today, 'all')).map((row) => row.relative_id),
+    );
+    const responsible = new Set(
+      (await this.ofClass(transaction, classId, today, 'main')).map((row) => row.relative_id),
     );
     const portal = new Set(
-      (await this.ofClass(transaction, classId, today, true)).map((row) => row.relative_id),
+      (await this.ofClass(transaction, classId, today, 'slips')).map((row) => row.relative_id),
     );
     if (ids.some((id) => !all.has(id))) {
       throw notFound();
+    }
+    if (ids.some((id) => !responsible.has(id))) {
+      throw new ApiException('parent_not_responsible', 409);
     }
     if (ids.some((id) => !portal.has(id))) {
       throw new ApiException('parent_portal_off', 409);

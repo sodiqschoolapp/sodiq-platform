@@ -232,3 +232,63 @@ export const parentLoginsRemadeSchema = z.object({
 });
 
 export type ParentLoginsRemade = z.infer<typeof parentLoginsRemadeSchema>;
+
+/**
+ * Task 11.34: the most accounts one switch to family accounts takes: every Parent account of the
+ * school at most (about 2,000 students), with room.
+ */
+export const FAMILY_SWITCH_MAX = 5000;
+
+/** One Parent account the switch to family accounts switches off, as the preview shows it. */
+export const familySwitchAccountSchema = z.object({
+  accountId: z.uuid(),
+  relativeName: z.string(),
+  login: z.string(),
+  /** The parent chose a password of their own (signed in). */
+  ownPassword: z.boolean(),
+  /** Open Telegram chat links, ended by the switch with no message. */
+  openChats: z.number().int().min(0),
+  /** Open sessions, ended by the switch. */
+  openSessions: z.number().int().min(0),
+});
+
+export type FamilySwitchAccount = z.infer<typeof familySwitchAccountSchema>;
+
+/** A student with relatives and no main contact, listed apart (plan of #422, decision 10). */
+export const familySwitchNoMainSchema = z.object({
+  firstName: z.string(),
+  lastName: z.string(),
+  className: z.string().nullable(),
+  branchName: z.string(),
+});
+
+export type FamilySwitchNoMain = z.infer<typeof familySwitchNoMainSchema>;
+
+/**
+ * The preview of the switch to family accounts (`edge/close-relatives`, last row): whether and
+ * when the school switched, the families still split (which must be none), the accounts to be
+ * switched off and the students with relatives and no main contact.
+ */
+export const familySwitchSchema = z.object({
+  switched: z
+    .object({
+      at: z.iso.datetime({ offset: true }),
+      byLogin: z.string().nullable(),
+    })
+    .nullable(),
+  splitFamilies: z.number().int().min(0),
+  accounts: z.array(familySwitchAccountSchema),
+  noMainContact: z.array(familySwitchNoMainSchema),
+});
+
+export type FamilySwitch = z.infer<typeof familySwitchSchema>;
+
+/** The confirm: the accounts of the preview, exactly as it showed them (decision 8 of #422). */
+export const familySwitchConfirmSchema = z.strictObject({
+  seen: z
+    .array(z.uuid())
+    .max(FAMILY_SWITCH_MAX)
+    .refine((ids) => new Set(ids).size === ids.length, { message: 'Each account once.' }),
+});
+
+export type FamilySwitchConfirm = z.infer<typeof familySwitchConfirmSchema>;
