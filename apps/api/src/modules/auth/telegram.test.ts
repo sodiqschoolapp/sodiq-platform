@@ -1212,8 +1212,22 @@ describe('the Telegram chat link', () => {
       const now = t.clock.now().toISOString();
       expect(telegramLinksListSchema.parse(listed.body)).toEqual({
         chats: [
-          { id: links[0]?.id, firstName: 'Invented', language: 'uz', linkedAt: now, phone: null, current: true },
-          { id: links[1]?.id, firstName: 'Dilnoza', language: 'uz', linkedAt: now, phone: null, current: false },
+          {
+            id: links[0]?.id,
+            firstName: 'Invented',
+            language: 'uz',
+            linkedAt: now,
+            phone: null,
+            current: true,
+          },
+          {
+            id: links[1]?.id,
+            firstName: 'Dilnoza',
+            language: 'uz',
+            linkedAt: now,
+            phone: null,
+            current: false,
+          },
         ],
       });
       expect(JSON.stringify(listed.body)).not.toContain(String(other));

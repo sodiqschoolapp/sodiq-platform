@@ -85,7 +85,8 @@ export const uz: Texts<'one' | 'other'> = {
       'Bu Telegram boshqa ota-ona akkauntiga bogʻlangan. Avval u yerda chiqing yoki portalni brauzerda oching.',
     no_telegram_link:
       'Bu Telegram chati akkauntga endi bogʻlanmagan. Roʻyxatda hozir bogʻlangan chatlar.',
-    claim_key_invalid: 'Bu tugmaning muddati tugagan yoki u allaqachon ishlatilgan. Botdan qaytadan soʻrang.',
+    claim_key_invalid:
+      'Bu tugmaning muddati tugagan yoki u allaqachon ishlatilgan. Botdan qaytadan soʻrang.',
     account_has_password:
       'Bu oila akkauntida allaqachon parol bor. Uni ulagan oila aʼzosidan soʻrang yoki maktabdan parolni tiklashni soʻrang.',
     claim_not_allowed: 'Bu farzandni bot orqali ulab boʻlmaydi. Maktabga murojaat qiling.',

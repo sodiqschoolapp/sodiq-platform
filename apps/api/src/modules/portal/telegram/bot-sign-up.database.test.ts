@@ -283,7 +283,9 @@ describe('the tables of the bot sign-up', () => {
 
   it('writes the shared phone of a link with the link only, never changed after', async () => {
     expect(
-      await codeOf(sql`update telegram_links set phone = '+998900000000' where false`.execute(database.app)),
+      await codeOf(
+        sql`update telegram_links set phone = '+998900000000' where false`.execute(database.app),
+      ),
     ).toMatchObject({ code: INSUFFICIENT_PRIVILEGE });
     const checks = await sql<{ name: string }>`
       select conname as name from pg_constraint where conname = 'telegram_links_phone_check'

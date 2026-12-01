@@ -115,7 +115,7 @@ const SCHOOL_WIDE_WITH_BRANCH: Record<string, string> = {
   subscriptions:
     'A subscription is for one branch or for the whole school (03, Subscriptions: "Branch: One branch, or the whole school (the default)"); only the Super Admin, who works in every branch, reads the table, and the branch is a label of the row (task 11.28, review correction 1 of the plan of pull request #406, Look first).',
   bot_chats:
-    "A bot conversation names the branch the parent chose as a label of the step; the chat itself belongs to no branch and is read only by the public webhook of that chat (task 11.36, decision 2 of pull request #424, Look first).",
+    'A bot conversation names the branch the parent chose as a label of the step; the chat itself belongs to no branch and is read only by the public webhook of that chat (task 11.36, decision 2 of pull request #424, Look first).',
 };
 
 /**
@@ -364,7 +364,7 @@ const SECURITY_DEFINER_FUNCTIONS: Record<string, string> = {
   'relative_by_phone(text)':
     'The holder of an exact main phone in any branch, archived included: id, full name and the number of students linked live, for the phone typed first and the refused phone change (04, Close relatives: "the system shows the person"; task 2.5a, decision 3 of pull request #72, Look first).',
   'bot_claim_key_branch(bytea)':
-    "The branch of a one-time key of the bot by the SHA-256 of the key, for the public claim route, which opens its transaction with that branch only; the hash alone answers nothing to a caller without the key (10, Signing up through the bot, step 7; task 11.36, pull request #424).",
+    'The branch of a one-time key of the bot by the SHA-256 of the key, for the public claim route, which opens its transaction with that branch only; the hash alone answers nothing to a caller without the key (10, Signing up through the bot, step 7; task 11.36, pull request #424).',
   'relatives_found(text[],text,integer)':
     'The relatives of the whole school found by the folded words of the name or by 4+ digits of the phone, archived included, merged left out: id, full name, name key, phone, archived (04, Close relatives, Adding a relative; edge/close-relatives, the branch row: the search is the exception that finds every relative of the school; task 11.32, approved by the owner with the spec change of 30 November 2026, item 5, Look first).',
   'relative_children(uuid[],timestamp with time zone)':

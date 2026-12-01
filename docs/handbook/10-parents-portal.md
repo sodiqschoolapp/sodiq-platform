@@ -65,3 +65,49 @@
 | The family shared the password with an uncle and wants to stop it | The parent unlinks the uncle's chat from the list, or changes the password: every other chat and session ends. |
 | A chat was linked before several chats were possible | It keeps the account's language until a language is chosen from that chat. |
 | A chat blocked the bot | Only that chat's digest is held back; the other chats get theirs. |
+
+## Signing up through the bot
+
+**What it is.** A family with Telegram can connect itself, without a printed slip: the school's bot finds the child by branch, grade and name, and the family chooses its password in the app. A family without Telegram still uses the slip.
+
+**Who can use it.**
+
+| Role | What the role may do |
+| --- | --- |
+| Anyone who writes to the bot | Goes through the steps; claims only a family account that has no password of its own yet |
+| Academic Vice Principal | Is told in the app when a child of the branch reaches 3 sign-ups through the bot in one day |
+| Super Admin, Academic Vice Principal | See the phone a chat shared with the bot in the list of linked chats on the Parent page |
+
+**How it works.**
+
+1. The parent opens the school's bot and presses Start.
+2. The bot asks for the language (O'zbekcha, Русский, English); its messages to that chat follow the choice.
+3. The bot asks the parent to share their phone number with the button under the message. Only the parent's own number is taken, never a forwarded contact. The number is kept with the chat as a record; it is not compared with the relatives' phones and changes no record.
+4. The bot shows a notice (a family with children in several branches searches with any one child; the others appear too) and a Confirm button.
+5. The parent chooses the branch, then the grade, then types the child's surname and first name.
+6. The bot offers the closest child of that branch and grade: "Is this your child? Surname First, 5 Oxford" with Yes and No, or up to three children with their classes and "None of these". "No" offers the next closest, or asks for the name again.
+7. After Yes:
+   - if the family account has no password of its own (never claimed, or reset by the school), the bot sends a "Choose a password" button. It opens the app with the login filled in; the parent types a new password twice and saves. The password is set, the chat is linked and the parent's pages open. The button works for 15 minutes, once, and only in that Telegram account;
+   - if the family account already has a password, the bot shows the login and says to ask the family member who connected it, or the school for a reset;
+   - if the child has no responsible relative, or portal access is off on that relative's link, the bot says to contact the school.
+8. In a chat that is already linked, Start shows "Open the app" and "Change language".
+
+**Rules.**
+
+- The conversation of a chat ends 30 minutes after its last answer; Start begins it again at any time.
+- The bot never offers a hidden branch, a grade without classes this year or a child who left.
+- The name is matched like the school's search: Cyrillic and Latin, case and apostrophes do not matter, and look-alike spellings, a dropped or doubled letter, words swapped or written together, and an added father's name still find the child.
+- Each chat may make 5 name searches an hour; each child may be claimed 3 times a day through the bot. Past either limit the bot says to contact the school; past the second, the Academic Vice Principal is told.
+- Choosing the password through the bot is a password change: every other session and every other chat of the family account end, and a printed slip stops working.
+- The bot creates the family account of the responsible relative when there is none, with the login made as for slips. It never sends a password.
+- Every claim is in the audit log with the chat and the phone; a button that expires unused is logged too. Name searches are not logged.
+
+**What happens if…**
+
+| Case | What happens |
+| --- | --- |
+| A stranger knows a child's branch, grade and name | Accepted by the owner: an account with no password of its own can be claimed this way, and the login of one that has a password is shown. The claim is logged with the chat and its phone; the school's reset ends every session and chat, and the family claims the account again. |
+| The parent writes the name differently from the record | The closest child is offered and the parent confirms. |
+| Two children of one grade have the same name | Both are listed with their classes, and the parent picks one. |
+| The family forgot its password | The school resets it; the family may then choose a new password through the bot instead of the slip. |
+| The button is pressed after 15 minutes, twice, or in another Telegram account | The app says the button has expired and to ask the bot again. |

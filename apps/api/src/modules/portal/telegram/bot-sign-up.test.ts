@@ -407,10 +407,19 @@ describe('the sign-up through the bot', () => {
       const left = await parents.members.student(t.north, { grade: 9 });
       await t.database.migrator
         .updateTable('students')
-        .set({ last_name: 'Yoqubov', first_name: 'Sanjar', name_key: studentNameKey('Yoqubov', 'Sanjar') })
+        .set({
+          last_name: 'Yoqubov',
+          first_name: 'Sanjar',
+          name_key: studentNameKey('Yoqubov', 'Sanjar'),
+        })
         .where('id', '=', left)
         .execute();
-      const leavingId = await parents.members.leaving(t.database.migrator, t.north, left, '2026-10-01');
+      const leavingId = await parents.members.leaving(
+        t.database.migrator,
+        t.north,
+        left,
+        '2026-10-01',
+      );
       await parents.members.member({
         branch: t.north,
         classId: gone,
@@ -567,9 +576,9 @@ describe('the sign-up through the bot', () => {
         .where('action', '=', 'account.create')
         .where('record_id', '=', account.account_id ?? '')
         .execute();
-      expect(created).toMatchObject([
-        { actor_id: null, details: expect.objectContaining({ parent: true, via: 'bot' }) },
-      ]);
+      expect(created).toHaveLength(1);
+      expect(created[0]?.actor_id).toBeNull();
+      expect(created[0]?.details).toMatchObject({ parent: true, via: 'bot' });
       later(1);
     });
 
@@ -782,7 +791,7 @@ describe('the sign-up through the bot', () => {
       ShippingLogger.sink = (_level, line) => {
         lines.push(line);
       };
-      let key = '';
+      let key: string | undefined;
       const since = t.clock.now();
       try {
         const chatId = chat();
@@ -797,10 +806,12 @@ describe('the sign-up through the bot', () => {
       } finally {
         ShippingLogger.sink = undefined;
       }
-      expect(key).not.toBe('');
+      if (key === undefined || key === '') throw new Error('No key was given.');
       const audit = JSON.stringify(
         (
-          await sql`select * from audit_log where occurred_at >= ${since}`.execute(t.database.migrator)
+          await sql`select * from audit_log where occurred_at >= ${since}`.execute(
+            t.database.migrator,
+          )
         ).rows.concat(
           (
             await sql`select * from audit_log_school where occurred_at >= ${since}`.execute(

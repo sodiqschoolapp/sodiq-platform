@@ -238,7 +238,8 @@ const signUpUz: BotSignUpTexts = {
   noBranches: 'Hozircha filial yoʻq. Maktabga murojaat qiling.',
   chooseGrade: 'Sinfni tanlang:',
   grade: '{grade}-sinf',
-  noGrades: 'Bu filialda bu yil sinflar yoʻq. Boshqa filialni tanlang yoki maktabga murojaat qiling.',
+  noGrades:
+    'Bu filialda bu yil sinflar yoʻq. Boshqa filialni tanlang yoki maktabga murojaat qiling.',
   askName: 'Familiya va ism:',
   isThisYourChild: 'Bu sizning farzandingizmi? {name}, {class}',
   yes: 'Ha',
@@ -247,7 +248,8 @@ const signUpUz: BotSignUpTexts = {
   childButton: '{name}, {class}',
   noneOfThese: 'Hech biri emas',
   notFound: 'Oʻquvchi topilmadi. Yozilishini tekshiring.',
-  tooManySearches: 'Bir soatda qidiruvlar soni tugadi. Keyinroq urinib koʻring yoki maktabga murojaat qiling.',
+  tooManySearches:
+    'Bir soatda qidiruvlar soni tugadi. Keyinroq urinib koʻring yoki maktabga murojaat qiling.',
   contactSchool: 'Bu farzandni bot orqali ulab boʻlmaydi. Maktabga murojaat qiling.',
   tooManyClaims: 'Bugun bu farzand uchun urinishlar soni tugadi. Maktabga murojaat qiling.',
   hasPassword:
@@ -272,7 +274,8 @@ const signUpRu: BotSignUpTexts = {
   noBranches: 'Пока нет филиалов. Обратитесь в школу.',
   chooseGrade: 'Выберите класс:',
   grade: '{grade} класс',
-  noGrades: 'В этом филиале в этом году нет классов. Выберите другой филиал или обратитесь в школу.',
+  noGrades:
+    'В этом филиале в этом году нет классов. Выберите другой филиал или обратитесь в школу.',
   askName: 'Фамилия и имя:',
   isThisYourChild: 'Это ваш ребёнок? {name}, {class}',
   yes: 'Да',
@@ -300,7 +303,7 @@ const signUpEn: BotSignUpTexts = {
   sharePhone: 'Share my number',
   phoneNotOwn: 'Share only your own number, with the button.',
   notice:
-    "If your children study in several branches, search with the branch, class and name of any one of them. Once you connect one, you will see the others too.",
+    'If your children study in several branches, search with the branch, class and name of any one of them. Once you connect one, you will see the others too.',
   confirm: 'Confirm',
   chooseBranch: 'Choose the branch:',
   noBranches: 'There are no branches yet. Contact the school.',
@@ -315,7 +318,8 @@ const signUpEn: BotSignUpTexts = {
   childButton: '{name}, {class}',
   noneOfThese: 'None of these',
   notFound: 'No student found. Check the spelling.',
-  tooManySearches: 'You have used the searches of this hour. Try again later or contact the school.',
+  tooManySearches:
+    'You have used the searches of this hour. Try again later or contact the school.',
   contactSchool: 'This child cannot be connected through the bot. Contact the school.',
   tooManyClaims: 'The attempts for this child are used up for today. Contact the school.',
   hasPassword:

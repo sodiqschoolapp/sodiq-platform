@@ -413,7 +413,9 @@ describe('the claim of a family account through the bot', () => {
     );
     expect(reset.status, JSON.stringify(reset.body)).toBe(200);
     const slip = printedParentSlipsSchema.parse(reset.body).slips[0]?.password ?? '';
-    expect((await request(t.kit.server).get('/api/auth/session').set('Cookie', browser)).status).toBe(401);
+    expect(
+      (await request(t.kit.server).get('/api/auth/session').set('Cookie', browser)).status,
+    ).toBe(401);
     // The family signs in with the slip in a browser, and then chooses through the bot instead.
     const withSlip = await signIn(account.login, slip);
     expect(withSlip.status).toBe(200);

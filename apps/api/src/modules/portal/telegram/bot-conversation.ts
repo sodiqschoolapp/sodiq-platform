@@ -63,7 +63,6 @@ export const claimKeyExpiredJob = defineJob({
 
 export type ClaimKeyExpired = z.infer<typeof claimKeyExpiredJob.data>;
 
-
 type Step = 'language' | 'phone' | 'notice' | 'branch' | 'grade' | 'name' | 'offer' | 'done';
 
 interface ChatRow {

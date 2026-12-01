@@ -3,7 +3,6 @@ import { Accounts, type PreparedFirstPassword } from '../auth/accounts.service.j
 import { latinSpelling } from '@sodiq/shared';
 import { loginBase } from '../auth/login.js';
 
-
 /**
  * The login of a relative (reading 1 of the Release 2 plan; owner, 29 November 2026): the staff
  * form, the first letter of the name, a dot and the surname, from a full name written as the

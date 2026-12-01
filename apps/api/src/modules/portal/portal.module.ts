@@ -67,7 +67,9 @@ export class PortalModule implements OnModuleInit {
     // Task 11.31: the new login told to each chat of a renamed account.
     this.runner.handle(tellLoginJob, (transaction, data) => this.tellLogin.send(transaction, data));
     // Task 11.36: a one-time key of the bot that expired unused is audited.
-    this.runner.handle(claimKeyExpiredJob, (transaction, data) => this.claimKeys.log(transaction, data));
+    this.runner.handle(claimKeyExpiredJob, (transaction, data) =>
+      this.claimKeys.log(transaction, data),
+    );
     // Task 11.5: the parents' digest.
     this.runner.handleWithoutTransaction(digestTickJob, () => this.digest.tick());
     this.runner.handleWithoutTransaction(digestSendJob, (data) => this.digest.send(data.digestId));
