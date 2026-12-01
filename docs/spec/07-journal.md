@@ -52,8 +52,15 @@ Students who left or moved are shown in a folded section at the bottom with thei
 - **Rating exam.** One score from 0 to 100 per student per quarter, only in rating journals (grades 2–11).
 - **Comments.** A comment can be attached to any attendance mark or score, and a general note to a student for a lesson. Each comment is either "staff only" or "visible to parents".
 - **Saving.** Every cell saves by itself and shows a saved sign. There is no Save button. If the connection drops, entries wait on the device and are sent when it returns; the page warns before closing with unsent entries.
-- **Keyboard.** Arrows, Tab and Enter move between cells; digits and a point type; a key opens the comment.
-- **Lesson mode.** On a phone, one lesson is shown at a time as a list of students with large buttons: attendance, then each classwork, then each homework.
+- **Keyboard.** Arrows, Tab and Enter move between cells; digits and a point (or a comma) type; a key opens the comment.
+- **Lesson mode.** On a phone, one lesson is shown at a time (owner, 2 December 2026; the journal grid on a computer is unchanged):
+  - **Order.** The lesson comes first; Print, PDF and Excel, the filter, the edit period and the reminders follow below it. There is no separate "edit lesson" button: what the lesson card edits is on the page.
+  - **Topic.** The topic shows with its field, ready to type, under the rules of the lesson card (`09`, In the journal); where the plan row is closed it is read only, with "Ask to edit this lesson".
+  - **Three tabs, always shown: attendance, classwork, homework**, each with the number of students marked out of the students to mark (exempt students are not counted), for example 10/22. The classwork and homework tabs are there for convenience: a lesson has a classwork or a homework only once the teacher types its title, under the card's rules. A work's tab shows its title and its total, then each student with one number box, which takes a number once the total is set and shows "/ total" after it. A "+" adds another work of that kind as a tab of its own. A planned work that was not done is marked "not held" from its tab. At the bottom of a work's tab, "Mark the rest not graded" is the one click of "not graded" (Lesson status).
+  - **Attendance in words.** Under each name, four buttons: Keldi, Kelmadi, Kech, Kirmadi (Present, Absent, Late, Skipped in English), for the marks 1, 0, 2 and 3; one tap saves the mark. The chosen button is a light tint of the mark's colour with its text in that colour (`docs/design-system.md`, Status labels); never a solid fill. "All present" stays at the top. An exempt student shows the kind of exemption and no buttons.
+  - **Names** take up to two lines and are never broken inside a word; the buttons or the number box stay in the same place on every row.
+  - **Saving** is automatic, as everywhere in the journal: each box shows that it is being sent, saved (a small mark inside it) or not saved (tap to try again), in space that is always there, and one line at the top of the tab says that everything is saved, that saving is in progress, or how many entries are not saved. A sign or message that appears in some states never moves the layout.
+  - **The keyboard** of a number box is the phone's decimal keypad, with no extra buttons on the rows.
 
 ## The total: one flexible way to grade
 
@@ -68,7 +75,7 @@ Every classwork and homework has a total, set by the teacher in the column heade
 
 - The total is a number of 1 or more, with up to two digits after the decimal point, for example 30 or 7.5, typed and shown like a score (owner, 25 November 2026). Numbers cannot be typed for a work until its total is set.
 - The number typed is from 0 up to the total. A number above the total is refused.
-- The number typed may have up to two digits after the decimal point, for example 7.5 or 8.25 (owner, 25 November 2026). The decimal separator is a point in every language; a comma is refused. The number is kept exactly as typed, enters every calculation as an exact fraction, and is shown with a point, without trailing zeros (7.50 shows 7.5).
+- The number typed may have up to two digits after the decimal point, for example 7.5 or 8.25 (owner, 25 November 2026). A comma typed is read as the point, in every language (a phone set to Uzbek or Russian shows a comma on its decimal keypad; owner, 2 December 2026). The number is kept exactly as typed, enters every calculation as an exact fraction, and is shown with a point, without trailing zeros (7.50 shows 7.5).
 - The percent is shown as a whole number: 13 out of 30 shows 43%. The exact value is kept and used in every average.
 - Each work has its own total. A teacher can use 30 for one homework and 5 for the next. The last total the teacher used in that journal is offered for the next work.
 - The teacher can change a total inside the edit period. All percents of that work are recalculated at once. If a number already typed is above the new total, the change is refused and those students are listed.

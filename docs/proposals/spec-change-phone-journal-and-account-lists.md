@@ -1,6 +1,6 @@
 # Spec change proposal: the journal on a phone, and the account lists of the Super Admin
 
-Requested by the owner, 2 December 2026, in chat, one change at a time, with the owner's answers to each question. Order of building (owner): **the journal on a phone first**, then the Super Admin's lists.
+Requested by the owner, 2 December 2026, in chat, one change at a time, with the owner's answers to each question. Status: **approved by the owner and applied** (`docs/spec-changes.md`, 2 December 2026), with the owner's last word on colours: "not too eye catching, darkish or oily". Order of building (owner): **the journal on a phone first**, then the Super Admin's lists.
 
 ## 1. The journal on a phone (lesson mode)
 
@@ -82,7 +82,7 @@ The topic and the works of a lesson come from its plan item, and the lesson card
 
 - **A comma is read as the point everywhere**, on a computer too, so one rule holds for every field. Typing "7,5" in the grid saves 7.5, where it was refused.
 - **"Mark the rest not graded"** fills only empty boxes of present students, as `edge/journal` already says of "not graded", and reports the ones it skipped.
-- **The colours of the attendance buttons** come from the design tokens: Keldi the success colour, Kelmadi the danger colour, Kech the warning colour, Kirmadi muted. Each pair is added to the contrast test in both themes.
+- **The colours of the attendance buttons** (owner: "not too eye catching, darkish or oily"): the chosen button is a light tint with its text in the mark's colour, never a solid fill, as `docs/design-system.md` (Status labels) already sets for the journal's marks: Keldi the success tint, Kelmadi and Kirmadi the danger tint, Kech the warning tint; the others white with muted text. Each pair is in the contrast test in both themes.
 - **The tab counters count students to mark**, without exempt students. Attendance counts a mark. A work counts a number or "not graded".
 - **The families rule's three relationships** are father, mother and guardian, from the relationship list of `04`.
 
