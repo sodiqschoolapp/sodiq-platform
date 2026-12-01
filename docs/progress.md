@@ -2,6 +2,27 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 1 December 2026: steady CI (task 11.37)
+
+The CI history was read: 23 CI runs since 15 November had a re-run, and each failed part's cause is named below with its fix.
+- **The teardown** (`database-server.ts`): drops without `force`, waiting on 55006, and names the backends at its limit (`database-server.test.ts`, with the old 42501 shown).
+- **The decimal-switch demo** is built on every migration but 0189 (`held-back-migration.ts` and its test). A later migration that adds a table or a column needs no change of it.
+- **Unordered reads**: substitutions was already fixed (e093cd2, 26 November). `closing.test.ts` and the generic table reads of 22 test files (`order by 1`) now use a total order.
+- **past-marks**: already fixed (e284d50, 28 November: fixed zip times).
+- **trusted-devices**: the wait checks the held pid.
+- **Browser tests**: `panelAction` waits for the menu; `password-reset` waits for the photo's save and read; `polish` waits for a settled row.
+- Named only:
+  - `checkPage`'s dark class after `emulateMedia` (run 46160936032): not reproduced, no cause found;
+  - the home "today" card missing (run 46297987966): one branch's change;
+  - the unhandled 23P01 of `availability-vacancies.database.test.ts`: fixed on 28 November;
+  - `template-lessons.test.ts` on one branch: failed on both attempts, not flaky.
+
+The next sessions must know:
+
+- A test that runs today's code before a migration uses `migrateHoldingBack`, never a copy of the files below a number.
+- `dropDatabaseOnceUnused` now refuses, naming the backend, when a test leaves a connection open for 30 s. Close the pool; do not raise the limit.
+- These test files still wait for "any lock not granted" instead of the held pid (`.claude/rules/api.md`, task 10.8), left for a later task because none failed in CI since 15 November: `auth/account-locks`, `auth/password-reset-email`, `classes/class-groups`, `classes/class-members`, `classes/class-memberships.database`, `classes/class-tutors`, `classes/group-members`, `classes/groups`, `journal/cells.database`, `journal/cells`, `journal/exemptions`, `journal/journal-works.database`, `journal/journal-works`, `journal/lesson-status`, `people/account-access`, `people/availability-vacancies.database`, `people/availability-vacancies`, `people/branch-moves`, `people/class-transfers`, `people/department-moves`, `people/one-stay`, `people/own-photo`, `people/parent-accounts`, `people/relative-owners.database`, `people/relative-owners`, `people/relatives.database`, `people/relatives`, `people/same-person`, `people/staff-accounts`, `people/staff-email`, `people/staff-imports`, `people/staff-photos`, `people/staff.database`, `people/staff`, `people/student-imports`, `people/student-leaving.database`, `people/student-merges`, `people/student-photos`, `people/student-return-class`, `people/student-statuses`, `people/students.database`, `people/students`, `people/vacancy-kept`, `plans/plan-delivery`, `results/closing-same-moment`, `setup/place-forced-deletes`, `setup/quarter-lessons`, `setup/template-lessons`, `timetable/bulk-cancels`, `timetable/calendar-lessons`, `timetable/copy-pattern`, `timetable/day-changes`, `timetable/exams`, `timetable/forced-deletes`, `timetable/journal-substitutions`, `timetable/lessons.database`, `timetable/load-blocks.database`, `timetable/load-blocks`, `timetable/out-of-date`, `timetable/pattern.database`, `timetable/pattern`, `timetable/publish`, `timetable/substitutions`, `timetable/teaching-load.database`, `timetable/teaching-load`, `timetable/tutor-lessons`, `timetable/up-to-date`, `timetable/vacancy-close.database`, `timetable/vacancy-fills`, `timetable/withdraw`, `src/testing/cells-kit.ts`, `src/testing/claims-harness.ts`.
+
 ## 1 December 2026: the task's own tests locally, the reviews while CI runs (outside the build plan)
 
 - `pnpm test:task` (`scripts/test-task.mjs`, tested by `scripts/test-task.test.mjs` in CI's lint-types job) replaces `pnpm test:changed` in `finish-task` step 1, `CLAUDE.md` and `docs/cloud-loop.md`. `finish-task` step 2 pushes at once; step 3 runs the reviewers while CI runs; step 4 reads CI's result with theirs. The `spec-reviewer` runs no tests. Why: `docs/decisions.md`, 1 December 2026.

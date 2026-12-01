@@ -50,7 +50,9 @@ describe('the role end held narrower for the Super Admin', () => {
       'audit_log_school',
     ] as const) {
       rows[table] = (
-        await sql`select * from ${sql.table(table)} as r order by r::text`.execute(t.database.migrator)
+        await sql`select * from ${sql.table(table)} as r order by r::text`.execute(
+          t.database.migrator,
+        )
       ).rows;
     }
     return rows;

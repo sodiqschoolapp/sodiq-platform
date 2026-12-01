@@ -136,8 +136,11 @@ describe('the import of past marks', () => {
     Promise.all(
       ['past_mark_uploads', 'past_attendance', 'past_works', 'audit_log', 'audit_log_school'].map(
         async (table) =>
-          (await sql`select * from ${sql.table(table)} as r order by r::text`.execute(t.database.migrator))
-            .rows,
+          (
+            await sql`select * from ${sql.table(table)} as r order by r::text`.execute(
+              t.database.migrator,
+            )
+          ).rows,
       ),
     );
 

@@ -65,6 +65,16 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 1 December 2026: steady CI, the parts that failed without a mistake of the pull request (task 11.37)
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** The demo test of the decimal switch builds the demo on every migration except 0189, the later ones included, and then runs 0189 (`migrateHoldingBack`, `src/testing/held-back-migration.ts`). So its schema before the switch is today's minus 0189, not version 8's 0188 | The code under test is today's, which reads today's tables. The hand-kept list of later files broke the test at 0191 (#399) and 0195 (#419). The compared data and the switch are unchanged, and 0190 to 0204 touch no column 0189 switches. Confirmed at the plan review of #426. |
+| A test database is dropped without `force`. A plain `drop database` is retried on 55006 for up to 30 s, and the backends still open are named at the limit. The migrator gets no `pg_signal_backend` in `db/setup/local.sql` | An exiting backend leaves `pg_stat_activity` before it leaves the process array, so the forced drop found a `sodiq_app` backend the wait had not seen, and failed with 42501 (8 CI parts in two weeks). A plain drop waits on the process array itself. A teardown that could terminate other roles would hide a pool a test forgot to close. |
+| A same-moment test waits until the request is blocked by the held transaction's own pid, never until "a lock is not granted" somewhere. Only `trusted-devices.test.ts` is changed; the other any-lock waits are listed in `docs/progress.md` | The rule is already in `.claude/rules/api.md` (task 10.8). Only the trusted-devices test failed in the 23 CI runs re-run since 15 November. Rewriting 72 green files is a task of its own. |
+| A test that compares rows before and after reads them in a total order: `select * … as r order by r::text` for the generic table reads (22 files), `orderBy('id')` for a list of ids | `order by 1` is not a total order when column 1 is `branch_id` (`subject-imports`, twice in CI); `closing.test.ts` read ids in no order (main, 25 November). |
+| A browser test waits for the state it means: the "More" menu open before its items are read and gone after it closes (`panelAction`), the photo's save and read, a row of tabs that has stopped moving. No longer timeouts | `panelAction` counted the items before the menu had rendered and closed it again, so on a slow runner every round of its 5 s missed the action (moves, pages, people). Its Escape left an inert backdrop over the next click. |
+
 ## 1 December 2026: the task's own tests locally, the whole suite in CI, the reviews while CI runs
 
 Decided by the owner on 1 December 2026, after the tasks of the week took 2 to 3 hours where tasks of the same size took about 1.5 in early November (11.31 to 11.34: 1.9, 2.8, 2.3 and 2.8 hours; CI 10 to 15 minutes a run, unchanged since 6 November; red CI in about a quarter of the runs, unchanged).

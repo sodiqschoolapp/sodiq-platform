@@ -187,7 +187,9 @@ describe('phone owners, merges and the notice to the other branch', () => {
       'audit_log_school',
     ] as const) {
       rows[table] = (
-        await sql`select * from ${sql.table(table)} as r order by r::text`.execute(t.database.migrator)
+        await sql`select * from ${sql.table(table)} as r order by r::text`.execute(
+          t.database.migrator,
+        )
       ).rows;
     }
     return rows;
