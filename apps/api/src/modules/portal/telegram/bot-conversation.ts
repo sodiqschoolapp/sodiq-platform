@@ -102,6 +102,17 @@ type SendMessage = Extract<TelegramWebhookAnswer, { method: 'sendMessage' }>;
 export interface BotTurn {
   answer: TelegramWebhookAnswer;
   callbackId?: string;
+  /**
+   * A message that takes the phone button away, sent after the commit and before the answer:
+   * the answer (the notice) carries its Confirm button, and a message holds one keyboard only,
+   * so the phone keyboard would stay on the screen (the owner, 1 December 2026).
+   */
+  keyboardGone?: { chatId: string; text: string };
+}
+
+/** What a turn asks of the webhook beside its answer. */
+interface TurnEffects {
+  phoneSaved?: string;
 }
 
 const STEPS: readonly Step[] = [
@@ -160,10 +171,15 @@ export class BotConversation {
     // turn may read, the chat's chosen one and a branch pressed now, so no second connection is
     // taken while the chat row is held, and a key commits with the chat's step.
     const branchIds = await this.branchesOfTurn(chatId, said);
+    const effects: TurnEffects = {};
     const answer = await this.transactions.run(branchIds, (transaction) =>
-      this.signUpTurn(transaction, chatId, said, branchIds),
+      this.signUpTurn(transaction, chatId, said, branchIds, effects),
     );
-    return { answer, ...callback };
+    const gone =
+      effects.phoneSaved === undefined
+        ? {}
+        : { keyboardGone: { chatId, text: effects.phoneSaved } };
+    return { answer, ...callback, ...gone };
   }
 
   /** The chat's chosen branch and a branch pressed in this update, both visible branches only. */
@@ -261,6 +277,7 @@ export class BotConversation {
     chatId: string,
     said: Said,
     branchIds: readonly string[],
+    effects: TurnEffects,
   ): Promise<TelegramWebhookAnswer> {
     const now = this.clock.now();
     const chat = await this.lockChat(transaction, chatId, now);
@@ -299,6 +316,7 @@ export class BotConversation {
             phone: said.phone,
             phone_at: now,
           });
+          effects.phoneSaved = texts.phoneSaved;
           return this.notice(chatId, texts);
         }
         return this.askPhone(chatId, texts);

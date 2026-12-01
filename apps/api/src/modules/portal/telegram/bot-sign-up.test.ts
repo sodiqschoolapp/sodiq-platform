@@ -52,8 +52,20 @@ describe('the sign-up through the bot', () => {
   let nextChat = 8_100_000;
   let updateId = 1;
   const callbacks: string[] = [];
+  /** The messages that took the reply keyboard away (`removeKeyboard`). */
+  const keyboardsGone: { chat_id: string; text: string }[] = [];
 
   const fakeFetch: TelegramFetch = (url, init) => {
+    if (url.endsWith('/sendMessage')) {
+      const body = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as {
+        chat_id: string;
+        text: string;
+        reply_markup?: { remove_keyboard?: boolean };
+      };
+      if (body.reply_markup?.remove_keyboard === true) {
+        keyboardsGone.push({ chat_id: body.chat_id, text: body.text });
+      }
+    }
     if (url.endsWith('/answerCallbackQuery')) {
       const body = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as {
         callback_query_id: string;
@@ -319,14 +331,20 @@ describe('the sign-up through the bot', () => {
           .where('telegram_user_id', '=', String(chatId))
           .executeTakeFirstOrThrow();
       expect((await stored()).phone).toBeNull();
+      const mine = () => keyboardsGone.filter((one) => one.chat_id === String(chatId));
+      // A refused contact keeps the phone button.
+      expect(mine()).toEqual([]);
 
       const notice = await contact(chatId);
       expect(notice.text).toBe(BOT_SIGN_UP_TEXTS.ru.notice);
+      // The phone button is taken away once, before the notice (the owner, 1 December 2026).
+      expect(mine()).toEqual([{ chat_id: String(chatId), text: BOT_SIGN_UP_TEXTS.ru.phoneSaved }]);
       expect(buttons(notice)).toEqual(['ok']);
       expect((await stored()).phone).toBe('+998901234567');
 
       const branches = await press(chatId, 'ok');
       expect(branches.text).toBe(BOT_SIGN_UP_TEXTS.ru.chooseBranch);
+      expect(mine()).toHaveLength(1);
       expect(buttons(branches)).toContain(`b:${t.north}`);
       expect(buttons(branches)).toContain(`b:${t.south}`);
       expect(buttons(branches)).not.toContain(`b:${hidden}`);

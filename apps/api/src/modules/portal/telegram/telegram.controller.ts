@@ -90,6 +90,10 @@ export class TelegramController {
       );
     }
     const turn = await this.conversation.turn(update.data);
+    if (turn?.keyboardGone !== undefined) {
+      // After the commit and awaited, so it reaches the chat before the answer of this reply.
+      await this.bot.removeKeyboard(turn.keyboardGone.chatId, turn.keyboardGone.text);
+    }
     if (turn?.callbackId !== undefined) {
       // After the commit; its failure changes nothing (plan of #424, decision 12).
       void this.bot.answerCallback(turn.callbackId);

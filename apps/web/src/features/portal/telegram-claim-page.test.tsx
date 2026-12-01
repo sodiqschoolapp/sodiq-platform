@@ -35,6 +35,7 @@ describe('the claim page of the mini app', () => {
     launched();
     const calls = fakeApi({
       'GET /api/auth/session': () => refusal('not_signed_in', 401),
+      'POST /api/auth/sign-in': () => refusal('telegram_sign_in_needed', 401),
       'POST /api/telegram/claim': () => json(PARENT),
       'GET /api/portal/children': () => json({ children: [] }),
     });
@@ -69,6 +70,7 @@ describe('the claim page of the mini app', () => {
     launched();
     fakeApi({
       'GET /api/auth/session': () => refusal('not_signed_in', 401),
+      'POST /api/auth/sign-in': () => refusal('telegram_sign_in_needed', 401),
       'POST /api/telegram/claim': () => refusal(code, status),
     });
     renderApp(ADDRESS);
@@ -79,6 +81,35 @@ describe('the claim page of the mini app', () => {
     await waitFor(() => {
       expect(screen.getByText(en.errors[code])).toBeDefined();
     });
+  });
+
+  it('opens the portal at once for a chat already linked, with no form and no claim', async () => {
+    // The owner, 1 December 2026: the bot's "Open the app" pressed again after the password was
+    // chosen showed "Choose your password" again.
+    launched();
+    const calls = fakeApi({
+      'GET /api/auth/session': () => refusal('not_signed_in', 401),
+      'POST /api/auth/sign-in': () => json(PARENT),
+      'GET /api/portal/children': () => json({ children: [] }),
+    });
+    renderApp(ADDRESS);
+    await screen.findByText(en.portal.noChild);
+    expect(screen.queryByLabelText(en.password.new)).toBeNull();
+    expect(calls.find((call) => call.route === 'POST /api/auth/sign-in')?.body).toEqual({
+      telegramInitData: LAUNCH,
+    });
+    expect(calls.some((call) => call.route === 'POST /api/telegram/claim')).toBe(false);
+  });
+
+  it('shows the form with what failed when the sign-in by Telegram fails otherwise', async () => {
+    launched();
+    fakeApi({
+      'GET /api/auth/session': () => refusal('not_signed_in', 401),
+      'POST /api/auth/sign-in': () => refusal('account_locked', 403),
+    });
+    renderApp(ADDRESS);
+    expect(await screen.findByLabelText(en.password.new)).toBeDefined();
+    expect(screen.getByText(en.errors.account_locked)).toBeDefined();
   });
 
   it('says to open the page from the bot outside Telegram or without a key', async () => {
