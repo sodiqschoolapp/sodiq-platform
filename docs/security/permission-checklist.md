@@ -138,8 +138,8 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 
 ## The routes in numbers
 
-- Routes of the application: 590, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
-- Without sign-in: 5. For the own account: 25. The parent portal: 8. With a permission of the table: 551.
+- Routes of the application: 591, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
+- Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 551.
 - Open to integration keys: 108 (tasks 10.10 and 10.11).
 - Routes with a limit inside the route: 176.
 - Routes that take an id: 451, with 954 ids (branch 792, school 107, own 22, none 33).
@@ -155,6 +155,7 @@ Without sign-in (`PUBLIC_ROUTES`, `apps/api/src/testing/route-access-list.ts`; h
 | `POST /api/auth/password-reset` | The person who forgot the password cannot sign in; "later password reset by email" is in the short list (task 2.3c-2, decision 1 of #66). |
 | `POST /api/auth/password-reset/confirm` | The new password is chosen with the link of the mail, without a session (task 2.3c-2, decision 1 of #66). |
 | `POST /api/auth/sign-in` | Sign-in cannot require a session; from task 11.4 also the mini app opened from a linked Telegram chat, a step of sign-in that checks Telegram's signature. |
+| `POST /api/telegram/claim` | The mini app's claim of a family account with the bot's one-time key, made before the family has a password; it checks Telegram's signature and the key (02, Accounts and sign-in: build order; task 11.36, approved by the owner with the spec change of 30 November 2026, item 5). |
 | `POST /api/telegram/webhook` | Telegram calls it without a session; it checks the secret Telegram sends with each update (02, Accounts and sign-in: build order; task 11.4). |
 
 Every signed-in account, for its own account only (`@AnySignedIn`):

@@ -471,6 +471,7 @@ describe('OpenAPI document', () => {
         '/api/setup/travel-times',
         '/api/system-status',
         '/api/system-status/providers',
+        '/api/telegram/claim',
         '/api/telegram/webhook',
         '/api/timetable/absences',
         '/api/timetable/absences/{id}',

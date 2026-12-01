@@ -30,6 +30,9 @@ async function refusal(work: Promise<unknown>): Promise<{ code?: string; constra
 const MERGE_DOES: Readonly<
   Record<string, 'carried' | 'left behind' | 'follows' | 'released' | 'refused'>
 > = {
+  // Task 11.36: the bot's one-time keys and notices of a record stay with it, as its history.
+  bot_claim_keys: 'left behind',
+  bot_claim_notices: 'left behind',
   class_memberships: 'carried',
   // Task 8.5: exemptions and their move offers go to the kept record, each staying
   // in the branch of its lessons; two that overlap refuse the merge by their exclusion.
