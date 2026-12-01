@@ -65,7 +65,7 @@ jobs:
       - name: Type-check
         run: pnpm typecheck
       - name: Tests of the loop's scripts (heartbeat and watchdog) and of the CI parts
-        run: node --test scripts/loop/task-state.test.mjs scripts/ci/api-parts.test.mjs
+        run: node --test scripts/loop/task-state.test.mjs scripts/ci/api-parts.test.mjs scripts/test-task.test.mjs
 
   # The seconds of each API test file, from the logs of the last two green runs on main
   # (owner, 28 November 2026: CI as fast as possible without losing any quality). Before

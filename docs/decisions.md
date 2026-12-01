@@ -65,6 +65,16 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 1 December 2026: the task's own tests locally, the whole suite in CI, the reviews while CI runs
+
+Decided by the owner on 1 December 2026, after the tasks of the week took 2 to 3 hours where tasks of the same size took about 1.5 in early November (11.31 to 11.34: 1.9, 2.8, 2.3 and 2.8 hours; CI 10 to 15 minutes a run, unchanged since 6 November; red CI in about a quarter of the runs, unchanged).
+
+- **The cause.** `pnpm test:changed` reruns the whole suite whenever a migration or a file of `packages/*/src` changes (the forceRerunTriggers of `apps/api/vitest.config.ts`), and every task changes one: in 11.34 it ran 8,909 API tests. The builder ran it twice per task, and the `spec-reviewer` ran it a third time beside the builder's, which slowed both and made the timing run (`speed.database.test.ts`) fail. In 11.34 the tests passed at 00:37 and the report came at 02:39.
+- **Decided.** Locally the builder runs `pnpm test:task` (`scripts/test-task.mjs`): the task's own and changed test files, the tests beside each changed source file, a changed `packages/*` whole, and the tests that hold the list of every route, table, action and text. On the changes of 11.34 that is 31 of 490 API test files. The timing run never runs locally. The builder pushes as soon as the work is committed (`finish-task` step 2), and the `spec-reviewer` and the `permission-reviewer` read the code while CI runs; the reviewers run no tests. CI still runs the whole suite and the browser tests on every push and stays the gate: a red CI is fixed before the review is asked for, and three red runs in a row still stop the task.
+- **What it costs.** A test far from the task that the task breaks is found by CI about 10 minutes after the push instead of locally before it. It is still fixed before the review, as any red CI.
+- **Checked.** The owner compares the times of the next three or four tasks with 11.31 to 11.34; if no time is saved, this is undone.
+- **With it.** Task 11.37 makes the flaky parts of CI steady, so that a red run points at a real mistake.
+
 ## 1 December 2026: sign-up through the bot (task 11.36)
 
 | Decision | Reason |

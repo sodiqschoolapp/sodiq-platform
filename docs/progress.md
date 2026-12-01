@@ -2,6 +2,15 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 1 December 2026: the task's own tests locally, the reviews while CI runs (outside the build plan)
+
+- `pnpm test:task` (`scripts/test-task.mjs`, tested by `scripts/test-task.test.mjs` in CI's lint-types job) replaces `pnpm test:changed` in `finish-task` step 1, `CLAUDE.md` and `docs/cloud-loop.md`. `finish-task` step 2 pushes at once; step 3 runs the reviewers while CI runs; step 4 reads CI's result with theirs. The `spec-reviewer` runs no tests. Why: `docs/decisions.md`, 1 December 2026.
+- Task 11.37 added: the flaky parts of CI.
+
+The next sessions must know:
+
+- `pnpm test:task --list` prints what it will run. A test that holds a list of everything (routes, tables, audit actions, texts) belongs in `API_LIST_TESTS` or `WEB_LIST_TESTS` of `scripts/test-task.mjs`, or CI finds its failures after the push.
+
 ## 1 December 2026: sign-up through the bot (task 11.36)
 
 - Built: migrations 0203 (`bot_chats`, `bot_name_searches`, `bot_claim_keys` with `bot_claim_key_branch`, `bot_claim_notices`, `telegram_links.phone`) and 0204 (`bot_claim_keys.phone`); no row changed. The bot's conversation (`BotConversation`): language, own phone by the contact button, the notice, branch, grade, name, the closest match (`closestStudents` of `packages/shared`, exact fractions), Yes/No, then the family account created if missing and a 15-minute key, or the login with a sign-in button; a linked chat's "Open the app" and "Change language". The public `POST /api/telegram/claim` (`Sessions.signInByClaim`): Telegram's signature and the key, the password set, every other session and chat ended, the chat linked with its phone and language. Limits (5 searches an hour per chat, 3 keys a day per student, the Academic Vice Principal told once), audit (`telegram.claim_key_issued`, `telegram.claimed` with chat and phone, `telegram.claim_key_expired` by a job). Web: the claim page `/portal/telegram/claim`, the shared phone in both chats lists, the login filled in on the start page; texts in three languages; handbook "Signing up through the bot".
