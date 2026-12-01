@@ -3636,7 +3636,6 @@ export const en = {
     },
     claim: {
       title: 'Choose your password',
-      text: 'This is the login of your family. Choose a password; you will sign in with it in a browser too.',
       openFromBot: "Open this page with the button of the school's Telegram bot.",
       submit: 'Save and open',
     },
@@ -5446,6 +5445,7 @@ export const en = {
       feedback_report: 'Feedback report',
       subscription: 'Subscription',
       telegram_link: 'Telegram chat',
+      bot_claim_key: 'Sign-up key of the bot',
       integration_key: 'Integration key',
       assistant_conversation: 'Assistant conversation',
       past_mark_upload: 'Upload of past marks',

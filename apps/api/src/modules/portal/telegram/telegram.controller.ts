@@ -23,7 +23,7 @@ import { Public } from '../../auth/session.guard.js';
 import { Sessions } from '../../auth/sessions.service.js';
 import { TelegramLinks } from '../../auth/telegram-links.js';
 import { TelegramBot } from './bot-api.js';
-import { BotConversation } from './bot-conversation.js';
+import { BotConversation, START } from './bot-conversation.js';
 
 /** Equal texts in constant time, whatever their lengths. */
 function sameSecret(sent: string, expected: string): boolean {
@@ -72,7 +72,11 @@ export class TelegramController {
       return {};
     }
     const message = update.data.message;
-    if (message?.chat.type === 'private' && message.text?.startsWith('/start') === true) {
+    if (
+      message?.chat.type === 'private' &&
+      message.text !== undefined &&
+      START.test(message.text)
+    ) {
       // Task 11.5: /start shows the chat no longer blocks the bot (Release 2 plan, reading 8): the
       // digest is sent to it again.
       await this.transactions.run([], (transaction) =>

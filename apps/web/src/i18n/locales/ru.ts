@@ -3827,7 +3827,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     },
     claim: {
       title: 'Выберите пароль',
-      text: 'Это логин вашей семьи. Выберите пароль: с ним вы будете входить и в браузере.',
       openFromBot: 'Откройте эту страницу кнопкой школьного бота в Telegram.',
       submit: 'Сохранить и открыть',
     },
@@ -5764,6 +5763,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       feedback_report: 'Отзыв',
       subscription: 'Подписка',
       telegram_link: 'Чат Telegram',
+      bot_claim_key: 'Ключ регистрации бота',
       integration_key: 'Ключ интеграции',
       assistant_conversation: 'Разговор с помощником',
       past_mark_upload: 'Загрузка прошлых оценок',

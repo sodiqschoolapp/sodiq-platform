@@ -56,6 +56,12 @@ export interface ListedLink extends OpenLink {
   phone: string | null;
 }
 
+/** The phone a new link keeps: the claim's when given, else the chat's (task 11.36). */
+function phoneOfLink(given: string | null | undefined, chat: string | null): { phone?: string } {
+  const phone = given === undefined ? chat : given;
+  return phone === null ? {} : { phone };
+}
+
 /** The most open links of one account (`10`, Telegram; held by `telegram_links_five`, 0202). */
 export const MAX_OPEN_LINKS = 5;
 
@@ -231,6 +237,11 @@ export class TelegramLinks {
       telegramUserId: string;
       /** Telegram's first name of the user, from the signed launch data (decision 6). */
       firstName?: string | undefined;
+      /**
+       * Task 11.36: the phone of a claim, kept with its key (0204); left out, the phone the chat
+       * shared with the bot, if any.
+       */
+      phone?: string | null;
       requestId?: string;
     },
   ): Promise<string> {
@@ -280,8 +291,10 @@ export class TelegramLinks {
         telegram_user_id: request.telegramUserId,
         linked_at: now,
         ...(request.firstName === undefined ? {} : { first_name: request.firstName }),
-        ...(botChat?.phone == null ? {} : { phone: botChat.phone }),
-        ...(botChat?.language == null ? {} : { language: botChat.language }),
+        ...phoneOfLink(request.phone, botChat?.phone ?? null),
+        ...(botChat?.language === undefined || botChat.language === null
+          ? {}
+          : { language: botChat.language }),
       })
       .returning('id')
       .executeTakeFirstOrThrow()

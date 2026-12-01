@@ -37,13 +37,13 @@ export class ClaimKeyExpiry {
       .where('id', '=', data.keyId)
       .forUpdate()
       .executeTakeFirst();
-    if (
-      key === undefined ||
-      key.used_at !== null ||
-      key.expired_logged_at !== null ||
-      key.expires_at.getTime() > now.getTime()
-    ) {
+    if (key === undefined || key.used_at !== null || key.expired_logged_at !== null) {
       return;
+    }
+    if (key.expires_at.getTime() > now.getTime()) {
+      // Taken before the expiry (the database's clock and the server's differ a little): fail, so
+      // pg-boss tries again later and the expiry is still logged (review of the code, should-fix 5).
+      throw new Error('The one-time key has not expired yet.');
     }
     await transaction
       .updateTable('bot_claim_keys')

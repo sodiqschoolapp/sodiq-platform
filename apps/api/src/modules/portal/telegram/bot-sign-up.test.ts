@@ -45,6 +45,8 @@ describe('the sign-up through the bot', () => {
   let t: DayTemplatesKit;
   let classes: ClassesKit;
   let parents: ParentsKit;
+  /** A staff account that locks a parent's account in a test. */
+  let lockerId: string;
   let northYear: string;
   let hidden: string;
   let nextChat = 8_100_000;
@@ -225,6 +227,25 @@ describe('the sign-up through the bot', () => {
     return false;
   }
 
+  /** Whether at least `count` requests wait behind the held backend, also in a queue (5 s). */
+  async function waitingOn(pid: number, count: number): Promise<boolean> {
+    for (let i = 0; i < 200; i += 1) {
+      const blocked = await sql<{ n: number }>`
+        with first as (
+          select pid from pg_stat_activity
+          where datname = current_database() and ${pid}::int = any(pg_blocking_pids(pid))
+        )
+        select count(*)::int as n from pg_stat_activity a
+        where a.datname = current_database()
+          and (${pid}::int = any(pg_blocking_pids(a.pid))
+            or pg_blocking_pids(a.pid) && array(select pid from first))
+      `.execute(t.database.migrator);
+      if ((blocked.rows[0]?.n ?? 0) >= count) return true;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    return false;
+  }
+
   const started = <T>(run: () => Promise<T>): Promise<T> =>
     new Promise<T>((resolve, reject) => {
       run().then(resolve, reject);
@@ -243,7 +264,8 @@ describe('the sign-up through the bot', () => {
       },
     });
     classes = new ClassesKit(t.database.migrator);
-    parents = new ParentsKit(t.app, t.database.migrator, await classes.account());
+    lockerId = await classes.account();
+    parents = new ParentsKit(t.app, t.database.migrator, lockerId);
     northYear = await classes.year(t.north);
     // The hidden Monitoring branch (task 10.2b) is never offered (`10`, step 4).
     hidden = (
@@ -681,70 +703,201 @@ describe('the sign-up through the bot', () => {
       later(1);
     });
 
-    it('makes one account for two chats that say "Yes" for one relative at the same moment', async () => {
-      const child = await pupil(room, 'Usmonov', 'Ravshan');
-      const one = await offered(['Usmonov', 'Ravshan']);
-      const two = await offered(['Usmonov', 'Ravshan']);
-      const answers = await t.database.migrator.connection().execute(async (holder) => {
+    /** Two updates started behind a row the holder locks, in this order; their answers. */
+    async function behind(
+      lockSql: string,
+      id: string,
+      first: () => Promise<Answer>,
+      second: () => Promise<Answer>,
+    ): Promise<[Answer, Answer]> {
+      return t.database.migrator.connection().execute(async (holder) => {
         await sql`begin`.execute(holder);
         const pid = await pidOf(holder);
-        await sql`select 1 from relative_accounts where relative_id = ${child.relativeId} for update`.execute(
-          holder,
-        );
-        const first = started(() => press(one, `y:${child.studentId}`));
-        expect(await waitsOn(pid)).toBe(true);
+        await sql.raw(lockSql.replace('$1', `'${id}'`)).execute(holder);
+        const one = started(first);
+        expect(await waitingOn(pid, 1)).toBe(true);
+        const two = started(second);
+        expect(await waitingOn(pid, 2)).toBe(true);
         await sql`commit`.execute(holder);
-        const second = await press(two, `y:${child.studentId}`);
-        return [await first, second];
+        return [await one, await two];
       });
-      const accounts = await t.database.migrator
-        .selectFrom('accounts')
-        .select('id')
-        .where(
-          'id',
-          'in',
-          (await keysOf(child.studentId)).map((key) => key.account_id),
-        )
-        .execute();
-      expect(accounts).toHaveLength(1);
-      for (const answer of answers) {
-        expect(answer.reply_markup?.inline_keyboard?.[0]?.[0]?.text).toBe(uz.choosePasswordButton);
+    }
+
+    const STUDENT_ROW = 'select 1 from students where id = $1 for update';
+    const RELATIVE_ROW = 'select 1 from relative_accounts where relative_id = $1 for update';
+
+    it('gives one 3rd key and one refusal to two "Yes" for one student at the same moment', async () => {
+      t.clock.set('2026-10-15T10:00:00+05:00');
+      const child = await pupil(room, 'Qosimov', 'Azamat');
+      for (let i = 0; i < 2; i += 1) {
+        const chatId = await offered(['Qosimov', 'Azamat']);
+        await press(chatId, `y:${child.studentId}`);
+        later(1);
       }
+      const one = await offered(['Qosimov', 'Azamat']);
+      const two = await offered(['Qosimov', 'Azamat']);
+      const answers = await behind(
+        STUDENT_ROW,
+        child.studentId,
+        () => press(one, `y:${child.studentId}`),
+        () => press(two, `y:${child.studentId}`),
+      );
+      expect(await keysOf(child.studentId)).toHaveLength(3);
+      expect(answers[0].reply_markup?.inline_keyboard?.[0]?.[0]?.text).toBe(
+        uz.choosePasswordButton,
+      );
+      expect(answers[1].text).toBe(uz.tooManyClaims);
+
+      // Two refusals at the 4th at the same moment, for a student with 3 keys and no notice yet:
+      // the Academic Vice Principal is told once.
+      const other = await pupil(room, 'Qosimova', 'Dildora');
+      for (let i = 0; i < 3; i += 1) {
+        const chatId = await offered(['Qosimova', 'Dildora']);
+        await press(chatId, `y:${other.studentId}`);
+        later(1);
+      }
+      const notices = () =>
+        t.database.migrator
+          .selectFrom('notifications')
+          .select('data')
+          .where('kind', '=', 'portal.bot_claims_limit')
+          .execute();
+      const before = (await notices()).length;
+      const three = await offered(['Qosimova', 'Dildora']);
+      const four = await offered(['Qosimova', 'Dildora']);
+      const refused = await behind(
+        STUDENT_ROW,
+        other.studentId,
+        () => press(three, `y:${other.studentId}`),
+        () => press(four, `y:${other.studentId}`),
+      );
+      expect(refused.map((answer) => answer.text)).toEqual([uz.tooManyClaims, uz.tooManyClaims]);
+      expect((await notices()).length - before).toBe(1);
       later(1);
     });
 
-    it('meets a slip print of the same relative on the relative row: one account', async () => {
+    it('makes one account for twins whose two chats say "Yes" at the same moment', async () => {
+      const first = await pupil(room, 'Ismoilov', 'Asadbek');
+      const second = await pupil(room, 'Ismoilov', 'Jahongir');
+      // The twins share their mother: she is the responsible relative of both.
+      await t.database.migrator.transaction().execute(async (transaction) => {
+        await sql`select set_config(${MOMENT_SETTING}, ${'2026-08-20T04:00:00.000Z'}, true)`.execute(
+          transaction,
+        );
+        await transaction
+          .updateTable('student_relatives')
+          .set({ main_contact: false })
+          .where('student_id', '=', second.studentId)
+          .execute();
+        await transaction
+          .insertInto('student_relatives')
+          .values({
+            student_id: second.studentId,
+            branch_id: t.north,
+            relative_id: first.relativeId,
+            relationship: 'mother',
+            main_contact: true,
+            linked_at: new Date('2026-08-20T04:00:00.000Z'),
+          })
+          .execute();
+      });
+      const one = await offered(['Ismoilov', 'Asadbek']);
+      const two = await offered(['Ismoilov', 'Jahongir']);
+      await behind(
+        RELATIVE_ROW,
+        first.relativeId,
+        () => press(one, `y:${first.studentId}`),
+        () => press(two, `y:${second.studentId}`),
+      );
+      const accounts = new Set(
+        [...(await keysOf(first.studentId)), ...(await keysOf(second.studentId))].map(
+          (key) => key.account_id,
+        ),
+      );
+      expect(accounts.size).toBe(1);
+      expect([...accounts][0]).toBe((await accountOf(first.relativeId)).account_id);
+      later(1);
+    });
+
+    it('makes one account for a "Yes" and a slip print of the same relative at the same moment', async () => {
       const child = await pupil(room, 'Xolmatov', 'Bobur');
       const chatId = await offered(['Xolmatov', 'Bobur']);
-      const printed = await t.database.migrator.connection().execute(async (holder) => {
+      // A session of now: the kit's staff sessions idled out while the clock moved.
+      const vice = (
+        await signInKit(t.app, {
+          newAccountsHold: { role: 'academic_vice_principal', branchId: t.north },
+        }).completeSession('Northvice', 'Sultonov')
+      ).cookie;
+      let printed: Response | undefined;
+      await t.database.migrator.connection().execute(async (holder) => {
         await sql`begin`.execute(holder);
         const pid = await pidOf(holder);
         await sql`select 1 from relative_accounts where relative_id = ${child.relativeId} for update`.execute(
           holder,
         );
         const yes = started(() => press(chatId, `y:${child.studentId}`));
-        expect(await waitsOn(pid)).toBe(true);
+        expect(await waitingOn(pid, 1)).toBe(true);
+        const print = started(() =>
+          t.post(
+            `/api/people/classes/${room}/parent-slips`,
+            t.north,
+            { language: 'uz', printAgain: [] },
+            vice,
+          ),
+        );
+        expect(await waitingOn(pid, 2)).toBe(true);
         await sql`commit`.execute(holder);
         await yes;
-        return t.post(
-          `/api/people/classes/${room}/parent-slips`,
-          t.north,
-          { language: 'uz', printAgain: [] },
-          // A session of now: the kit's staff sessions idled out while the clock moved.
-          (
-            await signInKit(t.app, {
-              newAccountsHold: { role: 'academic_vice_principal', branchId: t.north },
-            }).completeSession('Northvice', 'Sultonov')
-          ).cookie,
-        );
+        printed = await print;
       });
-      expect(printed.status, JSON.stringify(printed.body)).toBe(200);
-      const accounts = await t.database.migrator
-        .selectFrom('accounts')
-        .select('id')
-        .where('id', '=', (await accountOf(child.relativeId)).account_id ?? '')
+      expect(printed?.status, JSON.stringify(printed?.body)).toBe(200);
+      const account = (await accountOf(child.relativeId)).account_id;
+      expect(account).not.toBeNull();
+      const [key] = await keysOf(child.studentId);
+      expect(key?.account_id).toBe(account);
+      later(1);
+    });
+
+    it('tells to contact the school for a student who left after the offer, or a locked account', async () => {
+      // He left after the bot offered him: the chat holds the offer, the status turned inactive
+      // (a student of no class, so that the leaving needs no class row of its own).
+      const gone = await parents.student(t.north);
+      await parents.members.leaving(t.database.migrator, t.north, gone.studentId, '2026-10-01');
+      const chatId = chat();
+      const now = t.clock.now();
+      await t.database.migrator
+        .insertInto('bot_chats')
+        .values({
+          telegram_user_id: String(chatId),
+          step: 'offer',
+          language: 'uz',
+          branch_id: t.north,
+          grade: 2,
+          candidates: [gone.studentId],
+          offered: [gone.studentId],
+          expires_at: new Date(now.getTime() + 30 * MINUTE_MS),
+          updated_at: now,
+        })
         .execute();
-      expect(accounts).toHaveLength(1);
+      expect((await press(chatId, `y:${gone.studentId}`)).text).toBe(uz.contactSchool);
+      expect(await keysOf(gone.studentId)).toEqual([]);
+
+      const locked = await pupil(room, 'Nazarova', 'Kamola');
+      const lockedChat = await offered(['Nazarova', 'Kamola']);
+      const { account } = await parents.session(locked.relativeId);
+      await t.database.migrator
+        .updateTable('accounts')
+        .set({
+          must_change_password: true,
+          password_expires_at: t.clock.now(),
+          locked_at: t.clock.now(),
+          locked_by: lockerId,
+          lock_reason: 'Invented reason',
+        })
+        .where('id', '=', account.id)
+        .execute();
+      expect((await press(lockedChat, `y:${locked.studentId}`)).text).toBe(uz.contactSchool);
+      expect(await keysOf(locked.studentId)).toEqual([]);
       later(1);
     });
   });

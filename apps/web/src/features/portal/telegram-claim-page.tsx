@@ -81,7 +81,7 @@ export function TelegramClaimPage(): React.JSX.Element {
   }
 
   return (
-    <AuthPage title={t('portal.claim.title')} text={t('portal.claim.text')}>
+    <AuthPage title={t('portal.claim.title')}>
       <form className="grid gap-4" onSubmit={submit} noValidate>
         <Field
           large

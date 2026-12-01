@@ -330,6 +330,7 @@ export interface BotClaimKeys {
   expires_at: Timestamp;
   id: Generated<string>;
   key_hash: Buffer;
+  phone: string | null;
   relative_id: string;
   student_id: string;
   telegram_user_id: Int8;

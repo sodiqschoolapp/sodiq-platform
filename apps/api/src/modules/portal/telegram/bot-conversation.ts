@@ -4,6 +4,7 @@ import {
   BOT_CHOOSE_LANGUAGE,
   BOT_LANGUAGE_NAMES,
   BOT_SIGN_UP_TEXTS,
+  branchIdSchema,
   closestStudents,
   fillBotText,
   isLanguage,
@@ -26,7 +27,11 @@ import { z } from 'zod';
 import { REAL_CLOCK } from '../../../clock/clock.module.js';
 import { CONFIG } from '../../../config/config.module.js';
 import type { AppConfig } from '../../../config/config.js';
-import { Transactions, type Transaction } from '../../../database/transactions.js';
+import {
+  transactionMoment,
+  Transactions,
+  type Transaction,
+} from '../../../database/transactions.js';
 import { defineJob } from '../../../jobs/job-definition.js';
 import { Jobs } from '../../../jobs/jobs.service.js';
 import { branchToday } from '../../access/taught-scope.js';
@@ -112,7 +117,7 @@ const STEPS: readonly Step[] = [
 const stepOf = (value: string): Step => STEPS.find((step) => step === value) ?? 'language';
 
 /** /start, also `/start@bot` and `/start <parameter>`. */
-const START = /^\/start(?:@[A-Za-z0-9_]+)?(?:\s|$)/;
+export const START = /^\/start(?:@[A-Za-z0-9_]+)?(?:\s|$)/;
 
 /**
  * Task 11.36: the sign-up through the school's bot (`10`, Signing in: Signing up through the bot;
@@ -151,10 +156,39 @@ export class BotConversation {
       const answer = await this.linkedTurn(chatId, linked, said);
       return answer === undefined ? undefined : { answer, ...callback };
     }
-    const answer = await this.transactions.run([], (transaction) =>
-      this.signUpTurn(transaction, chatId, said),
+    // One transaction per update (review of the code, should-fix 2): it holds the branches the
+    // turn may read, the chat's chosen one and a branch pressed now, so no second connection is
+    // taken while the chat row is held, and a key commits with the chat's step.
+    const branchIds = await this.branchesOfTurn(chatId, said);
+    const answer = await this.transactions.run(branchIds, (transaction) =>
+      this.signUpTurn(transaction, chatId, said, branchIds),
     );
     return { answer, ...callback };
+  }
+
+  /** The chat's chosen branch and a branch pressed in this update, both visible branches only. */
+  private async branchesOfTurn(chatId: string, said: Said): Promise<string[]> {
+    const pressed =
+      said.kind === 'button' && said.data.startsWith('b:') ? said.data.slice(2) : undefined;
+    return this.transactions.run([], async (transaction) => {
+      const chat = await transaction
+        .selectFrom('bot_chats')
+        .select('branch_id')
+        .where('telegram_user_id', '=', chatId)
+        .executeTakeFirst();
+      const wanted = [chat?.branch_id ?? undefined, pressed].filter(
+        (id): id is string => id !== undefined && branchIdSchema.safeParse(id).success,
+      );
+      if (wanted.length === 0) return [];
+      const visible = await transaction
+        .selectFrom('branches')
+        .select('id')
+        .where('id', 'in', wanted)
+        .where('purpose', 'is', null)
+        .orderBy('id')
+        .execute();
+      return visible.map((row) => row.id);
+    });
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -226,11 +260,20 @@ export class BotConversation {
     transaction: Transaction,
     chatId: string,
     said: Said,
+    branchIds: readonly string[],
   ): Promise<TelegramWebhookAnswer> {
     const now = this.clock.now();
     const chat = await this.lockChat(transaction, chatId, now);
-    // `10`: the conversation expires 30 minutes after the last answer; /start begins again.
-    if (said.kind === 'start' || chat === undefined || chat.expiresAt.getTime() <= now.getTime()) {
+    // `10`: the conversation expires 30 minutes after the last answer; /start begins again; an
+    // update after the end of a conversation begins a new one (review of the code, should-fix 1).
+    if (
+      said.kind === 'start' ||
+      chat === undefined ||
+      chat.expiresAt.getTime() <= now.getTime() ||
+      chat.step === 'done' ||
+      // The chosen branch changed by another update meanwhile: not one this turn may read.
+      (chat.branchId !== null && !branchIds.includes(chat.branchId))
+    ) {
       await this.restart(transaction, chatId, now);
       return this.message(chatId, BOT_CHOOSE_LANGUAGE, languageButtons('l'));
     }
@@ -270,7 +313,7 @@ export class BotConversation {
           const branchId = said.data.slice(2);
           const branches = await this.branches(transaction);
           if (branches.some((branch) => branch.id === branchId)) {
-            const grades = await this.grades(branchId);
+            const grades = await this.grades(transaction, branchId);
             if (grades.length === 0) {
               return this.message(chatId, texts.noGrades, branchButtons(branches));
             }
@@ -282,13 +325,13 @@ export class BotConversation {
       case 'grade':
         if (chat.branchId !== null && said.kind === 'button' && said.data.startsWith('g:')) {
           const grade = Number(said.data.slice(2));
-          const grades = await this.grades(chat.branchId);
+          const grades = await this.grades(transaction, chat.branchId);
           if (grades.includes(grade)) {
             await this.save(transaction, chatId, now, { step: 'name', grade });
             return this.message(chatId, texts.askName);
           }
         }
-        return this.askGrade(chatId, chat, texts, said.kind === 'button');
+        return this.askGrade(transaction, chatId, chat, texts, said.kind === 'button');
       case 'name':
         if (said.kind === 'text') {
           return this.search(transaction, chatId, chat, said.text, now, texts);
@@ -296,8 +339,6 @@ export class BotConversation {
         return this.message(chatId, texts.askName);
       case 'offer':
         return this.offerTurn(transaction, chatId, chat, said, now, texts);
-      case 'done':
-        return this.message(chatId, BOT_CHOOSE_LANGUAGE, languageButtons('l'));
     }
   }
 
@@ -419,12 +460,13 @@ export class BotConversation {
   }
 
   private async askGrade(
+    transaction: Transaction,
     chatId: string,
     chat: ChatRow,
     texts: BotSignUpTexts,
     stale: boolean,
   ): Promise<TelegramWebhookAnswer> {
-    const grades = chat.branchId === null ? [] : await this.grades(chat.branchId);
+    const grades = chat.branchId === null ? [] : await this.grades(transaction, chat.branchId);
     return this.message(
       chatId,
       staleText(texts, stale, texts.chooseGrade),
@@ -444,24 +486,27 @@ export class BotConversation {
   }
 
   /** `10`, step 4: "the grades with classes in that branch this year". */
-  private async grades(branchId: string): Promise<number[]> {
-    return this.transactions.run([branchId], async (transaction) => {
-      const rows = await transaction
-        .selectFrom('classes as c')
-        .innerJoin('academic_years as y', 'y.id', 'c.academic_year_id')
-        .select('c.grade')
-        .distinct()
-        .where('y.status', '=', 'current')
-        .where('c.archived_at', 'is', null)
-        .orderBy('c.grade')
-        .execute();
-      return rows.map((row) => row.grade);
-    });
+  private async grades(transaction: Transaction, branchId: string): Promise<number[]> {
+    const rows = await transaction
+      .selectFrom('classes as c')
+      .innerJoin('academic_years as y', 'y.id', 'c.academic_year_id')
+      .select('c.grade')
+      .distinct()
+      .where('c.branch_id', '=', branchId)
+      .where('y.status', '=', 'current')
+      .where('c.archived_at', 'is', null)
+      .orderBy('c.grade')
+      .execute();
+    return rows.map((row) => row.grade);
   }
 
   /** `10`, step 6: the active students of that branch and grade on the branch's date. */
-  private async students(branchId: string, grade: number): Promise<StudentFound[]> {
-    return this.transactions.run([branchId], async (transaction) => {
+  private async students(
+    transaction: Transaction,
+    branchId: string,
+    grade: number,
+  ): Promise<StudentFound[]> {
+    {
       const today = await branchToday(transaction, branchId);
       const rows = await transaction
         .selectFrom('class_memberships as m')
@@ -469,6 +514,7 @@ export class BotConversation {
         .innerJoin('academic_years as y', 'y.id', 'c.academic_year_id')
         .innerJoin('students as s', 's.id', 'm.student_id')
         .select(['s.id', 's.last_name', 's.first_name', 'c.grade', 'c.name'])
+        .where('c.branch_id', '=', branchId)
         .where('y.status', '=', 'current')
         .where('c.archived_at', 'is', null)
         .where('c.grade', '=', grade)
@@ -482,7 +528,7 @@ export class BotConversation {
         firstName: row.first_name,
         className: `${String(row.grade)} ${row.name}`,
       }));
-    });
+    }
   }
 
   /** `10`, step 6, and Limits: 5 searches an hour; a refused one is not stored (finding 11). */
@@ -513,7 +559,10 @@ export class BotConversation {
       .insertInto('bot_name_searches')
       .values({ telegram_user_id: chatId, searched_at: now })
       .execute();
-    const found = closestStudents(typed, await this.students(chat.branchId, chat.grade));
+    const found = closestStudents(
+      typed,
+      await this.students(transaction, chat.branchId, chat.grade),
+    );
     const candidates = found.ranked.map((one) => one.id);
     if (found.kind === 'none') {
       await this.save(transaction, chatId, now, { step: 'name', candidates: [], offered: [] });
@@ -579,7 +628,7 @@ export class BotConversation {
     if (said.kind === 'button' && said.data.startsWith('y:')) {
       const studentId = said.data.slice(2);
       if (chat.offered.includes(studentId)) {
-        return this.yes(transaction, chatId, chat.branchId, studentId, now, chat.language ?? 'uz');
+        return this.yes(transaction, chatId, { ...chat, branchId: chat.branchId }, studentId, now);
       }
     }
     if (said.kind === 'button' && (said.data === 'n' || said.data === 'x')) {
@@ -590,7 +639,9 @@ export class BotConversation {
       const next =
         nextId === undefined
           ? undefined
-          : (await this.students(chat.branchId, chat.grade)).find((one) => one.id === nextId);
+          : (await this.students(transaction, chat.branchId, chat.grade)).find(
+              (one) => one.id === nextId,
+            );
       if (next === undefined) {
         await this.save(transaction, chatId, now, { step: 'name', offered: [] });
         return this.message(chatId, texts.askName);
@@ -599,7 +650,7 @@ export class BotConversation {
       return this.offer(chatId, texts, [next]);
     }
     // A button of another step, or one not on the screen: the offer is shown again.
-    const shown = (await this.students(chat.branchId, chat.grade)).filter((one) =>
+    const shown = (await this.students(transaction, chat.branchId, chat.grade)).filter((one) =>
       chat.offered.includes(one.id),
     );
     if (shown.length === 0) {
@@ -614,18 +665,23 @@ export class BotConversation {
   // "Yes" (`10`, step 7 and "Which accounts"; review correction 1 of #424 for the order).
 
   private async yes(
-    chatTransaction: Transaction,
+    transaction: Transaction,
     chatId: string,
-    branchId: string,
+    chat: ChatRow & { branchId: string },
     studentId: string,
     now: Date,
-    language: Language,
   ): Promise<TelegramWebhookAnswer> {
+    const language = chat.language ?? 'uz';
     const texts = BOT_SIGN_UP_TEXTS[language];
-    const outcome = await this.transactions.run([branchId], (transaction) =>
-      this.claimFor(transaction, chatId, branchId, studentId, now),
+    const outcome = await this.claimFor(
+      transaction,
+      chatId,
+      chat.branchId,
+      studentId,
+      chat.phone,
+      now,
     );
-    await this.save(chatTransaction, chatId, now, { step: 'done', offered: [] });
+    await this.save(transaction, chatId, now, { step: 'done', offered: [] });
     switch (outcome.kind) {
       case 'contact_school':
         return this.message(chatId, texts.contactSchool);
@@ -659,6 +715,7 @@ export class BotConversation {
     chatId: string,
     branchId: string,
     studentId: string,
+    phone: string | null,
     now: Date,
   ): Promise<
     | { kind: 'contact_school' }
@@ -666,10 +723,8 @@ export class BotConversation {
     | { kind: 'has_password'; login: string }
     | { kind: 'key'; key: string; login: string }
   > {
-    // The count of keys of the student is held by this lock (decision 6 of the plan).
-    await sql`select pg_advisory_xact_lock(hashtextextended(${`bot_claim:${studentId}`}, 0))`.execute(
-      transaction,
-    );
+    // The student's row first: the lock of every "Yes" for the student (the count of its keys)
+    // and of Change responsible, unlinking and the portal-access switch.
     await transaction
       .selectFrom('students')
       .select('id')
@@ -693,15 +748,13 @@ export class BotConversation {
       return { kind: 'contact_school' };
     }
     await lockRelativeAccounts(transaction, [responsible.relative_id]);
+    // Every relative has its row (0036).
     const held = await transaction
       .selectFrom('relative_accounts as ra')
       .leftJoin('accounts as a', 'a.id', 'ra.account_id')
       .select(['ra.account_id', 'a.login', 'a.must_change_password', 'a.locked_at'])
       .where('ra.relative_id', '=', responsible.relative_id)
-      .executeTakeFirst();
-    if (held === undefined) {
-      return { kind: 'contact_school' };
-    }
+      .executeTakeFirstOrThrow();
     if (held.account_id !== null) {
       if (held.locked_at !== null) {
         return { kind: 'contact_school' };
@@ -748,6 +801,8 @@ export class BotConversation {
         account_id: accountId,
         relative_id: responsible.relative_id,
         student_id: studentId,
+        // The phone the chat shared, kept with the key for the claim's entry and link (0204).
+        phone,
         created_at: now,
         expires_at: new Date(now.getTime() + BOT_CLAIM_KEY_VALID_MS),
       })
@@ -808,10 +863,12 @@ export class BotConversation {
       .where('m.valid_from', '<=', today)
       .where('m.valid_until', '>', today)
       .executeTakeFirst();
+    // A role in force as the database compares it (`.claude/rules/database.md`).
+    const moment = await transactionMoment(transaction);
     const vices = await sql<{ account_id: string }>`
       select distinct account_id from assignments
       where role = 'academic_vice_principal' and branch_id = ${branchId}::uuid
-        and valid_from <= ${now} and (valid_until is null or valid_until > ${now})
+        and valid_from <= ${moment} and (valid_until is null or valid_until > ${moment})
       order by account_id
     `.execute(transaction);
     if (student === undefined || vices.rows.length === 0) {
@@ -871,12 +928,15 @@ export function readUpdate(update: TelegramUpdate): { chatId: string; said: Said
       message.forward_origin !== undefined ||
       message.forward_from !== undefined ||
       message.forward_date !== undefined;
+    const phone = phoneOf(message.contact.phone_number);
     const own =
       !forwarded &&
+      // A number of fewer than 4 digits is no phone (the check of 0203).
+      phone.length >= 5 &&
       message.from !== undefined &&
       message.contact.user_id !== undefined &&
       message.contact.user_id === message.from.id;
-    return { chatId, said: { kind: 'contact', own, phone: phoneOf(message.contact.phone_number) } };
+    return { chatId, said: { kind: 'contact', own, phone } };
   }
   if (message.text === undefined) {
     return undefined;

@@ -1,5 +1,9 @@
 import { Logger } from '@nestjs/common';
-import { printedParentSlipsSchema, sessionResponseSchema } from '@sodiq/shared';
+import {
+  printedParentSlipsSchema,
+  relativeReportSchema,
+  sessionResponseSchema,
+} from '@sodiq/shared';
 import { sql } from 'kysely';
 import request, { type Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -157,6 +161,25 @@ describe('the claim of a family account through the bot', () => {
         where datname = current_database() and ${pid}::int = any(pg_blocking_pids(pid))
       `.execute(t.database.migrator);
       if ((blocked.rows[0]?.n ?? 0) > 0) return true;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    return false;
+  }
+
+  /** Whether at least `count` requests wait behind the held backend, also in a queue (5 s). */
+  async function waitingOn(pid: number, count: number): Promise<boolean> {
+    for (let i = 0; i < 200; i += 1) {
+      const blocked = await sql<{ n: number }>`
+        with first as (
+          select pid from pg_stat_activity
+          where datname = current_database() and ${pid}::int = any(pg_blocking_pids(pid))
+        )
+        select count(*)::int as n from pg_stat_activity a
+        where a.datname = current_database()
+          and (${pid}::int = any(pg_blocking_pids(a.pid))
+            or pg_blocking_pids(a.pid) && array(select pid from first))
+      `.execute(t.database.migrator);
+      if ((blocked.rows[0]?.n ?? 0) >= count) return true;
       await new Promise((resolve) => setTimeout(resolve, 25));
     }
     return false;
@@ -489,6 +512,266 @@ describe('the claim of a family account through the bot', () => {
     expect((await accountOf(relativeId)).must_change_password).toBe(true);
   });
 
+  /** A fresh session of a role (the kit's staff sessions idle out while the clock moves). */
+  const staff = async (role: 'academic_vice_principal' | 'super_admin', last: string) =>
+    (
+      await signInKit(t.app, {
+        newAccountsHold: role === 'super_admin' ? { role } : { role, branchId: t.north },
+      }).completeSession('Invented', last)
+    ).cookie;
+
+  /** Every row a claim writes or a same-moment pair settles, for a refused claim. */
+  async function inOrderBehind(
+    lockSql: string,
+    first: () => PromiseLike<Response>,
+    second: () => PromiseLike<Response>,
+  ): Promise<[Response, Response]> {
+    return t.database.migrator.connection().execute(async (holder) => {
+      await sql`begin`.execute(holder);
+      const pid = await pidOf(holder);
+      await sql.raw(lockSql).execute(holder);
+      const one = started(first);
+      expect(await waitingOn(pid, 1)).toBe(true);
+      const two = started(second);
+      expect(await waitingOn(pid, 2)).toBe(true);
+      await sql`commit`.execute(holder);
+      return [await one, await two];
+    });
+  }
+
+  it('shows after a claim only the children the relative is responsible for, with portal access, active', async () => {
+    const own = await parents.student(t.north);
+    // A brother the mother is linked to but not responsible for.
+    const notResponsible = await parents.childOf(t.north, own.relativeId);
+    await parents.responsibleOf(t.north, notResponsible);
+    // A sister with portal access off on the mother's link.
+    const off = await parents.childOf(t.north, own.relativeId);
+    await t.database.migrator
+      .updateTable('student_relatives')
+      .set({ portal_access: false })
+      .where('student_id', '=', off)
+      .where('relative_id', '=', own.relativeId)
+      .execute();
+    // A brother who left.
+    const left = await parents.childOf(t.north, own.relativeId);
+    await parents.members.leaving(t.database.migrator, t.north, left, '2026-10-01');
+    // Another family's child, in this branch and in another.
+    const strangerNorth = await parents.student(t.north);
+    const strangerSouth = await parents.student(t.south);
+    // From the school's switch to family accounts (task 11.34), only responsible links count.
+    await parents.switched(new Date('2026-10-01T00:00:00+05:00'), async () => {
+      const chatId = chat();
+      const key = await keyFor(chatId, own.studentId);
+      const response = await claim(key, launch(chatId));
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      const cookie = cookieOf(response) ?? '';
+      const listed = JSON.stringify((await childrenOf(cookie)).body);
+      expect(listed).toContain(own.studentId);
+      for (const hidden of [
+        notResponsible,
+        off,
+        left,
+        strangerNorth.studentId,
+        strangerSouth.studentId,
+      ]) {
+        expect(listed).not.toContain(hidden);
+        const read = await request(t.kit.server)
+          .get(`/api/portal/children/${hidden}/grades`)
+          .set('Cookie', cookie);
+        expect(read.status, hidden).toBe(404);
+      }
+    });
+  });
+
+  it('refuses a password shorter than 8 or longer than 128 characters', async () => {
+    const { studentId } = await parents.student(t.north);
+    const chatId = chat();
+    const key = await keyFor(chatId, studentId);
+    const before = await rowsOf();
+    refusedWith(await claim(key, launch(chatId), 'short7!'), 400, 'validation_failed');
+    refusedWith(await claim(key, launch(chatId), 'x'.repeat(129)), 400, 'validation_failed');
+    expect(await rowsOf()).toEqual(before);
+  });
+
+  it('keeps the phone of the key when the chat starts again before the claim', async () => {
+    const { studentId, relativeId } = await parents.student(t.north);
+    const chatId = chat();
+    const key = await keyFor(chatId, studentId);
+    // /start clears the conversation and its phone.
+    await request(t.kit.server)
+      .post('/api/telegram/webhook')
+      .set('X-Telegram-Bot-Api-Secret-Token', TEST_WEBHOOK_SECRET)
+      .send({
+        update_id: 999_001,
+        message: {
+          message_id: 1,
+          date: 1,
+          chat: { id: chatId, type: 'private' },
+          from: { id: chatId, is_bot: false, first_name: 'Invented' },
+          text: '/start',
+        },
+      });
+    const response = await claim(key, launch(chatId));
+    expect(response.status).toBe(200);
+    const link = await t.database.migrator
+      .selectFrom('telegram_links')
+      .select('phone')
+      .where('telegram_user_id', '=', String(chatId))
+      .where('ended_at', 'is', null)
+      .executeTakeFirstOrThrow();
+    expect(link.phone).toBe(PHONE);
+    const keyRow = await t.database.migrator
+      .selectFrom('bot_claim_keys')
+      .select('id')
+      .where('student_id', '=', studentId)
+      .executeTakeFirstOrThrow();
+    expect(await t.entries('telegram.claimed', keyRow.id)).toMatchObject([
+      { details: { phone: PHONE } },
+    ]);
+    // The parent's own list shows the phone; another family's list does not.
+    const own = await request(t.kit.server)
+      .get('/api/auth/telegram-links')
+      .set('Cookie', cookieOf(response) ?? '');
+    expect((own.body as { chats: { phone: string | null }[] }).chats[0]?.phone).toBe(PHONE);
+    const other = await parents.student(t.north);
+    const { cookie: otherCookie } = await parents.session(other.relativeId);
+    const theirs = await request(t.kit.server)
+      .get('/api/auth/telegram-links')
+      .set('Cookie', otherCookie);
+    expect(JSON.stringify(theirs.body)).not.toContain(PHONE);
+    // The personal data report of the Super Admin keeps it with the link.
+    const report = await t.post(
+      `/api/people/relatives/${relativeId}/report`,
+      t.north,
+      {},
+      await staff('super_admin', 'Reportov'),
+    );
+    expect(report.status, JSON.stringify(report.body)).toBe(200);
+    expect(
+      relativeReportSchema
+        .parse(report.body)
+        .relative.account?.telegramLinks.map((one) => one.phone),
+    ).toEqual([PHONE]);
+  });
+
+  it('ends the other chats of the account at the claim', async () => {
+    const { studentId, relativeId } = await parents.student(t.north);
+    const chatId = chat();
+    const key = await keyFor(chatId, studentId);
+    const { id: accountId } = await accountOf(relativeId);
+    // A chat linked before a reset that left no password of its own (written as it was).
+    const otherChat = chat();
+    await t.database.migrator
+      .insertInto('telegram_links')
+      .values({
+        account_id: accountId,
+        telegram_user_id: String(otherChat),
+        linked_at: t.clock.now(),
+      })
+      .execute();
+    expect((await claim(key, launch(chatId))).status).toBe(200);
+    const links = await t.database.migrator
+      .selectFrom('telegram_links')
+      .select(['telegram_user_id', 'end_reason'])
+      .where('account_id', '=', accountId)
+      .orderBy('linked_at')
+      .orderBy('id')
+      .execute();
+    expect(links).toEqual([
+      { telegram_user_id: String(otherChat), end_reason: 'password_change' },
+      { telegram_user_id: String(chatId), end_reason: null },
+    ]);
+  });
+
+  describe('at the same moment', () => {
+    const responsibleChange = (studentId: string, father: string, cookie: string) =>
+      t.post(
+        `/api/people/students/${studentId}/relatives/responsible`,
+        t.north,
+        {
+          to: { kind: 'linked', relativeId: father },
+          previous: 'keep',
+          forSiblings: false,
+          seen: [],
+        },
+        cookie,
+      );
+
+    it('refuses the claim when Change responsible comes first, and takes it when the claim does', async () => {
+      const vice = await staff('academic_vice_principal', 'Changer');
+      // Change responsible first: the mother is no longer responsible at the claim.
+      const a = await parents.student(t.north);
+      const fatherA = await parents.relativeOf(t.north, a.studentId);
+      const chatA = chat();
+      const keyA = await keyFor(chatA, a.studentId);
+      const [changedA, claimedA] = await inOrderBehind(
+        `select 1 from students where id = '${a.studentId}' for update`,
+        () => responsibleChange(a.studentId, fatherA, vice),
+        () => claim(keyA, launch(chatA)),
+      );
+      expect(changedA.status, JSON.stringify(changedA.body)).toBe(200);
+      refusedWith(claimedA, 409, 'claim_not_allowed');
+      expect((await accountOf(a.relativeId)).must_change_password).toBe(true);
+
+      // The claim first: it is taken, and the change comes after it.
+      const b = await parents.student(t.north);
+      const fatherB = await parents.relativeOf(t.north, b.studentId);
+      const chatB = chat();
+      const keyB = await keyFor(chatB, b.studentId);
+      const [claimedB, changedB] = await inOrderBehind(
+        `select 1 from students where id = '${b.studentId}' for update`,
+        () => claim(keyB, launch(chatB)),
+        () => responsibleChange(b.studentId, fatherB, vice),
+      );
+      expect(claimedB.status, JSON.stringify(claimedB.body)).toBe(200);
+      expect(changedB.status, JSON.stringify(changedB.body)).toBe(200);
+      expect((await accountOf(b.relativeId)).must_change_password).toBe(false);
+    });
+
+    it("meets the school's reset on the account in both orders", async () => {
+      const vice = await staff('academic_vice_principal', 'Resetov');
+      const reset = (relativeId: string) =>
+        t.post(
+          `/api/people/parents/${relativeId}/password-reset`,
+          t.north,
+          { language: 'uz' },
+          vice,
+        );
+
+      // The reset first: the claim still sets the family's password over the new slip.
+      const a = await parents.student(t.north);
+      await parents.session(a.relativeId);
+      const resetFirst = await reset(a.relativeId);
+      expect(resetFirst.status).toBe(200);
+      const chatA = chat();
+      const keyA = await keyFor(chatA, a.studentId);
+      const { id: accountA, login: loginA } = await accountOf(a.relativeId);
+      const [resetA, claimedA] = await inOrderBehind(
+        `select 1 from accounts where id = '${accountA}' for update`,
+        () => reset(a.relativeId),
+        () => claim(keyA, launch(chatA)),
+      );
+      expect(resetA.status, JSON.stringify(resetA.body)).toBe(200);
+      expect(claimedA.status, JSON.stringify(claimedA.body)).toBe(200);
+      expect((await signIn(loginA, CHOSEN)).status).toBe(200);
+
+      // The claim first: the reset after it takes the password back.
+      const b = await parents.student(t.north);
+      const chatB = chat();
+      const keyB = await keyFor(chatB, b.studentId);
+      const { id: accountB, login: loginB } = await accountOf(b.relativeId);
+      const [claimedB, resetB] = await inOrderBehind(
+        `select 1 from accounts where id = '${accountB}' for update`,
+        () => claim(keyB, launch(chatB)),
+        () => reset(b.relativeId),
+      );
+      expect(claimedB.status, JSON.stringify(claimedB.body)).toBe(200);
+      expect(resetB.status, JSON.stringify(resetB.body)).toBe(200);
+      expect((await signIn(loginB, CHOSEN)).status).toBe(401);
+      expect((await accountOf(b.relativeId)).must_change_password).toBe(true);
+    });
+  });
+
   describe('the job of a key that expired unused', () => {
     const run = (keyId: string) =>
       t.app
@@ -511,7 +794,8 @@ describe('the claim of a family account through the bot', () => {
       const unusedId = keys.find((key) => key.student_id === unused.studentId)?.id ?? '';
       const usedId = keys.find((key) => key.student_id === used.studentId)?.id ?? '';
 
-      await run(unusedId);
+      // Taken early, the job fails so that pg-boss tries again; nothing is logged.
+      await expect(run(unusedId)).rejects.toThrow('not expired yet');
       expect(await t.entries('telegram.claim_key_expired', unusedId)).toEqual([]);
       t.clock.advance(15 * MINUTE_MS);
       await run(unusedId);

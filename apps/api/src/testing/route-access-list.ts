@@ -318,6 +318,7 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   'POST /api/auth/password-reset/confirm': 'public',
   // Task 11.4 (`02`: "the Telegram bot's webhook, which checks the secret Telegram sends with
   // each update"; plan of #298, review decision 1, Look first).
+  // Task 11.36: the mini app's claim of a family account with the bot's one-time key.
   'POST /api/telegram/claim': 'public',
   'POST /api/telegram/webhook': 'public',
   // Task 11.1 (decision 2 of pull request #292, Look first): a parent session reaches the four

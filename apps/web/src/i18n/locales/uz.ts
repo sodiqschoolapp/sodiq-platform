@@ -3676,7 +3676,6 @@ export const uz: Texts<'one' | 'other'> = {
     },
     claim: {
       title: 'Parolingizni tanlang',
-      text: 'Bu oilangizning logini. Parol tanlang: brauzerda ham u bilan kirasiz.',
       openFromBot: 'Bu sahifani maktabning Telegram boti tugmasi orqali oching.',
       submit: 'Saqlash va ochish',
     },
@@ -5499,6 +5498,7 @@ export const uz: Texts<'one' | 'other'> = {
       feedback_report: 'Fikr-mulohaza',
       subscription: 'Obuna',
       telegram_link: 'Telegram chati',
+      bot_claim_key: 'Botning roʻyxatdan oʻtish kaliti',
       integration_key: 'Integratsiya kaliti',
       assistant_conversation: 'Yordamchi suhbati',
       past_mark_upload: 'Oʻtgan baholar yuklamasi',

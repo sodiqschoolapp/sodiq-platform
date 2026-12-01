@@ -1374,12 +1374,14 @@ export class Sessions {
         .where('id', '=', claim.student_id)
         .forUpdate()
         .executeTakeFirst();
-      const held = await transaction
+      // The relative's account row: the lock of the slips and of a "Yes" (its account never
+      // changes once given: `relative_account_linked`, 0158).
+      await transaction
         .selectFrom('relative_accounts')
         .select('account_id')
         .where('relative_id', '=', claim.relative_id)
         .forUpdate()
-        .executeTakeFirst();
+        .execute();
       const account = await transaction
         .selectFrom('accounts')
         .select(['id', 'login', 'locked_at', 'must_change_password', 'language'])
@@ -1405,11 +1407,7 @@ export class Sessions {
             )
         ) as ok
       `.execute(transaction);
-      if (
-        account.locked_at !== null ||
-        held?.account_id !== account.id ||
-        responsible.rows[0]?.ok !== true
-      ) {
+      if (account.locked_at !== null || responsible.rows[0]?.ok !== true) {
         throw new ApiException('claim_not_allowed', 409);
       }
       await transaction
@@ -1470,13 +1468,9 @@ export class Sessions {
         sessionId: session.id,
         telegramUserId: launch.telegramUserId,
         firstName: launch.firstName,
+        phone: claim.phone,
         ...(origin.requestId === undefined ? {} : { requestId: origin.requestId }),
       });
-      const chat = await transaction
-        .selectFrom('bot_chats')
-        .select('phone')
-        .where('telegram_user_id', '=', launch.telegramUserId)
-        .executeTakeFirst();
       // `10`, Audit: "A claim is logged with the chat and the phone".
       await this.audit.record(transaction, {
         branchId,
@@ -1487,7 +1481,7 @@ export class Sessions {
           accountId: account.id,
           studentId: claim.student_id,
           telegramUserId: launch.telegramUserId,
-          phone: chat?.phone ?? null,
+          phone: claim.phone,
           telegramLinkId: linkId,
         },
         ...(origin.requestId === undefined ? {} : { requestId: origin.requestId }),
