@@ -120,11 +120,25 @@ test('asks for a reset from the sign-in page, chooses a new password with the li
   await expect(heading(page, en.account.title)).toBeVisible();
   const photo = page.getByRole('region', { name: en.account.photoTitle });
   await expect(photo.getByRole('button', { name: en.account.photoAdd })).toBeVisible();
+  // Task 11.37: the photo is waited for by the state it comes from, the save and the read of the
+  // saved photo, not by a time: the server makes the photo, which took longer than the 5 s of
+  // a visibility check on a busy runner (CI, 29 November 2026).
+  const isPhoto = (url: string) => new URL(url).pathname === '/api/auth/photo';
+  const saved = page.waitForResponse(
+    (response) => isPhoto(response.url()) && response.request().method() === 'PUT',
+    { timeout: 0 },
+  );
+  const read = page.waitForResponse(
+    (response) => isPhoto(response.url()) && response.request().method() === 'GET' && response.ok(),
+    { timeout: 0 },
+  );
   await photo.getByLabel(en.account.photoAdd).setInputFiles({
     name: 'photo.png',
     mimeType: 'image/png',
     buffer: pngOf(400, 300),
   });
+  expect((await saved).ok()).toBe(true);
+  await read;
   await expect(photo.getByRole('img', { name: 'Madina Xolmatova' })).toBeVisible();
   await screenshot(page, 'own-photo');
 

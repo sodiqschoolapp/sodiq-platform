@@ -89,12 +89,26 @@ test('the People tabs scroll in their row at phone width', async ({ page }) => {
   await page.goto('/people/staff');
   const tabs = page.getByRole('navigation', { name: en.people.sections, exact: true });
   await expect(tabs).toBeVisible();
-  // One row: every tab on the line of the first.
-  const tops: number[] = [];
-  for (const link of await tabs.getByRole('link').all()) {
-    const box = await link.boundingBox();
-    tops.push(Math.round(box?.y ?? -1));
-  }
+  // One row: every tab on the line of the first. Task 11.37: the tops are read once the row has
+  // settled (two reads in a row the same), then checked once; read just after the row showed,
+  // a tab still being laid out stood on another line (CI on main, 1 December 2026). A row that
+  // stays on two lines settles there and still fails.
+  const topsOf = async () => {
+    const tops: number[] = [];
+    for (const link of await tabs.getByRole('link').all()) {
+      const box = await link.boundingBox();
+      tops.push(Math.round(box?.y ?? -1));
+    }
+    return tops;
+  };
+  let tops = await topsOf();
+  await expect
+    .poll(async () => {
+      const previous = tops;
+      tops = await topsOf();
+      return JSON.stringify(tops) === JSON.stringify(previous);
+    })
+    .toBe(true);
   expect(new Set(tops).size).toBe(1);
   // The page itself does not scroll sideways; the row does.
   expect(await page.evaluate<number>(SIDEWAYS)).toBe(0);

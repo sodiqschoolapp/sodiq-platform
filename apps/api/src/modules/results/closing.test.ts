@@ -3576,7 +3576,11 @@ describe('the closing checklist (07, Closing a quarter)', () => {
           .select('id')
           .orderBy('id')
           .execute(),
-        audit: await t.database.migrator.selectFrom('audit_log').select('id').orderBy('id').execute(),
+        audit: await t.database.migrator
+          .selectFrom('audit_log')
+          .select('id')
+          .orderBy('id')
+          .execute(),
       });
       // The roles are given first: giving one writes to the audit log.
       const viceBrowser = await account();
