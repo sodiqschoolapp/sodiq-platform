@@ -994,6 +994,70 @@ describe('announcements and events', () => {
       ).toHaveLength(1);
     });
 
+    // Task 11.35 (pull request #423, decision 2): one delivery per chat of the account, each in
+    // its chat's language; a chat that blocked the bot, or one unlinked before the send, stops
+    // only its own delivery.
+    it('sends to each chat of an account in its own language; a blocked or ended chat stops only its own', async () => {
+      const extra: Record<'en' | 'blocked' | 'ended', string> = { en: '', blocked: '', ended: '' };
+      for (const key of ['en', 'blocked', 'ended'] as const) {
+        nextChat += 1;
+        extra[key] = String(nextChat);
+        await t.database.migrator
+          .insertInto('telegram_links')
+          .values({
+            account_id: motherA.accountId,
+            telegram_user_id: extra[key],
+            linked_at: new Date('2026-10-01T10:00:00+05:00'),
+            language: key === 'en' ? 'en' : 'uz',
+            bot_blocked_at: key === 'blocked' ? new Date('2026-10-02T10:00:00+05:00') : null,
+          })
+          .execute();
+      }
+      const one = await made(
+        a.branch,
+        { ...event({ kind: 'grades', grades: [7] }), title: 'Several chats' },
+        cookies.vice,
+      );
+      await delivery().fanOut(one.id);
+      await t.database.migrator
+        .updateTable('telegram_links')
+        .set({ ended_at: t.clock.now(), end_reason: 'unlinked' })
+        .where('telegram_user_id', '=', extra.ended)
+        .execute();
+      await deliverDue();
+      const statuses = await t.database.migrator
+        .selectFrom('announcement_deliveries')
+        .innerJoin(
+          'telegram_links',
+          'telegram_links.id',
+          'announcement_deliveries.telegram_link_id',
+        )
+        .select(['telegram_links.telegram_user_id as chat', 'announcement_deliveries.status'])
+        .where('announcement_deliveries.announcement_id', '=', one.id)
+        .orderBy('telegram_links.telegram_user_id')
+        .execute();
+      expect(statuses).toEqual(
+        [
+          { chat: motherA.chat, status: 'delivered' },
+          { chat: extra.en, status: 'delivered' },
+          { chat: extra.blocked, status: 'blocked' },
+          { chat: extra.ended, status: 'no_chat' },
+        ].sort((x, y) => x.chat.localeCompare(y.chat)),
+      );
+      const titled = (chat: string) =>
+        toChat(chat).filter((message) => message.text.includes('Several chats'));
+      expect(titled(motherA.chat)[0]?.text).toMatch(/^Школа Sodiq: мероприятие/u);
+      expect(titled(extra.en)[0]?.text).toMatch(/^Sodiq School: event/u);
+      expect(titled(extra.blocked)).toEqual([]);
+      expect(titled(extra.ended)).toEqual([]);
+      // The chats of this test end, so the tests below meet one chat of the mother.
+      await t.database.migrator
+        .updateTable('telegram_links')
+        .set({ ended_at: t.clock.now(), end_reason: 'unlinked' })
+        .where('telegram_user_id', 'in', [extra.en, extra.blocked])
+        .execute();
+    });
+
     it('holds a message in the quiet hours and sends it when they end', async () => {
       const one = await made(
         a.branch,
