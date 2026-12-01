@@ -26,10 +26,11 @@ export function TelegramStartPage(): React.JSX.Element {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const target = useSearch({ from: '/portal/telegram' });
+  const { login: givenLogin, ...target } = useSearch({ from: '/portal/telegram' });
   const launch = telegramLaunchData();
   const [asking, setAsking] = useState(false);
-  const [login, setLogin] = useState('');
+  // Task 11.36: the login the bot showed, filled in.
+  const [login, setLogin] = useState(givenLogin ?? '');
   const [password, setPassword] = useState('');
   const [checked, setChecked] = useState(false);
   const started = useRef(false);

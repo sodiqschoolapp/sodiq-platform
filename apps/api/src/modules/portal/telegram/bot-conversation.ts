@@ -579,7 +579,7 @@ export class BotConversation {
     if (said.kind === 'button' && said.data.startsWith('y:')) {
       const studentId = said.data.slice(2);
       if (chat.offered.includes(studentId)) {
-        return this.yes(transaction, chatId, chat.branchId, studentId, now, texts);
+        return this.yes(transaction, chatId, chat.branchId, studentId, now, chat.language ?? 'uz');
       }
     }
     if (said.kind === 'button' && (said.data === 'n' || said.data === 'x')) {
@@ -619,8 +619,9 @@ export class BotConversation {
     branchId: string,
     studentId: string,
     now: Date,
-    texts: BotSignUpTexts,
+    language: Language,
   ): Promise<TelegramWebhookAnswer> {
+    const texts = BOT_SIGN_UP_TEXTS[language];
     const outcome = await this.transactions.run([branchId], (transaction) =>
       this.claimFor(transaction, chatId, branchId, studentId, now),
     );
@@ -630,8 +631,16 @@ export class BotConversation {
         return this.message(chatId, texts.contactSchool);
       case 'too_many':
         return this.message(chatId, texts.tooManyClaims);
-      case 'has_password':
-        return this.message(chatId, fillBotText(texts.hasPassword, { login: outcome.login }));
+      case 'has_password': {
+        // The usual sign-in with the login filled in (the spec change's proposal, §4.3).
+        const signIn = new URL(this.url(MINI_APP_PATH));
+        signIn.searchParams.set('login', outcome.login);
+        return this.message(chatId, fillBotText(texts.hasPassword, { login: outcome.login }), {
+          inline_keyboard: [
+            [{ text: TELEGRAM_TEXTS[language].openPortal, web_app: { url: signIn.toString() } }],
+          ],
+        });
+      }
       case 'key': {
         const address = new URL(this.url(MINI_APP_CLAIM_PATH));
         address.searchParams.set('key', outcome.key);

@@ -589,7 +589,9 @@ describe('the sign-up through the bot', () => {
         const chatId = await offered(['Hamidov', 'Doniyor']);
         const answer = await press(chatId, `y:${child.studentId}`);
         expect(answer.text).toBe(fillBotText(uz.hasPassword, { login: account.login }));
-        expect(answer.reply_markup).toBeUndefined();
+        // The usual sign-in with the login filled in; no key.
+        const url = answer.reply_markup?.inline_keyboard?.[0]?.[0]?.web_app?.url ?? '';
+        expect(url).toBe(`${WEB_ORIGIN}/portal/telegram?login=${account.login}`);
       }
       expect(await keysOf(child.studentId)).toEqual([]);
       later(1);
@@ -640,9 +642,10 @@ describe('the sign-up through the bot', () => {
       const child = await pupil(room, 'Rasulov', 'Sardor');
       for (let i = 0; i < 3; i += 1) {
         const chatId = await offered(['Rasulov', 'Sardor']);
-        expect((await press(chatId, `y:${child.studentId}`)).text).toContain(
-          uz.choosePassword.split(':')[0] ?? '',
-        );
+        expect(
+          (await press(chatId, `y:${child.studentId}`)).reply_markup?.inline_keyboard?.[0]?.[0]
+            ?.text,
+        ).toBe(uz.choosePasswordButton);
         later(1);
       }
       expect(await keysOf(child.studentId)).toHaveLength(3);
@@ -704,7 +707,9 @@ describe('the sign-up through the bot', () => {
         )
         .execute();
       expect(accounts).toHaveLength(1);
-      expect(answers.every((answer) => answer.text?.startsWith('Login:') === true)).toBe(true);
+      for (const answer of answers) {
+        expect(answer.reply_markup?.inline_keyboard?.[0]?.[0]?.text).toBe(uz.choosePasswordButton);
+      }
       later(1);
     });
 

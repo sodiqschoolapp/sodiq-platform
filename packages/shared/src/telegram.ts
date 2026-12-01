@@ -227,16 +227,15 @@ export const BOT_LANGUAGE_NAMES: Readonly<Record<Language, string>> = {
 export const BOT_CHOOSE_LANGUAGE = 'Tilni tanlang / Выберите язык / Choose a language';
 
 const signUpUz: BotSignUpTexts = {
-  askPhone:
-    'Telefon raqamingizni ulashing: pastdagi «Raqamni ulashish» tugmasini bosing. Raqam faqat yozuv uchun saqlanadi.',
-  sharePhone: 'Raqamni ulashish',
+  askPhone: 'Telefon raqamingizni yuboring.',
+  sharePhone: '📱 Raqamni yuborish',
   phoneNotOwn: 'Faqat oʻz raqamingizni tugma orqali ulashing.',
   notice:
     "Farzandlaringiz bir nechta filialda o'qisa, xohlagan bir farzandingizning filial, sinf va ism familiyasi bilan qidiring. Bittasini ulashingiz bilan boshqalari ham sizga ko'rinadi.",
   confirm: 'Tasdiqlash',
-  chooseBranch: 'Filialni tanlang:',
+  chooseBranch: 'Farzandingiz qaysi filialda oʻqiydi?',
   noBranches: 'Hozircha filial yoʻq. Maktabga murojaat qiling.',
-  chooseGrade: 'Sinfni tanlang:',
+  chooseGrade: 'Nechanchi sinfda oʻqiydi?',
   grade: '{grade}-sinf',
   noGrades:
     'Bu filialda bu yil sinflar yoʻq. Boshqa filialni tanlang yoki maktabga murojaat qiling.',
@@ -250,29 +249,27 @@ const signUpUz: BotSignUpTexts = {
   notFound: 'Oʻquvchi topilmadi. Yozilishini tekshiring.',
   tooManySearches:
     'Bir soatda qidiruvlar soni tugadi. Keyinroq urinib koʻring yoki maktabga murojaat qiling.',
-  contactSchool: 'Bu farzandni bot orqali ulab boʻlmaydi. Maktabga murojaat qiling.',
+  contactSchool: 'Bu farzandni bot orqali ulab boʻlmaydi. Iltimos, maktabga murojaat qiling.',
   tooManyClaims: 'Bugun bu farzand uchun urinishlar soni tugadi. Maktabga murojaat qiling.',
   hasPassword:
-    'Bu oilaning akkaunti allaqachon bor. Login: {login}. Parolni uni ulagan oila aʼzosidan soʻrang yoki maktabdan parolni tiklashni soʻrang.',
-  choosePassword:
-    'Login: {login}. Parol tanlash uchun tugmani bosing. Tugma 15 daqiqa ishlaydi va faqat siz uchun.',
-  choosePasswordButton: 'Parol tanlash',
+    'Bu farzand allaqachon ulangan, login: {login}. Parolni ulagan oila aʼzosidan soʻrang yoki maktabdan parolni tiklashni soʻrang.',
+  choosePassword: 'Hammasi tayyor. Parol oʻrnatish uchun ilovani oching. Login: {login}',
+  choosePasswordButton: 'Ilovani ochish',
   changeLanguage: 'Tilni oʻzgartirish',
   languageChanged: 'Til oʻzgartirildi.',
   pressAgain: 'Bu tugma eskirgan. Iltimos, quyidagidan tanlang.',
 };
 
 const signUpRu: BotSignUpTexts = {
-  askPhone:
-    'Поделитесь номером телефона: нажмите кнопку «Поделиться номером» внизу. Номер сохраняется только для записи.',
-  sharePhone: 'Поделиться номером',
+  askPhone: 'Отправьте ваш номер телефона.',
+  sharePhone: '📱 Отправить номер',
   phoneNotOwn: 'Поделитесь только своим номером через кнопку.',
   notice:
-    'Если ваши дети учатся в нескольких филиалах, ищите по филиалу, классу, фамилии и имени любого одного ребёнка. Как только вы подключите одного, остальные тоже станут вам видны.',
+    'Если ваши дети учатся в разных филиалах, найдите любого из них по филиалу, классу, фамилии и имени. Как только вы подключите одного, остальные тоже станут вам видны.',
   confirm: 'Подтвердить',
-  chooseBranch: 'Выберите филиал:',
+  chooseBranch: 'В каком филиале учится ваш ребёнок?',
   noBranches: 'Пока нет филиалов. Обратитесь в школу.',
-  chooseGrade: 'Выберите класс:',
+  chooseGrade: 'В каком классе?',
   grade: '{grade} класс',
   noGrades:
     'В этом филиале в этом году нет классов. Выберите другой филиал или обратитесь в школу.',
@@ -285,29 +282,27 @@ const signUpRu: BotSignUpTexts = {
   noneOfThese: 'Никто из них',
   notFound: 'Ученик не найден. Проверьте написание.',
   tooManySearches: 'Поиски на этот час закончились. Попробуйте позже или обратитесь в школу.',
-  contactSchool: 'Этого ребёнка нельзя подключить через бота. Обратитесь в школу.',
+  contactSchool: 'Этого ребёнка нельзя подключить через бота. Пожалуйста, обратитесь в школу.',
   tooManyClaims: 'На сегодня попытки для этого ребёнка закончились. Обратитесь в школу.',
   hasPassword:
-    'У этой семьи уже есть аккаунт. Логин: {login}. Спросите пароль у члена семьи, который его подключил, или попросите школу сбросить пароль.',
-  choosePassword:
-    'Логин: {login}. Нажмите кнопку, чтобы выбрать пароль. Кнопка действует 15 минут и только для вас.',
-  choosePasswordButton: 'Выбрать пароль',
+    'Этот ребёнок уже подключён, логин: {login}. Спросите пароль у члена семьи, который подключил, или попросите школу сбросить пароль.',
+  choosePassword: 'Всё готово. Откройте приложение, чтобы задать пароль. Логин: {login}',
+  choosePasswordButton: 'Открыть приложение',
   changeLanguage: 'Сменить язык',
   languageChanged: 'Язык изменён.',
   pressAgain: 'Эта кнопка устарела. Пожалуйста, выберите из следующего.',
 };
 
 const signUpEn: BotSignUpTexts = {
-  askPhone:
-    'Share your phone number: press the "Share my number" button below. The number is kept as a record only.',
-  sharePhone: 'Share my number',
+  askPhone: 'Send your phone number.',
+  sharePhone: '📱 Send my number',
   phoneNotOwn: 'Share only your own number, with the button.',
   notice:
-    'If your children study in several branches, search with the branch, class and name of any one of them. Once you connect one, you will see the others too.',
+    'If your children study in different branches, search for any one of them by branch, grade and full name. Once you connect one, the others will appear too.',
   confirm: 'Confirm',
-  chooseBranch: 'Choose the branch:',
+  chooseBranch: 'Which branch does your child study at?',
   noBranches: 'There are no branches yet. Contact the school.',
-  chooseGrade: 'Choose the grade:',
+  chooseGrade: 'Which grade?',
   grade: 'Grade {grade}',
   noGrades: 'This branch has no classes this year. Choose another branch or contact the school.',
   askName: 'Surname and first name:',
@@ -320,13 +315,12 @@ const signUpEn: BotSignUpTexts = {
   notFound: 'No student found. Check the spelling.',
   tooManySearches:
     'You have used the searches of this hour. Try again later or contact the school.',
-  contactSchool: 'This child cannot be connected through the bot. Contact the school.',
+  contactSchool: 'This child cannot be connected through the bot. Please contact the school.',
   tooManyClaims: 'The attempts for this child are used up for today. Contact the school.',
   hasPassword:
-    'This family already has an account. Login: {login}. Ask the family member who connected it for the password, or ask the school for a reset.',
-  choosePassword:
-    'Login: {login}. Press the button to choose your password. The button works for 15 minutes and only for you.',
-  choosePasswordButton: 'Choose a password',
+    'This child is already connected, login {login}. Ask the family member who connected for the password, or ask the school to reset it.',
+  choosePassword: 'All set. Open the app to choose your password. Login: {login}',
+  choosePasswordButton: 'Open the app',
   changeLanguage: 'Change language',
   languageChanged: 'The language is changed.',
   pressAgain: 'That button is out of date. Please choose from the following.',

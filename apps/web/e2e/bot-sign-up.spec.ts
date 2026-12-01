@@ -92,7 +92,7 @@ test('a mother finds her son through the bot and chooses her password in the min
   expect(offer.text).toBe('Is this your child? Salohiddinov Muhammad, 7 Seeded');
   const yes = buttonNamed(offer, 'Yes');
   const answer = await press(request, yes?.callback_data ?? '');
-  const button = buttonNamed(answer, 'Choose a password');
+  const button = buttonNamed(answer, 'Open the app');
   const address = new URL(button?.web_app?.url ?? 'http://invalid');
   const login = address.searchParams.get('login') ?? '';
   expect(login).not.toBe('');

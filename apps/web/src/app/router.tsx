@@ -77,6 +77,7 @@ import {
   portalQuarterSearch,
   portalSearch,
   portalTargetSearch,
+  telegramStartSearch,
 } from '@/features/portal/portal-search';
 import { PortalTimetablePage } from '@/features/portal/portal-timetable-page';
 import { PortalTodayPage } from '@/features/portal/portal-today-page';
@@ -379,7 +380,7 @@ const portalAnnouncementsRoute = createRoute({
 const telegramStartRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/portal/telegram',
-  validateSearch: portalTargetSearch,
+  validateSearch: telegramStartSearch,
   component: TelegramStartPage,
   pendingComponent: AuthPendingPage,
 });
