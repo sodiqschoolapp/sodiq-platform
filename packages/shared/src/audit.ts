@@ -44,6 +44,9 @@ export const AUDIT_ACTION_GROUPS = {
     'parent_account.first_sign_in',
     // Task 11.31: a Parent login made again by the Super Admin.
     'parent_account.login_remade',
+    // Task 11.34: the school switched to family accounts, and each account it switched off.
+    'family_accounts.switch',
+    'parent_account.switched_off',
     // Task 11.4: the Telegram chat link of a Parent account began, moved to another chat, ended.
     'telegram.linked',
     'telegram.moved',

@@ -72,6 +72,8 @@ const SCHOOL_WIDE_TABLES: Record<string, string> = {
     "The bot's message of a new login to a chat linked to a renamed Parent account; links and accounts have no branch (0160); a row holds a login, ids and a moment (task 11.31, plan of pull request #419).",
   telegram_links:
     'The Telegram chat link of a Parent account, which has no branch, written at sign-in before any branch is known; a row holds ids, a Telegram user id and moments (task 11.4, pull request #298).',
+  family_accounts_switch:
+    'The one moment the whole school switched to family accounts, written once by the Super Admin (edge/close-relatives, last row; task 11.34, decision 3 of pull request #422, Look first): one row, no branch, nothing personal beyond the account that switched.',
   digest_settings:
     "The parents' digest time and quiet hours of the whole school, one row set by the Super Admin (10, The parents' digest; task 11.5, pull request #299). Clock times only.",
   assistant_settings:
@@ -278,9 +280,9 @@ const SECURITY_DEFINER_FUNCTIONS: Record<string, string> = {
   'student_active_at(uuid,timestamp with time zone)':
     "Whether a student is active on the date of a moment in the time zone of the student's branch, a yes or no asked by sign-in, which comes before any branch is known (task 11.1, decision 6 of pull request #292).",
   'parent_account_blocked(uuid,timestamp with time zone)':
-    'Whether a Parent account can no longer sign in (relative archived or merged, or no live link with portal access on to an active student in any branch), a yes or no asked by sign-in and by every request of a parent session, before any branch is known (10, Telegram: "when the account can no longer sign in"; task 11.1, decision 6 of pull request #292).',
+    'Whether a Parent account can no longer sign in (relative archived or merged, or no live link with portal access on to an active student in any branch; from the switch to family accounts, only a link where the relative is the main contact, task 11.34), a yes or no asked by sign-in and by every request of a parent session, before any branch is known (10, Telegram: "when the account can no longer sign in"; task 11.1, decision 6 of pull request #292).',
   'portal_children(uuid,timestamp with time zone)':
-    "The children a Parent account may see at a moment (open link, portal access on, relative not archived or merged, student active), each with its present branch, first and last name and class: the child scope of every portal route, read before any branch is known, since a parent's session names none and a child may be in any branch (10, What parents see; task 11.2, decisions 3 and 4 of pull request #294, Look first). Nothing else of the student.",
+    "The children a Parent account may see at a moment (open link, portal access on, the relative the main contact once the school switched to family accounts (task 11.34), relative not archived or merged, student active), each with its present branch, first and last name and class: the child scope of every portal route, read before any branch is known, since a parent's session names none and a child may be in any branch (10, What parents see; task 11.2, decisions 3 and 4 of pull request #294, Look first). Nothing else of the student.",
   'portal_child_branches(uuid,uuid,date,date,timestamp with time zone)':
     "The branches of a child's class memberships over a span of dates, with the part of the span each covers, only for a child in the account's scope (task 11.2, decision 6 of pull request #294): a branch move accepted ahead keeps the old branch until it takes effect, so a week can lie in two branches. Ids and dates only.",
   'portal_past_mark_branches(uuid,uuid,timestamp with time zone)':
@@ -361,6 +363,10 @@ const SECURITY_DEFINER_FUNCTIONS: Record<string, string> = {
     'For the relatives the search found, each live link’s child in every branch: first name, class on that branch’s date, branch name and whether the relative is that child’s main contact, only; no student id, surname or UID (04, Adding a relative: "each linked child’s first name, class and branch"; task 11.32, item 5 of the owner’s spec change, Look first).',
   'relative_family(uuid,timestamp with time zone)':
     'The active brothers and sisters of a student of a branch of the request (students sharing a live linked relative), in every branch: the student id only when its branch is one of the request (null otherwise), the branch and its name, and the relative ids of the main contact and the live links (04, Change responsible: "for them too" and the warning naming the others; edge/close-relatives, brothers and sisters; task 11.32).',
+  'family_switch_accounts(timestamp with time zone)':
+    "The preview of the switch to family accounts, for the Super Admin's school-wide page: the Parent accounts the switch would block that can still sign in, each with the relative's name, the login, own password or not and the counts of open chats and sessions, by the same rule as parent_account_blocked (edge/close-relatives, last row; task 11.34, decision 3 of pull request #422, Look first). No student.",
+  'family_switch_no_main(timestamp with time zone)':
+    'The active students with a live relative and no main contact, listed apart in the preview of the switch to family accounts for the Super Admin (task 11.34, decision 10 of pull request #422): first and last name, class and branch name, never an id.',
   'family_links(timestamp with time zone)':
     'The families of active students linked through shared live relatives, joined across branches and numbered per call (family_no, child_no), so that a family across branches is seen whole (edge/close-relatives, brothers and sisters with different responsible relatives; task 11.33, 0200): the student id, names and class only for the branches of the transaction, a relative id and its name, creation, own password and first chat only for a relative linked to an active student of them; null otherwise, no id of another branch.',
   'relative_for_link(uuid)':

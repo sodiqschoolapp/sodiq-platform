@@ -96,9 +96,18 @@ export function ParentAccountPart({ relativeId, name }: { relativeId: string; na
       ) : account.data === undefined ? (
         <LoadingOutline lines={2} />
       ) : account.data.account === null ? (
-        <p className="text-sm">{t('people.parentAccount.none')}</p>
+        <p className="text-sm">
+          {account.data.responsible
+            ? t('people.parentAccount.none')
+            : t('people.parentAccount.notResponsible')}
+        </p>
       ) : (
         <>
+          {account.data.responsible ? null : (
+            <p className="text-sm" data-not-responsible="">
+              {t('people.parentAccount.notResponsibleHeld')}
+            </p>
+          )}
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             <dt className="text-muted-foreground">{t('people.parentAccount.login')}</dt>
             <dd className="font-mono">{account.data.account.login}</dd>

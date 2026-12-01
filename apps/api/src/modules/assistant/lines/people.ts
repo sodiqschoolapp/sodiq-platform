@@ -548,6 +548,20 @@ export const PEOPLE_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     basis: { kind: 'read', route: 'GET /api/people/parent-accounts/logins-to-remake', args: {} },
   },
 
+  // Task 11.34: the switch to family accounts, the Super Admin alone.
+  'GET /api/people/parent-accounts/family-switch': {
+    group: 'students',
+    description:
+      'The switch to family accounts: whether and when the school switched, the number of families whose brothers and sisters still have different responsible relatives, the Parent accounts the switch would switch off (name, login, own password or not, open chats and sessions), and the students with relatives and no main contact.',
+  },
+  'POST /api/people/parent-accounts/family-switch': {
+    kind: 'change',
+    group: 'students',
+    description:
+      'Switches the whole school to family accounts, once: only responsible relatives see their children from then on; the accounts of the preview (seen: their account ids) are switched off, their sessions and chats ended with no message. Refused while any family is split.',
+    basis: { kind: 'read', route: 'GET /api/people/parent-accounts/family-switch', args: {} },
+  },
+
   // Task 11.33: brothers and sisters under one responsible relative.
   'GET /api/people/families': {
     group: 'students',

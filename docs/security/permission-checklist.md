@@ -138,12 +138,12 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 
 ## The routes in numbers
 
-- Routes of the application: 587, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
-- Without sign-in: 5. For the own account: 24. The parent portal: 8. With a permission of the table: 549.
+- Routes of the application: 589, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
+- Without sign-in: 5. For the own account: 24. The parent portal: 8. With a permission of the table: 551.
 - Open to integration keys: 108 (tasks 10.10 and 10.11).
 - Routes with a limit inside the route: 176.
-- Routes that take an id: 449, with 951 ids (branch 792, school 107, own 20, none 32).
-- Areas of the permission table: 71.
+- Routes that take an id: 450, with 952 ids (branch 792, school 107, own 20, none 33).
+- Areas of the permission table: 72.
 
 ## Routes without a role
 
@@ -1111,6 +1111,7 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `POST /api/people/classes/:classId/parent-slips` | `body:only` | relative | branch | `src/modules/people/parent-accounts.test.ts > answers 404 for a chosen relative of another branch, of another class, or unknown` |
 | `POST /api/people/families/confirm` | `body:families[].studentIds` | student | branch | `src/modules/people/families.test.ts > answers 404 for a student of another branch, an unknown one and an unknown or unlinked relative, with both branches unchanged`<br>`repeat: src/modules/people/families.test.ts > answers a repeat of the key with the stored list, refuses it from another account and checks every repeat again` |
 | `POST /api/people/families/confirm` | `body:families[].relativeId` | relative | branch | `src/modules/people/families.test.ts > answers 404 for a student of another branch, an unknown one and an unknown or unlinked relative, with both branches unchanged`<br>`repeat: src/modules/people/families.test.ts > answers a repeat of the key with the stored list, refuses it from another account and checks every repeat again` |
+| `POST /api/people/parent-accounts/family-switch` | `body:seen` | account | none | Decision 8 of #422: the confirm switches off exactly the preview; an id that is not in the list is refused 409 family_switch_changed |
 | `POST /api/people/parent-accounts/logins-to-remake` | `body:accounts[].accountId` | account | none | Decision 6 of #419: the confirm renames exactly the preview; an id that is not in the list read again is refused 409 parent_logins_changed |
 | `POST /api/people/parent-accounts/never-used/export` | `body:ids` | relative | branch | `src/modules/people/parent-accounts.test.ts > answers 404 in the file for a relative of another branch or unknown, with nothing logged` |
 | `POST /api/people/parents/:relativeId/password-reset` | `path:relativeId` | relative | branch | `src/modules/people/parent-accounts.test.ts > answers 404 for a relative of another branch or unknown` |
@@ -1909,6 +1910,12 @@ Every area of `PERMISSIONS` (`packages/shared/src/permissions.ts`), the table th
 | --- | :-: | :-: | :-: | :-: | :-: |
 | super_admin | yes |  | yes |  |  |
 | academic_vice_principal | yes |  | yes |  |  |
+
+### `family_accounts`
+
+| Role | view | create | edit | archive | export |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| super_admin | yes |  | yes |  |  |
 
 ### `forced_deletes`
 

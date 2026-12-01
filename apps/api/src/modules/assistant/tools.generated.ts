@@ -1456,6 +1456,12 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
     "path": "/api/people/families",
     "parameters": []
   },
+  "GET /api/people/parent-accounts/family-switch": {
+    "name": "FamilySwitchController_preview",
+    "method": "GET",
+    "path": "/api/people/parent-accounts/family-switch",
+    "parameters": []
+  },
   "GET /api/people/parent-accounts/logins-to-remake": {
     "name": "ParentLoginsController_preview",
     "method": "GET",
@@ -8916,6 +8922,30 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       },
       "required": [
         "families"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "POST /api/people/parent-accounts/family-switch": {
+    "name": "FamilySwitchController_confirm",
+    "method": "POST",
+    "path": "/api/people/parent-accounts/family-switch",
+    "parameters": [],
+    "body": {
+      "type": "object",
+      "properties": {
+        "seen": {
+          "maxItems": 5000,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
+      },
+      "required": [
+        "seen"
       ],
       "additionalProperties": false
     }

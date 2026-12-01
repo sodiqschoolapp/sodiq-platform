@@ -766,6 +766,12 @@ export interface ExemptionSubjects {
   subject_id: string;
 }
 
+export interface FamilyAccountsSwitch {
+  id: Generated<boolean>;
+  switched_at: Timestamp;
+  switched_by: string;
+}
+
 export interface FeedbackReports {
   account_id: string;
   app_version: number | null;
@@ -2706,6 +2712,7 @@ export interface DB {
   exemption_spans: ExemptionSpans;
   exemption_subjects: ExemptionSubjects;
   exemptions: Exemptions;
+  family_accounts_switch: FamilyAccountsSwitch;
   feedback_reports: FeedbackReports;
   floors: Floors;
   forced_deletes: ForcedDeletes;

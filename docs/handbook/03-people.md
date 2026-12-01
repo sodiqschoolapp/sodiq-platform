@@ -105,3 +105,47 @@ Brothers and sisters have one responsible relative, who holds the family account
 | The Academic Vice Principal tries to confirm a family with a child in another branch | Not offered; the server refuses it: the Super Admin fixes it. |
 | Brothers and sisters share no relative record (the mother was entered twice) | They are not found as a family. Merge the two records of the mother, or link one relative to both children; the family then appears. |
 | Every family already has one responsible relative | "Every family has one responsible relative". |
+
+### Family accounts and the switch
+
+Each student has one family account: the account of the responsible relative (the main contact). The family shares its login and password; the other relatives are records only, with no account, slip or digest. The school moves to this with one switch, made once by the Super Admin.
+
+**Who uses it.**
+
+| Role | What the role may do |
+| --- | --- |
+| Super Admin | Opens the preview and makes the switch, for the whole school |
+
+**How it works.**
+
+1. Put every family under one responsible relative first (Brothers and sisters under one responsible relative, above).
+2. **People → Parents**, then **Switch to family accounts** (**Oilaviy akkauntlarga oʻtish**).
+3. The page shows: the families whose brothers and sisters still have different responsible relatives (there must be none), the accounts that will be switched off (the relative's name, the login, signed in or not, the Telegram chats), and the students with relatives but no responsible relative.
+4. Press **Switch to family accounts**, read the question and confirm.
+5. The page then says when and by whom the school switched.
+
+**Rules.**
+
+- Until the switch, every Parent account keeps seeing the children it saw before.
+- From the switch, a parent sees only the children their relative is responsible for (main contact), with portal access on, in any branch. The digest and the announcements follow the same rule, and also need "receives notices" on.
+- The switch switches off every account whose relative is responsible for no active student: its sign-ins and Telegram chats end at once, with no message. The relative's record stays.
+- The switch waits while any family still has different responsible relatives.
+- The switch is made once and cannot be undone.
+- After the switch, a change of responsible relative (Change responsible) moves the child to the new relative's account at once and out of the old one. An account left with no child is refused from its next request, and that sign-in ends.
+- Slips are printed only for responsible relatives. A relative who is not responsible gets no slip and is not listed among the slips of a class.
+- "Portal access" and "Receives notices" are shown only on the responsible relative's link. The other relatives show **Record only** (**Faqat yozuv**).
+- A password reset of a relative who is not responsible is refused after the switch. Before it, it works as before.
+- The Parent page says **Not the responsible relative** when the relative holds no family account.
+- The switch and every account it switched off are in the audit log.
+
+**What happens if…**
+
+| Case | What happens |
+| --- | --- |
+| A family is still split | The button is off and the page names how many families to fix, with a link to them. |
+| Someone changed the accounts between opening the page and confirming | "The accounts to switch off changed since the preview was shown." Nothing is switched; the page reads the preview again. |
+| The school already switched | "The school has already switched to family accounts." |
+| A father who is not responsible tries to sign in after the switch | He is refused as with a wrong password; his Telegram chat no longer opens the portal. |
+| The mother is responsible for children in two branches | She sees both in her one account. |
+| The father is made responsible again later | His account sees the child again; he signs in again with the same password. |
+| Printing a slip for a relative who is not responsible | "This relative is not the responsible relative of a student here, so they have no family account." |

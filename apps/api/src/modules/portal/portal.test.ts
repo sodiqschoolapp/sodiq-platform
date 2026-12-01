@@ -417,6 +417,28 @@ describe('the parent portal', () => {
       }
     });
 
+    // Task 11.34 (Done when: "the privacy tests of 11.2 to 11.7 pass with the new scope"): every
+    // case above again, with the school switched to family accounts before the moment; the
+    // parent is the main contact of its own children, so they stay, and nothing else comes in.
+    it('keeps every case above with the school switched to family accounts', async () => {
+      await parents.switched(new Date('2026-10-01T09:00:00+05:00'), async () => {
+        const ids = portalChildrenSchema
+          .parse(ok(await get(parent, '/api/portal/children')))
+          .children.map((one) => one.id);
+        expect(ids.sort()).toEqual([child, secondChild].sort());
+        for (const path of routes(child)) {
+          expect((await get(parent, path)).status, path).toBe(200);
+        }
+        for (const id of [otherFamily, linkOff, unlinked, left, notLinked, randomUUID()]) {
+          for (const path of routes(id)) {
+            const response = await get(parent, path);
+            expect([response.status, codeOf(response)], path).toEqual([404, 'not_found']);
+            expect(JSON.stringify(response.body)).not.toContain('Malika');
+          }
+        }
+      });
+    });
+
     it('refuses the next request once portal access is switched off, and answers again when on', async () => {
       const path = `/api/portal/children/${child}/timetable?date=2026-10-26`;
       expect((await get(parent, path)).status).toBe(200);
@@ -1181,6 +1203,85 @@ describe('the parent portal', () => {
           and grantee = 'PUBLIC'
       `.execute(t.database.migrator);
       expect(grants.rows).toEqual([]);
+    });
+  });
+
+  // Task 11.34 (pull request #422): from the stored moment of the switch to family accounts,
+  // a parent sees only the children whose main contact (responsible relative) they are.
+  describe('the switch to family accounts (task 11.34)', () => {
+    const routes = (studentId: string) => [
+      `/api/portal/children/${studentId}/timetable?date=2026-10-26`,
+      `/api/portal/children/${studentId}/homework?date=2026-10-26`,
+      `/api/portal/children/${studentId}/files/${file}`,
+      `/api/portal/children/${studentId}/grades`,
+      `/api/portal/children/${studentId}/attendance?date=2026-10-26`,
+      `/api/portal/children/${studentId}/rating`,
+    ];
+    const childrenOf = async (caller: { cookie: string; accountId: string }) =>
+      portalChildrenSchema
+        .parse(ok(await get(caller, '/api/portal/children')))
+        .children.map((one) => one.id)
+        .sort();
+
+    it('refuses a child the relative is not the main contact of with 404, the main contact still sees it', async () => {
+      // The child: a member of the class of the file, its own main contact; a second relative
+      // with portal access on, receives notices on, the child active: every other value lets
+      // the second relative in. The second relative is also the main contact of a child of
+      // their own, so their account can still sign in after the switch.
+      const shared = await parents.student(a.branch);
+      await member(a.branch, a.classId, shared.studentId);
+      const second = await parents.relativeOf(a.branch, shared.studentId);
+      const own = await parents.childOf(a.branch, second);
+      await member(a.branch, a.otherClass, own);
+      const secondSession = await parents.session(second);
+      const caller = { cookie: secondSession.cookie, accountId: secondSession.account.id };
+      const mainSession = await parents.session(shared.relativeId);
+      const main = { cookie: mainSession.cookie, accountId: mainSession.account.id };
+
+      // Before the switch: as in 11.2.
+      expect(await childrenOf(caller)).toEqual([shared.studentId, own].sort());
+      for (const path of routes(shared.studentId)) {
+        expect((await get(caller, path)).status, path).toBe(200);
+      }
+      await parents.switched(new Date(MOMENT), async () => {
+        for (const path of routes(shared.studentId)) {
+          const response = await get(caller, path);
+          expect([response.status, codeOf(response)], path).toEqual([404, 'not_found']);
+        }
+        expect(await childrenOf(caller)).toEqual([own]);
+        // The own child of the second relative and the main contact's view stay.
+        expect(
+          (await get(caller, `/api/portal/children/${own}/timetable?date=2026-10-26`)).status,
+        ).toBe(200);
+        expect(await childrenOf(main)).toEqual([shared.studentId]);
+        for (const path of routes(shared.studentId)) {
+          expect((await get(main, path)).status, path).toBe(200);
+        }
+      });
+      // A switch recorded after the request moment is not yet in force.
+      await parents.switched(new Date(new Date(MOMENT).getTime() + 1000), async () => {
+        expect(await childrenOf(caller)).toEqual([shared.studentId, own].sort());
+      });
+    });
+
+    it('ends the session of a relative who is the main contact of no child (401, blocked)', async () => {
+      const shared = await parents.student(a.branch);
+      await member(a.branch, a.otherClass, shared.studentId);
+      const second = await parents.relativeOf(a.branch, shared.studentId);
+      const signed = await parents.session(second);
+      const caller = { cookie: signed.cookie, accountId: signed.account.id };
+      const path = `/api/portal/children/${shared.studentId}/timetable?date=2026-10-26`;
+      expect((await get(caller, path)).status).toBe(200);
+      await parents.switched(new Date(MOMENT), async () => {
+        const refused = await get(caller, path);
+        expect([refused.status, codeOf(refused)]).toEqual([401, 'not_signed_in']);
+        const ended = await t.database.migrator
+          .selectFrom('sessions')
+          .select(['ended_at', 'end_reason'])
+          .where('account_id', '=', signed.account.id)
+          .execute();
+        expect(ended.map((one) => one.end_reason)).toEqual(['blocked']);
+      });
     });
   });
 });

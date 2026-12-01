@@ -494,6 +494,43 @@ describe('the portal rating', () => {
     expect([asStaff.status, codeOf(asStaff)]).toEqual([403, 'permission_denied']);
   });
 
+  // Task 11.34 (pull request #422): from the stored moment of the switch to family accounts, a
+  // relative who is not the child's main contact is refused as for another family's child.
+  it('refuses the rating of a child the relative is not the main contact of after the switch (404)', async () => {
+    // A second relative of Aziz: portal access on, receives notices on, Aziz active; their own
+    // child keeps their account signed in after the switch.
+    const second = await parents.relativeOf(s.branch, others.aziz);
+    await parents.childOf(s.branch, second);
+    const session = await parents.session(second);
+    const path = `/api/portal/children/${others.aziz}/rating`;
+    const main = await t.database.migrator
+      .selectFrom('student_relatives')
+      .select('relative_id')
+      .where('student_id', '=', others.aziz)
+      .where('main_contact', '=', true)
+      .where('unlinked_at', 'is', null)
+      .executeTakeFirstOrThrow();
+    const mainSession = await parents.session(main.relative_id);
+    const as = async (one: typeof session) => {
+      t.clock.set(MOMENT);
+      try {
+        await fresh(one.account.id, MOMENT);
+        return await request(t.kit.server).get(path).set('Cookie', one.cookie);
+      } finally {
+        t.clock.set(START);
+      }
+    };
+    expect((await as(session)).status).toBe(200);
+    await parents.switched(new Date(MOMENT), async () => {
+      const response = await as(session);
+      expect([response.status, codeOf(response)]).toEqual([404, 'not_found']);
+      expect(JSON.stringify(response.body)).not.toContain('Aziz');
+      // Aziz's main contact still sees Aziz, and the parent of the file their own child.
+      expect((await as(mainSession)).status).toBe(200);
+      expect((await get(`/api/portal/children/${kids.kamola}/rating`)).status).toBe(200);
+    });
+  });
+
   // Last: it closes the quarter.
   it('reads a closed quarter from its stored record as final, and a reopened journal live as provisional', async () => {
     const closer = await load.classes.account();

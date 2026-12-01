@@ -802,6 +802,7 @@ describe('a frozen permission table', () => {
       'early_warning',
       'exemptions',
       'families',
+      'family_accounts',
       'forced_deletes',
       'group_transfers',
       'groups',
@@ -878,6 +879,10 @@ describe('a frozen permission table', () => {
       ['super_admin', ['view', 'edit']],
       ['academic_vice_principal', ['view', 'edit']],
     ]);
+    // Task 11.34: the switch to family accounts, the Super Admin only, as the owner approved (item 5).
+    expect(
+      Object.entries(PERMISSIONS.family_accounts).filter(([, actions]) => actions.length > 0),
+    ).toEqual([['super_admin', ['view', 'edit']]]);
     expect(PERMISSIONS.rooms.super_admin).toEqual(['view', 'create', 'edit', 'archive', 'export']);
     expect(PERMISSIONS.divisions.super_admin).toEqual([
       'view',

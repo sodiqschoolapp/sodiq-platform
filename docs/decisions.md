@@ -65,6 +65,19 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 1 December 2026: family accounts and the switch (task 11.34)
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** The scope narrows to the responsible relative's links from the stored moment of the Super Admin's switch (`family_accounts_switch`), not from the merge; until then every link counts as before | The switch waits for the families to be under one relative (`edge/close-relatives`, last row); `CLAUDE.md`, state from stored moments. Confirmed at the plan review of #422, with the `/spec-change` wording posted on #42 |
+| **Look first.** A new area `family_accounts` (view, edit) for the Super Admin only | Build plan 11.34, item 5. Confirmed at the plan review of #422 |
+| **Look first.** `family_accounts_switch` is a school-wide table; `family_switch_accounts` and `family_switch_no_main` are SECURITY DEFINER readers for the Super Admin's school-wide route | One moment for the whole school; the preview reads every branch. Confirmed at the plan review of #422 |
+| **Look first.** `sessions.end_reason` takes `blocked` | "Its sessions and chat links end" (`edge/close-relatives`); `telegram_links` already had it |
+| The switch is made once (insert only, a fixed advisory lock first) | No way back in the spec; two confirms meet on the lock |
+| Slips follow the main contact at once; the reset, from the switch, only for a relative responsible for an active student of the branch with portal access on | Review correction 1 of the plan; permission review of the code, must-fix 2 |
+| A blocked parent's next request ends its session and its chat links (`blocked`); sign-in checks the block again under the account lock | `edge/close-relatives`, "The responsible relative changes"; the spec review of the code found the sign-in race |
+| The Parent page's account part and "Unlink" stay open to the branch's readers of a linked relative, responsible or not | A chat of an account that still signs in before the switch must be unlinkable; the account part says "Not the responsible relative" |
+
 ## 30 November 2026: brothers and sisters under one responsible relative (task 11.33)
 
 | Decision | Reason |

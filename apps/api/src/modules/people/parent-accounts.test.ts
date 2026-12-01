@@ -191,8 +191,26 @@ describe('the Parent accounts', () => {
   describe('the slips of a class', () => {
     it('lists each relative with portal access on, then prints one slip each', async () => {
       const { classId, studentId, relativeId } = await classWithParent();
-      const father = await parents.relativeOf(t.north, studentId, { fullName: 'Usmonov Botir' });
-      const uncle = await parents.relativeOf(t.north, studentId, {
+      // Task 11.34: a slip only for the responsible relative (main contact) of each student, so
+      // the father and the uncle are each the main contact of a student of their own.
+      const second = await parents.student(t.north);
+      await parents.members.member({
+        branch: t.north,
+        classId,
+        studentId: second.studentId,
+        from: '2026-09-01',
+      });
+      const father = await parents.responsibleOf(t.north, second.studentId, {
+        fullName: 'Usmonov Botir',
+      });
+      const third = await parents.student(t.north);
+      await parents.members.member({
+        branch: t.north,
+        classId,
+        studentId: third.studentId,
+        from: '2026-09-01',
+      });
+      const uncle = await parents.responsibleOf(t.north, third.studentId, {
         fullName: 'Usmonov Anvar',
         portalAccess: false,
       });
@@ -213,7 +231,10 @@ describe('the Parent accounts', () => {
       expect(slip?.login).toBe('b.usmonov');
       // Owner, 28 November 2026: eight lowercase letters and digits without look-alikes.
       expect(slip?.password).toMatch(/^[a-hjkmnp-z2-9]{8}$/);
-      expect(slip?.children.map((child) => child.studentId)).toEqual([studentId]);
+      expect(slip?.children.map((child) => child.studentId)).toEqual([second.studentId]);
+      expect(slipFor(answer, relativeId)?.children.map((child) => child.studentId)).toEqual([
+        studentId,
+      ]);
       // Valid for 30 days from now.
       expect(slip?.validUntil).toBe(new Date(t.clock.now().getTime() + 30 * DAY_MS).toISOString());
 
@@ -229,7 +250,10 @@ describe('the Parent accounts', () => {
 
     it('gives a Cyrillic name its login in Latin letters', async () => {
       const { classId, studentId } = await classWithParent();
-      const father = await parents.relativeOf(t.north, studentId, { fullName: 'Каримов Шерзод' });
+      // Task 11.34: made the main contact, the relative who gets the slip.
+      const father = await parents.responsibleOf(t.north, studentId, {
+        fullName: 'Каримов Шерзод',
+      });
       const answer = await printed(classId);
       expect(slipFor(answer, father)?.login).toMatch(/^s\.karimov[0-9]*$/);
     });
@@ -313,7 +337,8 @@ describe('the Parent accounts', () => {
 
     it('refuses "print again" for a relative of the class with portal access off', async () => {
       const { classId, studentId } = await classWithParent();
-      const uncle = await parents.relativeOf(t.north, studentId, { portalAccess: false });
+      // Task 11.34: the main contact, so that `parent_not_responsible` does not refuse first.
+      const uncle = await parents.responsibleOf(t.north, studentId, { portalAccess: false });
       const before = await rowsOf();
       refusedWith(
         await print(classId, { language: 'uz', printAgain: [uncle] }),
@@ -421,12 +446,22 @@ describe('the Parent accounts', () => {
 
     /**
      * A class with a relative whose slip is valid (`printedFirst`, with its first slip), and two
-     * relatives to print: a father of the same student and a relative of a second student.
+     * relatives to print: a father and a relative of two more students, each the main contact
+     * (task 11.34: a slip only for the responsible relative).
      */
     async function classOfThree() {
-      const { classId, studentId, relativeId } = await classWithParent();
+      const { classId, relativeId } = await classWithParent();
       const first = slipFor(await printed(classId), relativeId);
-      const father = await parents.relativeOf(t.north, studentId, { fullName: 'Botir Hamidov' });
+      const third = await parents.student(t.north);
+      await parents.members.member({
+        branch: t.north,
+        classId,
+        studentId: third.studentId,
+        from: '2026-09-01',
+      });
+      const father = await parents.responsibleOf(t.north, third.studentId, {
+        fullName: 'Botir Hamidov',
+      });
       const second = await parents.student(t.north);
       await parents.members.member({
         branch: t.north,
@@ -498,9 +533,19 @@ describe('the Parent accounts', () => {
     it('refuses a chosen relative who signed in (409), after a slip of another was made', async () => {
       const { classId, studentId } = await classWithParent();
       // Read in the order of their names: the relative to print comes first, so the refusal
-      // comes after the account and the slip of that relative were written.
-      const first = await parents.relativeOf(t.north, studentId, { fullName: 'Abbos Aliyev' });
-      const signed = await parents.relativeOf(t.north, studentId, { fullName: 'Zokir Yoqubov' });
+      // comes after the account and the slip of that relative were written. Task 11.34: each
+      // the main contact of a student of the class.
+      const first = await parents.responsibleOf(t.north, studentId, { fullName: 'Abbos Aliyev' });
+      const other = await parents.student(t.north);
+      await parents.members.member({
+        branch: t.north,
+        classId,
+        studentId: other.studentId,
+        from: '2026-09-01',
+      });
+      const signed = await parents.responsibleOf(t.north, other.studentId, {
+        fullName: 'Zokir Yoqubov',
+      });
       await parents.session(signed);
       const before = await rowsOf();
       refusedWith(
@@ -513,8 +558,17 @@ describe('the Parent accounts', () => {
     });
 
     it('refuses a chosen relative of the class with portal access off (409)', async () => {
-      const { classId, studentId, relativeId } = await classWithParent();
-      const uncle = await parents.relativeOf(t.north, studentId, { portalAccess: false });
+      const { classId, relativeId } = await classWithParent();
+      // Task 11.34: the main contact of a second student, so that `parent_not_responsible` does
+      // not refuse first.
+      const second = await parents.student(t.north);
+      await parents.members.member({
+        branch: t.north,
+        classId,
+        studentId: second.studentId,
+        from: '2026-09-01',
+      });
+      const uncle = await parents.responsibleOf(t.north, second.studentId, { portalAccess: false });
       const before = await rowsOf();
       refusedWith(
         await print(classId, { language: 'uz', printAgain: [], only: [relativeId, uncle] }),
@@ -763,6 +817,131 @@ describe('the Parent accounts', () => {
     });
   });
 
+  // Task 11.34 (pull request #422): a slip only for the responsible relative (the main contact
+  // with portal access on); the reset refused from the switch for an account that can no
+  // longer sign in.
+  describe('the responsible relative (task 11.34)', () => {
+    /** A class whose student has a main contact and a second relative, portal access on. */
+    async function classWithTwo() {
+      const { classId, studentId, relativeId } = await classWithParent();
+      const second = await parents.relativeOf(t.north, studentId, { fullName: 'Ravshan Ergashev' });
+      return { classId, studentId, main: relativeId, second };
+    }
+
+    it('prints one slip per responsible relative, and lists no other relative', async () => {
+      const { classId, studentId, main, second } = await classWithTwo();
+      const listed = parentSlipListSchema.parse((await slipsOf(classId)).body);
+      expect(listed.relatives.map((one) => one.relativeId)).toEqual([main]);
+      const answer = await printed(classId);
+      expect(answer.slips.map((slip) => slip.relativeId)).toEqual([main]);
+      expect(slipFor(answer, main)?.children.map((child) => child.studentId)).toEqual([studentId]);
+      expect(slipFor(answer, second)).toBeUndefined();
+      expect(await t.entries('parent_account.slip', second)).toEqual([]);
+    });
+
+    it('refuses "print again" and "only" naming a relative who is not the main contact (409)', async () => {
+      const { classId, main, second } = await classWithTwo();
+      // The main contact has a valid slip, so "print again" of it alone is a print.
+      expect(slipFor(await printed(classId), main)).toBeDefined();
+      for (const body of [
+        { language: 'uz', printAgain: [second] },
+        { language: 'uz', printAgain: [], only: [second] },
+        { language: 'uz', printAgain: [], only: [main, second] },
+      ]) {
+        const before = await rowsOf();
+        refusedWith(await print(classId, body), 409, 'parent_not_responsible');
+        expect(await rowsOf()).toEqual(before);
+      }
+    });
+
+    it('refuses "print again" and "only" naming a main contact with portal access off (409)', async () => {
+      const { classId, studentId } = await classWithParent();
+      // A main contact with portal access off; the relative before stays linked, portal on.
+      const off = await parents.responsibleOf(t.north, studentId, { portalAccess: false });
+      for (const body of [
+        { language: 'uz', printAgain: [off] },
+        { language: 'uz', printAgain: [], only: [off] },
+      ]) {
+        const before = await rowsOf();
+        refusedWith(await print(classId, body), 409, 'parent_portal_off');
+        expect(await rowsOf()).toEqual(before);
+      }
+    });
+
+    it('resets a relative who is not the main contact before the switch, and refuses it after', async () => {
+      const { second } = await classWithTwo();
+      await parents.session(second);
+      // Before the switch: as in 11.1.
+      const allowed = await reset(second);
+      expect(allowed.status, JSON.stringify(allowed.body)).toBe(200);
+      expect(printedParentSlipsSchema.parse(allowed.body).slips).toHaveLength(1);
+      // From the switch (at the request moment): the account can no longer sign in.
+      await parents.switched(t.clock.now(), async () => {
+        const before = await rowsOf();
+        refusedWith(await reset(second), 409, 'parent_not_responsible');
+        expect(await rowsOf()).toEqual(before);
+      });
+    });
+
+    // Permission review of the code of #422, must-fix 2: after the switch the reset is the
+    // branch's only for a relative responsible for an active student of that branch.
+    it('refuses after the switch the reset of a relative responsible only in another branch', async () => {
+      const { second } = await classWithTwo();
+      await parents.childOf(t.south, second);
+      await parents.session(second);
+      await parents.switched(t.clock.now(), async () => {
+        const before = await rowsOf();
+        refusedWith(await reset(second), 409, 'parent_not_responsible');
+        expect(await rowsOf()).toEqual(before);
+        // The branch where the relative is responsible resets it (the Super Admin there).
+        const allowed = await reset(second, t.south, t.admin);
+        expect(allowed.status, JSON.stringify(allowed.body)).toBe(200);
+      });
+    });
+
+    it('resets the main contact after the switch', async () => {
+      const { main } = await classWithTwo();
+      await parents.session(main);
+      await parents.switched(t.clock.now(), async () => {
+        const response = await reset(main);
+        expect(response.status, JSON.stringify(response.body)).toBe(200);
+      });
+    });
+
+    it('answers the account part and the Telegram unlink for a relative who is not the main contact', async () => {
+      const { second } = await classWithTwo();
+      const { account } = await parents.session(second);
+      await linkChat(account.id);
+      for (const switched of [false, true]) {
+        const check = async () => {
+          const answer = await accountOf(second);
+          expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+          expect(parentAccountSchema.parse(answer.body).account?.login).toBe(account.login);
+          const unlinked = await t.post(
+            `/api/people/parents/${second}/telegram-unlink`,
+            t.north,
+            {},
+            t.vicePrincipal,
+          );
+          expect(unlinked.status, JSON.stringify(unlinked.body)).toBe(204);
+        };
+        if (switched) {
+          await linkChat(account.id);
+          await parents.switched(t.clock.now(), check);
+        } else {
+          await check();
+        }
+        const open = await t.database.migrator
+          .selectFrom('telegram_links')
+          .select('id')
+          .where('account_id', '=', account.id)
+          .where('ended_at', 'is', null)
+          .execute();
+        expect(open).toEqual([]);
+      }
+    });
+  });
+
   describe('who may print and reset', () => {
     it('refuses the Principal, a Tutor, a Teacher and the Vice Principal of another branch', async () => {
       const { classId, relativeId } = await classWithParent();
@@ -793,6 +972,7 @@ describe('the Parent accounts', () => {
     it('is empty before the first print, then names the login, the slip and the sign-in', async () => {
       const { classId, relativeId } = await classWithParent();
       expect(parentAccountSchema.parse((await accountOf(relativeId)).body)).toEqual({
+        responsible: true,
         account: null,
       });
       const slip = slipFor(await printed(classId), relativeId);
@@ -922,7 +1102,8 @@ describe('the Parent accounts', () => {
         .select('phone')
         .where('id', '=', staffId)
         .executeTakeFirstOrThrow();
-      const relativeId = await parents.relativeOf(t.north, studentId, {
+      // Task 11.34: the main contact, the relative a slip is printed for.
+      const relativeId = await parents.responsibleOf(t.north, studentId, {
         fullName: 'Dilnoza Parentova',
         phone: record.phone,
       });

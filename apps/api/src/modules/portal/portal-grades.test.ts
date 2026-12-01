@@ -962,6 +962,33 @@ describe('the portal grades and attendance', () => {
     expect(marks).toEqual(['exempt', 'exempt']);
   });
 
+  // Task 11.34 (pull request #422): from the stored moment of the switch to family accounts, a
+  // relative who is not the child's main contact is refused as for another family's child.
+  it('refuses a child the relative is not the main contact of after the switch, with 404 on both pages', async () => {
+    // Portal access on, receives notices on, the child active: every other value lets the second
+    // relative in; their own child keeps their account signed in after the switch.
+    const second = await parents.relativeOf(s.branch, child);
+    await parents.childOf(s.branch, second);
+    const session = await parents.session(second);
+    const caller = { cookie: session.cookie, accountId: session.account.id };
+    const paths = [
+      `/api/portal/children/${child}/grades`,
+      `/api/portal/children/${child}/attendance?date=2026-10-26`,
+    ];
+    for (const path of paths) {
+      expect((await get(caller, path)).status, path).toBe(200);
+    }
+    await parents.switched(new Date(MOMENT), async () => {
+      for (const path of paths) {
+        const response = await get(caller, path);
+        expect([response.status, codeOf(response)], path).toEqual([404, 'not_found']);
+        expect(JSON.stringify(response.body)).not.toContain('figures');
+        // The main contact still sees the child.
+        expect((await get(parent, path)).status, path).toBe(200);
+      }
+    });
+  });
+
   it('reads a closed quarter from its stored record and a reopened one live, as the staff page does', async () => {
     const closer = await load.classes.account();
     const closing = await closeQuarter(t.database, {

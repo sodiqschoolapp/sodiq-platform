@@ -213,6 +213,7 @@ describe('OpenAPI document', () => {
         '/api/people/classes/{classId}/parent-slips',
         '/api/people/families',
         '/api/people/families/confirm',
+        '/api/people/parent-accounts/family-switch',
         '/api/people/parent-accounts/logins-to-remake',
         '/api/people/parent-accounts/never-used',
         '/api/people/parent-accounts/never-used/export',

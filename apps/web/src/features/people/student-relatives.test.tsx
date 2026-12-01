@@ -447,13 +447,22 @@ describe("the student's Relatives tab", () => {
     const dilfuza = await rowOf(panel, 'Dilfuza Rahimova');
     expect(within(dilfuza).queryByRole('button')).toBeNull();
     expect(panelActions(panel)).toBeNull();
-    fireEvent.click(within(form).getByRole('checkbox', { name: en.people.relatives.portalAccess }));
+    // Task 11.34: the two switches are shown only on the responsible link; this one is a record.
+    expect(
+      within(form).queryByRole('checkbox', { name: en.people.relatives.portalAccess }),
+    ).toBeNull();
+    expect(
+      within(form).queryByRole('checkbox', { name: en.people.relatives.receivesNotices }),
+    ).toBeNull();
+    fireEvent.change(within(form).getByLabelText(en.people.relatives.relationship), {
+      target: { value: 'uncle' },
+    });
     fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
     await savedInPanel(panel);
     expect(calls.find((call) => call.route.startsWith('PATCH'))?.body).toEqual({
-      relationship: 'father',
+      relationship: 'uncle',
       mainContact: false,
-      portalAccess: false,
+      portalAccess: true,
       receivesNotices: true,
     });
     expect(within(panel).queryByRole('form')).toBeNull();
@@ -584,6 +593,11 @@ describe("the student's Relatives tab", () => {
       name: en.people.relatives.formLabel.replace('{{name}}', 'Oʻtkir Rahimov'),
     });
     expect(within(form).queryByRole('checkbox', { name: en.people.relatives.noPhone })).toBeNull();
+    // Task 11.34: "receives notices" is shown once the new relative is to be the main contact.
+    expect(
+      within(form).queryByRole('checkbox', { name: en.people.relatives.receivesNotices }),
+    ).toBeNull();
+    fireEvent.click(within(form).getByRole('checkbox', { name: en.people.relatives.mainContact }));
     const notices = within(form).getByRole<HTMLInputElement>('checkbox', {
       name: en.people.relatives.receivesNotices,
     });

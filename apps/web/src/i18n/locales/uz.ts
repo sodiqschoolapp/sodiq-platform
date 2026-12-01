@@ -48,6 +48,13 @@ export const uz: Texts<'one' | 'other'> = {
       'Bu ota-ona parolni allaqachon tanlagan, unga yangi varaqa chop etilmaydi. Parol unutilgan boʻlsa, uni ota-ona sahifasida tiklang.',
     parent_logins_changed:
       'Qayta yaratiladigan loginlar roʻyxati oʻzgardi. U qayta oʻqildi: tekshirib, tasdiqlang.',
+    family_switch_done: 'Maktab allaqachon oilaviy akkauntlarga oʻtgan. Bu yerda boshqa ish yoʻq.',
+    families_split:
+      'Baʼzi aka-uka va opa-singillarning masʼul qarindoshlari hali har xil. Avval har bir oilani bitta qarindosh ostiga oling, keyin oʻting.',
+    family_switch_changed:
+      'Oʻchiriladigan akkauntlar roʻyxati koʻrsatilgandan keyin oʻzgardi. U qayta oʻqildi: tekshiring va tasdiqlang.',
+    parent_not_responsible:
+      'Bu qarindoshning bu yerda oilaviy akkaunti yoʻq: u bu filialning portalga kirishi yoqilgan faol oʻquvchisining masʼul qarindoshi emas. Avval oʻquvchining Qarindoshlar sahifasida uni masʼul qiling yoki portalga kirishni yoqing.',
     families_changed:
       'Oilalar roʻyxati koʻrsatilganidan beri oʻzgardi. U qayta oʻqildi: tekshirib, tasdiqlang.',
     families_one_at_a_time: 'Oilalarni bittadan tasdiqlang.',
@@ -1950,6 +1957,8 @@ export const uz: Texts<'one' | 'other'> = {
       RelativesController_changeResponsible: 'Masʼul qarindoshni almashtirish',
       FamiliesController_list: 'Masʼul qarindoshi har xil oilalarni oʻqish',
       FamiliesController_confirm: 'Aka-uka va opa-singillarga bitta masʼul qarindosh belgilash',
+      FamilySwitchController_preview: 'Oilaviy akkauntlarga oʻtishni oldindan koʻrish',
+      FamilySwitchController_confirm: 'Maktabni oilaviy akkauntlarga oʻtkazish',
       RelativesController_unlink: 'Qarindoshni bogʻlanishdan chiqarish',
       ResultsReportsController_attendance: 'Davomat hisoboti',
       ResultsReportsController_attendanceExport: 'Davomat hisobotini eksport qilish',
@@ -2170,6 +2179,7 @@ export const uz: Texts<'one' | 'other'> = {
       parent_accounts: 'Ota-onalar hisoblari va varaqchalar',
       parent_logins: 'Qayta yaratilgan ota-ona loginlari',
       families: 'Aka-uka va opa-singillar bitta masʼul qarindosh ostida',
+      family_accounts: 'Oilaviy akkauntlarga oʻtish',
       past_marks: 'Ishga tushishdan oldingi baholar',
       personal_data_report: 'Shaxsiy maʼlumotlar hisoboti',
       plan_masters: 'Master-rejalar',
@@ -4459,6 +4469,9 @@ export const uz: Texts<'one' | 'other'> = {
     },
     parentAccount: {
       title: 'Ota-ona akkaunti',
+      notResponsible: 'Masʼul qarindosh emas: oilaviy akkaunti yoʻq.',
+      notResponsibleHeld:
+        'Masʼul qarindosh emas: bu akkaunt maktab oilaviy akkauntlarga oʻtguncha ishlaydi.',
       none: 'Akkaunt hali yoʻq: u sinf varaqalari chop etilganda yaratiladi.',
       login: 'Login',
       signedIn: 'Kirgan',
@@ -4596,6 +4609,32 @@ export const uz: Texts<'one' | 'other'> = {
       apart_other: 'Umumiy qarindoshi yoʻq {{count}} ta oila',
       apartText: 'Avval bitta qarindoshni oiladagi har bir farzandga bogʻlang.',
     },
+    familySwitch: {
+      link: 'Oilaviy akkauntlarga oʻtish',
+      title: 'Oilaviy akkauntlarga oʻtish',
+      splitTitle: 'Aka-uka va opa-singillar',
+      noneSplit: 'Har bir oilaning bitta masʼul qarindoshi bor.',
+      split_one: '{{count}} oilaning masʼul qarindoshlari hali har xil. Avval tuzating.',
+      split_other: '{{count}} oilaning masʼul qarindoshlari hali har xil. Avval tuzating.',
+      accountsTitle_one: '{{count}} akkaunt oʻchiriladi',
+      accountsTitle_other: '{{count}} akkaunt oʻchiriladi',
+      noAccounts: 'Hech bir akkaunt oʻchirilmaydi.',
+      signedIn: 'kirgan',
+      notSignedIn: 'kirmagan',
+      chats_one: '{{count}} Telegram chat',
+      chats_other: '{{count}} Telegram chat',
+      noMainTitle_one: 'Qarindoshlari bor, lekin masʼul qarindoshi yoʻq {{count}} oʻquvchi',
+      noMainTitle_other: 'Qarindoshlari bor, lekin masʼul qarindoshi yoʻq {{count}} oʻquvchi',
+      noMainText:
+        'Masʼul qarindosh tanlanmaguncha bu bolalar hech bir oilaviy akkauntda boʻlmaydi.',
+      changed: 'Roʻyxat koʻrsatilgandan keyin oʻzgardi. U qayta oʻqildi: tekshiring va tasdiqlang.',
+      confirm: 'Oilaviy akkauntlarga oʻtish',
+      confirmTitle_one: 'Oilaviy akkauntlarga oʻtib, {{count}} akkauntni oʻchirasizmi?',
+      confirmTitle_other: 'Oilaviy akkauntlarga oʻtib, {{count}} akkauntni oʻchirasizmi?',
+      confirmText:
+        'Ularning seanslari va Telegram chatlari xabarsiz tugaydi. Buni bekor qilib boʻlmaydi.',
+      switchedOn: 'Maktab {{date}} kuni oilaviy akkauntlarga oʻtdi ({{login}}).',
+    },
     relatives: {
       title: 'Ota-onalar',
       caption: 'Filial oʻquvchilarining ota-onalari',
@@ -4606,6 +4645,7 @@ export const uz: Texts<'one' | 'other'> = {
       fullNameField: 'Familiya, ism, otasining ismi',
       phone: 'Asosiy telefon',
       noPhone: 'Oʻz telefoni yoʻq',
+      recordOnly: 'Faqat yozuv',
       find: 'Qarindoshni ism yoki telefon boʻyicha topish',
       noneFound: 'Qarindosh topilmadi. Yozilishini tekshiring yoki yangi qarindosh yarating.',
       moreFound: 'Yana qarindoshlar mos keladi. Ism yoki telefondan koʻproq yozing.',
@@ -5517,11 +5557,15 @@ export const uz: Texts<'one' | 'other'> = {
         moved: 'Telegram bogʻlanishi boshqa chatga oʻtdi',
         unlinked: 'Telegram bogʻlanishi tugatildi',
       },
+      family_accounts: {
+        switch: 'Maktab oilaviy akkauntlarga oʻtdi',
+      },
       parent_account: {
         slip: 'Ota-ona varaqasi chop etildi',
         digest_frequency: 'Xabarnoma chastotasi tanlandi',
         first_sign_in: 'Ota-ona birinchi marta kirdi',
         login_remade: 'Ota-ona logini qayta yaratildi',
+        switched_off: 'Ota-ona akkaunti oʻchirildi',
         never_used: 'Foydalanilmagan ota-ona akkauntlari: hisobot oʻqildi',
         never_used_export: 'Foydalanilmagan ota-ona akkauntlari: hisobot yuklab olindi',
       },

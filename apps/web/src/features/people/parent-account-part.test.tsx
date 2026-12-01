@@ -60,7 +60,7 @@ const RESET_ROUTE = `POST /api/people/parents/${MOTHER.id}/password-reset`;
 
 const UNLINK_ROUTE = `POST /api/people/parents/${MOTHER.id}/telegram-unlink`;
 
-function open(telegramLinkedAt: string | null = null) {
+function open(telegramLinkedAt: string | null = null, responsible = true) {
   let linkedAt = telegramLinkedAt;
   const calls = fakeApi({
     'GET /api/auth/session': () =>
@@ -72,6 +72,7 @@ function open(telegramLinkedAt: string | null = null) {
     [`GET /api/people/relatives/${MOTHER.id}`]: () => json(DETAIL),
     [`GET /api/people/parents/${MOTHER.id}/account`]: () =>
       json({
+        responsible,
         account: {
           login: 'd.rahimova',
           signedIn: true,
@@ -117,6 +118,18 @@ describe('the Parent account on the Parent panel', () => {
     });
     expect(calls.filter((call) => call.route === UNLINK_ROUTE)).toHaveLength(1);
     expect(within(part).queryByRole('button', { name: en.people.parentAccount.unlink })).toBeNull();
+  });
+
+  // Task 11.34: only the responsible relative holds the family account.
+  it('says when the relative is not the responsible relative, and still unlinks the chat', async () => {
+    open('2026-10-08T05:00:00.000Z', false);
+    const part = await screen.findByRole('region', { name: en.people.parentAccount.title });
+    await waitFor(() => {
+      expect(part.querySelector('[data-not-responsible]')?.textContent).toBe(
+        en.people.parentAccount.notResponsibleHeld,
+      );
+    });
+    expect(within(part).getByRole('button', { name: en.people.parentAccount.unlink })).toBeTruthy();
   });
 
   it('offers no unlink without a link', async () => {

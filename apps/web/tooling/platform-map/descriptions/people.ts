@@ -131,6 +131,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'The Academic Vice Principal’s confirm of one family: after a question, the chosen relative becomes the main contact of every child of the family; the others stay linked as records.',
   'features/people/split-families-page.tsx#button:people.families.confirmAll':
     'The Super Admin’s one confirm of every family on the page: after a question, each family’s chosen relative becomes the main contact of all its children, in one step.',
+  'features/people/family-switch-page.tsx#button:people.familySwitch.confirm':
+    'Switches the school to family accounts after a question: from then on only the responsible relative of each student sees the children, and the accounts of the preview are switched off, their sessions and Telegram chats ended with no message. Off while a family is split.',
   'features/people/parent-slip.tsx#button:people.parentSlips.print':
     'Prints the sheet of parent slips, four to a page.',
   'features/people/parent-slip.tsx#button:problems.retry':

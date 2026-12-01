@@ -362,6 +362,16 @@ export const PEOPLE_IDS: RouteIds = {
       'Decision 6 of #419: the confirm renames exactly the preview; an id that is not in the list read again is refused 409 parent_logins_changed',
     ),
   ],
+  // Task 11.34: the accounts of the preview, compared with the list read once and never looked
+  // up as a record of a branch; Parent accounts are school-wide and the route is the Super
+  // Admin's alone (plan of #422, decision 8).
+  'POST /api/people/parent-accounts/family-switch': [
+    none(
+      'body:seen',
+      'account',
+      'Decision 8 of #422: the confirm switches off exactly the preview; an id that is not in the list is refused 409 family_switch_changed',
+    ),
+  ],
   'GET /api/people/students/:id/relatives': [studentPath([RELATIVES_TAB])],
   'POST /api/people/students/:id/relatives': [
     studentPath([LINKS, NEW_OWNER]),

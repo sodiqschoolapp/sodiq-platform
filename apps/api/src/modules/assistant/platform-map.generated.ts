@@ -1451,6 +1451,24 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Lists the families of brothers and sisters whose responsible relatives (main contacts) differ: the children, who is responsible for each now, the relatives linked to every child with the proposed one chosen, and apart the families with no relative common to all. The Super Admin sees every family; the Academic Vice Principal those with a child of the branch, a child of another branch counted only."
   },
   {
+   "id": "page:/people/parents/family-switch",
+   "path": "/people/parents/family-switch",
+   "title": {
+    "uz": "Oilaviy akkauntlarga oʻtish",
+    "ru": "Переход на семейные аккаунты",
+    "en": "Switch to family accounts"
+   },
+   "roles": [
+    "super_admin"
+   ],
+   "params": {},
+   "search": {},
+   "operations": [
+    "FamilySwitchController_confirm"
+   ],
+   "description": "The Super Admin’s switch of the whole school to family accounts, made once: the preview names the families whose brothers and sisters still have different responsible relatives (which must be none), the Parent accounts the switch would switch off (name, login, signed in or not, Telegram chats) and the students with relatives and no responsible relative; after the switch it says when and by whom it was made."
+  },
+  {
    "id": "page:/people/report/$kind/$id",
    "path": "/people/report/$kind/$id",
    "title": {
@@ -16576,6 +16594,27 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "How the found or new relative is related to the student."
+  },
+  {
+   "id": "features/people/family-switch-page.tsx#button:people.familySwitch.confirm",
+   "kind": "button",
+   "label": {
+    "uz": "Oilaviy akkauntlarga oʻtish",
+    "ru": "Перейти на семейные аккаунты",
+    "en": "Switch to family accounts"
+   },
+   "pages": [
+    "/people/parents/family-switch"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin"
+   ],
+   "operations": [
+    "FamilySwitchController_confirm"
+   ],
+   "opens": null,
+   "description": "Switches the school to family accounts after a question: from then on only the responsible relative of each student sees the children, and the accounts of the preview are switched off, their sessions and Telegram chats ended with no message. Off while a family is split."
   },
   {
    "id": "features/people/first-password-slip.tsx#button:people.account.closeSlip",

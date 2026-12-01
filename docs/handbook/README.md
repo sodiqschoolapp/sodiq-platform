@@ -19,6 +19,7 @@ One page per area, in the order a school meets them:
 | `07-lesson-plans.md` | Lesson plans, windows and requests, codes for topics and works |
 | `08-results.md` | Quarter and year results, grades, ratings and reports |
 | `09-notices-and-the-log.md` | Notifications, reminders and the audit log |
+| `10-parents-portal.md` | What parents see in the portal and the bot, and which children each family account sees |
 
 A page is created by the first task that builds something in its area.
 

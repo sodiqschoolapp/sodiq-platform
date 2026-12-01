@@ -42,6 +42,8 @@ import { RelativeFinder } from './relative-find.js';
 import { ResponsibleChanges } from './responsible.service.js';
 import { FamiliesController } from './families.controller.js';
 import { Families } from './families.service.js';
+import { FamilySwitchController } from './family-switch.controller.js';
+import { FamilySwitch } from './family-switch.service.js';
 import { StudentSearch } from './student-search.js';
 import { StudentStatusesController } from './student-statuses.controller.js';
 import {
@@ -94,6 +96,7 @@ import { Vacancies } from './vacancies.service.js';
     ParentAccountsController,
     ParentLoginsController,
     FamiliesController,
+    FamilySwitchController,
   ],
   providers: [
     ParentAccounts,
@@ -124,6 +127,7 @@ import { Vacancies } from './vacancies.service.js';
     RelativeFinder,
     ResponsibleChanges,
     Families,
+    FamilySwitch,
     StaffSearch,
     {
       provide: PHOTO_STORE,
