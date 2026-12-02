@@ -52,11 +52,9 @@ const scopeShape = {
       }),
     )
     .max(500)
-    .refine(
-      (picks) =>
-        distinct(picks.map((one) => `${one.classId}|${String(one.lessonNumber)}`)),
-      { message: 'One pick for each class and soat.' },
-    )
+    .refine((picks) => distinct(picks.map((one) => `${one.classId}|${String(one.lessonNumber)}`)), {
+      message: 'One pick for each class and soat.',
+    })
     .default([]),
 };
 

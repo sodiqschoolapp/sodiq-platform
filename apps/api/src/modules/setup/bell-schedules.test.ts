@@ -23,6 +23,8 @@ import {
 import { LoadKit } from '../../testing/load-kit.js';
 import { hoursOf, publishOf, QUARTERS } from '../../testing/published-scene.js';
 import { errorCode } from '../../testing/sign-in-kit.js';
+import { filledPatternTemplate } from '../../testing/pattern-import-kit.js';
+import { patternImportPreviewSchema, STUDENT_IMPORT_TYPES } from '@sodiq/shared';
 
 /** "08:30" as minutes after midnight. */
 const at = (hours: number, minutes: number): number => hours * 60 + minutes;
@@ -405,6 +407,124 @@ describe('the bell schedule', () => {
       expect(cancels.map((one) => one.start)).toEqual([at(14, 0)]);
     });
 
+    it('the timetable import reads the Soat column: 7 on Friday is the 14:00 lesson, 6 on Monday is lunch', async () => {
+      const s = await aeroport();
+      const created = await t.post('/api/timetable/versions', s.branch, {
+        academicYearId: s.year,
+        startsOn: '2026-10-19',
+        copyFrom: null,
+      });
+      expect(created.status, JSON.stringify(created.body)).toBe(201);
+      const draft = (created.body as { id: string }).id;
+      await load.row({
+        branch_id: s.branch,
+        version_id: draft,
+        class_id: s.classId,
+        subject_id: s.subject,
+        teacher_id: s.teacher.staffId,
+        lessons_per_week: 2,
+      });
+      const [subject, schoolClass, staff] = await Promise.all([
+        t.database.migrator
+          .selectFrom('subjects')
+          .select('name_en')
+          .where('id', '=', s.subject)
+          .executeTakeFirstOrThrow(),
+        t.database.migrator
+          .selectFrom('classes')
+          .select(['grade', 'name'])
+          .where('id', '=', s.classId)
+          .executeTakeFirstOrThrow(),
+        t.database.migrator
+          .selectFrom('staff')
+          .select(['first_name', 'last_name', 'staff_id'])
+          .where('id', '=', s.teacher.staffId)
+          .executeTakeFirstOrThrow(),
+      ]);
+      const teacher = `${staff.last_name ?? ''} ${staff.first_name ?? ''} (${staff.staff_id ?? ''})`;
+      const unit = `${String(schoolClass.grade)} ${schoolClass.name}`;
+      const template = await request(t.kit.server)
+        .get(`/api/timetable/versions/${draft}/pattern/import-template?language=en`)
+        .set('Cookie', t.admin)
+        .set(BRANCH_HEADER, s.branch)
+        .buffer(true)
+        .parse((res, callback) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (chunk: Buffer) => chunks.push(chunk));
+          res.on('end', () => {
+            callback(null, Buffer.concat(chunks));
+          });
+        });
+      expect(template.status).toBe(200);
+      const row = (weekday: string, soat: string) => ({
+        weekday,
+        lessonNumber: soat,
+        unit,
+        subject: subject.name_en,
+        teacher,
+      });
+      const upload = async (rows: ReturnType<typeof row>[]) => {
+        const response = await request(t.kit.server)
+          .put(`/api/timetable/versions/${draft}/pattern/imports`)
+          .set('Cookie', t.admin)
+          .set(BRANCH_HEADER, s.branch)
+          .set('Content-Type', STUDENT_IMPORT_TYPES[0] ?? '')
+          .send(await filledPatternTemplate(template.body as Buffer, rows));
+        expect(response.status, JSON.stringify(response.body)).toBe(200);
+        return patternImportPreviewSchema.parse(response.body);
+      };
+      const lunch = await upload([row('Monday', '6'), row('Friday', '7')]);
+      expect(lunch.rows.map((one) => one.problems.map((problem) => problem.code))).toEqual([
+        ['pattern_import_no_slot'],
+        [],
+      ]);
+      const good = await upload([row('Monday', '7'), row('Friday', '7')]);
+      expect(
+        good.rows.every((one) => one.problems.length === 0),
+        JSON.stringify(good.rows),
+      ).toBe(true);
+      const confirmed = await t.post(
+        `/api/timetable/versions/${draft}/pattern/imports/${good.importId}/confirm`,
+        s.branch,
+        { removes: [] },
+      );
+      expect(confirmed.status, JSON.stringify(confirmed.body)).toBe(200);
+      const blocks = await t.database.migrator
+        .selectFrom('pattern_blocks')
+        .select(['weekday', 'slot_position', 'start_minutes'])
+        .where('version_id', '=', draft)
+        .orderBy('weekday')
+        .execute();
+      expect(blocks).toEqual([
+        { weekday: 1, slot_position: 13, start_minutes: at(14, 0) },
+        { weekday: 5, slot_position: 11, start_minutes: at(14, 0) },
+      ]);
+    });
+
+    it('a week whose days have other soats is on the clock axis, in the answer the files read too', async () => {
+      const s = await aeroport();
+      const later = await save(s.branch, '2026-10-14', AEROPORT.slice(0, 7));
+      expect(later.status, JSON.stringify(later.body)).toBe(200);
+      const view = await classWeek(s.branch, s.classId);
+      expect(view.days.filter((day) => day.axis === 'slots' && day.slots.length > 0)).toEqual([]);
+      expect(view.days.some((day) => day.axis === 'clock')).toBe(true);
+      // The next week has one bell schedule: soat rows again.
+      const next = await classWeek(s.branch, s.classId, '2026-10-19');
+      expect(next.days.filter((day) => day.slots.length > 0).every((day) => day.soats)).toBe(true);
+    });
+
+    it('never lists another branch\u2019s templates or lessons', async () => {
+      const s = await aeroport();
+      const drift = await t.createSlotType(s.branch, 'Short', 'lesson', 35);
+      const early = await t.createTemplate(s.branch, 'Early', [drift, drift], '08:00');
+      await t.assign(s.branch, early, { level: 'weekday', weekday: 3 });
+      expect((await read(s.branch, TOMORROW)).templates).not.toEqual([]);
+      const other = await t.newBranch();
+      await save(other, TOMORROW);
+      const answer = await read(other, TOMORROW);
+      expect([answer.templates, answer.lessons, answer.lessonCount]).toEqual([[], [], 0]);
+    });
+
     it('lists a template slot and a dated lesson that fall in no soat, and a soat that holds two', async () => {
       const s = await aeroport();
       const drift = await t.createSlotType(s.branch, 'Short', 'lesson', 35);
@@ -455,5 +575,31 @@ describe('the bell schedule', () => {
     });
     expect(bulk.status).toBe(409);
     expect(errorCode(bulk)).toBe('soat_two_lessons');
+    // The exam asks the same, and takes the lesson named by its start.
+    const exam = (body: object) =>
+      t.post('/api/timetable/exams/check', s.branch, {
+        date: '2026-10-20',
+        title: 'Mock exam',
+        subjectId: null,
+        rooms: [
+          {
+            roomId: s.room,
+            classIds: [s.classId],
+            groupIds: [],
+            invigilatorIds: [s.teacher.staffId],
+          },
+        ],
+        ...body,
+      });
+    const unnamed = await exam({ firstLesson: 1, lastLesson: 1 });
+    expect(unnamed.status).toBe(409);
+    expect(errorCode(unnamed)).toBe('soat_two_lessons');
+    const startNamed = await exam({
+      firstLesson: 1,
+      lastLesson: 1,
+      firstLessonStart: '09:35',
+      lastLessonStart: '09:35',
+    });
+    expect(startNamed.status, JSON.stringify(startNamed.body)).toBe(200);
   });
 });

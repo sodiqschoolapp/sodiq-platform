@@ -231,7 +231,9 @@ async function fillNew(dialog: HTMLElement) {
   fireEvent.change(await within(dialog).findByLabelText(texts.firstLesson), {
     target: { value: '1@08:00' },
   });
-  fireEvent.change(within(dialog).getByLabelText(texts.lastLesson), { target: { value: '1@08:00' } });
+  fireEvent.change(within(dialog).getByLabelText(texts.lastLesson), {
+    target: { value: '1@08:00' },
+  });
 }
 
 const saveButton = (dialog: HTMLElement) =>

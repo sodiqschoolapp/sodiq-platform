@@ -135,12 +135,7 @@ const checkExam = (body: ExamChecked, context: z.RefinementCtx, needsReason = tr
   }
   const first = body.firstLessonStart ?? body.firstLesson;
   const last = body.lastLessonStart ?? body.lastLesson;
-  if (
-    first !== undefined &&
-    last !== undefined &&
-    typeof first === typeof last &&
-    last < first
-  ) {
+  if (first !== undefined && last !== undefined && typeof first === typeof last && last < first) {
     context.addIssue({
       code: 'custom',
       path: ['lastLesson'],
@@ -263,6 +258,9 @@ export const examRequiredWhen: RequiredWhen = {
           room.groupIds.length > 0,
       )),
   keepReason: (values) => !leftEmpty(values.keepCancelled),
+  // Task 11.41: a slot is named by its soat, its start, or both; one of them is needed.
+  firstLesson: (values) => values.firstLessonStart === undefined,
+  lastLesson: (values) => values.lastLessonStart === undefined,
 };
 export type ExamCreateBody = z.input<typeof examCreateBodySchema>;
 export type ExamInput = z.output<typeof examBodySchema>;

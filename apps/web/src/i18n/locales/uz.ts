@@ -2902,7 +2902,8 @@ export const uz: Texts<'one' | 'other'> = {
       more_one: 'yana {{count}} ta',
       more_other: 'yana {{count}} ta',
       newVersion: 'Yangi qoʻngʻiroqlar jadvali',
-      newVersionNote: 'Raqamlar shu sanadan oʻzgaradi; oldingi sanalar avvalgi raqamlarini saqlaydi.',
+      newVersionNote:
+        'Raqamlar shu sanadan oʻzgaradi; oldingi sanalar avvalgi raqamlarini saqlaydi.',
       from: 'Qaysi sanadan',
       soats: 'Soatlar',
       soatsNote: 'Har qatorda bitta soat, boshlanishi va tugashi: 09:00–09:40.',

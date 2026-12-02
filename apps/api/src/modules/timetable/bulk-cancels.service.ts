@@ -228,7 +228,10 @@ export class TimetableBulkCancels {
                 lessonNumbers: input.lessonNumbers.join(','),
                 // Task 11.41: the lessons picked in a soat that holds two.
                 picks: [...input.picks]
-                  .map((one) => `${one.classId}:${String(one.lessonNumber)}:${[...one.lessonStarts].sort().join('/')}`)
+                  .map(
+                    (one) =>
+                      `${one.classId}:${String(one.lessonNumber)}:${[...one.lessonStarts].sort().join('/')}`,
+                  )
                   .sort()
                   .join(','),
                 reason: input.reason,
@@ -591,6 +594,12 @@ async function ofBranch(
   branchId: string,
   input: BulkCancelBody,
 ): Promise<void> {
+  // Task 11.41 (permission review, must-fix 1): a pick names a class of the scope only, checked
+  // here before the request key and the publish lock (the scope's classes are checked against the
+  // branch by `yearOfClasses` just before).
+  if (input.picks.some((one) => !input.classIds.includes(one.classId))) {
+    throw notFound();
+  }
   const blockIds = input.blocks.map((one) => one.blockId);
   if (blockIds.length > 0) {
     const found = await transaction

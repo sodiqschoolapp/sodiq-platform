@@ -20,8 +20,10 @@ describe('the bell schedule as typed', () => {
     expect(refused.success).toBe(false);
     expect(refused.error?.issues.map((issue) => issue.path)).toEqual([['soats']]);
     expect(
-      bellScheduleSaveSchema.safeParse({ from: '2026-10-12', soats: [{ start: '09:40', end: '09:00' }] })
-        .success,
+      bellScheduleSaveSchema.safeParse({
+        from: '2026-10-12',
+        soats: [{ start: '09:40', end: '09:00' }],
+      }).success,
     ).toBe(false);
     expect(
       bellScheduleRecordSchema.safeParse({ from: '2026-10-12', soats: '09:00-09:40\n09:40-10:20' })

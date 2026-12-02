@@ -101,6 +101,7 @@ describe('the bulk cancel', () => {
       blocks?: { blockId: string; choice: 'keep' | 'cancel' }[];
       lessonIds?: string[];
       dataChoices?: { lessonId: string; choice: 'keep' | 'cancel' }[];
+      picks?: { classId: string; lessonNumber: number; lessonStarts: string[] }[];
     },
     cookie = t.admin,
     key: string = randomUUID(),
@@ -1734,7 +1735,11 @@ describe('the bulk cancel', () => {
           };
           refusedWith(await check(s.branch, body, cookie), 404, 'not_found');
           refusedWith(
-            await save(s.branch, { ...body, reason: 'Excursion', blocks: [], lessonIds: [] }, cookie),
+            await save(
+              s.branch,
+              { ...body, reason: 'Excursion', blocks: [], lessonIds: [] },
+              cookie,
+            ),
             404,
             'not_found',
           );
@@ -1843,6 +1848,20 @@ describe('the bulk cancel', () => {
           await save(
             s.branch,
             { ...full, dataChoices: [{ lessonId, choice: 'keep' }] },
+            t.vicePrincipal,
+            key,
+          ),
+          404,
+          'not_found',
+        );
+      }
+      // Task 11.41 (permission review, must-fix 2): a pick of another branch's class and an
+      // unknown one, on a repeat too.
+      for (const classId of [foreign.oxford, UNKNOWN]) {
+        refusedWith(
+          await save(
+            s.branch,
+            { ...full, picks: [{ classId, lessonNumber: 1, lessonStarts: ['08:00'] }] },
             t.vicePrincipal,
             key,
           ),

@@ -26,8 +26,7 @@ export function sharedLessonSlots(a: Day, b: Day): SharedSlot[] {
   for (const slot of a.slots) {
     if (slot.lessonOrder === null) continue;
     const twin = b.slots.find(
-      (other) =>
-        other.lessonOrder !== null && other.start === slot.start && other.end === slot.end,
+      (other) => other.lessonOrder !== null && other.start === slot.start && other.end === slot.end,
     );
     if (twin?.lessonOrder != null) {
       shared.push({

@@ -187,7 +187,7 @@ async function answerOf(transaction: Transaction, input: AnswerInput): Promise<B
   const versions = (await loadBells(transaction)).filter((one) => one.branchId === input.branchId);
   const inForce = bellVersionOn(versions, input.branchId, input.date) ?? null;
   const templates =
-    inForce === null ? [] : await templateProblems(transaction, input, inForce.bells);
+    inForce === null ? [] : await templateProblems(transaction, input, inForce.bells, versions);
   const lessons = inForce === null ? [] : await lessonProblems(transaction, input, versions);
   return bellScheduleAnswerSchema.parse({
     today: input.today,
@@ -227,6 +227,7 @@ async function templateProblems(
   transaction: Transaction,
   input: AnswerInput,
   bells: Bells,
+  versions: readonly BellVersion[],
 ): Promise<BellTemplateProblem[]> {
   const store: TemplateStore = await loadStore(transaction);
   const table = tableOn(store, input.date, input.weekdays);
@@ -274,7 +275,10 @@ async function templateProblems(
     const timed = dayOf(store, entry.dayTemplateId, on);
     const template = store.templates.get(entry.dayTemplateId);
     if (timed === null || template === undefined) continue;
-    for (const found of problemsOf(timed.day, bells)) {
+    // The bells in force on the special day itself (decision 8; code review should-fix 3).
+    const entryBells = bellVersionOn(versions, input.branchId, on)?.bells ?? null;
+    if (entryBells === null) continue;
+    for (const found of problemsOf(timed.day, entryBells)) {
       problems.push({
         ...found,
         template: { id: template.id, name: template.name },

@@ -76,9 +76,7 @@ export function dayEndsAfterMidnight(day: Day): boolean {
  * a break (docs/spec/06-timetable.md, Model, Slot).
  */
 export function lessonSlotProblem(day: Day, lessonOrder: number): 'no_such_lesson_slot' | null {
-  return day.slots.some((slot) => slot.lessonOrder === lessonOrder)
-    ? null
-    : 'no_such_lesson_slot';
+  return day.slots.some((slot) => slot.lessonOrder === lessonOrder) ? null : 'no_such_lesson_slot';
 }
 
 /**

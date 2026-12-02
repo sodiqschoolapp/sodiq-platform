@@ -643,7 +643,8 @@ export class TimetableViews {
         const grade = gradeOf.get(input.classId);
         if (bells !== null) {
           slots = soatSlots;
-          breaks = grade === undefined ? [] : await gradeBreaksOn(transaction, branchId, grade, day);
+          breaks =
+            grade === undefined ? [] : await gradeBreaksOn(transaction, branchId, grade, day);
         } else {
           slots = grade === undefined ? [] : ((await slotsOfGrades([grade]))[0] ?? []);
         }
@@ -682,6 +683,20 @@ export class TimetableViews {
       lessons.push(...dayLessons);
       exams.push(...dayExams);
       busy.push(...dayBusy);
+    }
+    // Task 11.41 (decision 17, approval correction 1): a week of soat rows only when every day of
+    // it has the same soats; a week whose days have other soats (a new bell schedule mid-week, or
+    // days with and without one) is on the clock axis, decided here so the screen and the files agree.
+    const timedDays = days.filter((one) => one.slots.length > 0);
+    const soatsKey = (one: (typeof days)[number]) =>
+      one.slots.map((slot) => `${String(slot.start)}-${String(slot.end)}`).join(',');
+    if (
+      timedDays.some((one) => one.soats) &&
+      !(timedDays.every((one) => one.soats) && new Set(timedDays.map(soatsKey)).size === 1)
+    ) {
+      for (const [index, one] of days.entries()) {
+        if (one.slots.length > 0) days[index] = { ...one, axis: 'clock', slots: [], soats: false };
+      }
     }
     // Task 8.7 (decision 16): the status of each held lesson, from the one reader of the status.
     const statuses = await lessonStatuses(
