@@ -508,6 +508,8 @@ async function fullQuarterJournal(
           select ${branch.id}::uuid, ${lesson.id}::uuid, e.student_id, ${work.id}::uuid, null,
                  (e.n * 7 + ${index}) % 31, 1, ${writer.id}::uuid, 'entry', ${lesson.starts_at}::timestamptz
           from expected e
+          -- Task 11.43 (0208): no classwork number for a student marked absent.
+          where (e.n + ${index}) % 11 <> 0
           union all
           select ${branch.id}::uuid, ${lesson.id}::uuid, e.student_id, ${homework.id}::uuid, null,
                  (e.n * 3 + ${index}) % 11, 1, ${writer.id}::uuid, 'entry', ${lesson.starts_at}::timestamptz

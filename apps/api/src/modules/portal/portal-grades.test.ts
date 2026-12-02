@@ -13,6 +13,7 @@ import { randomUUID } from 'node:crypto';
 import request, { type Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Transactions } from '../../database/transactions.js';
+import { storedBefore0208 } from '../../testing/cells-kit.js';
 import { closeQuarter, reopenQuarter } from '../../testing/closing-kit.js';
 import { dayTemplatesKit, START, type DayTemplatesKit } from '../../testing/day-templates-kit.js';
 import { LoadKit } from '../../testing/load-kit.js';
@@ -112,18 +113,22 @@ describe('the portal grades and attendance', () => {
     t.clock.set(`${date}T${time}+05:00`);
     try {
       const writer = await load.classes.account();
-      await t.app.get(Transactions).run([s.branch], (transaction) =>
-        saveCells(
-          transaction,
-          t.app.get(Audit),
-          { accountId: writer },
-          cells.map((cell) => ({
-            lessonId: cell.lessonId,
-            studentId: cell.studentId,
-            workId: cell.workId ?? null,
-            value: cell.value,
-            version: cell.version ?? null,
-          })),
+      // Task 11.43: the fixture's pairs of a 0 and a classwork number are data stored before
+      // 0208, which the readers still read.
+      await storedBefore0208(t.database.migrator, () =>
+        t.app.get(Transactions).run([s.branch], (transaction) =>
+          saveCells(
+            transaction,
+            t.app.get(Audit),
+            { accountId: writer },
+            cells.map((cell) => ({
+              lessonId: cell.lessonId,
+              studentId: cell.studentId,
+              workId: cell.workId ?? null,
+              value: cell.value,
+              version: cell.version ?? null,
+            })),
+          ),
         ),
       );
     } finally {

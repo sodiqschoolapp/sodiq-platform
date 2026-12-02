@@ -6512,7 +6512,8 @@ try {
       .where((eb) =>
         eb.not(
           eb.exists(
-            eb.selectFrom('journal_cells')
+            eb
+              .selectFrom('journal_cells')
               .select('journal_cells.id')
               .whereRef('journal_cells.lesson_id', '=', 'lessons.id')
               .where('journal_cells.student_id', '=', lola.id)

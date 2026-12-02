@@ -1548,16 +1548,29 @@ describe('the closing checklist (07, Closing a quarter)', () => {
       checklistOf(await get(b.s.branch, path(b.q1))),
     );
     expect(lessonsWith(list)).toEqual([b.lessons.l12.id, b.lessons.l26.id]);
-    // Once Aziz has a number for it, the 26th is no open item: the homework was what it lacked.
+    // Once every expected student has a number for it, the 26th is no open item: the homework was
+    // what it lacked. Task 11.43 (the owner, 2 December 2026; Look first, the test of the old rule
+    // changed): a homework waits for every expected student, not only those marked present.
     const homework = await t.database.migrator
       .selectFrom('journal_works')
       .select('id')
       .where('lesson_id', '=', b.lessons.l26.id)
       .where('kind', '=', 'homework')
       .executeTakeFirstOrThrow();
-    await saveOn(b.s.branch, b.lessons.l26.date, [
-      { lessonId: b.lessons.l26.id, studentId: b.aziz, workId: homework.id, value: 8 },
-    ]);
+    const expected = await sql<{ student_id: string }>`
+      select s as student_id from lesson_expected_students(${b.lessons.l26.id}::uuid) s order by s
+    `.execute(t.database.migrator);
+    expect(expected.rows.map((one) => one.student_id)).toContain(b.aziz);
+    await saveOn(
+      b.s.branch,
+      b.lessons.l26.date,
+      expected.rows.map((one) => ({
+        lessonId: b.lessons.l26.id,
+        studentId: one.student_id,
+        workId: homework.id,
+        value: 8,
+      })),
+    );
     const after = await vice(b.s.branch, async ({ get }) =>
       checklistOf(await get(b.s.branch, path(b.q1))),
     );

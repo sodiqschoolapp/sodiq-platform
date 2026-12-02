@@ -376,3 +376,29 @@ export async function notHeldBefore(
       .execute();
   });
 }
+
+/**
+ * Task 11.43: runs a fixture's writes of cells as data stored before 0208, a classwork number or
+ * "-" beside a mark of 0 or 3 included (such pairs stay on the live system until a cell of them is
+ * written again, and every reader must still read them), with the classwork guard switched off
+ * for those writes only. For the tests of readers (results, the portal, the assistant), never for
+ * a test of a writer.
+ */
+export async function storedBefore0208<T>(migrator: Database, work: () => Promise<T>): Promise<T> {
+  await sql`alter table journal_cells disable trigger journal_cells_classwork_absent`.execute(
+    migrator,
+  );
+  await sql`alter table journal_cells disable trigger journal_cells_classwork_absent_insert`.execute(
+    migrator,
+  );
+  try {
+    return await work();
+  } finally {
+    await sql`alter table journal_cells enable trigger journal_cells_classwork_absent`.execute(
+      migrator,
+    );
+    await sql`alter table journal_cells enable trigger journal_cells_classwork_absent_insert`.execute(
+      migrator,
+    );
+  }
+}

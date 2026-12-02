@@ -6,6 +6,8 @@ import type { Audit } from '../audit/audit.service.js';
 import { namedAccounts } from './cell-lines.query.js';
 
 const CHECK_VIOLATION = '23514';
+/** SQLSTATE of a constraint named in `set constraints` that does not exist. */
+const UNDEFINED_OBJECT = '42704';
 
 /** The refusals of `journal_cells_write` (0108), as error codes. */
 export const CELL_REFUSALS: Readonly<Record<string, ErrorCode>> = {
@@ -46,6 +48,9 @@ export async function checkClassworkAbsent(transaction: Transaction): Promise<vo
     );
   } catch (error) {
     await sql`rollback to savepoint classwork_absent_check`.execute(transaction);
+    // A database migrated before 0210 has no such guard (the test of the switch to decimal scores
+    // runs today's code before its later migrations): nothing to check there.
+    if ((error as { code?: unknown }).code === UNDEFINED_OBJECT) return;
     await sql`set constraints journal_cells_classwork_absent, journal_cells_classwork_absent_insert deferred`.execute(
       transaction,
     );
