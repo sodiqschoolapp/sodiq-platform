@@ -325,7 +325,7 @@ export const HOW_INTENTS: readonly HowIntent[] = [
   {
     id: 'teacher-what-all-present',
     role: 'teacher',
-    finds: 'features/journal/journal-page.tsx#button:journal.entry.allPresent',
+    finds: 'features/journal/lesson-mode.tsx#button:journal.entry.allPresent',
     search: 'All present',
     page: '/journal',
     texts: {
@@ -390,7 +390,7 @@ export const HOW_INTENTS: readonly HowIntent[] = [
   {
     id: 'teacher-how-next-lesson',
     role: 'teacher',
-    finds: 'features/journal/journal-page.tsx#button:journal.lessonMode.nextLesson',
+    finds: 'features/journal/lesson-mode.tsx#button:journal.lessonMode.nextLesson',
     search: 'Next lesson',
     page: '/journal',
     texts: {

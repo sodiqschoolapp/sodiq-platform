@@ -2,6 +2,18 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 2 December 2026: the journal on a phone (task 11.38)
+
+- Built: lesson mode rebuilt (`lesson-mode.tsx`, `lesson-mode-score.tsx`): the lesson first, then Print/PDF/Excel, the selectors, the edit period and the reminders; the topic as a field (read only with "Ask to edit this lesson", the unlock request, where the reader may not enter); three tabs with counters; a work made by typing its title, "+", the total (the last one offered), "Not held", "Mark the rest not graded"; the four attendance words in light tints; a sign inside each box and one status line per tab, in reserved space. A comma is read as the point in `work-amount.ts`, in the grid and the card too; the point buttons are gone. No route, permission or migration change; `packages/calc` untouched.
+- Tests: `lesson-mode.test.tsx` (rewritten), `work-amount.test.ts`, the comma cases of `works-entry.test.tsx`, the contrast pairs, the browser test `journal-phone.spec.ts` at 375 × 667 (with its own seeded branch) and the comma line of `journal.spec.ts`.
+- Left out: the soat numbers in the lesson head (11.41); the timetable on a phone (11.42).
+
+The next sessions must know:
+
+- A work's counter counts out of the students the server waits for (present or late, or with an entry), `tabCount` of `lesson-mode.tsx`; keep it the same as `lesson-status.query.ts`.
+- Anything in lesson mode that changes with an entry (a status, a message, a sign) has a place of its own of fixed height; `journal-phone.spec.ts` compares the rows' positions before and after.
+- `tooling/required-marks.test.ts` is now among the web list tests of `pnpm test:task`: a raw input outside a form is named in its `NOT_FORM_FIELDS`.
+
 ## 1 December 2026: the bot takes the phone button away; the claim page opens the portal of a linked chat (outside the build plan)
 
 - The owner, testing the bot on 1 December 2026: the "Send my number" button stayed after the phone was shared, and the bot's "Open the app" pressed again after the password was chosen showed "Choose your password" again.

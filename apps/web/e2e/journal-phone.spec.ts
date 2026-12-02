@@ -1,0 +1,242 @@
+import { expect, test, type Page, type Route } from '@playwright/test';
+import { en } from '../src/i18n/locales/en';
+import { ru } from '../src/i18n/locales/ru';
+import { accountOf, NEW_PASSWORD } from './accounts';
+import { currentPage, changeFirstPassword, heading, languageChooser, signIn } from './steps';
+
+// Task 11.38: the journal on a phone (`07`, Entering data, Lesson mode, the owner's spec change of
+// 2 December 2026; `edge/journal`, "1 then 2" and "All present" and "not graded"). The "Phone
+// journal browser test branch" holds 7 Cambridge's History journal with lessons the two days
+// before today, no mark and no work, and five students, the last exempt yesterday. All names are
+// invented.
+
+const PHONE = { width: 375, height: 667 };
+
+/** Each row of lesson mode and the tab's status line: where it is and how high. */
+const layout = (page: Page) =>
+  page.evaluate<number[][]>(`[...document.querySelectorAll(
+    '[data-lesson-mode] li[data-student], [data-lesson-mode] [data-lesson-mode-status]',
+  )].map((one) => {
+    const box = one.getBoundingClientRect();
+    return [Math.round(box.top + window.scrollY), Math.round(box.height)];
+  })`);
+
+const row = (page: Page, name: string) =>
+  page.locator('[data-lesson-mode] li[data-student]').filter({ hasText: name });
+
+const word = (page: Page, name: string, text: string) =>
+  row(page, name).getByRole('button', { name: new RegExp(`^${text}`) });
+
+const box = (page: Page, name: string) => row(page, name).locator('input[data-lesson-mode-field]');
+
+const count = (page: Page, kind: string) =>
+  page.locator(`[data-lesson-mode-tab="${kind}"] [data-lesson-mode-count]`).first();
+
+/** Holds the next request to a route until `release` is called. */
+async function hold(page: Page, pattern: string) {
+  let release = () => undefined as void;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    pattern,
+    async (route: Route) => {
+      await released;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  return () => {
+    release();
+  };
+}
+
+test('a teacher enters a lesson on a phone: tabs, words, works and saves that move nothing', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const account = accountOf('phoneJournalTeacher');
+  await page.goto('/sign-in');
+  await languageChooser(page).selectOption('en');
+  await signIn(page, en, account.login, account.password);
+  await changeFirstPassword(page, en, account);
+  await expect(heading(page, en.home.title)).toBeVisible();
+  await page.goto('/journal');
+  await page
+    .locator('tbody tr')
+    .filter({ hasText: '7 Cambridge' })
+    .getByRole('button')
+    .first()
+    .click();
+  await expect(currentPage(page)).toHaveText(en.journal.sheet);
+  const journal = page.url().split('?')[0] ?? '';
+
+  await page.setViewportSize(PHONE);
+  const lesson = page.locator('[data-lesson-mode]');
+  await expect(lesson).toBeVisible();
+  await expect(page.locator('[data-journal-grid]')).toHaveCount(0);
+
+  // The order: the lesson, then Print, PDF and Excel, the selectors with the filter, the edit
+  // period and the reminders (`07`, Lesson mode, Order); no "Edit lesson".
+  const topOf = async (selector: string) =>
+    (await page.locator(selector).first().boundingBox())?.y ?? Number.NaN;
+  const order = [await topOf('[data-lesson-mode]'), await topOf('[data-journal-files]')];
+  order.push(await topOf('[data-journal-choose]'));
+  // Both are there: a lesson ten days ago is past its edit period and has no attendance.
+  order.push(await topOf('section[aria-labelledby="edit-period"]'));
+  order.push(await topOf('[data-reminders]'));
+  expect(order.every((top) => !Number.isNaN(top))).toBe(true);
+  expect([...order].sort((a, b) => a - b)).toEqual(order);
+  await expect(page.getByRole('button', { name: en.journal.editor.open })).toHaveCount(0);
+
+  // Three tabs, always shown, with counters; the exempt student is not counted.
+  await expect(page.getByRole('tab')).toHaveCount(3);
+  await expect(count(page, 'attendance')).toHaveText('0/4');
+  const exempt = row(page, 'Yoʻldosheva');
+  await expect(exempt).toContainText(en.journal.lessonMode.exempt.temporary);
+  await expect(exempt.getByRole('button')).toHaveCount(0);
+
+  // The four words save 1, 0, 2 and 3; nothing moves while a mark is on its way.
+  const marks = en.journal.lessonMode.marks;
+  const before = await layout(page);
+  const releaseMark = await hold(page, '**/attendance');
+  await word(page, 'Abdullayev', marks.present).click();
+  await expect(page.locator('[data-lesson-mode-status="saving"]')).toBeVisible();
+  expect(await layout(page)).toEqual(before);
+  releaseMark();
+  await expect(page.locator('[data-lesson-mode-status="saved"]')).toBeVisible();
+  expect(await layout(page)).toEqual(before);
+  await expect(count(page, 'attendance')).toHaveText('1/4');
+  await word(page, 'Ergasheva', marks.absent).click();
+  await expect(count(page, 'attendance')).toHaveText('2/4');
+  await word(page, 'Hamidov', marks.late).click();
+  await expect(count(page, 'attendance')).toHaveText('3/4');
+  await word(page, 'Karimova', marks.skipped).click();
+  await expect(count(page, 'attendance')).toHaveText('4/4');
+  await expect(word(page, 'Karimova', marks.skipped)).toHaveAttribute('aria-pressed', 'true');
+  await expect(word(page, 'Karimova', marks.skipped)).toBeEnabled();
+  await word(page, 'Karimova', marks.present).click();
+  await expect(word(page, 'Karimova', marks.present)).toHaveAttribute('aria-pressed', 'true');
+  expect(await layout(page)).toEqual(before);
+  // The marks are stored: read again after a reload.
+  await page.reload();
+  for (const [name, text] of [
+    ['Abdullayev', marks.present],
+    ['Ergasheva', marks.absent],
+    ['Hamidov', marks.late],
+    ['Karimova', marks.present],
+  ] as const) {
+    await expect(word(page, name, text)).toHaveAttribute('aria-pressed', 'true');
+  }
+
+  // An untouched tab makes no work.
+  await page.getByRole('tab', { name: /^Homework/ }).click();
+  await page.getByRole('tab', { name: /^Classwork/ }).click();
+  await expect(count(page, 'classwork')).toHaveText('0/3');
+
+  // A classwork made by typing its title, then its total.
+  const title = page.getByRole('textbox', { name: en.journal.works.classworkTitle });
+  await title.fill('Map reading');
+  await title.press('Enter');
+  const total = page.getByRole('textbox', { name: en.journal.lessonMode.total });
+  await expect(total).toBeEnabled();
+  await total.fill('10');
+  await total.press('Enter');
+  await expect(row(page, 'Karimova').locator('[data-lesson-mode-out-of]')).toHaveText('/ 10');
+
+  // "7,5" on the phone is 7.5 (`07`, The total).
+  // Nothing moves while a number is on its way, nor after.
+  const working = await layout(page);
+  const releaseScore = await hold(page, '**/scores');
+  await box(page, 'Karimova').fill('7,5');
+  await box(page, 'Karimova').press('Enter');
+  await expect(box(page, 'Karimova')).toHaveAttribute('data-save-state', 'saving');
+  await expect(page.locator('[data-lesson-mode-status="saving"]')).toBeVisible();
+  expect(await layout(page)).toEqual(working);
+  releaseScore();
+  await expect(box(page, 'Karimova')).toHaveAttribute('data-save-state', 'saved');
+  await expect(box(page, 'Karimova')).toHaveValue('7.5');
+  await expect(row(page, 'Karimova').locator('[data-lesson-mode-percent]')).toHaveText('75%');
+  await expect(count(page, 'classwork')).toHaveText('1/3');
+  expect(await layout(page)).toEqual(working);
+
+  // A refused number stays in its box with its reason; nothing moves.
+  await box(page, 'Abdullayev').fill('12');
+  await box(page, 'Abdullayev').press('Enter');
+  await expect(box(page, 'Abdullayev')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('[data-lesson-mode-status="message"]')).toHaveText(
+    en.journal.works.amount.replace('{{total}}', '10'),
+  );
+  expect(await layout(page)).toEqual(working);
+  await box(page, 'Abdullayev').fill('');
+  await box(page, 'Abdullayev').blur();
+
+  // A save that fails is "not saved" in the box and the line; a tap sends it again.
+  await page.route('**/scores', (route) => route.abort(), { times: 1 });
+  await box(page, 'Abdullayev').fill('6');
+  await box(page, 'Abdullayev').press('Enter');
+  await expect(page.locator('[data-lesson-mode-status="failed"]')).toBeVisible();
+  await expect(box(page, 'Abdullayev')).toHaveAttribute('data-save-state', 'failed');
+  expect(await layout(page)).toEqual(working);
+  await box(page, 'Abdullayev').click();
+  await expect(box(page, 'Abdullayev')).toHaveAttribute('data-save-state', 'saved');
+  expect(await layout(page)).toEqual(working);
+
+  // "Mark the rest not graded": the empty box of a student present or late, not the absent
+  // one's, nor a box already typed.
+  await page.getByRole('button', { name: en.journal.lessonMode.rest.action }).click();
+  // Review correction 2: the late student's empty box is filled, the absent one's is left, and
+  // the boxes already typed keep their numbers.
+  await expect(box(page, 'Hamidov')).toHaveValue('-');
+  await expect(box(page, 'Ergasheva')).toHaveValue('');
+  await expect(box(page, 'Karimova')).toHaveValue('7.5');
+  await expect(box(page, 'Abdullayev')).toHaveValue('6');
+  await expect(count(page, 'classwork')).toHaveText('3/3');
+
+  // "+" adds a second classwork once its title is typed.
+  await page.getByRole('button', { name: en.journal.lessonMode.add.classwork }).click();
+  const second = page.getByRole('textbox', { name: en.journal.works.classworkTitle });
+  await expect(second).toHaveValue('');
+  await second.fill('Quiz');
+  await second.press('Enter');
+  await expect(page.getByRole('tab', { name: /^Classwork 2/ })).toBeVisible();
+
+  // After a reload: two classworks and still no homework.
+  await page.reload();
+  await expect(page.getByRole('tab', { name: /^Classwork/ })).toHaveCount(2);
+  await page.getByRole('tab', { name: /^Homework/ }).click();
+  await expect(page.getByRole('textbox', { name: en.journal.works.homeworkTitle })).toHaveValue('');
+  await expect(page.getByRole('button', { name: en.journal.lessonMode.rest.action })).toHaveCount(
+    0,
+  );
+  const sideways = 'document.documentElement.scrollWidth - document.documentElement.clientWidth';
+  expect(await page.evaluate<number>(sideways)).toBe(0);
+
+  // On a computer the grid shows the 7.5 typed with a comma on the phone.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(journal);
+  await expect(page.locator('[data-journal-grid]')).toBeVisible();
+  await expect(
+    page.locator('.ag-row').filter({ hasText: 'Karimova Shahzoda' }).first(),
+  ).toContainText('7.5');
+
+  // The Russian words fit at 375: no sideways scroll, no word cut.
+  const context = await browser.newContext({ viewport: PHONE });
+  const russian = await context.newPage();
+  await russian.goto('/sign-in');
+  await languageChooser(russian).selectOption('ru');
+  await signIn(russian, ru, account.login, NEW_PASSWORD);
+  await expect(heading(russian, ru.home.title)).toBeVisible();
+  await russian.goto(journal);
+  const buttons = russian.locator('[data-lesson-mode-marks] button');
+  await expect(buttons.first()).toBeVisible();
+  await expect(buttons.first()).toContainText(ru.journal.lessonMode.marks.present);
+  // A word cut inside the button would make its text wider than the room it has.
+  const cut = await russian.evaluate<number>(`[...document.querySelectorAll(
+    '[data-lesson-mode-marks] button > span:first-child',
+  )].filter((one) => one.scrollWidth > one.clientWidth + 1).length`);
+  expect(cut).toBe(0);
+  expect(await russian.evaluate<number>(sideways)).toBe(0);
+  await context.close();
+});

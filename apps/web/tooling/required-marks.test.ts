@@ -164,6 +164,11 @@ const NOT_FORM_FIELDS: Readonly<Record<string, { count: number; reason: string }
     count: 1,
     reason: 'The total of a work in the lesson card, saved as it is typed like a journal cell.',
   },
+  'features/journal/lesson-mode.tsx': {
+    count: 4,
+    reason:
+      "Task 11.38: the topic, its code, a work's code and its total in lesson mode, each saved when it is left like a journal cell; the topic and the codes are never required (`lessonTopicSchema`, `09`, Codes).",
+  },
   'features/journal/lesson-mode-score.tsx': {
     count: 1,
     reason: 'A score cell of lesson mode, saved as it is typed like a journal cell.',

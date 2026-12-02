@@ -276,8 +276,9 @@ describe('classwork and homework in the grid', () => {
 
   // Task 11.25b (Look first, decision 1: until then this test refused 2.5): a total is from 1
   // to 1000 with at most two digits after the point (`07`, The total; `edge/journal`, "A total of
-  // 3000 is typed"), each refusal with its reason (review correction 2).
-  it('refuses a total out of 1 to 1000, with a comma or with three decimals, with its reason', async () => {
+  // 3000 is typed"), each refusal with its reason (review correction 2). Task 11.38 (requirement
+  // changed, plan decision 2): a comma is read as the point, so "2,5" is no longer refused here.
+  it('refuses a total out of 1 to 1000, with three decimals or two separators, with its reason', async () => {
     const calls = open();
     fireEvent.click(await screen.findByRole('button', { name: 'Work: Test' }));
     const dialog = await screen.findByRole('dialog');
@@ -286,7 +287,7 @@ describe('classwork and homework in the grid', () => {
       ['1001', en.journal.works.totalAmount],
       ['0', en.journal.works.totalAmount],
       ['0.5', en.journal.works.totalAmount],
-      ['2,5', en.journal.refusals.comma],
+      ['2,5,1', en.journal.refusals.notNumber],
       ['2.555', en.journal.refusals.decimals],
       ['abc', en.journal.refusals.notNumber],
     ] as const) {
@@ -298,19 +299,17 @@ describe('classwork and homework in the grid', () => {
     expect(sent(calls, `PUT /api/journal/lessons/${PLANNED}/works/total`)).toEqual([]);
   });
 
-  // Task 11.25b, review correction 1: the total field has a point key of its own and takes 7.5.
-  it('types a point in the total with its own key and sends a total of 7.5', async () => {
+  // Task 11.25b took 7.5; task 11.38 (requirement changed, plan decision 2): the point key went,
+  // and a comma typed is read as the point (`07`, The total).
+  it('reads a total of "7,5" as 7.5 and sends it', async () => {
     const calls = open({
       [`PUT /api/journal/lessons/${PLANNED}/works/total`]: () => json(SAVED),
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Work: Test' }));
     const dialog = await screen.findByRole('dialog');
     const field = within(dialog).getByLabelText<HTMLInputElement>(totalOf('Test'));
-    fireEvent.change(field, { target: { value: '7' } });
-    field.setSelectionRange(1, 1);
-    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.refusals.point }));
-    expect(field.value).toBe('7.');
-    fireEvent.change(field, { target: { value: '7.5' } });
+    expect(within(dialog).queryByRole('button', { name: '.' })).toBeNull();
+    fireEvent.change(field, { target: { value: '7,5' } });
     fireEvent.keyDown(field, { key: 'Enter' });
     await waitFor(() => {
       expect(sent(calls, `PUT /api/journal/lessons/${PLANNED}/works/total`)).toEqual([
@@ -492,7 +491,8 @@ describe('classwork and homework in the grid', () => {
   // Task 11.25b (`edge/journal`, "The teacher types "1" then "2" for 12.": "Letters, a comma, …
   // and more than two digits after the point are refused in the cell"): the grid's cell names the
   // reason, and a number with a point is sent as typed.
-  it('refuses 7,5 and 7.555 typed in a grid cell with their reasons, and sends 7.5', async () => {
+  // Task 11.38 (requirement changed, plan decision 2): "7,5" is read as 7.5 in the grid too.
+  it('refuses 7.555 typed in a grid cell with its reason, and sends "7,5" as 7.5', async () => {
     const grid: JournalGrid = {
       ...GRID,
       lessons: GRID.lessons.map((one, index) =>
@@ -526,8 +526,6 @@ describe('classwork and homework in the grid', () => {
       fireEvent.input(input, { target: { value: text } });
       fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
     };
-    await type('7,5');
-    expect((await screen.findByRole('alert')).textContent).toBe(en.journal.refusals.comma);
     await type('7.555');
     await waitFor(() => {
       expect(document.querySelector('[data-refused-number]')?.textContent).toBe(
@@ -537,7 +535,7 @@ describe('classwork and homework in the grid', () => {
     expect(
       calls.filter((call) => call.route === `POST /api/journal/lessons/${PLANNED}/scores`),
     ).toEqual([]);
-    await type('7.5');
+    await type('7,5');
     await waitFor(() => {
       expect(
         calls.filter((call) => call.route === `POST /api/journal/lessons/${PLANNED}/scores`)[0]
@@ -772,14 +770,18 @@ describe('classwork and homework in the grid', () => {
 
   // Task 11.25b; `07`, The total; `edge/journal`, "The teacher types "1" then "2" for 12.";
   // `14`, Rule tests ("scores and totals with one and two decimals (7.5 and 8.25) and a comma
-  // refused").
-  it('reads up to two digits after a point in the cell of a work, and refuses a comma, three decimals and letters', () => {
+  // refused"; task 11.38, requirement changed: "a comma typed is read as the point").
+  it('reads up to two digits after a point or a comma in the cell of a work, and refuses three decimals and letters', () => {
     expect(typedWorkEntry('7.5', 10)).toBe(7.5);
     expect(typedWorkEntry('8.25', 11)).toBe(8.25);
     expect(typedWorkEntry('8.', 10)).toBe(8);
     expect(typedWorkEntry(' 10 ', 10)).toBe(10);
     expect(typedWorkEntry('0.01', 10)).toBe(0.01);
-    expect(typedWorkEntry('7,5', 10)).toEqual({ reason: 'comma', min: 0, max: 10 });
+    expect(typedWorkEntry('7,5', 10)).toBe(7.5);
+    expect(typedWorkEntry('8,', 10)).toBe(8);
+    expect(typedWorkEntry('7,5,1', 10)).toEqual({ reason: 'notNumber', min: 0, max: 10 });
+    expect(typedWorkEntry('7.5,1', 10)).toEqual({ reason: 'notNumber', min: 0, max: 10 });
+    expect(typedWorkEntry('7,555', 10)).toEqual({ reason: 'decimals', min: 0, max: 10 });
     expect(typedWorkEntry('7.555', 10)).toEqual({ reason: 'decimals', min: 0, max: 10 });
     expect(typedWorkEntry('abc', 10)).toEqual({ reason: 'notNumber', min: 0, max: 10 });
     expect(typedWorkEntry('1.2.3', 10)).toEqual({ reason: 'notNumber', min: 0, max: 10 });

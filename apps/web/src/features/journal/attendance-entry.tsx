@@ -72,6 +72,8 @@ export interface AttendanceEntry {
   openHistory: (lessonId: string, student: JournalStudent) => void;
   /** Where each cell typed in this visit stands, for its sign (task 8.3a). */
   stateOf: (lessonId: string, studentId: string) => SaveState | undefined;
+  /** Sends a mark "not saved" again (task 11.38: "not saved (tap to try again)"). */
+  retry: (lessonId: string, studentId: string) => void;
   /** A save or "all present" is on its way. */
   busy: boolean;
   /**
@@ -285,7 +287,7 @@ export function useAttendanceEntry(
   const { mutate: saveMark, isPending: saving } = save;
   const { mutate: fillAll, isPending: filling } = all;
   const { mutate: copyMarks, isPending: copying } = copy;
-  const { states } = saves;
+  const { states, retry: retryCell } = saves;
   const entry = useMemo(
     (): AttendanceEntry => ({
       mark: (lessonId, student, mark) => {
@@ -308,11 +310,25 @@ export function useAttendanceEntry(
         setHistory({ lessonId, student });
       },
       stateOf: (lessonId, studentId) => states.get(cellKey(lessonId, studentId)),
+      retry: (lessonId, studentId) => {
+        retryCell(cellKey(lessonId, studentId));
+      },
       busy: saving || filling || copying,
       bulk: filling || copying,
       waiting: (lessonId, studentId) => inFlight.has(cellKey(lessonId, studentId)),
     }),
-    [grid.lessons, saveMark, fillAll, copyMarks, states, saving, filling, copying, inFlight],
+    [
+      grid.lessons,
+      saveMark,
+      fillAll,
+      copyMarks,
+      states,
+      retryCell,
+      saving,
+      filling,
+      copying,
+      inFlight,
+    ],
   );
 
   const notices = (

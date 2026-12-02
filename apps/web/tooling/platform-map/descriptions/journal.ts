@@ -177,20 +177,6 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'features/journal/journal-grid.tsx#column:journal.grid.uid': "Shows the student's unique ID.",
   'features/journal/journal-grid.tsx#column:journal.works.unplanned':
     "A classwork or homework column added at the lesson rather than taken from the lesson plan; it holds each student's score out of the work's total.",
-  'features/journal/journal-page.tsx#button:journal.editor.open':
-    "Opens the lesson's editor, to change its topic, works and their totals.",
-  'features/journal/journal-page.tsx#button:journal.entry.allPresent':
-    'Marks every student without a mark present at this lesson.',
-  'features/journal/journal-page.tsx#button:journal.entry.markButton':
-    'Sets this attendance mark for the student at the lesson; pressing the chosen mark again clears it.',
-  'features/journal/journal-page.tsx#button:journal.grid.attendance':
-    'Shows the attendance column of the lesson in lesson mode, to mark each student.',
-  'features/journal/journal-page.tsx#button:journal.lessonMode.next':
-    'Goes on to the next column of the lesson, the next classwork or homework.',
-  'features/journal/journal-page.tsx#button:journal.lessonMode.nextLesson':
-    'Moves lesson mode to the lesson after.',
-  'features/journal/journal-page.tsx#button:journal.lessonMode.previousLesson':
-    'Moves lesson mode to the lesson before.',
   'features/journal/journal-page.tsx#button:journal.page.exitFullScreen':
     'Returns the journal grid from full screen to the page.',
   'features/journal/journal-page.tsx#button:journal.page.fullScreen':
@@ -225,10 +211,30 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Chooses the academic year whose journals are listed.',
   'features/journal/journals-page.tsx#tab:journal.page.tabs':
     'Switches the list between the journals of classes and those of groups.',
-  'features/journal/lesson-mode-score.tsx#button:journal.refusals.point':
-    'Types a point in the number field beside it, for a number with decimals such as 7.5.',
-  'features/journal/lesson-mode-score.tsx#button:journal.notGraded.typeFor':
-    "Sets the student's cell of this work to not graded (-); pressing it again clears it.",
+  'features/journal/lesson-mode.tsx#button:journal.lessonMode.previousLesson':
+    'Moves lesson mode to the lesson before.',
+  'features/journal/lesson-mode.tsx#button:journal.lessonMode.nextLesson':
+    'Moves lesson mode to the lesson after.',
+  'features/journal/lesson-mode.tsx#button:journal.lessonMode.tabs.counter':
+    'Shows one tab of the lesson: attendance, a classwork or a homework, with the students marked out of the students to mark; a classwork or homework exists only once its title is typed.',
+  'features/journal/lesson-mode.tsx#button:journal.lessonMode.status.retry':
+    "Sends again this tab's entries that were not saved.",
+  'features/journal/lesson-mode.tsx#button:journal.entry.allPresent':
+    'Marks every student without a mark present at this lesson.',
+  'features/journal/lesson-mode.tsx#button:journal.lessonMode.marks.absent':
+    "Saves the student's attendance at this lesson: Present (1), Absent (0), Late (2) or Skipped (3); pressing the chosen word again clears it, or sends it again when it was not saved.",
+  'features/journal/lesson-mode.tsx#button:journal.card.askToEdit':
+    'Opens the request to unlock this lesson, with a reason, so its topic and works can be changed after the edit period.',
+  'features/journal/lesson-mode.tsx#button:journal.lessonMode.add.classwork':
+    'Adds a tab for another classwork or homework of this lesson; the work is made once its title is typed.',
+  'features/journal/lesson-mode.tsx#button:journal.lessonMode.more':
+    'Opens the actions of this work: mark it not held, or delete it while it has no total and no numbers.',
+  'features/journal/lesson-mode.tsx#button:journal.lessonMode.notHeld':
+    'Marks the work not held at this lesson, after a confirmation that names how many numbers leave the averages.',
+  'features/journal/lesson-mode.tsx#button:journal.lessonMode.deleteWork':
+    'Deletes this work while it has no total and no numbers.',
+  'features/journal/lesson-mode.tsx#button:journal.lessonMode.rest.action':
+    'Sets the empty cells of this work to not graded for the students present or late, and says how many it left as they were.',
   'features/journal/orphans-page.tsx#button:journal.orphans.withdraw':
     'Withdraws the assignment of the teacher completing this lesson, after a confirmation.',
   'features/journal/orphans-page.tsx#column:journal.orphans.assignment':

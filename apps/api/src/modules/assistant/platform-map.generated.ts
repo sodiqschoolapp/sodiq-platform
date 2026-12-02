@@ -13712,202 +13712,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "A classwork or homework column added at the lesson rather than taken from the lesson plan; it holds each student's score out of the work's total."
   },
   {
-   "id": "features/journal/journal-page.tsx#button:journal.editor.open",
-   "kind": "button",
-   "label": {
-    "uz": "Darsni tahrirlash",
-    "ru": "Изменить урок",
-    "en": "Edit lesson"
-   },
-   "pages": [
-    "/journal/$journalId"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Opens the lesson's editor, to change its topic, works and their totals."
-  },
-  {
-   "id": "features/journal/journal-page.tsx#button:journal.entry.allPresent",
-   "kind": "button",
-   "label": {
-    "uz": "Hammasi keldi",
-    "ru": "Все присутствуют",
-    "en": "All present"
-   },
-   "pages": [
-    "/journal/$journalId"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Marks every student without a mark present at this lesson."
-  },
-  {
-   "id": "features/journal/journal-page.tsx#button:journal.entry.markButton",
-   "kind": "button",
-   "label": {
-    "uz": "…: …",
-    "ru": "…: …",
-    "en": "…: …"
-   },
-   "pages": [
-    "/journal/$journalId"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Sets this attendance mark for the student at the lesson; pressing the chosen mark again clears it."
-  },
-  {
-   "id": "features/journal/journal-page.tsx#button:journal.grid.attendance",
-   "kind": "button",
-   "label": {
-    "uz": "Davomat",
-    "ru": "Посещаемость",
-    "en": "Attendance"
-   },
-   "pages": [
-    "/journal/$journalId"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Shows the attendance column of the lesson in lesson mode, to mark each student."
-  },
-  {
-   "id": "features/journal/journal-page.tsx#button:journal.lessonMode.next",
-   "kind": "button",
-   "label": {
-    "uz": "Keyingisi: …",
-    "ru": "Далее: …",
-    "en": "Next: …"
-   },
-   "pages": [
-    "/journal/$journalId"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Goes on to the next column of the lesson, the next classwork or homework."
-  },
-  {
-   "id": "features/journal/journal-page.tsx#button:journal.lessonMode.nextLesson",
-   "kind": "button",
-   "label": {
-    "uz": "Keyingi dars",
-    "ru": "Следующий урок",
-    "en": "Next lesson"
-   },
-   "pages": [
-    "/journal/$journalId"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Moves lesson mode to the lesson after."
-  },
-  {
-   "id": "features/journal/journal-page.tsx#button:journal.lessonMode.previousLesson",
-   "kind": "button",
-   "label": {
-    "uz": "Oldingi dars",
-    "ru": "Предыдущий урок",
-    "en": "Previous lesson"
-   },
-   "pages": [
-    "/journal/$journalId"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Moves lesson mode to the lesson before."
-  },
-  {
    "id": "features/journal/journal-page.tsx#button:journal.page.exitFullScreen",
    "kind": "button",
    "label": {
@@ -14384,12 +14188,12 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Switches the list between the journals of classes and those of groups."
   },
   {
-   "id": "features/journal/lesson-mode-score.tsx#button:journal.notGraded.typeFor",
+   "id": "features/journal/lesson-mode.tsx#button:journal.card.askToEdit",
    "kind": "button",
    "label": {
-    "uz": "…: baholanmagan (-)",
-    "ru": "…: без оценки (-)",
-    "en": "…: not graded (-)"
+    "uz": "Bu darsni oʻzgartirishni soʻrash",
+    "ru": "Запросить изменение этого урока",
+    "en": "Ask to edit this lesson"
    },
    "pages": [
     "/journal/$journalId"
@@ -14409,15 +14213,15 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": "Sets the student's cell of this work to not graded (-); pressing it again clears it."
+   "description": "Opens the request to unlock this lesson, with a reason, so its topic and works can be changed after the edit period."
   },
   {
-   "id": "features/journal/lesson-mode-score.tsx#button:journal.refusals.point",
+   "id": "features/journal/lesson-mode.tsx#button:journal.entry.allPresent",
    "kind": "button",
    "label": {
-    "uz": "Nuqta qoʻyish",
-    "ru": "Поставить точку",
-    "en": "Type a point"
+    "uz": "Hammasi keldi",
+    "ru": "Все присутствуют",
+    "en": "All present"
    },
    "pages": [
     "/journal/$journalId"
@@ -14437,7 +14241,287 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": "Types a point in the number field beside it, for a number with decimals such as 7.5."
+   "description": "Marks every student without a mark present at this lesson."
+  },
+  {
+   "id": "features/journal/lesson-mode.tsx#button:journal.lessonMode.add.classwork",
+   "kind": "button",
+   "label": {
+    "uz": "Yana sinf ishi qoʻshish",
+    "ru": "Добавить ещё классную работу",
+    "en": "Add another classwork"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Adds a tab for another classwork or homework of this lesson; the work is made once its title is typed."
+  },
+  {
+   "id": "features/journal/lesson-mode.tsx#button:journal.lessonMode.deleteWork",
+   "kind": "button",
+   "label": {
+    "uz": "Ishni oʻchirish",
+    "ru": "Удалить работу",
+    "en": "Delete the work"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Deletes this work while it has no total and no numbers."
+  },
+  {
+   "id": "features/journal/lesson-mode.tsx#button:journal.lessonMode.marks.absent",
+   "kind": "button",
+   "label": {
+    "uz": "Kelmadi",
+    "ru": "Не пришёл",
+    "en": "Absent"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Saves the student's attendance at this lesson: Present (1), Absent (0), Late (2) or Skipped (3); pressing the chosen word again clears it, or sends it again when it was not saved."
+  },
+  {
+   "id": "features/journal/lesson-mode.tsx#button:journal.lessonMode.more",
+   "kind": "button",
+   "label": {
+    "uz": "Yana: …",
+    "ru": "Ещё: …",
+    "en": "More: …"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Opens the actions of this work: mark it not held, or delete it while it has no total and no numbers."
+  },
+  {
+   "id": "features/journal/lesson-mode.tsx#button:journal.lessonMode.nextLesson",
+   "kind": "button",
+   "label": {
+    "uz": "Keyingi dars",
+    "ru": "Следующий урок",
+    "en": "Next lesson"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Moves lesson mode to the lesson after."
+  },
+  {
+   "id": "features/journal/lesson-mode.tsx#button:journal.lessonMode.notHeld",
+   "kind": "button",
+   "label": {
+    "uz": "Oʻtkazilmadi",
+    "ru": "Не проводилась",
+    "en": "Not held"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Marks the work not held at this lesson, after a confirmation that names how many numbers leave the averages."
+  },
+  {
+   "id": "features/journal/lesson-mode.tsx#button:journal.lessonMode.previousLesson",
+   "kind": "button",
+   "label": {
+    "uz": "Oldingi dars",
+    "ru": "Предыдущий урок",
+    "en": "Previous lesson"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Moves lesson mode to the lesson before."
+  },
+  {
+   "id": "features/journal/lesson-mode.tsx#button:journal.lessonMode.rest.action",
+   "kind": "button",
+   "label": {
+    "uz": "Qolganlarini baholanmagan deb belgilash",
+    "ru": "Отметить остальных «без оценки»",
+    "en": "Mark the rest not graded"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Sets the empty cells of this work to not graded for the students present or late, and says how many it left as they were."
+  },
+  {
+   "id": "features/journal/lesson-mode.tsx#button:journal.lessonMode.status.retry",
+   "kind": "button",
+   "label": {
+    "uz": "Qayta urinish",
+    "ru": "Повторить",
+    "en": "Retry"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Sends again this tab's entries that were not saved."
+  },
+  {
+   "id": "features/journal/lesson-mode.tsx#button:journal.lessonMode.tabs.counter",
+   "kind": "button",
+   "label": {
+    "uz": "…/…",
+    "ru": "…/…",
+    "en": "…/…"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows one tab of the lesson: attendance, a classwork or a homework, with the students marked out of the students to mark; a classwork or homework exists only once its title is typed."
   },
   {
    "id": "features/journal/orphans-page.tsx#button:journal.orphans.withdraw",

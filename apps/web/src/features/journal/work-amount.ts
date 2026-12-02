@@ -2,13 +2,15 @@ import type { TFunction } from 'i18next';
 
 /**
  * A score or a total typed in the journal (task 11.25b; `07`, The total: "up to two digits after
- * the decimal point … The decimal separator is a point in every language; a comma is refused";
- * `edge/journal`, "The teacher types "1" then "2" for 12.": "Letters, a comma, numbers above the
- * total and more than two digits after the point are refused in the cell; "8." is read as 8").
+ * the decimal point … A comma typed is read as the point, in every language"; `edge/journal`,
+ * "The teacher types "1" then "2" for 12.": "Letters, numbers above the total and more than two
+ * digits after the point are refused in the cell; a comma is read as the point ("7,5" is 7.5);
+ * "8." is read as 8"). Task 11.38: the comma is read here, before the number is sent, in the
+ * grid, the totals and lesson mode alike.
  */
 
 /** Why a typed number is refused in its cell. */
-export type AmountRefusalReason = 'comma' | 'decimals' | 'notNumber' | 'range';
+export type AmountRefusalReason = 'decimals' | 'notNumber' | 'range';
 
 /** A refused number with what the cell's message names: the reason and the range. */
 export interface NumberRefusal {
@@ -30,8 +32,9 @@ export function readWorkAmount(typed: unknown, min: number, max: number): ReadAm
   const text =
     typeof typed === 'number' ? String(typed) : typeof typed === 'string' ? typed.trim() : '';
   if (text === '') return { kind: 'value', value: null };
-  if (text.includes(',')) return { kind: 'refused', reason: 'comma' };
-  const parts = AMOUNT.exec(text);
+  // A phone set to Uzbek or Russian shows a comma on its decimal keypad (owner, 2 December 2026):
+  // one comma is the point; a second separator makes it no number.
+  const parts = AMOUNT.exec(text.replace(',', '.'));
   if (parts === null) return { kind: 'refused', reason: 'notNumber' };
   const [, whole = '', decimals = ''] = parts;
   if (decimals.length > 2) return { kind: 'refused', reason: 'decimals' };
@@ -45,8 +48,6 @@ export function readWorkAmount(typed: unknown, min: number, max: number): ReadAm
 /** The message of a refused number, in the person's language. */
 export function refusalText(t: TFunction, refusal: NumberRefusal): string {
   switch (refusal.reason) {
-    case 'comma':
-      return t('journal.refusals.comma');
     case 'decimals':
       return t('journal.refusals.decimals');
     case 'notNumber':
@@ -58,15 +59,4 @@ export function refusalText(t: TFunction, refusal: NumberRefusal): string {
         ? t('journal.works.amount', { total: refusal.max })
         : t('journal.works.totalAmount');
   }
-}
-
-/**
- * Types a point at the cursor of a number field (`07`, Keyboard: "digits and a point type"): the
- * phone keypad's own decimal key may be a comma, which the spec refuses (task 11.25b, decision
- * 11), so lesson mode and the total field have a point key of their own.
- */
-export function withPoint(input: HTMLInputElement): string {
-  const start = input.selectionStart ?? input.value.length;
-  const end = input.selectionEnd ?? start;
-  return `${input.value.slice(0, start)}.${input.value.slice(end)}`;
 }

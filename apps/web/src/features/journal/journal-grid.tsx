@@ -481,7 +481,7 @@ interface GridProps {
   readonly entry?: AttendanceEntry | undefined;
   /** Works and numbers (task 8.1): a lesson with `canEnterWorks` takes them. */
   readonly works?: WorksEntry | undefined;
-  /** A number refused in the cell (a letter, a comma, three decimals, above the total). */
+  /** A number refused in the cell (a letter, two separators, three decimals, above the total). */
   readonly onRefusedNumber?: (refusal: NumberRefusal) => void;
   /** The rating exam of the quarter (task 8.2): the column takes scores when `canEnter`. */
   readonly rating?: RatingInput | undefined;

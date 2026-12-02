@@ -1,9 +1,23 @@
-import type { JournalGrid, JournalStudent, JournalWork } from '@sodiq/shared';
+import type {
+  EditLock,
+  JournalGrid,
+  JournalLesson,
+  JournalStudent,
+  JournalWork,
+} from '@sodiq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
-import { fakeApi, json, NORTH, renderApp, sessionOf } from '@/testing/render-app';
+import { fakeApi, json, NORTH, refusal, renderApp, sessionOf } from '@/testing/render-app';
 import { OPEN_LOCK } from '@/testing/edit-lock';
+import { setWindowWidth } from '@/testing/window-width';
+import { tabCount } from './lesson-mode';
+
+/**
+ * Lesson mode on a phone (task 11.38; `07`, Entering data, Lesson mode, the owner's spec change
+ * of 2 December 2026; `edge/journal`, "1 then 2", "All present" and "not graded"). All names are
+ * invented.
+ */
 
 const uid = (n: number): string => `0199e000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 
@@ -11,6 +25,7 @@ const JOURNAL = uid(1);
 const LESSON = uid(60);
 const OLD = uid(61);
 const WORK = uid(70);
+const PLAN_WORK = uid(71);
 const SUBJECT = {
   id: uid(10),
   names: { uz: 'Matematika', ru: 'Математика', en: 'Mathematics' },
@@ -25,63 +40,75 @@ const QUARTER = {
   closed: false,
 };
 
-const work = (total: number | null): JournalWork => ({
+const classwork = (total: number | null): JournalWork => ({
   code: null,
   id: WORK,
-  planWorkId: null,
+  planWorkId: PLAN_WORK,
   sourceLessonId: LESSON,
   kind: 'classwork',
   position: 1,
-  title: 'Test',
+  title: 'Dictation',
   unplanned: false,
   total,
   notHeld: false,
   version: 1,
 });
 
-const cell = (score: number | null) => ({
-  closed: false,
+const workCell = (score: number | null, notGraded = false) => ({
+  score,
+  percent: score === null ? null : score * 10,
+  version: score === null && !notGraded ? null : 1,
+  onAbsent: false,
+  marker: null,
+  notGraded,
+});
+
+interface Seat {
+  mark: number | null;
+  exempt?: 'temporary' | 'full';
+  score?: number | null;
+  notGraded?: boolean;
+}
+
+const cellOf = (seat: Seat, works: number) => ({
+  closed: seat.exempt !== undefined,
   open: false,
-  exempt: null,
-  mark: 1,
-  version: 1,
+  exempt: seat.exempt ?? null,
+  mark: seat.exempt === undefined ? seat.mark : null,
+  version: seat.mark === null ? null : 1,
   typedBy: null,
   marker: null,
-  works: [
-    {
-      score,
-      percent: score === null ? null : score * 10,
-      version: score === null ? null : 1,
-      onAbsent: false,
-      marker: null,
-      notGraded: false,
-    },
-  ],
-  score: null,
+  works: Array.from({ length: works }, () => workCell(seat.score ?? null, seat.notGraded)),
 });
 
-// All names are invented.
-const student = (n: number, lastName: string): JournalStudent => ({
-  id: uid(100 + n),
-  number: n,
-  firstName: 'Ali',
-  lastName,
-  paternalName: null,
-  uid: `S-${String(n)}`,
-  photoId: null,
-  folded: false,
-  exemptions: [],
-  // In the order of the lessons: 20 October, then 27 October.
-  cells: [cell(4), cell(null)],
-  quarter: null,
-  months: null,
-  comments: [],
-  carriedIn: [],
-  leftSubjectOn: null,
-  atLeaving: null,
-});
+const student = (n: number, lastName: string, firstName: string, seat: Seat, works: number) =>
+  ({
+    id: uid(100 + n),
+    number: n,
+    firstName,
+    lastName,
+    paternalName: null,
+    uid: `S-${String(n)}`,
+    photoId: null,
+    folded: false,
+    exemptions: [],
+    // In the order of the lessons: 20 October, then 27 October.
+    cells: [cellOf({ mark: 1 }, works), cellOf(seat, works)],
+    quarter: null,
+    months: null,
+    comments: [],
+    carriedIn: [],
+    leftSubjectOn: null,
+    atLeaving: null,
+  }) as unknown as JournalStudent;
 
-const lesson = (id: string, date: string, enters: boolean, total: number | null) => ({
+const lesson = (
+  id: string,
+  date: string,
+  enters: boolean,
+  works: JournalWork[],
+  lock: EditLock = OPEN_LOCK,
+): JournalLesson => ({
   id,
   date,
   start: 480,
@@ -92,7 +119,7 @@ const lesson = (id: string, date: string, enters: boolean, total: number | null)
   cancelled: null,
   month: '2026-10',
   canEnter: enters,
-  works: [work(total)],
+  works,
   canEnterWorks: enters,
   planItem: true,
   number: null,
@@ -101,56 +128,115 @@ const lesson = (id: string, date: string, enters: boolean, total: number | null)
   notDelivered: false,
   addedInJournal: [],
   copyFrom: null,
-  lock: OPEN_LOCK,
+  lock,
   notHeldWorks: [],
   given: [],
 });
 
-const gridOf = (total: number | null): JournalGrid => ({
-  journal: {
-    codesOn: false,
-    id: JOURNAL,
-    unit: UNIT,
-    subject: SUBJECT,
-    year: { id: uid(40), startDate: '2026-09-01', endDate: '2027-05-31', closed: false },
-    attendanceOnly: false,
-    ratingExam: false,
-  },
-  rating: null,
-  years: [{ id: uid(40), startDate: '2026-09-01', endDate: '2027-05-31', closed: false }],
-  others: [{ id: JOURNAL, unit: UNIT, subject: SUBJECT }],
-  quarters: [QUARTER],
-  quarter: QUARTER,
-  today: '2026-10-27',
-  referenceDate: '2026-10-27',
-  teacher: { id: uid(50), name: 'Karimova Aziza' },
-  shape: 'lessons',
-  months: ['2026-10'],
-  // In time order, as the API sends them (`journal-grid.query.ts`).
-  lessons: [lesson(OLD, '2026-10-20', false, 10), lesson(LESSON, '2026-10-27', true, total)],
-  students: [student(1, 'Zokirov')],
-  absences: [],
-  reminders: [],
-  lastTotal: null,
-  bottom: null,
-  legend: {
-    lateValue: 50,
-    skippedValue: 0,
-    quarterly: null,
-    weightsChangedOn: null,
-    countsFrom: null,
-  },
-});
+const LOCKED: EditLock = { ...OPEN_LOCK, window: 'locked', canRequest: true };
 
-const SCORES = `POST /api/journal/lessons/${LESSON}/scores`;
+interface Options {
+  works?: JournalWork[];
+  attendanceOnly?: boolean;
+  /** The lesson of 27 October is the reader's to enter. */
+  enters?: boolean;
+  lock?: EditLock;
+  seats?: Seat[];
+  lastTotal?: number | null;
+  role?: 'teacher' | 'academic_vice_principal';
+}
 
-function open(date: string, total: number | null = 10) {
+const NAMES: [string, string][] = [
+  ['Zokirov', 'Ali'],
+  ['Yusupov', 'Bobur'],
+  ['Qodirova', 'Dilnoza'],
+  ['Rahimov', 'Sardor'],
+  ['Saidova', 'Malika'],
+];
+
+/** Present, absent, late, not marked, exempt: the rows `edge/journal` and `07` speak of. */
+const SEATS: Seat[] = [
+  { mark: 1 },
+  { mark: 0 },
+  { mark: 2 },
+  { mark: null },
+  { mark: null, exempt: 'temporary' },
+];
+
+const gridOf = (options: Options = {}): JournalGrid => {
+  const works = options.works ?? [classwork(10)];
+  const seats = options.seats ?? SEATS;
+  return {
+    journal: {
+      codesOn: false,
+      id: JOURNAL,
+      unit: UNIT,
+      subject: SUBJECT,
+      year: { id: uid(40), startDate: '2026-09-01', endDate: '2027-05-31', closed: false },
+      attendanceOnly: options.attendanceOnly ?? false,
+      ratingExam: false,
+    },
+    rating: null,
+    years: [{ id: uid(40), startDate: '2026-09-01', endDate: '2027-05-31', closed: false }],
+    others: [{ id: JOURNAL, unit: UNIT, subject: SUBJECT }],
+    quarters: [QUARTER],
+    quarter: QUARTER,
+    today: '2026-10-27',
+    referenceDate: '2026-10-27',
+    teacher: { id: uid(50), name: 'Karimova Aziza' },
+    shape: 'whole',
+    months: ['2026-10'],
+    lessons: [
+      lesson(OLD, '2026-10-20', false, works.length === 0 ? [] : [classwork(10)], LOCKED),
+      lesson(LESSON, '2026-10-27', options.enters ?? true, works, options.lock),
+    ],
+    students: seats.map((seat, at) => {
+      const [last, first] = NAMES[at] ?? ['Nomaʼlum', 'Ism'];
+      return student(at + 1, last, first, seat, works.length);
+    }),
+    absences: [],
+    reminders: [],
+    lastTotal: options.lastTotal ?? null,
+    bottom: null,
+    legend: {
+      lateValue: 50,
+      skippedValue: 0,
+      quarterly: null,
+      weightsChangedOn: null,
+      countsFrom: null,
+    },
+  } as unknown as JournalGrid;
+};
+
+const R = `/api/journal/lessons/${LESSON}`;
+
+function open(options: Options = {}, extra: Parameters<typeof fakeApi>[0] = {}) {
+  setWindowWidth(375);
+  // The journal as the server holds it: a mark saved is read back.
+  const grid = gridOf(options);
   const calls = fakeApi({
     'GET /api/auth/session': () =>
-      json(sessionOf({ assignments: [{ role: 'teacher', branchId: NORTH.id }] })),
-    [`GET /api/journal/journals/${JOURNAL}`]: () => json(gridOf(total)),
-    [SCORES]: (body) => {
+      json(sessionOf({ assignments: [{ role: options.role ?? 'teacher', branchId: NORTH.id }] })),
+    [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid),
+    [`POST ${R}/attendance`]: (body) => {
+      const saves = (body as { saves: { studentId: string; mark: number | null }[] }).saves;
+      for (const one of saves) {
+        const cell = grid.students.find((row) => row.id === one.studentId)?.cells[1];
+        if (cell !== undefined) Object.assign(cell, { mark: one.mark, version: 2 });
+      }
+      return json({
+        cells: saves.map((one) => ({ studentId: one.studentId, mark: one.mark, version: 2 })),
+        cleared: [],
+        presentEarlier: [],
+      });
+    },
+    [`POST ${R}/all-present`]: () => json({ filled: [], skipped: [] }),
+    [`POST ${R}/scores`]: (body) => {
       const saves = (body as { saves: { studentId: string; score: number | null }[] }).saves;
+      for (const one of saves) {
+        const typed = grid.students.find((row) => row.id === one.studentId)?.cells[1]?.works[0];
+        if (typed !== undefined) Object.assign(typed, { score: one.score, version: 2 });
+      }
       return json({
         cells: saves.map((one) => ({
           studentId: one.studentId,
@@ -163,398 +249,576 @@ function open(date: string, total: number | null = 10) {
         works: [],
       });
     },
+    [`POST ${R}/works`]: (body) =>
+      json({
+        planWorkId: uid(72),
+        itemId: uid(73),
+        kind: (body as { kind: string }).kind,
+        title: (body as { title: string }).title,
+        code: null,
+      }),
+    [`PUT ${R}/topic`]: (body) =>
+      json({ itemId: uid(73), topic: (body as { topic: string }).topic, topicCode: null }),
+    [`PUT ${R}/works/total`]: (body) =>
+      json({
+        id: WORK,
+        kind: 'classwork',
+        total: (body as { total: number }).total,
+        notHeld: false,
+        title: null,
+        version: 2,
+      }),
+    [`PUT ${R}/works/not-held`]: () =>
+      json({ id: WORK, kind: 'classwork', total: 10, notHeld: true, title: null, version: 2 }),
+    // As the server fills (`lesson-status.query.ts`): the empty cells of students present or late.
+    [`POST ${R}/not-graded`]: () => {
+      const filled = grid.students.flatMap((row) => {
+        const cell = row.cells[1];
+        const typed = cell?.works[0];
+        if (cell === undefined || typed === undefined || cell.exempt !== null) return [];
+        if (!(cell.mark === 1 || cell.mark === 2) || typed.score !== null || typed.notGraded) {
+          return [];
+        }
+        Object.assign(typed, { notGraded: true, version: 2 });
+        return [{ studentId: row.id, workId: WORK, version: 2 }];
+      });
+      return json({ filled, skipped: [] });
+    },
+    ...extra,
   });
-  renderApp(`/journal/${JOURNAL}?mode=lesson&date=${date}`);
+  renderApp(`/journal/${JOURNAL}?date=2026-10-27`);
   return calls;
 }
 
-const rowOf = async () =>
+const posts = (calls: ReturnType<typeof fakeApi>, route: string) =>
+  calls.filter((call) => call.route === route);
+
+const section = () =>
   waitFor(() => {
-    const found = document.querySelector<HTMLElement>(`[data-student="${uid(101)}"]`);
+    const found = document.querySelector<HTMLElement>(`[data-lesson-mode="${LESSON}"]`);
     expect(found).not.toBeNull();
     return found as HTMLElement;
   });
 
-/**
- * Lesson mode enters one column at a time on a phone (owner, 20 November 2026): the work's column
- * is chosen first (requirement changed: the fields stood on every row at once).
- */
-const chooseWork = () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Classwork: Test' }));
+const rowOf = (n: number) => {
+  const found = document.querySelector<HTMLElement>(`[data-student="${uid(100 + n)}"]`);
+  expect(found).not.toBeNull();
+  return found as HTMLElement;
 };
 
-// Task 10.7: the field's name says the work's kind in full (requirement changed).
-const fieldName = en.journal.lessonMode.score
-  .replace('{{work}}', 'Classwork: Test')
-  .replace('{{name}}', 'Zokirov Ali');
+/** A word's button, whose name may end with its save sign ("Late Not saved"). */
+const markName = (word: string) => new RegExp(`^${word}`);
 
-// docs/spec/07-journal.md, Lesson mode: "large buttons: attendance, then each classwork, then
-// each homework" (found missing on the test site, 5 November 2026).
-describe('the numbers of works in lesson mode', () => {
-  it('saves a number typed for a work when the field is left, on the version read', async () => {
-    const calls = open('2026-10-27');
-    await rowOf();
-    chooseWork();
-    const row = await rowOf();
-    const field = within(row).getByRole('textbox', { name: fieldName });
-    // Task 10.7: the column of a work carries the tag of its kind (on its button since the
-    // one-column layout of 20 November 2026; the row holds the field).
+const tab = (name: RegExp) => screen.getByRole('tab', { name });
+
+const countOf = (kind: string) =>
+  document.querySelector(`[data-lesson-mode-tab="${kind}"] [data-lesson-mode-count]`)?.textContent;
+
+const boxOf = (n: number) => {
+  const [last, first] = NAMES[n - 1] ?? ['', ''];
+  return screen.getByRole('textbox', {
+    name: en.journal.lessonMode.score
+      .replace('{{work}}', 'Classwork: Dictation')
+      .replace('{{name}}', `${last} ${first}`),
+  });
+};
+
+describe('the page on a phone', () => {
+  it('shows the lesson first, then the files, the selectors and the edit period, with no "Edit lesson"', async () => {
+    open();
+    const lessonPart = await section();
+    const files = document.querySelector('[data-journal-files]');
+    const choose = document.querySelector('[data-journal-choose]');
+    const period = document.querySelector('#edit-period')?.closest('section');
+    for (const later of [files, choose, period]) {
+      expect(later).not.toBeNull();
+      expect(
+        lessonPart.compareDocumentPosition(later as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
     expect(
-      screen
-        .getByRole('button', { name: 'Classwork: Test' })
-        .querySelector('[data-work-kind="classwork"]')?.textContent,
-    ).toBe('C');
-    fireEvent.change(field, { target: { value: '7' } });
-    fireEvent.blur(field);
-    await waitFor(() => {
-      expect(calls.filter((call) => call.route === SCORES)[0]?.body).toMatchObject({
-        saves: [{ studentId: uid(101), column: { workId: WORK }, score: 7, version: null }],
-      });
-    });
-  });
-
-  // The owner, 20 November 2026: a "-" is "not graded", typed or with the button beside the field.
-  it('saves a typed "-" and the "-" button as "not graded"', async () => {
-    const calls = open('2026-10-27');
-    await rowOf();
-    chooseWork();
-    const row = await rowOf();
-    const field = within(row).getByRole('textbox', { name: fieldName });
-    fireEvent.change(field, { target: { value: '-' } });
-    fireEvent.blur(field);
-    await waitFor(() => {
-      expect(calls.filter((call) => call.route === SCORES)[0]?.body).toMatchObject({
-        saves: [
-          {
-            studentId: uid(101),
-            column: { workId: WORK },
-            score: null,
-            notGraded: true,
-            version: null,
-          },
-        ],
-      });
-    });
-  });
-
-  it('saves the "-" button beside the field as "not graded"', async () => {
-    const calls = open('2026-10-27');
-    await rowOf();
-    chooseWork();
-    const row = await rowOf();
-    fireEvent.click(
-      within(row).getByRole('button', {
-        name: en.journal.notGraded.typeFor.replace('{{name}}', 'Zokirov Ali'),
-      }),
-    );
-    await waitFor(() => {
-      expect(calls.filter((call) => call.route === SCORES)[0]?.body).toMatchObject({
-        saves: [{ studentId: uid(101), score: null, notGraded: true, version: null }],
-      });
-    });
-  });
-
-  it('refuses a number over the total and sends nothing', async () => {
-    const calls = open('2026-10-27');
-    await rowOf();
-    chooseWork();
-    const row = await rowOf();
-    const field = within(row).getByRole('textbox', { name: fieldName });
-    fireEvent.change(field, { target: { value: '12' } });
-    fireEvent.keyDown(field, { key: 'Enter' });
-    expect(
-      await screen.findByText(en.journal.works.amount.replace('{{total}}', '10')),
-    ).not.toBeNull();
-    expect(calls.filter((call) => call.route === SCORES)).toEqual([]);
-  });
-
-  // Task 11.25b; `07`, The total ("a comma is refused"); `edge/journal`, "The teacher types "1"
-  // then "2" for 12." ("Letters, a comma, … and more than two digits after the point are refused in
-  // the cell").
-  it.each([
-    ['7,5', en.journal.refusals.comma],
-    ['7.555', en.journal.refusals.decimals],
-    ['7a', en.journal.refusals.notNumber],
-  ])('refuses %s with its reason and sends nothing', async (typed, reason) => {
-    const calls = open('2026-10-27');
-    await rowOf();
-    chooseWork();
-    const row = await rowOf();
-    const field = within(row).getByRole('textbox', { name: fieldName });
-    fireEvent.change(field, { target: { value: typed } });
-    fireEvent.keyDown(field, { key: 'Enter' });
-    expect(await screen.findByText(reason)).not.toBeNull();
-    expect(field.getAttribute('aria-invalid')).toBe('true');
-    expect(field.getAttribute('title')).toBe(reason);
-    expect(calls.filter((call) => call.route === SCORES)).toEqual([]);
-  });
-
-  // Task 11.25b, decision 11: the point key beside the field types a point (the keypad's own
-  // decimal key may be a comma), and 7.5 is sent as 7.5; "8." is read as 8.
-  it('types a point with its own key and sends 7.5', async () => {
-    const calls = open('2026-10-27');
-    await rowOf();
-    chooseWork();
-    const row = await rowOf();
-    const field = within(row).getByRole<HTMLInputElement>('textbox', { name: fieldName });
-    fireEvent.change(field, { target: { value: '7' } });
-    field.setSelectionRange(1, 1);
-    fireEvent.click(within(row).getByRole('button', { name: en.journal.refusals.point }));
-    expect(field.value).toBe('7.');
-    fireEvent.change(field, { target: { value: '7.5' } });
-    fireEvent.blur(field);
-    await waitFor(() => {
-      expect(calls.filter((call) => call.route === SCORES)[0]?.body).toMatchObject({
-        saves: [{ studentId: uid(101), column: { workId: WORK }, score: 7.5, version: null }],
-      });
-    });
-  });
-
-  it('asks for the total first: no field, a button that opens the work', async () => {
-    open('2026-10-27', null);
-    await rowOf();
-    chooseWork();
-    const row = await rowOf();
-    expect(within(row).queryByRole('textbox')).toBeNull();
-    fireEvent.click(
-      screen.getByRole('button', {
-        // Task 10.7: the button's name says the kind in full before its visible words
-        // (requirement changed).
-        name: `Classwork: ${en.journal.lessonMode.setTotal.replace('{{work}}', 'Test')}`,
-      }),
-    );
-    // The owner, 20 November 2026: the lesson editor opens with the work's total waiting.
-    const total = await screen.findByLabelText(
-      en.journal.editor.totalOf.replace('{{name}}', 'Test'),
-    );
-    await waitFor(() => {
-      expect(document.activeElement).toBe(total);
-    });
-  });
-
-  it('shows the numbers of a lesson the reader does not enter, with no field', async () => {
-    open('2026-10-20');
-    const row = await rowOf();
-    expect(within(row).queryByRole('textbox')).toBeNull();
-    expect(
-      // Task 10.7: the kind in full and the work's title (requirement changed: it was "CW 1").
-      within(row).getByLabelText('Classwork: Test'),
-    ).not.toBeNull();
+      (files as Node).compareDocumentPosition(choose as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: en.journal.editor.open })).toBeNull();
   });
 });
 
-// Owner, 20 November 2026: lesson mode on a phone, one column at a time, Enter going on to the
-// next student, and the lessons before and after a tap away.
-describe('lesson mode on a phone', () => {
-  function openTwo() {
-    const grid = { ...gridOf(10), students: [student(1, 'Zokirov'), student(2, 'Yusupov')] };
-    const calls = fakeApi({
-      'GET /api/auth/session': () =>
-        json(sessionOf({ assignments: [{ role: 'teacher', branchId: NORTH.id }] })),
-      [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid),
-      [SCORES]: (body) => {
-        const saves = (body as { saves: { studentId: string; score: number | null }[] }).saves;
-        return json({
-          cells: saves.map((one) => ({
-            studentId: one.studentId,
-            workId: WORK,
-            score: one.score,
-            percent: one.score === null ? null : one.score * 10,
-            notGraded: false,
-            version: 2,
-          })),
-          works: [],
-        });
-      },
-    });
-    renderApp(`/journal/${JOURNAL}?mode=lesson&date=2026-10-27`);
-    return calls;
-  }
-
-  const fieldOf = (name: string) =>
-    screen.getByRole('textbox', {
-      name: en.journal.lessonMode.score
-        .replace('{{work}}', 'Classwork: Test')
-        .replace('{{name}}', name),
-    });
-
-  it('saves once on Enter and goes on to the next student of the same work', async () => {
-    const calls = openTwo();
-    await rowOf();
-    chooseWork();
-    const first = fieldOf('Zokirov Ali');
-    first.focus();
-    fireEvent.change(first, { target: { value: '7' } });
-    fireEvent.keyDown(first, { key: 'Enter' });
-    // The focus moved on, which also blurs the first field: still one save.
-    expect(document.activeElement).toBe(fieldOf('Yusupov Ali'));
-    fireEvent.blur(first);
-    await waitFor(() => {
-      expect(calls.filter((call) => call.route === SCORES)).toHaveLength(1);
-    });
-    expect(calls.filter((call) => call.route === SCORES)[0]?.body).toMatchObject({
-      saves: [{ studentId: uid(101), score: 7 }],
-    });
+describe('the three tabs', () => {
+  it('are always shown, with counters of the students to mark, exempt students not counted', async () => {
+    open({ works: [] });
+    await section();
+    expect(screen.getAllByRole('tab')).toHaveLength(3);
+    // Three of the four expected students are marked; the exempt one is not counted.
+    expect(countOf('attendance')).toBe('3/4');
+    // A work waits for the present and the late students (review correction 1).
+    expect(countOf('classwork')).toBe('0/2');
+    expect(countOf('homework')).toBe('0/2');
   });
 
-  it('keeps a refused number in its field, marked, and stays on it', async () => {
-    const calls = openTwo();
-    await rowOf();
-    chooseWork();
-    const first = fieldOf('Zokirov Ali');
-    first.focus();
-    fireEvent.change(first, { target: { value: '12' } });
-    fireEvent.keyDown(first, { key: 'Enter' });
-    expect(document.activeElement).toBe(first);
-    expect((first as HTMLInputElement).value).toBe('12');
-    expect(first.getAttribute('aria-invalid')).toBe('true');
-    expect(calls.filter((call) => call.route === SCORES)).toEqual([]);
-    fireEvent.change(first, { target: { value: '9' } });
-    expect(first.getAttribute('aria-invalid')).toBeNull();
+  it('count a work out of the students it waits for, as the server does', () => {
+    const grid = gridOf({
+      seats: [
+        { mark: 1, score: 5 },
+        { mark: 0 },
+        { mark: 2, notGraded: true },
+        { mark: null },
+        { mark: 0, score: 3 },
+      ],
+    });
+    // Present with a number, late "not graded", and an absent student with a number: 3 of 3;
+    // the absent student with an empty box and the unmarked one are not waited for.
+    expect(tabCount(grid.students, 1, 0)).toEqual({ done: 3, of: 3 });
+    expect(tabCount(grid.students, 1, null)).toEqual({ done: 4, of: 5 });
   });
 
-  it('starts at attendance and goes on to each work with "Next"', async () => {
-    open('2026-10-27');
-    const row = await rowOf();
-    expect(within(row).queryByRole('textbox')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Attendance' }).getAttribute('aria-pressed')).toBe(
-      'true',
+  it('grow as marks are tapped', async () => {
+    open({ seats: [{ mark: null }, { mark: null }] });
+    await section();
+    expect(countOf('attendance')).toBe('0/2');
+    fireEvent.click(
+      within(rowOf(1)).getByRole('button', { name: markName(en.journal.lessonMode.marks.present) }),
     );
+    await waitFor(() => {
+      expect(countOf('attendance')).toBe('1/2');
+    });
+  });
+
+  it('show the attendance tab only, and no topic, in an attendance-only journal', async () => {
+    open({ attendanceOnly: true, works: [] });
+    await section();
+    expect(screen.getAllByRole('tab')).toHaveLength(1);
+    expect(document.querySelector('[data-lesson-plan-top]')).toBeNull();
+    expect(screen.queryByRole('button', { name: en.journal.card.askToEdit })).toBeNull();
+  });
+});
+
+describe('attendance in words', () => {
+  it('saves 1, 0, 2 and 3 from Present, Absent, Late and Skipped', async () => {
+    const calls = open({ seats: [{ mark: null }] });
+    await section();
+    const words = en.journal.lessonMode.marks;
+    for (const [word, mark] of [
+      [words.present, 1],
+      [words.absent, 0],
+      [words.late, 2],
+      [words.skipped, 3],
+    ] as const) {
+      const before = posts(calls, `POST ${R}/attendance`).length;
+      const button = within(rowOf(1)).getByRole('button', { name: markName(word) });
+      await waitFor(() => {
+        expect((button as HTMLButtonElement).disabled).toBe(false);
+      });
+      fireEvent.click(button);
+      await waitFor(() => {
+        expect(posts(calls, `POST ${R}/attendance`)).toHaveLength(before + 1);
+      });
+      expect(posts(calls, `POST ${R}/attendance`)[before]?.body).toMatchObject({
+        saves: [{ studentId: uid(101), mark }],
+      });
+    }
+  });
+
+  it('tints the chosen word and sends "All present"', async () => {
+    const calls = open();
+    await section();
+    const late = within(rowOf(3)).getByRole('button', {
+      name: markName(en.journal.lessonMode.marks.late),
+    });
+    expect(late.getAttribute('aria-pressed')).toBe('true');
+    expect(late.className).toContain('bg-warning-bg');
+    expect(
+      within(rowOf(2)).getByRole('button', { name: markName(en.journal.lessonMode.marks.absent) })
+        .className,
+    ).toContain('bg-destructive-bg');
+    expect(
+      within(rowOf(1)).getByRole('button', { name: markName(en.journal.lessonMode.marks.present) })
+        .className,
+    ).toContain('bg-success-bg');
+    fireEvent.click(screen.getByRole('button', { name: en.journal.entry.allPresent }));
+    await waitFor(() => {
+      expect(posts(calls, `POST ${R}/all-present`)).toHaveLength(1);
+    });
+  });
+
+  it('shows the kind of an exemption and no buttons', async () => {
+    open();
+    await section();
+    const row = rowOf(5);
+    expect(within(row).queryAllByRole('button')).toHaveLength(0);
+    expect(row.textContent).toContain(en.journal.lessonMode.exempt.temporary);
+  });
+
+  it('sends a mark that was not saved again on a tap, instead of clearing it', async () => {
+    let answer = 0;
+    const calls = open(
+      { seats: [{ mark: null }] },
+      {
+        [`POST ${R}/attendance`]: (body) => {
+          answer += 1;
+          if (answer === 1) return Response.error();
+          const saves = (body as { saves: { studentId: string; mark: number | null }[] }).saves;
+          return json({
+            cells: saves.map((one) => ({ studentId: one.studentId, mark: one.mark, version: 2 })),
+            cleared: [],
+            presentEarlier: [],
+          });
+        },
+      },
+    );
+    await section();
+    fireEvent.click(
+      within(rowOf(1)).getByRole('button', { name: markName(en.journal.lessonMode.marks.late) }),
+    );
+    await waitFor(() => {
+      expect(document.querySelector('[data-lesson-mode-status="failed"]')).not.toBeNull();
+    });
+    const late = within(rowOf(1)).getByRole('button', {
+      name: markName(en.journal.lessonMode.marks.late),
+    });
+    await waitFor(() => {
+      expect((late as HTMLButtonElement).disabled).toBe(false);
+    });
+    fireEvent.click(late);
+    await waitFor(() => {
+      expect(posts(calls, `POST ${R}/attendance`)).toHaveLength(2);
+    });
+    // The same mark again, never a clear.
+    expect(posts(calls, `POST ${R}/attendance`)[1]?.body).toMatchObject({
+      saves: [{ studentId: uid(101), mark: 2 }],
+    });
+  });
+});
+
+describe('a work made by typing its title', () => {
+  it('adds a classwork from the title typed, and nothing from an untouched tab', async () => {
+    const calls = open({ works: [] });
+    await section();
+    fireEvent.click(tab(/^Homework/));
+    fireEvent.click(tab(/^Classwork/));
+    expect(posts(calls, `POST ${R}/works`)).toHaveLength(0);
+    const title = screen.getByRole('textbox', { name: en.journal.works.classworkTitle });
+    fireEvent.change(title, { target: { value: 'Dictation' } });
+    fireEvent.blur(title);
+    await waitFor(() => {
+      expect(posts(calls, `POST ${R}/works`)).toHaveLength(1);
+    });
+    expect(posts(calls, `POST ${R}/works`)[0]?.body).toEqual({
+      kind: 'classwork',
+      title: 'Dictation',
+    });
+  });
+
+  it('adds a second work from "+" and its title', async () => {
+    const calls = open();
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    fireEvent.click(screen.getByRole('button', { name: en.journal.lessonMode.add.classwork }));
+    expect(screen.getAllByRole('tab', { name: /^Classwork/ })).toHaveLength(2);
+    expect(screen.getByRole('tab', { selected: true }).textContent).toContain('Classwork 2');
+    const title = screen.getByRole('textbox', { name: en.journal.works.classworkTitle });
+    expect((title as HTMLInputElement).value).toBe('');
+    title.focus();
+    fireEvent.change(title, { target: { value: 'Quiz' } });
+    fireEvent.keyDown(title, { key: 'Enter' });
+    await waitFor(() => {
+      expect(posts(calls, `POST ${R}/works`)[0]?.body).toEqual({
+        kind: 'classwork',
+        title: 'Quiz',
+      });
+    });
+  });
+});
+
+describe('the numbers of a work', () => {
+  it('keeps the boxes off until the total is set, and offers the last total until it is taken', async () => {
+    const calls = open({ works: [classwork(null)], lastTotal: 25 });
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    expect((boxOf(1) as HTMLInputElement).disabled).toBe(true);
+    expect(document.querySelector('[data-lesson-mode-out-of]')?.textContent).toBe('');
+    const total = screen.getByRole('textbox', { name: en.journal.lessonMode.total });
+    expect(total.getAttribute('placeholder')).toBe('25');
+    expect(posts(calls, `PUT ${R}/works/total`)).toHaveLength(0);
+    fireEvent.focus(total);
+    fireEvent.keyDown(total, { key: 'Enter' });
+    fireEvent.blur(total);
+    await waitFor(() => {
+      expect(posts(calls, `PUT ${R}/works/total`)[0]?.body).toMatchObject({
+        column: { workId: WORK },
+        total: 25,
+      });
+    });
+  });
+
+  it('shows "/ total" and saves "7,5" as 7.5', async () => {
+    const calls = open();
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    expect(within(rowOf(1)).getByText('/ 10')).toBeTruthy();
+    const box = boxOf(1);
+    expect(box.getAttribute('inputmode')).toBe('decimal');
+    fireEvent.change(box, { target: { value: '7,5' } });
+    fireEvent.blur(box);
+    await waitFor(() => {
+      expect(posts(calls, `POST ${R}/scores`)[0]?.body).toMatchObject({
+        saves: [{ studentId: uid(101), column: { workId: WORK }, score: 7.5 }],
+      });
+    });
+    // No extra buttons on the rows (`07`, The keyboard).
+    expect(within(rowOf(1)).queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('keeps a number over the total in its box, marked, with its reason in the status line', async () => {
+    const calls = open();
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    const box = boxOf(1);
+    fireEvent.change(box, { target: { value: '12' } });
+    fireEvent.blur(box);
+    await waitFor(() => {
+      expect(box.getAttribute('aria-invalid')).toBe('true');
+    });
+    expect((box as HTMLInputElement).value).toBe('12');
+    expect(document.querySelector('[data-lesson-mode-status]')?.textContent).toBe(
+      en.journal.works.amount.replace('{{total}}', '10'),
+    );
+    expect(posts(calls, `POST ${R}/scores`)).toHaveLength(0);
+  });
+
+  it('shows saving, saved and not saved in the box and the status line, and a tap tries again', async () => {
+    let answer = 0;
+    const calls = open(
+      {},
+      {
+        [`POST ${R}/scores`]: (body) => {
+          answer += 1;
+          if (answer === 1) return Response.error();
+          const saves = (body as { saves: { studentId: string; score: number | null }[] }).saves;
+          return json({
+            cells: saves.map((one) => ({
+              studentId: one.studentId,
+              workId: WORK,
+              score: one.score,
+              percent: 80,
+              notGraded: false,
+              version: 2,
+            })),
+            works: [],
+          });
+        },
+      },
+    );
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    const box = boxOf(1);
+    fireEvent.change(box, { target: { value: '8' } });
+    fireEvent.blur(box);
+    // On its way: the soft border of the box and "Saving…" in the line.
+    expect(boxOf(1).getAttribute('data-save-state')).toBe('saving');
+    expect(boxOf(1).className).toContain('border-dashed');
+    expect(document.querySelector('[data-lesson-mode-status="saving"]')?.textContent).toBe(
+      en.journal.lessonMode.status.saving,
+    );
+    await waitFor(() => {
+      expect(document.querySelector('[data-lesson-mode-status="failed"]')?.textContent).toContain(
+        en.journal.lessonMode.status.notSaved_one.replace('{{count}}', '1'),
+      );
+    });
+    expect(boxOf(1).getAttribute('data-save-state')).toBe('failed');
+    fireEvent.click(boxOf(1));
+    await waitFor(() => {
+      expect(posts(calls, `POST ${R}/scores`)).toHaveLength(2);
+    });
+    await waitFor(() => {
+      expect(document.querySelector('[data-lesson-mode-status="saved"]')?.textContent).toBe(
+        en.journal.lessonMode.status.allSaved,
+      );
+    });
+  });
+
+  // Review correction 1: the counter and "Mark the rest not graded" wait for the same students,
+  // the present and the late ones; an absent student and one with no mark yet are left.
+  it('marks the rest not graded with one call, filling the late student and leaving the unmarked one, and the counter is full', async () => {
+    const calls = open({
+      seats: [{ mark: 1, score: 5 }, { mark: 0 }, { mark: 2 }, { mark: null }],
+    });
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    expect(countOf('classwork')).toBe('1/2');
+    fireEvent.click(screen.getByRole('button', { name: en.journal.lessonMode.rest.action }));
+    // One action: the button waits while it is on its way, so a second tap sends nothing.
+    fireEvent.click(screen.getByRole('button', { name: en.journal.lessonMode.rest.action }));
+    await waitFor(() => {
+      expect(document.querySelector('[data-lesson-mode-status]')?.textContent).toBe(
+        en.journal.lessonMode.rest.filled_one.replace('{{count}}', '1'),
+      );
+    });
+    expect(posts(calls, `POST ${R}/not-graded`)).toHaveLength(1);
+    expect(posts(calls, `POST ${R}/not-graded`)[0]?.body).toEqual({ workIds: [WORK] });
+    await waitFor(() => {
+      expect(countOf('classwork')).toBe('2/2');
+    });
+    expect((boxOf(3) as HTMLInputElement).value).toBe('-');
+    expect((boxOf(4) as HTMLInputElement).value).toBe('');
+    expect((boxOf(2) as HTMLInputElement).value).toBe('');
+  });
+
+  it('reports the cells it left as they were', async () => {
+    open(
+      {},
+      {
+        [`POST ${R}/not-graded`]: () =>
+          json({
+            filled: [{ studentId: uid(103), workId: WORK, version: 2 }],
+            skipped: [{ studentId: uid(101), workId: WORK }],
+          }),
+      },
+    );
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    fireEvent.click(screen.getByRole('button', { name: en.journal.lessonMode.rest.action }));
+    await waitFor(() => {
+      expect(document.querySelector('[data-lesson-mode-status]')?.textContent).toBe(
+        en.journal.lessonMode.rest.skipped_one.replace('{{count}}', '1'),
+      );
+    });
+  });
+
+  it('grows the counter of a work as a number is saved', async () => {
+    open();
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    expect(countOf('classwork')).toBe('0/2');
+    fireEvent.change(boxOf(1), { target: { value: '6' } });
+    fireEvent.blur(boxOf(1));
+    await waitFor(() => {
+      expect(countOf('classwork')).toBe('1/2');
+    });
+  });
+
+  it('names a refused "Mark the rest not graded" in the tab', async () => {
+    open({}, { [`POST ${R}/not-graded`]: () => refusal('work_total_missing', 409) });
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    fireEvent.click(screen.getByRole('button', { name: en.journal.lessonMode.rest.action }));
+    await waitFor(() => {
+      expect(document.querySelector('[data-lesson-mode-status="message"]')).not.toBeNull();
+    });
+  });
+
+  it('sends the correction with "Mark the rest not graded" while the Academic Vice Principal corrects', async () => {
+    const calls = open(
+      {
+        enters: false,
+        lock: { ...OPEN_LOCK, window: 'locked', canCorrect: true },
+        role: 'academic_vice_principal',
+      },
+      {},
+    );
+    await section();
+    // The edit period lists a plain locked lesson behind its button.
+    fireEvent.click(screen.getByRole('button', { name: /^Show \d+ locked lesson/ }));
+    const correct = await screen.findAllByRole('button', { name: en.journal.locks.correct });
+    fireEvent.click(correct[correct.length - 1] as HTMLElement);
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox'), {
+      target: { value: 'A mark typed in the wrong row' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.locks.startCorrecting }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    fireEvent.click(tab(/^Classwork/));
+    fireEvent.click(await screen.findByRole('button', { name: en.journal.lessonMode.rest.action }));
+    await waitFor(() => {
+      expect(posts(calls, `POST ${R}/not-graded`)[0]?.body).toEqual({
+        workIds: [WORK],
+        correction: { reason: 'A mark typed in the wrong row' },
+      });
+    });
+  });
+
+  it('marks a work not held from its tab, after the confirmation names the count', async () => {
+    const calls = open(
+      { seats: [{ mark: 1, score: 5 }, { mark: 1 }] },
+      {
+        [`PUT ${R}/works/not-held`]: (body) =>
+          (body as { confirm: boolean }).confirm
+            ? json({
+                id: WORK,
+                kind: 'classwork',
+                total: 10,
+                notHeld: true,
+                title: null,
+                version: 2,
+              })
+            : refusal('not_held_confirm', 409),
+      },
+    );
+    await section();
+    fireEvent.click(tab(/^Classwork/));
     fireEvent.click(
       screen.getByRole('button', {
-        name: en.journal.lessonMode.next.replace('{{column}}', 'Test'),
+        name: en.journal.lessonMode.more.replace('{{name}}', 'Dictation'),
       }),
     );
-    expect(within(await rowOf()).getByRole('textbox', { name: fieldName })).not.toBeNull();
-    // The last column has no "Next".
-    expect(screen.queryByRole('button', { name: /^Next: / })).toBeNull();
-  });
-
-  it("says Today on today's lesson and moves to the lessons before and after", async () => {
-    open('2026-10-27');
-    await rowOf();
-    const heading = () => document.querySelector('[data-lesson-mode] h2')?.textContent;
-    expect(heading()).toBe(`${en.journal.grid.today}, 27 October`);
-    expect(document.querySelector('[data-lesson-mode-today]')?.getAttribute('aria-current')).toBe(
-      'date',
+    fireEvent.click(await screen.findByRole('menuitem', { name: en.journal.lessonMode.notHeld }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog.textContent).toContain(
+      en.journal.lessonMode.notHeldNumbers_one.replace('{{count}}', '1'),
     );
-    // Today's lesson is the last of the fixture: nothing after it.
-    const next = screen.getByRole('button', { name: en.journal.lessonMode.nextLesson });
-    expect((next as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: en.journal.lessonMode.previousLesson }));
+    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.lessonMode.notHeld }));
     await waitFor(() => {
-      expect(document.querySelector(`[data-lesson-mode="${OLD}"]`)).not.toBeNull();
+      expect(posts(calls, `PUT ${R}/works/not-held`)).toHaveLength(2);
     });
-    expect(heading()).toBe('Tuesday, 20 October');
-    expect(document.querySelector('[data-lesson-mode-today]')).toBeNull();
-    expect(
-      screen.getByRole<HTMLButtonElement>('button', {
-        name: en.journal.lessonMode.previousLesson,
-      }).disabled,
-    ).toBe(true);
+    expect(posts(calls, `PUT ${R}/works/not-held`)[1]?.body).toMatchObject({
+      column: { workId: WORK },
+      notHeld: true,
+      confirm: true,
+    });
   });
+});
 
-  it("keeps the next student's field free while a number is saved, and waits only the saved one", async () => {
-    const grid = { ...gridOf(10), students: [student(1, 'Zokirov'), student(2, 'Yusupov')] };
-    const calls = fakeApi({
-      'GET /api/auth/session': () =>
-        json(sessionOf({ assignments: [{ role: 'teacher', branchId: NORTH.id }] })),
-      [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid),
-      // No save answers: each stays on its way.
-      [SCORES]: () => new Promise<Response>(() => {}),
-    });
-    renderApp(`/journal/${JOURNAL}?mode=lesson&date=2026-10-27`);
-    await rowOf();
-    chooseWork();
-    const first = fieldOf('Zokirov Ali');
-    first.focus();
-    fireEvent.change(first, { target: { value: '7' } });
-    fireEvent.keyDown(first, { key: 'Enter' });
+describe('the topic', () => {
+  it('is a field that saves when it is left', async () => {
+    const calls = open();
+    await section();
+    const field = screen.getByRole('textbox', { name: en.journal.card.topic });
+    fireEvent.change(field, { target: { value: 'Fractions and decimals' } });
+    fireEvent.blur(field);
     await waitFor(() => {
-      expect(calls.filter((call) => call.route === SCORES)).toHaveLength(1);
-    });
-    // The saved one waits (read only, still focusable); the next one is free and takes a number.
-    await waitFor(() => {
-      expect((fieldOf('Zokirov Ali') as HTMLInputElement).readOnly).toBe(true);
-    });
-    const second = fieldOf('Yusupov Ali') as HTMLInputElement;
-    expect(second.disabled).toBe(false);
-    expect(second.readOnly).toBe(false);
-    expect(document.activeElement).toBe(second);
-    fireEvent.change(second, { target: { value: '9' } });
-    fireEvent.keyDown(second, { key: 'Enter' });
-    await waitFor(() => {
-      expect(calls.filter((call) => call.route === SCORES).map((call) => call.body)).toMatchObject([
-        { saves: [{ studentId: uid(101), score: 7 }] },
-        { saves: [{ studentId: uid(102), score: 9 }] },
-      ]);
+      expect(posts(calls, `PUT ${R}/topic`)[0]?.body).toEqual({
+        topic: 'Fractions and decimals',
+        baseTopic: 'Fractions',
+      });
     });
   });
 
-  it('keeps what is typed with its work when another work is chosen', async () => {
-    const two = (total: number | null): JournalGrid => {
-      const base = gridOf(total);
-      const second: JournalWork = { ...work(10), id: uid(71), position: 2, title: 'Quiz' };
-      return {
-        ...base,
-        lessons: base.lessons.map((one) =>
-          one.id === LESSON ? { ...one, works: [work(10), second] } : one,
-        ),
-        students: base.students.map((one) => ({
-          ...one,
-          cells: one.cells.map((c, at) =>
-            at === 1 ? { ...c, works: [...c.works, ...c.works] } : c,
-          ),
-        })),
-      };
-    };
-    fakeApi({
-      'GET /api/auth/session': () =>
-        json(sessionOf({ assignments: [{ role: 'teacher', branchId: NORTH.id }] })),
-      [`GET /api/journal/journals/${JOURNAL}`]: () => json(two(10)),
-    });
-    renderApp(`/journal/${JOURNAL}?mode=lesson&date=2026-10-27`);
-    await rowOf();
-    chooseWork();
-    const field = within(await rowOf()).getByRole('textbox', { name: fieldName });
-    // A refused number stays in the field of its own work.
-    fireEvent.change(field, { target: { value: '15' } });
-    fireEvent.keyDown(field, { key: 'Enter' });
-    expect((field as HTMLInputElement).value).toBe('15');
-    fireEvent.click(screen.getByRole('button', { name: 'Classwork: Quiz' }));
-    const quiz = within(await rowOf()).getByRole('textbox', {
-      name: en.journal.lessonMode.score
-        .replace('{{work}}', 'Classwork: Quiz')
-        .replace('{{name}}', 'Zokirov Ali'),
-    });
-    expect((quiz as HTMLInputElement).value).toBe('');
-    expect(quiz.getAttribute('aria-invalid')).toBeNull();
-  });
-
-  it('shows the total of a work entered through an unlock', async () => {
-    const base = gridOf(10);
-    const grid: JournalGrid = {
-      ...base,
-      // The lesson is not entered as a whole; an unlock opened the student's cells.
-      lessons: base.lessons.map((one) =>
-        one.id === LESSON ? { ...one, canEnter: false, canEnterWorks: false } : one,
-      ),
-      students: base.students.map((one) => ({
-        ...one,
-        cells: one.cells.map((c, at) => (at === 1 ? { ...c, open: true } : c)),
-      })),
-    };
-    fakeApi({
-      'GET /api/auth/session': () =>
-        json(sessionOf({ assignments: [{ role: 'teacher', branchId: NORTH.id }] })),
-      [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid),
-    });
-    renderApp(`/journal/${JOURNAL}?mode=lesson&date=2026-10-27`);
-    await rowOf();
-    chooseWork();
-    expect(document.querySelector('[data-lesson-mode-total]')?.textContent).toBe(
-      `C${en.journal.grid.total.replace('{{total}}', '10')}`,
+  it('is read only where the reader may not enter, with "Ask to edit this lesson" for an unlock', async () => {
+    const calls = open(
+      { enters: false, lock: LOCKED },
+      { [`POST ${R}/unlocks`]: () => json({}, 201) },
     );
-    expect(within(await rowOf()).getByRole('textbox', { name: fieldName })).not.toBeNull();
+    await section();
+    expect(screen.queryByRole('textbox', { name: en.journal.card.topic })).toBeNull();
+    expect(document.querySelector('[data-lesson-mode-topic]')?.textContent).toBe('Fractions');
+    fireEvent.click(screen.getByRole('button', { name: en.journal.card.askToEdit }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox'), {
+      target: { value: 'A mark was missed' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.locks.send }));
+    await waitFor(() => {
+      expect(posts(calls, `POST ${R}/unlocks`)).toHaveLength(1);
+    });
+  });
+
+  it('shows no ask where the reader may not ask for an unlock, and the values as text', async () => {
+    open({ enters: false, seats: [{ mark: 1, score: 6 }] });
+    await section();
+    expect(screen.queryByRole('button', { name: en.journal.card.askToEdit })).toBeNull();
+    fireEvent.click(tab(/^Classwork/));
+    expect(screen.queryAllByRole('textbox')).toHaveLength(0);
+    expect(rowOf(1).textContent).toContain('6');
   });
 });

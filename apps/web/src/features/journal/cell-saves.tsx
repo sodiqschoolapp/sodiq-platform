@@ -43,6 +43,8 @@ export interface SaveStates {
   readonly keepUnsent: (key: string, unsent: Unsent | null) => void;
   /** The notice of the cells not saved, with Retry. */
   readonly notice: React.JSX.Element | null;
+  /** Sends one cell not saved again (task 11.38: a tap on a box "not saved" tries again). */
+  readonly retry: (key: string) => void;
 }
 
 /**
@@ -108,7 +110,10 @@ export function useSaveStates(): SaveStates {
         </Button>
       </div>
     );
-  return { states, set, keepUnsent, notice };
+  const retry = useCallback((key: string) => {
+    latest.current.get(key)?.retry();
+  }, []);
+  return { states, set, keepUnsent, notice, retry };
 }
 
 /** A cell's sign: saving, saved or not saved, in words for a screen reader too. */

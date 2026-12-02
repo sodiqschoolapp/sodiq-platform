@@ -8948,7 +8948,6 @@ export const en = {
       copySkipped_other: '{{count}} already marked or not marked in the first lesson, left as is.',
     },
     entry: {
-      markButton: '{{mark}}: {{name}}',
       allPresent: 'All present',
       allPresentFilled_one: '{{count}} student marked present.',
       allPresentFilled_other: '{{count}} students marked present.',
@@ -9020,22 +9019,66 @@ export const en = {
       line: '{{text}} · {{who}} · {{when}}',
     },
     lessonMode: {
-      // Lesson mode on a phone, one column at a time (owner, 20 November 2026).
-      enter: 'What to enter',
-      next: 'Next: {{column}}',
       previousLesson: 'Previous lesson',
       nextLesson: 'Next lesson',
       // The selectors of the journal, folded on a phone.
       choose: 'Class, subject and period',
       score: '{{work}}, {{name}}',
-      total: '{{work}}: total {{total}}',
-      setTotal: '{{work}}: set the total',
+      // Task 11.38: lesson mode on a phone (`07`, Lesson mode; the owner's spec change of 2 December 2026).
+      tabs: {
+        label: 'What to enter',
+        attendance: 'Attendance',
+        classwork: 'Classwork',
+        homework: 'Homework',
+        numbered: '{{kind}} {{number}}',
+        counter: '{{done}}/{{of}}',
+      },
+      marks: {
+        present: 'Present',
+        absent: 'Absent',
+        late: 'Late',
+        skipped: 'Skipped',
+      },
+      attendanceOf: 'Attendance of {{name}}',
+      exempt: {
+        temporary: 'Exempt (temporary)',
+        full: 'Exempt (full)',
+      },
+      none: {
+        classwork: 'No classwork at this lesson.',
+        homework: 'No homework at this lesson.',
+      },
+      total: 'Total',
+      outOf: '/ {{total}}',
+      percent: '{{percent}}%',
+      add: {
+        classwork: 'Add another classwork',
+        homework: 'Add another homework',
+      },
+      more: 'More: {{name}}',
+      notHeld: 'Not held',
+      notHeldTitle: 'Mark “{{name}}” not held?',
+      notHeldNumbers_one: '{{count}} mark leaves the averages and stays in the history.',
+      notHeldNumbers_other: '{{count}} marks leave the averages and stay in the history.',
+      deleteWork: 'Delete the work',
+      rest: {
+        action: 'Mark the rest not graded',
+        filled_one: '{{count}} marked not graded.',
+        filled_other: '{{count}} marked not graded.',
+        skipped_one: '{{count}} left as it was.',
+        skipped_other: '{{count}} left as they were.',
+      },
+      status: {
+        allSaved: 'All saved',
+        saving: 'Saving…',
+        notSaved_one: '{{count}} not saved',
+        notSaved_other: '{{count}} not saved',
+        retry: 'Retry',
+      },
     },
     refusals: {
-      comma: 'Use a point, not a comma.',
       decimals: 'At most two digits after the point.',
-      notNumber: 'Type digits and a point only.',
-      point: 'Type a point',
+      notNumber: 'Type digits and one point or comma only.',
     },
     works: {
       noPlan: 'No plan',

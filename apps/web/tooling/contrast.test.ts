@@ -139,6 +139,11 @@ function pairsOf(theme: ':root' | '.dark'): Pair[] {
       text(state, 'background', background),
       text(state, `${state}-bg`, fill(`${state}-bg`)),
     ]),
+    // Task 11.38: the four words of lesson mode on a phone (`07`, Attendance in words;
+    // `docs/design-system.md`, Status labels) draw only pairs already held here: the chosen word
+    // in success, warning or destructive on its own tint (the state colours on their tints above
+    // and the destructive pair), the others `text-muted-foreground` on the card, the save signs in
+    // success and destructive on the card (the room card's dot), focus on the accent track.
     // The menu, navy in both themes.
     text('sidebar-foreground', 'sidebar', sidebar),
     text('sidebar-foreground', 'sidebar-accent', over(token('sidebar-accent'), sidebar)),

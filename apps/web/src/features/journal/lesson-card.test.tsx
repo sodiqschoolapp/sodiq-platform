@@ -337,7 +337,9 @@ describe('the lesson card', () => {
     expect(dialog.textContent).not.toContain('Add fractions');
   });
 
-  it('puts topic, classwork and homework at the top of lesson mode', async () => {
+  // Task 11.38 (requirement changed, `07`, Lesson mode): the topic stays at the top, and the works
+  // are the classwork and homework tabs, each with its title, in place of a list at the top.
+  it('puts the topic at the top of lesson mode and each work in its tab', async () => {
     fakeApi({
       'GET /api/auth/session': () =>
         json(sessionOf({ assignments: [{ role: 'teacher', branchId: NORTH.id }] })),
@@ -345,16 +347,23 @@ describe('the lesson card', () => {
     });
     renderApp(`/journal/${JOURNAL}?mode=lesson&date=2026-10-19`);
     const top = await waitFor(() => {
-      const found = document.querySelector('[data-lesson-plan-top]');
+      const found = document.querySelector<HTMLElement>('[data-lesson-plan-top]');
       expect(found).not.toBeNull();
-      return found;
+      return found as HTMLElement;
     });
-    expect(top?.textContent).toContain('Fractions and their common denominators in practice');
-    expect(top?.textContent).toContain('Test');
-    expect(top?.textContent).toContain('Read');
-    // Task 10.7: the works of both kinds listed together carry their tags.
+    // The reader enters the lesson: the topic is its field, filled with the plan's topic.
+    expect(top.querySelector<HTMLInputElement>('input[data-lesson-mode-topic-field]')?.value).toBe(
+      'Fractions and their common denominators in practice',
+    );
+    // Each work is the title of its tab.
+    fireEvent.click(screen.getByRole('tab', { name: /^Classwork/ }));
     expect(
-      [...(top?.querySelectorAll('[data-work-kind]') ?? [])].map((one) => one.textContent),
-    ).toEqual(expect.arrayContaining(['C', 'H']));
+      screen.getByRole<HTMLInputElement>('textbox', { name: en.journal.works.classworkTitle })
+        .value,
+    ).toBe('Test');
+    fireEvent.click(screen.getByRole('tab', { name: /^Homework/ }));
+    expect(
+      screen.getByRole<HTMLInputElement>('textbox', { name: en.journal.works.homeworkTitle }).value,
+    ).toBe('Read');
   });
 });
