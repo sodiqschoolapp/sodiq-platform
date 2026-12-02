@@ -160,7 +160,11 @@ describe('the home pages of each role (08, Home pages by role)', () => {
       start: 480,
       end: 525,
       unit: { kind: 'class', id: CLASS_A, name: '7 Cambridge' },
-      subject: { id: uid(200), names: { uz: 'Ingliz tili', ru: 'Английский', en: 'English' } },
+      subject: {
+        id: uid(200),
+        names: { uz: 'Ingliz tili', ru: 'Английский', en: 'English' },
+        colour: 'blue',
+      },
       teacher: null,
       room: null,
       cancelCause: null,
@@ -207,6 +211,7 @@ describe('the home pages of each role (08, Home pages by role)', () => {
               subject: {
                 id: uid(201),
                 names: { uz: 'Matematika', ru: 'Математика', en: 'Maths' },
+                colour: 'green',
               },
               teacher: { id: uid(43), kind: 'person', name: 'Karimov Anvar' },
               room: { id: uid(53), name: '104' },

@@ -36,6 +36,9 @@ const TINT: Record<SubjectColour, string> = {
   brown: 'bg-subject-brown/15',
 };
 
+/** The class of a subject colour's 15% tint (task 11.42: the tiles of the timetable views). */
+export const subjectTint = (colour: SubjectColour): string => TINT[colour];
+
 /** A dot of the colour; decorative, the name beside it says which subject it is. */
 export function SubjectSwatch({
   colour,

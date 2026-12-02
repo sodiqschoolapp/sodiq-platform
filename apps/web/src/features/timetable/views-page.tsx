@@ -2,75 +2,80 @@ import {
   PERMISSIONS,
   permits,
   timeText,
+  viewDates,
   type TimetableView,
-  type ViewBusy,
   type ViewDay,
-  type ViewExam,
   type ViewKind,
-  type ViewLesson,
   type ViewSpan,
 } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DateField, SelectField } from '@/components/field';
+import { FailureAlert } from '@/components/failure-alert';
+import { ChevronLeftIcon, ChevronRightIcon } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { EmptyState, ErrorState, LoadingOutline } from '@/components/states';
-import { PANEL, SECTION_TITLE } from '@/components/ui/control';
+import { Button } from '@/components/ui/button';
+import { FIELD, PANEL } from '@/components/ui/control';
 import { Segmented } from '@/components/ui/segmented';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { useMayView, useView } from '@/features/access/use-view';
-import { schoolDateText, weekdayName } from '@/lib/dates';
+import { Select } from '@/components/ui/select';
+import { useView } from '@/features/access/use-view';
+import { schoolDateText } from '@/lib/dates';
+import { LG, SM, useMinWidth } from '@/lib/use-min-width';
+import { cn } from '@/lib/utils';
 import { timetableViewQuery, viewChoicesQuery } from './timetable-api';
-import { ViewFiles } from './view-files';
+import { useViewFile, ViewFilesMenu, type ShownView } from './view-files';
+import {
+  isNow,
+  pickedItem,
+  PhoneDay,
+  PhoneWeek,
+  SchoolDay,
+  SchoolWeek,
+  ViewGrid,
+  weekdayOf,
+  type Language,
+  type LayoutProps,
+  type Picked,
+} from './view-layouts';
+import { LessonDetails, PanelTitle } from './view-lesson-details';
+import { itemKey, itemsOf, type Item } from './view-rows';
 import type { ViewsSearch } from './views-search';
 
-type Language = 'uz' | 'ru' | 'en';
+export { useLessonMarks } from './view-lesson-details';
 
 const languageOf = (language: string): Language =>
   language === 'ru' || language === 'en' ? language : 'uz';
 
-type Weekday = Parameters<typeof weekdayName>[1];
+const DAY_MS = 86_400_000;
 
-/** The ISO weekday of a school date, Monday 1 to Sunday 7, read as a calendar day. */
-const weekdayOf = (date: string): Weekday => {
-  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
-  return (day === 0 ? 7 : day) as Weekday;
-};
-
-/** One thing of a day the view lists: a lesson, an exam, or a busy block of another branch. */
-type Item =
-  | { kind: 'lesson'; start: number; end: number; lesson: ViewLesson }
-  | { kind: 'exam'; start: number; end: number; exam: ViewExam }
-  | { kind: 'busy'; start: number; end: number; busy: ViewBusy };
-
-const itemsOf = (view: TimetableView, date: string): Item[] =>
-  [
-    ...view.lessons
-      .filter((one) => one.date === date)
-      .map((lesson) => ({ kind: 'lesson' as const, start: lesson.start, end: lesson.end, lesson })),
-    ...view.exams
-      .filter((one) => one.date === date)
-      .map((exam) => ({ kind: 'exam' as const, start: exam.start, end: exam.end, exam })),
-    ...view.busy
-      .filter((one) => one.date === date)
-      .map((busy) => ({ kind: 'busy' as const, start: busy.start, end: busy.end, busy })),
-  ].sort((a, b) => a.start - b.start || a.end - b.end);
+/** A school date moved by whole days. */
+const plusDays = (date: string, days: number): string =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 
 /**
- * The timetable views (task 5.9a, pull request #197; `06`, Views and outputs:
- * "Views by class, by teacher, by room and the whole school; by day and by
- * week"): read only, from the dated lessons with every one-day change. What a
- * role may open comes from the server (`choices`), which also refuses the
- * rest; the marks are words ("Changed", "Exam", "Cancelled: <reason>"), as on
- * the day page.
+ * The clock minutes now on the view's `today` (decision 10): the server's minutes at its answer
+ * plus the time since the answer came, as the teacher home does (task 10.7); `null` once the day
+ * has passed. Nothing is asked of the server on a timer.
+ */
+function nowOf(view: TimetableView | undefined, receivedAt: number): number | null {
+  if (view === undefined) return null;
+  const minutes = view.nowMinutes + Math.floor(Math.max(0, Date.now() - receivedAt) / 60_000);
+  return minutes < 1440 ? minutes : null;
+}
+
+/**
+ * The timetable views (task 5.9a, pull request #197; `06`, Views and outputs: "Views by class, by
+ * teacher, by room and the whole school; by day and by week"): read only, from the dated lessons
+ * with every one-day change. What a role may open comes from the server (`choices`), which also
+ * refuses the rest; the marks are words ("Changed", "Exam", "Cancelled: <reason>").
+ *
+ * Task 11.42 (`06`, On a computer and On a phone, the owner's choices of 2 December 2026): below
+ * 640 px the day as a list (A) and the week as a grid (C), with the tapped lesson below; from
+ * 640 px a teacher's, a class's and a room's day and week as a grid with a side panel (D2), the
+ * whole school by day as classes by soats (D3) and by week as classes by days of soat strips (D4).
+ * Print, PDF and Excel are in the page's "⋯" menu. From 1024 px the page fits the window.
  */
 export function ViewsPage(): React.JSX.Element {
   const { t, i18n } = useTranslation();
@@ -78,6 +83,8 @@ export function ViewsPage(): React.JSX.Element {
   const search: ViewsSearch = useSearch({ from: '/app/timetable/views' });
   const { role, branchId } = useView();
   const language = languageOf(i18n.language);
+  const phone = !useMinWidth(SM);
+  const fits = useMinWidth(LG);
   const drafts = role !== null && permits(PERMISSIONS, role, 'timetable', 'view');
   // Task 5.9c-1: the server decides again for every file.
   const files = role !== null && permits(PERMISSIONS, role, 'timetable_views', 'export');
@@ -122,6 +129,11 @@ export function ViewsPage(): React.JSX.Element {
     enabled:
       branchId !== null && date !== null && kind !== null && (kind === 'branch' || id !== null),
   });
+  const shown: ShownView | null =
+    kind === null || date === null || (kind !== 'branch' && id === null)
+      ? null
+      : { kind, id, date, span };
+  const file = useViewFile(shown);
 
   const go = (next: ViewsSearch) => {
     void navigate({
@@ -143,6 +155,9 @@ export function ViewsPage(): React.JSX.Element {
         { label: t('home.title'), to: '/' },
         ...(drafts ? [{ label: t('timetable.title'), to: '/timetable' as const }] : []),
       ]}
+      {...(files && shown !== null
+        ? { actions: <ViewFilesMenu file={file} disabled={false} /> }
+        : {})}
     />
   );
   if (choices.isError) {
@@ -176,41 +191,111 @@ export function ViewsPage(): React.JSX.Element {
     teacher: t('timetable.views.kind_teacher'),
     room: t('timetable.views.kind_room'),
   };
+  const step = span === 'week' ? 7 : 1;
+  const today = choices.data?.today ?? view.data?.today ?? null;
 
   return (
-    <>
-      {header}
-      <div className="grid gap-6">
-        <div className={`${PANEL} grid gap-4`}>
-          {kinds.length > 1 && (
-            <Segmented
-              label={t('timetable.views.kind')}
-              options={kinds.map((one) => ({ value: one, label: kindLabel[one] }))}
-              value={kind}
-              onChange={(value) => {
-                go({ kind: value, id: undefined });
-              }}
-            />
-          )}
-          <div className="grid max-w-3xl gap-4 sm:grid-cols-2">
-            {kind !== 'branch' && id !== null && (
-              <SelectField
-                label={kindLabel[kind]}
-                value={id}
-                options={subjects.map((one) => ({ value: one.id, label: one.name }))}
+    // From 1024 px the page is the window less the top bar and the main area's padding (`06`, On a
+    // computer: "fits the window without scrolling the page at 1440 × 900").
+    <div
+      className={cn(
+        'grid content-start',
+        fits && 'h-[calc(100dvh-8rem)] grid-rows-[auto_auto_minmax(0,1fr)]',
+      )}
+      data-views-page=""
+    >
+      <div className="[&>header]:mb-2 max-sm:[&_h1]:text-xl">{header}</div>
+      {/* `06`: "the view, the person or class or room, the week or day with 'Today', and Day or
+          Week on two lines above the grid". */}
+      <div className="mb-2 grid gap-2" data-view-controls="">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {kinds.length > 1 &&
+            (phone ? (
+              <Select
+                aria-label={t('timetable.views.kind')}
+                className="w-28 shrink-0"
+                value={kind}
                 onChange={(event) => {
-                  go({ id: event.target.value });
+                  const value = kinds.find((one) => one === event.target.value);
+                  if (value !== undefined) go({ kind: value, id: undefined });
+                }}
+              >
+                {kinds.map((one) => (
+                  <option key={one} value={one}>
+                    {kindLabel[one]}
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              <Segmented
+                label={t('timetable.views.kind')}
+                options={kinds.map((one) => ({ value: one, label: kindLabel[one] }))}
+                value={kind}
+                onChange={(value) => {
+                  go({ kind: value, id: undefined });
                 }}
               />
-            )}
-            <DateField
-              label={t('timetable.views.date')}
-              value={date}
+            ))}
+          {kind !== 'branch' && id !== null && (
+            <Select
+              aria-label={kindLabel[kind]}
+              className="min-w-0 flex-1 sm:max-w-xs"
+              value={id}
               onChange={(event) => {
-                if (event.target.value !== '') go({ date: event.target.value });
+                go({ id: event.target.value });
               }}
-            />
-          </div>
+            >
+              {subjects.map((one) => (
+                <option key={one.id} value={one.id}>
+                  {one.name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="icon"
+            aria-label={
+              span === 'week' ? t('timetable.views.previousWeek') : t('timetable.views.previousDay')
+            }
+            onClick={() => {
+              go({ date: plusDays(date, -step) });
+            }}
+          >
+            <ChevronLeftIcon aria-hidden="true" />
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={today === null || date === today}
+            onClick={() => {
+              if (today !== null) go({ date: today });
+            }}
+          >
+            {t('timetable.views.today')}
+          </Button>
+          <Button
+            variant="secondary"
+            size="icon"
+            aria-label={
+              span === 'week' ? t('timetable.views.nextWeek') : t('timetable.views.nextDay')
+            }
+            onClick={() => {
+              go({ date: plusDays(date, step) });
+            }}
+          >
+            <ChevronRightIcon aria-hidden="true" />
+          </Button>
+          <input
+            type="date"
+            aria-label={t('timetable.views.date')}
+            className={cn(FIELD, 'w-auto min-w-0 max-sm:w-36')}
+            value={date}
+            onChange={(event) => {
+              if (event.target.value !== '') go({ date: event.target.value });
+            }}
+          />
           <Segmented
             label={t('timetable.views.span')}
             options={[
@@ -222,26 +307,70 @@ export function ViewsPage(): React.JSX.Element {
               go({ span: value });
             }}
           />
-          {files && (kind === 'branch' || id !== null) && (
-            <ViewFiles view={{ kind, id, date, span }} />
-          )}
         </div>
-        <div className={PANEL}>
-          {view.isError ? (
-            <ErrorState error={view.error} onRetry={() => void view.refetch()} />
-          ) : view.data === undefined ? (
-            <LoadingOutline />
-          ) : (
-            <ViewBody view={view.data} language={language} />
-          )}
-        </div>
+        <FailureAlert error={file.error} />
       </div>
-    </>
+      <div className={cn('min-h-0', !phone && `${PANEL} p-3`)}>
+        {view.isError ? (
+          <ErrorState error={view.error} onRetry={() => void view.refetch()} />
+        ) : view.data === undefined ? (
+          <LoadingOutline />
+        ) : (
+          <ViewBody
+            // A new view starts with nothing picked.
+            key={`${kind}-${id ?? ''}-${date}-${span}`}
+            view={view.data}
+            language={language}
+            now={nowOf(view.data, view.dataUpdatedAt)}
+            phone={phone}
+            id={id}
+            date={date}
+            onDate={(next) => {
+              go({ date: next });
+            }}
+          />
+        )}
+      </div>
+    </div>
   );
 }
 
-function ViewBody({ view, language }: { view: TimetableView; language: Language }) {
+/** The day notes of a view: outside the year, no version, a day off, read from the pattern. */
+function useDayNotes(language: Language) {
   const { t } = useTranslation();
+  return (day: ViewDay): string[] =>
+    [
+      ...(day.outsideYear ? [t('timetable.views.outsideYear')] : []),
+      ...(!day.outsideYear && day.version === null ? [t('timetable.views.noVersion')] : []),
+      ...(day.dayOff !== null ? [t('timetable.views.dayOff', { name: day.dayOff })] : []),
+      ...(day.fromPattern ? [t('timetable.views.fromPattern')] : []),
+    ].map((note) =>
+      day.dayOff === null && !day.fromPattern && !day.outsideYear && day.version !== null
+        ? note
+        : `${schoolDateText(day.date, language, false)}: ${note}`,
+    );
+}
+
+function ViewBody({
+  view,
+  language,
+  now,
+  phone,
+  id,
+  date,
+  onDate,
+}: {
+  view: TimetableView;
+  language: Language;
+  now: number | null;
+  phone: boolean;
+  id: string | null;
+  date: string;
+  onDate: (date: string) => void;
+}) {
+  const { t } = useTranslation();
+  const notes = useDayNotes(language);
+  const [picked, setPicked] = useState<Picked | null>(null);
   if (view.days.length === 0) {
     return <EmptyState text={t('timetable.views.empty')} />;
   }
@@ -252,9 +381,12 @@ function ViewBody({ view, language }: { view: TimetableView; language: Language 
       ),
     ).values(),
   ];
-  return (
-    <div className="grid gap-6">
-      <p className="text-sm" data-version-line="true">
+  const dayNotes = view.days.flatMap(notes);
+  const props: LayoutProps = { view, language, now, picked, onPick: setPicked };
+  const chosen = pickedItem(view, picked);
+  const head = (
+    <div className="mb-1 grid gap-0.5 text-xs text-muted-foreground">
+      <p data-version-line="true">
         {versionLines.length === 0
           ? t('timetable.views.noVersion')
           : versionLines
@@ -266,440 +398,190 @@ function ViewBody({ view, language }: { view: TimetableView; language: Language 
               )
               .join(' · ')}
       </p>
-      {view.span === 'week' && view.kind !== 'branch' ? (
-        <WeekGrid view={view} language={language} />
-      ) : (
-        view.days.map((day) => (
-          <section key={day.date} className="grid gap-2" data-day={day.date}>
-            <DayHeading day={day} language={language} />
-            {view.kind === 'branch' ? (
-              <SchoolDay view={view} day={day} language={language} />
-            ) : (
-              <DayTable items={itemsOf(view, day.date)} language={language} />
-            )}
-          </section>
-        ))
-      )}
+      {dayNotes.length > 0 && <p data-day-notes="">{dayNotes.join(' · ')}</p>}
     </div>
   );
-}
+  const details =
+    chosen === null ? null : (
+      <LessonDetails
+        item={chosen}
+        language={language}
+        number={chosen.kind === 'lesson' ? chosen.lesson.lessonNumber : null}
+      />
+    );
 
-function DayHeading({ day, language }: { day: ViewDay; language: Language }) {
-  const { t } = useTranslation();
-  return (
-    <div className="grid gap-1">
-      <h2 className={SECTION_TITLE}>
-        {weekdayName(language, weekdayOf(day.date))}, {schoolDateText(day.date, language)}
-      </h2>
-      {day.outsideYear && (
-        <p className="text-sm text-muted-foreground">{t('timetable.views.outsideYear')}</p>
-      )}
-      {!day.outsideYear && day.version === null && (
-        <p className="text-sm text-muted-foreground">{t('timetable.views.noVersion')}</p>
-      )}
-      {day.dayOff !== null && (
-        <p className="text-sm">{t('timetable.views.dayOff', { name: day.dayOff })}</p>
-      )}
-      {day.fromPattern && (
-        <p className="text-sm text-muted-foreground">{t('timetable.views.fromPattern')}</p>
-      )}
-    </div>
-  );
-}
-
-/** The words of a lesson's state: cancelled with its reason, needs a teacher or a room, changed. */
-export function useLessonMarks() {
-  const { t } = useTranslation();
-  return (lesson: ViewLesson): string[] => [
-    ...(lesson.cancelCause === 'reason'
-      ? [t('timetable.day.cancelledReason', { reason: lesson.cancelReason ?? '' })]
-      : lesson.cancelCause !== null
-        ? [t(`timetable.day.cause_${lesson.cancelCause}`)]
-        : []),
-    ...(lesson.replacedHere && lesson.teacher !== null
-      ? [t('timetable.views.replacedBy', { name: lesson.teacher.name })]
-      : []),
-    ...(!lesson.replacedHere && lesson.substitution?.replaced
-      ? [t('timetable.day.substituteFor', { name: lesson.substitution.replaced.name })]
-      : []),
-    ...(lesson.teacher === null || lesson.away !== null ? [t('timetable.day.needsTeacher')] : []),
-    ...(lesson.room === null || lesson.roomOut !== null ? [t('timetable.day.needsRoom')] : []),
-    ...(lesson.changed ? [t('timetable.day.changed')] : []),
-  ];
-}
-
-function DayTable({ items, language }: { items: Item[]; language: Language }) {
-  const { t } = useTranslation();
-  const marks = useLessonMarks();
-  // Task 6.2 (07, Opening a journal: "From the teacher's timetable: clicking a
-  // lesson opens the journal already scrolled sideways to that date").
-  const journals = useMayView('journal');
-  if (items.length === 0)
-    return <p className="text-sm text-muted-foreground">{t('timetable.views.noLessons')}</p>;
-  return (
-    <div className="overflow-x-auto">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t('timetable.day.time')}</TableHead>
-            <TableHead>{t('timetable.day.unit')}</TableHead>
-            <TableHead>{t('timetable.day.subject')}</TableHead>
-            <TableHead>{t('timetable.day.teacher')}</TableHead>
-            <TableHead>{t('timetable.day.room')}</TableHead>
-            <TableHead>{t('timetable.day.state')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items.map((item) => {
-            const time = `${timeText(item.start)}–${timeText(item.end)}`;
-            if (item.kind === 'busy') {
-              return (
-                <TableRow
-                  key={`busy-${String(item.start)}-${item.busy.branch.id}`}
-                  data-busy="true"
-                  className="bg-muted"
-                >
-                  <TableCell>{time}</TableCell>
-                  <TableCell colSpan={5}>
-                    {t('timetable.views.busyIn', { branch: item.busy.branch.name })}
-                  </TableCell>
-                </TableRow>
-              );
-            }
-            if (item.kind === 'exam') {
-              const { exam } = item;
-              return (
-                <TableRow key={exam.id} data-exam={exam.id}>
-                  <TableCell>{time}</TableCell>
-                  <TableCell>{exam.rooms.flatMap((room) => room.units).join(', ')}</TableCell>
-                  <TableCell>
-                    {exam.title}
-                    {exam.subject !== null && <> · {exam.subject.names[language]}</>}
-                  </TableCell>
-                  <TableCell>
-                    {exam.rooms.flatMap((room) => room.invigilators).join(', ')}
-                  </TableCell>
-                  <TableCell>{exam.rooms.map((room) => room.room.name).join(', ')}</TableCell>
-                  <TableCell className="font-semibold">{t('timetable.day.exam')}</TableCell>
-                </TableRow>
-              );
-            }
-            const { lesson } = item;
-            return (
-              <TableRow key={lesson.id} data-lesson={lesson.id}>
-                <TableCell>{time}</TableCell>
-                <TableCell>{lesson.unit.name}</TableCell>
-                <TableCell>
-                  {journals && lesson.journalId !== null ? (
-                    <Link
-                      to="/journal/$journalId"
-                      params={{ journalId: lesson.journalId }}
-                      search={{ date: lesson.date }}
-                      className="text-link"
-                    >
-                      {lesson.subject.names[language]}
-                    </Link>
-                  ) : (
-                    lesson.subject.names[language]
-                  )}
-                </TableCell>
-                <TableCell>
-                  {lesson.replacedHere
-                    ? (lesson.substitution?.replaced?.name ?? '')
-                    : (lesson.teacher?.name ?? '')}
-                </TableCell>
-                <TableCell>{lesson.room?.name ?? ''}</TableCell>
-                <TableCell>
-                  {marks(lesson).join(' · ') || t('timetable.day.asPlanned')}
-                  {/* Task 8.7 (`07`, Lesson status: "on the timetable"). */}
-                  {lesson.status !== null && (
-                    <span className="ml-2 font-semibold" data-status={lesson.status}>
-                      {t(`journal.lessonStatus.${lesson.status}`)}
-                    </span>
-                  )}
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </div>
-  );
-}
-
-/** The short text of a lesson, an exam or a busy block in a cell of a grid. */
-function useCellText(kind: ViewKind, language: Language) {
-  const { t } = useTranslation();
-  const marks = useLessonMarks();
-  return (item: Item): string => {
-    if (item.kind === 'busy') return t('timetable.views.busyIn', { branch: item.busy.branch.name });
-    if (item.kind === 'exam') {
-      return [
-        t('timetable.day.exam'),
-        item.exam.title,
-        ...item.exam.rooms.map((one) => one.room.name),
-      ].join(' · ');
-    }
-    const { lesson } = item;
-    return [
-      lesson.subject.names[language],
-      ...(kind === 'class' ? [] : [lesson.unit.name]),
-      ...(kind === 'teacher' ? [] : [lesson.teacher?.name ?? '']),
-      ...(kind === 'room' ? [] : [lesson.room?.name ?? '']),
-      ...marks(lesson),
-      ...(lesson.status === null ? [] : [t(`journal.lessonStatus.${lesson.status}`)]),
-    ]
-      .filter((one) => one !== '')
-      .join(' · ');
-  };
-}
-
-/**
- * The week of a class, a teacher or a room: days as columns; rows by lesson
- * number, or by clock time when a day of the week is on the clock axis
- * (review correction 2: lesson numbers of different templates never share a row).
- * Task 11.41: with a bell schedule the rows are its soats (`06`, Views and
- * outputs), a lunch that covers a soat shows its name there, greyed, and a lesson
- * in no soat gets a row of its own by its time; a week whose days have other
- * soats (a new version from a Wednesday) keeps the clock axis (decision 17).
- */
-function WeekGrid({ view, language }: { view: TimetableView; language: Language }) {
-  const { t } = useTranslation();
-  const text = useCellText(view.kind, language);
-  const timed = view.days.filter((day) => day.slots.length > 0);
-  const soatsOf = (day: ViewDay) =>
-    day.slots.map((slot) => `${String(slot.start)}-${String(slot.end)}`).join(',');
-  const soatWeek =
-    timed.length > 0 &&
-    timed.every((day) => day.soats) &&
-    new Set(timed.map(soatsOf)).size === 1 &&
-    view.days.every((day) => day.axis === 'slots');
-  const clock =
-    view.days.some((day) => day.axis === 'clock') || (!soatWeek && timed.some((day) => day.soats));
-  const items = new Map(view.days.map((day) => [day.date, itemsOf(view, day.date)]));
-  const numberOf = (item: Item, day: ViewDay): number | null =>
-    item.kind === 'lesson'
-      ? item.lesson.lessonNumber
-      : (day.slots.find((slot) => slot.start <= item.start && item.start < slot.end)
-          ?.lessonNumber ?? null);
-  const rows: { key: string; label: string; holds: (item: Item, day: ViewDay) => boolean }[] = clock
-    ? [
-        ...new Set(
-          [...items.values()].flat().map((item) => `${String(item.start)}-${String(item.end)}`),
-        ),
-      ]
-        .map((key) => key.split('-').map(Number) as [number, number])
-        .sort((a, b) => a[0] - b[0] || a[1] - b[1])
-        .map(([start, end]) => ({
-          key: `${String(start)}-${String(end)}`,
-          label: `${timeText(start)}–${timeText(end)}`,
-          holds: (item: Item) => item.start === start && item.end === end,
-        }))
-    : soatWeek
-      ? soatRows(timed[0]?.slots ?? [], [...items.values()].flat(), (number) =>
-          t('timetable.views.lessonNumber', { number }),
-        )
-      : [
-          ...new Set([
-            ...view.days.flatMap((day) =>
-              day.slots.flatMap((slot) => (slot.lessonNumber === null ? [] : [slot.lessonNumber])),
-            ),
-            ...view.days.flatMap((day) =>
-              (items.get(day.date) ?? []).flatMap((item) => {
-                const found = numberOf(item, day);
-                return found === null ? [] : [found];
-              }),
-            ),
-          ]),
-        ]
-          .sort((a, b) => a - b)
-          .map((number) => ({
-            key: String(number),
-            label: t('timetable.views.lessonNumber', { number }),
-            holds: (item: Item, day: ViewDay) => numberOf(item, day) === number,
-          }));
-  return (
-    <div className="grid gap-4">
-      <div className="overflow-x-auto" data-axis={clock ? 'clock' : 'slots'}>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{clock ? t('timetable.day.time') : t('timetable.views.lesson')}</TableHead>
-              {view.days.map((day) => (
-                <TableHead key={day.date}>
-                  {weekdayName(language, weekdayOf(day.date))},{' '}
-                  {schoolDateText(day.date, language, false)}
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.key}>
-                <TableCell className="font-semibold">{row.label}</TableCell>
-                {view.days.map((day) => (
-                  <TableCell key={day.date}>
-                    {lunchOf(
-                      day,
-                      row.key,
-                      (items.get(day.date) ?? []).some((item) => row.holds(item, day)),
-                    )}
-                    {(items.get(day.date) ?? [])
-                      .filter((item) => row.holds(item, day))
-                      .map((item) => (
-                        <p
-                          key={`${item.kind}-${String(item.start)}-${item.kind === 'lesson' ? item.lesson.id : item.kind === 'exam' ? item.exam.id : item.busy.branch.id}`}
-                          {...(item.kind === 'busy'
-                            ? { 'data-busy': 'true', className: 'text-muted-foreground' }
-                            : {})}
-                        >
-                          {text(item)}
-                        </p>
-                      ))}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+  if (phone && view.kind !== 'branch') {
+    return (
+      <div className="grid gap-2">
+        {head}
+        {view.span === 'day' ? (
+          <>
+            <DayStrip date={date} today={view.today} language={language} onDate={onDate} />
+            <PhoneDay {...props} />
+          </>
+        ) : (
+          <PhoneWeek {...props} />
+        )}
+        {details !== null && <div className="rounded-lg bg-card p-2">{details}</div>}
       </div>
-      {view.days.map((day) =>
-        day.dayOff === null &&
-        !day.fromPattern &&
-        !day.outsideYear &&
-        day.version !== null ? null : (
-          <DayHeading key={day.date} day={day} language={language} />
-        ),
-      )}
+    );
+  }
+
+  if (view.kind === 'branch') {
+    // D3 and D4: the clicked lesson below the grid (decision 4).
+    return (
+      <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-1 max-sm:overflow-x-auto">
+        {head}
+        <div className="min-h-0 max-sm:min-w-[48rem]">
+          {view.span === 'day' ? <SchoolDay {...props} /> : <SchoolWeek {...props} />}
+        </div>
+        <div className="min-h-12 border-t pt-1" data-picked-strip="">
+          {details ?? (
+            <p className="text-sm text-muted-foreground">{t('timetable.views.pickLesson')}</p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // D2: the grid with a side panel of the clicked lesson and today's lessons.
+  return (
+    <div className="grid h-full min-h-0 gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] max-lg:overflow-x-auto">
+        {head}
+        <ViewGrid {...props} />
+      </div>
+      <aside className="grid min-h-0 content-start gap-3 overflow-hidden" data-side-panel="">
+        <div className="grid gap-1">
+          <PanelTitle>{t('timetable.views.chosenLesson')}</PanelTitle>
+          {details ?? (
+            <p className="text-sm text-muted-foreground">{t('timetable.views.pickLesson')}</p>
+          )}
+        </div>
+        <TodayList view={view} id={id} language={language} now={now} onPick={setPicked} />
+      </aside>
     </div>
   );
 }
 
-/** The name of a lunch that covers the soat of a row, greyed, where the cell holds nothing else. */
-function lunchOf(day: ViewDay, rowKey: string, held: boolean) {
-  if (held || !rowKey.startsWith('soat-')) return null;
-  const number = Number(rowKey.slice('soat-'.length));
-  const lunch = day.breaks.find((one) => one.soats.includes(number));
-  return lunch === undefined ? null : (
-    <p className="text-muted-foreground" data-break="true">
-      {lunch.name}
-    </p>
-  );
-}
-
 /**
- * The rows of a week of soats (task 11.41): one per soat, an item in the soat that holds its
- * start, and a row by its time for each lesson in no soat, all in time order.
+ * The strip of the week's days on a phone (`06`, On a phone, Day: "a strip of the week's days at
+ * the top"): Monday to Saturday, the date shown chosen, today marked.
  */
-function soatRows(
-  soats: ViewDay['slots'],
-  all: readonly Item[],
-  labelOf: (number: number) => string,
-): { key: string; label: string; holds: (item: Item, day: ViewDay) => boolean }[] {
-  const soatOf = (item: Item): number | null =>
-    item.kind === 'lesson'
-      ? item.lesson.lessonNumber
-      : (soats.find((slot) => slot.start <= item.start && item.start < slot.end)?.lessonNumber ??
-        null);
-  const rows = soats.map((slot) => ({
-    start: slot.start,
-    key: `soat-${String(slot.lessonNumber)}`,
-    label: labelOf(slot.lessonNumber ?? 0),
-    holds: (item: Item) => slot.lessonNumber !== null && soatOf(item) === slot.lessonNumber,
-  }));
-  const outside = [
-    ...new Set(
-      all
-        .filter((item) => soatOf(item) === null)
-        .map((item) => `${String(item.start)}-${String(item.end)}`),
-    ),
-  ].map((key) => {
-    const [start = 0, end = 0] = key.split('-').map(Number);
-    return {
-      start,
-      key: `time-${key}`,
-      label: `${timeText(start)}–${timeText(end)}`,
-      holds: (item: Item) => soatOf(item) === null && item.start === start && item.end === end,
-    };
-  });
-  return [...rows, ...outside].sort((a, b) => a.start - b.start);
-}
-
-/** The whole school on a day: classes as rows, lesson numbers as columns. */
-function SchoolDay({
-  view,
-  day,
+function DayStrip({
+  date,
+  today,
   language,
+  onDate,
 }: {
-  view: TimetableView;
-  day: ViewDay;
+  date: string;
+  today: string;
   language: Language;
+  onDate: (date: string) => void;
 }) {
   const { t } = useTranslation();
-  const text = useCellText('class', language);
-  const items = itemsOf(view, day.date);
-  const numbers = [
-    ...new Set(
-      items.flatMap((item) =>
-        item.kind === 'lesson' && item.lesson.lessonNumber !== null
-          ? [item.lesson.lessonNumber]
-          : [],
-      ),
-    ),
-  ].sort((a, b) => a - b);
-  if (items.length === 0)
-    return <p className="text-sm text-muted-foreground">{t('timetable.views.noLessons')}</p>;
-  const ofClass = (classId: string) =>
-    items.filter((item) =>
-      item.kind === 'lesson'
-        ? item.lesson.classIds.includes(classId)
-        : item.kind === 'exam'
-          ? item.exam.rooms.some((room) => room.classIds.includes(classId))
-          : false,
-    );
+  const days = viewDates(date, 'week').filter((one) => weekdayOf(one) !== 7);
   return (
-    <div className="overflow-x-auto">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t('timetable.views.kind_class')}</TableHead>
-            {numbers.map((number) => (
-              <TableHead key={number}>{t('timetable.views.lessonNumber', { number })}</TableHead>
-            ))}
-            <TableHead>{t('timetable.day.exam')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {view.classes.map((one) => {
-            const own = ofClass(one.id);
+    <div className="grid grid-cols-6 gap-1" role="group" aria-label={t('timetable.views.days')}>
+      {days.map((one) => (
+        <button
+          key={one}
+          type="button"
+          aria-pressed={one === date}
+          className={cn(
+            'grid rounded-md py-0.5 text-center text-xs',
+            one === today && 'bg-info-bg',
+            one === date && 'bg-primary text-primary-foreground',
+          )}
+          data-strip-day={one}
+          onClick={() => {
+            onDate(one);
+          }}
+        >
+          <span className="font-semibold">
+            {t(`dates.weekdaysShort.${String(weekdayOf(one))}` as 'dates.weekdaysShort.1')}
+          </span>
+          <span>{Number(one.slice(8, 10))}</span>
+        </button>
+      ))}
+      <span className="sr-only">{schoolDateText(date, language)}</span>
+    </div>
+  );
+}
+
+/**
+ * Today's lessons in D2's side panel (`06`: "and today's lessons below"; decision 4): from the
+ * view where today is among its days, else from today's day view of the same teacher, class or
+ * room.
+ */
+function TodayList({
+  view,
+  id,
+  language,
+  now,
+  onPick,
+}: {
+  view: TimetableView;
+  id: string | null;
+  language: Language;
+  now: number | null;
+  onPick: (picked: Picked) => void;
+}) {
+  const { t } = useTranslation();
+  const { branchId } = useView();
+  const inView = view.days.some((day) => day.date === view.today);
+  const other = useQuery({
+    ...timetableViewQuery(branchId, { kind: view.kind, id, date: view.today, span: 'day' }),
+    enabled: !inView && branchId !== null,
+  });
+  const source = inView ? view : other.data;
+  const items: Item[] = source === undefined ? [] : itemsOf(source, view.today);
+  return (
+    <div className="grid min-h-0 gap-1" data-today-list="">
+      <PanelTitle>{t('timetable.views.todayLessons')}</PanelTitle>
+      {!inView && other.isError ? (
+        <ErrorState error={other.error} onRetry={() => void other.refetch()} />
+      ) : source === undefined ? (
+        <LoadingOutline />
+      ) : items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t('timetable.views.noLessons')}</p>
+      ) : (
+        <ul className="grid gap-0.5 overflow-hidden text-sm">
+          {items.map((item) => {
+            const on = isNow(item, view.today, source, now);
+            const text =
+              item.kind === 'lesson'
+                ? `${item.lesson.unit.name} · ${item.lesson.subject.names[language]}${item.lesson.room === null ? '' : ` · ${item.lesson.room.name}`}`
+                : item.kind === 'exam'
+                  ? `${t('timetable.day.exam')} · ${item.exam.title}`
+                  : t('timetable.views.busyIn', { branch: item.busy.branch.name });
+            const time = `${timeText(item.start)}–${timeText(item.end)}`;
             return (
-              <TableRow key={one.id} data-class={one.id}>
-                <TableCell className="font-semibold">{one.name}</TableCell>
-                {numbers.map((number) => (
-                  <TableCell key={number}>
-                    {own
-                      .filter(
-                        (item) => item.kind === 'lesson' && item.lesson.lessonNumber === number,
-                      )
-                      .map((item) => (
-                        <p key={item.kind === 'lesson' ? item.lesson.id : ''}>{text(item)}</p>
-                      ))}
-                  </TableCell>
-                ))}
-                <TableCell>
-                  {own
-                    .filter((item) => item.kind === 'exam')
-                    .map((item) => (
-                      <p key={item.kind === 'exam' ? item.exam.id : ''}>
-                        {timeText(item.start)}–{timeText(item.end)} · {text(item)}
-                      </p>
-                    ))}
-                </TableCell>
-              </TableRow>
+              <li
+                key={itemKey(item)}
+                className={cn('truncate rounded-sm px-1', on && 'bg-info-bg')}
+              >
+                {inView ? (
+                  <button
+                    type="button"
+                    className="w-full truncate text-left"
+                    onClick={() => {
+                      onPick({ date: view.today, key: itemKey(item) });
+                    }}
+                  >
+                    <span className="font-semibold">{time}</span> {text}
+                  </button>
+                ) : (
+                  <>
+                    <span className="font-semibold">{time}</span> {text}
+                  </>
+                )}
+                {on && <span className="sr-only"> {t('timetable.views.now')}</span>}
+              </li>
             );
           })}
-        </TableBody>
-      </Table>
+        </ul>
+      )}
     </div>
   );
 }

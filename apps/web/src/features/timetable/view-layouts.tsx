@@ -1,0 +1,752 @@
+import { timeText, type TimetableView, type ViewDay, type ViewKind } from '@sodiq/shared';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
+import { cn } from '@/lib/utils';
+import { schoolDateText, weekdayName } from '@/lib/dates';
+import { SubjectSwatch, subjectTint } from '@/features/setup/subject-colour';
+import {
+  breakOf,
+  gradeAndName,
+  itemKey,
+  itemsOf,
+  rowTime,
+  viewRows,
+  type Item,
+  type ViewRow,
+} from './view-rows';
+import { shortNames } from './subject-short';
+import { useLessonMarks } from './view-lesson-details';
+
+export type Language = 'uz' | 'ru' | 'en';
+
+type Weekday = Parameters<typeof weekdayName>[1];
+
+/** The ISO weekday of a school date, Monday 1 to Sunday 7, read as a calendar day. */
+export const weekdayOf = (date: string): Weekday => {
+  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return (day === 0 ? 7 : day) as Weekday;
+};
+
+/** The item chosen on the page: its date and key. */
+export interface Picked {
+  date: string;
+  key: string;
+}
+
+export interface LayoutProps {
+  view: TimetableView;
+  language: Language;
+  /** The clock minutes now on `view.today`, or `null`. */
+  now: number | null;
+  picked: Picked | null;
+  onPick: (picked: Picked) => void;
+}
+
+/** "Today lightly highlighted" and "the lesson now" (`06`): the info tint, with words beside it. */
+const TODAY = 'bg-info-bg';
+
+/** A lesson that is on now: today, not cancelled, its start passed and its end not. */
+export const isNow = (item: Item, date: string, view: TimetableView, now: number | null) =>
+  now !== null &&
+  date === view.today &&
+  item.kind === 'lesson' &&
+  item.lesson.cancelCause === null &&
+  item.start <= now &&
+  now < item.end;
+
+/** "Mon" of a date (the journal's short weekdays). */
+function useShortDay() {
+  const { t } = useTranslation();
+  return (date: string): string =>
+    t(`dates.weekdaysShort.${String(weekdayOf(date))}` as 'dates.weekdaysShort.1');
+}
+
+/** The label of a row: its soat ("Period 5"), lesson number, or time. */
+function useRowLabel() {
+  const { t } = useTranslation();
+  return (row: ViewRow): string =>
+    row.number === null
+      ? (rowTime(row) ?? '')
+      : t('timetable.views.lessonNumber', { number: row.number });
+}
+
+/** The class or group of a lesson, a busy block's branch, an exam's title. */
+function unitText(item: Item, language: Language, t: TFunction) {
+  if (item.kind === 'busy') return t('timetable.views.busyIn', { branch: item.busy.branch.name });
+  if (item.kind === 'exam') {
+    return [
+      t('timetable.day.exam'),
+      item.exam.title,
+      ...(item.exam.subject === null ? [] : [item.exam.subject.names[language]]),
+    ].join(' · ');
+  }
+  return item.lesson.unit.name;
+}
+
+const roomOf = (item: Item): string =>
+  item.kind === 'lesson'
+    ? (item.lesson.room?.name ?? '')
+    : item.kind === 'exam'
+      ? item.exam.rooms.map((one) => one.room.name).join(', ')
+      : '';
+
+const teacherOf = (item: Item): string =>
+  item.kind === 'lesson'
+    ? item.lesson.replacedHere
+      ? (item.lesson.substitution?.replaced?.name ?? '')
+      : (item.lesson.teacher?.name ?? '')
+    : item.kind === 'exam'
+      ? item.exam.rooms.flatMap((one) => one.invigilators).join(', ')
+      : '';
+
+/** A one-line text that ends in an ellipsis where it does not fit (`06`: "cut with an ellipsis"). */
+function Line({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <span className={cn('block min-w-0 truncate', className)}>{children}</span>;
+}
+
+/** The marks of a cell's items in words: changed, cancelled, needs a teacher (`06`: "a change in words"). */
+function MarksLine({ item }: { item: Item }) {
+  const marks = useLessonMarks();
+  if (item.kind !== 'lesson') return null;
+  const words = marks(item.lesson);
+  return words.length === 0 ? null : <Line className="font-semibold">{words.join(' · ')}</Line>;
+}
+
+/**
+ * A day on a phone (`06`, On a phone, Day; option A): one row per soat with the soat, the start
+ * and end time, the class or group, the subject and the room; a free soat as a thin row; lunch
+ * greyed with its name; the lesson now lightly highlighted; a change marked in words.
+ */
+export function PhoneDay({ view, language, now, picked, onPick }: LayoutProps) {
+  const { t } = useTranslation();
+  const label = useRowLabel();
+  const day = view.days[0];
+  if (day === undefined) return null;
+  const { rows } = viewRows(view);
+  const items = itemsOf(view, day.date);
+  if (rows.length === 0) {
+    return <p className="text-sm text-muted-foreground">{t('timetable.views.noLessons')}</p>;
+  }
+  return (
+    <ol className="grid" data-phone-day={day.date}>
+      {rows.map((row) => {
+        const held = items.filter((item) => row.holds(item, day));
+        const lunch = held.length === 0 ? breakOf(day, row) : null;
+        if (held.length === 0) {
+          return (
+            <li
+              key={row.key}
+              className="flex h-6 items-center gap-2 border-b border-dashed px-1 text-xs text-muted-foreground"
+              data-free={lunch === null ? 'true' : undefined}
+              data-break={lunch === null ? undefined : 'true'}
+            >
+              <span className="w-14 shrink-0 font-semibold">{label(row)}</span>
+              <Line>{lunch ?? t('timetable.views.free')}</Line>
+            </li>
+          );
+        }
+        return held.map((item, index) => {
+          const key = itemKey(item);
+          const on = isNow(item, day.date, view, now);
+          return (
+            <li key={key} className="border-b">
+              <button
+                type="button"
+                className={cn(
+                  'grid w-full grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-x-2 px-1 py-1 text-left text-sm',
+                  on && TODAY,
+                  picked?.key === key && 'outline-2 -outline-offset-2 outline-primary',
+                  item.kind === 'busy' && 'text-muted-foreground',
+                )}
+                data-lesson-row={key}
+                data-now={on ? 'true' : undefined}
+                onClick={() => {
+                  onPick({ date: day.date, key });
+                }}
+              >
+                <span className="grid text-xs">
+                  <span className="font-semibold">{index === 0 ? label(row) : ''}</span>
+                  <span className="text-muted-foreground">
+                    {timeText(item.start)}–{timeText(item.end)}
+                  </span>
+                </span>
+                <span className="grid min-w-0">
+                  <Line className="font-semibold">
+                    {item.kind === 'lesson'
+                      ? t('timetable.views.unitSubject', {
+                          unit: item.lesson.unit.name,
+                          subject: item.lesson.subject.names[language],
+                        })
+                      : unitText(item, language, t)}
+                  </Line>
+                  {on && <Line className="text-xs">{t('timetable.views.now')}</Line>}
+                  <MarksLine item={item} />
+                </span>
+                <span className="text-xs">{roomOf(item)}</span>
+              </button>
+            </li>
+          );
+        });
+      })}
+    </ol>
+  );
+}
+
+/** The days of a week the grid shows as columns: Monday to Saturday, and Sunday when it holds anything. */
+const weekColumns = (view: TimetableView): ViewDay[] =>
+  view.days.filter((day) => weekdayOf(day.date) !== 7 || itemsOf(view, day.date).length > 0);
+
+/** What a week cell writes of an item, by the view (`06`; plan decision 6). */
+function WeekCellText({
+  item,
+  kind,
+  language,
+  short,
+}: {
+  item: Item;
+  kind: ViewKind;
+  language: Language;
+  short: ReadonlyMap<string, string>;
+}) {
+  const { t } = useTranslation();
+  if (item.kind !== 'lesson') {
+    return (
+      <>
+        <Line>{item.kind === 'busy' ? t('timetable.views.busy') : t('timetable.day.exam')}</Line>
+        <Line className="text-muted-foreground">{roomOf(item)}</Line>
+      </>
+    );
+  }
+  const { lesson } = item;
+  if (kind === 'class') {
+    return (
+      <>
+        <Line className="font-semibold">
+          {short.get(lesson.subject.id) ?? lesson.subject.names[language]}
+        </Line>
+        <Line className="text-muted-foreground">{lesson.room?.name ?? ''}</Line>
+      </>
+    );
+  }
+  const { grade, name } = gradeAndName(lesson.unit);
+  return (
+    <>
+      <Line>
+        {grade !== null && <span className="font-semibold">{grade} </span>}
+        {name}
+      </Line>
+      <Line className="text-muted-foreground">
+        {kind === 'room'
+          ? (short.get(lesson.subject.id) ?? lesson.subject.names[language])
+          : (lesson.room?.name ?? '')}
+      </Line>
+    </>
+  );
+}
+
+/**
+ * A week on a phone (`06`, On a phone, Week; option C): soat rows and day columns, each cell with
+ * the grade, the class or group name (cut with an ellipsis) and the room; today's column lightly
+ * highlighted; a tap picks the lesson, whose details the page shows below the grid.
+ */
+export function PhoneWeek({ view, language, picked, onPick }: LayoutProps) {
+  const { t } = useTranslation();
+  const shortDay = useShortDay();
+  const { rows } = viewRows(view);
+  const days = weekColumns(view);
+  const short = shortNames(
+    view.lessons.map((one) => ({ id: one.subject.id, name: one.subject.names[language] })),
+  );
+  return (
+    <div
+      className="grid text-[0.6875rem]/[0.875rem]"
+      style={{ gridTemplateColumns: `2rem repeat(${String(days.length)}, minmax(0, 1fr))` }}
+      data-phone-week=""
+      role="table"
+      aria-label={t('timetable.views.span_week')}
+    >
+      <span role="columnheader" />
+      {days.map((day) => (
+        <span
+          key={day.date}
+          role="columnheader"
+          className={cn(
+            'truncate py-0.5 text-center font-semibold',
+            day.date === view.today && TODAY,
+          )}
+          data-today={day.date === view.today ? 'true' : undefined}
+        >
+          {shortDay(day.date)}
+        </span>
+      ))}
+      {rows.map((row) => (
+        <div key={row.key} role="row" className="contents">
+          <span
+            role="rowheader"
+            className="self-center py-0.5 font-semibold"
+            title={rowTime(row) ?? ''}
+          >
+            {row.number ?? (row.start === null ? '' : timeText(row.start))}
+          </span>
+          {days.map((day) => {
+            const held = itemsOf(view, day.date).filter((item) => row.holds(item, day));
+            const first = held[0];
+            const lunch = first === undefined ? breakOf(day, row) : null;
+            const key = first === undefined ? null : itemKey(first);
+            return (
+              <span
+                key={day.date}
+                role="cell"
+                className={cn(
+                  'min-w-0 border-t border-l p-0',
+                  day.date === view.today && TODAY,
+                  first === undefined && 'border-dashed',
+                )}
+              >
+                {first === undefined || key === null ? (
+                  <span
+                    className="block h-full min-h-7 truncate px-0.5 text-muted-foreground"
+                    data-free={lunch === null ? 'true' : undefined}
+                    data-break={lunch === null ? undefined : 'true'}
+                  >
+                    {lunch ?? ''}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className={cn(
+                      'grid h-full min-h-7 w-full content-center px-0.5 text-left',
+                      first.kind === 'lesson' && subjectTint(first.lesson.subject.colour),
+                      picked?.key === key && 'outline-2 -outline-offset-2 outline-primary',
+                    )}
+                    data-cell={key}
+                    onClick={() => {
+                      onPick({ date: day.date, key });
+                    }}
+                  >
+                    <WeekCellText item={first} kind={view.kind} language={language} short={short} />
+                    {held.length > 1 && (
+                      <Line className="font-semibold">
+                        {t('timetable.views.more', { count: held.length - 1 })}
+                      </Line>
+                    )}
+                  </button>
+                )}
+              </span>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A cell of D2 or D3: the subject's tile with its lines (`06`, On a computer). */
+function Tile({
+  item,
+  lines,
+  picked,
+  now,
+  onClick,
+  cellKey,
+}: {
+  item: Item;
+  lines: React.ReactNode;
+  picked: boolean;
+  now: boolean;
+  onClick: () => void;
+  cellKey: string;
+}) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        'grid h-full w-full min-w-0 content-center gap-0 rounded-sm px-1.5 py-0.5 text-left text-xs',
+        item.kind === 'lesson' ? subjectTint(item.lesson.subject.colour) : 'bg-muted',
+        item.kind === 'busy' && 'text-muted-foreground',
+        now && 'ring-2 ring-info',
+        picked && 'outline-2 -outline-offset-2 outline-primary',
+      )}
+      data-cell={cellKey}
+      data-now={now ? 'true' : undefined}
+      onClick={onClick}
+    >
+      {lines}
+    </button>
+  );
+}
+
+/**
+ * D2 (`06`, On a computer: a teacher, a class or a room, by day and by week): the grid of soat rows
+ * and day columns; each cell the class or group (or the subject and teacher, in a class's view),
+ * the subject and the room; today lightly highlighted, a free soat dashed, lunch greyed, a change in
+ * words. The side panel is the page's.
+ */
+export function ViewGrid({ view, language, now, picked, onPick }: LayoutProps) {
+  const { t } = useTranslation();
+  const label = useRowLabel();
+  const { rows, clock } = viewRows(view);
+  const days = view.span === 'day' ? view.days : weekColumns(view);
+  const nameOfSubject = (item: Item) =>
+    item.kind === 'lesson' ? item.lesson.subject.names[language] : unitText(item, language, t);
+  return (
+    <div
+      className="grid h-full min-h-0 gap-px text-xs"
+      style={{
+        gridTemplateColumns: `6.5rem repeat(${String(days.length)}, minmax(0, 1fr))`,
+        gridTemplateRows: `auto repeat(${String(Math.max(rows.length, 1))}, minmax(2.75rem, 1fr))`,
+      }}
+      data-view-grid=""
+      data-axis={clock ? 'clock' : 'slots'}
+      role="table"
+      aria-label={t('timetable.views.title')}
+    >
+      <span role="columnheader" className="px-1 py-1 font-semibold">
+        {clock ? t('timetable.day.time') : t('timetable.views.lesson')}
+      </span>
+      {days.map((day) => (
+        <span
+          key={day.date}
+          role="columnheader"
+          className={cn(
+            'truncate rounded-sm px-1.5 py-1 font-semibold',
+            day.date === view.today && TODAY,
+          )}
+          data-today={day.date === view.today ? 'true' : undefined}
+        >
+          {weekdayName(language, weekdayOf(day.date))}, {schoolDateText(day.date, language, false)}
+          {day.date === view.today && <> · {t('timetable.views.today')}</>}
+        </span>
+      ))}
+      {rows.map((row) => (
+        <div key={row.key} role="row" className="contents">
+          <span role="rowheader" className="grid content-center px-1">
+            <span className="font-semibold">{label(row)}</span>
+            {row.number !== null && <span className="text-muted-foreground">{rowTime(row)}</span>}
+          </span>
+          {days.map((day) => {
+            const held = itemsOf(view, day.date).filter((item) => row.holds(item, day));
+            const lunch = held.length === 0 ? breakOf(day, row) : null;
+            return (
+              <span
+                key={day.date}
+                role="cell"
+                className={cn(
+                  'grid min-h-0 min-w-0 gap-px rounded-sm',
+                  day.date === view.today && TODAY,
+                  held.length === 0 && 'border border-dashed',
+                )}
+                data-free={held.length === 0 && lunch === null ? 'true' : undefined}
+              >
+                {lunch !== null && (
+                  <span
+                    className="grid content-center bg-muted px-1.5 text-muted-foreground"
+                    data-break="true"
+                  >
+                    <Line>{lunch}</Line>
+                  </span>
+                )}
+                {held.slice(0, 1).map((item) => {
+                  const key = itemKey(item);
+                  return (
+                    <Tile
+                      key={key}
+                      cellKey={key}
+                      item={item}
+                      picked={picked?.key === key}
+                      now={isNow(item, day.date, view, now)}
+                      onClick={() => {
+                        onPick({ date: day.date, key });
+                      }}
+                      lines={
+                        <>
+                          <Line className="font-semibold">
+                            {item.kind !== 'lesson'
+                              ? unitText(item, language, t)
+                              : view.kind === 'class'
+                                ? item.lesson.subject.names[language]
+                                : item.lesson.unit.name}
+                          </Line>
+                          <Line>
+                            {item.kind !== 'lesson'
+                              ? roomOf(item)
+                              : view.kind === 'class'
+                                ? [teacherOf(item), roomOf(item)]
+                                    .filter((one) => one !== '')
+                                    .join(' · ')
+                                : [
+                                    nameOfSubject(item),
+                                    ...(view.kind === 'room' ? [] : [roomOf(item)]),
+                                  ]
+                                    .filter((one) => one !== '')
+                                    .join(' · ')}
+                          </Line>
+                          <MarksLine item={item} />
+                          {held.length > 1 && (
+                            <Line className="font-semibold">
+                              {t('timetable.views.more', { count: held.length - 1 })}
+                            </Line>
+                          )}
+                        </>
+                      }
+                    />
+                  );
+                })}
+              </span>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The soats (or lesson numbers) of the whole school's day or week as columns. */
+function schoolRows(view: TimetableView): { rows: ViewRow[]; clock: boolean } {
+  return viewRows(view);
+}
+
+/** The items of a class on a date: its lessons (also a group's that draws from it) and exams. */
+const ofClass = (view: TimetableView, date: string, classId: string): Item[] =>
+  itemsOf(view, date).filter((item) =>
+    item.kind === 'lesson'
+      ? item.lesson.classIds.includes(classId)
+      : item.kind === 'exam'
+        ? item.exam.rooms.some((room) => room.classIds.includes(classId))
+        : false,
+  );
+
+/**
+ * D3 (`06`, On a computer, the whole school by day): classes as rows and soats as columns, each
+ * cell with the subject, the teacher and the room, the soat now highlighted.
+ */
+export function SchoolDay({ view, language, now, picked, onPick }: LayoutProps) {
+  const { t } = useTranslation();
+  const label = useRowLabel();
+  const day = view.days[0];
+  const { rows } = schoolRows(view);
+  if (day === undefined) return null;
+  if (itemsOf(view, day.date).length === 0) {
+    return <p className="text-sm text-muted-foreground">{t('timetable.views.noLessons')}</p>;
+  }
+  const nowRow =
+    day.date === view.today && now !== null
+      ? rows.find(
+          (row) => row.start !== null && row.end !== null && row.start <= now && now < row.end,
+        )
+      : undefined;
+  return (
+    <div
+      className="grid h-full min-h-0 gap-px text-xs"
+      style={{
+        gridTemplateColumns: `7rem repeat(${String(rows.length)}, minmax(0, 1fr))`,
+        gridTemplateRows: `auto repeat(${String(Math.max(view.classes.length, 1))}, minmax(2.25rem, 1fr))`,
+      }}
+      data-school-day={day.date}
+      role="table"
+      aria-label={t('timetable.views.title')}
+    >
+      <span role="columnheader" className="px-1 py-1 font-semibold">
+        {t('timetable.views.kind_class')}
+      </span>
+      {rows.map((row) => (
+        <span
+          key={row.key}
+          role="columnheader"
+          className={cn('grid rounded-sm px-1.5 py-1', row === nowRow && TODAY)}
+          data-now={row === nowRow ? 'true' : undefined}
+        >
+          <span className="truncate font-semibold">{label(row)}</span>
+          {row.number !== null && (
+            <span className="truncate text-muted-foreground">{rowTime(row)}</span>
+          )}
+        </span>
+      ))}
+      {view.classes.map((one) => {
+        const own = ofClass(view, day.date, one.id);
+        return (
+          <div key={one.id} role="row" className="contents" data-class={one.id}>
+            <span role="rowheader" className="grid content-center truncate px-1 font-semibold">
+              {one.name}
+            </span>
+            {rows.map((row) => {
+              const held = own.filter((item) => row.holds(item, day));
+              const first = held[0];
+              return (
+                <span
+                  key={row.key}
+                  role="cell"
+                  className={cn(
+                    'grid min-h-0 min-w-0 rounded-sm',
+                    row === nowRow && TODAY,
+                    first === undefined && 'border border-dashed',
+                  )}
+                  data-free={first === undefined ? 'true' : undefined}
+                >
+                  {first !== undefined && (
+                    <Tile
+                      cellKey={`${one.id}-${itemKey(first)}`}
+                      item={first}
+                      picked={picked?.key === itemKey(first)}
+                      now={isNow(first, day.date, view, now)}
+                      onClick={() => {
+                        onPick({ date: day.date, key: itemKey(first) });
+                      }}
+                      lines={
+                        <>
+                          <Line className="font-semibold">
+                            {first.kind === 'lesson'
+                              ? first.lesson.subject.names[language]
+                              : unitText(first, language, t)}
+                          </Line>
+                          <Line>
+                            {[teacherOf(first), roomOf(first)].filter((x) => x !== '').join(' · ')}
+                            {held.length > 1 && (
+                              <> · {t('timetable.views.more', { count: held.length - 1 })}</>
+                            )}
+                          </Line>
+                        </>
+                      }
+                    />
+                  )}
+                </span>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * D4 (`06`, On a computer, the whole school by week): classes as rows and days as columns, each
+ * day a strip of the soats, each cell a short subject name on the subject's light colour, its soat
+ * and full name on hover and its lesson on a click, with a legend of the short names.
+ */
+export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
+  const { t } = useTranslation();
+  const shortDay = useShortDay();
+  const label = useRowLabel();
+  const { rows } = schoolRows(view);
+  const days = weekColumns(view);
+  const subjects = [
+    ...new Map(view.lessons.map((one) => [one.subject.id, one.subject])).values(),
+  ].sort((a, b) => a.names[language].localeCompare(b.names[language]));
+  const short = shortNames(subjects.map((one) => ({ id: one.id, name: one.names[language] })));
+  return (
+    <div className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-2">
+      <div
+        className="grid min-h-0 gap-x-1.5 gap-y-px text-[0.6875rem]/[0.875rem]"
+        style={{
+          gridTemplateColumns: `6rem repeat(${String(days.length)}, minmax(0, 1fr))`,
+          gridTemplateRows: `auto repeat(${String(Math.max(view.classes.length, 1))}, minmax(1.5rem, 1fr))`,
+        }}
+        data-school-week=""
+        role="table"
+        aria-label={t('timetable.views.title')}
+      >
+        <span role="columnheader" className="px-1 font-semibold">
+          {t('timetable.views.kind_class')}
+        </span>
+        {days.map((day) => (
+          <span
+            key={day.date}
+            role="columnheader"
+            className={cn(
+              'truncate rounded-sm px-1 text-center font-semibold',
+              day.date === view.today && TODAY,
+            )}
+            data-today={day.date === view.today ? 'true' : undefined}
+          >
+            {shortDay(day.date)} {schoolDateText(day.date, language, false)}
+          </span>
+        ))}
+        {view.classes.map((one) => (
+          <div key={one.id} role="row" className="contents" data-class={one.id}>
+            <span role="rowheader" className="grid content-center truncate px-1 font-semibold">
+              {one.name}
+            </span>
+            {days.map((day) => {
+              const own = ofClass(view, day.date, one.id);
+              return (
+                <span
+                  key={day.date}
+                  role="cell"
+                  className={cn('grid min-w-0 gap-px rounded-sm', day.date === view.today && TODAY)}
+                  style={{
+                    gridTemplateColumns: `repeat(${String(Math.max(rows.length, 1))}, minmax(0, 1fr))`,
+                  }}
+                >
+                  {rows.map((row) => {
+                    const first = own.find((item) => row.holds(item, day));
+                    if (first === undefined) {
+                      return (
+                        <span key={row.key} className="border border-dashed" data-free="true" />
+                      );
+                    }
+                    const key = itemKey(first);
+                    const name =
+                      first.kind === 'lesson'
+                        ? first.lesson.subject.names[language]
+                        : unitText(first, language, t);
+                    return (
+                      <button
+                        key={row.key}
+                        type="button"
+                        title={t('timetable.views.cellTitle', { soat: label(row), subject: name })}
+                        aria-label={t('timetable.views.cellLabel', {
+                          day: weekdayName(language, weekdayOf(day.date)),
+                          soat: label(row),
+                          subject: name,
+                        })}
+                        className={cn(
+                          'min-w-0 truncate rounded-[2px] text-center font-semibold',
+                          first.kind === 'lesson'
+                            ? subjectTint(first.lesson.subject.colour)
+                            : 'bg-muted',
+                          picked?.key === key && 'outline-2 -outline-offset-1 outline-primary',
+                        )}
+                        data-cell={`${one.id}-${key}`}
+                        onClick={() => {
+                          onPick({ date: day.date, key });
+                        }}
+                      >
+                        {first.kind === 'lesson'
+                          ? (short.get(first.lesson.subject.id) ?? '')
+                          : first.kind === 'exam'
+                            ? t('timetable.views.examShort')
+                            : '·'}
+                      </button>
+                    );
+                  })}
+                </span>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <ul
+        className="flex flex-wrap gap-x-3 gap-y-1 text-xs"
+        aria-label={t('timetable.views.legend')}
+        data-legend=""
+      >
+        {subjects.map((one) => (
+          <li key={one.id} className="flex items-center gap-1">
+            <span className={cn('rounded-[2px] px-1 font-semibold', subjectTint(one.colour))}>
+              {short.get(one.id)}
+            </span>
+            <SubjectSwatch colour={one.colour} />
+            {one.names[language]}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The item of a pick, found again in the view, or `null` once the view no longer holds it. */
+export function pickedItem(view: TimetableView, picked: Picked | null): Item | null {
+  if (picked === null) return null;
+  return itemsOf(view, picked.date).find((item) => itemKey(item) === picked.key) ?? null;
+}

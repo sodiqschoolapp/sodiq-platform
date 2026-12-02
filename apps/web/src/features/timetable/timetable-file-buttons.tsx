@@ -7,7 +7,8 @@ import { DownloadIcon, PrintIcon } from '@/components/icons';
 import { fileNameOf, save } from '@/components/list/use-export';
 import { Button } from '@/components/ui/button';
 
-type Action = 'print' | ViewExportFormat;
+export type FileAction = 'print' | ViewExportFormat;
+type Action = FileAction;
 
 /** What the generated client answers for a file asked with `parseAs: 'blob'`. */
 interface FileResult {
@@ -22,15 +23,11 @@ interface FileResult {
  * popup blocker stops it, and is closed again on a refusal (spec review
  * should-fix 11 of #199). A refusal shows under the buttons.
  */
-export function TimetableFileButtons({
-  send,
-  disabled = false,
-}: {
-  /** Asks the server for the file in a format; the answer as the generated client gives it. */
-  send: (format: ViewExportFormat) => Promise<FileResult>;
-  disabled?: boolean;
-}) {
-  const { t } = useTranslation();
+/**
+ * The file of a timetable view or version asked and handed over (task 11.42: shared by these
+ * buttons and the views page's "⋯" menu).
+ */
+export function useTimetableFile(send: (format: ViewExportFormat) => Promise<FileResult>) {
   const mutation = useMutation({
     mutationFn: async ({ action, tab }: { action: Action; tab: Window | null }) => {
       const format: ViewExportFormat = action === 'xlsx' ? 'xlsx' : 'pdf';
@@ -64,7 +61,20 @@ export function TimetableFileButtons({
     const tab = action === 'print' ? window.open('', '_blank') : null;
     mutation.mutate({ action, tab });
   };
-  const off = disabled || mutation.isPending;
+  return { start, pending: mutation.isPending, error: mutation.error };
+}
+
+export function TimetableFileButtons({
+  send,
+  disabled = false,
+}: {
+  /** Asks the server for the file in a format; the answer as the generated client gives it. */
+  send: (format: ViewExportFormat) => Promise<FileResult>;
+  disabled?: boolean;
+}) {
+  const { t } = useTranslation();
+  const { start, pending, error } = useTimetableFile(send);
+  const off = disabled || pending;
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap items-center gap-2" data-view-files="">
@@ -99,7 +109,7 @@ export function TimetableFileButtons({
           {t('timetable.views.excel')}
         </Button>
       </div>
-      <FailureAlert error={mutation.error} />
+      <FailureAlert error={error} />
     </div>
   );
 }
