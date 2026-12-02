@@ -423,7 +423,7 @@ describe('exemptions', () => {
       });
       await mark(s.branch, second.id, s.ahmedov, 0);
       await t.database.migrator.transaction().execute(async (transaction) => {
-        await sql`alter table journal_cells disable trigger journal_cells_classwork_absent`.execute(
+        await sql`alter table journal_cells disable trigger journal_cells_classwork_absent_insert`.execute(
           transaction,
         );
         await sql`select set_config('app.now', ${MOMENT}, true)`.execute(transaction);
@@ -441,7 +441,7 @@ describe('exemptions', () => {
             changed_at: new Date(MOMENT),
           })
           .execute();
-        await sql`alter table journal_cells enable trigger journal_cells_classwork_absent`.execute(
+        await sql`alter table journal_cells enable trigger journal_cells_classwork_absent_insert`.execute(
           transaction,
         );
       });

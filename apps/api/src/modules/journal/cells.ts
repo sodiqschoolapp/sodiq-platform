@@ -41,13 +41,19 @@ export async function checkClassworkAbsent(transaction: Transaction): Promise<vo
   // of the refusal (the events fired in it are pending again after the rollback to it).
   await sql`savepoint classwork_absent_check`.execute(transaction);
   try {
-    await sql`set constraints journal_cells_classwork_absent immediate`.execute(transaction);
+    await sql`set constraints journal_cells_classwork_absent, journal_cells_classwork_absent_insert immediate`.execute(
+      transaction,
+    );
   } catch (error) {
     await sql`rollback to savepoint classwork_absent_check`.execute(transaction);
-    await sql`set constraints journal_cells_classwork_absent deferred`.execute(transaction);
+    await sql`set constraints journal_cells_classwork_absent, journal_cells_classwork_absent_insert deferred`.execute(
+      transaction,
+    );
     throw error;
   }
-  await sql`set constraints journal_cells_classwork_absent deferred`.execute(transaction);
+  await sql`set constraints journal_cells_classwork_absent, journal_cells_classwork_absent_insert deferred`.execute(
+    transaction,
+  );
   await sql`release savepoint classwork_absent_check`.execute(transaction);
 }
 

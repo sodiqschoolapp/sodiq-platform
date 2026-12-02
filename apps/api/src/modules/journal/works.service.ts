@@ -749,7 +749,7 @@ export class WorksService {
     requestId?: string,
   ): Promise<void> {
     return this.transactions.run(access.branchIds, async (transaction) => {
-      const { scene, work, planId } = await this.journalPlanWork(
+      const { scene, work, planId, source } = await this.journalPlanWork(
         transaction,
         access,
         lessonId,
@@ -758,7 +758,7 @@ export class WorksService {
       );
       const rows = await transaction
         .selectFrom('journal_works')
-        .select(['id', 'total', 'not_held'])
+        .select(['id', 'lesson_id', 'total', 'not_held'])
         .where('plan_work_id', '=', work.id)
         .orderBy('id')
         .forUpdate()
@@ -766,6 +766,12 @@ export class WorksService {
       if (work.added_in_journal_at === null) throw new ApiException('work_planned_delete', 409);
       for (const row of rows) {
         if (await holdsEntries(transaction, row.id)) {
+          throw new ApiException('work_holds_data', 409);
+        }
+        // The permission review of the code of task 11.43: a row of another journal of a shared
+        // plan goes only while empty, as before 11.43; its total and "not held" are that
+        // journal's, which the reader's scope on this lesson does not reach.
+        if (row.lesson_id !== source && (row.total !== null || row.not_held)) {
           throw new ApiException('work_holds_data', 409);
         }
       }
@@ -900,7 +906,22 @@ export class WorksService {
       if (row === undefined) throw notFound();
       // A work is a column of the lesson where it was given and is stored there (task 11.24).
       if (row.lesson_id !== scene.lesson.id) throw new ApiException('work_not_in_lesson', 409);
-      if (row.plan_work_id !== null) throw new ApiException('work_planned_delete', 409);
+      if (row.plan_work_id !== null) {
+        // A work of the plan is marked "not held"; one added in the journal is deleted through its
+        // plan work (`removePlanWork`), so this route refuses it as before 11.43 (the code review of
+        // task 11.43: `work_planned_delete` tells to mark it not held, which it does not take).
+        const planWork = await transaction
+          .selectFrom('lesson_plan_works')
+          .select('added_in_journal_at')
+          .where('id', '=', row.plan_work_id)
+          .executeTakeFirst();
+        throw new ApiException(
+          planWork !== undefined && planWork.added_in_journal_at === null
+            ? 'work_planned_delete'
+            : 'work_holds_data',
+          409,
+        );
+      }
       if (await holdsEntries(transaction, row.id)) throw new ApiException('work_holds_data', 409);
       // The line of the delete names the person who removed it.
       try {

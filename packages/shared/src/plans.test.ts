@@ -36,7 +36,8 @@ const work = (title = 'Exercise 1', description = '') => ({ title, description }
 // classwork and each homework has a short title of at most 60 characters".
 describe('plan schemas (task 7.1a)', () => {
   it('keeps the bounds of the spec and of the plan (decisions 3 and 7)', () => {
-    expect(PLAN_WORK_TITLE_MAX_LENGTH).toBe(60);
+    // Task 11.43 (the owner, 2 December 2026; Look first 0): 100, was 60.
+    expect(PLAN_WORK_TITLE_MAX_LENGTH).toBe(100);
     expect(PLAN_WORKS_MAX).toBe(10);
     expect(PLAN_FILES_MAX).toBe(10);
     expect(PLAN_FILE_MAX_BYTES).toBe(20_000_000);

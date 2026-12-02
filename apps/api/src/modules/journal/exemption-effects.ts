@@ -498,7 +498,8 @@ async function clearCells(
  * stays cleared, and its row is given back all the same. Returns how many.
  * Task 11.43 (0208): a classwork number is not given back to a student marked 0 or 3 in the
  * lesson (a pair stored before 0208 that the exemption cleared): the mark comes back, the number
- * stays cleared and in the cell's history and in `exemption_clears`.
+ * stays cleared and in the cell's history and in `exemption_clears`; a 0 or 3 is not given back
+ * beside a classwork "-" or number standing now.
  */
 async function giveBack(
   transaction: Transaction,
@@ -544,6 +545,26 @@ async function giveBack(
         .where('work_id', 'is', null)
         .executeTakeFirst();
       if (attendance?.mark === 0 || attendance?.mark === 3) fits = false;
+    }
+    if (fits && row.work_id === null && (row.mark === 0 || row.mark === 3)) {
+      // The code review of task 11.43: an exemption clears numbers, never "not graded", so a
+      // classwork "-" (or a number typed since) may stand beside the mark to give back; the mark
+      // then stays cleared, in the history and in `exemption_clears`, and nothing is refused.
+      const classwork = await transaction
+        .selectFrom('journal_cells')
+        .innerJoin('journal_works', 'journal_works.id', 'journal_cells.work_id')
+        .select('journal_cells.id')
+        .where('journal_cells.lesson_id', '=', lessonId)
+        .where('journal_cells.student_id', '=', studentId)
+        .where('journal_works.kind', '=', 'classwork')
+        .where((where) =>
+          where.or([
+            where('journal_cells.score', 'is not', null),
+            where('journal_cells.not_graded', '=', true),
+          ]),
+        )
+        .executeTakeFirst();
+      if (classwork !== undefined) fits = false;
     }
     if (row.version === row.cleared_version && fits) {
       await transaction

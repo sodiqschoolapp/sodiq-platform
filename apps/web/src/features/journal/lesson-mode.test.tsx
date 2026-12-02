@@ -68,6 +68,8 @@ interface Seat {
   exempt?: 'temporary' | 'full';
   score?: number | null;
   notGraded?: boolean;
+  /** Task 11.43: a classwork number stored beside a 0 or 3 before 2 December 2026. */
+  onAbsent?: boolean;
 }
 
 const cellOf = (seat: Seat, works: number) => ({
@@ -78,7 +80,10 @@ const cellOf = (seat: Seat, works: number) => ({
   version: seat.mark === null ? null : 1,
   typedBy: null,
   marker: null,
-  works: Array.from({ length: works }, () => workCell(seat.score ?? null, seat.notGraded)),
+  works: Array.from({ length: works }, () => ({
+    ...workCell(seat.score ?? null, seat.notGraded),
+    onAbsent: seat.onAbsent ?? false,
+  })),
 });
 
 const student = (n: number, lastName: string, firstName: string, seat: Seat, works: number) =>
@@ -384,6 +389,27 @@ describe('the journal rules of 2 December 2026', () => {
       notHeld: document.querySelector('[data-lesson-mode-not-held]'),
     };
   };
+
+  // Review correction 2: a classwork number stored beside a 0 before 2 December stays shown in its
+  // box, so that it can be cleared.
+  it('keeps a classwork number stored on an absent student in its box, and sends its clearing', async () => {
+    const calls = open({
+      seats: [{ mark: 1 }, { mark: 0, score: 6, onAbsent: true }],
+    });
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    expect(rowOf(2).querySelector('[data-classwork-closed]')).toBeNull();
+    expect((boxOf(2) as HTMLInputElement).value).toBe('6');
+    fireEvent.change(boxOf(2), { target: { value: '' } });
+    fireEvent.blur(boxOf(2));
+    await waitFor(() => {
+      expect(posts(calls, `POST ${R}/scores`)).toHaveLength(1);
+    });
+    expect(
+      (posts(calls, `POST ${R}/scores`)[0]?.body as { saves: { score: number | null }[] }).saves[0]
+        ?.score,
+    ).toBeNull();
+  });
 
   it('offers "not held" and no Delete for a work of the plan', async () => {
     open({ works: [classwork(10)] });

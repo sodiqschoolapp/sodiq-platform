@@ -697,7 +697,7 @@ describe('classwork and homework', () => {
       });
       // The pair as stored before 0208: the guard is switched off for the fixture only.
       const old = await t.database.migrator.transaction().execute(async (transaction) => {
-        await sql`alter table journal_cells disable trigger journal_cells_classwork_absent`.execute(
+        await sql`alter table journal_cells disable trigger journal_cells_classwork_absent_insert`.execute(
           transaction,
         );
         await sql`select set_config('app.now', ${MOMENT}, true)`.execute(transaction);
@@ -716,7 +716,7 @@ describe('classwork and homework', () => {
           })
           .returning('id')
           .executeTakeFirstOrThrow();
-        await sql`alter table journal_cells enable trigger journal_cells_classwork_absent`.execute(
+        await sql`alter table journal_cells enable trigger journal_cells_classwork_absent_insert`.execute(
           transaction,
         );
         return row.id;
@@ -2945,6 +2945,66 @@ describe('classwork and homework', () => {
         });
       });
 
+      // The permission review of the code of task 11.43: a row of another journal of a shared plan
+      // goes only while empty; its total is that journal's, past the reader's scope on this lesson.
+      it('refuses to delete a work added in the journal while its row in another class holds a total, changing nothing', async () => {
+        const owner = await account();
+        const s = await scene({ teacher: owner.account.id }, true);
+        await openPlanWindows(t.database.migrator, s.branch, s.year);
+        const otherLesson = (
+          await t.database.migrator
+            .selectFrom('lessons')
+            .select('id')
+            .where('class_id', '=', s.otherClass)
+            .where('lesson_date', '<=', '2026-10-26')
+            .orderBy('starts_at', 'desc')
+            .executeTakeFirstOrThrow()
+        ).id;
+        await as(owner, s.branch, teacherIn(s), async (calls) => {
+          const work = await added(calls, s.third, 'classwork', 'Quiz');
+          await t.database.migrator
+            .insertInto('journal_works')
+            .values({
+              branch_id: s.branch,
+              lesson_id: otherLesson,
+              source_lesson_id: otherLesson,
+              kind: 'classwork',
+              position: 1,
+              plan_work_id: work.planWorkId,
+              total: 10,
+            })
+            .execute();
+          const rows = () =>
+            t.database.migrator
+              .selectFrom('journal_works')
+              .select(['id', 'lesson_id', 'total'])
+              .where('plan_work_id', '=', work.planWorkId)
+              .orderBy('id')
+              .execute();
+          const before = await rows();
+          const refused = await calls.del(
+            `/api/journal/lessons/${s.third}/plan-works/${work.planWorkId}`,
+          );
+          expect(codeOf(refused)).toBe('work_holds_data');
+          expect(await rows()).toEqual(before);
+          expect(await t.entries('journal.work_delete', s.third)).toEqual([]);
+        });
+      });
+
+      it('refuses the delete of a work added in the journal through a lesson that does not show it', async () => {
+        const owner = await account();
+        const s = await scene({ teacher: owner.account.id });
+        await openPlanWindows(t.database.migrator, s.branch, s.year);
+        await as(owner, s.branch, teacherIn(s), async (calls) => {
+          const work = await added(calls, s.third, 'classwork', 'Quiz');
+          await totalOf(calls, s.third, work.planWorkId);
+          const elsewhere = await calls.del(
+            `/api/journal/lessons/${s.second}/plan-works/${work.planWorkId}`,
+          );
+          expect(codeOf(elsewhere)).toBe('work_not_in_lesson');
+        });
+      });
+
       it('refuses to delete a work of the plan, which is marked "not held" instead', async () => {
         const owner = await account();
         const s = await scene({ teacher: owner.account.id });
@@ -3071,7 +3131,7 @@ describe('classwork and homework', () => {
           );
           // The pair as stored before 0208: the guard is switched off for the fixture only.
           await t.database.migrator.transaction().execute(async (transaction) => {
-            await sql`alter table journal_cells disable trigger journal_cells_classwork_absent`.execute(
+            await sql`alter table journal_cells disable trigger journal_cells_classwork_absent_insert`.execute(
               transaction,
             );
             await sql`select set_config('app.now', ${MOMENT}, true)`.execute(transaction);
@@ -3089,7 +3149,7 @@ describe('classwork and homework', () => {
                 changed_at: new Date(MOMENT),
               })
               .execute();
-            await sql`alter table journal_cells enable trigger journal_cells_classwork_absent`.execute(
+            await sql`alter table journal_cells enable trigger journal_cells_classwork_absent_insert`.execute(
               transaction,
             );
           });

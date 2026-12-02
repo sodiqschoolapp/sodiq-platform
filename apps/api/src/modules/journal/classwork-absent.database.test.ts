@@ -136,7 +136,9 @@ describe('no classwork entry on an absent or skipped student, in the database', 
 
   beforeAll(async () => {
     database = await createTestDatabase({ empty: true });
-    const held = await migrateHoldingBack(database.migrationUrl, MIGRATION);
+    const held = await migrateHoldingBack(database.migrationUrl, MIGRATION, {
+      follows: ['0209_journal_work_delete.sql', '0210_classwork_guard_on_change.sql'],
+    });
     clock = new FixedClock(MOMENT);
     transactions = new Transactions(database.app, clock);
     cells = await CellsKit.create(database.migrator);
@@ -409,7 +411,9 @@ describe('no classwork entry on an absent or skipped student, in the database', 
         } else {
           await insertCell(transaction, { lesson, student, workId: null, mark: 0 });
         }
-        await sql`set constraints journal_cells_classwork_absent immediate`.execute(transaction);
+        await sql`set constraints journal_cells_classwork_absent, journal_cells_classwork_absent_insert immediate`.execute(
+          transaction,
+        );
         ready();
         await released;
       });

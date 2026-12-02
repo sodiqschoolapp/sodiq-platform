@@ -222,6 +222,18 @@ describe('master plans in the database', () => {
         )
       ).constraint,
     ).toBe('lesson_plan_master_works_title_check');
+    // Task 11.43: a title of 100 characters is taken (was 60).
+    expect(PLAN_WORK_TITLE_MAX_LENGTH).toBe(100);
+    await database.migrator
+      .insertInto('lesson_plan_master_works')
+      .values({
+        branch_id: north,
+        item_id: itemId,
+        kind: 'classwork',
+        position: 1,
+        title: 't'.repeat(PLAN_WORK_TITLE_MAX_LENGTH),
+      })
+      .execute();
     for (let position = 1; position <= PLAN_WORKS_MAX; position += 1) {
       await database.migrator
         .insertInto('lesson_plan_master_works')

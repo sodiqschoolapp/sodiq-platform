@@ -466,7 +466,7 @@ describe('transfers and leaving inside the journal', () => {
       await s.mark(lesson, student.id, 0);
       const at = t.clock.now().toISOString();
       await t.database.migrator.transaction().execute(async (transaction) => {
-        await sql`alter table journal_cells disable trigger journal_cells_classwork_absent`.execute(
+        await sql`alter table journal_cells disable trigger journal_cells_classwork_absent_insert`.execute(
           transaction,
         );
         await sql`select set_config('app.now', ${at}, true)`.execute(transaction);
@@ -484,7 +484,7 @@ describe('transfers and leaving inside the journal', () => {
             changed_at: new Date(at),
           })
           .execute();
-        await sql`alter table journal_cells enable trigger journal_cells_classwork_absent`.execute(
+        await sql`alter table journal_cells enable trigger journal_cells_classwork_absent_insert`.execute(
           transaction,
         );
       });
