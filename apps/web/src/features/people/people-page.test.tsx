@@ -23,6 +23,15 @@ describe('the People page', () => {
     const links = within(list).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toContain(en.people.staffLink);
     expect(links.map((link) => link.textContent)).toContain(en.people.studentsLink);
+    // Task 11.40: the page "Accounts never used" is removed, and its link with it.
+    expect(links.map((link) => link.getAttribute('href'))).not.toContain('/people/never-used');
+    expect(links.map((link) => link.textContent)).toEqual([
+      en.people.staffLink,
+      en.people.studentsLink,
+      en.people.parentsLink,
+      en.people.vacanciesLink,
+      en.people.headTeachersLink,
+    ]);
     for (const item of within(list).getAllByRole('listitem')) {
       expect(item.textContent).toBe(within(item).getByRole('link').textContent);
     }

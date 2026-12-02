@@ -115413,6 +115413,8 @@ export interface operations {
                                 state: "none" | "waiting" | "chosen" | "locked";
                                 /** Format: date-time */
                                 lastSlipAt: string | null;
+                                /** Format: date */
+                                lastSlipOn: string | null;
                             } | null;
                         }[];
                         /** Format: date */

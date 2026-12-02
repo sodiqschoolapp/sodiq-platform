@@ -252,6 +252,8 @@ test('an Academic Vice Principal locks, unlocks and resets a teacher’s passwor
     filters: Record<string, string>;
     columns: string[];
   };
+  // The Last slip is the day the first password was made, a date in the last cell.
+  await expect(sherzod.locator('td').last()).toHaveText(/^\d{1,2} \w+ \d{4}$/);
   expect(sent.filters).toMatchObject({ account: 'waiting' });
   expect(sent.columns).toContain('lastSlip');
   expect((await download).suggestedFilename()).toMatch(/^Staff-\d{4}-\d{2}-\d{2}\.xlsx$/);
@@ -260,7 +262,7 @@ test('an Academic Vice Principal locks, unlocks and resets a teacher’s passwor
     .selectOption('chosen');
   await expect(sherzod).toHaveCount(0);
   await page.goto('/people/never-used');
-  await expect(heading(page, en.people.staff.title)).toHaveCount(0);
+  await expect(heading(page, en.problems.notFoundTitle)).toBeVisible();
   await page.goto('/people/staff');
   await sherzod.getByText('Valiyev Sherzod', { exact: true }).click();
 
@@ -277,6 +279,18 @@ test('an Academic Vice Principal locks, unlocks and resets a teacher’s passwor
   await lock.getByRole('button', { name: texts.lock, exact: true }).click();
   await expect(access.getByText(/Laptop lost on the bus/)).toBeVisible();
   await accessScreenshot(page, 'locked');
+
+  // Task 11.40: locked, the teacher leaves "Waiting for a first sign-in" for "Locked".
+  await page.goto('/people/staff');
+  const accountFilter = page.getByRole('combobox', { name: en.people.staff.account, exact: true });
+  await accountFilter.selectOption('waiting');
+  await expect(sherzod).toHaveCount(0);
+  await accountFilter.selectOption('locked');
+  await expect(sherzod).toHaveCount(1);
+  // The record is opened from the whole list: the unlock below takes it out of "Locked".
+  await page.goto('/people/staff');
+  await sherzod.getByText('Valiyev Sherzod', { exact: true }).click();
+  await expect(access.getByText(/Laptop lost on the bus/)).toBeVisible();
 
   await access.getByRole('button', { name: texts.unlock, exact: true }).click();
   await page

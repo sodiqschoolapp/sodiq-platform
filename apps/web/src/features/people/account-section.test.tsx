@@ -16,7 +16,7 @@ import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
 import { uz } from '@/i18n/locales/uz';
 import { SESSION_KEY } from '@/features/auth/session';
-import { accountAccessKey } from './people-api';
+import { accountAccessKey, staffKey } from './people-api';
 import { fakeApi, json, NORTH, refusal, renderApp, sessionOf, SOUTH } from '@/testing/render-app';
 
 /** A form of the account section, opened by its button (task 2.7c-2b-2a). */
@@ -648,11 +648,13 @@ describe('the account section', () => {
         within(found).getByRole('heading', { name: en.people.account.title }),
       );
     });
-    // Task 2.3c-1: what the sign-in access allows follows the roles.
+    // Task 2.3c-1: what the sign-in access allows follows the roles. Task 11.40: the Staff list,
+    // which shows the account's state and Last slip, is read again by the same `refresh` that
+    // follows the creation of an account.
     await waitFor(() => {
-      expect(invalidated.mock.calls.map(([filters]) => filters?.queryKey)).toContainEqual(
-        accountAccessKey(LOLA.id),
-      );
+      const keys = invalidated.mock.calls.map(([filters]) => filters?.queryKey);
+      expect(keys).toContainEqual(accountAccessKey(LOLA.id));
+      expect(keys).toContainEqual(staffKey());
     });
   });
 

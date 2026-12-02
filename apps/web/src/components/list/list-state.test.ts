@@ -286,5 +286,8 @@ describe('a filter with a default value', () => {
     // A filter without a default is recorded as before.
     expect(appliedSearch(FILTERS, { f: { city: 'Nukus' } })).toEqual({ f: { city: 'Nukus' } });
     expect(appliedSearch(FILTERS, {})).toEqual({});
+    // Task 11.40: a value the filter does not offer (a stale address) is passed over by the
+    // screen and left out of what the export sends.
+    expect(appliedSearch(FILTERS, { f: { city: 'Atlantis' } })).toEqual({});
   });
 });

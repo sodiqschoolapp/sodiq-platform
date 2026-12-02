@@ -275,8 +275,11 @@ const distinct = <T>(items: readonly T[]): boolean => new Set(items).size === it
  * What the Export button of a list sends: the ids of the rows (the ticked rows,
  * or every row that matches), the keys of the columns shown, and the search and
  * filters as the list had them. The rows come from `ids`, read again by the
- * server under the branch filter; `search` and `filters` are only written to
- * the audit entry ("Every export is logged with its filters and row count").
+ * server under the branch filter; `search` and `filters` are written to the
+ * audit entry ("Every export is logged with its filters and row count"). A
+ * list whose file applies its filters again on the server says so and refuses a
+ * key it does not apply: the Parents list (task 11.39) and the Staff list
+ * (`staffListFiltersSchema`, task 11.40).
  */
 export function exportRequestSchema<const Columns extends readonly [string, ...string[]]>(
   columns: Columns,

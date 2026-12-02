@@ -42,7 +42,11 @@ describe('the account on the Staff list', () => {
    * minutes without use, and a step back would come before the roles began.
    */
   let moment = new Date(START).getTime();
-  const step = (minutes = 5): string => {
+  const step = async (minutes = 5): Promise<string> => {
+    // The three readers use their sessions first, so none ends while the clock moves on.
+    for (const cookie of [t.admin, t.principal, t.vicePrincipal]) {
+      expect((await t.kit.get('/api/auth/session', cookie)).status).toBe(200);
+    }
     moment += minutes * 60 * 1000;
     t.clock.set(new Date(moment));
     return new Date(moment).toISOString();
@@ -113,6 +117,7 @@ describe('the account on the Staff list', () => {
       NEW_PASSWORD,
     );
     expect(changed.status).toBe(204);
+    return `${cookie}; ${device}`;
   }
 
   const resetPassword = async (id: string) => {
@@ -195,7 +200,7 @@ describe('the account on the Staff list', () => {
     let firstDay: string;
 
     beforeAll(async () => {
-      firstAt = step();
+      firstAt = await step();
       firstDay = tashkentDay();
       const none = await person();
       const first = await withAccount();
@@ -233,6 +238,15 @@ describe('the account on the Staff list', () => {
         [s.lockedChosen, s.lockedWaiting].sort(),
       );
       expect(ours(await listOf())).toEqual(Object.values(s).sort());
+    });
+
+    it('keeps another branch’s waiting account out of the filter, for the Super Admin too', async () => {
+      const south = await withAccount(t.south);
+      for (const cookie of [t.admin, t.principal]) {
+        const ids = (await listOf('?account=waiting', cookie)).map((row) => row.id);
+        expect(ids).not.toContain(south.id);
+        expect(ids).toContain(s.first);
+      }
     });
 
     it('shows the state and the Last slip to the three readers of staff accounts', async () => {
@@ -276,19 +290,19 @@ describe('the account on the Staff list', () => {
     const slipOf = async (id: string) => (await rowOf(id))?.account?.lastSlipAt ?? null;
 
     it('is the first password, then a later reset', async () => {
-      const madeAt = step();
+      const madeAt = await step();
       const made = await withAccount();
       expect(await slipOf(made.id)).toBe(madeAt);
-      step();
+      await step();
       await choosePassword(made);
       expect(await slipOf(made.id)).toBe(madeAt);
-      const resetAt = step();
+      const resetAt = await step();
       await resetPassword(made.id);
       expect(await slipOf(made.id)).toBe(resetAt);
     });
 
     it('is the re-hire password', async () => {
-      step();
+      await step();
       const made = await withAccount();
       await choosePassword(made);
       const left = await t.post(`/api/people/staff/${made.id}/status`, t.north, {
@@ -296,7 +310,7 @@ describe('the account on the Staff list', () => {
         from: tashkentDay(),
       });
       expect(left.status, JSON.stringify(left.body)).toBe(200);
-      const rehireAt = step();
+      const rehireAt = await step();
       const rehire = await t.post(`/api/people/staff/${made.id}/status`, t.north, {
         status: 'active',
         from: '2026-10-20',
@@ -306,11 +320,27 @@ describe('the account on the Staff list', () => {
       expect((await rowOf(made.id))?.account?.state).toBe('waiting');
     });
 
-    it('counts the reset written with a second-step reset, wherever its entry is', async () => {
-      step();
+    it('is the reset that goes with a second-step reset', async () => {
+      await step();
       const made = await withAccount();
-      // The second-step reset writes `account.password_reset` with its own (task 2.3c-1); an
-      // entry written in another branch's log counts as well (decision 1, Look first).
+      const cookie = await choosePassword(made);
+      await t.kit.setUpSecondStep(cookie);
+      const resetAt = await step();
+      const reset = await t.post(
+        `/api/people/staff/${made.id}/account/second-step-reset`,
+        t.north,
+        {},
+      );
+      expect(reset.status, JSON.stringify(reset.body)).toBe(200);
+      expect(await slipOf(made.id)).toBe(resetAt);
+      expect((await rowOf(made.id))?.account?.state).toBe('waiting');
+    });
+
+    it('counts an entry written in another branch’s log', async () => {
+      await step();
+      const made = await withAccount();
+      // One account serves every branch: a reset made in another branch is a slip too
+      // (decision 1, Look first).
       const later = new Date(moment + 60_000);
       await t.database.migrator
         .insertInto('audit_log')
@@ -326,7 +356,7 @@ describe('the account on the Staff list', () => {
     });
 
     it('does not move with a reset by email, a link of an account or another account', async () => {
-      const madeAt = step();
+      const madeAt = await step();
       const made = await withAccount();
       const other = await withAccount();
       await t.database.migrator
@@ -369,11 +399,22 @@ describe('the account on the Staff list', () => {
       );
 
     it('answers the people of the branch, none of another branch, and nothing outside the request', async () => {
-      step();
+      await step();
       const north = await withAccount();
       const south = await withAccount(t.south);
       const bare = await person();
+      // A vacancy has no account and is no person (`04`, Vacancy).
+      const vacancy = await t.post('/api/people/vacancies', t.north, {
+        name: `Physics vacancy ${lettersOf(count)}`,
+        departmentId: steam,
+        subjects: [],
+        languages: [],
+        weeklyLessons: 18,
+        dailyLessons: 4,
+      });
+      expect(vacancy.status, JSON.stringify(vacancy.body)).toBe(201);
       const ofNorth = await slipsOf([t.north], t.north);
+      expect(ofNorth).not.toContain((vacancy.body as { id: string }).id);
       expect(ofNorth).toContain(north.id);
       expect(ofNorth).not.toContain(south.id);
       expect(ofNorth).not.toContain(bare.id);
@@ -390,7 +431,7 @@ describe('the account on the Staff list', () => {
     let lateDay: string;
 
     beforeAll(async () => {
-      step();
+      await step();
       waitingDay = tashkentDay();
       waiting = (await withAccount()).id;
       const made = await withAccount();
@@ -399,10 +440,10 @@ describe('the account on the Staff list', () => {
       // Past midnight in Tashkent and still the day before in UTC: the file writes the
       // branch's day, not UTC's.
       while (tashkentDay() === waitingDay) {
-        step(10);
+        await step(10);
         await listOf();
       }
-      step();
+      await step();
       expect(new Date(moment).toISOString().slice(0, 10)).toBe(waitingDay);
       lateDay = tashkentDay();
       late = (await withAccount()).id;
@@ -438,6 +479,39 @@ describe('the account on the Staff list', () => {
       expect(await auditRows()).toEqual(before);
     });
 
+    it('applies each filter of the browser again: an id it leaves out is 404', async () => {
+      const before = await auditRows();
+      // The person of `withAccount` is a Teacher of STEAM in Academic, with no subject and no
+      // language.
+      for (const filters of [
+        { category: 'principal' },
+        { division: UNKNOWN },
+        { department: UNKNOWN },
+        { subject: UNKNOWN },
+        { grade: '7' },
+        { language: 'ru' },
+      ]) {
+        const refused = await exportOf({ ids: [waiting], filters });
+        expect(refused.status, JSON.stringify(filters)).toBe(404);
+      }
+      expect(await auditRows()).toEqual(before);
+      const kept = await exportOf({
+        ids: [waiting],
+        filters: { category: 'teacher', division: academic, department: steam, status: 'active' },
+      });
+      expect(kept.status).toBe(200);
+    });
+
+    it('gives the Principal and the Academic Vice Principal the filter and the column', async () => {
+      for (const cookie of [t.principal, t.vicePrincipal]) {
+        const file = await fileOf(
+          await exportOf({ ids: [waiting], filters: { account: 'waiting' } }, cookie),
+        );
+        expect(file.columns).toBe('name,lastSlip');
+        expect(file.sheet.rows.map((row) => dateOfCell(row[1]))).toEqual([waitingDay]);
+      }
+    });
+
     it('refuses a key the list does not have, or a value a filter does not offer (400)', async () => {
       const before = await auditRows();
       for (const filters of [{ acount: 'waiting' }, { account: 'expired' }, { grade: '13' }]) {
@@ -470,6 +544,10 @@ describe('the account on the Staff list', () => {
       }
     });
 
+    // No role of the table reads the Staff list without staff accounts, so the access is made from
+    // a Teacher assignment: the service does not check `staff` again (the guard does), and only
+    // `account_access` decides what it answers. The day a role holds `staff` view without
+    // `account_access` view, a route test as that role replaces this one (`.claude/rules/api.md`).
     const readerAccess = async (): Promise<Access> => {
       const assignment = await t.database.migrator
         .selectFrom('assignments')
@@ -508,7 +586,7 @@ describe('the account on the Staff list', () => {
     };
 
     it('reads every row with no account, and is refused the filter and the column', async () => {
-      step();
+      await step();
       const made = await withAccount();
       const staff = t.app.get(Staff);
       const access = await readerAccess();
