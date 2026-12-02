@@ -26,6 +26,12 @@ import { cookieOf, NEW_PASSWORD } from '../../testing/sign-in-kit.js';
 const MOMENT = '2026-10-27T12:00:00+05:00';
 
 /** An undo body, its cells grouped by student. */
+/** The body of an answer that must be 200. */
+const ok = (response: { status: number; body: unknown }): unknown => {
+  expect(response.status, JSON.stringify(response.body)).toBe(200);
+  return response.body;
+};
+
 function undoBody(
   cells: readonly { studentId: string; workId: string | null; version?: number }[],
 ) {
@@ -802,7 +808,11 @@ describe('saving journal cells', () => {
         expect(total.status, JSON.stringify(total.body)).toBe(200);
         // Task 11.43: a work added by hand is no longer marked "not held" through the route
         // (`work_added_in_journal`); its mark as stored before 2 December 2026.
-        await notHeldBefore(t.database.migrator, { workId: dropped, by: owner.account.id, at: MOMENT });
+        await notHeldBefore(t.database.migrator, {
+          workId: dropped,
+          by: owner.account.id,
+          at: MOMENT,
+        });
         const undo = await post(
           s.branch,
           `/api/journal/lessons/${s.first}/undo`,
@@ -1011,6 +1021,83 @@ describe('saving journal cells', () => {
         davronov: await student(s.branch, s.classId, 'Davronov'),
       };
     }
+
+    // Task 11.43 (0208): a 0 or 3 copied onto a student who holds a classwork number in the second
+    // lesson is skipped and reported, never the whole copy refused; the others are filled.
+    it('skips a 0 or 3 copied onto a student with a classwork number, and fills the rest', async () => {
+      const owner = await account();
+      const s = await doubleScene({ teacher: owner.account.id });
+      const work = await workWithTotal(t.database.migrator, {
+        branchId: s.branch,
+        lessonId: s.second,
+        total: 10,
+      });
+      await as(owner, [{ role: 'teacher', branchId: s.branch }], async ({ post }) => {
+        ok(
+          await post(s.branch, `/api/journal/lessons/${s.first}/attendance`, {
+            saves: [
+              { studentId: s.ahmedov, mark: 1, version: null },
+              { studentId: s.boboyev, mark: 0, version: null },
+              { studentId: s.davronov, mark: 3, version: null },
+            ],
+          }),
+        );
+        ok(
+          await post(s.branch, `/api/journal/lessons/${s.second}/scores`, {
+            saves: [{ studentId: s.boboyev, column: { workId: work }, score: 5, version: null }],
+          }),
+        );
+        const copy = await post(s.branch, `/api/journal/lessons/${s.second}/copy-attendance`);
+        expect(copy.status, JSON.stringify(copy.body)).toBe(200);
+        const copied = attendanceCopySchema.parse(copy.body);
+        expect(copied.filled.map((one) => one.studentId).sort()).toEqual(
+          [s.ahmedov, s.davronov].sort(),
+        );
+        expect(copied.skipped).toEqual([{ studentId: s.boboyev, mark: null }]);
+        expect(await cellOf(s.second, s.davronov)).toMatchObject({ mark: 3 });
+        expect(await cellOf(s.second, s.boboyev, work)).toMatchObject({ score: 5 });
+      });
+    });
+
+    // Task 11.43 (0208): an undo that would give a mark of 0 back to a student who has a classwork
+    // number since skips that cell with its code; the rest of the undo stands.
+    it('skips the undo of a mark that would put a 0 beside a classwork number', async () => {
+      const owner = await account();
+      const s = await doubleScene({ teacher: owner.account.id });
+      const work = await workWithTotal(t.database.migrator, {
+        branchId: s.branch,
+        lessonId: s.first,
+        total: 10,
+      });
+      await as(owner, [{ role: 'teacher', branchId: s.branch }], async ({ post }) => {
+        ok(
+          await post(s.branch, `/api/journal/lessons/${s.first}/attendance`, {
+            saves: [{ studentId: s.ahmedov, mark: 0, version: null }],
+          }),
+        );
+        ok(
+          await post(s.branch, `/api/journal/lessons/${s.first}/attendance`, {
+            saves: [{ studentId: s.ahmedov, mark: 1, version: 1 }],
+          }),
+        );
+        ok(
+          await post(s.branch, `/api/journal/lessons/${s.first}/scores`, {
+            saves: [{ studentId: s.ahmedov, column: { workId: work }, score: 6, version: null }],
+          }),
+        );
+        const undo = await post(
+          s.branch,
+          `/api/journal/lessons/${s.first}/undo`,
+          undoBody([{ studentId: s.ahmedov, workId: null, version: 2 }]),
+        );
+        expect(undo.status, JSON.stringify(undo.body)).toBe(200);
+        expect(undoneSchema.parse(undo.body)).toEqual({
+          undone: [],
+          skipped: [{ studentId: s.ahmedov, workId: null, code: 'classwork_on_absent' }],
+        });
+        expect(await cellOf(s.first, s.ahmedov)).toMatchObject({ mark: 1, version: 2 });
+      });
+    });
 
     it('fills only the empty cells of the second lesson from the first, reports the rest, writes one audit entry, and is undone as one call', async () => {
       const owner = await account();

@@ -451,6 +451,86 @@ describe('transfers and leaving inside the journal', () => {
     });
   });
 
+  // Task 11.43 (0208): the give-back of a move taken back never rebuilds a classwork number beside
+  // a 0 (a pair stored before 2 December 2026, voided by a late move): the second of the two is
+  // skipped inside its savepoint, its value kept in the void and the history; the rest stands.
+  describe('the give-back and the classwork rule (task 11.43)', () => {
+    it('gives back one of a stored pair of a 0 and a classwork number, never both', async () => {
+      const s = await scene('East classwork pair');
+      const student = await pupil(s.branch, s.oxford);
+      const lesson = await s.lesson(s.oxford, '2026-10-06');
+      const work = await workWithTotal(t.database.migrator, {
+        branchId: s.branch,
+        lessonId: lesson,
+      });
+      await s.mark(lesson, student.id, 0);
+      const at = t.clock.now().toISOString();
+      await t.database.migrator.transaction().execute(async (transaction) => {
+        await sql`alter table journal_cells disable trigger journal_cells_classwork_absent`.execute(
+          transaction,
+        );
+        await sql`select set_config('app.now', ${at}, true)`.execute(transaction);
+        await transaction
+          .insertInto('journal_cells')
+          .values({
+            branch_id: s.branch,
+            lesson_id: lesson,
+            student_id: student.id,
+            work_id: work,
+            score: 6,
+            version: 1,
+            changed_by: s.by,
+            changed_how: 'entry',
+            changed_at: new Date(at),
+          })
+          .execute();
+        await sql`alter table journal_cells enable trigger journal_cells_classwork_absent`.execute(
+          transaction,
+        );
+      });
+      const refused = await transfer(s.branch, student.id, s.yale, '2026-10-05');
+      refusedWith(refused, 409, 'journal_entries');
+      const listed = entriesOf(refused);
+      ok(
+        await transfer(s.branch, student.id, s.yale, '2026-10-05', {
+          journalEntries: {
+            reason: 'Recorded in the old class',
+            seen: listed.map(({ id, version }) => ({ id, version })),
+          },
+        }),
+      );
+      const moveId = (
+        await t.database.migrator
+          .selectFrom('student_moves')
+          .select('id')
+          .where('student_id', '=', student.id)
+          .executeTakeFirstOrThrow()
+      ).id;
+      ok(
+        await t.post(`/api/classes/transfers/${moveId}/undo`, s.branch, {
+          version: (await fresh(s.branch, student.id)).version,
+          reason: 'Moved by mistake',
+        }),
+      );
+      const cells = await t.database.migrator
+        .selectFrom('journal_cells')
+        .select(['work_id', 'mark', 'score'])
+        .where('lesson_id', '=', lesson)
+        .where('student_id', '=', student.id)
+        .execute();
+      const markBack = cells.some((one) => one.work_id === null && one.mark === 0);
+      const numberBack = cells.some((one) => one.work_id === work && one.score !== null);
+      expect([markBack, numberBack].filter(Boolean)).toHaveLength(1);
+      const voids = await t.database.migrator
+        .selectFrom('journal_voids')
+        .select(['given_back_at'])
+        .where('student_id', '=', student.id)
+        .execute();
+      expect(voids.length).toBeGreaterThanOrEqual(2);
+      expect(voids.every((one) => one.given_back_at !== null)).toBe(true);
+    });
+  });
+
   describe('a move taken back (edge, the "a mistake" row)', () => {
     it('refuses the undo while the new journal holds an entry of the student, and gives the voided values back after', async () => {
       const s = await scene('East undo');

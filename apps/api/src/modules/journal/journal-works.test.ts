@@ -658,6 +658,105 @@ describe('classwork and homework', () => {
     // Task 11.25b (0189): the readers of a forced-delete store return `work_amount`, and the delete
     // guards of the cells and works compare the score and the total with the stored rows; a lesson
     // holding 7.5 is deleted and restored with its numbers exactly as typed.
+    // Task 11.43 (0208): a classwork number stored beside a 0 before 2 December 2026 is left out of
+    // the restore of a forced delete (named in its audit entry); the mark and the rest come back.
+    it('leaves a classwork number of an absent student out of a restore, names it, and restores the rest', async () => {
+      const owner = await account();
+      const admin = await account();
+      const s = await scene({ teacher: owner.account.id });
+      const item = await itemAt(s, s.first, { classworks: ['Test'], homeworks: ['Exercise'] });
+      const { classwork, homework } = await as(owner, s.branch, teacherIn(s), async (calls) => {
+        const total = async (planWorkId: string) =>
+          workSavedSchema.parse(
+            ok(
+              await calls.put(`/api/journal/lessons/${s.first}/works/total`, {
+                column: planned(planWorkId, s.first),
+                total: 10,
+                version: null,
+              }),
+            ),
+          ).id;
+        const ids = {
+          classwork: await total(item.classworks[0] ?? ''),
+          homework: await total(item.homeworks[0] ?? ''),
+        };
+        ok(
+          await calls.post(`/api/journal/lessons/${s.first}/attendance`, {
+            saves: [{ studentId: s.ahmedov, mark: 0, version: null }],
+          }),
+        );
+        ok(
+          await calls.post(`/api/journal/lessons/${s.first}/scores`, {
+            saves: [
+              { studentId: s.ahmedov, column: { workId: ids.homework }, score: 4, version: null },
+              { studentId: s.boboyev, column: { workId: ids.classwork }, score: 9, version: null },
+            ],
+          }),
+        );
+        return ids;
+      });
+      // The pair as stored before 0208: the guard is switched off for the fixture only.
+      const old = await t.database.migrator.transaction().execute(async (transaction) => {
+        await sql`alter table journal_cells disable trigger journal_cells_classwork_absent`.execute(
+          transaction,
+        );
+        await sql`select set_config('app.now', ${MOMENT}, true)`.execute(transaction);
+        const row = await transaction
+          .insertInto('journal_cells')
+          .values({
+            branch_id: s.branch,
+            lesson_id: s.first,
+            student_id: s.ahmedov,
+            work_id: classwork,
+            score: 6,
+            version: 1,
+            changed_by: owner.account.id,
+            changed_how: 'entry',
+            changed_at: new Date(MOMENT),
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        await sql`alter table journal_cells enable trigger journal_cells_classwork_absent`.execute(
+          transaction,
+        );
+        return row.id;
+      });
+      await as(admin, s.branch, [{ role: 'super_admin' }], async (calls) => {
+        ok(
+          await calls.post(`/api/timetable/lessons/${s.first}/forced-delete`, {
+            reason: 'Entered for the wrong class',
+          }),
+        );
+        const found = await t.database.migrator
+          .selectFrom('forced_deletes')
+          .select('id')
+          .where('record_id', '=', s.first)
+          .executeTakeFirstOrThrow();
+        ok(await calls.post(`/api/forced-deletes/${found.id}/restore`));
+      });
+      const restored = await t.database.migrator
+        .selectFrom('journal_cells')
+        .select(['id', 'student_id', 'work_id', 'mark', 'score'])
+        .where('lesson_id', '=', s.first)
+        .orderBy('student_id')
+        .execute();
+      expect(restored.find((one) => one.id === old)).toBeUndefined();
+      expect(restored.map((one) => [one.student_id, one.work_id, one.mark, one.score])).toEqual(
+        expect.arrayContaining([
+          [s.ahmedov, null, 0, null],
+          [s.ahmedov, homework, null, 4],
+          [s.boboyev, classwork, null, 9],
+        ]),
+      );
+      const entry = await t.database.migrator
+        .selectFrom('audit_log')
+        .select('new_value')
+        .where('action', '=', 'forced_delete.restore')
+        .where('record_id', '=', s.first)
+        .executeTakeFirstOrThrow();
+      expect(entry.new_value).toMatchObject({ leftOut: [old] });
+    });
+
     it('keeps a score of 7.5 and a total of 7.5 through a forced delete of the lesson and its restore', async () => {
       const owner = await account();
       const admin = await account();

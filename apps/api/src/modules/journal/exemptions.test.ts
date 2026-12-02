@@ -25,7 +25,7 @@ import {
 } from '../../testing/day-templates-kit.js';
 import { LoadKit } from '../../testing/load-kit.js';
 import { MembersKit } from '../../testing/members-kit.js';
-import { CellsKit } from '../../testing/cells-kit.js';
+import { CellsKit, workWithTotal } from '../../testing/cells-kit.js';
 import { closeQuarter, reopenQuarter } from '../../testing/closing-kit.js';
 import { publishedScene } from '../../testing/published-scene.js';
 import { OWN_CLASS_CASES, gradeOf, ownRoleOf } from '../../testing/own-class-cases.js';
@@ -194,6 +194,16 @@ describe('exemptions', () => {
       .where('account_id', '=', await accountOfAdmin())
       .execute();
   };
+
+  /** Task 11.43: the number of a work's cell. */
+  const scoreOf = (lessonId: string, studentId: string, workId: string) =>
+    t.database.migrator
+      .selectFrom('journal_cells')
+      .select(['score'])
+      .where('lesson_id', '=', lessonId)
+      .where('student_id', '=', studentId)
+      .where('work_id', '=', workId)
+      .executeTakeFirstOrThrow();
 
   const cellOf = (lessonId: string, studentId: string) =>
     t.database.migrator
@@ -398,6 +408,75 @@ describe('exemptions', () => {
       const told = await noticesOf('journal.exemption_reopened');
       expect(told.filter((one) => one.account_id === s.owner.account.id)).toHaveLength(1);
       expect(await t.entries('exemption.void', s.ahmedov)).toHaveLength(1);
+    });
+
+    // Task 11.43 (0208): a give-back never rebuilds a classwork number beside a 0 (a pair stored
+    // before 2 December 2026 that the exemption cleared): the mark comes back, the number does not.
+    it('gives back the mark of an absent student and not the classwork number stored beside it', async () => {
+      const s = await scene();
+      const [, second] = s.lessons;
+      if (second === undefined) throw new Error('Two held lessons.');
+      const work = await workWithTotal(t.database.migrator, {
+        branchId: s.branch,
+        lessonId: second.id,
+        total: 10,
+      });
+      await mark(s.branch, second.id, s.ahmedov, 0);
+      await t.database.migrator.transaction().execute(async (transaction) => {
+        await sql`alter table journal_cells disable trigger journal_cells_classwork_absent`.execute(
+          transaction,
+        );
+        await sql`select set_config('app.now', ${MOMENT}, true)`.execute(transaction);
+        await transaction
+          .insertInto('journal_cells')
+          .values({
+            branch_id: s.branch,
+            lesson_id: second.id,
+            student_id: s.ahmedov,
+            work_id: work,
+            score: 6,
+            version: 1,
+            changed_by: s.owner.account.id,
+            changed_how: 'entry',
+            changed_at: new Date(MOMENT),
+          })
+          .execute();
+        await sql`alter table journal_cells enable trigger journal_cells_classwork_absent`.execute(
+          transaction,
+        );
+      });
+      const id = await as(s.branch, s.vice, [], async ({ post }) => {
+        const made = await post(
+          '/api/exemptions',
+          body({
+            studentIds: [s.ahmedov],
+            choices: [{ studentId: s.ahmedov, lessonId: second.id, choice: 'exempt' }],
+          }),
+        );
+        expect(made.status, JSON.stringify(made.body)).toBe(200);
+        return exemptionCreatedSchema.parse(made.body).exemptions[0]?.id ?? '';
+      });
+      expect(await scoreOf(second.id, s.ahmedov, work)).toMatchObject({ score: null });
+      await as(s.branch, s.vice, [], async ({ post }) => {
+        const voided = await post(`/api/exemptions/${id}/void`, {
+          version: 1,
+          reason: 'Entered for the wrong student',
+        });
+        expect(voided.status, JSON.stringify(voided.body)).toBe(200);
+      });
+      expect(await cellOf(second.id, s.ahmedov)).toMatchObject({
+        mark: 0,
+        changed_how: 'exemption',
+      });
+      expect(await scoreOf(second.id, s.ahmedov, work)).toMatchObject({ score: null });
+      const kept = await t.database.migrator
+        .selectFrom('exemption_clears')
+        .select(['score', 'given_back_at'])
+        .where('exemption_id', '=', id)
+        .where('score', 'is not', null)
+        .executeTakeFirstOrThrow();
+      expect(kept.score).toBe(6);
+      expect(kept.given_back_at).not.toBeNull();
     });
 
     it('ends from a date and refuses an end before the start', async () => {
