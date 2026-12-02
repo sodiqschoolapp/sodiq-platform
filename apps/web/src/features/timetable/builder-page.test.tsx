@@ -925,6 +925,66 @@ describe('pinSlots', () => {
       });
     });
 
+    it('names a room change carried into a later version by its soat on that version\u2019s start (task 11.41)', async () => {
+      const bells = {
+        id: uid(990),
+        validFrom: '2026-09-01',
+        validUntil: null,
+        withdrawn: false,
+        soats: [
+          { number: 1, start: 480, end: 525 },
+          { number: 2, start: 530, end: 570 },
+          { number: 3, start: 575, end: 615 },
+        ],
+      };
+      await openPage({
+        path: `/timetable/builder?version=${VERSION.id}&step=publish`,
+        extra: {
+          'GET /api/setup/bell-schedule': () =>
+            json({
+              today: '2026-10-10',
+              date: '2026-10-10',
+              inForce: bells,
+              versions: [bells],
+              templates: [],
+              lessons: [],
+              lessonCount: 0,
+            }),
+          [checkRoute]: () =>
+            json({
+              ...CHECK,
+              chain: {
+                key: 'a'.repeat(64),
+                later: [{ id: uid(901), number: 4, startsOn: '2026-11-09' }],
+                carryOffered: true,
+                carryReason: null,
+                changes: [
+                  {
+                    kind: 'entry_room',
+                    classId: ROW.unit.id,
+                    groupId: null,
+                    subjectId: ROW.subject.id,
+                    weekday: 1,
+                    slotPosition: 5,
+                    start: 575,
+                    before: null,
+                    after: null,
+                  },
+                ],
+                carried: [],
+              },
+            }),
+        },
+      });
+      const line = await waitFor(() => {
+        const found = document.querySelector('[data-carry-changes] [data-kind="entry_room"]');
+        if (found?.textContent.includes('period') !== true) throw new Error('No soat yet.');
+        return found.textContent;
+      });
+      expect(line).toContain(', Monday, period 3: ');
+      expect(line).not.toContain('slot 5');
+    });
+
     // Task 5.5a-2b-2, pull request #143: the lessons kept on a shortened day.
     describe('a shortened day', () => {
       const keepRoute = `PUT /api/timetable/versions/${VERSION.id}/day-keeps`;
@@ -1742,12 +1802,17 @@ describe('a draft out of date', () => {
       checkFail?: boolean;
       comparison?: { other: object; base: object | null; items: readonly object[] };
       bring?: () => Response | Promise<Response>;
+      /** The branch's bell schedule (task 11.41). */
+      bells?: unknown;
     } = {},
   ) {
     let marked = true;
     const calls = await openPage({
       ...(options.session === undefined ? {} : { session: options.session }),
       extra: {
+        ...(options.bells === undefined
+          ? {}
+          : { 'GET /api/setup/bell-schedule': () => json(options.bells) }),
         'GET /api/timetable/versions': () =>
           json({ versions: [{ ...VERSION, outOfDate: marked }], today: '2026-10-10' }),
         'GET /api/setup/branch': () =>
@@ -1992,6 +2057,72 @@ describe('a draft out of date', () => {
     expect(await cells('type', fields.room)).toHaveLength(3);
     await expect(cells('type', fields.shortReason)).rejects.toThrow();
     await expect(cells('type', fields.mixedBlock)).rejects.toThrow();
+  });
+
+  it('names a place by its soat on the draft\u2019s start date where the branch has a bell schedule (task 11.41)', async () => {
+    // Soats at 08:00, 08:50 and 09:35: the template's 5th slot (09:35) is the 3rd soat.
+    const version = {
+      id: uid(990),
+      validFrom: '2026-09-01',
+      validUntil: null,
+      withdrawn: false,
+      soats: [
+        { number: 1, start: 480, end: 525 },
+        { number: 2, start: 530, end: 570 },
+        { number: 3, start: 575, end: 615 },
+      ],
+    };
+    await outOfDate([PUBLISH], {
+      bells: {
+        today: '2026-10-10',
+        date: '2026-10-10',
+        inForce: version,
+        versions: [version],
+        templates: [],
+        lessons: [],
+        lessonCount: 0,
+      },
+      comparison: {
+        ...COMPARISON,
+        items: [
+          {
+            key: 'moved',
+            rows: [
+              itemRow('moved', 'moved', {
+                draft: values({
+                  placements: [
+                    {
+                      weekday: 1,
+                      slotPosition: 5,
+                      roomId: uid(981),
+                      roomName: 'Room 12',
+                      with: [],
+                      pairedWith: null,
+                    },
+                  ],
+                }),
+              }),
+            ],
+            changedBy: 'draft',
+            defaultPick: 'draft',
+          },
+        ],
+      },
+    });
+    const found = await panel();
+    const soat = en.timetable.outOfDate.slotSoat
+      .replace('{{weekday}}', 'Monday')
+      .replace('{{soat}}', '3');
+    await waitFor(() => {
+      const row = [
+        ...(found.querySelector('[data-item="moved"]')?.querySelectorAll('tbody tr') ?? []),
+      ].find(
+        (one) => one.querySelector('th')?.textContent === en.timetable.outOfDate.fields.placements,
+      );
+      expect([...(row?.querySelectorAll('td') ?? [])].map((cell) => cell.textContent)[1]).toBe(
+        `${soat}, Room 12`,
+      );
+    });
   });
 
   it('takes one side everywhere, and shows the rules a refusal names', async () => {

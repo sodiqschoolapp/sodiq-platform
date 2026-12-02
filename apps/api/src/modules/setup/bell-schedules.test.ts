@@ -5,6 +5,10 @@ import {
   bellScheduleAnswerSchema,
   bulkCancelCheckAnswerSchema,
   dayAnswerSchema,
+  examSaveAnswerSchema,
+  examSchema,
+  planSchema,
+  portalWeekSchema,
   journalGridSchema,
   teachingHomeSchema,
   timetableViewSchema,
@@ -21,6 +25,7 @@ import {
   type DayTemplatesKit,
 } from '../../testing/day-templates-kit.js';
 import { LoadKit } from '../../testing/load-kit.js';
+import { ParentsKit } from '../../testing/parents-kit.js';
 import { SUPER_ADMIN_CHANGES } from '../access/assistant-change-routes.js';
 import { OPEN_FILTER } from '../assistant/field-filter.js';
 import { changeBodySchemaOf } from '../assistant/tools.js';
@@ -43,6 +48,15 @@ const AEROPORT = [0, 1, 2, 3, 4, 5, 6, 7].map((index) => ({
 }));
 
 const FRIDAY = '2026-10-16';
+
+/**
+ * A second branch's bells: 9 soats of 40 minutes from 06:50, 50 minutes apart, so its lessons
+ * at 13:00 (templates from 08:00) are in the 8th soat (12:40 to 13:20).
+ */
+const SECOND = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((index) => ({
+  start: hhmm(at(6, 50) + index * 50),
+  end: hhmm(at(6, 50) + index * 50 + 40),
+}));
 
 // docs/spec/03-school-setup.md, Bell schedule; docs/spec/06-timetable.md, Model, Soat; task 11.41.
 describe('the bell schedule', () => {
@@ -67,6 +81,24 @@ describe('the bell schedule', () => {
     );
     expect(response.status, JSON.stringify(response.body)).toBe(200);
     return bellScheduleAnswerSchema.parse(response.body);
+  };
+  /** A GET as a signed-in person at 08:00 on Monday 12 October (the session counts as used). */
+  const getAsAt = async (cookie: string, accountId: string, path: string, branch?: string) => {
+    const moment = new Date('2026-10-12T08:00:00+05:00');
+    t.clock.set(moment);
+    try {
+      await t.database.migrator
+        .updateTable('sessions')
+        .set({ created_at: moment, last_used_at: moment })
+        .where('account_id', '=', accountId)
+        .execute();
+      const call = request(t.kit.server).get(path).set('Cookie', cookie);
+      const response = await (branch === undefined ? call : call.set(BRANCH_HEADER, branch));
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      return response.body as unknown;
+    } finally {
+      t.clock.set(new Date('2026-10-10T23:55:00+05:00'));
+    }
   };
   const save = (branch: string, from: string, soats = AEROPORT, cookie = t.admin) =>
     t.post('/api/setup/bell-schedule/versions', branch, { from, soats }, cookie);
@@ -160,7 +192,19 @@ describe('the bell schedule', () => {
    * A class has maths at 14:00 on Monday and on Friday, published from Monday 12 October.
    */
   async function aeroport(
-    input: { bells?: boolean; soats?: typeof AEROPORT; drift?: boolean } = {},
+    input: {
+      bells?: boolean;
+      soats?: typeof AEROPORT;
+      drift?: boolean;
+      /** The teacher of another scene, who teaches here too (a teacher of two branches). */
+      teacher?: { staffId: string; accountId: string; cookie: string; subject: string };
+      /** The start of the week's templates; 09:00 by default. */
+      from?: string;
+      /** The teacher's hours in the branch, minutes of the day; the whole day by default. */
+      hours?: readonly [number, number];
+      /** A graded subject, which has a lesson plan; attendance only by default. */
+      graded?: boolean;
+    } = {},
   ) {
     const branch = await t.newBranch();
     const year = await load.classes.year(branch);
@@ -180,13 +224,13 @@ describe('the bell schedule', () => {
       branch,
       'Week',
       [...[1, 2, 3, 4, 5].flatMap(() => [lesson, pause]), lunch, pause, lesson, pause, lesson],
-      '09:00',
+      input.from ?? '09:00',
     );
     const friday = await t.createTemplate(
       branch,
       'Friday',
       [...[1, 2, 3, 4].flatMap(() => [lesson, pause]), juma, pause, lesson, pause, lesson],
-      '09:00',
+      input.from ?? '09:00',
     );
     await t.assign(branch, week);
     await t.assign(branch, friday, { level: 'weekday', weekday: 5 });
@@ -201,20 +245,96 @@ describe('the bell schedule', () => {
       const saved = await save(branch, TOMORROW, input.soats ?? AEROPORT);
       expect(saved.status, JSON.stringify(saved.body)).toBe(200);
     }
-    const subject = await load.classes.subject({ grades: [7], journalType: 'attendance_only' });
+    const subject =
+      input.teacher?.subject ??
+      (await load.classes.subject({
+        grades: [7],
+        journalType: input.graded === true ? 'graded' : 'attendance_only',
+      }));
+    if (input.graded === true) {
+      const quarters = await t.database.migrator
+        .selectFrom('quarters')
+        .select('id')
+        .where('academic_year_id', '=', year)
+        .execute();
+      await t.database.migrator
+        .insertInto('subject_quarter_weights')
+        .values(
+          quarters.map((quarter) => ({
+            branch_id: branch,
+            subject_id: subject,
+            quarter_id: quarter.id,
+            attendance: 20,
+            classwork: 40,
+            homework: 40,
+          })),
+        )
+        .execute();
+    }
     const room = await load.classes.room(branch);
     const classId = await load.classes.schoolClass(branch, year, { grade: 7, room });
-    const browser = await t.kit.completeSession('Dilnoza', 'Qodirova');
+    const browser =
+      input.teacher === undefined
+        ? await t.kit.completeSession('Dilnoza', 'Qodirova')
+        : { cookie: input.teacher.cookie, account: { id: input.teacher.accountId } };
     await t.kit.giveRole(browser.account.id, {
       role: 'teacher',
       validFrom: new Date('2026-09-01T00:00:00+05:00'),
       branchId: branch,
     });
-    const teacher = await load.teacher(branch, {
-      subjects: [{ subject, grades: [7] }],
-      accountId: browser.account.id,
-    });
-    await hoursOf(t, branch, teacher.staffId);
+    let teacher: { staffId: string; accountId: string };
+    if (input.teacher === undefined) {
+      teacher = await load.teacher(branch, {
+        subjects: [{ subject, grades: [7] }],
+        accountId: browser.account.id,
+      });
+    } else {
+      teacher = { staffId: input.teacher.staffId, accountId: input.teacher.accountId };
+      await t.database.migrator
+        .insertInto('staff_branches')
+        .values({ staff_id: teacher.staffId, branch_id: branch, is_main: false })
+        .execute();
+      // 15 minutes of travel from the teacher's other branch (06, Teachers who work in two).
+      const others = await t.database.migrator
+        .selectFrom('staff_branches')
+        .select('branch_id')
+        .where('staff_id', '=', teacher.staffId)
+        .where('branch_id', '<>', branch)
+        .execute();
+      for (const other of others) {
+        const [low, high] =
+          other.branch_id < branch ? [other.branch_id, branch] : [branch, other.branch_id];
+        await t.database.migrator
+          .insertInto('travel_times')
+          .values({ branch_low: low, branch_high: high, minutes: 15 })
+          .execute();
+      }
+    }
+    if (input.hours === undefined) {
+      await hoursOf(t, branch, teacher.staffId);
+    } else {
+      // A person's hours never overlap across branches: a teacher of two splits the day.
+      const entry = await t.database.migrator
+        .insertInto('staff_availability')
+        .values({ branch_id: branch, staff_id: teacher.staffId, valid_from: '2026-09-01' })
+        .returning(['id', 'valid_until'])
+        .executeTakeFirstOrThrow();
+      for (const weekday of [1, 2, 3, 4, 5]) {
+        await t.database.migrator
+          .insertInto('staff_availability_ranges')
+          .values({
+            entry_id: entry.id,
+            branch_id: branch,
+            staff_id: teacher.staffId,
+            weekday,
+            start_minutes: input.hours[0],
+            end_minutes: input.hours[1],
+            valid_from: '2026-09-01',
+            valid_until: entry.valid_until,
+          })
+          .execute();
+      }
+    }
     const created = await t.post('/api/timetable/versions', branch, {
       academicYearId: year,
       startsOn: MONDAY,
@@ -397,6 +517,73 @@ describe('the bell schedule', () => {
       expect(week.map((one) => one.slot)).toEqual([7, 7]);
     });
 
+    it('the teacher home of a teacher of two branches numbers each lesson by its own branch\u2019s bells', async () => {
+      const first = await aeroport({ hours: [at(13, 45), 24 * 60] });
+      // The second branch's day starts at 08:00, so its lessons are at 13:00 and never meet the
+      // first branch's at 14:00 (the same person teaches both).
+      const second = await aeroport({
+        teacher: {
+          staffId: first.teacher.staffId,
+          accountId: first.accountId,
+          cookie: first.cookie,
+          subject: first.subject,
+        },
+        from: '08:00',
+        soats: SECOND,
+        hours: [0, at(13, 45)],
+      });
+      const home = teachingHomeSchema.parse(
+        await getAsAt(first.cookie, first.accountId, '/api/timetable/home', first.branch),
+      );
+      expect(
+        home.lessons.map((one) => [one.branch.id, one.date, one.start, one.lessonNumber]),
+      ).toEqual([
+        [second.branch, MONDAY, at(13, 0), 8],
+        [first.branch, MONDAY, at(14, 0), 7],
+        [second.branch, FRIDAY, at(13, 0), 8],
+        [first.branch, FRIDAY, at(14, 0), 7],
+      ]);
+    });
+
+    it('the family portal numbers the child\u2019s 14:00 lesson 7 on Monday and Friday', async () => {
+      const s = await aeroport();
+      const parents = new ParentsKit(t.app, t.database.migrator, await load.classes.account());
+      const family = await parents.student(s.branch);
+      await parents.members.member({
+        branch: s.branch,
+        classId: s.classId,
+        studentId: family.studentId,
+        from: '2026-09-01',
+      });
+      const session = await parents.session(family.relativeId);
+      const week = portalWeekSchema.parse(
+        await getAsAt(
+          session.cookie,
+          session.account.id,
+          `/api/portal/children/${family.studentId}/timetable?date=${MONDAY}`,
+        ),
+      );
+      expect(week.lessons.map((one) => [one.date, one.start, one.lessonNumber])).toEqual([
+        [MONDAY, at(14, 0), 7],
+        [FRIDAY, at(14, 0), 7],
+      ]);
+    });
+
+    it('the rows of the lesson plan name the 14:00 lessons by the 7th soat', async () => {
+      const s = await aeroport({ graded: true });
+      const view = await classWeek(s.branch, s.classId);
+      const journalId = view.lessons[0]?.journalId ?? '';
+      const response = await t.get(`/api/plans/journals/${journalId}`, s.branch);
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      const rows = planSchema.parse(response.body).rows;
+      // Quarter 1 from Monday 12 October: three Mondays and three Fridays, all at 14:00.
+      expect(rows.map((one) => [one.date, one.start, one.slot])).toEqual(
+        ['2026-10-12', '2026-10-16', '2026-10-19', '2026-10-23', '2026-10-26', '2026-10-30'].map(
+          (date) => [date, at(14, 0), 7],
+        ),
+      );
+    });
+
     it('a one-day move to a soat takes the lesson there, refuses the lunch soat, and numbers the moved lesson by its own start', async () => {
       const s = await aeroport();
       const view = await classWeek(s.branch, s.classId);
@@ -480,6 +667,51 @@ describe('the bell schedule', () => {
       expect(checked.status, JSON.stringify(checked.body)).toBe(200);
       const cancels = (checked.body as { cancels: { start: number }[] }).cancels;
       expect(cancels.map((one) => one.start)).toEqual([at(14, 0)]);
+    });
+
+    it('a standing exam on Friday at soat 7, the 11th slot, is read back by its soat and changed by soats', async () => {
+      const s = await aeroport();
+      const body = (lastLesson: number) => ({
+        date: FRIDAY,
+        firstLesson: 7,
+        lastLesson,
+        title: 'Mock exam',
+        subjectId: null,
+        rooms: [
+          {
+            roomId: s.room,
+            classIds: [s.classId],
+            groupIds: [],
+            invigilatorIds: [s.teacher.staffId],
+          },
+        ],
+        confirm: true,
+      });
+      const created = await request(t.kit.server)
+        .post('/api/timetable/exams')
+        .set('Cookie', t.admin)
+        .set(BRANCH_HEADER, s.branch)
+        .set(REQUEST_KEY_HEADER, randomUUID())
+        .send(body(7));
+      expect(created.status, JSON.stringify(created.body)).toBe(201);
+      const id = examSaveAnswerSchema.parse(created.body).exam.id;
+      const readBack = async () => {
+        const response = await t.get(`/api/timetable/exams/${id}`, s.branch);
+        expect(response.status, JSON.stringify(response.body)).toBe(200);
+        const exam = examSchema.parse(response.body);
+        return [exam.firstLesson, exam.lastLesson, exam.start, exam.end, exam.lastLessonStart];
+      };
+      // Soat 7 is the 11th slot of Friday's template (after the long Friday break).
+      expect(await readBack()).toEqual([7, 7, at(14, 0), at(14, 40), at(14, 0)]);
+      const changed = await request(t.kit.server)
+        .put(`/api/timetable/exams/${id}`)
+        .set('Cookie', t.admin)
+        .set(BRANCH_HEADER, s.branch)
+        .set(REQUEST_KEY_HEADER, randomUUID())
+        .send(body(8));
+      expect(changed.status, JSON.stringify(changed.body)).toBe(200);
+      // Soat 8 is the 13th slot: the exam now runs to 15:30.
+      expect(await readBack()).toEqual([7, 8, at(14, 0), at(15, 30), at(14, 50)]);
     });
 
     it('the timetable import reads the Soat column: 7 on Friday is the 14:00 lesson, 6 on Monday is lunch', async () => {
