@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   listName,
   PERMISSIONS,
@@ -11,6 +11,10 @@ import {
   type RelativeIdentity,
   type RelativeLinkEdit,
   type RelativeLinkInput,
+  type Clock,
+  type ParentExport,
+  type ParentExportColumn,
+  relativeListQuerySchema,
   type RelativeList,
   type RelativeListItem,
   type RelativeListQuery,
@@ -23,12 +27,17 @@ import {
   type StudentRelatives,
 } from '@sodiq/shared';
 import { sql } from 'kysely';
+import { CLOCK } from '../../clock/clock.module.js';
 import { transactionMoment, Transactions, type Transaction } from '../../database/transactions.js';
 import { ApiException } from '../../http/api-exception.js';
 import { placesOfStudent, studentReaderOf } from '../access/class-scope.js';
 import { decide } from '../access/permission-check.js';
 import type { Access } from '../access/permission.guard.js';
 import { Audit } from '../audit/audit.service.js';
+import { exportList, oneCell } from '../audit/export-list.js';
+import { familyAccountsOn } from '../auth/parent-account.js';
+import type { XlsxFile } from '../../http/xlsx.js';
+import { parentAccountStates } from './parent-account-state.js';
 import { changesOf, notFound } from '../setup/setup-refusals.js';
 import {
   linkValueOf,
@@ -68,6 +77,17 @@ const principalOf = (access: Access): string | undefined =>
 const superAdminOf = (access: Access): string | undefined =>
   access.assignments.find((assignment) => assignment.role === 'super_admin')?.id;
 
+/** Task 11.39: the family account of the Parents list is for the readers of `parent_accounts`. */
+const readsAccounts = (access: Access): boolean =>
+  holderOf(access, 'parent_accounts', 'view') !== undefined;
+
+/** The account filters of the list and its file are refused to any other reader, never dropped. */
+function refuseAccountFilters(access: Access, query: RelativeListQuery): void {
+  if ((query.account !== undefined || query.telegram !== undefined) && !readsAccounts(access)) {
+    throw new ApiException('parent_accounts_only', 403);
+  }
+}
+
 /**
  * Workplace and email are read as Identity (decision 5, Look first): the
  * Super Admin and the Academic Vice Principal; the Principal sees them hidden,
@@ -92,6 +112,7 @@ export class Relatives {
     private readonly audit: Audit,
     private readonly writes: RelativeWrites,
     private readonly students: Students,
+    @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   /**
@@ -103,59 +124,159 @@ export class Relatives {
    * lets no other reader in.
    */
   list(access: Access, query: RelativeListQuery = {}): Promise<RelativeList> {
-    const branchId = branchOf(access);
-    return this.transactions.run(access.branchIds, async (transaction) => {
-      let found = transaction
-        .selectFrom('relatives')
-        .select([
-          'relatives.id',
-          'relatives.full_name',
-          'relatives.phone',
-          'relatives.phone_invalid_since',
-        ])
-        .where((eb) =>
-          eb.exists(
-            eb
-              .selectFrom('student_relatives as l')
-              .select('l.id')
-              .whereRef('l.relative_id', '=', 'relatives.id')
-              .where('l.branch_id', '=', branchId)
-              .where('l.unlinked_at', 'is', null),
-          ),
-        );
-      const search = spellingKey(query.search ?? '');
-      if (search !== '') {
-        found = found.where(sql<boolean>`strpos(relatives.name_key, ${search}) > 0`);
-      }
-      if (query.phone !== undefined && query.phone !== '') {
-        found = found.where(sql<boolean>`strpos(relatives.phone, ${query.phone}) > 0`);
-      }
-      if (query.filter === 'no_valid_phone') {
-        found = found.where(await this.noValidPhoneCondition(transaction, branchId));
-      }
-      const rows = await found.orderBy('relatives.name_key').orderBy('relatives.id').execute();
-      const students = await this.studentsOf(
-        transaction,
-        branchId,
-        rows.map((row) => row.id),
-      );
-      const relatives: RelativeListItem[] = [];
-      for (const row of rows) {
-        relatives.push({
-          id: row.id,
-          fullName: row.full_name,
-          phone: row.phone,
-          students: students.get(row.id) ?? [],
-          elsewhere: await this.writes.elsewhere(transaction, row.id),
-          phoneInvalidSince: row.phone_invalid_since?.toISOString() ?? null,
-        });
-      }
-      return {
-        relatives,
-        searchesPhone: true,
-        canEdit: holderOf(access, 'relatives', 'edit') !== undefined,
-      };
+    refuseAccountFilters(access, query);
+    return this.transactions.run(access.branchIds, async (transaction) => ({
+      relatives: await this.readList(transaction, access, query),
+      searchesPhone: true,
+      canEdit: holderOf(access, 'relatives', 'edit') !== undefined,
+      familyAccountsSwitched:
+        holderOf(access, 'family_accounts', 'view') === undefined
+          ? null
+          : await familyAccountsOn(transaction, await transactionMoment(transaction)),
+    }));
+  }
+
+  /**
+   * The Excel file of the Parents list (task 11.39; `04`, Finding relatives: "its Excel export
+   * follows the filters"), for the readers of `parent_accounts` `export` (decision 1 of #433,
+   * Look first). The rows are read by the list's own query with the filters the screen had
+   * (`no_valid_phone`, the account's state, Telegram): an id the filters leave out is 404, as
+   * another branch's or an unknown one. The search is the screen's and narrows the ids sent.
+   */
+  export(access: Access, request: ParentExport, requestId: string): Promise<XlsxFile> {
+    const parsed = relativeListQuerySchema.safeParse({
+      filter: request.filters.phone,
+      account: request.filters.account,
+      telegram: request.filters.telegram,
     });
+    if (!parsed.success) {
+      throw new ApiException('validation_failed', 400);
+    }
+    const query = parsed.data;
+    refuseAccountFilters(access, query);
+    return this.transactions.run(access.branchIds, async (transaction) => {
+      const rows = await this.readList(transaction, access, query);
+      const names = (row: RelativeListItem) =>
+        row.students.map((student) => listName(student)).join(', ');
+      return exportList<RelativeListItem, ParentExportColumn>(
+        transaction,
+        this.audit,
+        this.clock,
+        access,
+        requestId,
+        {
+          list: 'parents',
+          action: 'relative.export',
+          request,
+          rows: new Map(rows.map((row) => [row.id, row])),
+          allowed: () => true,
+          columns: {
+            name: oneCell(
+              (texts) => texts.parents.columns.name,
+              (row) => row.fullName,
+            ),
+            phone: oneCell(
+              (texts) => texts.parents.columns.phone,
+              (row) => row.phone,
+            ),
+            students: oneCell((texts) => texts.parents.columns.students, names),
+            elsewhere: oneCell(
+              (texts) => texts.parents.columns.elsewhere,
+              (row) => (row.elsewhere === 0 ? null : row.elsewhere),
+            ),
+            account: oneCell(
+              (texts) => texts.parents.columns.account,
+              (row, texts) =>
+                row.account === null ? null : texts.parentAccountStates[row.account.state],
+            ),
+            telegram: oneCell(
+              (texts) => texts.parents.columns.telegram,
+              (row, texts) =>
+                row.account === null
+                  ? null
+                  : row.account.telegram
+                    ? texts.telegramLinked
+                    : texts.telegramNotLinked,
+            ),
+          },
+        },
+      );
+    });
+  }
+
+  /**
+   * The rows of the Parents list as `list` and `export` read them. The family account of each
+   * row is read for a reader of `parent_accounts` `view` in the branch only (decision 2 of
+   * #433, Look first), and filtered by `account` and `telegram`.
+   */
+  private async readList(
+    transaction: Transaction,
+    access: Access,
+    query: RelativeListQuery,
+  ): Promise<RelativeListItem[]> {
+    const branchId = branchOf(access);
+    let found = transaction
+      .selectFrom('relatives')
+      .select([
+        'relatives.id',
+        'relatives.full_name',
+        'relatives.phone',
+        'relatives.phone_invalid_since',
+      ])
+      .where((eb) =>
+        eb.exists(
+          eb
+            .selectFrom('student_relatives as l')
+            .select('l.id')
+            .whereRef('l.relative_id', '=', 'relatives.id')
+            .where('l.branch_id', '=', branchId)
+            .where('l.unlinked_at', 'is', null),
+        ),
+      );
+    const search = spellingKey(query.search ?? '');
+    if (search !== '') {
+      found = found.where(sql<boolean>`strpos(relatives.name_key, ${search}) > 0`);
+    }
+    if (query.phone !== undefined && query.phone !== '') {
+      found = found.where(sql<boolean>`strpos(relatives.phone, ${query.phone}) > 0`);
+    }
+    if (query.filter === 'no_valid_phone') {
+      found = found.where(await this.noValidPhoneCondition(transaction, branchId));
+    }
+    const rows = await found.orderBy('relatives.name_key').orderBy('relatives.id').execute();
+    const students = await this.studentsOf(
+      transaction,
+      branchId,
+      rows.map((row) => row.id),
+    );
+    const accounts = readsAccounts(access)
+      ? await parentAccountStates(
+          transaction,
+          branchId,
+          await this.students.todayIn(transaction, branchId),
+          rows.map((row) => row.id),
+        )
+      : null;
+    const relatives: RelativeListItem[] = [];
+    for (const row of rows) {
+      const account = accounts?.get(row.id) ?? null;
+      if (query.account !== undefined && account?.state !== query.account) {
+        continue;
+      }
+      if (query.telegram !== undefined && account?.telegram !== (query.telegram === 'linked')) {
+        continue;
+      }
+      relatives.push({
+        id: row.id,
+        fullName: row.full_name,
+        phone: row.phone,
+        students: students.get(row.id) ?? [],
+        elsewhere: await this.writes.elsewhere(transaction, row.id),
+        phoneInvalidSince: row.phone_invalid_since?.toISOString() ?? null,
+        account,
+      });
+    }
+    return relatives;
   }
 
   /**

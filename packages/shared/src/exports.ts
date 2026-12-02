@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Language } from './language.js';
-import type { Relationship } from './relatives.js';
+import type { ParentAccountState, Relationship } from './relatives.js';
 import type { Role } from './roles.js';
 import type { InstructionLanguage } from './settings.js';
 import type { RoomStatus, RoomType } from './setup.js';
@@ -30,8 +30,9 @@ export const EXPORT_LISTS = [
   'students',
   'classes',
   'groups',
-  // Task 11.1: the report of Parent accounts never used.
-  'parents_never_used',
+  // Task 11.39: the Parents list, for the readers of `parent_accounts` (it replaces the report
+  // of Parent accounts never used of task 11.1).
+  'parents',
 ] as const;
 
 export type ExportList = (typeof EXPORT_LISTS)[number];
@@ -125,19 +126,20 @@ export const GROUP_EXPORT_COLUMNS = [
 ] as const;
 
 /**
- * The report of Parent accounts never used (task 11.1): the relative, the login, the children
- * of the branch, the date of the last slip and its end, and whether it ran out.
+ * The Parents list (task 11.39; `04`, Finding relatives: "its Excel export follows the
+ * filters"): the relative, the main phone, the children of the branch, the count of other
+ * branches' children, the family account's state and Telegram.
  */
-export const PARENTS_NEVER_USED_EXPORT_COLUMNS = [
+export const PARENT_EXPORT_COLUMNS = [
   'name',
-  'login',
-  'children',
-  'printedAt',
-  'validUntil',
-  'expired',
+  'phone',
+  'students',
+  'elsewhere',
+  'account',
+  'telegram',
 ] as const;
 
-export type ParentsNeverUsedExportColumn = (typeof PARENTS_NEVER_USED_EXPORT_COLUMNS)[number];
+export type ParentExportColumn = (typeof PARENT_EXPORT_COLUMNS)[number];
 
 export const STUDENT_EXPORT_COLUMNS = [
   'uid',
@@ -311,7 +313,7 @@ export const subjectExportSchema = exportRequestSchema(SUBJECT_EXPORT_COLUMNS);
 export const studentExportSchema = exportRequestSchema(STUDENT_EXPORT_COLUMNS);
 export const classExportSchema = exportRequestSchema(CLASS_EXPORT_COLUMNS);
 export const groupExportSchema = exportRequestSchema(GROUP_EXPORT_COLUMNS);
-export const parentsNeverUsedExportSchema = exportRequestSchema(PARENTS_NEVER_USED_EXPORT_COLUMNS);
+export const parentExportSchema = exportRequestSchema(PARENT_EXPORT_COLUMNS);
 
 export type StaffExport = z.infer<typeof staffExportSchema>;
 export type VacancyExport = z.infer<typeof vacancyExportSchema>;
@@ -322,7 +324,7 @@ export type SubjectExport = z.infer<typeof subjectExportSchema>;
 export type StudentExport = z.infer<typeof studentExportSchema>;
 export type ClassExport = z.infer<typeof classExportSchema>;
 export type GroupExport = z.infer<typeof groupExportSchema>;
-export type ParentsNeverUsedExport = z.infer<typeof parentsNeverUsedExportSchema>;
+export type ParentExport = z.infer<typeof parentExportSchema>;
 
 /** The texts of one list's file: its name (sheet and file) and the heading of each column. */
 export interface ExportListTexts<Column extends string> {
@@ -346,7 +348,12 @@ export interface ExportTexts {
   students: ExportListTexts<StudentExportColumn>;
   classes: ExportListTexts<ClassExportColumn>;
   groups: ExportListTexts<GroupExportColumn>;
-  parents_never_used: ExportListTexts<ParentsNeverUsedExportColumn>;
+  parents: ExportListTexts<ParentExportColumn>;
+  /** The family account's state of a relative, as the Parents list names it (task 11.39). */
+  parentAccountStates: Record<ParentAccountState, string>;
+  /** The Telegram cell of the Parents list: linked or not (task 11.39). */
+  telegramLinked: string;
+  telegramNotLinked: string;
   /** The texts of the cells of the student file, as the student list and profile write them. */
   student: {
     statuses: Record<StudentStatus, string>;
@@ -389,17 +396,25 @@ export interface ExportTexts {
 }
 
 const en: ExportTexts = {
-  parents_never_used: {
-    name: 'Parent accounts never used',
+  parents: {
+    name: 'Parents',
     columns: {
-      name: 'Parent',
-      login: 'Login',
-      children: 'Children',
-      printedAt: 'Slip printed',
-      validUntil: 'Valid until',
-      expired: 'Expired',
+      name: 'Name',
+      phone: 'Main phone',
+      students: 'Students',
+      elsewhere: 'Other branches',
+      account: 'Account',
+      telegram: 'Telegram',
     },
   },
+  parentAccountStates: {
+    none: 'No account yet',
+    waiting: 'Waiting for a password',
+    chosen: 'Password chosen',
+    not_responsible: 'Not the responsible relative',
+  },
+  telegramLinked: 'Linked',
+  telegramNotLinked: 'Not linked',
   staff: {
     name: 'Staff',
     columns: {
@@ -625,17 +640,25 @@ const en: ExportTexts = {
 };
 
 const ru: ExportTexts = {
-  parents_never_used: {
-    name: 'Родители не входили',
+  parents: {
+    name: 'Родители',
     columns: {
-      name: 'Родитель',
-      login: 'Логин',
-      children: 'Дети',
-      printedAt: 'Бланк напечатан',
-      validUntil: 'Действует до',
-      expired: 'Истёк',
+      name: 'Имя',
+      phone: 'Основной телефон',
+      students: 'Ученики',
+      elsewhere: 'Другие филиалы',
+      account: 'Аккаунт',
+      telegram: 'Telegram',
     },
   },
+  parentAccountStates: {
+    none: 'Аккаунта ещё нет',
+    waiting: 'Ждёт выбора пароля',
+    chosen: 'Пароль выбран',
+    not_responsible: 'Не ответственный родственник',
+  },
+  telegramLinked: 'Подключён',
+  telegramNotLinked: 'Не подключён',
   staff: {
     name: 'Сотрудники',
     columns: {
@@ -866,17 +889,25 @@ const ru: ExportTexts = {
 };
 
 const uz: ExportTexts = {
-  parents_never_used: {
-    name: 'Kirmagan ota-onalar',
+  parents: {
+    name: 'Ota-onalar',
     columns: {
-      name: 'Ota-ona',
-      login: 'Login',
-      children: 'Farzandlari',
-      printedAt: 'Varaqa chop etilgan',
-      validUntil: 'Amal qiladi',
-      expired: 'Muddati oʻtgan',
+      name: 'Ism',
+      phone: 'Asosiy telefon',
+      students: 'Oʻquvchilar',
+      elsewhere: 'Boshqa filiallar',
+      account: 'Akkaunt',
+      telegram: 'Telegram',
     },
   },
+  parentAccountStates: {
+    none: 'Akkaunt hali yoʻq',
+    waiting: 'Parol tanlanishi kutilmoqda',
+    chosen: 'Parol tanlangan',
+    not_responsible: 'Masʼul qarindosh emas',
+  },
+  telegramLinked: 'Ulangan',
+  telegramNotLinked: 'Ulanmagan',
   staff: {
     name: 'Xodimlar',
     columns: {

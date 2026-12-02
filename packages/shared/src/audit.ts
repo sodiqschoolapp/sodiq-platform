@@ -446,7 +446,8 @@ export const AUDIT_ACTION_GROUPS = {
     'plan.carried_placed',
   ],
   exports: [
-    // Task 11.1: the report of Parent accounts never used, read and downloaded.
+    // Task 11.1: the report of Parent accounts never used, read and downloaded; the report is
+    // removed by task 11.39, the actions stay so that past entries read.
     'parent_account.never_used',
     'parent_account.never_used_export',
     // Task 8.9: a journal in Excel or PDF, and the branch export: asked for, ready, downloaded.
@@ -474,6 +475,8 @@ export const AUDIT_ACTION_GROUPS = {
     'division.export',
     'subject.export',
     'staff.export',
+    // Task 11.39: the Parents list in Excel, for the readers of `parent_accounts`.
+    'relative.export',
     'vacancy.export',
     'student.export',
     'class.export',

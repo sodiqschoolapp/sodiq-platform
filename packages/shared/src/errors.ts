@@ -353,6 +353,8 @@ export const ERROR_CODES = [
   'family_switch_changed',
   /** The relative is not the responsible relative (main contact) of an active student of the class or branch with portal access on: no slip, and no reset once the school switched to family accounts (task 11.34). */
   'parent_not_responsible',
+  /** The family account filters and file of the Parents list are for the readers of `parent_accounts` (task 11.39; `04`, Finding relatives). */
+  'parent_accounts_only',
   /** The Academic Vice Principal confirms one family at a time (task 11.33; edge/close-relatives: "fixes the families with a child in their branch one at a time"). */
   'families_one_at_a_time',
   /** A family with a child of another branch is fixed by the Super Admin (task 11.33, build plan: "families across branches left to the Super Admin"). */

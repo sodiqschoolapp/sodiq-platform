@@ -3,8 +3,8 @@ import {
   BRANCH_HEADER,
   parentAccountSchema,
   parentSlipListSchema,
-  parentsNeverUsedSchema,
   printedParentSlipsSchema,
+  relativeListSchema,
   relativeReportSchema,
   sessionResponseSchema,
   type PrintedParentSlips,
@@ -985,7 +985,8 @@ describe('the Parent accounts', () => {
       expect(parentAccountSchema.parse((await accountOf(relativeId)).body)).toMatchObject({
         account: {
           login: slip?.login,
-          signedIn: false,
+          state: 'waiting',
+          resetAt: null,
           lastSignInAt: null,
           slip: { kind: 'first' },
         },
@@ -1182,92 +1183,231 @@ describe('the Parent accounts', () => {
     });
   });
 
-  describe('the report of Parent accounts never used', () => {
-    it('lists the accounts of the branch with no password chosen, logged as an export', async () => {
-      // As the Academic Vice Principal of the north: a mother with a child in each branch, a
-      // parent who signed in, and a parent of the south only.
-      const north = await classWithParent(t.north);
-      const south = await classWithParent(t.south);
-      const southOnly = await classWithParent(t.south);
-      const mother = north.relativeId;
-      const southChild = await childIn(t.south, south.classId, mother);
-      const signedIn = await classWithParent();
-      await printed(north.classId);
-      await printed(southOnly.classId, undefined, t.south, southVice);
-      await parents.session(signedIn.relativeId);
-      const response = await t.get(
-        '/api/people/parent-accounts/never-used',
-        t.north,
-        t.vicePrincipal,
-      );
+  describe('the family account on the Parents list (task 11.39)', () => {
+    const listOf = async (query: string, cookie = t.vicePrincipal, branch = t.north) => {
+      const response = await t.get(`/api/people/relatives${query}`, branch, cookie);
       expect(response.status, JSON.stringify(response.body)).toBe(200);
-      const answer = parentsNeverUsedSchema.parse(response.body);
-      const ids = answer.accounts.map((one) => one.relativeId);
-      expect(ids).toContain(mother);
-      expect(ids).not.toContain(signedIn.relativeId);
-      expect(ids).not.toContain(southOnly.relativeId);
-      // The mother is listed with her child of this branch only.
-      const listed = answer.accounts.find((one) => one.relativeId === mother);
-      expect(listed?.children.map((child) => child.studentId)).toEqual([north.studentId]);
-      expect(listed?.children.map((child) => child.studentId)).not.toContain(southChild);
-      const [entry] = (await t.entries('parent_account.never_used')).slice(-1);
-      expect(entry).toMatchObject({
-        branch_id: t.north,
-        details: { rows: answer.accounts.length },
-      });
-
-      const file = await request(t.kit.server)
-        .post('/api/people/parent-accounts/never-used/export')
-        .set('Cookie', t.vicePrincipal)
-        .set(BRANCH_HEADER, t.north)
-        .send({
-          ids: [mother],
-          columns: ['name', 'login', 'children', 'expired'],
-          selection: 'ticked',
-          search: '',
-          filters: {},
-        })
+      return relativeListSchema.parse(response.body);
+    };
+    const exportOf = (body: object, cookie = t.vicePrincipal, branch = t.north) =>
+      request(t.kit.server)
+        .post('/api/people/relatives/export')
+        .set('Cookie', cookie)
+        .set(BRANCH_HEADER, branch)
+        .send({ columns: ['name', 'account', 'telegram'], selection: 'matching', search: '', ...body })
         .buffer(true)
         .parse(binary);
-      expect(file.status).toBe(200);
-      const { sheet } = await fileOf(file);
-      expect(sheet.rows).toHaveLength(1);
-      expect(String(sheet.rows[0]?.[2])).not.toContain('\n');
-      expect(sheet.rows[0]?.[2]).toBe(
-        `${listed?.children[0]?.lastName ?? ''} ${listed?.children[0]?.firstName ?? ''}`,
+
+    /**
+     * A relative of each state of `04`, Family account, in the north: no account; waiting from
+     * a first slip; waiting after a reset; password chosen with a chat; not the responsible
+     * relative with an account kept from before the switch and a chat; a main contact with
+     * portal access off (still responsible, decision 3 of #433).
+     */
+    async function eachState() {
+      const none = await classWithParent();
+      const waiting = await classWithParent();
+      await printed(waiting.classId);
+      const reset = await classWithParent();
+      await parents.session(reset.relativeId);
+      const resetAnswer = await t.post(
+        `/api/people/parents/${reset.relativeId}/password-reset`,
+        t.north,
+        { language: 'ru' },
+        t.vicePrincipal,
       );
-      const [exported] = (await t.entries('parent_account.never_used_export')).slice(-1);
-      expect(exported).toMatchObject({ branch_id: t.north, details: { rows: 1 } });
+      expect(resetAnswer.status, JSON.stringify(resetAnswer.body)).toBe(200);
+      const chosen = await classWithParent();
+      await linkChat((await parents.session(chosen.relativeId)).account.id);
+      const notResponsible = await parents.relativeOf(t.north, chosen.studentId, {
+        fullName: 'Botir Ergashev',
+      });
+      await linkChat((await parents.session(notResponsible)).account.id);
+      const portalOffStudent = await classWithParent();
+      const portalOff = await parents.responsibleOf(t.north, portalOffStudent.studentId, {
+        portalAccess: false,
+      });
+      return {
+        none: none.relativeId,
+        waiting: waiting.relativeId,
+        reset: reset.relativeId,
+        resetClass: reset.classId,
+        chosen: chosen.relativeId,
+        notResponsible,
+        portalOff,
+        // The relative who was main contact before the portal-off one: still linked, not responsible.
+        before: portalOffStudent.relativeId,
+      };
+    }
+
+    it('names each state and Telegram, and each filter returns exactly its relatives', async () => {
+      const s = await eachState();
+      const ours = [s.none, s.waiting, s.reset, s.chosen, s.notResponsible, s.portalOff, s.before];
+      const idsOf = async (query: string) =>
+        (await listOf(query)).relatives
+          .map((row) => row.id)
+          .filter((id) => ours.includes(id))
+          .sort();
+      const sorted = (ids: string[]) => [...ids].sort();
+      const all = await listOf('');
+      const stateOf = (id: string) => all.relatives.find((row) => row.id === id)?.account;
+      expect(stateOf(s.none)).toEqual({ state: 'none', resetAt: null, telegram: false });
+      expect(stateOf(s.waiting)).toEqual({ state: 'waiting', resetAt: null, telegram: false });
+      expect(stateOf(s.reset)).toMatchObject({ state: 'waiting', telegram: false });
+      expect(stateOf(s.reset)?.resetAt).not.toBeNull();
+      expect(stateOf(s.chosen)).toEqual({ state: 'chosen', resetAt: null, telegram: true });
+      // Decision 13 of the review: the chats of a kept account are named whatever the state.
+      expect(stateOf(s.notResponsible)).toEqual({
+        state: 'not_responsible',
+        resetAt: null,
+        telegram: true,
+      });
+      expect(stateOf(s.portalOff)).toEqual({ state: 'none', resetAt: null, telegram: false });
+      expect(stateOf(s.before)?.state).toBe('not_responsible');
+
+      expect(await idsOf('?account=none')).toEqual(sorted([s.none, s.portalOff]));
+      expect(await idsOf('?account=waiting')).toEqual(sorted([s.waiting, s.reset]));
+      expect(await idsOf('?account=chosen')).toEqual([s.chosen]);
+      expect(await idsOf('?account=not_responsible')).toEqual(
+        sorted([s.notResponsible, s.before]),
+      );
+      expect(await idsOf('?telegram=linked')).toEqual(sorted([s.chosen, s.notResponsible]));
+      expect(await idsOf('?telegram=not_linked')).toEqual(
+        sorted([s.none, s.waiting, s.reset, s.portalOff, s.before]),
+      );
+      expect(await idsOf('?account=not_responsible&telegram=linked')).toEqual([s.notResponsible]);
+      expect(await idsOf('?account=not_responsible&telegram=not_linked')).toEqual([s.before]);
+
+      // The Parent page names the same state.
+      const page = parentAccountSchema.parse((await accountOf(s.reset)).body);
+      expect(page.responsible).toBe(true);
+      expect(page.account).toMatchObject({ state: 'waiting', resetAt: stateOf(s.reset)?.resetAt });
+      expect(parentAccountSchema.parse((await accountOf(s.chosen)).body).account).toMatchObject({
+        state: 'chosen',
+        resetAt: null,
+      });
+      expect(parentAccountSchema.parse((await accountOf(s.portalOff)).body).responsible).toBe(true);
+      expect(parentAccountSchema.parse((await accountOf(s.notResponsible)).body).responsible).toBe(
+        false,
+      );
     });
 
-    it('answers 404 in the file for a relative of another branch or unknown, with nothing logged', async () => {
-      const south = await classWithParent(t.south);
-      await printed(south.classId, undefined, t.south, southVice);
-      for (const id of [south.relativeId, UNKNOWN]) {
-        const before = await rowsOf();
+    it('clears the date of a reset when a slip is printed after it', async () => {
+      const { classId, relativeId } = await classWithParent();
+      await parents.session(relativeId);
+      expect((await reset(relativeId)).status).toBe(200);
+      const before = parentAccountSchema.parse((await accountOf(relativeId)).body).account;
+      expect(before?.resetAt).not.toBeNull();
+      await printed(classId, { language: 'uz', printAgain: [relativeId] });
+      const after = parentAccountSchema.parse((await accountOf(relativeId)).body).account;
+      expect(after).toMatchObject({ state: 'waiting', resetAt: null });
+      const row = (await listOf('?account=waiting')).relatives.find((one) => one.id === relativeId);
+      expect(row?.account).toEqual({ state: 'waiting', resetAt: null, telegram: false });
+    });
+
+    it('gives the Principal no account and refuses the filters (403)', async () => {
+      const { relativeId } = await classWithParent();
+      const answer = await listOf('', t.principal);
+      expect(answer.relatives.find((row) => row.id === relativeId)?.account).toBeNull();
+      expect(answer.familyAccountsSwitched).toBeNull();
+      for (const query of ['?account=none', '?telegram=linked', '?account=chosen&telegram=linked']) {
         refusedWith(
-          await t.post('/api/people/parent-accounts/never-used/export', t.north, {
-            ids: [id],
-            columns: ['name'],
-            selection: 'ticked',
-            search: '',
-            filters: {},
-          }),
-          404,
-          'not_found',
+          await t.get(`/api/people/relatives${query}`, t.north, t.principal),
+          403,
+          'parent_accounts_only',
         );
+      }
+    });
+
+    it('decides from the roles of the branch: a Principal here who is Vice Principal elsewhere', async () => {
+      const { relativeId } = await classWithParent();
+      const browser = await signInKit(t.app, {
+        newAccountsHold: { role: 'principal', branchId: t.north },
+      }).completeSession('Twobranch', 'Rahimov');
+      await classes.role(browser.account.id, t.south, 'academic_vice_principal');
+      const answer = await listOf('', browser.cookie);
+      expect(answer.relatives.find((row) => row.id === relativeId)?.account).toBeNull();
+      refusedWith(
+        await t.get('/api/people/relatives?account=none', t.north, browser.cookie),
+        403,
+        'parent_accounts_only',
+      );
+      const file = await exportOf({ ids: [relativeId], filters: {} }, browser.cookie);
+      expect(file.status).toBe(403);
+      // In the south, where the account is Vice Principal, the filter is allowed.
+      const south = await t.get('/api/people/relatives?account=none', t.south, browser.cookie);
+      expect(south.status, JSON.stringify(south.body)).toBe(200);
+    });
+
+    it('answers whether the switch is made to the Super Admin only', async () => {
+      expect((await listOf('', t.admin)).familyAccountsSwitched).toBe(false);
+      expect((await listOf('', t.vicePrincipal)).familyAccountsSwitched).toBeNull();
+      await parents.switched(t.clock.now(), async () => {
+        expect((await listOf('', t.admin)).familyAccountsSwitched).toBe(true);
+      });
+    });
+
+    it('exports the rows of the filters only, logged with the filters and the row count', async () => {
+      const s = await eachState();
+      const file = await exportOf({ ids: [s.waiting, s.reset], filters: { account: 'waiting' } });
+      expect(file.status).toBe(200);
+      const { sheet } = await fileOf(file);
+      expect(sheet.rows).toHaveLength(2);
+      const [entry] = (await t.entries('relative.export')).slice(-1);
+      expect(entry).toMatchObject({
+        branch_id: t.north,
+        details: { rows: 2, filters: { account: 'waiting' } },
+      });
+      // A row the filters leave out is 404, as another branch's and an unknown one.
+      const south = await classWithParent(t.south);
+      for (const [ids, filters] of [
+        [[s.waiting, s.chosen], { account: 'waiting' }],
+        [[s.none], { telegram: 'linked' }],
+        [[s.waiting], { phone: 'no_valid_phone' }],
+        [[south.relativeId], {}],
+        [[UNKNOWN], {}],
+      ] as const) {
+        const before = await rowsOf();
+        const refused = await exportOf({ ids, filters });
+        expect(refused.status).toBe(404);
+        expect(await rowsOf()).toEqual(before);
+      }
+      // A list searched by name exports the rows the search kept (the ids sent).
+      const searched = await exportOf({ ids: [s.chosen], search: 'Kit', filters: {} });
+      expect(searched.status).toBe(200);
+      expect((await fileOf(searched)).sheet.rows).toHaveLength(1);
+      // A filter value the list does not have is refused.
+      expect((await exportOf({ ids: [s.none], filters: { account: 'signed_in' } })).status).toBe(
+        400,
+      );
+    });
+
+    it('refuses the file to the Principal, a Tutor and a Teacher', async () => {
+      const { relativeId } = await classWithParent();
+      for (const cookie of [t.principal, tutor, t.teacher]) {
+        const before = await rowsOf();
+        const refused = await exportOf({ ids: [relativeId], filters: {} }, cookie);
+        expect(refused.status).toBe(403);
         expect(await rowsOf()).toEqual(before);
       }
     });
 
-    it('refuses the Principal, a Tutor and a Teacher', async () => {
-      for (const cookie of [t.principal, tutor, t.teacher]) {
-        refusedWith(
-          await t.get('/api/people/parent-accounts/never-used', t.north, cookie),
-          403,
-          'permission_denied',
-        );
-      }
+    it('answers 404 for the removed report of Parent accounts never used', async () => {
+      refusedWith(
+        await t.get('/api/people/parent-accounts/never-used', t.north, t.admin),
+        404,
+        'not_found',
+      );
+      refusedWith(
+        await t.post(
+          '/api/people/parent-accounts/never-used/export',
+          t.north,
+          { ids: [UNKNOWN], columns: ['name'], selection: 'ticked', search: '', filters: {} },
+          t.admin,
+        ),
+        404,
+        'not_found',
+      );
     });
   });
 

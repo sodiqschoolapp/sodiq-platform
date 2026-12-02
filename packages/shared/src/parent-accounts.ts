@@ -151,14 +151,22 @@ export type ParentClassParams = z.infer<typeof parentClassParamsSchema>;
 /** The account part of the Parent page. `account` is null before the first print. */
 export const parentAccountSchema = z.object({
   /**
-   * Task 11.34: the relative is the responsible relative (main contact, portal access on) of an
-   * active student of the branch. Only the responsible relative holds the family account.
+   * Task 11.34: the relative is the responsible relative of an active student of the branch. Task
+   * 11.39 (decision 3 of #433, Look first): the main contact, whatever the link's portal access
+   * (`04`: "The main contact is the responsible relative"). Only the responsible relative holds
+   * the family account.
    */
   responsible: z.boolean(),
   account: z
     .object({
       login: z.string(),
-      signedIn: z.boolean(),
+      /**
+       * Task 11.39 (`04`, Family account): waiting for the parent to choose a password (a first
+       * slip, a reset), or a password chosen by the parent.
+       */
+      state: z.enum(['waiting', 'chosen']),
+      /** The moment of the reset while the account waits for its password; `null` otherwise. */
+      resetAt: z.iso.datetime().nullable(),
       lastSignInAt: z.iso.datetime().nullable(),
       slip: parentSlipSchema.nullable(),
       /** Task 11.35: the open Telegram links, the earliest first; never the Telegram id. */
@@ -168,22 +176,6 @@ export const parentAccountSchema = z.object({
 });
 
 export type ParentAccount = z.infer<typeof parentAccountSchema>;
-
-/** The report of Parent accounts never used: no password ever chosen (decision 8). */
-export const parentsNeverUsedSchema = z.object({
-  accounts: z.array(
-    z.object({
-      relativeId: z.uuid(),
-      fullName: z.string(),
-      login: z.string(),
-      children: z.array(parentChildSchema),
-      slip: parentSlipSchema.nullable(),
-      expired: z.boolean(),
-    }),
-  ),
-});
-
-export type ParentsNeverUsed = z.infer<typeof parentsNeverUsedSchema>;
 
 /**
  * Task 11.31: the Parent logins made again (`edge/people-roles-accounts`, the attempt limit:

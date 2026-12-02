@@ -11,8 +11,6 @@ import {
   type ParentSlipList,
   type ParentSlipPrint,
   type ParentSlipState,
-  type ParentsNeverUsed,
-  type ParentsNeverUsedExport,
   type PrintedParentSlip,
   type PrintedParentSlips,
   type SchoolDate,
@@ -23,11 +21,9 @@ import { CONFIG } from '../../config/config.module.js';
 import type { AppConfig } from '../../config/config.js';
 import { transactionMoment, Transactions, type Transaction } from '../../database/transactions.js';
 import { ApiException } from '../../http/api-exception.js';
-import type { XlsxFile } from '../../http/xlsx.js';
 import { branchToday } from '../access/taught-scope.js';
 import type { Access } from '../access/permission.guard.js';
 import { Audit } from '../audit/audit.service.js';
-import { exportList, oneCell } from '../audit/export-list.js';
 import { Accounts, prepareFirstPassword } from '../auth/accounts.service.js';
 import { PasswordResets } from '../auth/password-resets.service.js';
 import { Sessions } from '../auth/sessions.service.js';
@@ -36,6 +32,7 @@ import { TelegramLinks } from '../auth/telegram-links.js';
 import { SignInThrottle } from '../auth/sign-in-throttle.service.js';
 import { notFound } from '../setup/setup-refusals.js';
 import { createParentAccount, lockRelativeAccounts } from './parent-account-create.js';
+import { parentAccountStates } from './parent-account-state.js';
 import { staffOfRelatives } from './same-person.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -106,8 +103,8 @@ export { parentLoginBase } from './parent-account-create.js';
 
 /**
  * The Parent accounts of relatives (task 11.1; `10`, Signing in; `edge/close-relatives`): the
- * slips of a class, the reset, the account part of the Parent page and the report of accounts
- * never used. The guard lets in the Super Admin and the Academic Vice Principal of the branch
+ * slips of a class, the reset and the account part of the Parent page (the report of accounts
+ * never used is removed by task 11.39: the Parents list's filters take its place). The guard lets in the Super Admin and the Academic Vice Principal of the branch
  * of the request (`parent_accounts`); every route here reads the relatives through the branch
  * filter and checks that a child of the branch is active today (decision 7).
  *
@@ -415,10 +412,12 @@ export class ParentAccounts {
     return this.transactions.run(access.branchIds, async (transaction) => {
       const today = await branchToday(transaction, branchId);
       const one = await this.inScope(transaction, relativeId, today);
-      // Task 11.34: whether the relative holds a family account here (a slip would be printed).
-      const responsible = (await this.ofBranch(transaction, today)).some(
-        (row) => row.relative_id === relativeId,
+      // Task 11.39: the state as the Parents list reads it (decision 3 of #433, Look first: the
+      // main contact is the responsible relative, whatever the link's portal access).
+      const state = (await parentAccountStates(transaction, branchId, today, [relativeId])).get(
+        relativeId,
       );
+      const responsible = state !== undefined && state.state !== 'not_responsible';
       if (one.accountId === null || one.login === null) {
         return { responsible, account: null };
       }
@@ -432,7 +431,8 @@ export class ParentAccounts {
         responsible,
         account: {
           login: one.login,
-          signedIn: one.mustChangePassword === false,
+          state: one.mustChangePassword === false ? 'chosen' : 'waiting',
+          resetAt: state?.resetAt ?? null,
           lastSignInAt: at === null ? null : new Date(at).toISOString(),
           slip: await this.slipOf(transaction, one.accountId, branchId, this.realClock.now()),
           // Task 11.35: the open Telegram links (`10`, Telegram: "the Parent page shows the same
@@ -449,113 +449,6 @@ export class ParentAccounts {
         },
       };
     });
-  }
-
-  /**
-   * The report of Parent accounts never used (`edge/close-relatives`: "a report lists Parent
-   * accounts never used"): the relatives of the active students of the branch whose account
-   * has no password chosen yet (`password_changed_at` empty, decision 8). Each read is logged
-   * as an export with its row count (decision 8).
-   */
-  async neverUsed(access: Access, requestId: string): Promise<ParentsNeverUsed> {
-    return this.transactions.run(access.branchIds, async (transaction) => {
-      const accounts = await this.neverUsedRows(transaction, access);
-      await this.audit.record(transaction, {
-        branchId: branchOf(access),
-        actorId: access.accountId,
-        assignmentId: access.assignmentId,
-        action: 'parent_account.never_used',
-        details: { rows: accounts.length },
-        requestId,
-      });
-      return { accounts };
-    });
-  }
-
-  /** The Excel file of the report, from the rows the report reads (an export, logged). */
-  async neverUsedFile(
-    access: Access,
-    request: ParentsNeverUsedExport,
-    requestId: string,
-  ): Promise<XlsxFile> {
-    return this.transactions.run(access.branchIds, async (transaction) => {
-      const accounts = await this.neverUsedRows(transaction, access);
-      type Row = ParentsNeverUsed['accounts'][number];
-      return exportList<Row, ParentsNeverUsedExport['columns'][number]>(
-        transaction,
-        this.audit,
-        this.realClock,
-        access,
-        requestId,
-        {
-          list: 'parents_never_used',
-          action: 'parent_account.never_used_export',
-          request,
-          rows: new Map(accounts.map((row) => [row.relativeId, row])),
-          allowed: () => true,
-          columns: {
-            name: oneCell(
-              (texts) => texts.parents_never_used.columns.name,
-              (row) => row.fullName,
-            ),
-            login: oneCell(
-              (texts) => texts.parents_never_used.columns.login,
-              (row) => row.login,
-            ),
-            children: oneCell(
-              (texts) => texts.parents_never_used.columns.children,
-              (row) =>
-                row.children.map((child) => `${child.lastName} ${child.firstName}`).join(', '),
-            ),
-            printedAt: oneCell(
-              (texts) => texts.parents_never_used.columns.printedAt,
-              (row) => row.slip?.printedAt.slice(0, 10) ?? null,
-            ),
-            validUntil: oneCell(
-              (texts) => texts.parents_never_used.columns.validUntil,
-              (row) => row.slip?.validUntil.slice(0, 10) ?? null,
-            ),
-            expired: oneCell(
-              (texts) => texts.parents_never_used.columns.expired,
-              (row, texts) => (row.expired ? texts.yes : texts.no),
-            ),
-          },
-        },
-      );
-    });
-  }
-
-  private async neverUsedRows(
-    transaction: Transaction,
-    access: Access,
-  ): Promise<ParentsNeverUsed['accounts']> {
-    const branchId = branchOf(access);
-    const today = await branchToday(transaction, branchId);
-    const rows = grouped(await this.ofBranch(transaction, today));
-    const now = this.realClock.now();
-    const result: ParentsNeverUsed['accounts'] = [];
-    for (const one of rows) {
-      if (one.accountId === null || one.login === null) {
-        continue;
-      }
-      const account = await transaction
-        .selectFrom('accounts')
-        .select(['password_changed_at', 'password_expires_at'])
-        .where('id', '=', one.accountId)
-        .executeTakeFirstOrThrow();
-      if (account.password_changed_at !== null) {
-        continue;
-      }
-      result.push({
-        relativeId: one.relativeId,
-        fullName: one.fullName,
-        login: one.login,
-        children: one.children,
-        slip: await this.slipOf(transaction, one.accountId, branchId, now),
-        expired: account.password_expires_at !== null && account.password_expires_at <= now,
-      });
-    }
-    return result;
   }
 
   /** The class of the branch of the request, or 404. */
