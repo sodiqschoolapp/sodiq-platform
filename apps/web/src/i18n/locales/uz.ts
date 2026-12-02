@@ -1876,9 +1876,6 @@ export const uz: Texts<'one' | 'other'> = {
       PastMarksController_upload: 'Oʻtgan baholar faylini yuklash',
       PastMarksController_withdraw: 'Oʻtgan baholar yuklamasini qaytarib olish',
       ParentAccountsController_account: 'Ota-ona akkauntini koʻrish',
-      ParentAccountsController_neverUsed: 'Foydalanilmagan ota-ona akkauntlari',
-      ParentAccountsController_neverUsedFile:
-        'Foydalanilmagan ota-ona akkauntlarini eksport qilish',
       ParentAccountsController_print: 'Sinf ota-onalari varaqalarini chop etish',
       ParentAccountsController_reset: 'Ota-ona parolini tiklash',
       ParentAccountsController_slipList: 'Sinf ota-onalari varaqalari',
@@ -1960,6 +1957,7 @@ export const uz: Texts<'one' | 'other'> = {
       RelativesController_edit: 'Qarindoshni oʻzgartirish',
       RelativesController_editLink: 'Qarindoshning portalga kirishini almashtirish',
       RelativesController_link: 'Qarindoshni oʻquvchiga bogʻlash',
+      RelativesController_export: 'Ota-onalar roʻyxatini eksport qilish',
       RelativesController_list: 'Qarindoshlar roʻyxati',
       RelativesController_merge: 'Qarindoshlarni birlashtirish',
       RelativesController_noValidPhone: 'Amaldagi telefoni yoʻq qarindoshlar',
