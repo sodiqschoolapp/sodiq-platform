@@ -496,6 +496,9 @@ async function clearCells(
  * not changed since its clear takes its value again (`changed_how`
  * `exemption`); a number the work no longer takes (a lower total, "not held")
  * stays cleared, and its row is given back all the same. Returns how many.
+ * Task 11.43 (0208): a classwork number is not given back to a student marked 0 or 3 in the
+ * lesson (a pair stored before 0208 that the exemption cleared): the mark comes back, the number
+ * stays cleared and in the cell's history and in `exemption_clears`.
  */
 async function giveBack(
   transaction: Transaction,
@@ -517,6 +520,7 @@ async function giveBack(
       'journal_cells.work_id',
       'journal_works.total',
       'journal_works.not_held',
+      'journal_works.kind',
     ])
     .where('exemption_clears.lesson_id', '=', lessonId)
     .where('exemption_clears.student_id', '=', studentId)
@@ -527,9 +531,20 @@ async function giveBack(
     .execute();
   let given = 0;
   for (const row of rows) {
-    const fits =
+    let fits =
       row.work_id === null ||
       (row.not_held !== true && row.total !== null && (row.score ?? 0) <= row.total);
+    if (fits && row.kind === 'classwork' && row.score !== null) {
+      // The mark as it is now, after the attendance cell's own give-back above (it comes first).
+      const attendance = await transaction
+        .selectFrom('journal_cells')
+        .select('mark')
+        .where('lesson_id', '=', lessonId)
+        .where('student_id', '=', studentId)
+        .where('work_id', 'is', null)
+        .executeTakeFirst();
+      if (attendance?.mark === 0 || attendance?.mark === 3) fits = false;
+    }
     if (row.version === row.cleared_version && fits) {
       await transaction
         .updateTable('journal_cells')

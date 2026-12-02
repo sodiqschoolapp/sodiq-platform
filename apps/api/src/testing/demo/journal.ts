@@ -477,11 +477,11 @@ export async function fillJournals(input: {
     });
     let written = open.length;
     if (leaveNumbers || !lesson.canEnterWorks) return written;
-    const columns: { workId: string; total: number }[] = [];
+    const columns: { workId: string; total: number; kind: 'classwork' | 'homework' }[] = [];
     for (const work of lesson.works) {
       if (work.notHeld) continue;
       if (work.id !== null && work.total !== null) {
-        columns.push({ workId: work.id, total: work.total });
+        columns.push({ workId: work.id, total: work.total, kind: work.kind });
         continue;
       }
       const column =
@@ -493,15 +493,15 @@ export async function fillJournals(input: {
         total,
         version: work.version,
       });
-      columns.push({ workId: saved.id, total });
+      columns.push({ workId: saved.id, total, kind: work.kind });
     }
-    const saves = open
-      .filter((student) => {
-        const mark = markOf.get(student.id);
-        return mark === 1 || mark === 2;
-      })
-      .flatMap((student) =>
-        columns.map((column) => {
+    // Task 11.43 (the owner, 2 December 2026): a classwork number for students marked present or
+    // late only (0208 refuses one on a 0 or 3); a homework for every student, absent ones included.
+    const saves = open.flatMap((student) => {
+      const mark = markOf.get(student.id) ?? 1;
+      return columns
+        .filter((column) => column.kind === 'homework' || mark === 1 || mark === 2)
+        .map((column) => {
           const level = Math.min(
             1,
             Math.max(0, (ability.get(student.id) ?? 0.7) + (random() - 0.5) * 0.3),
@@ -512,8 +512,8 @@ export async function fillJournals(input: {
             score: Math.round(level * column.total),
             version: null,
           };
-        }),
-      );
+        });
+    });
     if (saves.length > 0) {
       await as.post(`/api/journal/lessons/${lesson.id}/scores`, { saves });
       written += saves.length;
