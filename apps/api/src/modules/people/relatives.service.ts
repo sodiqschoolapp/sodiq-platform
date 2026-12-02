@@ -77,6 +77,9 @@ const principalOf = (access: Access): string | undefined =>
 const superAdminOf = (access: Access): string | undefined =>
   access.assignments.find((assignment) => assignment.role === 'super_admin')?.id;
 
+/** Task 11.39: the filters of the Parents list that its file applies again. */
+const EXPORT_FILTERS: readonly string[] = ['phone', 'account', 'telegram'];
+
 /** Task 11.39: the family account of the Parents list is for the readers of `parent_accounts`. */
 const readsAccounts = (access: Access): boolean =>
   holderOf(access, 'parent_accounts', 'view') !== undefined;
@@ -141,9 +144,15 @@ export class Relatives {
    * follows the filters"), for the readers of `parent_accounts` `export` (decision 1 of #433,
    * Look first). The rows are read by the list's own query with the filters the screen had
    * (`no_valid_phone`, the account's state, Telegram): an id the filters leave out is 404, as
-   * another branch's or an unknown one. The search is the screen's and narrows the ids sent.
+   * another branch's or an unknown one. A filter the list does not have is refused (400), never
+   * dropped. The search box is the screen's own (name, phone and children in one box, read in the
+   * browser): it narrows the ids sent and is logged, as every list's file does (decision 14 of
+   * #433).
    */
   export(access: Access, request: ParentExport, requestId: string): Promise<XlsxFile> {
+    if (Object.keys(request.filters).some((key) => !EXPORT_FILTERS.includes(key))) {
+      throw new ApiException('validation_failed', 400);
+    }
     const parsed = relativeListQuerySchema.safeParse({
       filter: request.filters.phone,
       account: request.filters.account,

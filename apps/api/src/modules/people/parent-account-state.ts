@@ -71,17 +71,17 @@ export async function parentAccountStates(
 
 function accountOf(row: StateRow): RelativeListAccount {
   const telegram = row.account_id !== null && row.telegram;
+  // The moment of a reset while the account waits for its password, also of an account kept by
+  // a relative who is not responsible (the Parent page shows that account's state).
+  const waiting = row.account_id !== null && row.must_change_password === true;
+  const resetAt =
+    waiting && row.password_reset_at !== null ? row.password_reset_at.toISOString() : null;
   if (!row.responsible) {
-    return { state: 'not_responsible', resetAt: null, telegram };
+    return { state: 'not_responsible', resetAt, telegram };
   }
   if (row.account_id === null) {
     return { state: 'none', resetAt: null, telegram: false };
   }
-  const waiting = row.must_change_password === true;
   const state: ParentAccountState = waiting ? 'waiting' : 'chosen';
-  return {
-    state,
-    resetAt: waiting && row.password_reset_at !== null ? row.password_reset_at.toISOString() : null,
-    telegram,
-  };
+  return { state, resetAt, telegram };
 }

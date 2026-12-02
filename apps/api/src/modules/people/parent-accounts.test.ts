@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import {
   BRANCH_HEADER,
+  EXPORT_TEXTS,
   parentAccountSchema,
   parentSlipListSchema,
   printedParentSlipsSchema,
@@ -1379,14 +1380,76 @@ describe('the Parent accounts', () => {
         expect(refused.status).toBe(404);
         expect(await rowsOf()).toEqual(before);
       }
-      // A list searched by name exports the rows the search kept (the ids sent).
-      const searched = await exportOf({ ids: [s.chosen], search: 'Kit', filters: {} });
-      expect(searched.status).toBe(200);
-      expect((await fileOf(searched)).sheet.rows).toHaveLength(1);
+      // The other two filters return their rows too.
+      await t.database.migrator
+        .updateTable('relatives')
+        .set({ phone_invalid_since: new Date('2026-10-01T07:00:00Z') })
+        .where('id', '=', s.none)
+        .execute();
+      const invalid = await exportOf({ ids: [s.none], filters: { phone: 'no_valid_phone' } });
+      expect(invalid.status).toBe(200);
+      expect((await fileOf(invalid)).sheet.rows).toHaveLength(1);
+      const linked = await exportOf({
+        ids: [s.chosen, s.notResponsible],
+        filters: { telegram: 'linked' },
+      });
+      expect(linked.status).toBe(200);
+      expect((await fileOf(linked)).sheet.rows).toHaveLength(2);
+      // A filter the list does not have is refused, never dropped (a misspelled key).
+      for (const filters of [{ acount: 'waiting' }, { search: 'Kit' }]) {
+        const before = await rowsOf();
+        expect((await exportOf({ ids: [s.waiting], filters })).status).toBe(400);
+        expect(await rowsOf()).toEqual(before);
+      }
       // A filter value the list does not have is refused.
       expect((await exportOf({ ids: [s.none], filters: { account: 'signed_in' } })).status).toBe(
         400,
       );
+    });
+
+    it('gives the Super Admin the file with the account columns, and 404 for a south relative from the north', async () => {
+      const s = await eachState();
+      const file = await exportOf({ ids: [s.waiting, s.chosen], filters: {} }, t.admin);
+      expect(file.status).toBe(200);
+      const { sheet } = await fileOf(file);
+      const states = Object.values(EXPORT_TEXTS).map((texts) => texts.parentAccountStates);
+      expect(states.some((names) => String(sheet.rows[0]?.[1]) === names.waiting)).toBe(true);
+      expect(states.some((names) => String(sheet.rows[1]?.[1]) === names.chosen)).toBe(true);
+      const south = await classWithParent(t.south);
+      const before = await rowsOf();
+      expect((await exportOf({ ids: [south.relativeId], filters: {} }, t.admin)).status).toBe(404);
+      expect(await rowsOf()).toEqual(before);
+    });
+
+    // The permission review of the code: a family account held for a child of another branch
+    // tells this branch nothing; the relative is "not the responsible relative" here.
+    it('reads a relative responsible only in the south as not responsible in the north', async () => {
+      const north = await classWithParent();
+      const relative = await parents.relativeOf(t.north, north.studentId, {
+        fullName: 'Ulugʻbek Nazarov',
+      });
+      await parents.childOf(t.south, relative);
+      await parents.account(relative);
+      const row = (await listOf('')).relatives.find((one) => one.id === relative);
+      expect(row?.account?.state).toBe('not_responsible');
+      for (const state of ['waiting', 'chosen', 'none'] as const) {
+        expect((await listOf(`?account=${state}`)).relatives.map((one) => one.id)).not.toContain(
+          relative,
+        );
+      }
+      expect((await listOf('?account=not_responsible')).relatives.map((one) => one.id)).toContain(
+        relative,
+      );
+      const before = await rowsOf();
+      expect((await exportOf({ ids: [relative], filters: { account: 'waiting' } })).status).toBe(
+        404,
+      );
+      expect(await rowsOf()).toEqual(before);
+      // In the south the same relative is responsible, waiting for a password.
+      const south = (await listOf('', t.admin, t.south)).relatives.find(
+        (one) => one.id === relative,
+      );
+      expect(south?.account?.state).toBe('waiting');
     });
 
     it('refuses the file to the Principal, a Tutor and a Teacher', async () => {

@@ -538,6 +538,46 @@ describe('Change responsible (task 11.32)', () => {
       });
     }
 
+    // The spec review of the code: the save of a new main contact reads the brothers and sisters
+    // again after its locks (`relative_family`), as Change responsible to a linked one does.
+    const newMain = (seen: string[]) => ({
+      to: {
+        kind: 'new',
+        relative: { fullName: 'Bahodir Qodirov', phone: null, workplace: '', email: '' },
+        relationship: 'guardian',
+      },
+      previous: 'keep',
+      forSiblings: true,
+      seen,
+    });
+
+    for (const [onA, onB] of [
+      ['uncle', 'uncle'],
+      ['father', 'uncle'],
+      ['uncle', 'father'],
+    ]) {
+      it(`a new main contact of a child whose main contact is ${onA} of it and ${onB} of another moves that child alone`, async () => {
+        const { a, b, shared } = await sharedBy(onA ?? '', onB ?? '');
+        // A brother or sister named as seen is refused: there is none.
+        const refusedSave = await change(a.id, newMain([b.id]));
+        expect(refusedSave.status, JSON.stringify(refusedSave.body)).toBe(409);
+        expect(await mainOf(a.id)).toBe(shared);
+        const response = await change(a.id, newMain([]));
+        expect(response.status, JSON.stringify(response.body)).toBe(200);
+        expect(await mainOf(a.id)).not.toBe(shared);
+        expect(await mainOf(b.id)).toBe(shared);
+      });
+    }
+
+    it('a new main contact of a child whose main contact is father of both moves the brother too', async () => {
+      const { a, b, shared } = await sharedBy('father', 'father');
+      const response = await change(a.id, newMain([b.id]));
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      const main = await mainOf(a.id);
+      expect(main).not.toBe(shared);
+      expect(await mainOf(b.id)).toBe(main);
+    });
+
     it('a main contact linked as father of both: B is a brother, moved with "for them too"', async () => {
       const { a, b, mother } = await sharedBy('father', 'father');
       for (const relativeId of [mother, null]) {

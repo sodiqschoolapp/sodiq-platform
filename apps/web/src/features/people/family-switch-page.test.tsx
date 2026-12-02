@@ -138,12 +138,20 @@ describe('the switch to family accounts', () => {
       fakeApi({
         'GET /api/auth/session': () => json(sessionAs(role)),
         'GET /api/people/relatives': () =>
-          json({ relatives: [], searchesPhone: true, canEdit: true, familyAccountsSwitched: null }),
+          // The server answers whether the switch is made to the Super Admin only (task 11.39).
+          json({
+            relatives: [],
+            searchesPhone: true,
+            canEdit: true,
+            familyAccountsSwitched: role === 'super_admin' ? false : null,
+          }),
         'GET /api/people/parent-accounts/logins-to-remake': () =>
           json({ accounts: [], cannotMake: 0 }),
       });
       renderApp('/people/parents');
       await screen.findByRole('heading', { name: en.people.relatives.title });
+      // The list has answered (its empty state) before the link is judged.
+      await screen.findByText(en.people.relatives.emptyTitle);
       expect(screen.queryByRole('link', { name: en.people.familySwitch.link }) !== null).toBe(
         shown,
       );
