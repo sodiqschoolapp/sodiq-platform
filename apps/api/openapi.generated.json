@@ -149900,6 +149900,12 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "soat": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "problem": {
                             "type": "string",
                             "enum": [
@@ -149914,6 +149920,7 @@
                           "grade",
                           "weekday",
                           "lessonNumber",
+                          "soat",
                           "problem"
                         ],
                         "additionalProperties": false

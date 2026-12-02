@@ -33925,6 +33925,7 @@ export interface operations {
                             grade: number;
                             weekday: 1 | 2 | 3 | 4 | 5 | 6 | 7;
                             lessonNumber: number;
+                            soat: number | null;
                             /** @enum {string} */
                             problem: "removed" | "reordered";
                         }[];
