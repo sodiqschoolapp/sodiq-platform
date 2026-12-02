@@ -1011,6 +1011,9 @@ function WorkFields({
     });
   };
   const titleLabel = t(`journal.works.${tab.kind}Title`);
+  const titleRequired = requiredOf(planWorkRenameSchema, { title }, 'title', {
+    read: (values) => ({ title: values.title, baseTitle: storedTitle }),
+  });
   return (
     <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
       <div className="grid gap-2">
@@ -1033,9 +1036,7 @@ function WorkFields({
         <label className="grid gap-1 text-sm">
           <span className="font-semibold">
             {titleLabel}
-            {requiredOf(planWorkRenameSchema, { title }, 'title', {
-              read: (values) => ({ title: values.title, baseTitle: storedTitle }),
-            }) && (
+            {titleRequired && (
               <>
                 {' '}
                 <RequiredMark />
@@ -1048,7 +1049,8 @@ function WorkFields({
               value={title}
               autoComplete="off"
               enterKeyHint="done"
-              aria-required="true"
+              // The title of a work, required (task 11.18, from `planWorkRenameSchema`).
+              aria-required={titleRequired}
               aria-invalid={problem === undefined ? undefined : true}
               readOnly={!renamable}
               data-lesson-mode-title={tab.kind}

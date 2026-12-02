@@ -56,6 +56,8 @@ export const WEB_LIST_TESTS = [
   'src/i18n/locales.test.ts',
   'tooling/hard-coded-text.test.ts',
   'tooling/platform-map.test.ts',
+  // Task 11.38: it walks every component for its fields; a new field outside a form fails it.
+  'tooling/required-marks.test.ts',
 ];
 
 /** Never run locally: the timing run measures under load (`speed.database.test.ts`). */
