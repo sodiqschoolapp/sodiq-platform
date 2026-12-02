@@ -5,8 +5,8 @@ Newest entry first. Each finished task adds an entry: what was built, what was l
 ## 2 December 2026: journal rules, classwork on absent students, homework for all, Delete, titles of 100 (task 11.43)
 
 - Built: no classwork number or "-" for a student marked 0 or 3 (`classwork_on_absent` in `saveCells`, the deferred trigger of 0208 with an advisory lock; every writer of cells keeps it); homework open to and waited for from every student (`waitedForWork` in `packages/shared`, `PREPARED_SHAPE` 5); the question "Clear the classwork numbers?"; Delete for works made in the journal with their total (0209), "not held" for works of the plan only; titles of 100. The phone and the grid lock the classwork box with the mark's word. Handbook `06-journal.md`.
-- Tests: `classwork-absent.database.test.ts`, `journal-works.database.test.ts`, `journal-works.test.ts`, `journal-saves.test.ts`, `exemptions.test.ts`, `journal-transfers.test.ts`, `student-merges.test.ts`, `lesson-status.test.ts` (shared), the web tests of lesson mode, the grid and attendance, `journal-phone.spec.ts`.
-- Left out: nothing of the task.
+- Tests: `classwork-absent.database.test.ts`, `journal-works.database.test.ts`, `journal-works.test.ts`, `journal-saves.test.ts`, `exemptions.test.ts`, `journal-transfers.test.ts`, `student-merges.test.ts`, `lesson-status.test.ts` (shared), the web tests of lesson mode, the grid and attendance, `journal-phone.spec.ts`. Migrations 0208, 0209 (the named delete of a work), 0210 (the guard on a change of value).
+- Left out (named in the report of #436): the same-moment tests of copy attendance and "Mark the rest not graded" against a mark save, a browser test of Delete, route tests through the plan editors at 100, a test of the exemption give-back beside a "-", and the permission review's should-fixes 2, 3, 5 and 6.
 
 The next sessions must know:
 
