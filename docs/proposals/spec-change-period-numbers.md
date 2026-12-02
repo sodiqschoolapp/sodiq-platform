@@ -1,6 +1,6 @@
 # Spec change proposal: period numbers in place of lesson numbers
 
-Requested by the owner, 27 November 2026. Status: **proposed, revised after the spec review of the plan (section 8); waiting for the owner.** Nothing under `docs/spec/` is changed by this file; the owner runs `/spec-change` when they agree.
+Requested by the owner, 27 November 2026. Status: **replaced on 2 December 2026, never applied.** The owner chose a bell schedule matched by clock time over a slot type that counts as a period (`docs/proposals/spec-change-phone-journal-and-account-lists.md`, §2b). Its inventory of every place a lesson number is shown, typed or stored (sections 1 to 3) stays the map for task 11.41. Earlier status: proposed, revised after the spec review of the plan (section 8); waiting for the owner. Nothing under `docs/spec/` is changed by this file; the owner runs `/spec-change` when they agree.
 
 ## 0. The request, in short
 

@@ -71,11 +71,11 @@ Nothing opens without an approved request, also when the school itself caused th
 
 ## In the journal
 
-- The header of each lesson shows the lesson number and the topic, shortened to fit. Clicking it opens the lesson card: number, date, slot, topic, classworks, homeworks, objectives, materials.
+- The header of each lesson shows the lesson number and the topic, shortened to fit. Clicking it opens the lesson card: number, date, soat (`03`, Bell schedule), topic, classworks, homeworks, objectives, materials.
 - Columns follow the plan. A lesson has one classwork column for each classwork of its plan item, and one homework column for each homework of its plan item. A lesson with neither shows attendance only; no empty columns are shown. The titles come from the plan, so to grade a work the teacher only sets the total and types the numbers. If a planned work was not done or not graded, the teacher marks it "not held" and its column is removed from that lesson; this is kept in history. A work that was not in the plan is added on the lesson card or in the plan, under the rules below.
 - The lesson card lists the homeworks of this lesson's plan item, which are this lesson's homework columns.
 - Future lessons are shown as columns with number and topic, so the teacher sees what comes next. Nothing can be entered in them.
-- In lesson mode on a phone, topic, classwork and homework are at the top of the screen.
+- In lesson mode on a phone, the topic and the works are edited on the page itself, under the rules of the lesson card below: the topic field, and the classwork and homework tabs where typing a title adds a work (`07`, Lesson mode).
 - The lesson card is a second way into the plan item of its lesson. The plan's owner can change the topic, the objectives and links, the materials and the works there, under the same rules as in the plan: freely while that row is open (inside the window, or for the days of an approved request); otherwise the card offers to send an edit request for that lesson.
 - One exception keeps a missing plan from blocking grading: at a held lesson whose plan item is missing (the plan is missing or the row is empty), whoever may enter the lesson's data, the teacher or the substitute, can add classworks and homeworks in the journal at any time. Each is written into the lesson's plan item, created for it (with the plan, when there is none), and marked in the plan's history as added in the journal; the plan's editor shows it like any work. The item's topic stays empty until the owner writes it, so the plan stays incomplete until then.
 - Students and parents see the topic and the homework from Release 2.
