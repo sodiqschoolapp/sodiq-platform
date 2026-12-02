@@ -21,6 +21,7 @@ export {
 } from './day.js';
 export {
   bellProblems,
+  chooseSoat,
   numberDay,
   sameBells,
   slotsOfSoat,
@@ -28,6 +29,7 @@ export {
   soatOfLesson,
   type Bell,
   type BellProblems,
+  type SoatChoice,
   type Bells,
   type NumberedSlot,
 } from './bells.js';

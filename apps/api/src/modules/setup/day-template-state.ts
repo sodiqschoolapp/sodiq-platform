@@ -12,12 +12,14 @@ import {
 import {
   dayEndsAfterMidnight,
   dayTimes,
+  numberDay,
   isInForceOn,
   templateFor,
   type CalendarEntry,
   type Day,
 } from '@sodiq/timetable-rules';
 import type { Transaction } from '../../database/transactions.js';
+import { bellsOn, loadBells, type BellsStore } from './bells-state.js';
 import { isWithdrawn } from './dated-rows.js';
 
 /**
@@ -55,6 +57,7 @@ export interface VersionRow {
 
 export interface TemplateState {
   readonly id: string;
+  readonly branchId: string;
   readonly name: string;
   readonly archivedAt: Date | null;
   /** Oldest first, withdrawn ones included (the rules skip them). */
@@ -66,10 +69,12 @@ export interface TemplateStore {
   readonly templates: ReadonlyMap<string, TemplateState>;
   /** Withdrawn ones included (the rules skip them). */
   readonly assignments: readonly Assignment[];
+  /** The bell schedules of the branches read (task 11.41). */
+  readonly bells: BellsStore;
 }
 
 export async function loadStore(transaction: Transaction): Promise<TemplateStore> {
-  const [slotTypes, lengths, templates, versions, slots, assignments] = await Promise.all([
+  const [slotTypes, lengths, templates, versions, slots, assignments, bells] = await Promise.all([
     transaction
       .selectFrom('slot_types')
       .select(['id', 'name', 'kind', 'archived_at'])
@@ -83,7 +88,7 @@ export async function loadStore(transaction: Transaction): Promise<TemplateStore
       .execute(),
     transaction
       .selectFrom('day_templates')
-      .select(['id', 'name', 'archived_at'])
+      .select(['id', 'branch_id', 'name', 'archived_at'])
       .orderBy('id')
       .execute(),
     transaction
@@ -113,9 +118,11 @@ export async function loadStore(transaction: Transaction): Promise<TemplateStore
       .orderBy('valid_from')
       .orderBy('id')
       .execute(),
+    loadBells(transaction),
   ]);
 
   return {
+    bells,
     slotTypes: new Map(
       slotTypes.map((row) => [
         row.id,
@@ -140,6 +147,7 @@ export async function loadStore(transaction: Transaction): Promise<TemplateStore
         row.id,
         {
           id: row.id,
+          branchId: row.branch_id,
           name: row.name,
           archivedAt: row.archived_at,
           versions: versions
@@ -214,9 +222,14 @@ export function dayOf(store: TemplateStore, templateId: string, date: string): T
     version.startMinutes,
     inputs.map((input) => ({ kind: input.slotType.kind, lengthMinutes: input.lengthMinutes })),
   );
+  const template = store.templates.get(templateId);
+  const numbered = numberDay(
+    day,
+    template === undefined ? null : bellsOn(store.bells, template.branchId, date),
+  );
   return {
     day,
-    slots: day.slots.map((slot, index): TimedSlot => {
+    slots: numbered.map((slot, index): TimedSlot => {
       // One input per slot of the day, in the same order.
       const input = inputs[index] as (typeof inputs)[number];
       return {
@@ -227,7 +240,9 @@ export function dayOf(store: TemplateStore, templateId: string, date: string): T
         lengthMinutes: input.lengthMinutes,
         start: slot.start,
         end: slot.end,
-        lessonNumber: slot.lessonNumber,
+        lessonOrder: slot.lessonOrder,
+        soat: slot.soat,
+        soatsCovered: [...slot.soatsCovered],
       };
     }),
   };
@@ -235,7 +250,7 @@ export function dayOf(store: TemplateStore, templateId: string, date: string): T
 
 /** How many lesson slots a day has. */
 export const lessonSlotsOf = (day: Day): number =>
-  day.slots.filter((slot) => slot.lessonNumber !== null).length;
+  day.slots.filter((slot) => slot.kind === 'lesson').length;
 
 /**
  * The resulting template for every working weekday and grade 0 to 11 on the

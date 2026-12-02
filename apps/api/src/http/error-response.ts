@@ -448,6 +448,7 @@ const MESSAGE: Record<ErrorCode, string> = {
   move_other_quarter: 'A one-day move stays inside the lesson’s quarter.',
   move_other_version: 'Another published version is in force on that date.',
   move_no_slot: 'The date has no such lesson slot.',
+  soat_two_lessons: 'The soat holds two lessons of the class; name the lesson by its start.',
   move_unchanged: 'The lesson already has that place.',
   move_room_parts: 'A room is given only for a lesson of one part.',
   bulk_cancel_empty: 'No lesson of the chosen classes in the chosen slots is left to cancel.',

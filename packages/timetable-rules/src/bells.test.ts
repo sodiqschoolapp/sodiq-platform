@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   bellProblems,
+  chooseSoat,
   numberDay,
   sameBells,
   slotsOfSoat,
@@ -185,5 +186,55 @@ describe('sameBells', () => {
     expect(sameBells(AEROPORT, AEROPORT.slice(0, 7))).toBe(false);
     expect(sameBells(null, null)).toBe(true);
     expect(sameBells(AEROPORT, null)).toBe(false);
+  });
+});
+
+describe('chooseSoat', () => {
+  const drifting = dayTimes(at(9, 0), [
+    { kind: 'lesson', lengthMinutes: 35 },
+    { kind: 'lesson', lengthMinutes: 35 },
+    { kind: 'break', lengthMinutes: 10 },
+    { kind: 'lesson', lengthMinutes: 35 },
+  ]);
+
+  it('names the one lesson slot of a soat', () => {
+    expect(chooseSoat(MONDAY, AEROPORT, 7, undefined)).toMatchObject({
+      slot: { start: at(14, 0), lessonOrder: 6 },
+    });
+    expect(chooseSoat(FRIDAY, AEROPORT, 7, undefined)).toMatchObject({
+      slot: { start: at(14, 0), lessonOrder: 5 },
+    });
+  });
+
+  it('names nothing for a lunch soat or one past the day', () => {
+    expect(chooseSoat(MONDAY, AEROPORT, 6, undefined)).toEqual({ problem: 'no_such_lesson_slot' });
+    expect(chooseSoat(MONDAY, AEROPORT, 9, undefined)).toEqual({ problem: 'no_such_lesson_slot' });
+    expect(chooseSoat(MONDAY, AEROPORT, undefined, undefined)).toEqual({
+      problem: 'no_such_lesson_slot',
+    });
+  });
+
+  it('asks which lesson is meant when a soat holds two, and takes the start', () => {
+    expect(chooseSoat(drifting, AEROPORT, 1, undefined)).toEqual({
+      problem: 'soat_two_lessons',
+      starts: [at(9, 0), at(9, 35)],
+    });
+    expect(chooseSoat(drifting, AEROPORT, 1, at(9, 35))).toMatchObject({
+      slot: { start: at(9, 35), lessonOrder: 2 },
+    });
+  });
+
+  it('refuses a start that is no lesson slot or disagrees with the soat', () => {
+    expect(chooseSoat(MONDAY, AEROPORT, 7, at(13, 10))).toEqual({ problem: 'no_such_lesson_slot' });
+    expect(chooseSoat(MONDAY, AEROPORT, 6, at(14, 0))).toEqual({ problem: 'no_such_lesson_slot' });
+    // A lesson in no soat is named by its start alone.
+    const early = dayTimes(at(8, 0), [lesson40]);
+    expect(chooseSoat(early, AEROPORT, undefined, at(8, 0))).toMatchObject({
+      slot: { start: at(8, 0), soat: null },
+    });
+  });
+
+  it('with no bells, the soat is the lesson order', () => {
+    expect(chooseSoat(MONDAY, null, 6, undefined)).toMatchObject({ slot: { start: at(14, 0) } });
   });
 });

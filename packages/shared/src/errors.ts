@@ -791,6 +791,13 @@ export const ERROR_CODES = [
   'move_other_version',
   /** The date has no lesson slot of that number, or none after it for a double lesson (task 5.6a-2). */
   'move_no_slot',
+  /**
+   * A soat typed for a class holds two of its lesson slots (a day template whose lessons drift
+   * against the bells): `details` give each class or group and the starts, and the request names
+   * the lesson by its start (task 11.41, decision 1; `03`, Bell schedule: "the person is asked
+   * which lesson is meant").
+   */
+  'soat_two_lessons',
   /** A one-day move to the place the lesson already has (task 5.6a-2). */
   'move_unchanged',
   /** A room for a one-day move is taken only for a lesson of one part (task 5.6a-2, decision 9). */
@@ -1464,6 +1471,9 @@ export const errorDetailSchema = z.object({
    * it (task 2.4a, decision 3: a student of the branch of the request).
    */
   recordId: z.uuid().optional(),
+  /** On a `soat_two_lessons` (task 11.41): the soat and the starts of the lessons it holds, `HH:MM`. */
+  soat: z.int().optional(),
+  lessonStarts: z.array(z.string()).optional(),
   /**
    * The relative that holds a phone refused as taken (task 2.5a, decision 3):
    * the name and the number of students linked in every branch.

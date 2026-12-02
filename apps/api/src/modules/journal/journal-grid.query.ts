@@ -1,9 +1,10 @@
 import type { RatingExamEntry } from '@sodiq/calc';
 import { classDisplayName } from '@sodiq/shared';
-import { dayOn } from '@sodiq/timetable-rules';
+import { dayOn, soatOfLesson, type Day } from '@sodiq/timetable-rules';
 import { sql } from 'kysely';
 import type { Transaction } from '../../database/transactions.js';
 import { loadCalendarSettings } from '../setup/calendar-state.js';
+import { bellsOn } from '../setup/bells-state.js';
 import { dayOf, loadStore } from '../setup/day-template-state.js';
 import { switchKey, switchesOf } from '../setup/subject-switches.js';
 import { quarterWeightsFit } from '../setup/subject-weights.js';
@@ -294,9 +295,11 @@ export async function journalLessons(
 }
 
 /**
- * The lesson slot of each date whose start is `start`, read from the day
- * template of the unit's lowest grade on that date (as `gradeSlotsOn` of the
- * one-day changes), loaded once for every date.
+ * The soat of each lesson (task 11.41; `03`, Bell schedule): the soat of the
+ * branch's bell schedule that holds its start, or, where the branch has none,
+ * its place among the lesson slots of the day template of the unit's lowest
+ * grade on that date (as `gradeSlotsOn` of the one-day changes), loaded once
+ * for every date. A lesson with no number is left out.
  */
 export async function slotNumbers(
   transaction: Transaction,
@@ -315,22 +318,17 @@ export async function slotNumbers(
     loadCalendarSettings(transaction, branch.working_weekdays),
     loadStore(transaction),
   ]);
-  const byDate = new Map<string, { lessonNumber: number; start: number }[]>();
+  const byDate = new Map<string, Day | null>();
   for (const lesson of lessons) {
-    let slots = byDate.get(lesson.date);
-    if (slots === undefined) {
+    let timed = byDate.get(lesson.date);
+    if (timed === undefined) {
       const day = dayOn(grade, lesson.date, settings);
-      const timed = day.lessons ? dayOf(store, day.dayTemplateId, lesson.date) : null;
-      slots =
-        timed?.day.slots.flatMap((slot) =>
-          slot.lessonNumber === null
-            ? []
-            : [{ lessonNumber: slot.lessonNumber, start: slot.start }],
-        ) ?? [];
-      byDate.set(lesson.date, slots);
+      timed = day.lessons ? (dayOf(store, day.dayTemplateId, lesson.date)?.day ?? null) : null;
+      byDate.set(lesson.date, timed);
     }
-    const slot = slots.find((one) => one.start === lesson.start);
-    if (slot !== undefined) found.set(lesson.id, slot.lessonNumber);
+    // The soat of the lesson's own start (task 11.41; `03`, Bell schedule).
+    const soat = soatOfLesson(bellsOn(store.bells, branchId, lesson.date), lesson.start, timed);
+    if (soat !== null) found.set(lesson.id, soat);
   }
   return found;
 }

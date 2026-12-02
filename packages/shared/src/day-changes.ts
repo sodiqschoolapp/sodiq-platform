@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { schoolDateSchema } from './academic-year.js';
+import { timeOfDaySchema } from './day-templates.js';
 import {
   awayCauseSchema,
   lessonStateSchema,
@@ -66,16 +67,27 @@ export type LessonRoomBody = z.infer<typeof lessonRoomBodySchema>;
 
 /**
  * A one-day move of a lesson's block (and both halves of a double) to a
- * lesson slot of a date, named by its number among the day's lesson slots,
- * never by a time (task 5.6a-2, decision 6); a room only for a lesson of one
- * part (decision 9).
+ * lesson slot of a date (task 5.6a-2, decision 6); a room only for a lesson of
+ * one part (decision 9). The slot is named by its soat (`03`, Bell schedule;
+ * in a branch with no bell schedule, its number among the day's lesson slots),
+ * by its start, or by both (task 11.41, decision 1): a start names the lesson
+ * slot that begins then and must agree with the soat; a soat that holds two
+ * lesson slots of the class is refused with `soat_two_lessons` and their starts.
  */
-export const lessonMoveBodySchema = z.strictObject({
-  date: schoolDateSchema,
-  lessonNumber: z.int().min(1).max(30),
-  roomId: z.uuid().optional(),
-  reason,
-});
+export const lessonMoveBodySchema = z
+  .strictObject({
+    date: schoolDateSchema,
+    /** The soat of the target lesson slot. */
+    lessonNumber: z.int().min(1).max(20).optional(),
+    /** The start of the target lesson slot, `HH:MM` in branch time. */
+    lessonStart: timeOfDaySchema.optional(),
+    roomId: z.uuid().optional(),
+    reason,
+  })
+  .refine((body) => body.lessonNumber !== undefined || body.lessonStart !== undefined, {
+    message: 'A soat or a start is required.',
+    path: ['lessonNumber'],
+  });
 
 export type LessonMoveBody = z.infer<typeof lessonMoveBodySchema>;
 
@@ -160,7 +172,8 @@ export type DayLesson = z.infer<typeof dayLessonSchema>;
 
 /** A lesson slot of the class's day, for the move dialog (task 5.6a-2, decision 12). */
 export const daySlotSchema = z.object({
-  lessonNumber: z.int().min(1),
+  /** Its soat (task 11.41); `null` when its start falls in no soat. */
+  lessonNumber: z.int().min(1).nullable(),
   /** Clock minutes of the day in branch time, half-open. */
   start: z.int().min(0),
   end: z.int().min(1),

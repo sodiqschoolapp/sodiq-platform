@@ -129,3 +129,40 @@ export function sameBells(a: Bells | null, b: Bells | null): boolean {
     })
   );
 }
+
+/** What a typed soat (and start) names on a day. */
+export type SoatChoice =
+  | { readonly slot: NumberedSlot }
+  | { readonly problem: 'no_such_lesson_slot' }
+  | { readonly problem: 'soat_two_lessons'; readonly starts: readonly number[] };
+
+/**
+ * The lesson slot a person names by its soat, its start, or both (`03`, Bell
+ * schedule: "where a soat is typed for such a class … the person is asked
+ * which lesson is meant"; task 11.41, decision 1). A start names the lesson
+ * slot that begins then, and must agree with a soat given with it. A soat alone
+ * that holds two lesson slots is answered with their starts, so the person
+ * chooses; one that holds none (a lunch, a soat past the day) names nothing.
+ */
+export function chooseSoat(
+  day: Day,
+  bells: Bells | null,
+  soat: number | undefined,
+  start: number | undefined,
+): SoatChoice {
+  const lessons = numberDay(day, bells).filter((slot) => slot.kind === 'lesson');
+  if (start !== undefined) {
+    const slot = lessons.find((one) => one.start === start);
+    if (slot === undefined || (soat !== undefined && slot.soat !== soat)) {
+      return { problem: 'no_such_lesson_slot' };
+    }
+    return { slot };
+  }
+  const found = lessons.filter((one) => soat !== undefined && one.soat === soat);
+  const [only] = found;
+  if (only === undefined) return { problem: 'no_such_lesson_slot' };
+  if (found.length > 1) {
+    return { problem: 'soat_two_lessons', starts: found.map((one) => one.start) };
+  }
+  return { slot: only };
+}

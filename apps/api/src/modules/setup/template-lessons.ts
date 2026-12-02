@@ -262,7 +262,7 @@ export class TemplateLessons {
 
     const lessonTypes = (store: TemplateStore, templateId: string, date: string) =>
       (dayOf(store, templateId, date)?.slots ?? []).flatMap((slot) =>
-        slot.lessonNumber === null ? [] : [slot.slotTypeId],
+        slot.kind !== 'lesson' ? [] : [slot.slotTypeId],
       );
     const problems: DateProblem[] = [];
     for (const date of input.dates) {
@@ -336,7 +336,7 @@ export class TemplateLessons {
     for (const row of [...byClass, ...byGroup]) {
       const number = weekly(row.grade, row.weekday)?.slots.find(
         (slot) => slot.start === row.start_minutes && slot.end === row.end_minutes,
-      )?.lessonNumber;
+      )?.lessonOrder;
       if (number === null || number === undefined) continue;
       const key = weeklyKey(row.grade, row.weekday);
       numbers.set(key, (numbers.get(key) ?? new Set()).add(number));

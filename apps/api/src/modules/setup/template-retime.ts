@@ -122,8 +122,8 @@ export async function retimeStored(
     const slots: Slot[] = [];
     if (day.lessons) {
       for (const slot of dayOf(side.store, day.dayTemplateId, date)?.slots ?? []) {
-        if (slot.lessonNumber === null) continue;
-        slots.push({ number: slot.lessonNumber, start: slot.start, end: slot.end });
+        if (slot.lessonOrder === null) continue;
+        slots.push({ number: slot.lessonOrder, start: slot.start, end: slot.end });
       }
     }
     slotCache.set(key, slots);

@@ -308,6 +308,23 @@ export interface AuditLogSchool {
   request_id: string | null;
 }
 
+export interface BellScheduleSoats {
+  branch_id: string;
+  end_minutes: number;
+  number: number;
+  start_minutes: number;
+  version_id: string;
+}
+
+export interface BellScheduleVersions {
+  branch_id: string;
+  created_at: Generated<Timestamp>;
+  created_xact: Generated<string>;
+  id: Generated<string>;
+  valid_from: string;
+  valid_until: string | null;
+}
+
 export interface BotChats {
   branch_id: string | null;
   candidates: Generated<string[]>;
@@ -2717,6 +2734,8 @@ export interface DB {
   assistant_settings: AssistantSettings;
   audit_log: AuditLog;
   audit_log_school: AuditLogSchool;
+  bell_schedule_soats: BellScheduleSoats;
+  bell_schedule_versions: BellScheduleVersions;
   bot_chats: BotChats;
   bot_claim_keys: BotClaimKeys;
   bot_claim_notices: BotClaimNotices;
