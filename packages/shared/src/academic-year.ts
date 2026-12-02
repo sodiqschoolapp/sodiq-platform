@@ -362,6 +362,22 @@ export function schoolDateOf(moment: Date, timeZone: string): SchoolDate {
 }
 
 /**
+ * The clock minutes of a moment in a time zone, 0 to 1439 (task 11.42): the time now of a view,
+ * beside its date from `schoolDateOf`.
+ */
+export function clockMinutesOf(moment: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(moment);
+  const part = (type: 'hour' | 'minute'): number =>
+    Number(parts.find((one) => one.type === type)?.value ?? '0');
+  return part('hour') * 60 + part('minute');
+}
+
+/**
  * Where a date stands in the year shown (decision 9 of the plan; owner's answer
  * 8; `edge/time-dates-calendar`, "A page is opened on a date that is in no
  * quarter"). Only dated quarters count.
