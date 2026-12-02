@@ -854,7 +854,7 @@ describe('the bulk cancel', () => {
       };
       const oxford = await dayOf(s.oxford);
       const cambridge = await dayOf(young.classId);
-      const numbers = (day: typeof oxford) => day.slots.map((one) => one.lessonNumber);
+      const numbers = (day: typeof oxford) => day.slots.map((one) => one.lessonNumber ?? 0);
       const longest = Math.max(...numbers(oxford), ...numbers(cambridge));
       // The two days differ, and each class's page offers the longer one.
       expect(numbers(oxford)).not.toEqual(numbers(cambridge));

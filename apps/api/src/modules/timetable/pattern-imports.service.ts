@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
   patternImportFileSchema,
+  timeText,
   type Language,
   type PatternImportConfirmResult,
   type PatternImportFile,
@@ -13,6 +14,7 @@ import {
 import {
   checkedPlacements,
   checkTimetable,
+  chooseSoat,
   importedBlocks,
   importKeyOf,
   isTutorRow,
@@ -29,6 +31,7 @@ import { XlsxFile } from '../../http/xlsx.js';
 import type { Access } from '../access/permission.guard.js';
 import { Audit } from '../audit/audit.service.js';
 import { branchOf } from '../classes/classes.service.js';
+import { bellsOn, loadBells } from '../setup/bells-state.js';
 import { notFound, refusingGoneRoom } from '../setup/setup-refusals.js';
 import { indexesOf } from './load-import-read.js';
 import { recordsOf } from './load-imports.service.js';
@@ -437,6 +440,7 @@ export class PatternImports {
     const subjects = new Map(model.data.subjects.map((one) => [one.id, one]));
     const lessons: ImportLesson[] = [];
     const held: ImportHeld[] = [];
+    const bells = bellsOn(await loadBells(transaction), version.branch_id, model.data.startDate);
     for (const row of parsed) {
       if (row.unit === null || row.subject === null) continue;
       const unit = row.unit;
@@ -467,8 +471,31 @@ export class PatternImports {
           add(row.rowNumber, { column: 'teacher', code: 'pattern_import_teacher_needed' });
         }
       }
-      if (row.weekday === null || row.lessonNumber === null) continue;
-      const at = { rowId: loadRow.id, weekday: row.weekday, lessonNumber: row.lessonNumber };
+      if (row.weekday === null || (row.lessonNumber === null && row.lessonStart === null)) continue;
+      // The soat (or start) typed names a lesson slot of the day of the row's lowest grade, by
+      // the bell schedule in force on the draft's start date, as its day templates (task 11.41,
+      // decision 1); the engine places the block by the slot's lesson order.
+      const day = model.dayOfRows([model.rowOf(loadRow.id)], row.weekday);
+      const chosen =
+        day === null
+          ? ({ problem: 'no_such_lesson_slot' } as const)
+          : chooseSoat(day, bells, row.lessonNumber ?? undefined, row.lessonStart ?? undefined);
+      if ('problem' in chosen) {
+        add(
+          row.rowNumber,
+          chosen.problem === 'soat_two_lessons'
+            ? {
+                column: 'lessonNumber',
+                code: 'pattern_import_soat_two_lessons',
+                lessonStarts: chosen.starts.map(timeText),
+              }
+            : { column: 'lessonNumber', code: 'pattern_import_no_slot' },
+        );
+        continue;
+      }
+      const order = chosen.slot.lessonOrder;
+      if (order === null) continue;
+      const at = { rowId: loadRow.id, weekday: row.weekday, lessonNumber: order };
       if ((problems.get(row.rowNumber) ?? []).length > 0) {
         held.push(at);
       } else {

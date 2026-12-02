@@ -217,6 +217,28 @@ export {
   refineAssignment,
 } from './day-templates.js';
 export {
+  BELL_LESSON_PROBLEMS_SHOWN,
+  BELL_PROBLEM_KINDS,
+  BELL_SOATS_MAX,
+  bellLessonProblemSchema,
+  bellScheduleAnswerSchema,
+  bellScheduleQuerySchema,
+  bellScheduleSaveSchema,
+  bellScheduleVersionSchema,
+  bellSoatInputSchema,
+  bellSoatSchema,
+  bellTemplateProblemSchema,
+  type BellLessonProblem,
+  type BellProblemKind,
+  type BellScheduleAnswer,
+  type BellScheduleQuery,
+  type BellScheduleSave,
+  type BellScheduleVersion,
+  type BellSoat,
+  type BellSoatInput,
+  type BellTemplateProblem,
+} from './bell-schedules.js';
+export {
   assignmentEndSaveSchema,
   assignmentSaveSchema,
   dayTemplateVersionSaveSchema,

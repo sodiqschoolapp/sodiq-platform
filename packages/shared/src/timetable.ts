@@ -863,7 +863,7 @@ const engineDaySchema = z.union([
           kind: z.enum(['lesson', 'break']),
           start: z.int(),
           end: z.int(),
-          lessonNumber: z.int().min(1).nullable(),
+          lessonOrder: z.int().min(1).nullable(),
         }),
       ),
     }),

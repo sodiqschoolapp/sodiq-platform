@@ -7,6 +7,7 @@ import {
   PATTERN_IMPORT_SHEET,
   PATTERN_IMPORT_WEEKDAYS,
   PATTERN_IMPORT_WORDS,
+  minutesOf,
   type PatternImportColumn,
   type PatternImportFile,
   type PatternImportProblem,
@@ -25,6 +26,9 @@ import type { ImportRecord, ImportUnit, MatchIndexes, RecordIndex } from './load
  * the matching of the load import (`RecordIndex`), never created. Pure: the service hands in the
  * records.
  */
+
+/** A soat cell: the soat, its start (`HH:MM`), or both, "7 14:35" (task 11.41). */
+const SOAT_CELL = /^(\d+)?\s*((?:[01]\d|2[0-3]):[0-5]\d)?$/;
 
 const notTemplate = () => new ApiException('import_not_template', 422);
 
@@ -106,7 +110,10 @@ export interface ParsedPatternRow {
   readonly cells: PatternImportRow['cells'];
   readonly problems: PatternImportProblem[];
   readonly weekday: number | null;
+  /** The soat typed; `null` when only a start, or nothing readable, was typed. */
   readonly lessonNumber: number | null;
+  /** The start typed, minutes after midnight in branch time (task 11.41). */
+  readonly lessonStart: number | null;
   /** The class or group, when its cell was matched (even out of service). */
   readonly unit: ImportUnit | null;
   readonly subject: ImportRecord | null;
@@ -148,12 +155,20 @@ export function parsePatternImportRow(
     weekday = WEEKDAY_VALUES.get(listKey(cells.weekday)) ?? null;
     if (weekday === null) problems.push({ column: 'weekday', code: 'invalid' });
   }
+  // The soat, its start, or both: "7", "14:35", "7 14:35" (task 11.41, decision 1).
   let lessonNumber: number | null = null;
+  let lessonStart: number | null = null;
   const numberText = cells.lessonNumber;
+  const soatCell = numberText === undefined ? null : SOAT_CELL.exec(numberText.trim());
   if (numberText === undefined) {
     problems.push({ column: 'lessonNumber', code: 'required' });
-  } else if (/^\d+$/.test(numberText) && Number(numberText) >= 1 && Number(numberText) <= 99) {
-    lessonNumber = Number(numberText);
+  } else if (
+    soatCell !== null &&
+    (soatCell[1] !== undefined || soatCell[2] !== undefined) &&
+    (soatCell[1] === undefined || (Number(soatCell[1]) >= 1 && Number(soatCell[1]) <= 99))
+  ) {
+    lessonNumber = soatCell[1] === undefined ? null : Number(soatCell[1]);
+    lessonStart = soatCell[2] === undefined ? null : minutesOf(soatCell[2]);
   } else {
     problems.push({ column: 'lessonNumber', code: 'invalid' });
   }
@@ -170,6 +185,7 @@ export function parsePatternImportRow(
     problems,
     weekday,
     lessonNumber,
+    lessonStart,
     unit,
     subject,
     teacher,
@@ -191,11 +207,11 @@ export function patternFileRepeats(
       row.unit === null ||
       row.subject === null ||
       row.weekday === null ||
-      row.lessonNumber === null
+      (row.lessonNumber === null && row.lessonStart === null)
     ) {
       continue;
     }
-    const key = `${row.unit.id}|${row.subject.id}|${String(row.weekday)}|${String(row.lessonNumber)}`;
+    const key = `${row.unit.id}|${row.subject.id}|${String(row.weekday)}|${String(row.lessonNumber)}|${String(row.lessonStart)}`;
     byKey.set(key, [...(byKey.get(key) ?? []), row.rowNumber]);
   }
   const found = new Map<number, PatternImportProblem>();

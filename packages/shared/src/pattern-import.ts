@@ -5,7 +5,7 @@ import { LOAD_IMPORT_WORDS } from './load-import.js';
 /**
  * The timetable import from the system's Excel template (task 5.14, the owner's spec change of
  * 15 November 2026; `06`, Importing the load and the timetable). One row is one lesson of the
- * weekly pattern of a draft: weekday, lesson number of the day, class or group, subject, teacher
+ * weekly pattern of a draft: weekday, the soat (task 11.41: "7", a start "14:35", or both "7 14:35"), class or group, subject, teacher
  * or vacancy, room (optional). The template is made for one branch and one draft with the sheet of
  * lists of the load import (5.13) and the weekdays; preview first; the draft's placements are
  * replaced after a confirmation, all or none; the same file not twice.
@@ -48,7 +48,7 @@ export const PATTERN_IMPORT_WORDS: Readonly<Record<Language, PatternImportWords>
   uz: {
     headings: {
       weekday: 'Hafta kuni',
-      lessonNumber: 'Dars raqami',
+      lessonNumber: 'Soat',
       unit: LOAD_IMPORT_WORDS.uz.headings.unit,
       subject: LOAD_IMPORT_WORDS.uz.headings.subject,
       teacher: LOAD_IMPORT_WORDS.uz.headings.teacher,
@@ -68,7 +68,7 @@ export const PATTERN_IMPORT_WORDS: Readonly<Record<Language, PatternImportWords>
   ru: {
     headings: {
       weekday: 'День недели',
-      lessonNumber: 'Номер урока',
+      lessonNumber: 'Урок',
       unit: LOAD_IMPORT_WORDS.ru.headings.unit,
       subject: LOAD_IMPORT_WORDS.ru.headings.subject,
       teacher: LOAD_IMPORT_WORDS.ru.headings.teacher,
@@ -88,7 +88,7 @@ export const PATTERN_IMPORT_WORDS: Readonly<Record<Language, PatternImportWords>
   en: {
     headings: {
       weekday: 'Weekday',
-      lessonNumber: 'Lesson number',
+      lessonNumber: 'Period',
       unit: LOAD_IMPORT_WORDS.en.headings.unit,
       subject: LOAD_IMPORT_WORDS.en.headings.subject,
       teacher: LOAD_IMPORT_WORDS.en.headings.teacher,
@@ -150,8 +150,13 @@ export const PATTERN_IMPORT_PROBLEMS = [
   'pattern_import_teacher_needed',
   /** The class or group is archived. */
   'pattern_import_out_of_service',
-  /** The day of the row's class or group has no lesson with this number on this weekday. */
+  /** The day of the row's class or group has no lesson with this soat (or start) on this weekday. */
   'pattern_import_no_slot',
+  /**
+   * The soat holds two lessons of the row's class or group on this weekday (task 11.41): the row
+   * names the lesson by its start, for example "7 14:35" (`lessonStarts` give the starts).
+   */
+  'pattern_import_soat_two_lessons',
   /** A part of the row's block has no lesson of the file at this time. */
   'pattern_import_block_part',
 ] as const;
@@ -165,6 +170,8 @@ export const patternImportProblemSchema = z.object({
   units: z.array(z.string()).optional(),
   /** The teacher or vacancy of the load row (`pattern_import_teacher_differs`). */
   teacher: z.string().optional(),
+  /** The starts of the lessons of a soat that holds two, `HH:MM` (`pattern_import_soat_two_lessons`). */
+  lessonStarts: z.array(z.string()).optional(),
   /** The numbers of a blocked rule of the engine (a travel time, a gap). */
   detail: z.record(z.string(), z.union([z.number(), z.string()])).optional(),
 });
