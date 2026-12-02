@@ -105,10 +105,11 @@ function Line({ children, className }: { children: React.ReactNode; className?: 
 }
 
 /** The marks of a cell's items in words: changed, cancelled, needs a teacher (`06`: "a change in words"). */
-function MarksLine({ item }: { item: Item }) {
+function MarksLine({ item, now = false }: { item: Item; now?: boolean }) {
+  const { t } = useTranslation();
   const marks = useLessonMarks();
   if (item.kind !== 'lesson') return null;
-  const words = marks(item.lesson);
+  const words = [...(now ? [t('timetable.views.now')] : []), ...marks(item.lesson)];
   return words.length === 0 ? null : <Line className="font-semibold">{words.join(' · ')}</Line>;
 }
 
@@ -136,11 +137,13 @@ export function PhoneDay({ view, language, now, picked, onPick }: LayoutProps) {
           return (
             <li
               key={row.key}
-              className="flex h-6 items-center gap-2 border-b border-dashed px-1 text-xs text-muted-foreground"
+              className="flex h-5 items-center gap-2 border-b border-dashed px-1 text-xs text-muted-foreground"
               data-free={lunch === null ? 'true' : undefined}
               data-break={lunch === null ? undefined : 'true'}
             >
-              <span className="w-14 shrink-0 font-semibold">{label(row)}</span>
+              <span className="w-24 shrink-0">
+                <span className="font-semibold">{row.number ?? ''}</span> {rowTime(row)}
+              </span>
               <Line>{lunch ?? t('timetable.views.free')}</Line>
             </li>
           );
@@ -153,7 +156,7 @@ export function PhoneDay({ view, language, now, picked, onPick }: LayoutProps) {
               <button
                 type="button"
                 className={cn(
-                  'grid w-full grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-x-2 px-1 py-1 text-left text-sm',
+                  'grid w-full grid-cols-[6rem_minmax(0,1fr)_auto] items-center gap-x-2 px-1 py-0.5 text-left text-sm',
                   on && TODAY,
                   picked?.key === key && 'outline-2 -outline-offset-2 outline-primary',
                   item.kind === 'busy' && 'text-muted-foreground',
@@ -164,11 +167,9 @@ export function PhoneDay({ view, language, now, picked, onPick }: LayoutProps) {
                   onPick({ date: day.date, key });
                 }}
               >
-                <span className="grid text-xs">
-                  <span className="font-semibold">{index === 0 ? label(row) : ''}</span>
-                  <span className="text-muted-foreground">
-                    {timeText(item.start)}–{timeText(item.end)}
-                  </span>
+                <span className="text-xs" title={label(row)}>
+                  <span className="font-semibold">{index === 0 ? (row.number ?? '') : ''}</span>{' '}
+                  {timeText(item.start)}–{timeText(item.end)}
                 </span>
                 <span className="grid min-w-0">
                   <Line className="font-semibold">
@@ -179,8 +180,7 @@ export function PhoneDay({ view, language, now, picked, onPick }: LayoutProps) {
                         })
                       : unitText(item, language, t)}
                   </Line>
-                  {on && <Line className="text-xs">{t('timetable.views.now')}</Line>}
-                  <MarksLine item={item} />
+                  <MarksLine item={item} now={on} />
                 </span>
                 <span className="text-xs">{roomOf(item)}</span>
               </button>
@@ -259,7 +259,7 @@ export function PhoneWeek({ view, language, picked, onPick }: LayoutProps) {
   );
   return (
     <div
-      className="grid text-[0.6875rem]/[0.875rem]"
+      className="grid text-[0.6875rem]/[0.75rem]"
       style={{ gridTemplateColumns: `2rem repeat(${String(days.length)}, minmax(0, 1fr))` }}
       data-phone-week=""
       role="table"
@@ -305,7 +305,7 @@ export function PhoneWeek({ view, language, picked, onPick }: LayoutProps) {
               >
                 {first === undefined || key === null ? (
                   <span
-                    className="block h-full min-h-7 truncate px-0.5 text-muted-foreground"
+                    className="block h-full min-h-6 truncate px-0.5 text-muted-foreground"
                     data-free={lunch === null ? 'true' : undefined}
                     data-break={lunch === null ? undefined : 'true'}
                   >
@@ -315,7 +315,7 @@ export function PhoneWeek({ view, language, picked, onPick }: LayoutProps) {
                   <button
                     type="button"
                     className={cn(
-                      'grid h-full min-h-7 w-full content-center px-0.5 text-left',
+                      'grid h-full min-h-6 w-full content-center px-0.5 text-left',
                       first.kind === 'lesson' && subjectTint(first.lesson.subject.colour),
                       picked?.key === key && 'outline-2 -outline-offset-2 outline-primary',
                     )}
@@ -349,7 +349,10 @@ function Tile({
   now,
   onClick,
   cellKey,
+  title,
 }: {
+  /** The whole text of a cell whose line is cut (D3). */
+  title?: string;
   item: Item;
   lines: React.ReactNode;
   picked: boolean;
@@ -369,6 +372,7 @@ function Tile({
       )}
       data-cell={cellKey}
       data-now={now ? 'true' : undefined}
+      {...(title === undefined ? {} : { title })}
       onClick={onClick}
     >
       {lines}
@@ -540,7 +544,7 @@ export function SchoolDay({ view, language, now, picked, onPick }: LayoutProps) 
       className="grid h-full min-h-0 gap-px text-xs"
       style={{
         gridTemplateColumns: `7rem repeat(${String(rows.length)}, minmax(0, 1fr))`,
-        gridTemplateRows: `auto repeat(${String(Math.max(view.classes.length, 1))}, minmax(2.25rem, 1fr))`,
+        gridTemplateRows: `auto repeat(${String(Math.max(view.classes.length, 1))}, minmax(1.375rem, 1fr))`,
       }}
       data-school-day={day.date}
       role="table"
@@ -592,20 +596,32 @@ export function SchoolDay({ view, language, now, picked, onPick }: LayoutProps) 
                       onClick={() => {
                         onPick({ date: day.date, key: itemKey(first) });
                       }}
+                      title={[
+                        first.kind === 'lesson'
+                          ? first.lesson.subject.names[language]
+                          : unitText(first, language, t),
+                        teacherOf(first),
+                        roomOf(first),
+                      ]
+                        .filter((x) => x !== '')
+                        .join(' · ')}
+                      // One line for 14 classes in the window (`06`, On a computer, D3): the
+                      // subject, the teacher and the room, cut with an ellipsis, whole on hover.
                       lines={
-                        <>
-                          <Line className="font-semibold">
+                        <Line>
+                          <span className="font-semibold">
                             {first.kind === 'lesson'
                               ? first.lesson.subject.names[language]
                               : unitText(first, language, t)}
-                          </Line>
-                          <Line>
-                            {[teacherOf(first), roomOf(first)].filter((x) => x !== '').join(' · ')}
-                            {held.length > 1 && (
-                              <> · {t('timetable.views.more', { count: held.length - 1 })}</>
-                            )}
-                          </Line>
-                        </>
+                          </span>
+                          {[teacherOf(first), roomOf(first)]
+                            .filter((x) => x !== '')
+                            .map((x) => ` · ${x}`)
+                            .join('')}
+                          {held.length > 1 && (
+                            <> · {t('timetable.views.more', { count: held.length - 1 })}</>
+                          )}
+                        </Line>
                       }
                     />
                   )}

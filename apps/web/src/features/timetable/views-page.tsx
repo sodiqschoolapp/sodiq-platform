@@ -151,10 +151,16 @@ export function ViewsPage(): React.JSX.Element {
   const header = (
     <PageHeader
       title={t('timetable.views.title')}
-      breadcrumbs={[
-        { label: t('home.title'), to: '/' },
-        ...(drafts ? [{ label: t('timetable.title'), to: '/timetable' as const }] : []),
-      ]}
+      // On a phone the page has the room of one screen (`06`, On a phone): no breadcrumbs; the
+      // tab bar leads back.
+      breadcrumbs={
+        phone
+          ? []
+          : [
+              { label: t('home.title'), to: '/' },
+              ...(drafts ? [{ label: t('timetable.title'), to: '/timetable' as const }] : []),
+            ]
+      }
       {...(files && shown !== null
         ? { actions: <ViewFilesMenu file={file} disabled={false} /> }
         : {})}
@@ -195,12 +201,14 @@ export function ViewsPage(): React.JSX.Element {
   const today = choices.data?.today ?? view.data?.today ?? null;
 
   return (
-    // From 1024 px the page is the window less the top bar and the main area's padding (`06`, On a
+    // From 1024 px the page is the window less the top bar (64 and its border) and the main area's padding (`06`, On a
     // computer: "fits the window without scrolling the page at 1440 × 900").
     <div
       className={cn(
-        'grid content-start',
-        fits && 'h-[calc(100dvh-8rem)] grid-rows-[auto_auto_minmax(0,1fr)]',
+        // On a phone the main area keeps 96 px under the page for the tab bar of 64: 32 of them are
+        // the page's (`06`, On a phone: one screen without scrolling).
+        'grid content-start max-sm:-mb-8',
+        fits && 'h-[calc(100dvh-8rem-1px)] grid-rows-[auto_auto_minmax(0,1fr)]',
       )}
       data-views-page=""
     >
@@ -290,7 +298,8 @@ export function ViewsPage(): React.JSX.Element {
           <input
             type="date"
             aria-label={t('timetable.views.date')}
-            className={cn(FIELD, 'w-auto min-w-0 max-sm:w-36')}
+            // On a phone the strip of days, the arrows and Today choose the date (decision 11).
+            className={cn(FIELD, 'w-auto min-w-0 max-sm:hidden')}
             value={date}
             onChange={(event) => {
               if (event.target.value !== '') go({ date: event.target.value });
@@ -385,7 +394,7 @@ function ViewBody({
   const props: LayoutProps = { view, language, now, picked, onPick: setPicked };
   const chosen = pickedItem(view, picked);
   const head = (
-    <div className="mb-1 grid gap-0.5 text-xs text-muted-foreground">
+    <div className="grid gap-0.5 text-xs text-muted-foreground">
       <p data-version-line="true">
         {versionLines.length === 0
           ? t('timetable.views.noVersion')
@@ -407,22 +416,32 @@ function ViewBody({
         item={chosen}
         language={language}
         number={chosen.kind === 'lesson' ? chosen.lesson.lessonNumber : null}
+        // On a phone, and in the strip under the whole school's views, which share the window.
+        compact={phone || view.kind === 'branch'}
       />
     );
 
   if (phone && view.kind !== 'branch') {
     return (
-      <div className="grid gap-2">
-        {head}
+      <div className="grid gap-1">
         {view.span === 'day' ? (
+          // A: the rows hold every detail of a lesson; nothing is shown below them.
           <>
+            {head}
             <DayStrip date={date} today={view.today} language={language} onDate={onDate} />
             <PhoneDay {...props} />
           </>
         ) : (
-          <PhoneWeek {...props} />
+          // C: the tapped lesson below the grid, in the place of the version line.
+          <>
+            <PhoneWeek {...props} />
+            {details === null ? (
+              head
+            ) : (
+              <div className="rounded-lg bg-card px-2 py-1">{details}</div>
+            )}
+          </>
         )}
-        {details !== null && <div className="rounded-lg bg-card p-2">{details}</div>}
       </div>
     );
   }

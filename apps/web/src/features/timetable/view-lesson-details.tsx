@@ -48,7 +48,7 @@ export function useLessonMarks() {
  * every lesson; on a refusal neither is shown. Asked only where the lesson has a journal and the
  * role chosen may view journals (`web.md`: the role of the switcher and the permission table).
  */
-function JournalPart({ lesson }: { lesson: ViewLesson }) {
+function JournalPart({ lesson, compact }: { lesson: ViewLesson; compact: boolean }) {
   const { t } = useTranslation();
   const { role, branchId } = useView();
   const journalId = lesson.journalId;
@@ -62,7 +62,7 @@ function JournalPart({ lesson }: { lesson: ViewLesson }) {
   return (
     <>
       {card.data.topic !== null && (
-        <p data-topic="">
+        <p data-topic="" className={cn(compact && 'truncate')}>
           <span className="text-muted-foreground">{t('timetable.views.topic')}: </span>
           {card.data.topic}
         </p>
@@ -72,6 +72,8 @@ function JournalPart({ lesson }: { lesson: ViewLesson }) {
         params={{ journalId }}
         search={{ date: lesson.date }}
         icon={MenuBookIcon}
+        // On a phone a lower button, so the lesson and its link fit above the tab bar.
+        className={cn(compact && 'max-sm:h-8 max-sm:min-h-8 max-sm:py-1')}
         data-open-journal=""
       >
         {t('timetable.views.openJournal')}
@@ -86,12 +88,15 @@ export function LessonDetails({
   language,
   number,
   className,
+  compact = false,
 }: {
   item: Item;
   language: Language;
   /** Its soat or lesson number, or `null` (a lesson in no soat shows its time only). */
   number: number | null;
   className?: string;
+  /** On a phone: small type, the lesson in fewer lines (`06`, On a phone: one screen). */
+  compact?: boolean;
 }) {
   const { t } = useTranslation();
   const marks = useLessonMarks();
@@ -101,14 +106,31 @@ export function LessonDetails({
       : item.kind === 'exam'
         ? item.exam.date
         : item.busy.date;
+  const people =
+    item.kind !== 'lesson'
+      ? ''
+      : [
+          item.lesson.replacedHere
+            ? (item.lesson.substitution?.replaced?.name ?? '')
+            : (item.lesson.teacher?.name ?? t('timetable.day.needsTeacher')),
+          item.lesson.room === null
+            ? t('timetable.day.needsRoom')
+            : `${t('timetable.day.room')}: ${item.lesson.room.name}`,
+        ]
+          .filter((one) => one !== '')
+          .join(' · ');
   const when = [
     `${weekdayName(language, weekdayOf(date))}, ${schoolDateText(date, language, false)}`,
     ...(number === null ? [] : [t('timetable.views.lessonNumber', { number })]),
     `${timeText(item.start)}–${timeText(item.end)}`,
   ].join(' · ');
   return (
-    <section className={cn('grid gap-1 text-sm', className)} data-details="" aria-live="polite">
-      <p className="text-muted-foreground">{when}</p>
+    <section
+      className={cn('grid gap-1 text-sm', compact && 'gap-0.5 text-xs', className)}
+      data-details=""
+      aria-live="polite"
+    >
+      <p className={cn('text-muted-foreground', compact && 'truncate')}>{when}</p>
       {item.kind === 'busy' && (
         <p>{t('timetable.views.busyIn', { branch: item.busy.branch.name })}</p>
       )}
@@ -125,31 +147,28 @@ export function LessonDetails({
       )}
       {item.kind === 'lesson' && (
         <>
-          <p className="flex items-center gap-1.5 font-semibold">
+          <p className={cn('flex min-w-0 items-center gap-1.5', !compact && 'font-semibold')}>
             <SubjectSwatch colour={item.lesson.subject.colour} />
-            {item.lesson.subject.names[language]} · {item.lesson.unit.name}
+            <span className="truncate">
+              {[
+                `${item.lesson.subject.names[language]} · ${item.lesson.unit.name}`,
+                ...(compact ? [people] : []),
+              ].join(' · ')}
+            </span>
           </p>
-          <p>
-            {[
-              item.lesson.replacedHere
-                ? (item.lesson.substitution?.replaced?.name ?? '')
-                : (item.lesson.teacher?.name ?? t('timetable.day.needsTeacher')),
-              item.lesson.room === null
-                ? t('timetable.day.needsRoom')
-                : `${t('timetable.day.room')}: ${item.lesson.room.name}`,
-            ]
-              .filter((one) => one !== '')
-              .join(' · ')}
-          </p>
-          {marks(item.lesson).length > 0 && (
-            <p className="font-semibold">{marks(item.lesson).join(' · ')}</p>
-          )}
-          {item.lesson.status !== null && (
-            <p className="font-semibold" data-status={item.lesson.status}>
-              {t(`journal.lessonStatus.${item.lesson.status}`)}
+          {!compact && <p>{people}</p>}
+          {(marks(item.lesson).length > 0 || item.lesson.status !== null) && (
+            <p className={cn('font-semibold', compact && 'truncate')}>
+              {marks(item.lesson).join(' · ')}
+              {marks(item.lesson).length > 0 && item.lesson.status !== null && ' · '}
+              {item.lesson.status !== null && (
+                <span data-status={item.lesson.status}>
+                  {t(`journal.lessonStatus.${item.lesson.status}`)}
+                </span>
+              )}
             </p>
           )}
-          <JournalPart lesson={item.lesson} />
+          <JournalPart lesson={item.lesson} compact={compact} />
         </>
       )}
     </section>

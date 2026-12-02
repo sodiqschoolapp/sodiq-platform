@@ -1,0 +1,246 @@
+import { expect, test, type Page } from '@playwright/test';
+import { en } from '../src/i18n/locales/en';
+import { accountOf, type AccountKey } from './accounts';
+import { keepSecondStep } from './second-steps';
+import { changeFirstPassword, heading, languageChooser, signIn } from './steps';
+import { codeNow } from './totp';
+
+// Task 11.42: the timetable on a phone and on a computer (`06`, Views and outputs, On a computer
+// and On a phone; the owner's choices of 2 December 2026). The "Timetable screens browser test
+// branch" has 8 soats from 09:00, 14 classes of grades 5 to 11 with a lesson in five of the
+// soats 1 to 6 every school day of this week, three subjects and a room per class. Kamol Usmonov
+// teaches Astronomy to 5 Oxford, 5 Cambridge and 6 Oxford, Sherzod Aliqulov to 6 Cambridge, 7 Oxford
+// and 7 Cambridge; Dilfuza Rahimova is the Tutor of 5
+// Oxford and teaches nothing; Bahodir Qosimov is the Academic Vice Principal. All names are
+// invented.
+
+const PHONE = { width: 375, height: 667 };
+const COMPUTER = { width: 1440, height: 900 };
+const views = en.timetable.views;
+
+/** Tuesday of this week in Tashkent, the seed's week: a school day with lessons. */
+function tuesday(): string {
+  const today = new Date(
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(Date.now()),
+  );
+  const monday = today.getTime() - ((today.getUTCDay() + 6) % 7) * 86_400_000;
+  return new Date(monday + 86_400_000).toISOString().slice(0, 10);
+}
+
+async function signedIn(page: Page, key: AccountKey) {
+  const account = accountOf(key);
+  await page.goto('/sign-in');
+  await languageChooser(page).selectOption('en');
+  await signIn(page, en, account.login, account.password);
+  await changeFirstPassword(page, en, account);
+  if (key === 'screensVice' || key === 'screensSchoolVice') {
+    // The Academic Vice Principal sets up the second step of sign-in first.
+    await expect(heading(page, en.setUp.title)).toBeVisible();
+    await page.getByRole('button', { name: en.setUp.start, exact: true }).click();
+    const secret = await page.locator('dd').innerText();
+    keepSecondStep(account.login, secret);
+    await page.getByLabel(en.setUp.code, { exact: true }).fill(codeNow(secret));
+    await page.getByRole('button', { name: en.setUp.confirm, exact: true }).click();
+    await page.getByRole('checkbox', { name: en.setUp.saved }).check();
+    await page.getByRole('button', { name: en.setUp.continue, exact: true }).click();
+  }
+  await expect(heading(page, en.home.title)).toBeVisible();
+}
+
+/**
+ * The page does not scroll: its whole height is the window's, and on a phone nothing of the view
+ * lies under the fixed tab bar.
+ */
+async function expectNoPageScroll(page: Page) {
+  const sizes = await page.evaluate<[number, number, number, number, number, number]>(
+    `(() => {
+      const view = document.querySelector('[data-views-page]').getBoundingClientRect();
+      const bar = [...document.querySelectorAll('nav')].find(
+        (one) => getComputedStyle(one).position === 'fixed' && one.getBoundingClientRect().height > 0,
+      );
+      return [document.scrollingElement.scrollHeight, window.innerHeight,
+        document.scrollingElement.scrollWidth, window.innerWidth,
+        Math.round(view.bottom), bar === undefined ? window.innerHeight : Math.round(bar.getBoundingClientRect().top)];
+    })()`,
+  );
+  expect(sizes[0], 'page height').toBeLessThanOrEqual(sizes[1]);
+  expect(sizes[2], 'page width').toBeLessThanOrEqual(sizes[3]);
+  expect(sizes[4], 'the view above the tab bar').toBeLessThanOrEqual(sizes[5]);
+}
+
+/**
+ * No text of the view is cut off but by an ellipsis: every element whose text is wider than its
+ * box ends it with an ellipsis, and no cell is higher inside than its box.
+ */
+async function expectNothingCut(page: Page, root: string) {
+  const cut = await page.evaluate<string[]>(`(() => {
+    const found = [];
+    for (const one of document.querySelectorAll(${JSON.stringify(`${root} *`)})) {
+      const style = getComputedStyle(one);
+      if (style.display === 'contents' || one.children.length > 0) continue;
+      if (one.scrollWidth > one.clientWidth + 1 && style.textOverflow !== 'ellipsis') {
+        found.push('wide: ' + one.textContent);
+      }
+    }
+    for (const one of document.querySelectorAll(${JSON.stringify(`${root} [role="cell"] > *`)})) {
+      if (one.scrollHeight > one.clientHeight + 1) found.push('high: ' + one.textContent);
+    }
+    return found;
+  })()`);
+  expect(cut).toEqual([]);
+}
+
+/** A part of the view ends above another: nothing is drawn over the clicked lesson below a grid. */
+async function expectAbove(page: Page, upper: string, lower: string) {
+  const [bottom, top] = await page.evaluate<[number, number]>(
+    `[document.querySelector(${JSON.stringify(upper)}).getBoundingClientRect().bottom,
+      document.querySelector(${JSON.stringify(lower)}).getBoundingClientRect().top]`,
+  );
+  expect(bottom).toBeLessThanOrEqual(top);
+}
+
+async function openMenu(page: Page) {
+  await page.getByRole('button', { name: views.menu, exact: true }).click();
+  for (const name of [views.print, views.pdf, views.excel]) {
+    await expect(page.getByRole('menuitem', { name, exact: true })).toBeVisible();
+  }
+  await page.keyboard.press('Escape');
+}
+
+test('a teacher’s day and week on a phone fit one screen, with the tapped lesson and the menu', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await signedIn(page, 'screensTeacher');
+  await page.setViewportSize(PHONE);
+  const date = tuesday();
+
+  // Option A: the day as a list, one row per soat.
+  await page.goto(`/timetable/views?kind=teacher&date=${date}&span=day`);
+  const day = page.locator(`[data-phone-day="${date}"]`);
+  await expect(day).toBeVisible();
+  await expect(day.locator(':scope > li')).toHaveCount(8);
+  await expect(day.locator('[data-free="true"]').first()).toBeVisible();
+  await expect(page.locator(`[data-strip-day="${date}"]`)).toHaveAttribute('aria-pressed', 'true');
+  await expectNoPageScroll(page);
+  await expectNothingCut(page, '[data-phone-day]');
+  await openMenu(page);
+
+  // Option C: the week as a grid of soats by days.
+  await page.goto(`/timetable/views?kind=teacher&date=${date}&span=week`);
+  const week = page.locator('[data-phone-week]');
+  await expect(week).toBeVisible();
+  await expect(week.locator('[role="row"]')).toHaveCount(8);
+  await expectNoPageScroll(page);
+  await expectNothingCut(page, '[data-phone-week]');
+  await week.locator('[data-cell]').first().click();
+  const details = page.locator('[data-details]');
+  await expect(details).toContainText('Astronomy');
+  await expectNoPageScroll(page);
+  await openMenu(page);
+});
+
+test('a class’s and a room’s week on a phone fit one screen the same way', async ({ page }) => {
+  test.setTimeout(120_000);
+  await signedIn(page, 'screensVice');
+  await page.setViewportSize(PHONE);
+  const date = tuesday();
+  for (const kind of ['class', 'room'] as const) {
+    for (const span of ['day', 'week'] as const) {
+      await page.goto(`/timetable/views?kind=${kind}&date=${date}&span=${span}`);
+      const root = span === 'day' ? '[data-phone-day]' : '[data-phone-week]';
+      await expect(page.locator(root)).toBeVisible();
+      await expectNoPageScroll(page);
+      await expectNothingCut(page, root);
+    }
+    await page.locator('[data-phone-week] [data-cell]').first().click();
+    await expect(page.locator('[data-details]')).toBeVisible();
+    await expectNoPageScroll(page);
+  }
+  // A class's week cell writes the subject and the room (decision 6, approval correction 3).
+  await page.goto(`/timetable/views?kind=class&date=${date}&span=week`);
+  const cell = page.locator('[data-phone-week] [data-cell]').first();
+  await expect(cell).toContainText(/^(Ast|Bot|Cho)30\d$/u);
+});
+
+test('a teacher’s week on a computer: the clicked lesson in the panel opens its journal (D2)', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await signedIn(page, 'screensDeskTeacher');
+  await page.setViewportSize(COMPUTER);
+  const date = tuesday();
+  await page.goto(`/timetable/views?kind=teacher&date=${date}&span=week`);
+  const grid = page.locator('[data-view-grid]');
+  await expect(grid).toBeVisible();
+  await expect(grid.locator('[role="row"]')).toHaveCount(8);
+  await expectNoPageScroll(page);
+  await grid.locator('[data-cell]').first().click();
+  const panel = page.locator('[data-side-panel]');
+  await expect(panel.locator('[data-details]')).toContainText('Astronomy');
+  await expect(panel.locator('[data-today-list]')).toBeVisible();
+  const open = panel.getByRole('link', { name: views.openJournal });
+  await expect(open).toBeVisible();
+  await expectNoPageScroll(page);
+  await open.click();
+  await expect(page).toHaveURL(/\/journal\/[0-9a-f-]{36}\?date=/u);
+});
+
+test('the whole school by day and by week on a computer, and the Tutor’s refused journal (D3, D4)', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const date = tuesday();
+  await signedIn(page, 'screensSchoolVice');
+  await page.setViewportSize(COMPUTER);
+  await page.goto(`/timetable/views?kind=branch&date=${date}&span=day`);
+  const schoolDay = page.locator(`[data-school-day="${date}"]`);
+  await expect(schoolDay.locator('[role="row"]')).toHaveCount(14);
+  await schoolDay.locator('[data-cell]').first().click();
+  await expect(page.locator('[data-picked-strip] [data-details]')).toBeVisible();
+  await expectNoPageScroll(page);
+  await expectNothingCut(page, '[data-school-day]');
+  await expectAbove(page, '[data-school-day]', '[data-picked-strip]');
+  await page.goto(`/timetable/views?kind=branch&date=${date}&span=week`);
+  const schoolWeek = page.locator('[data-school-week]');
+  await expect(schoolWeek.locator('[role="row"]')).toHaveCount(14);
+  await expect(page.locator('[data-legend] li')).toHaveCount(3);
+  const first = schoolWeek.locator('[data-cell]').first();
+  await expect(first).toHaveAttribute('title', /^Period \d · (Astronomy|Botany|Choir)$/u);
+  await first.click();
+  await expect(page.locator('[data-picked-strip] [data-details]')).toBeVisible();
+  await expectNoPageScroll(page);
+  await expectAbove(page, '[data-school-week]', '[data-picked-strip]');
+
+  // The Tutor of 5 Oxford: the journal of another class's lesson is not offered; their own is.
+  const tutorContext = await browser.newContext();
+  const tutor = await tutorContext.newPage();
+  await signedIn(tutor, 'screensTutor');
+  await tutor.setViewportSize(COMPUTER);
+  await tutor.goto(`/timetable/views?kind=branch&date=${date}&span=week`);
+  const week = tutor.locator('[data-school-week]');
+  await expect(week.locator('[role="row"]')).toHaveCount(14);
+  const refused = tutor.waitForResponse(
+    (response) => response.url().includes('/card') && response.status() === 403,
+  );
+  await week
+    .locator('[role="row"]')
+    .filter({ hasText: '7 Oxford' })
+    .locator('[data-cell]')
+    .first()
+    .click();
+  await refused;
+  const strip = tutor.locator('[data-picked-strip]');
+  await expect(strip.locator('[data-details]')).toContainText('7 Oxford');
+  await expect(strip.getByRole('link', { name: views.openJournal })).toHaveCount(0);
+  await week
+    .locator('[role="row"]')
+    .filter({ hasText: '5 Oxford' })
+    .locator('[data-cell]')
+    .first()
+    .click();
+  await expect(strip.getByRole('link', { name: views.openJournal })).toBeVisible();
+  await expectNoPageScroll(tutor);
+  await tutorContext.close();
+});

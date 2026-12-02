@@ -511,7 +511,7 @@ describe('the timetable views on a computer (D2, D3, D4)', () => {
       expect(schoolRows()).toHaveLength(2);
     });
     expect(schoolRows()[0]?.[0]).toBe('7 Oxford');
-    expect(schoolRows()[0]?.[1]).toBe('MathematicsKarimova Aziza · Room 12');
+    expect(schoolRows()[0]?.[1]).toBe('Mathematics · Karimova Aziza · Room 12');
     expect(schoolRows()[1]?.[1]).toBe('');
     expect(
       document.querySelector('[data-school-day] [role="columnheader"][data-now="true"]')
@@ -607,10 +607,12 @@ describe('the timetable views on a phone (A and C)', () => {
       expect(found).toHaveLength(3);
       return found;
     });
-    expect(rows[0]?.textContent).toBe(`Period 109:00–09:407 Oxford · MathematicsNow${en.timetable.day.changed}Room 12`);
+    expect(rows[0]?.textContent).toBe(
+      `1 09:00–09:407 Oxford · MathematicsNow · ${en.timetable.day.changed}Room 12`,
+    );
     expect(rows[0]?.querySelector('[data-now="true"]')).not.toBeNull();
     expect(rows[1]?.getAttribute('data-free')).toBe('true');
-    expect(rows[1]?.textContent).toBe('Period 2Free');
+    expect(rows[1]?.textContent).toBe(`2 09:50–10:30${en.timetable.views.free}`);
     // The strip of the week's days: a tap asks that date.
     expect(document.querySelectorAll('[data-strip-day]')).toHaveLength(6);
     click('[data-strip-day="2026-10-14"]');
