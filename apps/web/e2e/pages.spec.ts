@@ -201,6 +201,8 @@ const PAGES = [
   ['setup-branch', '/setup/branch', en.setup.branch.title],
   ['setup-settings', '/setup/settings', en.setup.settings.title],
   ['setup-travel-times', '/setup/travel-times', en.setup.travelTimes.title],
+  // Task 11.41.
+  ['setup-bell-schedule', '/setup/bell-schedule', en.setup.bellSchedule.title],
   ['people', '/people', en.people.title],
   ['people-head-teachers', '/people/head-teachers', en.people.headTeachers.title],
   ['people-never-used', '/people/never-used', en.people.neverUsed.title],

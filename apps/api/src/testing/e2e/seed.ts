@@ -5957,6 +5957,20 @@ try {
     password: phoneTeacher.firstPassword,
   };
 
+  // Task 11.41: the bell schedule (`03`, Bell schedule). A branch of its own with no bell schedule
+  // yet, whose Academic Vice Principal saves one from tomorrow on the page. All names are invented.
+  const bellBranch = await insertBranch(migrator, 'Bell schedule browser test branch');
+  const bellVice = await create('Malika', 'Saidova');
+  await transactions.run([bellBranch], (transaction) =>
+    assignments.give(transaction, {
+      accountId: bellVice.id,
+      role: 'academic_vice_principal',
+      branchId: bellBranch,
+      givenBy: null,
+    }),
+  );
+  seeded.bellScheduleVice = { login: bellVice.login, password: bellVice.firstPassword };
+
   // Task 9.4a: the Tutor of 7 Oxford of the "Journal browser test branch" opens the early-warning
   // list and marks a reason handled with a note. Lola Abdullayeva, absent at every third lesson
   // and with no number until now, gets 1 of 10 in the first five classworks of the quarter: a low

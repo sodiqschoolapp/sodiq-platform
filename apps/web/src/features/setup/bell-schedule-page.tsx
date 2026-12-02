@@ -28,6 +28,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useView } from '@/features/access/use-view';
+import { schoolDateText } from '@/lib/dates';
 
 export const bellScheduleQuery = (branchId: string | null) =>
   queryOptions({
@@ -106,10 +107,7 @@ export function BellSchedulePage() {
   const { role, branchId } = useView();
   const canSave = role !== null && permits(PERMISSIONS, role, 'bell_schedules', 'create');
   const read = useQuery(bellScheduleQuery(branchId));
-  const date = (value: string) =>
-    new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeZone: 'UTC' }).format(
-      new Date(`${value}T00:00:00Z`),
-    );
+  const date = (value: string) => schoolDateText(value, i18n.language);
   const weekday = (day: Weekday) => t(`dates.weekdays.${String(day)}` as 'dates.weekdays.1');
   const starts = (list: readonly number[]) => list.map(timeText).join(', ');
 
