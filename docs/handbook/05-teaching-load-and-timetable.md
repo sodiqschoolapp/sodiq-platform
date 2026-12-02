@@ -539,3 +539,32 @@ A new timetable version normally starts tomorrow at the earliest. It may start *
 - *Its substitution was withdrawn since, or the absence it covered was withdrawn.* The lesson cannot come back as it was.
 - *The lessons it was taught together with are gone since.* The lesson cannot come back; restore them first if they were deleted for good too.
 - *A new timetable or a withdraw would remove a lesson that holds attendance or marks.* It is refused for now; when the journal arrives (task 6.1) such a lesson is kept and listed instead.
+
+## Timetable views on a phone and on a computer
+
+<!-- Sources: spec 06 (Views and outputs: "On a computer", "On a phone"), spec 12 (Devices), the owner's choices of 2 December 2026 (A and C on a phone; D2, D3 and D4 on a computer); task 11.42, decisions 1 to 12 and the plan review's corrections 1 to 3 -->
+
+**What it is.** Timetable views show a teacher's, a class's or a room's day or week, and the whole school's day or week. Each view fits one screen with no scrolling: a phone of 375 × 667 and a computer of 1440 × 900. The lessons are numbered by the soats of the bell schedule.
+
+**Who can see it.** The same people as before: the Principal and the Vice Principals the whole branch; Head Tutors and Tutors the school and their classes; Head Teachers the teachers of their subjects; a teacher their own week.
+
+**On a phone.**
+
+- *Day:* a strip of the week's days at the top, then one row per soat with its number, start and end, the class or group, the subject and the room. A free soat is a thin row, a lunch is greyed, the lesson on now is lightly highlighted and says "Now", and a change is written in words.
+- *Week:* soats down, days across. Each cell shows the grade, the class or group name (cut with "…" when it does not fit) and the room; in a class's week the subject and the room. Today's column is lightly highlighted. Tap a lesson to see it in full below the grid.
+- The date is chosen with the strip, the arrows and "Today".
+
+**On a computer.**
+
+- *A teacher, a class or a room:* the grid of soats and days, with a side panel. Click a lesson: the panel shows its day, soat and time, teacher and room, its topic and "Open the journal", and below it today's lessons. A free soat is dashed and lunch is greyed.
+- *The whole school by day:* classes down, soats across; each cell the subject, the teacher and the room. The soat on now is highlighted.
+- *The whole school by week:* classes down, days across; each day is a strip of its soats with a short subject name on the subject's colour. Point at a cell for its soat and full name, click it for the lesson below the grid. A legend lists the short names.
+
+**Print, PDF and Excel** are in the page's "⋯" menu, on both.
+
+**Rules.**
+
+- The topic and "Open the journal" show only where the person may open that lesson's journal; the server decides it for every lesson. A Tutor sees them for their own class, not for another class.
+- The short subject names are made from the names in the language shown: three letters, or four where three are shared, or a letter of the next word or a digit where four are shared too.
+- A soat with two lessons shows the first and "+1 more"; the click shows both.
+- A branch with no bell schedule numbers the lessons as before; a week whose days have other soats keeps the clock time as its rows.

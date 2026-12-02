@@ -29,7 +29,7 @@ import { schoolDateText, weekdayName } from '@/lib/dates';
 import { SM, useMinWidth } from '@/lib/use-min-width';
 import { cn } from '@/lib/utils';
 import { teachingHomeQuery } from './timetable-api';
-import { useLessonMarks } from './views-page';
+import { useLessonMarks } from './view-lesson-details';
 
 type Language = 'uz' | 'ru' | 'en';
 

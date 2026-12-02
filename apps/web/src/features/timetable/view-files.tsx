@@ -5,7 +5,16 @@ import {
   type ViewSpan,
 } from '@sodiq/shared';
 import { api, branchHeader } from '@/api/client';
-import { TimetableFileButtons } from './timetable-file-buttons';
+import { useTranslation } from 'react-i18next';
+import { DownloadIcon, MoreHorizIcon, PrintIcon } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useTimetableFile } from './timetable-file-buttons';
 
 /** The view the buttons print: what the page shows. */
 export interface ShownView {
@@ -32,20 +41,74 @@ function bodyOf(view: ShownView, format: ViewExportFormat) {
 }
 
 /**
- * Print, PDF and Excel of the view shown (task 5.9c-1, pull request #199;
- * `06`, Views and outputs). The server makes every file and logs it, in the
- * scope of the role (decisions 2 and 5).
+ * Print, PDF and Excel of the view shown (task 5.9c-1, pull request #199; `06`, Views and
+ * outputs). The server makes every file and logs it, in the scope of the role (decisions 2 and 5).
+ * Task 11.42: they sit in the page's "⋯" menu (`06`, On a computer and On a phone: "Print, PDF
+ * and Excel in the page's menu"); a refusal shows under the header.
  */
-export function ViewFiles({ view }: { view: ShownView }) {
+export function useViewFile(view: ShownView | null) {
+  return useTimetableFile((format) =>
+    api.POST('/api/timetable/views/export', {
+      params: { header: branchHeader() },
+      body: bodyOf(view ?? { kind: 'branch', id: null, date: '', span: 'day' }, format),
+      parseAs: 'blob',
+    }),
+  );
+}
+
+/** The page's "⋯" menu: a square icon button (`web.md`) with Print, PDF and Excel. */
+export function ViewFilesMenu({
+  file,
+  disabled,
+}: {
+  file: ReturnType<typeof useViewFile>;
+  disabled: boolean;
+}) {
+  const { t } = useTranslation();
+  const off = disabled || file.pending;
   return (
-    <TimetableFileButtons
-      send={(format) =>
-        api.POST('/api/timetable/views/export', {
-          params: { header: branchHeader() },
-          body: bodyOf(view, format),
-          parseAs: 'blob',
-        })
-      }
-    />
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="secondary"
+            size="icon"
+            aria-label={t('timetable.views.menu')}
+            data-view-menu=""
+          />
+        }
+      >
+        <MoreHorizIcon aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuItem
+          disabled={off}
+          onClick={() => {
+            file.start('print');
+          }}
+        >
+          <PrintIcon />
+          {t('timetable.views.print')}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={off}
+          onClick={() => {
+            file.start('pdf');
+          }}
+        >
+          <DownloadIcon />
+          {t('timetable.views.pdf')}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={off}
+          onClick={() => {
+            file.start('xlsx');
+          }}
+        >
+          <DownloadIcon />
+          {t('timetable.views.excel')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

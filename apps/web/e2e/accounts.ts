@@ -98,6 +98,12 @@ export type AccountKey =
   | 'phoneJournalTeacher'
   // Task 11.41: the Academic Vice Principal who saves a bell schedule.
   | 'bellScheduleVice'
+  // Task 11.42: the teacher, the Tutor and the Academic Vice Principal of the timetable screens.
+  | 'screensTeacher'
+  | 'screensTutor'
+  | 'screensVice'
+  | 'screensDeskTeacher'
+  | 'screensSchoolVice'
   | 'statusTeacher'
   | 'deliveryTeacher'
   | 'cardPlanTeacher'

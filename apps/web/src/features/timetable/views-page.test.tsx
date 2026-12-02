@@ -1,8 +1,18 @@
-import type { TimetableView, ViewChoices, ViewDay, ViewLesson } from '@sodiq/shared';
-import { screen, waitFor } from '@testing-library/react';
+import type {
+  JournalGrid,
+  JournalLesson,
+  LessonCard,
+  TimetableView,
+  ViewChoices,
+  ViewDay,
+  ViewLesson,
+} from '@sodiq/shared';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { fakeApi, json, NORTH, refusal, renderApp, sessionOf } from '@/testing/render-app';
+import { OPEN_LOCK } from '@/testing/edit-lock';
+import { setWindowWidth } from '@/testing/window-width';
 
 const uid = (n: number): string => `0199a000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 
@@ -24,7 +34,11 @@ const lesson = (n: number, fields: Partial<ViewLesson> = {}): ViewLesson => ({
   start: 480,
   end: 525,
   unit: { kind: 'class', id: uid(101), name: '7 Oxford' },
-  subject: { id: uid(200), names: { uz: 'Matematika', ru: 'Математика', en: 'Mathematics' } },
+  subject: {
+    id: uid(200),
+    names: { uz: 'Matematika', ru: 'Математика', en: 'Mathematics' },
+    colour: 'blue',
+  },
   teacher: { id: uid(600), kind: 'person', name: 'Karimova Aziza' },
   room: { id: uid(400), name: 'Room 12' },
   cancelCause: null,
@@ -62,6 +76,7 @@ const viewOf = (fields: Partial<TimetableView>): TimetableView => ({
   kind: 'teacher',
   span: 'day',
   today: '2026-10-12',
+  nowMinutes: 0,
   subject: { id: uid(600), name: 'Karimova Aziza' },
   classes: [],
   days: [day('2026-10-12')],
@@ -71,14 +86,135 @@ const viewOf = (fields: Partial<TimetableView>): TimetableView => ({
   ...fields,
 });
 
-const rowsDrawn = (): string[][] =>
-  [...document.querySelectorAll('tbody tr')].map((one) =>
-    [...one.querySelectorAll('td')].map((cell) => cell.textContent ?? ''),
+/** The rows of D2's grid: the row's head, then each day's cell, as text. */
+const gridRows = (): string[][] =>
+  [...document.querySelectorAll('[data-view-grid] [role="row"]')].map((row) =>
+    [...row.querySelectorAll('[role="rowheader"], [role="cell"]')].map(
+      (cell) => cell.textContent ?? '',
+    ),
   );
+
+/** The rows of the school's day (D3): the class, then each soat's cell. */
+const schoolRows = (): string[][] =>
+  [...document.querySelectorAll('[data-school-day] [role="row"]')].map((row) =>
+    [...row.querySelectorAll('[role="rowheader"], [role="cell"]')].map(
+      (cell) => cell.textContent ?? '',
+    ),
+  );
+
+const CARD: LessonCard = {
+  codesOn: false,
+  lessonId: uid(301),
+  journalId: uid(900),
+  number: 7,
+  date: '2026-10-12',
+  start: 480,
+  end: 525,
+  slot: 1,
+  held: false,
+  planItem: true,
+  topic: 'Fractions',
+  topicCode: null,
+  whole: true,
+  classworks: [],
+  objectives: null,
+  links: [],
+  files: [],
+  givenToday: [],
+  delivery: { notDelivered: false, version: null },
+  canMark: false,
+  editedAfterLesson: false,
+  movedFrom: null,
+  addedInJournal: [],
+  plan: { quarterId: uid(95), position: 7, edit: 'none', item: null },
+};
+
+const QUARTER = {
+  id: uid(95),
+  number: 1,
+  startDate: '2026-09-01',
+  endDate: '2026-10-31',
+  closed: false,
+};
+
+const journalLesson = (id: string): JournalLesson => ({
+  id,
+  date: '2026-10-12',
+  start: 480,
+  end: 525,
+  slot: 1,
+  held: false,
+  status: null,
+  cancelled: null,
+  month: '2026-10',
+  canEnter: false,
+  canEnterWorks: false,
+  planItem: true,
+  number: 7,
+  topic: 'Fractions',
+  topicCode: null,
+  notDelivered: false,
+  addedInJournal: [],
+  copyFrom: null,
+  lock: OPEN_LOCK,
+  works: [],
+  notHeldWorks: [],
+  given: [],
+});
+
+/** The journal page's read of the lesson's quarter, holding the lessons given (approval correction 2). */
+const gridOf = (lessonIds: string[]): JournalGrid => {
+  const subject = {
+    id: uid(200),
+    names: { uz: 'Matematika', ru: 'Математика', en: 'Mathematics' },
+    colour: 'blue' as const,
+  };
+  const unit = { kind: 'class' as const, id: uid(101), name: '7 Oxford' };
+  const year = { id: uid(40), startDate: '2026-09-01', endDate: '2027-05-31', closed: false };
+  return {
+    journal: {
+      codesOn: false,
+      id: uid(900),
+      unit,
+      subject,
+      year,
+      attendanceOnly: false,
+      ratingExam: false,
+    },
+    rating: null,
+    years: [year],
+    others: [{ id: uid(900), unit, subject }],
+    quarters: [QUARTER],
+    quarter: QUARTER,
+    today: '2026-10-12',
+    referenceDate: '2026-10-12',
+    teacher: { id: uid(600), name: 'Karimova Aziza' },
+    shape: 'lessons',
+    months: ['2026-10'],
+    lessons: lessonIds.map(journalLesson),
+    students: [],
+    reminders: [],
+    lastTotal: null,
+    absences: [],
+    bottom: null,
+    legend: {
+      lateValue: 50,
+      skippedValue: 0,
+      quarterly: null,
+      weightsChangedOn: null,
+      countsFrom: null,
+    },
+  };
+};
 
 async function openPage(
   view: TimetableView,
-  options: { choices?: ViewChoices; address?: string; role?: 'tutor' | 'teacher' } = {},
+  options: {
+    choices?: ViewChoices;
+    address?: string;
+    role?: 'tutor' | 'teacher';
+    handlers?: Record<string, () => Response>;
+  } = {},
 ) {
   const calls = fakeApi({
     'GET /api/auth/session': () =>
@@ -94,13 +230,22 @@ async function openPage(
     'GET /api/timetable/views/class': () => json(view),
     'GET /api/timetable/views/teacher': () => json(view),
     'GET /api/timetable/views/room': () => json(view),
+    ...options.handlers,
   });
   renderApp(options.address ?? '/timetable/views?kind=teacher', 'en');
   await screen.findByRole('heading', { name: en.timetable.views.title });
   return calls;
 }
 
-describe('the timetable views', () => {
+const click = (selector: string) => {
+  const found = document.querySelector<HTMLElement>(selector);
+  if (found === null) throw new Error(`Nothing at ${selector}.`);
+  fireEvent.click(found);
+};
+
+const details = () => document.querySelector('[data-details]');
+
+describe('the timetable views on a computer (D2, D3, D4)', () => {
   it('offers only the views the server allows', async () => {
     await openPage(viewOf({}));
     const group = await screen.findByRole('radiogroup', { name: en.timetable.views.kind });
@@ -112,7 +257,7 @@ describe('the timetable views', () => {
     ]);
   });
 
-  it('lists a day with its marks in words, an exam and a busy block', async () => {
+  it('draws a day with its marks in words, an exam at a time no slot holds and a free soat dashed', async () => {
     await openPage(
       viewOf({
         lessons: [
@@ -124,6 +269,15 @@ describe('the timetable views', () => {
             cancelCause: 'reason',
             cancelReason: 'School trip',
             state: 'cancelled',
+          }),
+        ],
+        days: [
+          day('2026-10-12', {
+            slots: [
+              { lessonNumber: 1, start: 480, end: 525 },
+              { lessonNumber: 2, start: 535, end: 580 },
+              { lessonNumber: 3, start: 640, end: 685 },
+            ],
           }),
         ],
         exams: [
@@ -144,33 +298,215 @@ describe('the timetable views', () => {
             ],
           },
         ],
+      }),
+    );
+    await waitFor(() => {
+      expect(gridRows()).toHaveLength(4);
+    });
+    const rows = gridRows();
+    expect(rows.map((one) => one[0])).toEqual([
+      'Period 108:00–08:45',
+      'Period 208:55–09:40',
+      '09:50–10:35',
+      'Period 310:40–11:25',
+    ]);
+    expect(rows[0]?.[1]).toBe(`7 OxfordMathematics · Room 12${en.timetable.day.changed}`);
+    expect(rows[1]?.[1]).toContain('Cancelled: School trip');
+    expect(rows[2]?.[1]).toContain('Exam · Quarter exam');
+    // `06`, On a computer: "a free soat dashed".
+    const free = document.querySelectorAll('[data-view-grid] [data-free="true"]');
+    expect(free).toHaveLength(1);
+    expect(free[0]?.className).toContain('border-dashed');
+  });
+
+  it('shows the clicked lesson in the side panel with its topic and "Open the journal" (decision 2)', async () => {
+    const calls = await openPage(
+      viewOf({
+        lessons: [
+          lesson(1, { journalId: uid(900) }),
+          lesson(2, { start: 535, end: 580, lessonNumber: 2 }),
+        ],
+      }),
+      {
+        role: 'teacher',
+        handlers: {
+          [`GET /api/journal/lessons/${uid(301)}/card`]: () => json(CARD),
+          [`GET /api/journal/journals/${uid(900)}`]: () => json(gridOf([uid(301)])),
+        },
+      },
+    );
+    await waitFor(() => {
+      expect(gridRows()).toHaveLength(2);
+    });
+    expect(details()).toBeNull();
+    click(`[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`);
+    const link = await screen.findByRole('link', { name: en.timetable.views.openJournal });
+    expect(link.getAttribute('href')).toBe(`/journal/${uid(900)}?date=2026-10-12`);
+    expect(document.querySelector('[data-topic]')?.textContent).toBe('Topic: Fractions');
+    expect(details()?.textContent).toContain('Monday, 12 October · Period 1 · 08:00–08:45');
+    expect(details()?.textContent).toContain('Room: Room 12');
+    // A lesson with no journal asks no card and offers no link.
+    click(`[data-view-grid] [data-cell="lesson-535-${uid(302)}"]`);
+    await waitFor(() => {
+      expect(details()?.textContent).toContain('Period 2');
+    });
+    expect(screen.queryByRole('link', { name: en.timetable.views.openJournal })).toBeNull();
+    expect(calls.filter((one) => one.route.endsWith('/card'))).toHaveLength(1);
+    // The journal's read is asked for the lesson's quarter, as the card names it.
+    expect(
+      calls
+        .filter((one) => one.route === `GET /api/journal/journals/${uid(900)}`)
+        .map((one) => one.query),
+    ).toEqual([`?quarterId=${uid(95)}`]);
+  });
+
+  it('shows neither the topic nor "Open the journal" where the card is refused', async () => {
+    const calls = await openPage(viewOf({ lessons: [lesson(1, { journalId: uid(900) })] }), {
+      handlers: {
+        [`GET /api/journal/lessons/${uid(301)}/card`]: () => refusal('journal_scope', 403),
+      },
+    });
+    await waitFor(() => {
+      expect(gridRows()).toHaveLength(2);
+    });
+    click(`[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`);
+    await waitFor(() => {
+      expect(details()?.textContent).toContain('Mathematics');
+    });
+    // The refusal came and nothing was drawn for it: no topic, no button, no failure line.
+    await waitFor(() => {
+      expect(calls.filter((one) => one.route.endsWith('/card'))).toHaveLength(1);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole('link', { name: en.timetable.views.openJournal })).toBeNull();
+    expect(document.querySelector('[data-topic]')).toBeNull();
+    expect(document.querySelector('[data-card-failed]')).toBeNull();
+    expect(calls.filter((one) => one.route.startsWith('GET /api/journal/journals/'))).toEqual([]);
+  });
+
+  it('says so in one line when the card fails for another reason than a refusal', async () => {
+    await openPage(viewOf({ lessons: [lesson(1, { journalId: uid(900) })] }), {
+      handlers: {
+        [`GET /api/journal/lessons/${uid(301)}/card`]: () => refusal('pdf_unavailable', 503),
+      },
+    });
+    await waitFor(() => {
+      expect(gridRows()).toHaveLength(2);
+    });
+    click(`[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`);
+    await waitFor(() => {
+      expect(document.querySelector('[data-card-failed]')?.textContent).toBe(
+        en.errors.pdf_unavailable,
+      );
+    });
+    expect(screen.queryByRole('link', { name: en.timetable.views.openJournal })).toBeNull();
+  });
+
+  it('shows "+1 more" for a soat with two lessons and lists both on a click (decision 7)', async () => {
+    await openPage(
+      viewOf({
+        lessons: [
+          lesson(1),
+          lesson(2, {
+            unit: { kind: 'group', id: uid(150), name: '7 English A' },
+            room: { id: uid(401), name: 'Room 14' },
+          }),
+        ],
+      }),
+    );
+    await waitFor(() => {
+      expect(gridRows()[0]?.[1]).toContain('+1 more');
+    });
+    click(`[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`);
+    await waitFor(() => {
+      expect(document.querySelectorAll('[data-side-panel] [data-details]')).toHaveLength(2);
+    });
+    const shown = [...document.querySelectorAll('[data-side-panel] [data-details]')].map(
+      (one) => one.textContent ?? '',
+    );
+    expect(shown[0]).toContain('Mathematics · 7 Oxford');
+    expect(shown[1]).toContain('Mathematics · 7 English A');
+  });
+
+  it('keeps a busy block of another branch in words, greyed (decision 8)', async () => {
+    await openPage(
+      viewOf({
+        days: [day('2026-10-12', { axis: 'clock', slots: [] })],
+        lessons: [lesson(1)],
         busy: [{ date: '2026-10-12', start: 700, end: 745, branch: { id: uid(9), name: 'South' } }],
       }),
     );
     await waitFor(() => {
-      expect(rowsDrawn()).toHaveLength(4);
+      expect(gridRows()).toHaveLength(2);
     });
-    const rows = rowsDrawn();
-    expect(rows[0]?.[5]).toBe(en.timetable.day.changed);
-    expect(rows[1]?.[5]).toBe('Cancelled: School trip');
-    expect(rows[2]?.[5]).toBe(en.timetable.day.exam);
-    expect(rows[3]?.[1]).toBe('Busy in South');
+    expect(gridRows()[1]).toEqual(['11:40–12:25', 'Busy in South']);
+    const busy = document.querySelector('[data-view-grid] [data-cell^="busy-"]');
+    expect(busy?.className).toContain('text-muted-foreground');
+    click('[data-view-grid] [data-cell^="busy-"]');
+    await waitFor(() => {
+      expect(details()?.textContent).toContain('Busy in South');
+    });
   });
 
-  // Task 6.1b-1 (decision 2): a lesson kept for its data that a version no longer has.
-  it("opens a lesson's journal at its date from the subject (task 6.2; 07, Opening a journal)", async () => {
+  it('offers "Open the journal" only where the journal’s own read holds the lesson (approval correction 2)', async () => {
+    // The card answers the lesson's teacher; the journal page reads the quarter without this lesson
+    // (a person who is not a Teacher there): the topic shows, the button does not.
+    const calls = await openPage(viewOf({ lessons: [lesson(1, { journalId: uid(900) })] }), {
+      handlers: {
+        [`GET /api/journal/lessons/${uid(301)}/card`]: () => json(CARD),
+        [`GET /api/journal/journals/${uid(900)}`]: () => json(gridOf([uid(399)])),
+      },
+    });
+    await waitFor(() => {
+      expect(gridRows()).toHaveLength(2);
+    });
+    click(`[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`);
+    await waitFor(() => {
+      expect(document.querySelector('[data-topic]')?.textContent).toBe('Topic: Fractions');
+    });
+    await waitFor(() => {
+      expect(
+        calls.filter((one) => one.route === `GET /api/journal/journals/${uid(900)}`),
+      ).toHaveLength(1);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole('link', { name: en.timetable.views.openJournal })).toBeNull();
+  });
+
+  it('lists today’s lessons in the side panel and marks the one on now', async () => {
     await openPage(
       viewOf({
-        lessons: [lesson(1, { journalId: uid(900) }), lesson(2, { start: 535, end: 580 })],
+        nowMinutes: 500,
+        lessons: [lesson(1), lesson(2, { start: 535, end: 580, lessonNumber: 2 })],
       }),
-      {
-        role: 'teacher',
-      },
     );
-    const link = await screen.findByRole('link', { name: 'Mathematics' });
-    expect(link.getAttribute('href')).toBe(`/journal/${uid(900)}?date=2026-10-12`);
-    // A lesson with no journal names its subject without a link.
-    expect(screen.getAllByRole('link', { name: 'Mathematics' })).toHaveLength(1);
+    await waitFor(() => {
+      expect(document.querySelectorAll('[data-today-list] li')).toHaveLength(2);
+    });
+    const items = [...document.querySelectorAll('[data-today-list] li')];
+    expect(items[0]?.className).toContain('bg-today');
+    expect(items[1]?.className).not.toContain('bg-today');
+    expect(
+      document.querySelector(`[data-cell="lesson-480-${uid(301)}"]`)?.getAttribute('data-now'),
+    ).toBe('true');
+  });
+
+  it('reads today’s lessons from today’s day view when the week shown is another', async () => {
+    const calls = await openPage(
+      viewOf({
+        span: 'week',
+        days: [day('2026-10-19')],
+        lessons: [lesson(1, { date: '2026-10-19' })],
+      }),
+      { address: '/timetable/views?kind=teacher&span=week&date=2026-10-19' },
+    );
+    await waitFor(() => {
+      expect(
+        calls
+          .filter((one) => one.route === 'GET /api/timetable/views/teacher')
+          .map((one) => one.query),
+      ).toContainEqual(expect.stringMatching(/^(?=.*date=2026-10-12)(?=.*span=day)/u));
+    });
   });
 
   it('shows the status of a held lesson in words (task 8.7, 07: "on the timetable")', async () => {
@@ -178,7 +514,11 @@ describe('the timetable views', () => {
       viewOf({ lessons: [lesson(1, { state: 'held', status: 'locked_incomplete' })] }),
     );
     await waitFor(() => {
-      expect(document.querySelector('tbody [data-status]')?.textContent).toBe(
+      expect(gridRows()).toHaveLength(2);
+    });
+    click(`[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`);
+    await waitFor(() => {
+      expect(details()?.querySelector('[data-status]')?.textContent).toBe(
         en.journal.lessonStatus.locked_incomplete,
       );
     });
@@ -189,9 +529,8 @@ describe('the timetable views', () => {
       viewOf({ lessons: [lesson(1, { cancelCause: 'kept_data', state: 'cancelled' })] }),
     );
     await waitFor(() => {
-      expect(rowsDrawn()).toHaveLength(1);
+      expect(gridRows()[0]?.[1]).toContain(en.timetable.day.cause_kept_data);
     });
-    expect(rowsDrawn()[0]?.[5]).toBe(en.timetable.day.cause_kept_data);
   });
 
   it('marks a lesson a substitute took on the replaced teacher’s view', async () => {
@@ -210,10 +549,21 @@ describe('the timetable views', () => {
       }),
     );
     await waitFor(() => {
-      expect(rowsDrawn()).toHaveLength(1);
+      expect(gridRows()[0]?.[1]).toContain('Replaced by Saidova Dilnoza');
     });
-    expect(rowsDrawn()[0]?.[3]).toBe('Karimova Aziza');
-    expect(rowsDrawn()[0]?.[5]).toBe('Replaced by Saidova Dilnoza');
+    click(`[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`);
+    await waitFor(() => {
+      expect(details()?.textContent).toContain('Karimova Aziza');
+    });
+  });
+
+  it('shows the subject, the teacher and the room in a class’s cells (06, On a computer)', async () => {
+    await openPage(viewOf({ kind: 'class', lessons: [lesson(1)] }), {
+      address: '/timetable/views?kind=class',
+    });
+    await waitFor(() => {
+      expect(gridRows()[0]?.[1]).toBe('MathematicsKarimova Aziza · Room 12');
+    });
   });
 
   it('names every version of a week with its "valid from"', async () => {
@@ -254,8 +604,8 @@ describe('the timetable views', () => {
     await waitFor(() => {
       expect(document.querySelector('[data-axis]')?.getAttribute('data-axis')).toBe('clock');
     });
-    // Two rows of times, never one row of "Lesson 1" for both templates.
-    expect(rowsDrawn().map((one) => one[0])).toEqual(['08:00–08:40', '08:00–08:45']);
+    // Two rows of times, never one row of "Period 1" for both templates.
+    expect(gridRows().map((one) => one[0])).toEqual(['08:00–08:40', '08:00–08:45']);
   });
 
   it('draws a week by lesson numbers when every day has one template', async () => {
@@ -270,7 +620,7 @@ describe('the timetable views', () => {
     await waitFor(() => {
       expect(document.querySelector('[data-axis]')?.getAttribute('data-axis')).toBe('slots');
     });
-    expect(rowsDrawn().map((one) => one[0])).toEqual(['Period 1', 'Period 2']);
+    expect(gridRows().map((one) => one[0])).toEqual(['Period 108:00–08:45', 'Period 208:55–09:40']);
   });
 
   // Task 11.41 (`06`, Views and outputs): the soats of the bell schedule are the rows, a lunch
@@ -302,19 +652,21 @@ describe('the timetable views', () => {
     await waitFor(() => {
       expect(document.querySelector('[data-axis]')?.getAttribute('data-axis')).toBe('slots');
     });
-    const rows = rowsDrawn();
+    const rows = gridRows();
+    const clock = (minutes: number) =>
+      `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
     expect(rows.map((one) => one[0])).toEqual([
       '08:00–08:40',
-      ...[1, 2, 3, 4, 5, 6, 7, 8].map((number) => `Period ${String(number)}`),
+      ...SOATS.map(
+        (soat) => `Period ${String(soat.lessonNumber)}${clock(soat.start)}–${clock(soat.end)}`,
+      ),
     ]);
-    const period = (number: number) =>
-      [...document.querySelectorAll('tbody tr')][number] as HTMLTableRowElement;
     // Row 7 (after the time row): the 14:00 lesson on Monday and on Friday.
-    expect(period(7).querySelectorAll('td')[1]?.textContent).toContain('Mathematics');
-    expect(period(7).querySelectorAll('td')[2]?.textContent).toContain('Mathematics');
-    expect(period(6).querySelectorAll('td')[1]?.textContent).toBe('Tushlik');
-    expect(period(5).querySelectorAll('td')[2]?.textContent).toBe('Juma tushligi');
-    expect(period(5).querySelectorAll('td')[1]?.textContent).toBe('');
+    expect(rows[7]?.[1]).toContain('Mathematics');
+    expect(rows[7]?.[2]).toContain('Mathematics');
+    expect(rows[6]?.[1]).toBe('Tushlik');
+    expect(rows[5]?.[2]).toBe('Juma tushligi');
+    expect(rows[5]?.[1]).toBe('');
   });
 
   it('draws a week by clock time when its days have other soats (a new bell schedule mid-week)', async () => {
@@ -331,11 +683,12 @@ describe('the timetable views', () => {
     });
   });
 
-  it('lists the school by class and lesson number', async () => {
+  it('lists the school’s day by class and soat, with the soat now marked (D3)', async () => {
     await openPage(
       viewOf({
         kind: 'branch',
         subject: null,
+        nowMinutes: 490,
         classes: [
           { id: uid(101), name: '7 Oxford' },
           { id: uid(102), name: '7 Cambridge' },
@@ -345,11 +698,70 @@ describe('the timetable views', () => {
       { address: '/timetable/views?kind=branch' },
     );
     await waitFor(() => {
-      expect(rowsDrawn()).toHaveLength(2);
+      expect(schoolRows()).toHaveLength(2);
     });
-    expect(rowsDrawn()[0]?.[0]).toBe('7 Oxford');
-    expect(rowsDrawn()[0]?.[1]).toBe('Mathematics · Karimova Aziza · Room 12');
-    expect(rowsDrawn()[1]?.[1]).toBe('');
+    expect(schoolRows()[0]?.[0]).toBe('7 Oxford');
+    expect(schoolRows()[0]?.[1]).toBe('Mathematics · Karimova Aziza · Room 12');
+    expect(schoolRows()[1]?.[1]).toBe('');
+    expect(
+      document.querySelector('[data-school-day] [role="columnheader"][data-now="true"]')
+        ?.textContent,
+    ).toBe('Period 108:00–08:45');
+    // The clicked lesson below the grid (decision 4).
+    click(`[data-school-day] [data-cell="${uid(101)}-lesson-480-${uid(301)}"]`);
+    await waitFor(() => {
+      expect(document.querySelector('[data-picked-strip] [data-details]')?.textContent).toContain(
+        'Mathematics · 7 Oxford',
+      );
+    });
+  });
+
+  it('draws the school’s week as strips of short names with a legend (D4)', async () => {
+    const physics = {
+      id: uid(201),
+      names: { uz: 'Fizika', ru: 'Физика', en: 'Physics' },
+      colour: 'violet' as const,
+    };
+    await openPage(
+      viewOf({
+        kind: 'branch',
+        span: 'week',
+        subject: null,
+        classes: [{ id: uid(101), name: '7 Oxford' }],
+        days: [day('2026-10-12'), day('2026-10-13')],
+        lessons: [
+          lesson(1),
+          lesson(2, {
+            date: '2026-10-13',
+            start: 535,
+            end: 580,
+            lessonNumber: 2,
+            subject: physics,
+          }),
+        ],
+      }),
+      { address: '/timetable/views?kind=branch&span=week' },
+    );
+    const cell = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>(
+        `[data-school-week] [data-cell="${uid(101)}-lesson-480-${uid(301)}"]`,
+      );
+      expect(found).not.toBeNull();
+      return found;
+    });
+    expect(cell?.textContent).toBe('Mat');
+    expect(cell?.getAttribute('title')).toBe('Period 1 · Mathematics');
+    expect(cell?.className).toContain('bg-subject-blue/15');
+    const legend = [...document.querySelectorAll('[data-legend] li')].map((one) => one.textContent);
+    expect(legend).toEqual(['MatMathematics', 'PhyPhysics']);
+    // Each day is a strip of the two soats: Monday's second is free.
+    expect(document.querySelectorAll('[data-school-week] [data-free="true"]')).toHaveLength(2);
+    click(`[data-school-week] [data-cell="${uid(101)}-lesson-535-${uid(302)}"]`);
+    await waitFor(() => {
+      expect(document.querySelector('[data-picked-strip] [data-details]')?.textContent).toContain(
+        'Physics · 7 Oxford',
+      );
+    });
   });
 
   it('says so when the role has nothing to view', async () => {
@@ -358,6 +770,112 @@ describe('the timetable views', () => {
       choices: { ...CHOICES, branch: false, classes: [], teachers: [], own: null },
     });
     expect(await screen.findByText(en.timetable.views.nothing)).toBeDefined();
+  });
+});
+
+describe('the timetable views on a phone (A and C)', () => {
+  const SOATS = [0, 1, 2].map((index) => ({
+    lessonNumber: index + 1,
+    start: 540 + index * 50,
+    end: 580 + index * 50,
+  }));
+
+  it('lists a day with a row per lesson, a free soat as a thin row and the lesson now marked (A)', async () => {
+    setWindowWidth(375);
+    const calls = await openPage(
+      viewOf({
+        nowMinutes: 545,
+        days: [day('2026-10-12', { slots: SOATS, soats: true })],
+        lessons: [
+          lesson(1, { start: 540, end: 580, changed: true }),
+          lesson(3, { start: 640, end: 680, lessonNumber: 3 }),
+        ],
+      }),
+    );
+    const rows = await waitFor(() => {
+      const found = [...document.querySelectorAll('[data-phone-day] > li')];
+      expect(found).toHaveLength(3);
+      return found;
+    });
+    expect(rows[0]?.textContent).toBe(
+      `1 09:00–09:407 Oxford · MathematicsNow · ${en.timetable.day.changed}Room 12`,
+    );
+    expect(rows[0]?.querySelector('[data-now="true"]')).not.toBeNull();
+    expect(rows[1]?.getAttribute('data-free')).toBe('true');
+    expect(rows[1]?.textContent).toBe(`2 09:50–10:30${en.timetable.views.free}`);
+    // The strip of the week's days: a tap asks that date.
+    expect(document.querySelectorAll('[data-strip-day]')).toHaveLength(6);
+    click('[data-strip-day="2026-10-14"]');
+    await waitFor(() => {
+      expect(
+        calls
+          .filter((one) => one.route === 'GET /api/timetable/views/teacher')
+          .map((one) => one.query),
+      ).toContainEqual(expect.stringMatching(/^(?=.*date=2026-10-14)(?=.*span=day)/u));
+    });
+  });
+
+  it('draws a week with grade, name and room per cell and the tapped lesson below (C)', async () => {
+    setWindowWidth(375);
+    await openPage(
+      viewOf({
+        span: 'week',
+        days: [
+          day('2026-10-12', { slots: SOATS, soats: true }),
+          day('2026-10-13', { slots: SOATS, soats: true }),
+        ],
+        lessons: [
+          lesson(1, { start: 540, end: 580 }),
+          lesson(2, { date: '2026-10-13', start: 590, end: 630, lessonNumber: 2 }),
+        ],
+      }),
+      { address: '/timetable/views?kind=teacher&span=week' },
+    );
+    const cell = await waitFor(() => {
+      const found = document.querySelector(
+        `[data-phone-week] [data-cell="lesson-540-${uid(301)}"]`,
+      );
+      expect(found).not.toBeNull();
+      return found;
+    });
+    expect(cell?.textContent).toBe('7 OxfordRoom 12');
+    expect(cell?.querySelector('.truncate')).not.toBeNull();
+    // Today's column lightly highlighted.
+    expect(
+      document.querySelector('[data-phone-week] [role="columnheader"][data-today="true"]')
+        ?.textContent,
+    ).toBe('Mon');
+    expect(details()).toBeNull();
+    click(`[data-phone-week] [data-cell="lesson-540-${uid(301)}"]`);
+    await waitFor(() => {
+      expect(details()?.textContent).toContain('Mathematics · 7 Oxford');
+    });
+  });
+
+  it('shows the subject and the room in a class’s week cells (decision 6)', async () => {
+    setWindowWidth(375);
+    await openPage(
+      viewOf({
+        kind: 'class',
+        span: 'week',
+        days: [day('2026-10-12', { slots: SOATS, soats: true })],
+        lessons: [lesson(1, { start: 540, end: 580 })],
+      }),
+      { address: '/timetable/views?kind=class&span=week' },
+    );
+    await waitFor(() => {
+      expect(
+        document.querySelector(`[data-phone-week] [data-cell="lesson-540-${uid(301)}"]`)
+          ?.textContent,
+      ).toBe('MatRoom 12');
+    });
+  });
+
+  it('chooses the view in a select', async () => {
+    setWindowWidth(375);
+    await openPage(viewOf({}));
+    expect(await screen.findByRole('combobox', { name: en.timetable.views.kind })).toBeDefined();
+    expect(screen.queryByRole('radiogroup', { name: en.timetable.views.kind })).toBeNull();
   });
 });
 
@@ -388,8 +906,14 @@ describe('the timetable files', () => {
       'POST /api/timetable/views/export': () => answer(),
     });
     renderApp(`/timetable/views?kind=class&id=${uid(101)}&date=2026-10-12&span=week`, 'en');
-    await screen.findByRole('button', { name: en.timetable.views.pdf });
+    await screen.findByRole('button', { name: en.timetable.views.menu });
     return calls;
+  };
+
+  /** Opens the page's "⋯" menu and chooses an item of it. */
+  const choose = async (name: string) => {
+    fireEvent.click(screen.getByRole('button', { name: en.timetable.views.menu }));
+    fireEvent.click(await screen.findByRole('menuitem', { name }));
   };
 
   const sent = (calls: { route: string; body: unknown }[]) =>
@@ -406,11 +930,11 @@ describe('the timetable files', () => {
     const revoked = vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
     try {
       const calls = await openWith(pdfAnswer);
-      screen.getByRole('button', { name: en.timetable.views.pdf }).click();
+      await choose(en.timetable.views.pdf);
       await waitFor(() => {
         expect(saved).toEqual(['sinf-7-Oxford-2026-10-12.pdf']);
       });
-      screen.getByRole('button', { name: en.timetable.views.excel }).click();
+      await choose(en.timetable.views.excel);
       await waitFor(() => {
         expect(sent(calls)).toHaveLength(2);
       });
@@ -431,7 +955,7 @@ describe('the timetable files', () => {
     const created = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:printout');
     try {
       const calls = await openWith(pdfAnswer);
-      screen.getByRole('button', { name: en.timetable.views.print }).click();
+      await choose(en.timetable.views.print);
       // Opened at once, before the server answered.
       expect(open.mock.calls).toEqual([['', '_blank']]);
       await waitFor(() => {
@@ -457,7 +981,7 @@ describe('the timetable files', () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
     try {
       await openWith(() => refusal('pdf_unavailable', 503));
-      screen.getByRole('button', { name: en.timetable.views.print }).click();
+      await choose(en.timetable.views.print);
       expect(await screen.findByText(en.errors.pdf_unavailable)).toBeTruthy();
       expect(closed).toBe(1);
       expect(tab.location.href).toBe('');

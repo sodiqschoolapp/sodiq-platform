@@ -308,9 +308,10 @@ export const UNREAD_LABELS: Readonly<Record<string, { count: number; reason: str
     count: 5,
     reason: 'Each change waiting for a decision is named by the change.',
   },
-  'features/timetable/views-page.tsx': {
-    count: 1,
-    reason: 'The record choice is named by the kind of view.',
+  // Task 11.42: the cells of the grids are named by their lesson (D2 and D3, a phone week).
+  'features/timetable/view-layouts.tsx': {
+    count: 2,
+    reason: 'A cell of the timetable is named by its lesson.',
   },
   'features/timetable/withdraw-dialog.tsx': {
     count: 1,

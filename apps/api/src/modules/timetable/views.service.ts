@@ -2,6 +2,7 @@ import { lessonStatuses } from '../journal/lesson-status.query.js';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   classDisplayName,
+  clockMinutesOf,
   listName,
   schoolDateOf,
   teachingHomeSchema,
@@ -32,6 +33,8 @@ import {
   type ViewSpan,
   isOwnClassRole,
   OWN_CLASS_ROLES,
+  subjectColourSchema,
+  type SubjectColour,
 } from '@sodiq/shared';
 import { dayOn, soatAt, weekdayOf } from '@sodiq/timetable-rules';
 import { sql } from 'kysely';
@@ -532,6 +535,17 @@ export class TimetableViews {
         one.id,
       ]),
     );
+    // Task 11.42 (decision 1): each subject's colour, for the tiles of the views (one school-wide list).
+    const colourOf = new Map(
+      (await transaction.selectFrom('subjects').select(['id', 'colour']).execute()).map(
+        (one) => [one.id, subjectColourSchema.parse(one.colour)] as const,
+      ),
+    );
+    const colourOfSubject = (id: string): SubjectColour => {
+      const found = colourOf.get(id);
+      if (found === undefined) throw new Error('A lesson names a subject that was not read.');
+      return found;
+    };
     const bellStore = await loadBells(transaction);
     const busyAll =
       input.busyOf === undefined || input.busyOf === null
@@ -580,6 +594,7 @@ export class TimetableViews {
         // The action flags of the day page are left out by the parse of the answer.
         const viewLesson: ViewLesson = {
           ...one,
+          subject: { ...one.subject, colour: colourOfSubject(one.subject.id) },
           classIds,
           lessonNumber: null,
           journalId: journalOf.get(`${year.id}|${one.unit.id}|${one.subject.id}`) ?? null,
@@ -717,6 +732,8 @@ export class TimetableViews {
       kind,
       span,
       today: schoolDateOf(moment, branch.time_zone),
+      // Approval correction 1: the same moment as `today`, so the two never disagree at midnight.
+      nowMinutes: clockMinutesOf(moment, branch.time_zone),
       subject: input.subject,
       classes: schoolClasses.map((one) => ({
         id: one.id,
@@ -725,7 +742,11 @@ export class TimetableViews {
       days,
       lessons,
       // The parse leaves out the invigilators' ids: the view names them only.
-      exams,
+      exams: exams.map((one) => ({
+        ...one,
+        subject:
+          one.subject === null ? null : { ...one.subject, colour: colourOfSubject(one.subject.id) },
+      })),
       busy,
     });
   }
@@ -1037,7 +1058,11 @@ type DayExamRoom = ViewExam['rooms'][number] & {
   ownClassIds: string[];
   groupIds: string[];
 };
-type DayExam = Omit<ViewExam, 'rooms'> & { rooms: DayExamRoom[] };
+type DayExam = Omit<ViewExam, 'rooms' | 'subject'> & {
+  /** Its colour is added when the view is answered (task 11.42). */
+  subject: Omit<NonNullable<ViewExam['subject']>, 'colour'> | null;
+  rooms: DayExamRoom[];
+};
 
 /** An exam room as the portal picks it: by the classes and groups the room itself names. */
 export type ChildExamRoom = DayExamRoom;

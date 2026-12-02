@@ -83,6 +83,7 @@ export {
   quartersRecordSchema,
   refineQuarters,
   schoolDateOf,
+  clockMinutesOf,
   schoolDateSchema,
   type AcademicYear,
   type AcademicYearList,

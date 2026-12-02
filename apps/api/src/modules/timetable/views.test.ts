@@ -443,6 +443,30 @@ describe('the timetable views', () => {
       expect(read.lessons[0]).not.toHaveProperty('canCancel');
     });
 
+    it('names each lesson’s subject colour and the time now beside today (task 11.42)', async () => {
+      // Decision 1: the tiles are drawn on the subject's light colour; decision 10 with approval
+      // correction 1: the minutes come from the moment that gives `today`, 23:55 in Tashkent.
+      const stored = await t.database.migrator
+        .selectFrom('subjects')
+        .select('colour')
+        .where('id', '=', s.subject)
+        .executeTakeFirstOrThrow();
+      for (const response of await Promise.all([
+        view('branch', {}),
+        view('class', { classId: s.classId, span: 'week' }),
+        view('teacher', { staffId: s.teacher.staffId }),
+        view('room', { roomId: s.room }),
+      ])) {
+        const read = viewOf(response);
+        expect(read.today).toBe('2026-10-10');
+        expect(read.nowMinutes).toBe(23 * 60 + 55);
+        expect(read.lessons.length).toBeGreaterThan(0);
+        for (const lesson of read.lessons) {
+          expect(lesson.subject).toMatchObject({ id: s.subject, colour: stored.colour });
+        }
+      }
+    });
+
     it('shows the "changed" mark on all four views for seven days (06, Everyone is told)', async () => {
       const lesson = await lessonOf(s, '2026-10-26');
       const date = '2026-10-26';
@@ -497,6 +521,13 @@ describe('the timetable views', () => {
       const read = viewOf(classView);
       expect(read.lessons.find((one) => one.id === lesson.id)?.cancelCause).toBe('exam');
       expect(read.exams[0]?.rooms[0]).not.toHaveProperty('invigilatorIds');
+      // Task 11.42 (decision 1): an exam's subject carries its colour too.
+      const colour = await t.database.migrator
+        .selectFrom('subjects')
+        .select('colour')
+        .where('id', '=', read.exams[0]?.subject?.id ?? UNKNOWN)
+        .executeTakeFirstOrThrow();
+      expect(read.exams[0]?.subject?.colour).toBe(colour.colour);
       // Another class and another room do not hold it.
       expect(viewOf(await view('class', { date, classId: s.otherClass })).exams).toEqual([]);
       expect(viewOf(await view('room', { date, roomId: s.otherRoom })).exams).toEqual([]);

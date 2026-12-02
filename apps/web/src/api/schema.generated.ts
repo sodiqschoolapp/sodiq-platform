@@ -90172,6 +90172,7 @@ export interface operations {
                         span: "day" | "week";
                         /** Format: date */
                         today: string;
+                        nowMinutes: number;
                         subject: {
                             /** Format: uuid */
                             id: string;
@@ -90228,6 +90229,8 @@ export interface operations {
                                     ru: string;
                                     en: string;
                                 };
+                                /** @enum {string} */
+                                colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
                             };
                             teacher: {
                                 /** Format: uuid */
@@ -90284,6 +90287,8 @@ export interface operations {
                                     ru: string;
                                     en: string;
                                 };
+                                /** @enum {string} */
+                                colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
                             } | null;
                             start: number;
                             end: number;
@@ -90622,6 +90627,7 @@ export interface operations {
                         span: "day" | "week";
                         /** Format: date */
                         today: string;
+                        nowMinutes: number;
                         subject: {
                             /** Format: uuid */
                             id: string;
@@ -90678,6 +90684,8 @@ export interface operations {
                                     ru: string;
                                     en: string;
                                 };
+                                /** @enum {string} */
+                                colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
                             };
                             teacher: {
                                 /** Format: uuid */
@@ -90734,6 +90742,8 @@ export interface operations {
                                     ru: string;
                                     en: string;
                                 };
+                                /** @enum {string} */
+                                colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
                             } | null;
                             start: number;
                             end: number;
@@ -91072,6 +91082,7 @@ export interface operations {
                         span: "day" | "week";
                         /** Format: date */
                         today: string;
+                        nowMinutes: number;
                         subject: {
                             /** Format: uuid */
                             id: string;
@@ -91128,6 +91139,8 @@ export interface operations {
                                     ru: string;
                                     en: string;
                                 };
+                                /** @enum {string} */
+                                colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
                             };
                             teacher: {
                                 /** Format: uuid */
@@ -91184,6 +91197,8 @@ export interface operations {
                                     ru: string;
                                     en: string;
                                 };
+                                /** @enum {string} */
+                                colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
                             } | null;
                             start: number;
                             end: number;
@@ -91522,6 +91537,7 @@ export interface operations {
                         span: "day" | "week";
                         /** Format: date */
                         today: string;
+                        nowMinutes: number;
                         subject: {
                             /** Format: uuid */
                             id: string;
@@ -91578,6 +91594,8 @@ export interface operations {
                                     ru: string;
                                     en: string;
                                 };
+                                /** @enum {string} */
+                                colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
                             };
                             teacher: {
                                 /** Format: uuid */
@@ -91634,6 +91652,8 @@ export interface operations {
                                     ru: string;
                                     en: string;
                                 };
+                                /** @enum {string} */
+                                colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
                             } | null;
                             start: number;
                             end: number;
@@ -92364,6 +92384,8 @@ export interface operations {
                                     ru: string;
                                     en: string;
                                 };
+                                /** @enum {string} */
+                                colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
                             };
                             teacher: {
                                 /** Format: uuid */
@@ -92430,6 +92452,8 @@ export interface operations {
                                     ru: string;
                                     en: string;
                                 };
+                                /** @enum {string} */
+                                colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
                             } | null;
                             start: number;
                             end: number;

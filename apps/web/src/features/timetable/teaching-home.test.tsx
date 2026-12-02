@@ -20,7 +20,11 @@ const lesson = (n: number, fields: Partial<HomeLesson> = {}): HomeLesson => ({
   start: 480,
   end: 525,
   unit: { kind: 'class', id: uid(101), name: '7 Oxford' },
-  subject: { id: uid(200), names: { uz: 'Matematika', ru: 'Математика', en: 'Mathematics' } },
+  subject: {
+    id: uid(200),
+    names: { uz: 'Matematika', ru: 'Математика', en: 'Mathematics' },
+    colour: 'blue',
+  },
   teacher: { id: uid(600), kind: 'person', name: 'Karimova Aziza' },
   room: { id: uid(400), name: 'Room 12' },
   cancelCause: null,

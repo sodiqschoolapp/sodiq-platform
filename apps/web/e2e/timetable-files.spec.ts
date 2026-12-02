@@ -31,10 +31,17 @@ async function download(
   page: Page,
   button: string,
   within: Page | Locator = page,
+  /** Task 11.42: on the views page the files are in the page's "⋯" menu, named so. */
+  menu?: string,
 ): Promise<{ name: string; bytes: Buffer }> {
   const started = page.waitForEvent('download');
   const answered = page.waitForResponse((response) => response.url().endsWith('/export'));
-  await within.getByRole('button', { name: button, exact: true }).click();
+  if (menu === undefined) {
+    await within.getByRole('button', { name: button, exact: true }).click();
+  } else {
+    await page.getByRole('button', { name: menu, exact: true }).click();
+    await page.getByRole('menuitem', { name: button, exact: true }).click();
+  }
   const disposition = (await answered).headers()['content-disposition'] ?? '';
   const file = await started;
   const path = await file.path();
@@ -109,7 +116,7 @@ test('an Academic Vice Principal downloads the timetable as PDF and Excel in Rus
   await page.goto(`/timetable/views?kind=branch&date=${week}&span=week`);
   await expect(heading(page, en.timetable.views.title)).toBeVisible();
   await speak(page, en, 'ru', ru);
-  const school = await download(page, ru.timetable.views.pdf);
+  const school = await download(page, ru.timetable.views.pdf, page, ru.timetable.views.menu);
   expect(school.name).toMatch(/^школа-\d{4}-\d{2}-\d{2}\.pdf$/);
   const russian = readPdf(school.bytes);
   expect(russian.fonts.length).toBeGreaterThan(0);
@@ -129,7 +136,7 @@ test('an Academic Vice Principal downloads the timetable as PDF and Excel in Rus
   expect(all).toContain(pdfText('Версия 1, действует с'));
 
   // Excel of the same view.
-  const sheet = await download(page, ru.timetable.views.excel);
+  const sheet = await download(page, ru.timetable.views.excel, page, ru.timetable.views.menu);
   expect(sheet.name).toMatch(/^школа-\d{4}-\d{2}-\d{2}\.xlsx$/);
   const cells = xlsxTexts(sheet.bytes);
   // The preamble: the title, then "as of" (correction of the plan: the file opens with them).
@@ -142,7 +149,7 @@ test('an Academic Vice Principal downloads the timetable as PDF and Excel in Rus
   const views = uz.timetable.views;
   await page.getByRole('radio', { name: views.kind_teacher, exact: true }).check({ force: true });
   await expect(page.getByRole('combobox', { name: views.kind_teacher, exact: true })).toBeVisible();
-  const teacher = await download(page, views.pdf);
+  const teacher = await download(page, views.pdf, page, views.menu);
   expect(teacher.name).toMatch(/^oqituvchi-.+\.pdf$/);
   const uzbek = readPdf(teacher.bytes);
   for (const font of uzbek.fonts) expect(font).toMatch(EMBEDDED);

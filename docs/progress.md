@@ -2,6 +2,18 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 2 December 2026: the timetable on a phone and on a computer (task 11.42)
+
+- Built: the views page draws the owner's layouts: on a phone (below 640 px) the day as a list (A) with a strip of the week's days and the week as a grid (C) with the tapped lesson below; from 640 px a teacher's, a class's and a room's day and week as a grid with a side panel (D2: the clicked lesson, its topic and "Open the journal", today's lessons), the school by day (D3) and by week (D4, strips of short subject names on the subject colours, a legend). Print, PDF and Excel in the "⋯" menu. The views' answer (and the teacher home's, which shares the lesson shape) carries `subject.colour` and `nowMinutes`; no new route, permission or migration.
+- Tests: `views.test.ts` (colour, `nowMinutes` with `today`), `view-rows.test.ts`, `subject-short.test.ts`, `views-page.test.tsx` (rewritten for the layouts), the contrast pairs on `--today`, the browser test `timetable-screens.spec.ts` (375 × 667 and 1440 × 900, its own seeded branch); `timetable-views`, `timetable-walk` and `timetable-files` follow the new page.
+- Left out: the prints and files keep their layout; the teacher home and the builder are unchanged.
+
+The next sessions must know:
+
+- The rows of every layout come from `viewRows` (`view-rows.ts`); a soat with two items shows the first and "+1", the click lists all (`pickedItems`).
+- "Open the journal" shows only where the journal page's own read of the lesson's quarter holds the lesson; the topic comes from the lesson card (`view-lesson-details.tsx`).
+- From 1024 px the page is `100dvh` less the top bar and the main padding; on a phone it takes 32 px of the main area's bottom padding. A new line above the grid must be measured again with `timetable-screens.spec.ts`.
+
 ## 2 December 2026: Soat, lessons numbered by the bell schedule (task 11.41)
 
 - Built: migration 0205 (`bell_schedule_versions`, `bell_schedule_soats`: two branch tables, no existing row changed); the area `bell_schedules` (view: the readers of day templates; create: the Super Admin and the Academic Vice Principal); `GET /api/setup/bell-schedule` and `POST /api/setup/bell-schedule/versions` with the audit action `bell_schedule.save`; the page School setup → Bell schedule (the soats in force, the versions, a new version from tomorrow, the templates and dated lessons in no soat or with two lessons in one soat). In the rule engine `bells.ts` (`soatAt`, `numberDay`, `soatOfLesson`, `slotsOfSoat`, `chooseSoat`, `bellProblems`) and `DaySlot.lessonNumber` renamed `lessonOrder`, which every rule of order keeps. The soat in the views (the week's rows are the soats, lunch greyed, a lesson in no soat on a row of its time, the clock axis when the week's days have other soats or a lesson of another branch), the teacher home, the journal heading and lesson card, plans, prints and Excel files, version files, the portal; typed in bulk cancels (picks per class where a soat holds two lessons), one-day moves and exams (soat and start, `soat_two_lessons`), the timetable import ("7", "14:35" or "7 14:35"). The exam mix-up of `firstSlot: body.firstLesson` fixed. Texts in three languages, the handbook (`02-school-setup.md`, the bell schedule; `05`, the import), the integration guide, the assistant's instruction and the move's description.

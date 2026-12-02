@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { lessonStatusSchema } from './lesson-status.js';
 import { schoolDateSchema, type SchoolDate } from './academic-year.js';
 import { dayLessonSchema, daySlotSchema } from './day-changes.js';
+import { subjectColourSchema } from './subjects.js';
 
 /**
  * The timetable views (task 5.9a, pull request #197; `06`, Views and outputs:
@@ -101,6 +102,11 @@ export const viewLessonSchema = dayLessonSchema
     quarterClosed: true,
   })
   .extend({
+    /**
+     * The subject with its colour (task 11.42, decision 1): the tiles of the views are drawn on
+     * the subject's light colour (`06`, On a computer; `docs/design-system.md`, Subject colours).
+     */
+    subject: dayLessonSchema.shape.subject.extend({ colour: subjectColourSchema }),
     /** The class, or the classes the group draws from: the rows of the school view. */
     classIds: z.array(z.uuid()),
     /**
@@ -128,7 +134,12 @@ export const viewExamSchema = z.object({
   date: schoolDateSchema,
   title: z.string(),
   subject: z
-    .object({ id: z.uuid(), names: z.object({ uz: z.string(), ru: z.string(), en: z.string() }) })
+    .object({
+      id: z.uuid(),
+      names: z.object({ uz: z.string(), ru: z.string(), en: z.string() }),
+      /** Task 11.42 (decision 1): the subject's colour. */
+      colour: subjectColourSchema,
+    })
     .nullable(),
   start: z.int().min(0),
   end: z.int().min(1),
@@ -159,6 +170,11 @@ export const timetableViewSchema = z.object({
   kind: z.enum(VIEW_KINDS),
   span,
   today: schoolDateSchema,
+  /**
+   * Task 11.42 (decision 10, approval correction 1): the clock minutes in branch time of the same
+   * moment that gives `today`, from which the page marks the lesson and the soat now.
+   */
+  nowMinutes: z.int().min(0).max(1439),
   /** The class, teacher or room shown; `null` for the school view. */
   subject: named.nullable(),
   /** The classes of the school view in order (the class itself on a class view). */

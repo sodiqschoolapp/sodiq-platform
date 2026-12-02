@@ -65,6 +65,16 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 2 December 2026: the timetable on a phone and on a computer (task 11.42)
+
+Pull request #432, plan approved at 01157b7. The decisions confirmed by the review, in short (the full list is in the pull request and on issue #42):
+
+- **Look first.** On a phone a class's week cell shows the subject and the room, a room's the grade, class or group and the subject (`06` names grade, name and room; spec text to change, wording in the pull request).
+- The views' answer carries `subject.colour` and `nowMinutes` (the moment of `today`); no new route.
+- "Open the journal" follows the journal page's own read; the topic, the lesson card's.
+- Phone below 640 px, computer layouts from 640 px; the page fits the window from 1024 px.
+- Short subject names are made on the page; nothing stored.
+
 ## 2 December 2026: Soat, lessons numbered by the bell schedule (task 11.41)
 
 Pull request #430, plan approved at 8781e27. The decisions confirmed by the review, in short (the full list is in the pull request and on issue #42):
