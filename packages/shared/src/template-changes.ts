@@ -111,7 +111,10 @@ export const slotInUseSchema = z.object({
   grade: z.int(),
   /** The weekday whose pattern the dates follow. */
   weekday: weekdaySchema,
+  /** The order of the slot among the lesson slots, which the rule follows. */
   lessonNumber: z.int(),
+  /** The soat of the slot on the first date (task 11.41), shown; `null` in no soat. */
+  soat: z.int().nullable(),
   problem: z.enum(USED_SLOT_PROBLEMS),
 });
 

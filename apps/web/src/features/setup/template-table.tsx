@@ -154,7 +154,7 @@ function TemplateSlotsInUse({ slots }: { slots: readonly SlotInUse[] }): React.J
               dates: datesText(one.firstDate, one.lastDate, i18n.language),
               grade: one.grade,
               weekday: weekdayName(i18n.language, one.weekday),
-              number: one.lessonNumber,
+              number: one.soat ?? one.lessonNumber,
               problem: t(`setup.templateTable.slotsInUse.problems.${one.problem}`),
             })}
           </li>

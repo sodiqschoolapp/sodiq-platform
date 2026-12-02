@@ -576,6 +576,7 @@ describe('the preview of a template change over a published timetable', () => {
                   grade: 7,
                   weekday: 5,
                   lessonNumber: 3,
+                  soat: 3,
                   problem: 'removed',
                 },
               ]

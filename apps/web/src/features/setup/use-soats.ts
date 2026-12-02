@@ -46,8 +46,10 @@ export function useSoats() {
       const bells = versions === undefined ? null : bellsOn(versions, date);
       return bells === null ? undefined : soatAt(bells, start);
     },
-    /** The slots of a day numbered by soat on `date` (lesson order where the branch has none). */
-    numbered: (date: string, day: Day) =>
-      numberDay(day, versions === undefined ? null : bellsOn(versions, date)),
+    /** The slots of a day numbered by soat on `date`; `null` where the branch has no bells. */
+    numbered: (date: string, day: Day) => {
+      const bells = versions === undefined ? null : bellsOn(versions, date);
+      return bells === null ? null : numberDay(day, bells);
+    },
   };
 }
