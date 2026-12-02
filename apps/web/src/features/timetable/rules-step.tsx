@@ -51,6 +51,7 @@ export function RulesStep({
   versionId,
   rules,
   cells,
+  startsOn,
   canEdit,
   onChanged,
 }: {
@@ -58,6 +59,8 @@ export function RulesStep({
   rules: DraftReadiness['rules'];
   /** The table of step 1, whose slots a pin names. */
   cells: DraftReadiness['templates']['cells'];
+  /** The draft's start date (task 11.41: the pins name a slot by its soat on it). */
+  startsOn: string;
   canEdit: boolean;
   onChanged: () => Promise<unknown>;
 }): React.JSX.Element {
@@ -134,6 +137,7 @@ export function RulesStep({
         versionId={versionId}
         rules={rules}
         cells={cells}
+        startsOn={startsOn}
         canEdit={canEdit}
         onChanged={onChanged}
       />

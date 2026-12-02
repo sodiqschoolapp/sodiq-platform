@@ -156,7 +156,9 @@ describe('the bell schedule', () => {
    * a 90-minute "Juma tushligi" at 12:20 over soats 5 and 6, and the lessons at 14:00 and 14:50.
    * A class has maths at 14:00 on Monday and on Friday, published from Monday 12 October.
    */
-  async function aeroport(input: { bells?: boolean; soats?: typeof AEROPORT } = {}) {
+  async function aeroport(
+    input: { bells?: boolean; soats?: typeof AEROPORT; drift?: boolean } = {},
+  ) {
     const branch = await t.newBranch();
     const year = await load.classes.year(branch);
     for (const [index, [start, end]] of QUARTERS.entries()) {
@@ -185,6 +187,13 @@ describe('the bell schedule', () => {
     );
     await t.assign(branch, week);
     await t.assign(branch, friday, { level: 'weekday', weekday: 5 });
+    // `drift`: on Wednesday four 35-minute lessons from 09:00 with no break, so 09:00 and 09:35
+    // both start in the 1st soat; the class has its maths in both.
+    if (input.drift === true) {
+      const short = await t.createSlotType(branch, 'Short', 'lesson', 35);
+      const drift = await t.createTemplate(branch, 'Drift', [short, short, short, short], '09:00');
+      await t.assign(branch, drift, { level: 'weekday', weekday: 3 });
+    }
     if (input.bells !== false) {
       const saved = await save(branch, TOMORROW, input.soats ?? AEROPORT);
       expect(saved.status, JSON.stringify(saved.body)).toBe(200);
@@ -216,12 +225,19 @@ describe('the bell schedule', () => {
       class_id: classId,
       subject_id: subject,
       teacher_id: teacher.staffId,
-      lessons_per_week: 2,
+      lessons_per_week: input.drift === true ? 4 : 2,
     });
-    // Monday: the 13th slot (14:00); Friday: the 11th slot (14:00).
+    // Monday: the 13th slot (14:00); Friday: the 11th slot (14:00); with `drift`, Wednesday's
+    // first and second slots too.
     for (const [weekday, slotPosition] of [
       [1, 13],
       [5, 11],
+      ...(input.drift === true
+        ? ([
+            [3, 1],
+            [3, 2],
+          ] as const)
+        : []),
     ] as const) {
       const placed = await t.post(`/api/timetable/versions/${version}/pattern`, branch, {
         loadRowId: rowId,
@@ -355,6 +371,15 @@ describe('the bell schedule', () => {
         after.lessons
           .filter((one) => one.date === '2026-10-13')
           .map((one) => [one.start, one.lessonNumber]),
+      ).toEqual([[at(10, 40), 3]]);
+      // The journal heads the moved lesson by the soat of its own start.
+      const moveGrid = await t.get(`/api/journal/journals/${monday?.journalId ?? ''}`, s.branch);
+      expect(moveGrid.status, JSON.stringify(moveGrid.body)).toBe(200);
+      expect(
+        journalGridSchema
+          .parse(moveGrid.body)
+          .lessons.filter((one) => one.date === '2026-10-13')
+          .map((one) => [one.start, one.slot]),
       ).toEqual([[at(10, 40), 3]]);
       // The day page offers each lesson slot by its soat.
       const day = await t.get(`/api/timetable/day?classId=${s.classId}&date=${FRIDAY}`, s.branch);
@@ -576,6 +601,45 @@ describe('the bell schedule', () => {
         again.templates.map((one) => [one.kind, one.template.name, one.soat, one.starts]),
       ).toContainEqual(['shared', 'Drift', 1, [at(9, 0), at(9, 35)]]);
     });
+  });
+
+  it('two lessons of one class in one soat: both shown in that soat, and a pick cancels one or both', async () => {
+    const s = await aeroport({ drift: true });
+    const WEDNESDAY = '2026-10-14';
+    const view = await classWeek(s.branch, s.classId);
+    expect(
+      view.lessons
+        .filter((one) => one.date === WEDNESDAY)
+        .map((one) => [one.start, one.lessonNumber]),
+    ).toEqual([
+      [at(9, 0), 1],
+      [at(9, 35), 1],
+    ]);
+    const check = (picks: object[]) =>
+      t.post('/api/timetable/bulk-cancels/check', s.branch, {
+        date: WEDNESDAY,
+        classIds: [s.classId],
+        lessonNumbers: [1],
+        picks,
+      });
+    const asked = await check([]);
+    expect(asked.status).toBe(409);
+    expect(errorCode(asked)).toBe('soat_two_lessons');
+    const one = await check([{ classId: s.classId, lessonNumber: 1, lessonStarts: ['09:35'] }]);
+    expect(one.status, JSON.stringify(one.body)).toBe(200);
+    expect(bulkCancelCheckAnswerSchema.parse(one.body).cancel.map((it) => it.lesson.start)).toEqual(
+      [at(9, 35)],
+    );
+    const both = await check([
+      { classId: s.classId, lessonNumber: 1, lessonStarts: ['09:00', '09:35'] },
+    ]);
+    expect(both.status, JSON.stringify(both.body)).toBe(200);
+    expect(
+      bulkCancelCheckAnswerSchema
+        .parse(both.body)
+        .cancel.map((it) => it.lesson.start)
+        .sort((a, b) => a - b),
+    ).toEqual([at(9, 0), at(9, 35)]);
   });
 
   it('refuses a soat that holds two lessons of the class until the start names one', async () => {
