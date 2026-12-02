@@ -213,7 +213,7 @@ function WeekCellText({
     return (
       <>
         <Line>{item.kind === 'busy' ? t('timetable.views.busy') : t('timetable.day.exam')}</Line>
-        <Line className="text-muted-foreground">{roomOf(item)}</Line>
+        <Line>{roomOf(item)}</Line>
       </>
     );
   }
@@ -224,7 +224,7 @@ function WeekCellText({
         <Line className="font-semibold">
           {short.get(lesson.subject.id) ?? lesson.subject.names[language]}
         </Line>
-        <Line className="text-muted-foreground">{lesson.room?.name ?? ''}</Line>
+        <Line>{lesson.room?.name ?? ''}</Line>
       </>
     );
   }
@@ -235,7 +235,7 @@ function WeekCellText({
         {grade !== null && <span className="font-semibold">{grade} </span>}
         {name}
       </Line>
-      <Line className="text-muted-foreground">
+      <Line>
         {kind === 'room'
           ? (short.get(lesson.subject.id) ?? lesson.subject.names[language])
           : (lesson.room?.name ?? '')}

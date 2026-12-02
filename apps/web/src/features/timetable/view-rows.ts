@@ -105,15 +105,38 @@ export function viewRows(view: TimetableView): { clock: boolean; rows: ViewRow[]
   // The slots of the first day that has the number give the row its time, where one does.
   const slotOf = (number: number) =>
     view.days.flatMap((day) => day.slots).find((slot) => slot.lessonNumber === number);
+  const numbered: ViewRow[] = numbers.map((number) => ({
+    key: String(number),
+    number,
+    start: slotOf(number)?.start ?? null,
+    end: slotOf(number)?.end ?? null,
+    holds: (item: Item, day: ViewDay) => numberOf(item, day) === number,
+  }));
+  // An exam or a lesson that no slot holds gets a row of its time, so nothing of a day is left out.
+  const outside: ViewRow[] = [
+    ...new Set(
+      view.days.flatMap((day) =>
+        (items.get(day.date) ?? [])
+          .filter((item) => numberOf(item, day) === null)
+          .map((item) => `${String(item.start)}-${String(item.end)}`),
+      ),
+    ),
+  ].map((key) => {
+    const [start = 0, end = 0] = key.split('-').map(Number);
+    return {
+      key: `time-${key}`,
+      number: null,
+      start,
+      end,
+      holds: (item: Item, day: ViewDay) =>
+        numberOf(item, day) === null && item.start === start && item.end === end,
+    };
+  });
   return {
     clock,
-    rows: numbers.map((number) => ({
-      key: String(number),
-      number,
-      start: slotOf(number)?.start ?? null,
-      end: slotOf(number)?.end ?? null,
-      holds: (item: Item, day: ViewDay) => numberOf(item, day) === number,
-    })),
+    rows: [...numbered, ...outside].sort(
+      (a, b) => (a.start ?? 0) - (b.start ?? 0) || (a.number ?? 0) - (b.number ?? 0),
+    ),
   };
 }
 
