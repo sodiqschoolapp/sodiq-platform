@@ -79,7 +79,8 @@ const PA_RELATIVE = `${PA} > answers 404 for a relative of another branch or unk
 // Task 11.4.
 const TG_RELATIVE = `src/modules/auth/telegram.test.ts > answers 404 for a relative of another branch or unknown`;
 const TG_CHAT = `src/modules/auth/telegram.test.ts > answers 404 for a chat of another account or unknown, with nothing changed`;
-const PA_EXPORT = `${PA} > answers 404 in the file for a relative of another branch or unknown, with nothing logged`;
+// Task 11.39: the Parents list in Excel.
+const PA_EXPORT = `${PA} > exports the rows of the filters only, logged with the filters and the row count`;
 
 const GA = `src/modules/classes/group-answers.test.ts > answers 404 on every path that takes a chosen group or a subject, changing nothing`;
 const PATH = '.claude/rules/api.md, task 1.3';
@@ -358,7 +359,7 @@ export const PEOPLE_IDS: RouteIds = {
   'GET /api/people/parents/:relativeId/account': [
     branch('path:relativeId', 'relative', `${PATH}; ${RELATIVES}`, [PA_RELATIVE]),
   ],
-  'POST /api/people/parent-accounts/never-used/export': [
+  'POST /api/people/relatives/export': [
     branch('body:ids', 'relative', `${BODY}; ${RELATIVES}`, [PA_EXPORT]),
   ],
   // Task 11.31: the accounts of the preview, a snapshot compared with the list read again and

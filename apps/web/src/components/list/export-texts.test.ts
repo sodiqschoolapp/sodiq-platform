@@ -81,14 +81,14 @@ const SCREEN: Record<ExportList, Record<string, (texts: Texts) => string>> = {
     status: (texts) => texts.classes.status,
   },
   // Task 3.2a.
-  // Task 11.1: the report of Parent accounts never used.
-  parents_never_used: {
-    name: (texts) => texts.people.parentsNeverUsed.name,
-    login: (texts) => texts.people.parentsNeverUsed.login,
-    children: (texts) => texts.people.parentsNeverUsed.children,
-    printedAt: (texts) => texts.people.parentsNeverUsed.printedAt,
-    validUntil: (texts) => texts.people.parentsNeverUsed.validUntil,
-    expired: (texts) => texts.people.parentsNeverUsed.expired,
+  // Task 11.39: the Parents list (it replaces the report of Parent accounts never used).
+  parents: {
+    name: (texts) => texts.people.relatives.listName,
+    phone: (texts) => texts.people.relatives.phone,
+    students: (texts) => texts.people.relatives.students,
+    elsewhere: (texts) => texts.people.relatives.elsewhere,
+    account: (texts) => texts.people.relatives.account,
+    telegram: (texts) => texts.people.relatives.telegram,
   },
   groups: {
     name: (texts) => texts.groups.columns.name,
@@ -157,6 +157,10 @@ describe('the headings of the export files', () => {
       const file = EXPORT_TEXTS[language];
       const screen = LOCALES[language];
       expect(file.roles).toEqual(screen.roles);
+      // Task 11.39: the family account and Telegram of the Parents list.
+      expect(file.parentAccountStates).toEqual(screen.people.relatives.accountStates);
+      expect(file.telegramLinked).toBe(screen.people.relatives.telegramLinked);
+      expect(file.telegramNotLinked).toBe(screen.people.relatives.telegramNotLinked);
       expect(file.staffStatuses).toEqual(screen.people.staff.statuses);
       expect(file.instructionLanguages).toEqual(screen.people.staff.languages);
       expect(file.vacancyStatuses).toEqual(screen.people.vacancies.statuses);

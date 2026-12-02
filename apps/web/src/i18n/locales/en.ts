@@ -57,6 +57,8 @@ export const en = {
       'Some brothers and sisters still have different responsible relatives. Put each family under one relative first, then switch.',
     family_switch_changed:
       'The accounts to switch off changed since the preview was shown. It has been read again: check it and confirm.',
+    parent_accounts_only:
+      'The account and Telegram filters and the Excel file of the Parents list are for the Super Admin and the Academic Vice Principal. Clear the filter.',
     parent_not_responsible:
       "This relative is not the responsible relative of a student here, so they have no family account. Make them responsible on the student's Relatives tab first.",
     families_changed:
@@ -4482,10 +4484,11 @@ export const en = {
       notResponsible: 'Not the responsible relative: no family account.',
       notResponsibleHeld:
         'Not the responsible relative: this account signs in only until the school switches to family accounts.',
-      none: 'No account yet: it is made when the slips of a class are printed.',
+      none: 'No account yet: it is made when the parent connects through the bot, or a slip is printed.',
       login: 'Login',
-      signedIn: 'Signed in',
-      notSignedIn: 'Not signed in yet',
+      waiting: 'Waiting for the parent to choose a password',
+      waitingReset: 'Waiting for the parent to choose a password (reset on {{date}})',
+      chosen: 'Password chosen by the parent',
       lastSignIn: 'Last sign-in',
       slip: 'Last slip',
       reset: 'Reset password',
@@ -4529,19 +4532,6 @@ export const en = {
       close: 'Close',
       confirm_one: 'Make {{count}} login again',
       confirm_other: 'Make {{count}} logins again',
-    },
-    parentsNeverUsed: {
-      title: 'Parents never signed in',
-      caption: 'Parent accounts never used',
-      name: 'Parent',
-      login: 'Login',
-      children: 'Children',
-      printedAt: 'Slip printed',
-      validUntil: 'Valid until',
-      expired: 'Expired',
-      yes: 'Yes',
-      emptyTitle: 'No account waits for a first sign-in',
-      empty: 'Every printed Parent account of the branch has been used.',
     },
     neverUsed: {
       title: 'Accounts never used',
@@ -4693,6 +4683,16 @@ export const en = {
       portalAccess: 'Portal access',
       receivesNotices: 'Receives notices',
       students: 'Students',
+      account: 'Account',
+      accountStates: {
+        none: 'No account yet',
+        waiting: 'Waiting for a password',
+        chosen: 'Password chosen',
+        not_responsible: 'Not the responsible relative',
+      },
+      telegram: 'Telegram',
+      telegramLinked: 'Linked',
+      telegramNotLinked: 'Not linked',
       elsewhere: 'Other branches',
       elsewhereCount_one: 'Linked to {{count}} student of another branch',
       elsewhereCount_other: 'Linked to {{count}} students of other branches',
@@ -5789,6 +5789,7 @@ export const en = {
       },
       relative: {
         create: 'Relative created',
+        export: 'Parents exported',
         edit: 'Relative changed',
         archive: 'Relative archived',
         restore: 'Relative restored',

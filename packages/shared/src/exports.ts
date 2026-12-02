@@ -399,7 +399,7 @@ const en: ExportTexts = {
   parents: {
     name: 'Parents',
     columns: {
-      name: 'Name',
+      name: 'Surname and name',
       phone: 'Main phone',
       students: 'Students',
       elsewhere: 'Other branches',
@@ -643,7 +643,7 @@ const ru: ExportTexts = {
   parents: {
     name: 'Родители',
     columns: {
-      name: 'Имя',
+      name: 'Фамилия и имя',
       phone: 'Основной телефон',
       students: 'Ученики',
       elsewhere: 'Другие филиалы',
@@ -892,7 +892,7 @@ const uz: ExportTexts = {
   parents: {
     name: 'Ota-onalar',
     columns: {
-      name: 'Ism',
+      name: 'Familiya va ism',
       phone: 'Asosiy telefon',
       students: 'Oʻquvchilar',
       elsewhere: 'Boshqa filiallar',
@@ -902,7 +902,7 @@ const uz: ExportTexts = {
   },
   parentAccountStates: {
     none: 'Akkaunt hali yoʻq',
-    waiting: 'Parol tanlanishi kutilmoqda',
+    waiting: 'Parol kutilmoqda',
     chosen: 'Parol tanlangan',
     not_responsible: 'Masʼul qarindosh emas',
   },

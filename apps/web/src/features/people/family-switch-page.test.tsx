@@ -138,7 +138,7 @@ describe('the switch to family accounts', () => {
       fakeApi({
         'GET /api/auth/session': () => json(sessionAs(role)),
         'GET /api/people/relatives': () =>
-          json({ relatives: [], searchesPhone: true, canEdit: true }),
+          json({ relatives: [], searchesPhone: true, canEdit: true, familyAccountsSwitched: null }),
         'GET /api/people/parent-accounts/logins-to-remake': () =>
           json({ accounts: [], cannotMake: 0 }),
       });

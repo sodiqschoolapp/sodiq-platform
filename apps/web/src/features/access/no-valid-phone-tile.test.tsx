@@ -33,7 +33,7 @@ describe('the "no valid phone" counter of the home page', () => {
       'GET /api/people/students/no-class': () => json({ count: 0 }),
       'GET /api/people/relatives/no-valid-phone': () => json({ count: 3 }),
       'GET /api/people/relatives': () =>
-        json({ relatives: [], searchesPhone: true, canEdit: true }),
+        json({ relatives: [], searchesPhone: true, canEdit: true, familyAccountsSwitched: null }),
     });
     const shell = renderApp('/');
     const section = await screen.findByRole('region', { name: en.home.noValidPhone.title });

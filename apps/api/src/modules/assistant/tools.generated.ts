@@ -1468,12 +1468,6 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
     "path": "/api/people/parent-accounts/logins-to-remake",
     "parameters": []
   },
-  "GET /api/people/parent-accounts/never-used": {
-    "name": "ParentAccountsController_neverUsed",
-    "method": "GET",
-    "path": "/api/people/parent-accounts/never-used",
-    "parameters": []
-  },
   "GET /api/people/parents/:relativeId/account": {
     "name": "ParentAccountsController_account",
     "method": "GET",
@@ -1504,6 +1498,32 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
           "type": "string",
           "enum": [
             "no_valid_phone"
+          ]
+        }
+      },
+      {
+        "name": "account",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "none",
+            "waiting",
+            "chosen",
+            "not_responsible"
+          ]
+        }
+      },
+      {
+        "name": "telegram",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "linked",
+            "not_linked"
           ]
         }
       },
@@ -9023,69 +9043,6 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       "additionalProperties": false
     }
   },
-  "POST /api/people/parent-accounts/never-used/export": {
-    "name": "ParentAccountsController_neverUsedFile",
-    "method": "POST",
-    "path": "/api/people/parent-accounts/never-used/export",
-    "parameters": [],
-    "body": {
-      "type": "object",
-      "properties": {
-        "ids": {
-          "minItems": 1,
-          "maxItems": 5000,
-          "type": "array",
-          "items": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          }
-        },
-        "columns": {
-          "minItems": 1,
-          "maxItems": 6,
-          "type": "array",
-          "items": {
-            "type": "string",
-            "enum": [
-              "name",
-              "login",
-              "children",
-              "printedAt",
-              "validUntil",
-              "expired"
-            ]
-          }
-        },
-        "selection": {
-          "type": "string",
-          "enum": [
-            "ticked",
-            "matching"
-          ]
-        },
-        "search": {
-          "type": "string",
-          "maxLength": 200
-        },
-        "filters": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string",
-            "maxLength": 100
-          }
-        }
-      },
-      "required": [
-        "ids",
-        "columns",
-        "selection",
-        "search",
-        "filters"
-      ],
-      "additionalProperties": false
-    }
-  },
   "POST /api/people/parents/:relativeId/password-reset": {
     "name": "ParentAccountsController_reset",
     "method": "POST",
@@ -9241,6 +9198,69 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
         }
       }
     ]
+  },
+  "POST /api/people/relatives/export": {
+    "name": "RelativesController_export",
+    "method": "POST",
+    "path": "/api/people/relatives/export",
+    "parameters": [],
+    "body": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "minItems": 1,
+          "maxItems": 5000,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "columns": {
+          "minItems": 1,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "name",
+              "phone",
+              "students",
+              "elsewhere",
+              "account",
+              "telegram"
+            ]
+          }
+        },
+        "selection": {
+          "type": "string",
+          "enum": [
+            "ticked",
+            "matching"
+          ]
+        },
+        "search": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "filters": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 100
+          }
+        }
+      },
+      "required": [
+        "ids",
+        "columns",
+        "selection",
+        "search",
+        "filters"
+      ],
+      "additionalProperties": false
+    }
   },
   "POST /api/people/relatives/phone-match": {
     "name": "RelativesController_phoneMatch",

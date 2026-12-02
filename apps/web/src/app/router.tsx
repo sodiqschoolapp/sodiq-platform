@@ -60,7 +60,6 @@ import { examsSearch } from '@/features/timetable/exams-search';
 import { HeadTeachersPage } from '@/features/people/head-teachers-page';
 import { NeverUsedPage } from '@/features/people/never-used-page';
 import { ParentSlipsPage } from '@/features/people/parent-slips-page';
-import { ParentsNeverUsedPage } from '@/features/people/parents-never-used-page';
 import { ParentHomePage } from '@/features/auth/parent-home-page';
 import { PortalAttendancePage } from '@/features/portal/portal-attendance-page';
 import { PortalFrame } from '@/features/portal/portal-frame';
@@ -1010,14 +1009,6 @@ const announcementsManageRoute = createRoute({
   component: guarded('announcements', AnnouncementsManagePage),
 });
 
-/** The Parent accounts never used, a section of People (task 11.1). */
-const parentsNeverUsedRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: '/people/parent-accounts',
-  validateSearch: listSearch,
-  component: guarded('parent_accounts', ParentsNeverUsedPage, 'export'),
-});
-
 /** The entries after a password reset of the branch, a section of People (task 6.1c). */
 const resetEntriesRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -1208,7 +1199,6 @@ const routeTree = rootRoute.addChildren([
     neverUsedRoute,
     resetEntriesRoute,
     parentSlipsRoute,
-    parentsNeverUsedRoute,
     splitFamiliesRoute,
     familySwitchRoute,
     digestLogRoute,

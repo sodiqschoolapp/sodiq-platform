@@ -342,14 +342,12 @@ describe('every export is logged', () => {
   };
 
   /**
-   * Task 11.1: the report of Parent accounts never used, each read and each file logged with its
-   * row count; tested with data in `parent-accounts.test.ts`.
+   * Task 11.39: the Parents list in Excel, for the readers of `parent_accounts`, logged with its
+   * filters and row count; tested with data in `parent-accounts.test.ts` (it replaces the report
+   * of Parent accounts never used of task 11.1).
    */
   const PARENT_FILES: Record<string, { action: string }> = {
-    'GET /api/people/parent-accounts/never-used': { action: 'parent_account.never_used' },
-    'POST /api/people/parent-accounts/never-used/export': {
-      action: 'parent_account.never_used_export',
-    },
+    'POST /api/people/relatives/export': { action: 'relative.export' },
   };
 
   /** Task 9.3a: a rating list in Excel, one entry; the lists themselves are tested in `rating.test.ts`. */

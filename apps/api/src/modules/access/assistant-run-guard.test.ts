@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { assistantScene, type AssistantScene } from '../../testing/assistant-kit.js';
 import { errorCode } from '../../testing/sign-in-kit.js';
 import { AssistantCalls, type RunningStep } from './assistant-calls.js';
+import { ParentsKit } from '../../testing/parents-kit.js';
 
 // Task 11.22, the guard change approved by the owner in chat on 25 November 2026 (stop-list item
 // 5): an assistant request to a line of kind `file`, `download` or `export` passes only with a
@@ -16,7 +17,8 @@ import { AssistantCalls, type RunningStep } from './assistant-calls.js';
 // invented.
 
 const TEMPLATE = 'GET /api/people/students/import-template';
-const NEVER_USED = 'GET /api/people/parent-accounts/never-used';
+// Task 11.39: the Parents list in Excel (the report of accounts never used is removed).
+const PARENTS_FILE = 'POST /api/people/relatives/export';
 const IMPORT = 'PUT /api/people/students/imports';
 
 describe('the permission guard for the assistant’s imports and exports', () => {
@@ -25,6 +27,8 @@ describe('the permission guard for the assistant’s imports and exports', () =>
   let calls: AssistantCalls;
   let teacher: string;
   let teacherAccount: string;
+  /** A relative of a student of the north, a row of the Parents list. */
+  let relative: string;
 
   /** Sends a route as the assistant, with a run mark when one is given. */
   const sent = (
@@ -48,7 +52,17 @@ describe('the permission guard for the assistant’s imports and exports', () =>
               'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             )
             .send(Buffer.from('not a workbook'))
-        : request(server).get(url);
+        : method === 'POST'
+          ? request(server)
+              .post(url)
+              .send({
+                ids: [relative],
+                columns: ['name'],
+                selection: 'ticked',
+                search: '',
+                filters: {},
+              })
+          : request(server).get(url);
     call = call
       .set('Cookie', options.cookie ?? scene.admin)
       .set(BRANCH_HEADER, options.branch ?? scene.north);
@@ -77,13 +91,18 @@ describe('the permission guard for the assistant’s imports and exports', () =>
     await scene.kit.giveRole(teaching.account.id, { role: 'teacher', branchId: scene.north });
     teacher = teaching.cookie;
     teacherAccount = teaching.account.id;
+    relative = (
+      await new ParentsKit(scene.app, scene.database.migrator, scene.adminAccount).student(
+        scene.north,
+      )
+    ).relativeId;
   }, 120_000);
 
   afterAll(async () => {
     await scene.close();
   });
 
-  it.each([TEMPLATE, NEVER_USED, IMPORT])(
+  it.each([TEMPLATE, PARENTS_FILE, IMPORT])(
     'refuses %s without a run mark, with an unknown one, and with a step of Confirm (403 assistant_step_invalid)',
     async (route) => {
       for (const run of [undefined, randomUUID()]) {
@@ -99,10 +118,10 @@ describe('the permission guard for the assistant’s imports and exports', () =>
     },
   );
 
-  it.each([TEMPLATE, NEVER_USED, IMPORT])(
+  it.each([TEMPLATE, PARENTS_FILE, IMPORT])(
     'refuses %s with the mark of another account, role, route or branch',
     async (route) => {
-      const other = route === TEMPLATE ? NEVER_USED : TEMPLATE;
+      const other = route === TEMPLATE ? PARENTS_FILE : TEMPLATE;
       for (const change of [
         { accountId: teacherAccount },
         { role: 'academic_vice_principal' as const },
@@ -127,7 +146,7 @@ describe('the permission guard for the assistant’s imports and exports', () =>
     },
   );
 
-  it.each([TEMPLATE, NEVER_USED, IMPORT])(
+  it.each([TEMPLATE, PARENTS_FILE, IMPORT])(
     'lets %s through once with its mark, and refuses the same mark again while the first still runs',
     async (route) => {
       const run = mark(route);
@@ -235,9 +254,9 @@ describe('the permission guard for the assistant’s imports and exports', () =>
   });
 
   it('marks the audit entry of an export run with its mark "via assistant"', async () => {
-    const run = mark(NEVER_USED);
+    const run = mark(PARENTS_FILE);
     await calls.whileRun(run, async () => {
-      const response = await sent(NEVER_USED, { run: run.stepId });
+      const response = await sent(PARENTS_FILE, { run: run.stepId });
       expect(response.status).toBe(200);
     });
     const entry = await scene.database.migrator
@@ -246,7 +265,7 @@ describe('the permission guard for the assistant’s imports and exports', () =>
       .where('assistant_step_id', '=', run.stepId)
       .executeTakeFirstOrThrow();
     expect(entry).toEqual({
-      action: 'parent_account.never_used',
+      action: 'relative.export',
       assistant_step_id: run.stepId,
       actor_id: scene.adminAccount,
     });

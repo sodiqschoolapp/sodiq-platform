@@ -44,7 +44,7 @@ function openList(
   let read = 0;
   return fakeApi({
     'GET /api/auth/session': () => json(sessionAs(role)),
-    'GET /api/people/relatives': () => json({ relatives: [], searchesPhone: true, canEdit: true }),
+    'GET /api/people/relatives': () => json({ relatives: [], searchesPhone: true, canEdit: true, familyAccountsSwitched: null }),
     [ROUTE]: () => {
       const answer = previews[Math.min(read, previews.length - 1)];
       read += 1;

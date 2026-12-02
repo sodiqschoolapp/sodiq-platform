@@ -1,6 +1,11 @@
-import { type RelativeDetail, type RelativeListItem, type Role } from '@sodiq/shared';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import {
+  PARENT_EXPORT_COLUMNS,
+  type RelativeDetail,
+  type RelativeListItem,
+  type Role,
+} from '@sodiq/shared';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
 import { fakeApi, json, NORTH, renderApp, sessionOf, SOUTH } from '@/testing/render-app';
@@ -33,6 +38,7 @@ const DILFUZA: RelativeListItem = {
   ],
   elsewhere: 1,
   phoneInvalidSince: null,
+  account: null,
 };
 
 const ANVAR: RelativeListItem = {
@@ -51,6 +57,7 @@ const ANVAR: RelativeListItem = {
   ],
   elsewhere: 0,
   phoneInvalidSince: null,
+  account: null,
 };
 
 const detailOf = (row: RelativeListItem, fields: Partial<RelativeDetail> = {}): RelativeDetail => ({
@@ -84,7 +91,12 @@ function openList(
     'GET /api/people/relatives': () =>
       // Task 3.6a (decision 7 of pull request #118): every reader of the
       // list searches by phone, the Principal included.
-      json({ relatives: [ANVAR, DILFUZA], searchesPhone: true, canEdit: editor }),
+      json({
+        relatives: [ANVAR, DILFUZA],
+        searchesPhone: true,
+        canEdit: editor,
+        familyAccountsSwitched: null,
+      }),
     [`GET /api/people/relatives/${DILFUZA.id}`]: () => json(detailOf(DILFUZA, detail)),
     ...extra,
   });
@@ -108,9 +120,10 @@ describe('the Parents list', () => {
       expect(rowsDrawn()).toHaveLength(2);
     });
     expect(rowsDrawn()).toEqual([
-      ['Anvar Saidov', en.people.relatives.noPhone, 'Saidova Zarina', ''],
+      // Task 11.39: the account and Telegram columns, empty for a row the server answered without them.
+      ['Anvar Saidov', en.people.relatives.noPhone, 'Saidova Zarina', '', '', ''],
       // The phone grouped (finding 24).
-      ['Dilfuza Rahimova', '+998 90 111 22 33', 'Rahimov Oʻtkir', '1'],
+      ['Dilfuza Rahimova', '+998 90 111 22 33', 'Rahimov Oʻtkir', '1', '', ''],
     ]);
   });
 
@@ -150,7 +163,12 @@ describe('the Parents list', () => {
   it('leaves the phone out of the search when the server says the reader may not', async () => {
     openList('principal', {
       'GET /api/people/relatives': () =>
-        json({ relatives: [ANVAR, DILFUZA], searchesPhone: false, canEdit: false }),
+        json({
+          relatives: [ANVAR, DILFUZA],
+          searchesPhone: false,
+          canEdit: false,
+          familyAccountsSwitched: null,
+        }),
     });
     renderApp(PATH);
     await waitFor(() => {
@@ -166,12 +184,17 @@ describe('the Parents list', () => {
     const lost = { ...ANVAR, phoneInvalidSince: '2026-10-01T07:00:00.000Z' };
     const calls = openList('academic_vice_principal', {
       'GET /api/people/relatives': () =>
-        json({ relatives: [ANVAR, DILFUZA, lost].slice(2), searchesPhone: true, canEdit: true }),
+        json({
+          relatives: [ANVAR, DILFUZA, lost].slice(2),
+          searchesPhone: true,
+          canEdit: true,
+          familyAccountsSwitched: null,
+        }),
     });
     renderApp(`${PATH}?f=%7B%22phone%22%3A%22no_valid_phone%22%7D`);
     await waitFor(() => {
       expect(rowsDrawn()).toEqual([
-        ['Anvar Saidov', en.people.relatives.noValidPhone, 'Saidova Zarina', ''],
+        ['Anvar Saidov', en.people.relatives.noValidPhone, 'Saidova Zarina', '', '', ''],
       ]);
     });
     expect(
@@ -534,6 +557,7 @@ describe('the page of a relative', () => {
             relatives: mergedNow ? [ANVAR, shoira] : [ANVAR, DILFUZA],
             searchesPhone: true,
             canEdit: true,
+            familyAccountsSwitched: null,
           }),
       });
       const shell = renderApp(PATH);
@@ -953,5 +977,150 @@ describe('the personal data report link of a parent', () => {
     const panel = await screen.findByRole('complementary', { name: 'Dilfuza Rahimova' });
     await within(panel).findByRole('link', { name: en.audit.history });
     expect(within(panel).queryByRole('link', { name: en.people.report.link })).toBeNull();
+  });
+});
+
+// Task 11.39 (`04`, Finding relatives; `edge/close-relatives`, the switch row): the family
+// account's state and Telegram, their filters and the file, for the readers of Parent accounts;
+// the link to the switch hidden once it is made.
+describe('the family accounts on the Parents list', () => {
+  const WAITING: RelativeListItem = {
+    ...DILFUZA,
+    account: { state: 'waiting', resetAt: null, telegram: false },
+  };
+  const CHOSEN: RelativeListItem = {
+    ...ANVAR,
+    account: { state: 'chosen', resetAt: null, telegram: true },
+  };
+  const answer = (switched: boolean | null) =>
+    json({
+      relatives: [CHOSEN, WAITING],
+      searchesPhone: true,
+      canEdit: true,
+      familyAccountsSwitched: switched,
+    });
+
+  it('shows the account and Telegram, and asks the server for each filter', async () => {
+    const calls = openList('academic_vice_principal', {
+      'GET /api/people/relatives': () => answer(null),
+    });
+    renderApp(PATH);
+    await waitFor(() => {
+      expect(rowsDrawn()).toHaveLength(2);
+    });
+    expect(rowsDrawn()).toEqual([
+      [
+        'Anvar Saidov',
+        en.people.relatives.noPhone,
+        'Saidova Zarina',
+        '',
+        en.people.relatives.accountStates.chosen,
+        en.people.relatives.telegramLinked,
+      ],
+      [
+        'Dilfuza Rahimova',
+        '+998 90 111 22 33',
+        'Rahimov Oʻtkir',
+        '1',
+        en.people.relatives.accountStates.waiting,
+        en.people.relatives.telegramNotLinked,
+      ],
+    ]);
+    fireEvent.change(screen.getByRole('combobox', { name: en.people.relatives.account }), {
+      target: { value: 'waiting' },
+    });
+    await waitFor(() => {
+      expect(
+        calls.some(
+          (call) => call.route === 'GET /api/people/relatives' && call.query === '?account=waiting',
+        ),
+      ).toBe(true);
+    });
+    await waitFor(() => {
+      expect(rowsDrawn().map((row) => row[0])).toEqual(['Dilfuza Rahimova']);
+    });
+    fireEvent.change(screen.getByRole('combobox', { name: en.people.relatives.telegram }), {
+      target: { value: 'linked' },
+    });
+    await waitFor(() => {
+      expect(
+        calls.some(
+          (call) =>
+            call.route === 'GET /api/people/relatives' &&
+            call.query === '?account=waiting&telegram=linked',
+        ),
+      ).toBe(true);
+    });
+  });
+
+  it('gives the Principal neither the columns, the filters nor the file', async () => {
+    const calls = openList('principal');
+    renderApp(`${PATH}?f=%7B%22account%22%3A%22waiting%22%7D`);
+    await waitFor(() => {
+      expect(rowsDrawn()).toHaveLength(2);
+    });
+    expect(rowsDrawn()[0]).toHaveLength(4);
+    expect(screen.queryByRole('combobox', { name: en.people.relatives.account })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: en.people.relatives.telegram })).toBeNull();
+    expect(screen.queryByRole('button', { name: en.list.export })).toBeNull();
+    // An address with the filter sends nothing of it for a reader who may not.
+    expect(
+      calls.filter((call) => call.route === 'GET /api/people/relatives').map((call) => call.query),
+    ).not.toContain('?account=waiting');
+  });
+
+  it('exports the rows with the filters of the list', async () => {
+    class FileUrl extends URL {
+      static override createObjectURL = (): string => 'blob:file';
+      static override revokeObjectURL = (): void => undefined;
+    }
+    vi.stubGlobal('URL', FileUrl);
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const calls = openList('academic_vice_principal', {
+      'GET /api/people/relatives': () => answer(null),
+      'POST /api/people/relatives/export': () =>
+        new Response(new Blob(['PK']), {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'X-Export-Columns': PARENT_EXPORT_COLUMNS.join(','),
+          },
+        }),
+    });
+    renderApp(`${PATH}?f=%7B%22account%22%3A%22waiting%22%7D`);
+    await waitFor(() => {
+      expect(rowsDrawn().map((row) => row[0])).toEqual(['Dilfuza Rahimova']);
+    });
+    fireEvent.click(screen.getByRole('button', { name: en.list.export }));
+    await waitFor(() => {
+      expect(calls.some((call) => call.route === 'POST /api/people/relatives/export')).toBe(true);
+    });
+    const sent = calls.find((call) => call.route === 'POST /api/people/relatives/export')?.body as {
+      ids: string[];
+      columns: string[];
+      filters: Record<string, string>;
+    };
+    expect(sent.ids).toEqual([DILFUZA.id]);
+    expect(sent.columns).toEqual([...PARENT_EXPORT_COLUMNS]);
+    expect(sent.filters).toEqual({ account: 'waiting' });
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('shows the link to the switch before it is made, and hides it after', async () => {
+    for (const [switched, shown] of [
+      [false, true],
+      [true, false],
+    ] as const) {
+      openList('super_admin', { 'GET /api/people/relatives': () => answer(switched) });
+      renderApp(PATH);
+      await waitFor(() => {
+        expect(rowsDrawn()).toHaveLength(2);
+      });
+      expect(
+        screen.queryByRole('link', { name: new RegExp(en.people.familySwitch.link) }) !== null,
+      ).toBe(shown);
+      cleanup();
+    }
   });
 });

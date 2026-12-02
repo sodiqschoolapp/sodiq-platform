@@ -3,7 +3,6 @@ import {
   parentLoginsPreviewSchema,
   parentLoginsRemadeSchema,
   parentSlipListSchema,
-  parentsNeverUsedSchema,
   printedParentSlipsSchema,
   type Language,
   type ParentLoginsPreview,
@@ -80,20 +79,6 @@ export const parentAccountQuery = (branchId: string | null, relativeId: string) 
         await answerOf(
           api.GET('/api/people/parents/{relativeId}/account', {
             params: { header: branchHeader(), path: { relativeId } },
-          }),
-        ),
-      ),
-    enabled: branchId !== null,
-  });
-
-export const parentsNeverUsedQuery = (branchId: string | null) =>
-  queryOptions({
-    queryKey: ['parents-never-used', branchId] as const,
-    queryFn: async () =>
-      parentsNeverUsedSchema.parse(
-        await answerOf(
-          api.GET('/api/people/parent-accounts/never-used', {
-            params: { header: branchHeader() },
           }),
         ),
       ),

@@ -1,4 +1,6 @@
 import {
+  type ParentAccountState,
+  type ParentTelegramFilter,
   RELATIVE_FIND_MIN_LETTERS,
   relativeMatchesSchema,
   responsiblePreviewSchema,
@@ -526,14 +528,27 @@ export const relativesKey = (branchId?: string | null) =>
  * of the branch active today (`edge/close-relatives`, row 2; task 2.5b-1),
  * decided by the server.
  */
-export const relativesQuery = (branchId: string | null, filter?: 'no_valid_phone') =>
+/**
+ * The filters of the Parents list the server applies: "no valid phone" (task 2.5b-1), and the
+ * family account's state and Telegram for the readers of Parent accounts (task 11.39).
+ */
+export interface RelativeFilters {
+  filter?: 'no_valid_phone';
+  account?: ParentAccountState;
+  telegram?: ParentTelegramFilter;
+}
+
+export const relativesQuery = (branchId: string | null, filters: RelativeFilters = {}) =>
   queryOptions({
-    queryKey: filter === undefined ? relativesKey(branchId) : [...relativesKey(branchId), filter],
+    queryKey:
+      Object.keys(filters).length === 0
+        ? relativesKey(branchId)
+        : [...relativesKey(branchId), filters],
     queryFn: async () =>
       relativeListSchema.parse(
         await answerOf(
           api.GET('/api/people/relatives', {
-            params: { header: branchHeader(), query: filter === undefined ? {} : { filter } },
+            params: { header: branchHeader(), query: filters },
           }),
         ),
       ),

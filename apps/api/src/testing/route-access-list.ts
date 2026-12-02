@@ -742,7 +742,6 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
     roles: STUDENT_EDITORS,
   },
   'GET /api/people/parents/:relativeId/account': { branch: 'request', roles: STUDENT_EDITORS },
-  'GET /api/people/parent-accounts/never-used': { branch: 'request', roles: STUDENT_EDITORS },
   // Task 11.31: the logins made again, the Super Admin alone, school-wide (parent-logins.test.ts).
   'GET /api/people/parent-accounts/logins-to-remake': { branch: 'none', roles: ['super_admin'] },
   'POST /api/people/parent-accounts/logins-to-remake': { branch: 'none', roles: ['super_admin'] },
@@ -758,10 +757,8 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
     branch: 'request',
     roles: ['super_admin', 'academic_vice_principal'],
   },
-  'POST /api/people/parent-accounts/never-used/export': {
-    branch: 'request',
-    roles: STUDENT_EDITORS,
-  },
+  // Task 11.39: the Parents list in Excel, under `parent_accounts` `export` (parent-accounts.test.ts).
+  'POST /api/people/relatives/export': { branch: 'request', roles: STUDENT_EDITORS },
   // Task 3.1c (decision 2 of pull request #90): the class Tutor, own classes
   // only (classes/tutor-scope.test.ts).
   'GET /api/people/students/:id/relatives': {
