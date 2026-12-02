@@ -35,15 +35,15 @@ export const journalWorkParamsSchema = z.object({ lessonId: z.uuid(), workId: z.
 
 export type JournalWorkParams = z.infer<typeof journalWorkParamsSchema>;
 
-/** `edge/lesson-plans`: "a short title of at most 60 characters" (`journal_works_title_check`, 0157). */
-export const WORK_TITLE_MAX = 60;
+/** At most 100 characters (the owner, 2 December 2026, task 11.43; was 60): `journal_works_title_check`, 0208. */
+export const WORK_TITLE_MAX = 100;
 
 /** The characters of a title as PostgreSQL's `char_length` counts them (code points). */
 export const workTitleLength = (title: string): number => [...title].length;
 
 /**
  * Task 10.6: the title of a work added by hand, typed by the teacher: trimmed,
- * 1 to 60 characters (`07`, Entering data; `edge/journal`, "A lesson is held
+ * 1 to 100 characters (task 11.43; `07`, Entering data; `edge/journal`, "A lesson is held
  * with no plan item"). The database trims spaces, tabs and line breaks
  * (`journal_works_title_check`); the schema trims every white space first.
  */
@@ -52,7 +52,7 @@ export const workTitleSchema = z
   .trim()
   .min(1)
   .refine((title) => workTitleLength(title) <= WORK_TITLE_MAX, {
-    message: 'At most 60 characters',
+    message: `At most ${String(WORK_TITLE_MAX)} characters`,
   });
 
 /** A work added by hand at a lesson with no plan item: a classwork or a "homework given", named. */
@@ -248,3 +248,11 @@ export const scoresSavedSchema = z.object({
 });
 
 export type ScoresSaved = z.infer<typeof scoresSavedSchema>;
+
+/**
+ * Task 11.43 (the owner, 2 December 2026): a student marked absent (0) or skipped (3) in a lesson
+ * gets no classwork number and no "not graded" there (`journal_cell_classwork_absent`, 0208); a
+ * homework stays open. The one rule the screens draw the classwork box by, from the mark shown.
+ */
+export const classworkClosedFor = (mark: number | null | undefined): boolean =>
+  mark === 0 || mark === 3;

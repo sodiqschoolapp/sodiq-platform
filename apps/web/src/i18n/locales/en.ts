@@ -925,7 +925,13 @@ export const en = {
     work_stale: 'Someone changed this work a moment ago. The journal shows it now; try again.',
     work_planned:
       'This work comes from the lesson plan and takes its title from it. Change the title in the plan.',
-    journal_work_title_required: 'Type a title for the work, at most 60 characters.',
+    journal_work_title_required: 'Type a title for the work, at most 100 characters.',
+    classwork_on_absent:
+      'This student is marked Absent or Skipped in this lesson, so they get no classwork number. Homework stays open.',
+    work_planned_delete:
+      'This work comes from the lesson plan, so it cannot be deleted here. Mark it not held instead.',
+    work_added_in_journal:
+      'This work was added in the journal. Delete it instead of marking it not held.',
     work_total_missing: 'Set the total of the work first, then type the numbers.',
     score_above_total:
       'The number is above the total of the work. Type a number from 0 to the total.',
@@ -3198,7 +3204,7 @@ export const en = {
         subject_attendance_only: 'this subject takes attendance only; leave the work empty.',
         work_incomplete:
           'fill the title, the total and the score together, or leave all three empty.',
-        title_too_long: 'a title has at most 60 characters.',
+        title_too_long: 'a title has at most 100 characters.',
         amount_comma: 'write a point, not a comma.',
         amount_decimals: 'at most two digits after the point.',
         amount_invalid: 'write a number.',

@@ -1146,8 +1146,14 @@ export const ERROR_CODES = [
   'work_stale',
   /** A work from the plan takes its title from the plan, so it is not renamed in the journal (task 10.6, decision 5). */
   'work_planned',
-  /** A work added by hand is named: the title is required, at most 60 characters (07, Entering data; task 10.6). */
+  /** A work added by hand is named: the title is required, at most 100 characters (task 11.43; was 60) (07, Entering data; task 10.6). */
   'journal_work_title_required',
+  /** A classwork number or "not graded" for a student marked absent (0) or skipped (3) in the lesson, or such a mark for a student with one; also `keep` of classwork numbers on a mark change (the owner, 2 December 2026; task 11.43, `journal_cell_classwork_absent`, 0208). */
+  'classwork_on_absent',
+  /** A work of the lesson plan is marked "not held", never deleted in the journal (the owner, 2 December 2026; task 11.43). */
+  'work_planned_delete',
+  /** A work added in the journal is deleted while empty, never marked "not held" (the owner, 2 December 2026; task 11.43). */
+  'work_added_in_journal',
   /** A number is typed before the work's total is set (07: "Numbers cannot be typed for a work until its total is set"; task 8.1). */
   'work_total_missing',
   /** A number above the work's total (07: "A number above the total is refused"; task 8.1). */

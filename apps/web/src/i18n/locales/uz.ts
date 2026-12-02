@@ -939,7 +939,13 @@ export const uz: Texts<'one' | 'other'> = {
       'Kimdir bu ishni hozirgina oʻzgartirdi. Jurnal uni hozir koʻrsatadi; qayta urinib koʻring.',
     work_planned:
       'Bu ish dars rejasidan olingan va nomi ham rejadan olinadi. Nomni rejada oʻzgartiring.',
-    journal_work_title_required: 'Ish nomini kiriting, koʻpi bilan 60 ta belgi.',
+    journal_work_title_required: 'Ish nomini kiriting, koʻpi bilan 100 ta belgi.',
+    classwork_on_absent:
+      'Oʻquvchi bu darsda «Kelmadi» yoki «Kirmadi» deb belgilangan, unga sinf ishi bahosi qoʻyilmaydi. Uyga vazifa ochiq.',
+    work_planned_delete:
+      'Bu ish dars rejasidan olingan, uni bu yerda oʻchirib boʻlmaydi. Uni «oʻtkazilmadi» deb belgilang.',
+    work_added_in_journal:
+      'Bu ish jurnalda qoʻshilgan. Uni «oʻtkazilmadi» deb belgilash oʻrniga oʻchiring.',
     work_total_missing: 'Avval ishning jamini belgilang, soʻng sonlarni kiriting.',
     score_above_total: 'Son ishning jamidan katta. 0 dan jamigacha son kiriting.',
     score_decimals: 'Sonda nuqtadan keyin koʻpi bilan ikki raqam boʻladi.',
@@ -3232,7 +3238,7 @@ export const uz: Texts<'one' | 'other'> = {
         subject_attendance_only: 'bu fanda faqat davomat; ishni boʻsh qoldiring.',
         work_incomplete:
           'nomi, jami va ballni birga toʻldiring yoki uchalasini ham boʻsh qoldiring.',
-        title_too_long: 'nom koʻpi bilan 60 belgi.',
+        title_too_long: 'nom koʻpi bilan 100 belgi.',
         amount_comma: 'vergul emas, nuqta yozing.',
         amount_decimals: 'nuqtadan keyin koʻpi bilan ikki raqam.',
         amount_invalid: 'son yozing.',

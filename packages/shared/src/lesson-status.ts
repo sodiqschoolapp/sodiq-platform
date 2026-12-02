@@ -12,10 +12,13 @@ import { z } from 'zod';
  *   (decision 2: `journal_optional_cells`, 0127, and `exemption_reopened_cells`,
  *   0123; `edge/journal`: "They are optional: the lesson's status does not
  *   change").
- * - A work waits for the numbers of those students marked 1 or 2 (`07`:
- *   "Exempt and absent students are not waited for"; `edge/journal`, row 1),
- *   less the students optional for that work (a homework given while they
- *   were not expected, row 15). A number or "not graded" ends the wait.
+ * - A classwork waits for the numbers of the students marked 1 or 2; a
+ *   homework waits for every waited student, whatever the mark (the owner,
+ *   2 December 2026, task 11.43: homework is allowed and expected of all; a
+ *   student marked 0 or 3 gets no classwork at all, 0208). Each less the
+ *   students optional for that work. A number or "not graded" ends the wait.
+ *   `waitedForWork` is the one rule: the counts here and what "Mark the rest
+ *   not graded" fills both use it.
  * - Not started: no data on the lesson (`edge/00-definitions`, Data on a
  *   lesson). Complete: every mark, total and number waited for is there.
  *   Locked incomplete: not complete from the lock moment (decision 7).
@@ -33,6 +36,8 @@ export type LessonStatus = z.infer<typeof lessonStatusSchema>;
 
 /** A counted work of a lesson (a column of `lessonColumns`, not "not held"). */
 export interface StatusWork {
+  /** Task 11.43: a classwork waits for present and late students, a homework for every one. */
+  readonly kind: 'classwork' | 'homework';
   /** `null` while the teacher has not set it. */
   readonly total: number | null;
   /** Students optional for this work (row 15): never waited for here. */
@@ -69,6 +74,23 @@ export interface StatusAnswer {
 const PRESENT = new Set([1, 2]);
 
 /**
+ * The students a work waits for that have neither a number nor "not graded" in it (task 11.43):
+ * of a classwork, the waited students marked 1 or 2; of a homework, every waited student, whatever
+ * the mark; never a student optional for the work.
+ */
+export function waitedForWork(
+  facts: Pick<StatusFacts, 'waited' | 'marks'>,
+  work: StatusWork,
+): string[] {
+  const done = new Set([...work.numbered, ...work.notGraded, ...work.optional]);
+  const owed =
+    work.kind === 'homework'
+      ? facts.waited
+      : facts.waited.filter((student) => PRESENT.has(facts.marks.get(student) ?? -1));
+  return owed.filter((student) => !done.has(student));
+}
+
+/**
  * What keeps a held lesson from complete, the same at every moment (task 10.1b: the prepared
  * totals keep it per lesson, so the closing checklist reads it without the lesson's facts).
  */
@@ -76,13 +98,9 @@ export function statusCountsOf(
   facts: StatusFacts,
 ): Pick<StatusAnswer, 'unmarked' | 'worksMissing'> {
   const unmarked = facts.waited.filter((student) => !facts.marks.has(student)).length;
-  const present = facts.waited.filter((student) => PRESENT.has(facts.marks.get(student) ?? -1));
-  const worksMissing = facts.works.filter((work) => {
-    if (work.total === null) return true;
-    const done = new Set([...work.numbered, ...work.notGraded]);
-    const optional = new Set(work.optional);
-    return present.some((student) => !optional.has(student) && !done.has(student));
-  }).length;
+  const worksMissing = facts.works.filter(
+    (work) => work.total === null || waitedForWork(facts, work).length > 0,
+  ).length;
   return { unmarked, worksMissing };
 }
 

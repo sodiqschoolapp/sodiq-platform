@@ -22,8 +22,8 @@ export type PlanMasterScope = (typeof PLAN_MASTER_SCOPES)[number];
 /** Decision 7: the spec bounds only the work's title. */
 export const PLAN_TOPIC_MAX_LENGTH = 300;
 export const PLAN_OBJECTIVES_MAX_LENGTH = 2000;
-/** `edge/lesson-plans`: "a short title of at most 60 characters, used as the column title". */
-export const PLAN_WORK_TITLE_MAX_LENGTH = 60;
+/** At most 100 characters (the owner, 2 December 2026, task 11.43; `edge/lesson-plans` said 60), used as the column title. */
+export const PLAN_WORK_TITLE_MAX_LENGTH = 100;
 export const PLAN_WORK_DESCRIPTION_MAX_LENGTH = 1000;
 /** Build plan 7.1a: "any number of classworks and homeworks (at most 10 of each)". */
 export const PLAN_WORKS_MAX = 10;
