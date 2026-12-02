@@ -424791,6 +424791,12 @@
                             "minimum": 1,
                             "maximum": 9007199254740991
                           },
+                          "lastLessonStart": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
                           "start": {
                             "type": "integer",
                             "minimum": 0,
@@ -425055,6 +425061,7 @@
                           "date",
                           "firstLesson",
                           "lastLesson",
+                          "lastLessonStart",
                           "start",
                           "end",
                           "title",
@@ -427176,6 +427183,12 @@
                           "minimum": 1,
                           "maximum": 9007199254740991
                         },
+                        "lastLessonStart": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
                         "start": {
                           "type": "integer",
                           "minimum": 0,
@@ -427440,6 +427453,7 @@
                         "date",
                         "firstLesson",
                         "lastLesson",
+                        "lastLessonStart",
                         "start",
                         "end",
                         "title",
@@ -429422,6 +429436,12 @@
                       "minimum": 1,
                       "maximum": 9007199254740991
                     },
+                    "lastLessonStart": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "start": {
                       "type": "integer",
                       "minimum": 0,
@@ -429686,6 +429706,7 @@
                     "date",
                     "firstLesson",
                     "lastLesson",
+                    "lastLessonStart",
                     "start",
                     "end",
                     "title",
@@ -431824,6 +431845,12 @@
                           "minimum": 1,
                           "maximum": 9007199254740991
                         },
+                        "lastLessonStart": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
                         "start": {
                           "type": "integer",
                           "minimum": 0,
@@ -432088,6 +432115,7 @@
                         "date",
                         "firstLesson",
                         "lastLesson",
+                        "lastLessonStart",
                         "start",
                         "end",
                         "title",
@@ -440702,6 +440730,12 @@
                           "minimum": 1,
                           "maximum": 9007199254740991
                         },
+                        "lastLessonStart": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
                         "start": {
                           "type": "integer",
                           "minimum": 0,
@@ -440966,6 +441000,7 @@
                         "date",
                         "firstLesson",
                         "lastLesson",
+                        "lastLessonStart",
                         "start",
                         "end",
                         "title",

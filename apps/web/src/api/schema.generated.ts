@@ -79329,6 +79329,7 @@ export interface operations {
                             date: string;
                             firstLesson: number | null;
                             lastLesson: number | null;
+                            lastLessonStart: number | null;
                             start: number;
                             end: number;
                             title: string;
@@ -79736,6 +79737,7 @@ export interface operations {
                             date: string;
                             firstLesson: number | null;
                             lastLesson: number | null;
+                            lastLessonStart: number | null;
                             start: number;
                             end: number;
                             title: string;
@@ -80110,6 +80112,7 @@ export interface operations {
                         date: string;
                         firstLesson: number | null;
                         lastLesson: number | null;
+                        lastLessonStart: number | null;
                         start: number;
                         end: number;
                         title: string;
@@ -80520,6 +80523,7 @@ export interface operations {
                             date: string;
                             firstLesson: number | null;
                             lastLesson: number | null;
+                            lastLessonStart: number | null;
                             start: number;
                             end: number;
                             title: string;
@@ -82265,6 +82269,7 @@ export interface operations {
                             date: string;
                             firstLesson: number | null;
                             lastLesson: number | null;
+                            lastLessonStart: number | null;
                             start: number;
                             end: number;
                             title: string;

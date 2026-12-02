@@ -856,7 +856,7 @@ export const SUPER_ADMIN_CHANGES: Readonly<
     kind: 'change',
     group: 'timetable',
     description:
-      'Moves one lesson to another slot or school day of the same quarter, from today on, with a reason.',
+      'Moves one lesson to another slot or school day of the same quarter, from today on, with a reason. Name the slot by its soat and its start (lessonNumber and lessonStart, as GET /api/timetable/day lists the slots), so that a proposal confirmed after the bells changed is refused, never moves the lesson elsewhere.',
     basis: LESSON_BASIS,
   },
 

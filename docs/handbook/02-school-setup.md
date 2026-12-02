@@ -47,6 +47,50 @@ Not written yet for most of School setup: task 3.7 describes what is built so fa
 
 Not built yet: the mark on the timetable itself (task 5.4a).
 
+## The bell schedule (soats)
+
+<!-- Sources: spec 03 (Bell schedule), spec 06 (Model, Soat; Views and outputs), spec 07 (Layout), spec 09 (the lesson card); task 11.41 -->
+
+**What it is.** The bells of the branch: the soats of the school day, numbered from 1, each with its start and end, as staff count them ("5-soat"). Every lesson is numbered by the soat whose time holds its start, whatever its day template: at a branch whose lunch takes the 6th soat Monday to Thursday and the 5th and 6th on Friday, the lesson at 14:00 is the 7th soat every day.
+
+**Who can use it.**
+
+| Role | What the role may do | Where |
+| --- | --- | --- |
+| Super Admin | See it and save a new one | Every branch |
+| Academic Vice Principal | See it and save a new one | Own branch |
+| Principal | See it | Own branch |
+
+**How it works.**
+
+1. School setup → Bell schedule (**Qoʻngʻiroqlar jadvali**).
+2. Under **New bell schedule**, choose the date it applies from (tomorrow at the earliest) and type the soats, one a line, start and end: 09:00–09:40.
+3. Press **Save**. From that date every lesson number is its soat.
+
+**Rules.**
+
+- One bell schedule per branch, the same every weekday and every grade.
+- 1 to 20 soats, in time order, never overlapping; gaps between them (the breaks) are allowed.
+- A new bell schedule applies from its date; earlier dates keep the numbers they had. So the journal of the current quarter shows the old numbers before the date and the soats from it.
+- Saving one from the date of a planned one replaces the planned one. A branch never goes back to having none: a new one is saved instead.
+- No lesson moves when the bells change: only the numbers shown change. Clash checks keep using clock time.
+- A lunch or other break that covers a soat shows its name in that soat, greyed, in the week of a class.
+- A branch with no bell schedule numbers its lessons by their place among the day's lesson slots, as before.
+- Two other numbers are not soats: the lesson's number within the quarter in the journal and plans ("No."), and a past mark's number of that subject's lesson on that day.
+
+**Where the soat shows.** The timetable views (a week has the soats as its rows), the teacher's home page, prints and Excel files, the journal heading and the lesson card, lesson plans, the parents' portal, a bulk cancel's choice of soats, a one-day move, an exam's first and last soat, the timetable import's **Soat** column, and the assistant.
+
+**What happens if…**
+
+| Case | What happens |
+| --- | --- |
+| A lesson starts in no soat (a template that starts earlier than the bells) | It has no number and shows its time; the page lists it so it can be fixed. |
+| Two lessons of one class start in one soat (a template whose lessons drift against the bells) | Both show that soat; the page lists them. Where a soat is typed for that class (a bulk cancel, a move, an exam, the import), the person is asked which lesson is meant, by its start time. |
+| A soat is a lunch for a class | A move or an exam refuses it; a bulk cancel skips that class for it. |
+| The soats overlap or run backwards | The form does not save them. |
+| The date is today or earlier | The system refuses: a bell schedule applies from tomorrow at the earliest. |
+| The Principal opens the page | The Principal sees the soats and the lists and cannot save. |
+
 ## Changing a length or a day template after the timetable is published
 
 <!-- Sources: spec edge/time-dates-calendar ("A slot type's length or a day template is changed mid-year", "A shortened day", the Friday row), 06 (What a change does to existing data, "Day template changed"; How surprises are prevented, Impact preview), edge/timetable (Versions and drafts; Exams); tasks 5.6b-4a and 5.6b-4b, decisions on pull requests #176 and #178 -->

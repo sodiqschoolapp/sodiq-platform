@@ -50,14 +50,14 @@ Not written yet for most of the teaching load and the timetable: task 3.7 descri
 
 1. Open the draft builder, step 7 (the grid). Press **Import the timetable from Excel** (**Dars jadvalini Exceldan import qilish**).
 2. Press **Download the template**. The file is made for this draft: its sheet "Lists" holds the weekdays, the branch's classes and groups, the classes each group draws from, the subjects, the teachers (surname, name and staff ID) and vacancies, and the rooms. Each column that names a record is a dropdown of that list.
-3. Fill one row per lesson: weekday, lesson number (1 for the first lesson of the day; breaks are not counted), class or group, subject, teacher or vacancy, and a room (optional: without one, the lesson takes the row's room or the class's main classroom). For a Tutor subject on a class (the Homework slot, Ma'naviyat soati) the teacher may be left empty: the class's Tutor takes it.
+3. Fill one row per lesson: weekday, the soat of the bell schedule (School setup → Bell schedule; in a branch with none, 1 for the first lesson of the day, breaks not counted; "7 14:35" names one of two lessons that start in one soat by its start), class or group, subject, teacher or vacancy, and a room (optional: without one, the lesson takes the row's room or the class's main classroom). For a Tutor subject on a class (the Homework slot, Ma'naviyat soati) the teacher may be left empty: the class's Tutor takes it.
 4. Press **Upload the filled file**. The page lists every row, the rows with problems first, and below them the warnings. It also says how many lessons the draft holds now: the import replaces them.
 5. When every row is ready, press **Place all lessons**. If the draft already holds lessons, the page asks first: "Remove N placed lessons of this draft?" Only after **Remove and place** are they replaced. The page then links back to the grid.
 
 **Rules.**
 
 - Each row is matched to the draft's load row of that class or group and subject, and the teacher must be that row's teacher. A lesson has one teacher: a lesson given by two teachers at once is entered under one of them, and the other is kept out of that slot by their availability.
-- All groups of a block, and both halves of a split, go in the same weekday and lesson number; a block given only in part is a problem of its rows.
+- All groups of a block, and both halves of a split, go in the same weekday and soat; a block given only in part is a problem of its rows.
 - Two lessons of the same row in consecutive lessons of a day are one double lesson when the load row allows doubles.
 - The whole file is checked with the same rules as the grid: a teacher, a room or a class in two places, availability, subject and grades of the teacher, language, two-grade groups, travel time between branches. Every blocked rule is a problem of the rows it names. Warnings (for example the same subject twice in a day, or fewer lessons than the load) are listed and do not stop the import.
 - Nothing is saved until every row is ready; then all lessons are placed at once and every lesson the draft held before is removed. Class, teacher and day locks and the pinned lessons of step 5 stay; a lock of a single lesson goes with it.
@@ -70,7 +70,8 @@ Not written yet for most of the teaching load and the timetable: task 3.7 descri
 | A name is not in the list (a typo, or pasted past the dropdown) | "no record of this branch and year has this name; choose one from the list." |
 | The load has no row for that class and subject | "the draft's teaching load has no row for this class or group and subject; add it to the load first." |
 | The teacher is not the load row's | "the teaching load gives this lesson to …; name that teacher or change the load." |
-| The day has no such lesson number | "the day has no lesson with this number on this weekday." |
+| The day has no lesson in that soat | "the day has no lesson in this period on this weekday." |
+| Two lessons of the class start in that soat | "this period holds two lessons on this weekday (…): write the start too, for example "7 14:35"." |
 | Someone placed or removed a lesson in the grid after the preview | "The lessons of the draft changed after the preview." Nothing is saved; upload the file again to see what is removed now. |
 | Someone else is editing the draft | The import is refused until they leave it, as for any change of the draft. |
 

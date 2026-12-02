@@ -41,6 +41,8 @@ The school's Super Admin creates a key, puts people on it, and gives it to the o
 
 Do not send a cookie. A request with a key never reads one: it acts only for the person you name.
 
+**Lesson numbers are soats** (task 11.41). Every field that numbers a lesson in its day (`lessonNumber`, `lessonNumbers`, `slot`, `firstLesson`, `lastLesson`) holds its **soat**: the soat of the branch's bell schedule that holds the lesson's start, the number staff use ("7-soat"). In a branch with no bell schedule it is the lesson's place among the day's lesson slots, as before. A lesson whose start falls in no soat has `null`. Where a soat names two lessons of a class, the request names one by its start (`lessonStart`, `HH:MM`), or is refused with `409 soat_two_lessons` and the starts in `details`. Two numbers are not soats: the lesson's number within the quarter, and a past mark's lesson number.
+
 **The person.** A request acts for exactly one person on the key, with exactly what that person's **Teacher**, **Head Teacher** and **Senior Head Teacher** roles allow in the platform. The same branch, subjects, own classes and own lessons apply, and so do the same edit periods (7 days after a lesson by default), locks, cell versions and checks. The person's other roles (Tutor, Academic Vice Principal, Principal and the rest) do not count through a key. Tutor work (Ma'naviyat soati, the Homework slot) is refused: `403 integration_key_tutor_lesson`.
 
 The server checks everything again on each request: the key is not revoked or ended, the person is still on the key, active, not locked, and holds one of the three roles. A change made by the Super Admin counts from the next request.
