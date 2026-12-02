@@ -20,9 +20,9 @@ test('the Academic Vice Principal saves the bell schedule from tomorrow', async 
   await languageChooser(page).selectOption('en');
   await signIn(page, en, account.login, account.password);
   await changeFirstPassword(page, en, account);
-  await expect(heading(page, en.home.title)).toBeVisible();
 
   await page.goto('/setup');
+  await expect(heading(page, en.setup.title)).toBeVisible();
   await page.getByRole('link', { name: en.setup.bellScheduleLink }).click();
   await expect(heading(page, en.setup.bellSchedule.title)).toBeVisible();
   await expect(page.getByText(en.setup.bellSchedule.none)).toBeVisible();
