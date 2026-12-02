@@ -113,8 +113,10 @@ const entered = (student: JournalStudent, index: number, at: number) => {
  * students to mark; a work counts a number or "not graded" out of the students it waits for, with
  * a student who has an entry counted whatever their mark. Task 11.43 (the owner, 2 December 2026;
  * `waitedForWork` of the server): a homework waits for every student to mark (0/18 for 18); a
- * classwork for those not marked absent or skipped (one not marked yet may still be present). So
- * "Mark the rest not graded" brings a work to its full count.
+ * classwork for the present and late students, as the server waits for them (build decision: the
+ * plan's decision 8 also counted students not marked yet, which the server does not wait for and
+ * "Mark the rest not graded" does not fill). So "Mark the rest not graded" brings a work to its
+ * full count.
  */
 export function tabCount(
   students: readonly JournalStudent[],
@@ -129,12 +131,10 @@ export function tabCount(
       of: marked.length,
     };
   }
-  const waited = marked.filter(
-    (one) =>
-      kind === 'homework' ||
-      !classworkClosedFor(one.cells[index]?.mark) ||
-      entered(one, index, at),
-  );
+  const waited = marked.filter((one) => {
+    const mark = one.cells[index]?.mark;
+    return kind === 'homework' || mark === 1 || mark === 2 || entered(one, index, at);
+  });
   return { done: waited.filter((one) => entered(one, index, at)).length, of: waited.length };
 }
 

@@ -465,7 +465,7 @@ describe('attendance entry in lesson mode while a mark is saved', () => {
     const second = within(await row(uid(102))).getByRole('button', { name: absent });
     fireEvent.click(first);
     fireEvent.click(second);
-    const keepText = (name: string) => en.journal.works.keepText.replace('{{names}}', name);
+    const keepText = (name: string) => en.journal.works.clearText.replace('{{names}}', name);
     // The first question stands until it is answered; the second waits behind it.
     expect(await screen.findByText(keepText('Zokirov Ali'))).not.toBeNull();
     await waitFor(() => {
@@ -474,17 +474,17 @@ describe('attendance entry in lesson mode while a mark is saved', () => {
     expect(screen.queryByText(keepText('Abdullayev Ali'))).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: en.journal.works.clear }));
     expect(await screen.findByText(keepText('Abdullayev Ali'))).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: en.journal.works.keep }));
+    // Task 11.43: Clear or Cancel only; Cancel sends nothing and keeps the stored mark.
+    fireEvent.click(screen.getByRole('button', { name: en.confirm.cancel }));
     await waitFor(() => {
-      const sent = posts(calls, `POST /api/journal/lessons/${LESSON}/attendance`)
-        .map((one) => one.body as { saves: { studentId: string; numbers?: string }[] })
-        .filter((one) => one.saves[0]?.numbers !== undefined)
-        .map((one) => [one.saves[0]?.studentId, one.saves[0]?.numbers]);
-      expect(sent).toEqual([
-        [uid(101), 'clear'],
-        [uid(102), 'keep'],
-      ]);
+      expect(screen.queryByText(keepText('Abdullayev Ali'))).toBeNull();
     });
+    const sent = posts(calls, `POST /api/journal/lessons/${LESSON}/attendance`)
+      .map((one) => one.body as { saves: { studentId: string; numbers?: string }[] })
+      .filter((one) => one.saves[0]?.numbers !== undefined)
+      .map((one) => [one.saves[0]?.studentId, one.saves[0]?.numbers]);
+    expect(sent).toEqual([[uid(101), 'clear']]);
+    expect(screen.queryByRole('button', { name: en.journal.works.clear })).toBeNull();
   });
 
   it('makes every button wait while "All present" is on its way', async () => {
