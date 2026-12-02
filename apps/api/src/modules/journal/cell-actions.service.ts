@@ -17,7 +17,7 @@ import { notFound } from '../setup/setup-refusals.js';
 import { enterableLesson, entryAssignment } from './attendance-entry.js';
 import { writeDetails } from './edit-window.js';
 import { inGridOrder } from './attendance.service.js';
-import { CELL_REFUSALS } from './cells.js';
+import { CELL_REFUSALS, checkClassworkAbsent, isClassworkAbsent } from './cells.js';
 import { firstsOfDoubles } from './doubles.query.js';
 import { refuseOtherStudents } from './students-of-branch.js';
 import { WorksService } from './works.service.js';
@@ -30,6 +30,8 @@ const UNDO_SKIPPED = new Set<ErrorCode>([
   'score_above_total',
   'work_total_missing',
   'work_not_held',
+  // Task 11.43 (0208): a classwork entry given back to a student marked 0 or 3, or the reverse.
+  'classwork_on_absent',
 ]);
 
 type UndoSkip = Undone['skipped'][number]['code'];
@@ -187,6 +189,8 @@ export class CellActionsService {
               .where('version', '=', row.version)
               .returning(['id', 'version'])
               .executeTakeFirst();
+            // Task 11.43: the check of 0208 inside the savepoint, so that a refused cell is skipped.
+            await checkClassworkAbsent(transaction);
             await sql`release savepoint cell_undo`.execute(transaction);
             if (written === undefined) {
               // Reported as changed below.
@@ -286,56 +290,56 @@ export class CellActionsService {
       const fromFirst = new Map(marks.map((cell) => [cell.student_id, cell.mark]));
       const copied = students.filter((studentId) => fromFirst.has(studentId));
       const filled: { studentId: string; version: number; cellId: string }[] = [];
-      // As "all present" does (From 6.3, review correction 4): a cell never saved is
-      // inserted, a cleared one updated, and one typed meanwhile is left as it is.
-      if (copied.length > 0) {
-        const inserted = await transaction
-          .insertInto('journal_cells')
-          .values(
-            copied.map((studentId) => ({
-              branch_id: branchId,
-              lesson_id: lesson.id,
-              student_id: studentId,
-              work_id: null,
-              mark: fromFirst.get(studentId) ?? null,
-              changed_by: access.accountId,
-              changed_how: 'entry',
-              // Overwritten by journal_cells_write.
-              version: 1,
-              changed_at: new Date(0),
-            })),
-          )
-          .onConflict((conflict) =>
-            conflict.columns(['branch_id', 'lesson_id', 'student_id', 'work_id']).doNothing(),
-          )
-          .returning(['id', 'student_id', 'version'])
-          .execute();
-        const done = new Set(inserted.map((row) => row.student_id));
-        for (const row of inserted) {
-          filled.push({ studentId: row.student_id, version: row.version, cellId: row.id });
-        }
-        for (const studentId of copied) {
-          if (done.has(studentId)) continue;
-          const updated = await transaction
-            .updateTable('journal_cells')
-            .set({
-              mark: fromFirst.get(studentId) ?? null,
-              changed_by: access.accountId,
-              changed_how: 'entry',
-            })
-            .where('lesson_id', '=', lesson.id)
-            .where('student_id', '=', studentId)
-            .where('work_id', 'is', null)
-            .where('mark', 'is', null)
-            .returning(['id', 'student_id', 'version'])
-            .executeTakeFirst();
-          if (updated !== undefined) {
-            filled.push({
-              studentId: updated.student_id,
-              version: updated.version,
-              cellId: updated.id,
-            });
+      // As "all present" does (From 6.3, review correction 4): a cell never saved is inserted, a
+      // cleared one updated, and one typed meanwhile is left as it is. Task 11.43 (0208): each cell
+      // under a savepoint with the classwork check, in the order of the students (the order of
+      // `saveCells`), so that a 0 or 3 on a student who holds a classwork number or "not graded"
+      // in this lesson (also one typed between the read and the write) is skipped and reported,
+      // never the whole copy refused (`.claude/rules/journal.md`, bulk fills).
+      for (const studentId of copied) {
+        await sql`savepoint attendance_copy`.execute(transaction);
+        try {
+          const written =
+            (await transaction
+              .insertInto('journal_cells')
+              .values({
+                branch_id: branchId,
+                lesson_id: lesson.id,
+                student_id: studentId,
+                work_id: null,
+                mark: fromFirst.get(studentId) ?? null,
+                changed_by: access.accountId,
+                changed_how: 'entry',
+                // Overwritten by journal_cells_write.
+                version: 1,
+                changed_at: new Date(0),
+              })
+              .onConflict((conflict) =>
+                conflict.columns(['branch_id', 'lesson_id', 'student_id', 'work_id']).doNothing(),
+              )
+              .returning(['id', 'student_id', 'version'])
+              .executeTakeFirst()) ??
+            (await transaction
+              .updateTable('journal_cells')
+              .set({
+                mark: fromFirst.get(studentId) ?? null,
+                changed_by: access.accountId,
+                changed_how: 'entry',
+              })
+              .where('lesson_id', '=', lesson.id)
+              .where('student_id', '=', studentId)
+              .where('work_id', 'is', null)
+              .where('mark', 'is', null)
+              .returning(['id', 'student_id', 'version'])
+              .executeTakeFirst());
+          await checkClassworkAbsent(transaction);
+          await sql`release savepoint attendance_copy`.execute(transaction);
+          if (written !== undefined) {
+            filled.push({ studentId: written.student_id, version: written.version, cellId: written.id });
           }
+        } catch (error) {
+          await sql`rollback to savepoint attendance_copy`.execute(transaction);
+          if (!isClassworkAbsent(error)) throw error;
         }
       }
       const filledIds = new Set(filled.map((one) => one.studentId));

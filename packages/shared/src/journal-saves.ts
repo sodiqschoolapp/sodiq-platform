@@ -106,6 +106,8 @@ export const UNDO_SKIPS = [
   'score_above_total',
   'work_total_missing',
   'work_not_held',
+  // Task 11.43: an undo that would give a classwork number back to a student marked 0 or 3.
+  'classwork_on_absent',
 ] as const;
 
 export const undoneSchema = z.object({
