@@ -140,16 +140,10 @@ function pairsOf(theme: ':root' | '.dark'): Pair[] {
       text(state, `${state}-bg`, fill(`${state}-bg`)),
     ]),
     // Task 11.38: the four words of lesson mode on a phone (`07`, Attendance in words;
-    // `docs/design-system.md`, Status labels): the chosen word on its light tint in the mark's
-    // colour (Keldi success, Kech warning, Kelmadi and Kirmadi danger), the others muted on white
-    // (the card) over the accent track; the save sign inside a box and the status line.
-    ...(['success', 'warning', 'destructive'] as const).map((state) =>
-      text(state, `${state}-bg (a chosen word of lesson mode)`, fill(`${state}-bg`)),
-    ),
-    text('muted-foreground', 'card (a word of lesson mode not chosen)', card),
-    control('success', 'card (the saved sign inside a box)', card),
-    control('destructive', 'card (the not-saved sign and border of a box)', card),
-    control('ring', 'accent (focus 2 px out of a word, on the track)', fill('accent')),
+    // `docs/design-system.md`, Status labels) draw only pairs already held here: the chosen word
+    // in success, warning or destructive on its own tint (the state colours on their tints above
+    // and the destructive pair), the others `text-muted-foreground` on the card, the save signs in
+    // success and destructive on the card (the room card's dot), focus on the accent track.
     // The menu, navy in both themes.
     text('sidebar-foreground', 'sidebar', sidebar),
     text('sidebar-foreground', 'sidebar-accent', over(token('sidebar-accent'), sidebar)),

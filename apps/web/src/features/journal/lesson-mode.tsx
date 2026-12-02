@@ -46,6 +46,7 @@ import { invalidateUnlocks, requestLessonUnlock } from './unlocks-api';
 import { readWorkAmount, refusalText, type NumberRefusal } from './work-amount';
 import { useWorkLabel } from './work-kind-tag';
 import { useWorkName, workKey, type LessonEdits, type WorksEntry } from './works-entry';
+import { failureText } from '@/api/failure-text';
 
 /**
  * Lesson mode (task 11.38; `07`, Entering data, Lesson mode, as the owner's spec change of
@@ -307,7 +308,7 @@ export function LessonMode({
       <div
         role="tablist"
         aria-label={t('journal.lessonMode.tabs.label')}
-        className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1"
+        className="flex gap-1 overflow-x-auto rounded-lg bg-accent p-1"
         data-lesson-mode-tabs="true"
       >
         {tabs.map((one) => {
@@ -323,12 +324,12 @@ export function LessonMode({
               aria-controls="lesson-mode-panel"
               data-lesson-mode-tab={'kind' in one ? one.kind : 'attendance'}
               className={cn(
-                'flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold',
+                // The segmented control of `docs/design-system.md`: the chosen item white with
+                // navy text on the accent track, 32 high (44 at phone width).
+                'flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-semibold max-sm:min-h-11',
                 QUICK,
                 FOCUS_RING,
-                selected
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-secondary text-secondary-foreground hover:bg-secondary-hover',
+                selected ? 'bg-card text-foreground' : 'text-muted-foreground hover:bg-card/60',
               )}
               onClick={() => {
                 setChosen(one.key);
@@ -421,7 +422,7 @@ function StatusLine({
       <>
         <ErrorIcon className="size-4 shrink-0" aria-hidden="true" />
         <span>{t('journal.lessonMode.status.notSaved', { count: failed })}</span>
-        <Button variant="ghost" className="h-11 px-2" onClick={onRetry}>
+        <Button variant="ghost" size="sm" onClick={onRetry}>
           {t('journal.lessonMode.status.retry')}
         </Button>
       </>
@@ -583,7 +584,7 @@ function MarkButtons({
             data-mark={mark}
             disabled={waiting}
             className={cn(
-              'relative flex min-h-11 min-w-0 items-center justify-center rounded-md px-1 text-sm font-semibold disabled:cursor-wait',
+              'relative flex min-h-8 min-w-0 items-center justify-center rounded-md px-1 text-sm font-semibold disabled:cursor-wait max-sm:min-h-11',
               QUICK,
               FOCUS_RING,
               on ? CHOSEN_TINT[mark] : 'bg-card text-muted-foreground',
@@ -684,6 +685,11 @@ function TopicField({
             autoComplete="off"
             enterKeyHint="done"
             data-lesson-mode-topic-field="true"
+            data-save-state={state}
+            onClick={() => {
+              // `07`, Saving: "not saved (tap to try again)".
+              if (state === 'failed') send();
+            }}
             onChange={(event) => {
               setTyped(event.target.value);
               setState(undefined);
@@ -800,6 +806,20 @@ function WorkTab({
   });
   return (
     <>
+      {/* `07`, Saving: "one line at the top of the tab". */}
+      <StatusLine
+        states={work === null ? [] : students.map((one) => works.stateOf(lesson.id, one.id, work))}
+        onRetry={() => {
+          if (work === null) return;
+          for (const one of students) {
+            if (works.stateOf(lesson.id, one.id, work) === 'failed') {
+              works.retry(lesson.id, one.id, work);
+            }
+          }
+        }}
+        // A refusal of the tab's own edits is named here: the page's alert is below the lesson.
+        message={message ?? (edits.failure === null ? null : failureText(t, edits.failure))}
+      />
       {edit ? (
         <WorkFields
           key={work === null ? tab.key : `${workKey(work)}|${work.title ?? ''}|${work.code ?? ''}`}
@@ -874,18 +894,6 @@ function WorkTab({
           </DropdownMenu>
         </div>
       )}
-      <StatusLine
-        states={work === null ? [] : students.map((one) => works.stateOf(lesson.id, one.id, work))}
-        onRetry={() => {
-          if (work === null) return;
-          for (const one of students) {
-            if (works.stateOf(lesson.id, one.id, work) === 'failed') {
-              works.retry(lesson.id, one.id, work);
-            }
-          }
-        }}
-        message={message}
-      />
       {work !== null && (
         <ul className="grid" data-lesson-mode-list={workKey(work)}>
           {rows.map(({ student, cell, enters }) => (
@@ -1054,6 +1062,11 @@ function WorkFields({
               aria-invalid={problem === undefined ? undefined : true}
               readOnly={!renamable}
               data-lesson-mode-title={tab.kind}
+              data-save-state={titleState}
+              onClick={() => {
+                // `07`, Saving: "not saved (tap to try again)".
+                if (titleState === 'failed') sendTitle();
+              }}
               onChange={(event) => {
                 setTitle(event.target.value);
                 setTitleState(undefined);

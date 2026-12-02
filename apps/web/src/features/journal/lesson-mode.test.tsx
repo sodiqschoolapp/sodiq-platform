@@ -143,6 +143,7 @@ interface Options {
   lock?: EditLock;
   seats?: Seat[];
   lastTotal?: number | null;
+  role?: 'teacher' | 'academic_vice_principal';
 }
 
 const NAMES: [string, string][] = [
@@ -215,7 +216,7 @@ function open(options: Options = {}, extra: Parameters<typeof fakeApi>[0] = {}) 
   const grid = gridOf(options);
   const calls = fakeApi({
     'GET /api/auth/session': () =>
-      json(sessionOf({ assignments: [{ role: 'teacher', branchId: NORTH.id }] })),
+      json(sessionOf({ assignments: [{ role: options.role ?? 'teacher', branchId: NORTH.id }] })),
     [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid),
     [`POST ${R}/attendance`]: (body) => {
       const saves = (body as { saves: { studentId: string; mark: number | null }[] }).saves;
@@ -232,6 +233,10 @@ function open(options: Options = {}, extra: Parameters<typeof fakeApi>[0] = {}) 
     [`POST ${R}/all-present`]: () => json({ filled: [], skipped: [] }),
     [`POST ${R}/scores`]: (body) => {
       const saves = (body as { saves: { studentId: string; score: number | null }[] }).saves;
+      for (const one of saves) {
+        const typed = grid.students.find((row) => row.id === one.studentId)?.cells[1]?.works[0];
+        if (typed !== undefined) Object.assign(typed, { score: one.score, version: 2 });
+      }
       return json({
         cells: saves.map((one) => ({
           studentId: one.studentId,
@@ -265,11 +270,20 @@ function open(options: Options = {}, extra: Parameters<typeof fakeApi>[0] = {}) 
       }),
     [`PUT ${R}/works/not-held`]: () =>
       json({ id: WORK, kind: 'classwork', total: 10, notHeld: true, title: null, version: 2 }),
-    [`POST ${R}/not-graded`]: () =>
-      json({
-        filled: [{ studentId: uid(103), workId: WORK, version: 2 }],
-        skipped: [{ studentId: uid(101), workId: WORK }],
-      }),
+    // As the server fills (`lesson-status.query.ts`): the empty cells of students present or late.
+    [`POST ${R}/not-graded`]: () => {
+      const filled = grid.students.flatMap((row) => {
+        const cell = row.cells[1];
+        const typed = cell?.works[0];
+        if (cell === undefined || typed === undefined || cell.exempt !== null) return [];
+        if (!(cell.mark === 1 || cell.mark === 2) || typed.score !== null || typed.notGraded) {
+          return [];
+        }
+        Object.assign(typed, { notGraded: true, version: 2 });
+        return [{ studentId: row.id, workId: WORK, version: 2 }];
+      });
+      return json({ filled, skipped: [] });
+    },
     ...extra,
   });
   renderApp(`/journal/${JOURNAL}?date=2026-10-27`);
@@ -599,6 +613,12 @@ describe('the numbers of a work', () => {
     const box = boxOf(1);
     fireEvent.change(box, { target: { value: '8' } });
     fireEvent.blur(box);
+    // On its way: the soft border of the box and "Saving…" in the line.
+    expect(boxOf(1).getAttribute('data-save-state')).toBe('saving');
+    expect(boxOf(1).className).toContain('border-dashed');
+    expect(document.querySelector('[data-lesson-mode-status="saving"]')?.textContent).toBe(
+      en.journal.lessonMode.status.saving,
+    );
     await waitFor(() => {
       expect(document.querySelector('[data-lesson-mode-status="failed"]')?.textContent).toContain(
         en.journal.lessonMode.status.notSaved_one.replace('{{count}}', '1'),
@@ -616,19 +636,105 @@ describe('the numbers of a work', () => {
     });
   });
 
-  it('marks the rest not graded with one call and reports what it left', async () => {
-    const calls = open();
+  // Review correction 1: the counter and "Mark the rest not graded" wait for the same students,
+  // the present and the late ones; an absent student and one with no mark yet are left.
+  it('marks the rest not graded with one call, filling the late student and leaving the unmarked one, and the counter is full', async () => {
+    const calls = open({
+      seats: [{ mark: 1, score: 5 }, { mark: 0 }, { mark: 2 }, { mark: null }],
+    });
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    expect(countOf('classwork')).toBe('1/2');
+    fireEvent.click(screen.getByRole('button', { name: en.journal.lessonMode.rest.action }));
+    // One action: the button waits while it is on its way, so a second tap sends nothing.
+    fireEvent.click(screen.getByRole('button', { name: en.journal.lessonMode.rest.action }));
+    await waitFor(() => {
+      expect(document.querySelector('[data-lesson-mode-status]')?.textContent).toBe(
+        en.journal.lessonMode.rest.filled_one.replace('{{count}}', '1'),
+      );
+    });
+    expect(posts(calls, `POST ${R}/not-graded`)).toHaveLength(1);
+    expect(posts(calls, `POST ${R}/not-graded`)[0]?.body).toEqual({ workIds: [WORK] });
+    await waitFor(() => {
+      expect(countOf('classwork')).toBe('2/2');
+    });
+    expect((boxOf(3) as HTMLInputElement).value).toBe('-');
+    expect((boxOf(4) as HTMLInputElement).value).toBe('');
+    expect((boxOf(2) as HTMLInputElement).value).toBe('');
+  });
+
+  it('reports the cells it left as they were', async () => {
+    open(
+      {},
+      {
+        [`POST ${R}/not-graded`]: () =>
+          json({
+            filled: [{ studentId: uid(103), workId: WORK, version: 2 }],
+            skipped: [{ studentId: uid(101), workId: WORK }],
+          }),
+      },
+    );
     await section();
     fireEvent.click(tab(/^Classwork/));
     fireEvent.click(screen.getByRole('button', { name: en.journal.lessonMode.rest.action }));
     await waitFor(() => {
-      expect(posts(calls, `POST ${R}/not-graded`)).toHaveLength(1);
-    });
-    expect(posts(calls, `POST ${R}/not-graded`)[0]?.body).toEqual({ workIds: [WORK] });
-    await waitFor(() => {
       expect(document.querySelector('[data-lesson-mode-status]')?.textContent).toBe(
         en.journal.lessonMode.rest.skipped_one.replace('{{count}}', '1'),
       );
+    });
+  });
+
+  it('grows the counter of a work as a number is saved', async () => {
+    open();
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    expect(countOf('classwork')).toBe('0/2');
+    fireEvent.change(boxOf(1), { target: { value: '6' } });
+    fireEvent.blur(boxOf(1));
+    await waitFor(() => {
+      expect(countOf('classwork')).toBe('1/2');
+    });
+  });
+
+  it('names a refused "Mark the rest not graded" in the tab', async () => {
+    open({}, { [`POST ${R}/not-graded`]: () => refusal('work_total_missing', 409) });
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    fireEvent.click(screen.getByRole('button', { name: en.journal.lessonMode.rest.action }));
+    await waitFor(() => {
+      expect(document.querySelector('[data-lesson-mode-status="message"]')).not.toBeNull();
+    });
+  });
+
+  it('sends the correction with "Mark the rest not graded" while the Academic Vice Principal corrects', async () => {
+    const calls = open(
+      {
+        enters: false,
+        lock: { ...OPEN_LOCK, window: 'locked', canCorrect: true },
+        role: 'academic_vice_principal',
+      },
+      {},
+    );
+    await section();
+    // The edit period lists a plain locked lesson behind its button.
+    fireEvent.click(screen.getByRole('button', { name: /^Show \d+ locked lesson/ }));
+    const correct = await screen.findAllByRole('button', { name: en.journal.locks.correct });
+    fireEvent.click(correct[correct.length - 1] as HTMLElement);
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox'), {
+      target: { value: 'A mark typed in the wrong row' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.locks.startCorrecting }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    fireEvent.click(tab(/^Classwork/));
+    fireEvent.click(await screen.findByRole('button', { name: en.journal.lessonMode.rest.action }));
+    await waitFor(() => {
+      expect(posts(calls, `POST ${R}/not-graded`)[0]?.body).toEqual({
+        workIds: [WORK],
+        correction: { reason: 'A mark typed in the wrong row' },
+      });
     });
   });
 

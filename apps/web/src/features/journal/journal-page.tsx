@@ -659,6 +659,8 @@ function JournalLoaded({
         {dialogs}
         {ratingDialogs}
         {commentDialogs}
+        {/* At phone width with no lesson to show, the files still follow the selectors. */}
+        {narrow && !phoneOrder && fileButtons}
         {!phoneOrder && lessons}
         <Legend grid={data} />
       </div>

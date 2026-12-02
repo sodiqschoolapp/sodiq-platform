@@ -6,7 +6,7 @@ import {
   type WorkColumn,
 } from '@sodiq/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiFailure } from '@/api/failure';
 import { useConfirm } from '@/components/confirm-dialog';
@@ -114,7 +114,10 @@ export interface LessonEdits {
     lesson: JournalLesson,
     work: JournalWork,
   ) => Promise<{ filled: number; skipped: number } | null>;
+  /** A save or a change of these is on its way: their buttons wait (one action, never sent twice). */
   busy: boolean;
+  /** The refusal of the last change, for the tab's status line (the page's alert is below it). */
+  failure: unknown;
 }
 
 /** A typed number on its way: the key is made once and sent again on a retry. */
@@ -295,6 +298,38 @@ export function useWorksEntry(
       setFailure(null);
     },
     onSuccess: done,
+    onError: async (error) => {
+      setFailure(error);
+      await done();
+    },
+  });
+
+  /** "Mark the rest not graded": one action, sent once while it is on its way (`edge/journal`). */
+  // Read at the tap itself: a second tap can come before the button is drawn switched off.
+  const resting = useRef(false);
+  const rest = useMutation({
+    mutationFn: (input: { lessonId: string; workId: string }) =>
+      setNotGraded(input.lessonId, {
+        workIds: [input.workId],
+        ...(correctionOf(input.lessonId) === undefined
+          ? {}
+          : { correction: correctionOf(input.lessonId) }),
+      }),
+    onMutate: () => {
+      setFailure(null);
+    },
+    onSuccess: async (answer, input) => {
+      // One bulk action for Undo (`edge/journal`: "one cell or one bulk action").
+      record({
+        lessonId: input.lessonId,
+        cells: answer.filled.map((one) => ({
+          studentId: one.studentId,
+          workId: one.workId,
+          version: one.version,
+        })),
+      });
+      await done();
+    },
     onError: async (error) => {
       setFailure(error);
       await done();
@@ -536,30 +571,19 @@ export function useWorksEntry(
     },
     notGraded: async (target, chosen) => {
       const workId = chosen.id;
-      if (workId === null) return null;
+      if (workId === null || resting.current) return null;
+      resting.current = true;
       try {
-        const answer = await setNotGraded(target.id, {
-          workIds: [workId],
-          ...withCorrection(target.id),
-        });
-        // One bulk action for Undo (`edge/journal`: "one cell or one bulk action").
-        record({
-          lessonId: target.id,
-          cells: answer.filled.map((one) => ({
-            studentId: one.studentId,
-            workId: one.workId,
-            version: one.version,
-          })),
-        });
-        await done();
+        const answer = await rest.mutateAsync({ lessonId: target.id, workId });
         return { filled: answer.filled.length, skipped: answer.skipped.length };
-      } catch (error) {
-        setFailure(error);
-        await done();
+      } catch {
         return null;
+      } finally {
+        resting.current = false;
       }
     },
-    busy: scoring || changing,
+    busy: scoring || changing || rest.isPending,
+    failure,
   };
 
   const aboveTotal =

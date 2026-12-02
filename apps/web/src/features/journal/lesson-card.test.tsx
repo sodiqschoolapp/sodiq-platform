@@ -351,13 +351,19 @@ describe('the lesson card', () => {
       expect(found).not.toBeNull();
       return found as HTMLElement;
     });
-    const shown =
-      top.querySelector<HTMLInputElement>('input[data-lesson-mode-topic-field]')?.value ??
-      top.textContent;
-    expect(shown).toContain('Fractions and their common denominators in practice');
-    const kinds = [...document.querySelectorAll('[data-lesson-mode-tab]')].map((one) =>
-      one.getAttribute('data-lesson-mode-tab'),
+    // The reader enters the lesson: the topic is its field, filled with the plan's topic.
+    expect(top.querySelector<HTMLInputElement>('input[data-lesson-mode-topic-field]')?.value).toBe(
+      'Fractions and their common denominators in practice',
     );
-    expect(kinds).toEqual(expect.arrayContaining(['attendance', 'classwork', 'homework']));
+    // Each work is the title of its tab.
+    fireEvent.click(screen.getByRole('tab', { name: /^Classwork/ }));
+    expect(
+      screen.getByRole<HTMLInputElement>('textbox', { name: en.journal.works.classworkTitle })
+        .value,
+    ).toBe('Test');
+    fireEvent.click(screen.getByRole('tab', { name: /^Homework/ }));
+    expect(
+      screen.getByRole<HTMLInputElement>('textbox', { name: en.journal.works.homeworkTitle }).value,
+    ).toBe('Read');
   });
 });

@@ -5715,11 +5715,13 @@ try {
   seeded.journalTeacher = { login: journalTeacher.login, password: journalTeacher.firstPassword };
 
   // Task 11.38: the journal on a phone (`07`, Lesson mode). A branch of its own, the shape of the
-  // journal grid's: a teacher's class journal of 7 Cambridge with lessons the two days before
-  // today at 08:00 and none after, so lesson mode opens at yesterday's lesson; no work and no mark
+  // journal grid's: a teacher's class journal of 7 Cambridge with lessons ten days and the two days
+  // before today at 08:00 and none after, so lesson mode opens at yesterday's lesson; no work and no mark
   // yet, so the browser test makes them; five students, the last exempt for yesterday (written as
   // the application writes it, with its audit row). All names are invented.
   const phoneBranch = await insertBranch(migrator, 'Phone journal browser test branch');
+  // One day to edit: yesterday's lesson is open, the older ones are past their edit period.
+  await setEditDays(migrator, phoneBranch, 1);
   const phoneTeacher = await create('Farhod', 'Nazarov');
   await transactions.run([phoneBranch], (transaction) =>
     assignments.give(transaction, {
@@ -5888,7 +5890,8 @@ try {
         runs: `{[${startDate},)}`,
       })
       .execute();
-    for (const offset of [-2, -1]) {
+    // Ten days ago: a lesson past its edit period, so the edit period is on the page.
+    for (const offset of [-10, -2, -1]) {
       const date = plus(offset);
       await migrator.transaction().execute(async (transaction) => {
         const block = await transaction

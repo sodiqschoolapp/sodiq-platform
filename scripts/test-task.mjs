@@ -44,6 +44,8 @@ export const API_LIST_TESTS = [
   'src/modules/access/route-scopes.test.ts',
   'src/modules/assistant/assistant-file-routes.test.ts',
   'src/modules/assistant/assistant-map.test.ts',
+  // Task 11.38: its cases name controls of the map; a control moved to another file breaks them.
+  'src/modules/assistant/eval/eval.test.ts',
   'src/modules/audit/audit-entries.test.ts',
   'src/modules/audit/exports-logged.test.ts',
   'src/modules/auth/public-routes.test.ts',

@@ -83,9 +83,9 @@ test('a teacher enters a lesson on a phone: tabs, words, works and saves that mo
     (await page.locator(selector).first().boundingBox())?.y ?? Number.NaN;
   const order = [await topOf('[data-lesson-mode]'), await topOf('[data-journal-files]')];
   order.push(await topOf('[data-journal-choose]'));
-  for (const later of ['section[aria-labelledby="edit-period"]', '[data-reminders]']) {
-    if ((await page.locator(later).count()) > 0) order.push(await topOf(later));
-  }
+  // Both are there: a lesson ten days ago is past its edit period and has no attendance.
+  order.push(await topOf('section[aria-labelledby="edit-period"]'));
+  order.push(await topOf('[data-reminders]'));
   expect(order.every((top) => !Number.isNaN(top))).toBe(true);
   expect([...order].sort((a, b) => a - b)).toEqual(order);
   await expect(page.getByRole('button', { name: en.journal.editor.open })).toHaveCount(0);
@@ -146,9 +146,16 @@ test('a teacher enters a lesson on a phone: tabs, words, works and saves that mo
   await expect(row(page, 'Karimova').locator('[data-lesson-mode-out-of]')).toHaveText('/ 10');
 
   // "7,5" on the phone is 7.5 (`07`, The total).
+  // Nothing moves while a number is on its way, nor after.
   const working = await layout(page);
+  const releaseScore = await hold(page, '**/scores');
   await box(page, 'Karimova').fill('7,5');
   await box(page, 'Karimova').press('Enter');
+  await expect(box(page, 'Karimova')).toHaveAttribute('data-save-state', 'saving');
+  await expect(page.locator('[data-lesson-mode-status="saving"]')).toBeVisible();
+  expect(await layout(page)).toEqual(working);
+  releaseScore();
+  await expect(box(page, 'Karimova')).toHaveAttribute('data-save-state', 'saved');
   await expect(box(page, 'Karimova')).toHaveValue('7.5');
   await expect(row(page, 'Karimova').locator('[data-lesson-mode-percent]')).toHaveText('75%');
   await expect(count(page, 'classwork')).toHaveText('1/3');
