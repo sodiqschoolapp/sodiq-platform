@@ -247,6 +247,8 @@ describe('version history and comparison', () => {
           subjectId: s.maths,
           weekday: 2,
           slotPosition: 3,
+          // Task 11.41: the weekly start of the place, which the screen names by its soat.
+          start: 535,
           roomId: s.room,
         },
         {
@@ -255,6 +257,7 @@ describe('version history and comparison', () => {
           subjectId: s.maths,
           weekday: 1,
           slotPosition: 1,
+          start: 480,
           roomId: s.room,
         },
       ]);

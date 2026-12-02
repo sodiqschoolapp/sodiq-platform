@@ -45,9 +45,12 @@ export function VersionsCompare({ comparison }: { comparison: VersionComparison 
       : (rooms.find((room) => room.id === id)?.name ?? t('timetable.load.gone'));
   // Task 11.41 (W13): a place named by its soat on the start date of the version it is in (the
   // version compared against for a placement removed); by its position where no soat is known.
-  const placeOf = (
-    one: { kind: string; weekday: number; slotPosition: number; start: number | null },
-  ): string => {
+  const placeOf = (one: {
+    kind: string;
+    weekday: number;
+    slotPosition: number;
+    start: number | null;
+  }): string => {
     const date =
       one.kind === 'placement_removed' ? comparison.before.startsOn : comparison.after.startsOn;
     const soat = one.start === null ? undefined : soatOf(date, one.start);
