@@ -82,6 +82,11 @@ The topic and the works of a lesson come from its plan item, and the lesson card
 
 Three layouts were drawn at 375 × 667 on a design canvas ("Jadval on a phone: options"): A, a day list; B, a timeline; C, a week grid. The owner chose **A for "Kun" and C for "Hafta"**, and asked for more of the class name in the week grid: each cell shows the grade, the class or group name (ellipsis when it does not fit) and the room. Print, PDF and Excel go in the page's "⋯" menu. Both fit one screen with no scrolling.
 
+The owner then asked about the laptop. Four layouts were drawn at 1440 × 900: D1, a week grid; D2, the grid with a side panel; D3, the school's day; D4, the school's week. The owner took them all ("liked all. go ahead"):
+- **D2** for a teacher's, a class's and a room's day and week: the clicked lesson with "Open the journal", and today's lessons, in a side panel.
+- **D3** for the whole school by day: classes by soats.
+- **D4** for the whole school by week: classes by days, each day a strip of soats with short subject names on the subject colours.
+
 ## 2b. Soat: lessons numbered by the bell schedule (owner, 2 December 2026)
 
 Staff count bell periods ("soat"). At Aeroport the day has 8 soats from 09:00 to 15:30. Lunch takes the 6th Monday to Thursday, and the 5th and 6th on Friday (one 90-minute "Juma tushligi" slot). The platform numbered lessons by their place among the template's lesson slots, so the lesson at 14:00 was "6" Monday to Thursday and "5" on Friday, where staff say "7-soat".
