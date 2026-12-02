@@ -66,6 +66,7 @@ const person = (n: number, firstName: string, lastName: string, extra: Partial<S
     status: 'active',
     planned: null,
     photoId: null,
+    account: null,
     ...extra,
   }) satisfies StaffListItem;
 

@@ -619,6 +619,7 @@ describe('the subjects page', () => {
                 status: 'active',
                 planned: null,
                 photoId: null,
+                account: null,
               },
             ],
           }),

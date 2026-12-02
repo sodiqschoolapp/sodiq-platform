@@ -99,6 +99,7 @@ const AKMAL: StaffListItem = {
   status: 'active',
   planned: null,
   photoId: null,
+  account: null,
 };
 
 const AKMAL_DETAIL: StaffDetail = {

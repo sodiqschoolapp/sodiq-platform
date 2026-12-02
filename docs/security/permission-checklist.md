@@ -44,7 +44,7 @@ Signed by the owner on: 29 October 2026, on issue #42 (https://github.com/sodiqs
 - [x] "Nobody can remove their own Super Admin role". Enforced: `OwnSuperAdminRemovalError` in `assignments.service.ts`. Proved by: `apps/api/src/modules/people/staff-accounts.test.ts > refuses the end of one’s own Super Admin role`.
 - [x] "A banner shows while fewer than two exist". Enforced: `StaffAccounts.superAdmins` (`apps/api/src/modules/people/staff-accounts.service.ts`, counted per request); `apps/web/src/features/access/super-admin-banner.tsx`. Proved by: `apps/api/src/modules/people/staff-accounts.test.ts > counts the active Super Admins for the banner, the Super Admin alone`; `apps/web/src/features/access/app-menu.test.tsx > the Super Admin banner > shows to a Super Admin while fewer than two are active`.
 - [x] "A report lists entries made within 48 hours of a reset" (and the email reset after an email change by somebody else). Enforced: `ResetEntries` (`apps/api/src/modules/people/reset-entries.service.ts`, `password_resets_of_branch`, `db/migrations/0112_reset_entries.sql`). Proved by: `apps/api/src/modules/people/reset-entries.test.ts > the report of entries after a reset > lists the entries of the 48 hours of a reset by the Academic Vice Principal, and none before or after`; `> lists the re-hire password and the email reset, and marks the reset after an edit of the email`.
-- [x] "A report lists accounts never used". Enforced: `GET accounts/never-used` (`apps/api/src/modules/people/account-access.controller.ts`, `account-access.service.ts`). Proved by: `apps/api/src/modules/people/account-access.test.ts > the accounts never used > lists an account with no session, for the three readers, and not to a Teacher`.
+- [x] "The teacher list filters staff by the state of their account" (`04`, Teacher and staff record; it replaced "A report lists accounts never used", task 11.40). Enforced: `GET people/staff?account=` and `POST people/staff/export` (`apps/api/src/modules/people/staff.service.ts`, `staff-account-state.ts`: `account_access` `view` holders only, 403 `account_access_only` otherwise; `staff_last_slips`, `db/migrations/0207_staff_last_slips.sql`). Proved by: `apps/api/src/modules/people/staff-accounts-list.test.ts > the account on the Staff list`.
 - [x] "Only the Super Admin imports staff, and an import can create only Teachers and Tutors". Not built: there is no staff import route or job (the spec says "Later, when a staff import is added"); nothing to sign until it exists.
 
 ### Audit
@@ -138,8 +138,8 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 
 ## The routes in numbers
 
-- Routes of the application: 592, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
-- Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 552.
+- Routes of the application: 591, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
+- Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 551.
 - Open to integration keys: 108 (tasks 10.10 and 10.11).
 - Routes with a limit inside the route: 176.
 - Routes that take an id: 451, with 956 ids (branch 794, school 107, own 22, none 33).

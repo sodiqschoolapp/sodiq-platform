@@ -51,6 +51,8 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       'У некоторых братьев и сестёр всё ещё разные ответственные родственники. Сначала назначьте каждой семье одного родственника, затем переключите.',
     family_switch_changed:
       'Список аккаунтов для отключения изменился после показа. Он прочитан заново: проверьте его и подтвердите.',
+    account_access_only:
+      'Фильтр по аккаунту и дата последнего листка в списке сотрудников доступны суперадминистратору, директору и заместителю директора по учебной работе. Сбросьте фильтр.',
     parent_accounts_only:
       'Фильтры по аккаунту и Telegram и файл Excel списка родителей доступны суперадминистратору и заместителю директора по учебной работе. Сбросьте фильтр.',
     parent_not_responsible:
@@ -1606,7 +1608,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       AcademicYearsController_saveQuarters: 'Задать даты четвертей',
       AcademicYearsController_start: 'Начать учебный год',
       AccountAccessController_lock: 'Заблокировать учётную запись',
-      AccountAccessController_neverUsed: 'Неиспользованные учётные записи',
       AccountAccessController_read: 'Доступ ко входу',
       AccountAccessController_resetEntriesReport: 'Записи в течение 48 часов после сброса',
       AccountAccessController_resetPassword: 'Сбросить пароль сотрудника',
@@ -4099,7 +4100,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     staffLink: 'Сотрудники',
     vacanciesLink: 'Вакансии',
     headTeachersLink: 'Руководители предметов',
-    neverUsedLink: 'Неиспользованные учётные записи',
     studentsLink: 'Ученики',
     parentsLink: 'Родители',
     staffImport: {
@@ -4778,23 +4778,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       confirm_many: 'Создать заново {{count}} логинов',
       confirm_other: 'Создать заново {{count}} логина',
     },
-    neverUsed: {
-      title: 'Неиспользованные учётные записи',
-      caption: 'Неиспользованные учётные записи филиала',
-      name: 'Фамилия и имя',
-      staffNumber: 'Табельный номер',
-      login: 'Логин',
-      created: 'Создана',
-      password: 'Пароль',
-      expired: 'Истёк {{date}}',
-      validUntil: 'Действует до {{date}}',
-      lockedColumn: 'Блокировка',
-      locked: 'Заблокирована',
-      expiredOption: 'Истёк',
-      validOption: 'Ещё действует',
-      emptyTitle: 'Неиспользованных учётных записей нет',
-      empty: 'Каждая учётная запись этого филиала уже использовалась.',
-    },
     headTeachers: {
       title: 'Руководители предметов',
       caption: 'Руководители предметов филиала',
@@ -5241,6 +5224,15 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       languages: { uz: 'Узбекский', ru: 'Русский' },
       phone: 'Телефон',
       statusColumn: 'Статус',
+      // Task 11.40: the Account filter and the Last slip, for the readers of staff accounts.
+      account: 'Аккаунт',
+      accountStates: {
+        none: 'Нет аккаунта',
+        waiting: 'Ждёт первого входа',
+        chosen: 'Пароль выбран',
+        locked: 'Заблокирован',
+      },
+      lastSlip: 'Последний листок',
       statuses: { active: 'Активен', inactive: 'Неактивен', left: 'Уволен' },
       notStarted: 'Ещё не начал работу',
       divisions: 'Отделы',

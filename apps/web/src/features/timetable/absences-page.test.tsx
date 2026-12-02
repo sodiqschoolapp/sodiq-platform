@@ -37,6 +37,7 @@ const person = (n: number, firstName: string, lastName: string): StaffListItem =
   status: 'active',
   planned: null,
   photoId: null,
+  account: null,
 });
 
 const AZIZA = person(1, 'Aziza', 'Karimova');

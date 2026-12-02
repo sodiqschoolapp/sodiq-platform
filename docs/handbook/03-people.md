@@ -2,6 +2,34 @@
 
 Staff, vacancies and working hours, students, relatives and parents, Head Teachers, search, exports and the personal data report. This page starts with relatives; the other parts are added as the handbook grows.
 
+## The Staff list: accounts and slips
+
+<!-- Sources: spec 04 (Teacher and staff record: the teacher list); edge/people-roles-accounts ("400 first passwords", Accounts and sign-in); docs/spec-changes.md, 2 December 2026; task 11.40, plan of pull request #434 -->
+
+**What it is.** For the people who look after staff accounts, the Staff list shows the day each person's last password slip was printed and filters the staff by the state of their account, so you can find who still has to sign in for the first time. It replaces the page "Accounts never used".
+
+**Who can use it.**
+
+| Role | What the role may do |
+| --- | --- |
+| Super Admin | Sees the **Last slip** column and the **Account** filter, and exports the list to Excel with them |
+| Principal | The same, for the staff of the branch |
+| Academic Vice Principal | The same, for the staff of the branch |
+
+**How it works.**
+
+1. **People → Staff** (**Xodimlar**).
+2. The **Last slip** (**Oxirgi varaqa**) column shows the day the platform last made a password for the person's account: the first password, a reset by an administrator (also the one that goes with a second-step reset) or a re-hire. The day is the branch's. A person without an account shows nothing.
+3. Choose a value in the **Account** (**Akkaunt**) filter: **No account**, **Waiting for a first sign-in** (a first, reset or re-hire password was given and the person has not chosen their own yet), **Password chosen**, or **Locked**. The list asks the server for those people only.
+4. **Export** writes the rows shown to Excel, with the Last slip as a date. The server applies every filter of the list again, and the file is in the audit log with its filters and row count.
+
+**Rules.**
+
+- **Locked** comes first: a locked account is shown as Locked whatever its password.
+- A password that ran out (after 7 days) still counts as **Waiting for a first sign-in**; the Last slip tells you how old it is. Give a new one with a password reset from the person's record.
+- A password the person set through "Forgot password" by email is their own, not a slip: it does not change the Last slip.
+- The record's **Sign-in access** part still says when an account was never used.
+
 ## Relatives
 
 <!-- Sources: spec 04 (Close relatives: Main phone, Adding a relative, Main contact, Change responsible); edge/close-relatives (the branch row, the shared phone, the main contact unlinked, brothers and sisters, the responsible relative changes); docs/spec-changes.md, 30 November 2026; task 11.32, plan of pull request #420 -->

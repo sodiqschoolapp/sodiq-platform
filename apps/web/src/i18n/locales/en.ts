@@ -57,6 +57,8 @@ export const en = {
       'Some brothers and sisters still have different responsible relatives. Put each family under one relative first, then switch.',
     family_switch_changed:
       'The accounts to switch off changed since the preview was shown. It has been read again: check it and confirm.',
+    account_access_only:
+      'The Account filter and the Last slip of the Staff list are for the Super Admin, the Principal and the Academic Vice Principal. Clear the filter.',
     parent_accounts_only:
       'The account and Telegram filters and the Excel file of the Parents list are for the Super Admin and the Academic Vice Principal. Clear the filter.',
     parent_not_responsible:
@@ -1604,7 +1606,6 @@ export const en = {
       AcademicYearsController_saveQuarters: 'Set the quarter dates',
       AcademicYearsController_start: 'Start an academic year',
       AccountAccessController_lock: 'Lock an account',
-      AccountAccessController_neverUsed: 'Accounts never used',
       AccountAccessController_read: 'Read sign-in access',
       AccountAccessController_resetEntriesReport: 'Entries within 48 hours of a reset',
       AccountAccessController_resetPassword: 'Reset a staff password',
@@ -3894,7 +3895,6 @@ export const en = {
     staffLink: 'Staff',
     vacanciesLink: 'Vacancies',
     headTeachersLink: 'Head Teachers',
-    neverUsedLink: 'Accounts never used',
     studentsLink: 'Students',
     parentsLink: 'Parents',
     staffImport: {
@@ -4532,23 +4532,6 @@ export const en = {
       confirm_one: 'Make {{count}} login again',
       confirm_other: 'Make {{count}} logins again',
     },
-    neverUsed: {
-      title: 'Accounts never used',
-      caption: 'Accounts of the branch never used',
-      name: 'Surname and name',
-      staffNumber: 'Staff ID',
-      login: 'Login',
-      created: 'Created',
-      password: 'Password',
-      expired: 'Ran out on {{date}}',
-      validUntil: 'Valid until {{date}}',
-      lockedColumn: 'Lock',
-      locked: 'Locked',
-      expiredOption: 'Ran out',
-      validOption: 'Still valid',
-      emptyTitle: 'No unused accounts',
-      empty: 'Every account of this branch has been used.',
-    },
     headTeachers: {
       title: 'Head Teachers',
       caption: 'Head Teachers of the branch',
@@ -4952,6 +4935,15 @@ export const en = {
       languages: { uz: 'Uzbek', ru: 'Russian' },
       phone: 'Phone',
       statusColumn: 'Status',
+      // Task 11.40: the Account filter and the Last slip, for the readers of staff accounts.
+      account: 'Account',
+      accountStates: {
+        none: 'No account',
+        waiting: 'Waiting for a first sign-in',
+        chosen: 'Password chosen',
+        locked: 'Locked',
+      },
+      lastSlip: 'Last slip',
       statuses: { active: 'Active', inactive: 'Inactive', left: 'Left' },
       notStarted: 'Not started yet',
       divisions: 'Divisions',

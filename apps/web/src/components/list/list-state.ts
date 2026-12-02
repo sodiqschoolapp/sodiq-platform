@@ -143,7 +143,9 @@ export function appliedValue<Row>(filter: Filter<Row>, search: ListSearch): stri
 
 /**
  * The search with each filter as it applies to the rows: a default written
- * in, "All" left out. What an export records of the list it came from.
+ * in, "All" left out, and a value the filter does not offer left out too (the screen passes
+ * over it; task 11.40: a file that applies the filters again must not get it). What an export
+ * records of the list it came from.
  */
 export function appliedSearch<Row>(
   filters: readonly Filter<Row>[],
@@ -154,7 +156,7 @@ export function appliedSearch<Row>(
     const value = appliedValue(filter, search);
     if (value !== undefined) {
       f[filter.key] = value;
-    } else if (f[filter.key] === ALL_ROWS) {
+    } else {
       delete f[filter.key];
     }
   }

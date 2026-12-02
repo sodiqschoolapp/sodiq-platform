@@ -1361,12 +1361,6 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       }
     ]
   },
-  "GET /api/people/accounts/never-used": {
-    "name": "AccountAccessController_neverUsed",
-    "method": "GET",
-    "path": "/api/people/accounts/never-used",
-    "parameters": []
-  },
   "GET /api/people/accounts/reset-entries": {
     "name": "AccountAccessController_resetEntriesReport",
     "method": "GET",
@@ -1590,7 +1584,22 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
     "name": "StaffController_list",
     "method": "GET",
     "path": "/api/people/staff",
-    "parameters": []
+    "parameters": [
+      {
+        "name": "account",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "none",
+            "waiting",
+            "chosen",
+            "locked"
+          ]
+        }
+      }
+    ]
   },
   "GET /api/people/staff/:id": {
     "name": "StaffController_detail",
@@ -9835,7 +9844,7 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
         },
         "columns": {
           "minItems": 1,
-          "maxItems": 10,
+          "maxItems": 11,
           "type": "array",
           "items": {
             "type": "string",
@@ -9849,7 +9858,8 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
               "grades",
               "languages",
               "phone",
-              "status"
+              "status",
+              "lastSlip"
             ]
           }
         },

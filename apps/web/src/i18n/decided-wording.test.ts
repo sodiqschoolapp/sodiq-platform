@@ -65,7 +65,6 @@ describe('the decided wording', () => {
     for (const texts of [en, uz, ru]) {
       expect(texts.people.students.name).toBe(texts.people.relatives.listName);
       expect(texts.people.staff.name).toBe(texts.people.relatives.listName);
-      expect(texts.people.neverUsed.name).toBe(texts.people.relatives.listName);
     }
     expect(uz.people.students.name).toBe('Familiya va ism');
     expect(ru.people.students.name).toBe('Фамилия и имя');

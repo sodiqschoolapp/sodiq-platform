@@ -1,14 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type {
-  Clock,
   AccessActions,
   AccountAccess as AccountAccessAnswer,
   ErrorCode,
   FirstPasswordSlip,
-  NeverUsedList,
 } from '@sodiq/shared';
-import { sql } from 'kysely';
-import { REAL_CLOCK } from '../../clock/clock.module.js';
 import { transactionMoment, Transactions, type Transaction } from '../../database/transactions.js';
 import { ApiException } from '../../http/api-exception.js';
 import type { Access } from '../access/permission.guard.js';
@@ -63,8 +59,8 @@ interface Target {
 /**
  * The sign-in access of a staff record's account (task 2.3c-1, pull request
  * #65): lock and unlock with a reason, the password reset by an administrator
- * and the second-step reset by a Super Admin, and the report of accounts never
- * used. Edge cases, Who can act and Accounts and sign-in. The services of 0.6
+ * and the second-step reset by a Super Admin. Edge cases, Who can act and
+ * Accounts and sign-in. The services of 0.6
  * do the work; this decides who may do it to whom.
  *
  * Every route finds the record linked to the branch of the request (404
@@ -82,7 +78,6 @@ export class AccountAccess {
     private readonly locks: AccountLocks,
     private readonly resets: PasswordResets,
     private readonly twoStep: TwoStep,
-    @Inject(REAL_CLOCK) private readonly realClock: Clock,
   ) {}
 
   /** The section "Sign-in access" of a record of the branch of the request. */
@@ -182,64 +177,6 @@ export class AccountAccess {
         branchId: target.branchId,
       });
       return this.passwordSlip(transaction, access, target, requestId);
-    });
-  }
-
-  /**
-   * The accounts of the records linked to the branch of the request with no
-   * session since the start of their person's current employment period
-   * (decision 10, correction 2); not a person who has left for good. Whether
-   * the first or one-time password has run out is compared with the moment of
-   * the transaction.
-   */
-  neverUsed(access: Access): Promise<NeverUsedList> {
-    const branchId = branchOf(access);
-    return this.transactions.run(access.branchIds, async (transaction) => {
-      const now = await transactionMoment(transaction);
-      const realNow = this.realClock.now();
-      const rows = await transaction
-        .selectFrom('staff')
-        .innerJoin('staff_branches', 'staff_branches.staff_id', 'staff.id')
-        .innerJoin('accounts', 'accounts.id', 'staff.account_id')
-        .select([
-          'staff.id',
-          'staff.staff_id',
-          'staff.first_name',
-          'staff.last_name',
-          'accounts.id as account_id',
-          'accounts.login',
-          'accounts.created_at',
-          'accounts.password_expires_at',
-          'accounts.locked_at',
-          sql<boolean>`staff_out_for_good(staff.id, ${now})`.as('out'),
-        ])
-        .where('staff_branches.branch_id', '=', branchId)
-        .where('staff.kind', '=', 'person')
-        .orderBy('staff.last_name')
-        .orderBy('staff.first_name')
-        .orderBy('staff.id')
-        .execute();
-      const kept = rows.filter((row) => !row.out);
-      const never = await neverUsedAccounts(
-        transaction,
-        kept.map((row) => ({ staffId: row.id, accountId: row.account_id })),
-      );
-      return {
-        accounts: kept
-          .filter((row) => never.has(row.account_id))
-          .map((row) => ({
-            staffId: row.id,
-            staffNumber: row.staff_id ?? '',
-            firstName: row.first_name ?? '',
-            lastName: row.last_name ?? '',
-            login: row.login,
-            createdAt: row.created_at.toISOString(),
-            passwordValidUntil: row.password_expires_at?.toISOString() ?? null,
-            // Task 10.5 (decision 2): a one-time password runs out by real time.
-            expired: row.password_expires_at !== null && row.password_expires_at <= realNow,
-            locked: row.locked_at !== null,
-          })),
-      };
     });
   }
 

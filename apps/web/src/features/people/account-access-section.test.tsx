@@ -12,7 +12,7 @@ import { SUPER_ADMINS_KEY } from '@/features/access/super-admin-banner';
 import { BRANCHES_WITHOUT_VICE_KEY } from '@/features/access/vice-principal-banner';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
-import { accountAccessKey, headTeachersKey, neverUsedKey, staffAccountKey } from './people-api';
+import { accountAccessKey, headTeachersKey, staffAccountKey, staffKey } from './people-api';
 import { generatedPasswordsIn } from '@/testing/generated-password';
 import { fakeApi, json, NORTH, renderApp, sessionOf, SOUTH } from '@/testing/render-app';
 
@@ -52,6 +52,7 @@ const ODIL: StaffListItem = {
   status: 'active',
   planned: null,
   photoId: null,
+  account: null,
 };
 
 const detail: StaffDetail = {
@@ -402,7 +403,8 @@ describe('the sign-in access section', () => {
         for (const key of [
           accountAccessKey(ODIL.id),
           staffAccountKey(ODIL.id),
-          neverUsedKey(),
+          // Task 11.40: the Staff list shows the account's state and Last slip.
+          staffKey(),
           SUPER_ADMINS_KEY,
           BRANCHES_WITHOUT_VICE_KEY,
           headTeachersKey(),

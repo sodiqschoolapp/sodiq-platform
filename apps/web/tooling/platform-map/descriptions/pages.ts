@@ -47,7 +47,7 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'page:/journal/unlocks':
     'Lists the requests to unlock locked lessons and rating exams, with reason and status. Here one decides or withdraws a request, opens the journal, and extends the edit period for a range of days.',
   'page:/people':
-    'The entry to the people lists: staff, students, parents, vacancies, Head Teachers and accounts never used.',
+    'The entry to the people lists: staff, students, parents, vacancies and Head Teachers.',
   'page:/people/classes/$classId/parent-slips':
     'Lists the parents of a class with portal access and prints their sign-in slips with a login and one-time password, in a chosen language. A slip can be printed again, which replaces the earlier password.',
   'page:/people/parents/families':
@@ -58,8 +58,6 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Lists the daily digests sent to parents through Telegram for a chosen date, with status, send time and attempts, filtered by status and paged newer or older.',
   'page:/people/head-teachers':
     'Lists the Head Teachers of the branch with the subjects they oversee and from and until when. Appointments are made on the account of a staff record.',
-  'page:/people/never-used':
-    'Lists the accounts of the branch that were never used, with login, creation date, whether the first password ran out and lock state. A name opens the staff record, where sign-in access is changed.',
   'page:/people/parents':
     "Lists the parents and relatives of the branch's students with main phone and students. Opening one edits the record; filters find parents with no valid phone. For the Super Admin and the Academic Vice Principal it also shows each relative's family account (no account yet, waiting for a password, password chosen, not the responsible relative) and Telegram, filters by both and exports to Excel with the filters. Links lead to the families, the switch to family accounts until it is made, and the digest log.",
   'page:/people/report/$kind/$id':
@@ -67,7 +65,7 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'page:/people/reset-entries':
     'Lists the password resets of the branch in a date range, each with the journal entries made in the 48 hours after it, so that entries made after a possibly misused reset can be checked.',
   'page:/people/staff':
-    'Lists the staff of the branch with category, department, subjects, grades and status. Here one adds a person, opens a record to edit it and its account, and imports staff from Excel. It opens on the current staff (active and inactive); those who left are shown by their number beside the filters or the status filter.',
+    'Lists the staff of the branch with category, department, subjects, grades and status. Here one adds a person, opens a record to edit it and its account, and imports staff from Excel. It opens on the current staff (active and inactive); those who left are shown by their number beside the filters or the status filter. For the Super Admin, the Principal and the Academic Vice Principal it also filters by the account (no account, waiting for a first sign-in, password chosen, locked), shows the day of the last password slip, and the Excel file follows the filters.',
   'page:/people/staff/import':
     "Imports staff from an Excel file: download the template, upload the filled file, see each row's problems and decisions, then confirm. The new passwords are shown once for printing slips.",
   'page:/people/students':

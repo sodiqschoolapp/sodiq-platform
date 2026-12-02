@@ -355,6 +355,8 @@ export const ERROR_CODES = [
   'parent_not_responsible',
   /** The family account filters and file of the Parents list are for the readers of `parent_accounts` (task 11.39; `04`, Finding relatives). */
   'parent_accounts_only',
+  /** The Account filter and the Last slip of the Staff list are for the readers of `account_access` (task 11.40; `04`, Teacher and staff record). */
+  'account_access_only',
   /** The Academic Vice Principal confirms one family at a time (task 11.33; edge/close-relatives: "fixes the families with a child in their branch one at a time"). */
   'families_one_at_a_time',
   /** A family with a child of another branch is fixed by the Super Admin (task 11.33, build plan: "families across branches left to the Super Admin"). */

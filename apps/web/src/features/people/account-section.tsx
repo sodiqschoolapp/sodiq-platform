@@ -51,7 +51,6 @@ import {
   loginSuggestionQuery,
   staffAccountKey,
   accountAccessKey,
-  neverUsedKey,
   staffAccountQuery,
   staffKey,
 } from './people-api';
@@ -93,7 +92,8 @@ export function AccountSection({
       queryClient.invalidateQueries({ queryKey: staffAccountKey(staff.id) }),
       // What the sign-in access allows follows the roles and the status (task 2.3c-1).
       queryClient.invalidateQueries({ queryKey: accountAccessKey(staff.id) }),
-      queryClient.invalidateQueries({ queryKey: neverUsedKey() }),
+      // Task 11.40: the Staff list shows the account's state and Last slip.
+      queryClient.invalidateQueries({ queryKey: staffKey() }),
       queryClient.invalidateQueries({ queryKey: SUPER_ADMINS_KEY }),
       invalidateBranchesWithoutVice(queryClient),
       invalidateHeadTeachers(queryClient),

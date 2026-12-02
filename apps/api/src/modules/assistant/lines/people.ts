@@ -265,10 +265,6 @@ export const PEOPLE_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     description: `Resets the second step of a staff member's account, with a password reset (the Super Admin only). ${ONE_TIME}`,
     basis: ACCOUNT_ACCESS_BASIS,
   },
-  'GET /api/people/accounts/never-used': {
-    group: 'staff',
-    description: 'The staff accounts of the branch never used since the person started.',
-  },
   'GET /api/people/accounts/reset-entries': {
     group: 'staff',
     description:

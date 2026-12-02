@@ -2,6 +2,17 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 2 December 2026: Staff, the Account filter and the Last slip; "Accounts never used" removed (task 11.40)
+
+- Built: the account of each row of the Staff list for the readers of `account_access` (`staff-account-state.ts`: none, locked whatever the password, waiting while a generated password is not replaced, chosen; `lastSlipAt` and the branch's day `lastSlipOn` from `staff_last_slips`, migration 0207, a function only, reading both audit logs). `GET /api/people/staff?account=` filters (403 `account_access_only` for any other reader); the file applies every filter of the list again (`staffListFiltersSchema`: 404 for a row left out, 400 for another key or value) and has the column `lastSlip`. The page, route, tab, link and texts of "Accounts never used" are removed; the record keeps its "never used" line. Texts in three languages; the handbook (`03-people.md`, The Staff list: accounts and slips).
+- Tests: `staff-accounts-list.test.ts` (each state, each slip kind, the second-step reset through its route, another branch's log, the readers, the file and every filter key, the near-midnight day, the non-reader through the service), `account-access.test.ts` (404 for the removed route), `staff-page.test.tsx`, `people-page.test.tsx`, `list-state.test.ts`, `people.spec.ts` (the filter, the file and the lock in a browser).
+- Left out: nothing of the task.
+
+The next sessions must know:
+
+- No role holds `staff` view without `account_access` view today; the refusal is tested through the service. A role given one without the other needs a route test of the 403.
+- `appliedSearch` now leaves out a filter value the screen does not offer, so no list's file gets a stale value.
+
 ## 2 December 2026: Parents, account states, filters, the families rule, the switch link (task 11.39)
 
 - Built: the family account's state read in one place (`parent-account-state.ts`: not responsible = the main contact of no active student of the branch, whatever portal access; none; waiting with `resetAt`; chosen; Telegram = an open chat). The Parent page names it; the Parents list shows Account and Telegram, filters by `account` and `telegram` in its query (403 `parent_accounts_only` without `parent_accounts` view) and exports through the new `POST /api/people/relatives/export` (`parent_accounts` `export`, audit `relative.export`), the server applying the filters again. The report "Parents never signed in" is removed (two routes, page, texts). Migration 0206 (functions only): `family_links` and `relative_family` join brothers and sisters only through a father, mother or guardian on both links. The link "Switch to family accounts" is hidden once made (`familyAccountsSwitched`, for `family_accounts` readers); the page is in Ctrl+K.

@@ -65,6 +65,18 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 2 December 2026: Staff, the Account filter and the Last slip (task 11.40)
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** Migration 0207 adds one function, `staff_last_slips` (SECURITY DEFINER, ids and moments only), where the build plan said "No migration" | No column of `accounts` keeps the moment of the last slip once the password is chosen or on a re-hire, and an account's audit entries may be in another branch's log. No row changes (stop-list item 3 kept). Confirmed at the plan review of #434 |
+| **Look first.** The last slip is the newest `account.create`, `account.password_reset` (also with a second-step reset) or `account.rehire_password`; a reset by email and `account.linked` do not count | `edge/people-roles-accounts`: "Every password the platform generates for a staff account". Confirmed at the plan review of #434 |
+| **Look first.** States: Locked first; Waiting while a generated password is not replaced (an expired one too); Password chosen; No account | `04` names the four states. Confirmed at the plan review of #434 |
+| **Look first.** The account fields, the filter and the column for a holder of `account_access` `view` in the branch, from every assignment; 403 `account_access_only` otherwise | Build plan 11.40, Done when. Confirmed at the plan review of #434 |
+| The list shows the Last slip column and no Account column; the file follows every filter of the list, applied again on the server | `04`; `.claude/rules/api.md` (the rule of 11.39). Confirmed at the plan review of #434 |
+| The list answers the day of the last slip in the branch's time zone (`lastSlipOn`) beside the moment | The screen shows a day from a stored moment in the branch's zone without a second query (`.claude/rules/database.md`, task 9.4g) |
+| A filter value the screen does not offer is left out of what a list's export sends (`appliedSearch`) | The screen passes over it; a file that applies its filters again would refuse the whole file for a stale address (spec review of the code of #434) |
+
 ## 2 December 2026: Parents, account states, filters, the families rule (task 11.39)
 
 | Decision | Reason |

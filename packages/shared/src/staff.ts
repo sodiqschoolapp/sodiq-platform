@@ -5,7 +5,7 @@ import { schoolDateSchema } from './academic-year.js';
 import { firstPasswordSlipSchema } from './accounts.js';
 import { roleSchema, type Role } from './roles.js';
 import { instructionLanguageSchema } from './settings.js';
-import { subjectGradesSchema } from './subjects.js';
+import { SUBJECT_GRADES, subjectGradesSchema } from './subjects.js';
 
 /**
  * Staff records (docs/spec/04-people.md, Teacher and staff record; task 2.2a,
@@ -349,6 +349,66 @@ export const departmentMoveSchema = z.object({
   startsOn: schoolDateSchema,
 });
 
+/**
+ * The state of a person's account on the Staff list (task 11.40; `04`, Teacher and staff record:
+ * "no account, waiting for a first sign-in, password chosen, locked"): `locked` whatever the
+ * password; `waiting` while a password the platform generated (first, reset, re-hire) is not
+ * replaced, also once it ran out; `chosen` otherwise (decision 3 of #434, Look first).
+ */
+export const STAFF_ACCOUNT_STATES = ['none', 'waiting', 'chosen', 'locked'] as const;
+
+export type StaffAccountState = (typeof STAFF_ACCOUNT_STATES)[number];
+
+/**
+ * The account of a row of the Staff list (task 11.40), for a holder of `account_access` `view`
+ * only. `lastSlipAt`: the newest password the platform generated for the account (a first
+ * password, a reset, a re-hire), `null` without an account (decision 2 of #434, Look first);
+ * `lastSlipOn`: its day in the time zone of the branch of the request, as the list and the file
+ * show it.
+ */
+export const staffListAccountSchema = z.object({
+  state: z.enum(STAFF_ACCOUNT_STATES),
+  lastSlipAt: z.iso.datetime().nullable(),
+  lastSlipOn: schoolDateSchema.nullable(),
+});
+
+export type StaffListAccount = z.infer<typeof staffListAccountSchema>;
+
+/**
+ * The query of the Staff list (task 11.40): `account`, the state of the account, for the
+ * readers of `account_access` only (403 `account_access_only` otherwise). Strict, so a
+ * misspelled key is refused, never dropped.
+ */
+export const staffListQuerySchema = z.strictObject({
+  account: z.enum(STAFF_ACCOUNT_STATES).optional(),
+});
+
+export type StaffListQuery = z.infer<typeof staffListQuerySchema>;
+
+/** The value of the status filter of the Staff list for everyone still employed (not left). */
+export const STAFF_STATUS_CURRENT = 'current';
+
+/**
+ * The filters of the Staff list as its file applies them again on the server (task 11.40,
+ * decision 6 of #434; `.claude/rules/api.md`: a file that applies the filters refuses a key it
+ * does not apply). The same keys and meaning as the list's page: `status` (`current`, not
+ * left, or one status), `category` (a role held in the branch), `division`, `department`,
+ * `subject`, `grade`, `language`, and `account` (the account's state, for the readers of
+ * `account_access` only). Strict: any other key, or a value the filter does not offer, is 400.
+ */
+export const staffListFiltersSchema = z.strictObject({
+  status: z.enum([STAFF_STATUS_CURRENT, ...STAFF_STATUSES]).optional(),
+  category: z.enum(STAFF_CATEGORY_ROLES).optional(),
+  division: z.uuid().optional(),
+  department: z.uuid().optional(),
+  subject: z.uuid().optional(),
+  grade: z.enum(SUBJECT_GRADES.map((grade) => String(grade)) as [string, ...string[]]).optional(),
+  language: instructionLanguageSchema.optional(),
+  account: z.enum(STAFF_ACCOUNT_STATES).optional(),
+});
+
+export type StaffListFilters = z.infer<typeof staffListFiltersSchema>;
+
 /** A person as the list answers it: the columns of `04` that exist so far. */
 export const staffListItemSchema = z.object({
   id: z.uuid(),
@@ -386,6 +446,8 @@ export const staffListItemSchema = z.object({
   planned: z.object({ status: staffStatusSchema, from: schoolDateSchema }).nullable(),
   /** The current photo (task 2.2c-2): a new id per upload, `null` when there is none. */
   photoId: z.uuid().nullable(),
+  /** Task 11.40: the account, for a reader of `account_access` in the branch; `null` otherwise. */
+  account: staffListAccountSchema.nullable(),
 });
 
 export type StaffListItem = z.infer<typeof staffListItemSchema>;
@@ -456,7 +518,7 @@ export const classesTaughtSchema = z.array(
 export type ClassesTaught = z.infer<typeof classesTaughtSchema>;
 
 /** A person as the record route answers it. */
-export const staffDetailSchema = staffListItemSchema.extend({
+export const staffDetailSchema = staffListItemSchema.omit({ account: true }).extend({
   classesTaught: classesTaughtSchema,
   sex: sexSchema,
   /**

@@ -52,6 +52,7 @@ const NODIRA = {
   status: 'active',
   planned: null,
   photoId: null,
+  account: null,
 } satisfies StaffListItem;
 
 const CLASS = uid(101);

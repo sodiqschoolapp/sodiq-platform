@@ -27,6 +27,8 @@ const SCREEN: Record<ExportList, Record<string, (texts: Texts) => string>> = {
     languages: (texts) => texts.people.staff.languagesTitle,
     phone: (texts) => texts.people.staff.phone,
     status: (texts) => texts.people.staff.statusColumn,
+    // Task 11.40.
+    lastSlip: (texts) => texts.people.staff.lastSlip,
   },
   vacancies: {
     name: (texts) => texts.people.vacancies.name,

@@ -4,7 +4,7 @@ import {
   branchesWithoutViceSchema,
   firstPasswordSlipSchema,
   loginSuggestionSchema,
-  neverUsedListSchema,
+  staffListSchema,
   sessionResponseSchema,
   staffAccountSchema,
   staffDetailSchema,
@@ -1445,11 +1445,14 @@ describe('the account section of a staff record', () => {
           .body,
       );
       expect(access.account?.locked?.by).toEqual({ login: own.login, name });
-      // Decision 9: an account in use is not listed as never used.
-      const never = neverUsedListSchema.parse(
-        (await t.get('/api/people/accounts/never-used', t.north)).body,
-      );
-      expect(never.accounts.map((one) => one.login)).not.toContain(own.login);
+      // Decision 9: an account in use is not one never used; on the Staff list (task 11.40) the
+      // record is under "Password chosen", not under "Waiting for a first sign-in".
+      const listOf = async (account: string) =>
+        staffListSchema
+          .parse((await t.get(`/api/people/staff?account=${account}`, t.north)).body)
+          .staff.map((one) => one.id);
+      expect(await listOf('chosen')).toContain(made.id);
+      expect(await listOf('waiting')).not.toContain(made.id);
     });
 
     it('shows only the login to a reader of another branch (decision 8)', async () => {

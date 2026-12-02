@@ -320,28 +320,3 @@ export const accountAccessSchema = z.object({
 });
 
 export type AccountAccess = z.infer<typeof accountAccessSchema>;
-
-/**
- * One account in the report of accounts never used (Accounts and sign-in: "A
- * report lists accounts never used"; task 2.3c-1, decision 10).
- */
-export const neverUsedAccountSchema = z.object({
-  staffId: z.uuid(),
-  /** The staff ID of the record (`S-000001`). */
-  staffNumber: z.string(),
-  firstName: z.string(),
-  lastName: z.string(),
-  login: z.string(),
-  createdAt: z.iso.datetime(),
-  /** The end of the first or one-time password in force; `null` once the person chose one. */
-  passwordValidUntil: z.iso.datetime().nullable(),
-  /** That password has run out at the moment of the request: an administrator gives a new one. */
-  expired: z.boolean(),
-  locked: z.boolean(),
-});
-
-export type NeverUsedAccount = z.infer<typeof neverUsedAccountSchema>;
-
-export const neverUsedListSchema = z.object({ accounts: z.array(neverUsedAccountSchema) });
-
-export type NeverUsedList = z.infer<typeof neverUsedListSchema>;

@@ -121,7 +121,6 @@ describe('the routes that work without sign-in', () => {
       'GET /api/journal/support',
       'GET /api/journal/unlocks',
       'GET /api/notifications',
-      'GET /api/people/accounts/never-used',
       'GET /api/people/accounts/reset-entries',
       'GET /api/people/branch-moves/:id/groups',
       'GET /api/people/branch-moves/incoming',

@@ -223,6 +223,8 @@ const MESSAGE: Record<ErrorCode, string> = {
     'The relative is not the responsible relative of an active student of this branch with portal access on.',
   parent_accounts_only:
     'The family account filters and the file of the Parents list are for the readers of Parent accounts.',
+  account_access_only:
+    'The Account filter and the Last slip of the Staff list are for the readers of staff accounts.',
   families_one_at_a_time: 'The Academic Vice Principal confirms one family at a time.',
   family_across_branches: 'A family with a child in another branch is fixed by the Super Admin.',
   parent_portal_off: 'The relative has portal access off on every link to the class.',
