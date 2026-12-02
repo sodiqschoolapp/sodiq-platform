@@ -447,6 +447,7 @@ Answer `200`:
   kind: "branch" | "class" | "teacher" | "room";
   span: "day" | "week";
   today: date;
+  nowMinutes: integer;  // min 0, max 1439
   subject: {
     id: uuid;
     name: string;
@@ -493,6 +494,7 @@ Answer `200`:
         ru: string;
         en: string;
       };
+      colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
     };
     teacher: {
       id: uuid;
@@ -534,6 +536,7 @@ Answer `200`:
         ru: string;
         en: string;
       };
+      colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
     } | null;
     start: integer;  // min 0
     end: integer;  // min 1
