@@ -300,7 +300,7 @@ describe('reading a row of past marks', () => {
       'classworkTotal:work_incomplete',
     ]);
     expect(
-      codes({ homeworkTitle: 'x'.repeat(61), homeworkTotal: '10', homeworkScore: '7' }),
+      codes({ homeworkTitle: 'x'.repeat(101), homeworkTotal: '10', homeworkScore: '7' }),
     ).toEqual(['homeworkTitle:title_too_long']);
     expect(
       codes({ classworkTitle: 'Dictation', classworkTotal: '10', classworkScore: '7,5' }),

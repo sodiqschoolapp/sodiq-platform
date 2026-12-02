@@ -1,3 +1,4 @@
+import { removalOf } from './made-in-journal';
 import {
   type JournalGrid,
   type JournalLesson,
@@ -425,46 +426,35 @@ export function useWorksEntry(
   };
 
   /**
-   * Deletes a work's column at the lesson that shows it (the owner, 20 November 2026). A work
-   * with a total or with numbers is kept out of the journal and its averages, its numbers kept in
-   * the history ("not held" underneath: records with data are archived, never deleted); an empty
-   * one is removed, from the plan too.
+   * Deletes a work made in the journal at the lesson that shows it (the owner, 2 December 2026,
+   * task 11.43): while no student has a number or "-" in it, with its total or not, from the plan
+   * too. A work of the plan is never deleted here: it is marked "not held" (`notHeld`), and the
+   * server refuses the delete (`work_planned_delete`).
    */
   const deleteAt = (target: JournalLesson, chosen: JournalWork, name: string) => {
-    const count = entriesIn(target, chosen);
-    if (chosen.total !== null || count > 0) {
-      void confirm({
-        title: t('journal.editor.deleteTitle', { name }),
-        text:
-          count > 0 ? t('journal.editor.deleteNumbers', { count }) : t('journal.editor.deleteText'),
-        action: t('journal.editor.deleteAction'),
-        destructive: true,
-      }).then((sure) => {
-        if (!sure) return;
-        run({
-          run: () =>
-            setWorkNotHeld(target.id, {
-              column: columnOf(chosen),
-              notHeld: true,
-              version: chosen.version,
-              confirm: true,
-              ...(correctionOf(target.id) === undefined
-                ? {}
-                : { correction: correctionOf(target.id) }),
-            }),
-          ask: () => Promise.resolve(false),
-        });
-      });
+    const remove = () => {
+      const planWorkId = chosen.planWorkId;
+      if (planWorkId !== null) {
+        run({ run: () => removePlanWork(target.id, planWorkId), ask: () => Promise.resolve(false) });
+        return;
+      }
+      const id = chosen.id;
+      if (id !== null)
+        run({ run: () => removeWork(target.id, id), ask: () => Promise.resolve(false) });
+    };
+    if (chosen.total === null) {
+      remove();
       return;
     }
-    const planWorkId = chosen.planWorkId;
-    if (planWorkId !== null) {
-      run({ run: () => removePlanWork(target.id, planWorkId), ask: () => Promise.resolve(false) });
-      return;
-    }
-    const id = chosen.id;
-    if (id !== null)
-      run({ run: () => removeWork(target.id, id), ask: () => Promise.resolve(false) });
+    // A total set is the teacher's choice too: asked once, as a change that cannot be undone.
+    void confirm({
+      title: t('journal.editor.deleteTitle', { name }),
+      text: t('journal.editor.deleteText'),
+      action: t('journal.editor.deleteAction'),
+      destructive: true,
+    }).then((sure) => {
+      if (sure) remove();
+    });
   };
 
   const rename = async (
@@ -539,32 +529,37 @@ export function useWorksEntry(
       () => false,
     );
 
+  /** "Not held" of a work of the plan (`07`, Lesson mode: "A planned work that was not done is marked not held"). */
+  const notHeldAt = (target: JournalLesson, chosen: JournalWork) => {
+    const count = entriesIn(target, chosen);
+    const name = nameOfWork(chosen);
+    run({
+      code: 'not_held_confirm',
+      run: (confirmed) =>
+        setWorkNotHeld(target.id, {
+          column: columnOf(chosen),
+          notHeld: true,
+          version: chosen.version,
+          confirm: confirmed,
+          ...withCorrection(target.id),
+        }),
+      // `edge/journal`: "A confirmation names the count."
+      ask: () =>
+        confirm({
+          title: t('journal.lessonMode.notHeldTitle', { name }),
+          text: t('journal.lessonMode.notHeldNumbers', { count }),
+          action: t('journal.lessonMode.notHeld'),
+        }),
+    });
+  };
+
   const edits: LessonEdits = {
     topic: saveTopic,
     add,
     rename,
     total: setTotal,
     notHeld: (target, chosen) => {
-      const count = entriesIn(target, chosen);
-      const name = nameOfWork(chosen);
-      run({
-        code: 'not_held_confirm',
-        run: (confirmed) =>
-          setWorkNotHeld(target.id, {
-            column: columnOf(chosen),
-            notHeld: true,
-            version: chosen.version,
-            confirm: confirmed,
-            ...withCorrection(target.id),
-          }),
-        // `edge/journal`: "A confirmation names the count."
-        ask: () =>
-          confirm({
-            title: t('journal.lessonMode.notHeldTitle', { name }),
-            text: t('journal.lessonMode.notHeldNumbers', { count }),
-            action: t('journal.lessonMode.notHeld'),
-          }),
-      });
+      notHeldAt(target, chosen);
     },
     remove: (target, chosen) => {
       deleteAt(target, chosen, nameOfWork(chosen));
@@ -638,6 +633,10 @@ export function useWorksEntry(
           onDelete={(chosen) => {
             deleteAt(lesson, chosen, nameOfWork(chosen));
           }}
+          onNotHeld={(chosen) => {
+            notHeldAt(lesson, chosen);
+          }}
+          removalOf={(chosen) => removalOf(lesson, chosen, entriesIn(lesson, chosen))}
           onClose={() => {
             setLessonOpen(null);
             setWorkOpen(null);

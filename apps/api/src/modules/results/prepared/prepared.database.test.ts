@@ -140,7 +140,7 @@ describe('the prepared report totals (task 9.3b-1)', () => {
     return { s, l12, l19, aziz, bobur, work, quarter, journal };
   }
 
-  type Cell = { lessonId: string; studentId: string; workId?: string; value: number };
+  type Cell = { lessonId: string; studentId: string; workId?: string; value: number | null };
 
   const versionOf = async (cell: Cell): Promise<number | null> =>
     (
@@ -1015,6 +1015,7 @@ describe('the prepared report totals (task 9.3b-1)', () => {
   it('gives the same rating and early-warning list prepared as from source, whatever is entered (fast-check over marks and scores)', async () => {
     const c = await scene();
     const mark = fc.constantFrom(...ATTENDANCE_MARKS);
+    const absent = (value: number) => value === 0 || value === 3;
     const score = fc.integer({ min: 0, max: 10 });
     await fc.assert(
       fc.asyncProperty(
@@ -1029,8 +1030,20 @@ describe('the prepared report totals (task 9.3b-1)', () => {
           await saveOn(c.s, c.l12.date, [
             { lessonId: c.l12.id, studentId: c.aziz, value: entered.aziz },
             { lessonId: c.l12.id, studentId: c.bobur, value: entered.bobur },
-            { lessonId: c.l12.id, studentId: c.aziz, workId: c.work, value: entered.azizScore },
-            { lessonId: c.l12.id, studentId: c.bobur, workId: c.work, value: entered.boburScore },
+            // Task 11.43 (0208): no classwork number for a student marked 0 or 3; the cell is
+            // cleared in the same save then.
+            {
+              lessonId: c.l12.id,
+              studentId: c.aziz,
+              workId: c.work,
+              value: absent(entered.aziz) ? null : entered.azizScore,
+            },
+            {
+              lessonId: c.l12.id,
+              studentId: c.bobur,
+              workId: c.work,
+              value: absent(entered.bobur) ? null : entered.boburScore,
+            },
           ]);
           await saveOn(c.s, c.l19.date, [
             { lessonId: c.l19.id, studentId: c.aziz, value: entered.laterAziz },

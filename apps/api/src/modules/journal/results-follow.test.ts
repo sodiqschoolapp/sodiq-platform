@@ -547,7 +547,8 @@ describe('results that follow the student (07, Transfers)', () => {
       });
       const earlierWork = await work(branch, earlierLesson, 10);
       await saveOn(branch, '2025-10-13', [
-        { lessonId: earlierLesson, studentId: back, value: 0 },
+        // Task 11.43: late, since a classwork number is refused on a student marked 0 or 3 (0208).
+        { lessonId: earlierLesson, studentId: back, value: 2 },
         { lessonId: earlierLesson, studentId: back, workId: earlierWork, value: 1 },
       ]);
       await load.classes.setYear(earlier, 'closed');

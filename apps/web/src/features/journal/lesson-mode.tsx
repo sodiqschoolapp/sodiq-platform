@@ -7,6 +7,7 @@ import {
   timeText,
   unlockCreateSchema,
   workTitleLength,
+  classworkClosedFor,
   type AttendanceMark,
   type JournalGrid,
   type JournalLesson,
@@ -42,6 +43,7 @@ import type { SaveState } from './cell-saves';
 import { ReasonDialog, useDrafts } from './edit-period';
 import { weekdayOf } from './journal-grid';
 import { LessonModeScore, SaveMark } from './lesson-mode-score';
+import { removalOf } from './made-in-journal';
 import { invalidateUnlocks, requestLessonUnlock } from './unlocks-api';
 import { readWorkAmount, refusalText, type NumberRefusal } from './work-amount';
 import { useWorkLabel } from './work-kind-tag';
@@ -108,14 +110,17 @@ const entered = (student: JournalStudent, index: number, at: number) => {
 
 /**
  * The counter of a tab (plan decision 3, review correction 1): attendance counts a mark out of the
- * students to mark; a work counts a number or "not graded" out of the students it waits for, as
- * the server does (`lesson-status.query.ts`: present or late), with a student who has an entry
- * counted whatever their mark. So "Mark the rest not graded" brings a work to its full count.
+ * students to mark; a work counts a number or "not graded" out of the students it waits for, with
+ * a student who has an entry counted whatever their mark. Task 11.43 (the owner, 2 December 2026;
+ * `waitedForWork` of the server): a homework waits for every student to mark (0/18 for 18); a
+ * classwork for those not marked absent or skipped (one not marked yet may still be present). So
+ * "Mark the rest not graded" brings a work to its full count.
  */
 export function tabCount(
   students: readonly JournalStudent[],
   index: number,
   at: number | null,
+  kind: Kind = 'classwork',
 ): { done: number; of: number } {
   const marked = students.filter((one) => toMark(one, index));
   if (at === null) {
@@ -124,10 +129,12 @@ export function tabCount(
       of: marked.length,
     };
   }
-  const waited = marked.filter((one) => {
-    const mark = one.cells[index]?.mark;
-    return mark === 1 || mark === 2 || entered(one, index, at);
-  });
+  const waited = marked.filter(
+    (one) =>
+      kind === 'homework' ||
+      !classworkClosedFor(one.cells[index]?.mark) ||
+      entered(one, index, at),
+  );
   return { done: waited.filter((one) => entered(one, index, at)).length, of: waited.length };
 }
 
@@ -227,7 +234,9 @@ export function LessonMode({
           })
       : t('journal.lessonMode.tabs.attendance');
   const countOf = (one: Tab) =>
-    tabCount(students, index, 'kind' in one ? (one.work === null ? -1 : one.at) : null);
+    'kind' in one
+      ? tabCount(students, index, one.work === null ? -1 : one.at, one.kind)
+      : tabCount(students, index, null);
 
   return (
     <section
@@ -797,6 +806,16 @@ function WorkTab({
   const [message, setMessage] = useState<string | null>(null);
   const ahead = !lesson.held && lesson.cancelled === null;
   const total = work?.total ?? null;
+  // Task 11.43: Delete for a work made in the journal while nobody has an entry in it, "not held"
+  // for a work of the plan (`removalOf`; the server refuses the other one).
+  const removal =
+    work === null
+      ? null
+      : removalOf(
+          lesson,
+          work,
+          tab.work === null ? 0 : students.filter((one) => entered(one, index, tab.at)).length,
+        );
   const rows = students.map((student) => {
     const cell = student.cells[index];
     const enters =
@@ -805,7 +824,16 @@ function WorkTab({
       !cell.closed &&
       cell.exempt === null &&
       (edit || cell.open);
-    return { student, cell, enters };
+    // Task 11.43 (0208): no classwork number or "-" for a student marked absent or skipped; one
+    // stored before 2 December stays in its box so that it can be cleared (the server takes only
+    // its clearing there, review correction 2).
+    const closedFor =
+      tab.work !== null &&
+      tab.kind === 'classwork' &&
+      cell !== undefined &&
+      classworkClosedFor(cell.mark) &&
+      !(cell.works[tab.at]?.onAbsent ?? false);
+    return { student, cell, enters: enters && !closedFor, closedFor };
   });
   return (
     <>
@@ -875,38 +903,51 @@ function WorkTab({
               <MoreHorizIcon aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56">
-              <DropdownMenuItem
-                onClick={() => {
-                  edits.notHeld(lesson, work);
-                }}
-              >
-                {t('journal.lessonMode.notHeld')}
-              </DropdownMenuItem>
-              {total === null &&
-                !students.some((one) => entered(one, index, tab.work === null ? -1 : tab.at)) && (
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onClick={() => {
-                      edits.remove(lesson, work);
-                    }}
-                  >
-                    {t('journal.lessonMode.deleteWork')}
-                  </DropdownMenuItem>
-                )}
+              {removal === 'notHeld' && (
+                <DropdownMenuItem
+                  data-lesson-mode-not-held="true"
+                  onClick={() => {
+                    edits.notHeld(lesson, work);
+                  }}
+                >
+                  {t('journal.lessonMode.notHeld')}
+                </DropdownMenuItem>
+              )}
+              {removal === 'delete' && (
+                <DropdownMenuItem
+                  variant="destructive"
+                  data-lesson-mode-delete="true"
+                  onClick={() => {
+                    edits.remove(lesson, work);
+                  }}
+                >
+                  {t('journal.lessonMode.deleteWork')}
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       )}
       {work !== null && (
         <ul className="grid" data-lesson-mode-list={workKey(work)}>
-          {rows.map(({ student, cell, enters }) => (
+          {rows.map(({ student, cell, enters, closedFor }) => (
             <li
               key={student.id}
               className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b py-2 last:border-b-0"
               data-student={student.id}
             >
               <StudentName student={student} />
-              {enters ? (
+              {closedFor && cell !== undefined ? (
+                <span
+                  className="flex w-44 items-center text-sm text-muted-foreground"
+                  aria-label={t('journal.works.classworkClosed', {
+                    mark: t(`journal.lessonMode.marks.${markWord(cell.mark ?? 0)}`),
+                  })}
+                  data-classwork-closed="true"
+                >
+                  {t(`journal.lessonMode.marks.${markWord(cell.mark ?? 0)}`)}
+                </span>
+              ) : enters ? (
                 <LessonModeScore
                   lesson={lesson}
                   index={index}

@@ -357,3 +357,22 @@ export async function inOrderOnLesson<A, B>(input: {
   }
   return Promise.all([one, two]);
 }
+
+/**
+ * Task 11.43: a work added by hand marked "not held" as it could be before 2 December 2026 (the
+ * route now refuses it, `work_added_in_journal`), written as the migrator at the moment given, for
+ * the tests of what reads or undoes such a mark.
+ */
+export async function notHeldBefore(
+  migrator: Database,
+  input: { readonly workId: string; readonly by: string; readonly at: string },
+): Promise<void> {
+  await migrator.transaction().execute(async (transaction) => {
+    await sql`select set_config('app.now', ${input.at}, true)`.execute(transaction);
+    await transaction
+      .updateTable('journal_works')
+      .set({ not_held: true, changed_by: input.by, changed_how: 'not_held' })
+      .where('id', '=', input.workId)
+      .execute();
+  });
+}

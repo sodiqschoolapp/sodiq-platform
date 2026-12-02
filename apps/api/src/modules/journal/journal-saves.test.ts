@@ -15,7 +15,7 @@ import { randomUUID } from 'node:crypto';
 import type { Response } from 'supertest';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { inOrderOnLesson, workWithTotal } from '../../testing/cells-kit.js';
+import { inOrderOnLesson, notHeldBefore, workWithTotal } from '../../testing/cells-kit.js';
 import { dayTemplatesKit, START, type DayTemplatesKit } from '../../testing/day-templates-kit.js';
 import { LoadKit } from '../../testing/load-kit.js';
 import { MembersKit } from '../../testing/members-kit.js';
@@ -309,13 +309,19 @@ describe('saving journal cells', () => {
           { value: 7, version: 1 },
         );
         expect(await cellOf(s.second, s.ahmedov, work)).toMatchObject({ score: 7, version: 1 });
-        // "Use mine": the typed value sent again on the stored version; with numbers in the
-        // lesson it asks keep or clear only now, after the stale choice.
+        // "Use mine": the typed value sent again on the stored version; with classwork numbers in
+        // the lesson it asks to clear them only now, after the stale choice (task 11.43: "clear",
+        // never "keep", for a classwork).
+        const asked = await post(s.branch, `/api/journal/lessons/${s.second}/attendance`, {
+          saves: [{ studentId: s.ahmedov, mark: 0, version: 1 }],
+        });
+        expect(codeOf(asked)).toBe('numbers_keep_or_clear');
         const mine = await post(s.branch, `/api/journal/lessons/${s.second}/attendance`, {
-          saves: [{ studentId: s.ahmedov, mark: 0, version: 1, numbers: 'keep' }],
+          saves: [{ studentId: s.ahmedov, mark: 0, version: 1, numbers: 'clear' }],
         });
         expect(mine.status, JSON.stringify(mine.body)).toBe(200);
         expect(await cellOf(s.second, s.ahmedov)).toMatchObject({ mark: 0, version: 2 });
+        expect(await cellOf(s.second, s.ahmedov, work)).toMatchObject({ score: null, version: 2 });
       });
     });
 
@@ -794,18 +800,9 @@ describe('saving journal cells', () => {
           owner.cookie,
         );
         expect(total.status, JSON.stringify(total.body)).toBe(200);
-        const notHeld = await t.put(
-          `/api/journal/lessons/${s.first}/works/not-held`,
-          s.branch,
-          {
-            column: { workId: dropped },
-            notHeld: true,
-            version: await versionOf(dropped),
-            confirm: true,
-          },
-          owner.cookie,
-        );
-        expect(notHeld.status, JSON.stringify(notHeld.body)).toBe(200);
+        // Task 11.43: a work added by hand is no longer marked "not held" through the route
+        // (`work_added_in_journal`); its mark as stored before 2 December 2026.
+        await notHeldBefore(t.database.migrator, { workId: dropped, by: owner.account.id, at: MOMENT });
         const undo = await post(
           s.branch,
           `/api/journal/lessons/${s.first}/undo`,

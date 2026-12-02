@@ -343,21 +343,21 @@ describe('journal works in the database', () => {
   });
 
   // Task 10.6 (0157; the owner's `/spec-change` of 5 November 2026): "each with a title the
-  // teacher types when adding it (required, at most 60 characters)"; "The teacher may rename it
+  // teacher types when adding it (required, at most 60 characters; 100 since task 11.43)"; "The teacher may rename it
   // while the lesson can still be edited; each change is kept in history".
   describe('the title of a work by hand', () => {
-    it('refuses one added with no title, an empty one, one with spaces around it and one of 61 characters, and takes 60', async () => {
+    it('refuses one added with no title, an empty one, one with spaces around it and one of 101 characters, and takes 100 (task 11.43; was 60)', async () => {
       const { lesson: id } = await scene();
       expect((await refusal(work(id, { title: null }))).constraint).toBe(
         'journal_work_title_required',
       );
-      for (const title of ['', ' Dictation', 'Dictation\t', 'x'.repeat(61), '😀'.repeat(61)]) {
+      for (const title of ['', ' Dictation', 'Dictation\t', 'x'.repeat(101), '😀'.repeat(101)]) {
         expect((await refusal(work(id, { title }))).constraint, title).toBe(
           'journal_works_title_check',
         );
       }
-      await work(id, { title: '😀'.repeat(60) });
-      await work(id, { position: 2, title: 'x'.repeat(60) });
+      await work(id, { title: '😀'.repeat(100) });
+      await work(id, { position: 2, title: 'x'.repeat(100) });
     });
 
     it('lets a work added before 0157, with no title, take a total and a rename, and refuses clearing a title to blank', async () => {
