@@ -167,22 +167,24 @@ test('a teacher enters a lesson on a phone: tabs, words, works and saves that mo
 
   // A save that fails is "not saved" in the box and the line; a tap sends it again.
   await page.route('**/scores', (route) => route.abort(), { times: 1 });
-  await box(page, 'Hamidov').fill('8');
-  await box(page, 'Hamidov').press('Enter');
+  await box(page, 'Abdullayev').fill('6');
+  await box(page, 'Abdullayev').press('Enter');
   await expect(page.locator('[data-lesson-mode-status="failed"]')).toBeVisible();
-  await expect(box(page, 'Hamidov')).toHaveAttribute('data-save-state', 'failed');
+  await expect(box(page, 'Abdullayev')).toHaveAttribute('data-save-state', 'failed');
   expect(await layout(page)).toEqual(working);
-  await box(page, 'Hamidov').click();
-  await expect(box(page, 'Hamidov')).toHaveAttribute('data-save-state', 'saved');
+  await box(page, 'Abdullayev').click();
+  await expect(box(page, 'Abdullayev')).toHaveAttribute('data-save-state', 'saved');
   expect(await layout(page)).toEqual(working);
 
-  // "Mark the rest not graded": the present student's empty box, not the absent one's, nor a
-  // box already typed.
+  // "Mark the rest not graded": the empty box of a student present or late, not the absent
+  // one's, nor a box already typed.
   await page.getByRole('button', { name: en.journal.lessonMode.rest.action }).click();
-  await expect(box(page, 'Abdullayev')).toHaveValue('-');
+  // Review correction 2: the late student's empty box is filled, the absent one's is left, and
+  // the boxes already typed keep their numbers.
+  await expect(box(page, 'Hamidov')).toHaveValue('-');
   await expect(box(page, 'Ergasheva')).toHaveValue('');
   await expect(box(page, 'Karimova')).toHaveValue('7.5');
-  await expect(box(page, 'Hamidov')).toHaveValue('8');
+  await expect(box(page, 'Abdullayev')).toHaveValue('6');
   await expect(count(page, 'classwork')).toHaveText('3/3');
 
   // "+" adds a second classwork once its title is typed.
