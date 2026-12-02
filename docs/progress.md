@@ -2,6 +2,17 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 2 December 2026: journal rules, classwork on absent students, homework for all, Delete, titles of 100 (task 11.43)
+
+- Built: no classwork number or "-" for a student marked 0 or 3 (`classwork_on_absent` in `saveCells`, the deferred trigger of 0208 with an advisory lock; every writer of cells keeps it); homework open to and waited for from every student (`waitedForWork` in `packages/shared`, `PREPARED_SHAPE` 5); the question "Clear the classwork numbers?"; Delete for works made in the journal with their total (0209), "not held" for works of the plan only; titles of 100. The phone and the grid lock the classwork box with the mark's word. Handbook `06-journal.md`.
+- Tests: `classwork-absent.database.test.ts`, `journal-works.database.test.ts`, `journal-works.test.ts`, `journal-saves.test.ts`, `exemptions.test.ts`, `journal-transfers.test.ts`, `student-merges.test.ts`, `lesson-status.test.ts` (shared), the web tests of lesson mode, the grid and attendance, `journal-phone.spec.ts`.
+- Left out: nothing of the task.
+
+The next sessions must know:
+
+- A new writer of `journal_cells` runs `checkClassworkAbsent` (`cells.ts`) at the end of its writes, or inside each cell's savepoint when it skips refused cells.
+- A delete of a work with a total goes through `deleteNamedWork` (`works.service.ts`); the guard of 0119 refuses every other.
+
 ## 2 December 2026: Staff, the Account filter and the Last slip; "Accounts never used" removed (task 11.40)
 
 - Built: the account of each row of the Staff list for the readers of `account_access` (`staff-account-state.ts`: none, locked whatever the password, waiting while a generated password is not replaced, chosen; `lastSlipAt` and the branch's day `lastSlipOn` from `staff_last_slips`, migration 0207, a function only, reading both audit logs). `GET /api/people/staff?account=` filters (403 `account_access_only` for any other reader); the file applies every filter of the list again (`staffListFiltersSchema`: 404 for a row left out, 400 for another key or value) and has the column `lastSlip`. The page, route, tab, link and texts of "Accounts never used" are removed; the record keeps its "never used" line. Texts in three languages; the handbook (`03-people.md`, The Staff list: accounts and slips).
