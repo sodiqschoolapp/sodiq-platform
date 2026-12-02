@@ -340,6 +340,62 @@ describe('journal works in the database', () => {
         .execute();
       expect(lines).toEqual([{ changed_how: 'deleted', total_before: null }]);
     });
+
+    // Task 11.43 (0209): the delete of a work made in the journal with its total, for the one work
+    // the route names; every other delete keeps the guard of 0119.
+    const deleteNamed = (workId: string, named: string) =>
+      inBranch(async (transaction) => {
+        await audited(transaction);
+        await sql`select set_config('app.journal_work_delete', ${named}, true)`.execute(transaction);
+        await transaction.deleteFrom('journal_works').where('id', '=', workId).execute();
+      });
+
+    it('is deleted with its total only when the delete names it', async () => {
+      const { lesson: id } = await scene();
+      const totalled = await work(id, { total: 5 });
+      const other = await work(id, { position: 2, total: 5 });
+      const unnamed = await refusal(
+        inBranch(async (transaction) => {
+          await audited(transaction);
+          await transaction.deleteFrom('journal_works').where('id', '=', totalled).execute();
+        }),
+      );
+      expect(unnamed.constraint).toBe('journal_cell_delete');
+      expect((await refusal(deleteNamed(totalled, other))).constraint).toBe('journal_cell_delete');
+      await deleteNamed(totalled, totalled);
+      const gone = await database.migrator
+        .selectFrom('journal_works')
+        .select('id')
+        .where('id', '=', totalled)
+        .executeTakeFirst();
+      expect(gone).toBeUndefined();
+    });
+
+    it('is refused even when named while a cell holds a number or "not graded"', async () => {
+      const { lesson: id, student } = await scene();
+      const scored = await work(id, { total: 5 });
+      await number(id, student, scored, 3);
+      expect((await refusal(deleteNamed(scored, scored))).constraint).toBe('journal_cell_delete');
+      const dashed = await work(id, { position: 2, total: 5 });
+      await inBranch(async (transaction) => {
+        await audited(transaction);
+        await transaction
+          .insertInto('journal_cells')
+          .values({
+            branch_id: north,
+            lesson_id: id,
+            student_id: student,
+            work_id: dashed,
+            not_graded: true,
+            version: 1,
+            changed_by: account,
+            changed_how: 'entry',
+            changed_at: new Date(0),
+          })
+          .execute();
+      });
+      expect((await refusal(deleteNamed(dashed, dashed))).constraint).toBe('journal_cell_delete');
+    });
   });
 
   // Task 10.6 (0157; the owner's `/spec-change` of 5 November 2026): "each with a title the

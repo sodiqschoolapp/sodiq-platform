@@ -29,7 +29,7 @@ import { randomUUID } from 'node:crypto';
 import request, { type Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ActingKit } from '../../testing/acting-kit.js';
-import { CellsKit } from '../../testing/cells-kit.js';
+import { CellsKit, notHeldBefore, workWithTotal } from '../../testing/cells-kit.js';
 import { dayTemplatesKit, START, type DayTemplatesKit } from '../../testing/day-templates-kit.js';
 import { LoadKit } from '../../testing/load-kit.js';
 import { MembersKit } from '../../testing/members-kit.js';
@@ -1315,7 +1315,8 @@ describe('classwork and homework', () => {
             .map((one) => one.planWorkId),
         ).toEqual([homework.planWorkId]);
         expect(lessonIn(grid, s.third).works).toEqual([]);
-        // An empty one is removed; one with a total is not.
+        // An empty one is removed; since task 11.43 (the owner, 2 December 2026; Look first 0, the
+        // test of the old rule changed) one with a total is removed too, while it holds no entry.
         ok(await calls.del(`/api/journal/lessons/${s.second}/plan-works/${added[9] ?? ''}`), 204);
         ok(
           await calls.put(`/api/journal/lessons/${s.second}/works/total`, {
@@ -1324,14 +1325,11 @@ describe('classwork and homework', () => {
             version: null,
           }),
         );
-        const kept = await calls.del(
-          `/api/journal/lessons/${s.second}/plan-works/${added[0] ?? ''}`,
-        );
-        expect(codeOf(kept)).toBe('work_holds_data');
+        ok(await calls.del(`/api/journal/lessons/${s.second}/plan-works/${added[0] ?? ''}`), 204);
       });
       expect((await t.entries('journal.work_add', s.second)).length).toBe(11);
       expect((await t.entries('journal.work_add', s.first)).length).toBe(1);
-      expect((await t.entries('journal.work_delete', s.second)).length).toBe(1);
+      expect((await t.entries('journal.work_delete', s.second)).length).toBe(2);
     });
 
     // Task 11.24: a homework given by hand is a column of the lesson that gave it, and of no other.
@@ -2730,6 +2728,302 @@ describe('classwork and homework', () => {
         .where('id', '=', fileId)
         .executeTakeFirstOrThrow();
       expect(stored.removed_at).not.toBeNull();
+    });
+
+    // Task 11.43 (the owner, 2 December 2026): Delete for a work made in the journal while no
+    // student has a number, a "-" or a comment in it, with its total; never for a work of the plan,
+    // which keeps "not held"; "not held" refused for a work made in the journal.
+    describe('Delete and "not held" (task 11.43)', () => {
+      const totalOf = async (calls: Calls, lessonId: string, planWorkId: string) =>
+        workSavedSchema.parse(
+          ok(
+            await calls.put(`/api/journal/lessons/${lessonId}/works/total`, {
+              column: planned(planWorkId, lessonId),
+              total: 10,
+              version: null,
+            }),
+          ),
+        );
+
+      it('deletes a work added in the journal with its total, and names the total in the audit entry', async () => {
+        const owner = await account();
+        const s = await scene({ teacher: owner.account.id });
+        await openPlanWindows(t.database.migrator, s.branch, s.year);
+        const journalWork = await as(owner, s.branch, teacherIn(s), async (calls) => {
+          const work = await added(calls, s.third, 'classwork', 'Quiz');
+          const saved = await totalOf(calls, s.third, work.planWorkId);
+          ok(await calls.del(`/api/journal/lessons/${s.third}/plan-works/${work.planWorkId}`), 204);
+          const grid = await gridOf(calls, s);
+          expect(lessonIn(grid, s.third)?.works).toEqual([]);
+          return saved.id;
+        });
+        const entry = await t.database.migrator
+          .selectFrom('audit_log')
+          .select('old_value')
+          .where('action', '=', 'journal.work_delete')
+          .where('record_id', '=', s.third)
+          .executeTakeFirstOrThrow();
+        expect(entry.old_value).toMatchObject({
+          journalWorks: [{ id: journalWork, total: 10, notHeld: false }],
+        });
+        const gone = await t.database.migrator
+          .selectFrom('journal_works')
+          .select('id')
+          .where('id', '=', journalWork)
+          .executeTakeFirst();
+        expect(gone).toBeUndefined();
+      });
+
+      it('refuses to delete a work added in the journal while a student has a number, a "-" or a comment in it', async () => {
+        const owner = await account();
+        const s = await scene({ teacher: owner.account.id });
+        await openPlanWindows(t.database.migrator, s.branch, s.year);
+        await as(owner, s.branch, teacherIn(s), async (calls) => {
+          const work = await added(calls, s.third, 'homework', 'Exercises');
+          const saved = await totalOf(calls, s.third, work.planWorkId);
+          const path = `/api/journal/lessons/${s.third}/plan-works/${work.planWorkId}`;
+          const scores = `/api/journal/lessons/${s.third}/scores`;
+          const number = scoresSavedSchema.parse(
+            ok(
+              await calls.post(scores, {
+                saves: [
+                  { studentId: s.ahmedov, column: { workId: saved.id }, score: 4, version: null },
+                ],
+              }),
+            ),
+          );
+          expect(codeOf(await calls.del(path))).toBe('work_holds_data');
+          const version = number.cells[0]?.version ?? 0;
+          const dash = scoresSavedSchema.parse(
+            ok(
+              await calls.post(scores, {
+                saves: [
+                  {
+                    studentId: s.ahmedov,
+                    column: { workId: saved.id },
+                    score: null,
+                    notGraded: true,
+                    version,
+                  },
+                ],
+              }),
+            ),
+          );
+          expect(codeOf(await calls.del(path))).toBe('work_holds_data');
+          ok(
+            await calls.post(scores, {
+              saves: [
+                {
+                  studentId: s.ahmedov,
+                  column: { workId: saved.id },
+                  score: null,
+                  version: dash.cells[0]?.version ?? 0,
+                },
+              ],
+            }),
+          );
+          // A comment on a cell of the work is data too (`edge/00-definitions`, Data on a lesson).
+          await t.database.migrator.transaction().execute(async (transaction) => {
+            await sql`select set_config('app.now', ${MOMENT}, true)`.execute(transaction);
+            await transaction
+              .insertInto('journal_comments')
+              .values({
+                branch_id: s.branch,
+                student_id: s.boboyev,
+                target: 'work',
+                lesson_id: s.third,
+                work_id: saved.id,
+                body: 'Handed in late',
+                visibility: 'staff',
+                version: 1,
+                changed_by: owner.account.id,
+                changed_how: 'entry',
+                changed_at: new Date(MOMENT),
+              })
+              .execute();
+          });
+          expect(codeOf(await calls.del(path))).toBe('work_holds_data');
+        });
+      });
+
+      it('refuses to delete a work of the plan, which is marked "not held" instead', async () => {
+        const owner = await account();
+        const s = await scene({ teacher: owner.account.id });
+        const item = await itemAt(s, s.first, { classworks: ['Test'] });
+        const planWorkId = item.classworks[0] ?? '';
+        await as(owner, s.branch, teacherIn(s), async (calls) => {
+          const saved = await totalOf(calls, s.first, planWorkId);
+          const removed = await calls.del(
+            `/api/journal/lessons/${s.first}/plan-works/${planWorkId}`,
+          );
+          expect(removed.status).toBe(409);
+          expect(codeOf(removed)).toBe('work_planned_delete');
+          ok(
+            await calls.put(`/api/journal/lessons/${s.first}/works/not-held`, {
+              column: { workId: saved.id },
+              notHeld: true,
+              version: saved.version,
+              confirm: true,
+            }),
+          );
+        });
+      });
+
+      it('refuses "not held" for a work added in the journal and for one added by hand, and takes back an old mark', async () => {
+        const owner = await account();
+        const s = await scene({ teacher: owner.account.id });
+        await openPlanWindows(t.database.migrator, s.branch, s.year);
+        const byHand = await workWithTotal(t.database.migrator, {
+          branchId: s.branch,
+          lessonId: s.second,
+          total: 10,
+        });
+        await as(owner, s.branch, teacherIn(s), async (calls) => {
+          const work = await added(calls, s.third, 'classwork', 'Quiz');
+          const saved = await totalOf(calls, s.third, work.planWorkId);
+          const refused = await calls.put(`/api/journal/lessons/${s.third}/works/not-held`, {
+            column: { workId: saved.id },
+            notHeld: true,
+            version: saved.version,
+            confirm: true,
+          });
+          expect(refused.status).toBe(409);
+          expect(codeOf(refused)).toBe('work_added_in_journal');
+          const versionOf = async (id: string) =>
+            (
+              await t.database.migrator
+                .selectFrom('journal_works')
+                .select('version')
+                .where('id', '=', id)
+                .executeTakeFirstOrThrow()
+            ).version;
+          const hand = await calls.put(`/api/journal/lessons/${s.second}/works/not-held`, {
+            column: { workId: byHand },
+            notHeld: true,
+            version: await versionOf(byHand),
+            confirm: true,
+          });
+          expect(codeOf(hand)).toBe('work_added_in_journal');
+          // A mark stored before 2 December 2026 is taken back.
+          await notHeldBefore(t.database.migrator, {
+            workId: byHand,
+            by: owner.account.id,
+            at: MOMENT,
+          });
+          ok(
+            await calls.put(`/api/journal/lessons/${s.second}/works/not-held`, {
+              column: { workId: byHand },
+              notHeld: false,
+              version: await versionOf(byHand),
+              confirm: true,
+            }),
+          );
+          // A work added by hand is deleted with its total while empty.
+          ok(await calls.del(`/api/journal/lessons/${s.second}/works/${byHand}`), 204);
+        });
+      });
+
+      it("marks the rest not graded: an absent student's homework, never their classwork", async () => {
+        const owner = await account();
+        const s = await scene({ teacher: owner.account.id });
+        const item = await itemAt(s, s.first, { classworks: ['Test'], homeworks: ['Exercise'] });
+        await as(owner, s.branch, teacherIn(s), async (calls) => {
+          const classwork = await totalOf(calls, s.first, item.classworks[0] ?? '');
+          const homework = await totalOf(calls, s.first, item.homeworks[0] ?? '');
+          ok(
+            await calls.post(`/api/journal/lessons/${s.first}/attendance`, {
+              saves: [
+                { studentId: s.ahmedov, mark: 1, version: null },
+                { studentId: s.boboyev, mark: 0, version: null },
+              ],
+            }),
+          );
+          const grid = async () => {
+            const read = await gridOf(calls, s);
+            const at = read.lessons.findIndex((one) => one.id === s.first);
+            return { read, at };
+          };
+          const before = await grid();
+          // An absent student's empty homework keeps the lesson in progress.
+          expect(lessonIn(before.read, s.first)?.status).toBe('in_progress');
+          ok(await calls.post(`/api/journal/lessons/${s.first}/not-graded`, {}));
+          const after = await grid();
+          const worksOf = (id: string) =>
+            after.read.students
+              .find((one) => one.id === id)
+              ?.cells[after.at]?.works.map((one) => one.notGraded);
+          expect(worksOf(s.ahmedov)).toEqual([true, true]);
+          expect(worksOf(s.boboyev)).toEqual([false, true]);
+          expect(lessonIn(after.read, s.first)?.status).toBe('complete');
+          expect([classwork.kind, homework.kind]).toEqual(['classwork', 'homework']);
+        });
+      });
+
+      it('takes the clearing of a classwork number stored on an absent student before 2 December 2026', async () => {
+        const owner = await account();
+        const s = await scene({ teacher: owner.account.id });
+        const item = await itemAt(s, s.first, { classworks: ['Test'] });
+        await as(owner, s.branch, teacherIn(s), async (calls) => {
+          const classwork = await totalOf(calls, s.first, item.classworks[0] ?? '');
+          ok(
+            await calls.post(`/api/journal/lessons/${s.first}/attendance`, {
+              saves: [{ studentId: s.ahmedov, mark: 0, version: null }],
+            }),
+          );
+          // The pair as stored before 0208: the guard is switched off for the fixture only.
+          await t.database.migrator.transaction().execute(async (transaction) => {
+            await sql`alter table journal_cells disable trigger journal_cells_classwork_absent`.execute(
+              transaction,
+            );
+            await sql`select set_config('app.now', ${MOMENT}, true)`.execute(transaction);
+            await transaction
+              .insertInto('journal_cells')
+              .values({
+                branch_id: s.branch,
+                lesson_id: s.first,
+                student_id: s.ahmedov,
+                work_id: classwork.id,
+                score: 6,
+                version: 1,
+                changed_by: owner.account.id,
+                changed_how: 'entry',
+                changed_at: new Date(MOMENT),
+              })
+              .execute();
+            await sql`alter table journal_cells enable trigger journal_cells_classwork_absent`.execute(
+              transaction,
+            );
+          });
+          const read = await gridOf(calls, s);
+          const at = read.lessons.findIndex((one) => one.id === s.first);
+          const cell = read.students.find((one) => one.id === s.ahmedov)?.cells[at]?.works[0];
+          expect(cell).toMatchObject({ score: 6, onAbsent: true });
+          const scores = `/api/journal/lessons/${s.first}/scores`;
+          const again = await calls.post(scores, {
+            saves: [
+              {
+                studentId: s.ahmedov,
+                column: { workId: classwork.id },
+                score: 7,
+                version: cell?.version ?? 0,
+              },
+            ],
+          });
+          expect(codeOf(again)).toBe('classwork_on_absent');
+          ok(
+            await calls.post(scores, {
+              saves: [
+                {
+                  studentId: s.ahmedov,
+                  column: { workId: classwork.id },
+                  score: null,
+                  version: cell?.version ?? 0,
+                },
+              ],
+            }),
+          );
+        });
+      });
     });
 
     // The owner, 20 November 2026: an add after the topic is taken, so the add waits and is taken.

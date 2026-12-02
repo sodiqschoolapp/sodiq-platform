@@ -127,6 +127,17 @@ const savedOf = (row: WorkRow): WorkSaved => ({
 
 const WORK_COLUMNS = ['id', 'lesson_id', 'kind', 'total', 'not_held', 'title', 'version'] as const;
 
+/**
+ * Task 11.43 (0209): deletes a work made in the journal, its total and "not held" with it, after
+ * the route's own checks: the guard of 0119 lets the delete through for the one work named here
+ * (`app.journal_work_delete`), the name cleared after it.
+ */
+async function deleteNamedWork(transaction: Transaction, workId: string): Promise<void> {
+  await sql`select set_config('app.journal_work_delete', ${workId}, true)`.execute(transaction);
+  await transaction.deleteFrom('journal_works').where('id', '=', workId).execute();
+  await sql`select set_config('app.journal_work_delete', '', true)`.execute(transaction);
+}
+
 /** The numbers typed for a work: student and number. */
 async function numbersOf(
   transaction: Transaction,
@@ -775,7 +786,7 @@ export class WorksService {
             .set({ changed_by: access.accountId, changed_how: 'deleted' })
             .where('id', '=', row.id)
             .execute();
-          await transaction.deleteFrom('journal_works').where('id', '=', row.id).execute();
+          await deleteNamedWork(transaction, row.id);
         } catch (error) {
           mapWorkRefusal(error);
         }
@@ -898,7 +909,7 @@ export class WorksService {
         mapWorkRefusal(error);
       }
       try {
-        await transaction.deleteFrom('journal_works').where('id', '=', row.id).execute();
+        await deleteNamedWork(transaction, row.id);
       } catch (error) {
         mapWorkRefusal(error);
       }
