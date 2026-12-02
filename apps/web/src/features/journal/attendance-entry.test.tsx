@@ -360,7 +360,11 @@ describe('attendance entry in lesson mode while a mark is saved', () => {
         return found as HTMLElement;
       });
     const first = await rowOf(uid(101));
-    fireEvent.click(within(first).getByRole('button', { name: new RegExp(`^${en.journal.lessonMode.marks.absent}`) }));
+    fireEvent.click(
+      within(first).getByRole('button', {
+        name: new RegExp(`^${en.journal.lessonMode.marks.absent}`),
+      }),
+    );
     await waitFor(() => {
       expect(
         within(first)
@@ -375,7 +379,11 @@ describe('attendance entry in lesson mode while a mark is saved', () => {
         .every((one) => !(one as HTMLButtonElement).disabled),
     ).toBe(true);
     // The second student's mark goes at once, on that student's own version.
-    fireEvent.click(within(second).getByRole('button', { name: new RegExp(`^${en.journal.lessonMode.marks.present}`) }));
+    fireEvent.click(
+      within(second).getByRole('button', {
+        name: new RegExp(`^${en.journal.lessonMode.marks.present}`),
+      }),
+    );
     await waitFor(() => {
       expect(
         posts(calls, `POST /api/journal/lessons/${LESSON}/attendance`).map((one) => one.body),
@@ -409,7 +417,11 @@ describe('attendance entry in lesson mode while a mark is saved', () => {
       expect(found).not.toBeNull();
       return found as HTMLElement;
     });
-    fireEvent.click(within(first).getByRole('button', { name: new RegExp(`^${en.journal.lessonMode.marks.absent}`) }));
+    fireEvent.click(
+      within(first).getByRole('button', {
+        name: new RegExp(`^${en.journal.lessonMode.marks.absent}`),
+      }),
+    );
     await waitFor(() => {
       expect(reads).toBe(2);
     });

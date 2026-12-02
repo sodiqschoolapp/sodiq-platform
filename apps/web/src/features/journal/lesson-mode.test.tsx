@@ -407,14 +407,18 @@ describe('attendance in words', () => {
   it('tints the chosen word and sends "All present"', async () => {
     const calls = open();
     await section();
-    const late = within(rowOf(3)).getByRole('button', { name: markName(en.journal.lessonMode.marks.late) });
-    expect((late).getAttribute('aria-pressed')).toBe('true');
+    const late = within(rowOf(3)).getByRole('button', {
+      name: markName(en.journal.lessonMode.marks.late),
+    });
+    expect(late.getAttribute('aria-pressed')).toBe('true');
     expect(late.className).toContain('bg-warning-bg');
     expect(
-      within(rowOf(2)).getByRole('button', { name: markName(en.journal.lessonMode.marks.absent) }).className,
+      within(rowOf(2)).getByRole('button', { name: markName(en.journal.lessonMode.marks.absent) })
+        .className,
     ).toContain('bg-destructive-bg');
     expect(
-      within(rowOf(1)).getByRole('button', { name: markName(en.journal.lessonMode.marks.present) }).className,
+      within(rowOf(1)).getByRole('button', { name: markName(en.journal.lessonMode.marks.present) })
+        .className,
     ).toContain('bg-success-bg');
     fireEvent.click(screen.getByRole('button', { name: en.journal.entry.allPresent }));
     await waitFor(() => {
@@ -454,7 +458,9 @@ describe('attendance in words', () => {
     await waitFor(() => {
       expect(document.querySelector('[data-lesson-mode-status="failed"]')).not.toBeNull();
     });
-    const late = within(rowOf(1)).getByRole('button', { name: markName(en.journal.lessonMode.marks.late) });
+    const late = within(rowOf(1)).getByRole('button', {
+      name: markName(en.journal.lessonMode.marks.late),
+    });
     await waitFor(() => {
       expect((late as HTMLButtonElement).disabled).toBe(false);
     });
@@ -517,7 +523,7 @@ describe('the numbers of a work', () => {
     expect((boxOf(1) as HTMLInputElement).disabled).toBe(true);
     expect(document.querySelector('[data-lesson-mode-out-of]')?.textContent).toBe('');
     const total = screen.getByRole('textbox', { name: en.journal.lessonMode.total });
-    expect((total).getAttribute('placeholder')).toBe('25');
+    expect(total.getAttribute('placeholder')).toBe('25');
     expect(posts(calls, `PUT ${R}/works/total`)).toHaveLength(0);
     fireEvent.focus(total);
     fireEvent.keyDown(total, { key: 'Enter' });
@@ -536,7 +542,7 @@ describe('the numbers of a work', () => {
     fireEvent.click(tab(/^Classwork/));
     expect(within(rowOf(1)).getByText('/ 10')).toBeTruthy();
     const box = boxOf(1);
-    expect((box).getAttribute('inputmode')).toBe('decimal');
+    expect(box.getAttribute('inputmode')).toBe('decimal');
     fireEvent.change(box, { target: { value: '7,5' } });
     fireEvent.blur(box);
     await waitFor(() => {
@@ -556,7 +562,7 @@ describe('the numbers of a work', () => {
     fireEvent.change(box, { target: { value: '12' } });
     fireEvent.blur(box);
     await waitFor(() => {
-      expect((box).getAttribute('aria-invalid')).toBe('true');
+      expect(box.getAttribute('aria-invalid')).toBe('true');
     });
     expect((box as HTMLInputElement).value).toBe('12');
     expect(document.querySelector('[data-lesson-mode-status]')?.textContent).toBe(
@@ -598,7 +604,7 @@ describe('the numbers of a work', () => {
         en.journal.lessonMode.status.notSaved_one.replace('{{count}}', '1'),
       );
     });
-    expect((boxOf(1)).getAttribute('data-save-state')).toBe('failed');
+    expect(boxOf(1).getAttribute('data-save-state')).toBe('failed');
     fireEvent.click(boxOf(1));
     await waitFor(() => {
       expect(posts(calls, `POST ${R}/scores`)).toHaveLength(2);
