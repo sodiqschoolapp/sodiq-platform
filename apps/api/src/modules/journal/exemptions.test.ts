@@ -479,6 +479,113 @@ describe('exemptions', () => {
       expect(kept.given_back_at).not.toBeNull();
     });
 
+    // Task 11.43 (the review of the code, round 1, finding 1): an exemption clears numbers, never a
+    // "-"; a 0 is not given back beside a classwork "-" that stands (a pair stored before 0208):
+    // the mark stays cleared, its row is given back all the same, and the void goes through.
+    it('keeps the 0 cleared when a classwork "-" stands beside it, and voids the exemption', async () => {
+      const s = await scene();
+      const [, second] = s.lessons;
+      if (second === undefined) throw new Error('Two held lessons.');
+      const numbered = await workWithTotal(t.database.migrator, {
+        branchId: s.branch,
+        lessonId: second.id,
+        total: 10,
+      });
+      const work = await workWithTotal(t.database.migrator, {
+        branchId: s.branch,
+        lessonId: second.id,
+        total: 10,
+      });
+      await mark(s.branch, second.id, s.ahmedov, 0);
+      await t.database.migrator.transaction().execute(async (transaction) => {
+        await sql`alter table journal_cells disable trigger journal_cells_classwork_absent_insert`.execute(
+          transaction,
+        );
+        await sql`select set_config('app.now', ${MOMENT}, true)`.execute(transaction);
+        // A number of one classwork (the choice clears it with the mark) and a "-" of another.
+        await transaction
+          .insertInto('journal_cells')
+          .values({
+            branch_id: s.branch,
+            lesson_id: second.id,
+            student_id: s.ahmedov,
+            work_id: numbered,
+            score: 6,
+            version: 1,
+            changed_by: s.owner.account.id,
+            changed_how: 'entry',
+            changed_at: new Date(MOMENT),
+          })
+          .execute();
+        await transaction
+          .insertInto('journal_cells')
+          .values({
+            branch_id: s.branch,
+            lesson_id: second.id,
+            student_id: s.ahmedov,
+            work_id: work,
+            not_graded: true,
+            version: 1,
+            changed_by: s.owner.account.id,
+            changed_how: 'entry',
+            changed_at: new Date(MOMENT),
+          })
+          .execute();
+        await sql`alter table journal_cells enable trigger journal_cells_classwork_absent_insert`.execute(
+          transaction,
+        );
+      });
+      const id = await as(s.branch, s.vice, [], async ({ post }) => {
+        const made = await post(
+          '/api/exemptions',
+          body({
+            studentIds: [s.ahmedov],
+            choices: [{ studentId: s.ahmedov, lessonId: second.id, choice: 'exempt' }],
+          }),
+        );
+        expect(made.status, JSON.stringify(made.body)).toBe(200);
+        return exemptionCreatedSchema.parse(made.body).exemptions[0]?.id ?? '';
+      });
+      expect(await cellOf(second.id, s.ahmedov)).toMatchObject({ mark: null });
+      await as(s.branch, s.vice, [], async ({ post }) => {
+        const voided = await post(`/api/exemptions/${id}/void`, {
+          version: 1,
+          reason: 'Entered for the wrong student',
+        });
+        expect(voided.status, JSON.stringify(voided.body)).toBe(200);
+      });
+      // The mark stays cleared; the "-" stands; the clear's row is given back all the same.
+      expect(await cellOf(second.id, s.ahmedov)).toMatchObject({ mark: null });
+      const dash = await t.database.migrator
+        .selectFrom('journal_cells')
+        .select('not_graded')
+        .where('work_id', '=', work)
+        .where('student_id', '=', s.ahmedov)
+        .executeTakeFirstOrThrow();
+      expect(dash.not_graded).toBe(true);
+      const kept = await t.database.migrator
+        .selectFrom('exemption_clears')
+        .select(['mark', 'given_back_at'])
+        .where('exemption_id', '=', id)
+        .where('mark', 'is not', null)
+        .executeTakeFirstOrThrow();
+      expect(kept.mark).toBe(0);
+      expect(kept.given_back_at).not.toBeNull();
+      const lines = await t.database.migrator
+        .selectFrom('journal_cell_history')
+        .select(['mark_before', 'mark_after', 'changed_how'])
+        .where('lesson_id', '=', second.id)
+        .where('student_id', '=', s.ahmedov)
+        .where('work_id', 'is', null)
+        .orderBy('version')
+        .execute();
+      expect(lines.at(-1)).toMatchObject({
+        mark_before: 0,
+        mark_after: null,
+        changed_how: 'exemption',
+      });
+    });
+
     it('ends from a date and refuses an end before the start', async () => {
       const s = await scene();
       const id = await as(s.branch, s.vice, [], async ({ post }) => {
