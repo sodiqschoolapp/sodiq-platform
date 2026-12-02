@@ -18,6 +18,7 @@ import {
   LocationCityIcon,
   MeetingRoomIcon,
   MonitorHeartIcon,
+  NotificationsIcon,
   ScheduleIcon,
   SmartToyIcon,
   StoreIcon,
@@ -43,6 +44,7 @@ const ICONS = {
   years: DateRangeIcon,
   slotTypes: CategoryIcon,
   dayTemplates: ViewTimelineIcon,
+  bellSchedule: NotificationsIcon,
   templateSettings: EventRepeatIcon,
   calendar: CalendarMonthIcon,
   settings: TuneIcon,
@@ -134,6 +136,12 @@ export function SetupPage() {
       to: '/setup/day-templates',
       title: t('setup.dayTemplatesLink'),
       area: 'day_templates',
+    },
+    {
+      key: 'bellSchedule',
+      to: '/setup/bell-schedule',
+      title: t('setup.bellScheduleLink'),
+      area: 'bell_schedules',
     },
     {
       key: 'templateSettings',

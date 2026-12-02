@@ -319,9 +319,14 @@ export type ExamRating = z.infer<typeof examRatingSchema>;
 export const examSchema = z.object({
   id: z.uuid(),
   date: schoolDateSchema,
-  /** The lesson numbers of its first and last slot today; `null` when the day no longer has them. */
+  /**
+   * The soats of its first and last slot today (task 11.41); `null` when the day no longer has
+   * them, or the slot's start falls in no soat.
+   */
   firstLesson: z.int().min(1).nullable(),
   lastLesson: z.int().min(1).nullable(),
+  /** The start of its last lesson slot, minutes in branch time; `null` when the day no longer has it. */
+  lastLessonStart: z.int().min(0).nullable(),
   /** Clock minutes of the day in branch time, half-open. */
   start: z.int().min(0),
   end: z.int().min(1),

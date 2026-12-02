@@ -119,6 +119,7 @@ const EXAM: Exam = {
   date: DATE,
   firstLesson: 1,
   lastLesson: 1,
+  lastLessonStart: 480,
   start: 480,
   end: 525,
   title: 'Quarter exam in maths',

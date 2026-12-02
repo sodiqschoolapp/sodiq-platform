@@ -103,6 +103,7 @@ import { AssistantSettingsPage } from '@/features/assistant/assistant-settings-p
 import { TravelTimesPage } from '@/features/setup/travel-times-page';
 import { DemoClockPage } from '@/features/setup/demo-clock-page';
 import { DayTemplatesPage } from '@/features/setup/day-templates-page';
+import { BellSchedulePage } from '@/features/setup/bell-schedule-page';
 import { TemplateSettingsPage } from '@/features/setup/template-settings-page';
 import { RoomsPage, roomsSearch } from '@/features/setup/rooms-page';
 import { SetupPage } from '@/features/setup/setup-page';
@@ -1046,6 +1047,13 @@ const dayTemplatesRoute = createRoute({
   component: guarded('day_templates', DayTemplatesPage),
 });
 
+// Task 11.41: the bell schedule, for the readers of `bell_schedules`.
+const bellScheduleRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/setup/bell-schedule',
+  component: guarded('bell_schedules', BellSchedulePage),
+});
+
 const templateSettingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/setup/day-template-settings',
@@ -1139,6 +1147,7 @@ const routeTree = rootRoute.addChildren([
     slotTypesRoute,
     calendarRoute,
     dayTemplatesRoute,
+    bellScheduleRoute,
     templateSettingsRoute,
     settingsRoute,
     assistantSettingsRoute,

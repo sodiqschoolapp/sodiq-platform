@@ -139,3 +139,43 @@ export const bellScheduleAnswerSchema = z.object({
 });
 
 export type BellScheduleAnswer = z.infer<typeof bellScheduleAnswerSchema>;
+
+/** One soat a line, its start and end: "09:00–09:40" (a hyphen or a dash between them). */
+const SOAT_LINE = /^\s*((?:[01]\d|2[0-3]):[0-5]\d)\s*[-–—]\s*((?:[01]\d|2[0-3]):[0-5]\d)\s*$/;
+
+/** The soats typed on the page, one a line; `null` when a line is not a start and an end. */
+export function bellSoatsOf(text: string): BellSoatInput[] | null {
+  const lines = text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+  const soats: BellSoatInput[] = [];
+  for (const line of lines) {
+    const found = SOAT_LINE.exec(line);
+    if (found?.[1] === undefined || found[2] === undefined) return null;
+    soats.push({ start: found[1], end: found[2] });
+  }
+  return soats;
+}
+
+/**
+ * The form of the page: the date and the soats as typed, one a line. It holds what the save
+ * holds (`bellScheduleSaveSchema`), with every problem of the soats on the field of the soats.
+ */
+export const bellScheduleRecordSchema = z
+  .strictObject({
+    from: schoolDateSchema,
+    soats: z.string().trim().min(1),
+  })
+  .superRefine((record, context) => {
+    const soats = bellSoatsOf(record.soats);
+    if (soats === null || !bellScheduleSaveSchema.safeParse({ from: record.from, soats }).success) {
+      context.addIssue({
+        code: 'custom',
+        path: ['soats'],
+        message: 'One soat a line, each after the one before: 09:00–09:40.',
+      });
+    }
+  });
+
+export type BellScheduleRecord = z.infer<typeof bellScheduleRecordSchema>;

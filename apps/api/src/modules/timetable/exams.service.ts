@@ -1699,6 +1699,7 @@ export async function examsOf(
       firstLesson: slots.find((slot) => slot.start === minutes.start)?.lessonNumber ?? null,
       lastLesson:
         [...slots].reverse().find((slot) => slot.end === minutes.end)?.lessonNumber ?? null,
+      lastLessonStart: [...slots].reverse().find((slot) => slot.end === minutes.end)?.start ?? null,
       start: minutes.start,
       end: minutes.end,
       title: exam.title,

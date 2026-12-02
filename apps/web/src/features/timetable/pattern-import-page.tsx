@@ -45,6 +45,7 @@ function problemText(t: TFunction, language: string, problem: PatternImportProbl
           rows,
           units: (problem.units ?? []).join(', '),
           teacher: problem.teacher ?? '',
+          starts: (problem.lessonStarts ?? []).join(', '),
         })
       : refusal.success
         ? t(`errors.${refusal.data}`)

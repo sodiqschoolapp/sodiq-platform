@@ -57,7 +57,9 @@ const MAIN_DETAIL: DayTemplate = {
       lengthMinutes: 45,
       start: 480,
       end: 525,
-      lessonNumber: 1,
+      lessonOrder: 1,
+      soat: 1,
+      soatsCovered: [],
     },
     {
       position: 2,
@@ -67,7 +69,9 @@ const MAIN_DETAIL: DayTemplate = {
       lengthMinutes: 40,
       start: 525,
       end: 565,
-      lessonNumber: null,
+      lessonOrder: null,
+      soat: null,
+      soatsCovered: [],
     },
     {
       position: 3,
@@ -77,7 +81,9 @@ const MAIN_DETAIL: DayTemplate = {
       lengthMinutes: 45,
       start: 565,
       end: 610,
-      lessonNumber: 2,
+      lessonOrder: 2,
+      soat: 2,
+      soatsCovered: [],
     },
   ],
   versions: [

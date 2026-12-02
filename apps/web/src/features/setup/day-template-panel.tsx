@@ -182,9 +182,9 @@ export function DayTemplatePanel({
                 <li key={slot.position} className="flex gap-3">
                   <span className="w-24 tabular-nums">{rangeText(t, slot.start, slot.end)}</span>
                   <span>{slot.name}</span>
-                  {slot.lessonNumber !== null && (
+                  {slot.soat !== null && (
                     <span className="text-muted-foreground">
-                      {t('setup.dayTemplates.lessonNumber', { n: slot.lessonNumber })}
+                      {t('setup.dayTemplates.lessonNumber', { n: slot.soat })}
                     </span>
                   )}
                 </li>

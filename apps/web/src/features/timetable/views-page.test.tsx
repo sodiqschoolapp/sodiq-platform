@@ -53,6 +53,8 @@ const day = (date: string, fields: Partial<ViewDay> = {}): ViewDay => ({
     { lessonNumber: 1, start: 480, end: 525 },
     { lessonNumber: 2, start: 535, end: 580 },
   ],
+  soats: false,
+  breaks: [],
   ...fields,
 });
 

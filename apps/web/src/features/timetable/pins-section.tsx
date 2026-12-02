@@ -46,7 +46,7 @@ const dayOf = (cell: Cell | undefined): Day | null =>
         end: cell.template.end,
         slots: cell.template.slots.map((slot, index, all) => ({
           ...slot,
-          lessonNumber:
+          lessonOrder:
             slot.kind === 'lesson'
               ? all.slice(0, index + 1).filter((one) => one.kind === 'lesson').length
               : null,

@@ -42,6 +42,7 @@ import { staffQuery } from '@/features/people/people-api';
 import { roomsQuery } from '@/features/setup/setup-api';
 import { subjectsQuery } from '@/features/setup/subjects-api';
 import { ruleText } from './rule-text';
+import { slotOf, slotText, slotValue } from './slot-choice';
 import { changeExam, checkExam, createExam, dayQuery } from './timetable-api';
 import { PlanImpactList } from '@/components/plan-impact-list';
 
@@ -211,8 +212,10 @@ export function ExamForm({
   ): ExamCheckBody => ({
     ...(exam === null || forSave ? {} : { examId: exam.id }),
     date: typed.date,
-    firstLesson: typed.firstLesson === '' ? 0 : Number(typed.firstLesson),
-    lastLesson: typed.lastLesson === '' ? 0 : Number(typed.lastLesson),
+    // Task 11.41 (decision 1): each slot is sent by its soat and its start, "7@14:00", so a
+    // soat that holds two lessons, or bells changed since the form opened, never take another.
+    ...slotOf(typed.firstLesson, 'firstLesson', 'firstLessonStart'),
+    ...slotOf(typed.lastLesson, 'lastLesson', 'lastLessonStart'),
     title: typed.title,
     subjectId: typed.subjectId === '' ? null : typed.subjectId,
     // Sent only when ticked: the schema's default is off.
@@ -234,8 +237,11 @@ export function ExamForm({
     requiredWhen: examRequiredWhen,
     initial: {
       date: exam?.date ?? date,
-      firstLesson: exam?.firstLesson === null || exam === null ? '' : String(exam.firstLesson),
-      lastLesson: exam?.lastLesson === null || exam === null ? '' : String(exam.lastLesson),
+      firstLesson: exam === null ? '' : slotValue(exam.firstLesson, exam.start),
+      lastLesson:
+        exam === null || exam.lastLessonStart === null
+          ? ''
+          : slotValue(exam.lastLesson, exam.lastLessonStart),
       title: exam?.title ?? '',
       subjectId: exam?.subject?.id ?? '',
       keepReason: '',
@@ -389,12 +395,8 @@ export function ExamForm({
   };
 
   const slotOptions = (day.data?.slots ?? []).map((slot) => ({
-    value: String(slot.lessonNumber),
-    label: t('timetable.day.slotLabel', {
-      number: slot.lessonNumber,
-      start: timeText(slot.start),
-      end: timeText(slot.end),
-    }),
+    value: slotValue(slot.lessonNumber, slot.start),
+    label: slotText(t, slot),
   }));
 
   return (

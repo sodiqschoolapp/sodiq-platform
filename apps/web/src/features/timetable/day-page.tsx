@@ -52,6 +52,7 @@ import { CorrectionDialog, correctionKinds } from './correction-dialog';
 import { ForcedDeleteDialog, LessonHistoryDialog } from './lesson-forced-delete';
 import { SubstituteDialog, WithdrawSubstitutionDialog } from './substitute-dialog';
 import { ruleText } from './rule-text';
+import { slotOf, slotText, slotValue } from './slot-choice';
 import {
   cancelLesson,
   changeDayRoom,
@@ -713,7 +714,8 @@ function ChangeDialog({
       change.kind === 'move'
         ? {
             date: typed.date,
-            lessonNumber: typed.lessonNumber === '' ? undefined : Number(typed.lessonNumber),
+            // Task 11.41 (decision 1): the soat and the start of the slot chosen.
+            ...slotOf(typed.lessonNumber, 'lessonNumber', 'lessonStart'),
             ...(typed.roomId === '' ? {} : { roomId: typed.roomId }),
             reason: typed.reason,
           }
@@ -808,12 +810,8 @@ function ChangeDialog({
                   options={[
                     { value: '', label: t('timetable.day.slotChoose') },
                     ...slots.data.slots.map((slot) => ({
-                      value: String(slot.lessonNumber),
-                      label: t('timetable.day.slotLabel', {
-                        number: slot.lessonNumber,
-                        start: timeText(slot.start),
-                        end: timeText(slot.end),
-                      }),
+                      value: slotValue(slot.lessonNumber, slot.start),
+                      label: slotText(t, slot),
                     })),
                   ]}
                   {...form.bind('lessonNumber')}

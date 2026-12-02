@@ -13,6 +13,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ApiFailure } from '@/api/failure';
 import { FailureAlert } from '@/components/failure-alert';
 import { RequiredGroup, TextAreaField } from '@/components/field';
 import { filledOnPage } from '@/components/form/page-checks';
@@ -75,10 +76,25 @@ export function BulkCancelDialog({
   const done = useRef<BulkCancelAnswer | null>(null);
   const [chosen, setChosen] = useState<readonly string[]>([startClassId]);
   const [numbers, setNumbers] = useState<readonly number[]>([]);
+  // Task 11.41 (decision 1): the lessons picked where a soat holds two lessons of a class,
+  // by class and soat.
+  const [picks, setPicks] = useState<Readonly<Record<string, readonly string[]>>>({});
+  const picked = Object.entries(picks).flatMap(([key, lessonStarts]) => {
+    const [classId = '', soat = '0'] = key.split('|');
+    return lessonStarts.length === 0
+      ? []
+      : [{ classId, lessonNumber: Number(soat), lessonStarts: [...lessonStarts] }];
+  });
   const [choices, setChoices] = useState<Readonly<Record<string, BulkCancelChoice>>>({});
   const [dataChoices, setDataChoices] = useState<Readonly<Record<string, BulkCancelChoice>>>({});
   const check = useMutation({
-    mutationFn: () => checkBulkCancel({ date, classIds: [...chosen], lessonNumbers: [...numbers] }),
+    mutationFn: () =>
+      checkBulkCancel({
+        date,
+        classIds: [...chosen],
+        lessonNumbers: [...numbers],
+        picks: picked,
+      }),
     onSuccess: () => {
       setChoices({});
       setDataChoices({});
@@ -112,6 +128,7 @@ export function BulkCancelDialog({
       date,
       classIds: [...chosen],
       lessonNumbers: [...numbers],
+      picks: picked,
       reason: typed.reason,
       blocks: (result?.shared ?? []).flatMap((one) => {
         const choice = choices[one.blockId];
@@ -144,6 +161,7 @@ export function BulkCancelDialog({
   // A new scope needs a new check.
   const rescope = () => {
     check.reset();
+    setPicks({});
     setChoices({});
     setDataChoices({});
   };
@@ -316,7 +334,50 @@ export function BulkCancelDialog({
               {t('timetable.bulk.check')}
             </Button>
           </div>
-          <FailureAlert error={check.error} />
+          {check.error instanceof ApiFailure && check.error.code === 'soat_two_lessons' ? (
+            <section className="grid gap-2" data-bulk-picks="true">
+              <p className="text-sm">{t('errors.soat_two_lessons')}</p>
+              {(check.error.details ?? []).map((detail) => {
+                const classId = detail.recordId ?? '';
+                const soat = detail.soat ?? 0;
+                const pickKey = `${classId}|${String(soat)}`;
+                const one = classes.find((each) => each.id === classId);
+                return (
+                  <fieldset key={pickKey} className="grid gap-1">
+                    <legend className="text-sm font-semibold">
+                      {t('timetable.bulk.pick', {
+                        unit: one === undefined ? '' : classDisplayName(one.grade, one.name),
+                        number: soat,
+                      })}
+                    </legend>
+                    <div className="flex flex-wrap gap-3">
+                      {(detail.lessonStarts ?? []).map((start) => (
+                        <label key={start} className={CHECKBOX_TARGET}>
+                          <input
+                            type="checkbox"
+                            className={CHECKBOX}
+                            checked={(picks[pickKey] ?? []).includes(start)}
+                            onChange={(event) => {
+                              const on = event.target.checked;
+                              setPicks((all) => ({
+                                ...all,
+                                [pickKey]: on
+                                  ? [...(all[pickKey] ?? []), start].sort()
+                                  : (all[pickKey] ?? []).filter((each) => each !== start),
+                              }));
+                            }}
+                          />
+                          <span className="text-sm">{start}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                );
+              })}
+            </section>
+          ) : (
+            <FailureAlert error={check.error} />
+          )}
           {result !== null && (
             <div className="grid gap-3" data-bulk-result="true">
               <section className="grid gap-1" data-bulk-cancel="true">

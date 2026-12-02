@@ -458,11 +458,24 @@ function useCellText(kind: ViewKind, language: Language) {
  * The week of a class, a teacher or a room: days as columns; rows by lesson
  * number, or by clock time when a day of the week is on the clock axis
  * (review correction 2: lesson numbers of different templates never share a row).
+ * Task 11.41: with a bell schedule the rows are its soats (`06`, Views and
+ * outputs), a lunch that covers a soat shows its name there, greyed, and a lesson
+ * in no soat gets a row of its own by its time; a week whose days have other
+ * soats (a new version from a Wednesday) keeps the clock axis (decision 17).
  */
 function WeekGrid({ view, language }: { view: TimetableView; language: Language }) {
   const { t } = useTranslation();
   const text = useCellText(view.kind, language);
-  const clock = view.days.some((day) => day.axis === 'clock');
+  const timed = view.days.filter((day) => day.slots.length > 0);
+  const soatsOf = (day: ViewDay) =>
+    day.slots.map((slot) => `${String(slot.start)}-${String(slot.end)}`).join(',');
+  const soatWeek =
+    timed.length > 0 &&
+    timed.every((day) => day.soats) &&
+    new Set(timed.map(soatsOf)).size === 1 &&
+    view.days.every((day) => day.axis === 'slots');
+  const clock =
+    view.days.some((day) => day.axis === 'clock') || (!soatWeek && timed.some((day) => day.soats));
   const items = new Map(view.days.map((day) => [day.date, itemsOf(view, day.date)]));
   const numberOf = (item: Item, day: ViewDay): number | null =>
     item.kind === 'lesson'
@@ -482,23 +495,29 @@ function WeekGrid({ view, language }: { view: TimetableView; language: Language 
           label: `${timeText(start)}–${timeText(end)}`,
           holds: (item: Item) => item.start === start && item.end === end,
         }))
-    : [
-        ...new Set([
-          ...view.days.flatMap((day) => day.slots.map((slot) => slot.lessonNumber)),
-          ...view.days.flatMap((day) =>
-            (items.get(day.date) ?? []).flatMap((item) => {
-              const found = numberOf(item, day);
-              return found === null ? [] : [found];
-            }),
-          ),
-        ]),
-      ]
-        .sort((a, b) => a - b)
-        .map((number) => ({
-          key: String(number),
-          label: t('timetable.views.lessonNumber', { number }),
-          holds: (item: Item, day: ViewDay) => numberOf(item, day) === number,
-        }));
+    : soatWeek
+      ? soatRows(timed[0]?.slots ?? [], [...items.values()].flat(), (number) =>
+          t('timetable.views.lessonNumber', { number }),
+        )
+      : [
+          ...new Set([
+            ...view.days.flatMap((day) =>
+              day.slots.flatMap((slot) => (slot.lessonNumber === null ? [] : [slot.lessonNumber])),
+            ),
+            ...view.days.flatMap((day) =>
+              (items.get(day.date) ?? []).flatMap((item) => {
+                const found = numberOf(item, day);
+                return found === null ? [] : [found];
+              }),
+            ),
+          ]),
+        ]
+          .sort((a, b) => a - b)
+          .map((number) => ({
+            key: String(number),
+            label: t('timetable.views.lessonNumber', { number }),
+            holds: (item: Item, day: ViewDay) => numberOf(item, day) === number,
+          }));
   return (
     <div className="grid gap-4">
       <div className="overflow-x-auto" data-axis={clock ? 'clock' : 'slots'}>
@@ -520,6 +539,11 @@ function WeekGrid({ view, language }: { view: TimetableView; language: Language 
                 <TableCell className="font-semibold">{row.label}</TableCell>
                 {view.days.map((day) => (
                   <TableCell key={day.date}>
+                    {lunchOf(
+                      day,
+                      row.key,
+                      (items.get(day.date) ?? []).some((item) => row.holds(item, day)),
+                    )}
                     {(items.get(day.date) ?? [])
                       .filter((item) => row.holds(item, day))
                       .map((item) => (
@@ -549,6 +573,56 @@ function WeekGrid({ view, language }: { view: TimetableView; language: Language 
       )}
     </div>
   );
+}
+
+/** The name of a lunch that covers the soat of a row, greyed, where the cell holds nothing else. */
+function lunchOf(day: ViewDay, rowKey: string, held: boolean) {
+  if (held || !rowKey.startsWith('soat-')) return null;
+  const number = Number(rowKey.slice('soat-'.length));
+  const lunch = day.breaks.find((one) => one.soats.includes(number));
+  return lunch === undefined ? null : (
+    <p className="text-muted-foreground" data-break="true">
+      {lunch.name}
+    </p>
+  );
+}
+
+/**
+ * The rows of a week of soats (task 11.41): one per soat, an item in the soat that holds its
+ * start, and a row by its time for each lesson in no soat, all in time order.
+ */
+function soatRows(
+  soats: ViewDay['slots'],
+  all: readonly Item[],
+  labelOf: (number: number) => string,
+): { key: string; label: string; holds: (item: Item, day: ViewDay) => boolean }[] {
+  const soatOf = (item: Item): number | null =>
+    item.kind === 'lesson'
+      ? item.lesson.lessonNumber
+      : (soats.find((slot) => slot.start <= item.start && item.start < slot.end)?.lessonNumber ??
+        null);
+  const rows = soats.map((slot) => ({
+    start: slot.start,
+    key: `soat-${String(slot.lessonNumber)}`,
+    label: labelOf(slot.lessonNumber ?? 0),
+    holds: (item: Item) => slot.lessonNumber !== null && soatOf(item) === slot.lessonNumber,
+  }));
+  const outside = [
+    ...new Set(
+      all
+        .filter((item) => soatOf(item) === null)
+        .map((item) => `${String(item.start)}-${String(item.end)}`),
+    ),
+  ].map((key) => {
+    const [start = 0, end = 0] = key.split('-').map(Number);
+    return {
+      start,
+      key: `time-${key}`,
+      label: `${timeText(start)}–${timeText(end)}`,
+      holds: (item: Item) => soatOf(item) === null && item.start === start && item.end === end,
+    };
+  });
+  return [...rows, ...outside].sort((a, b) => a.start - b.start);
 }
 
 /** The whole school on a day: classes as rows, lesson numbers as columns. */

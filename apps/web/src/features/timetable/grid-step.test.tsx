@@ -51,11 +51,11 @@ const DAY = {
   start: 480,
   end: 625,
   slots: [
-    { position: 1, kind: 'lesson' as const, start: 480, end: 525, lessonNumber: 1 },
-    { position: 2, kind: 'break' as const, start: 525, end: 530, lessonNumber: null },
-    { position: 3, kind: 'lesson' as const, start: 530, end: 575, lessonNumber: 2 },
-    { position: 4, kind: 'break' as const, start: 575, end: 580, lessonNumber: null },
-    { position: 5, kind: 'lesson' as const, start: 580, end: 625, lessonNumber: 3 },
+    { position: 1, kind: 'lesson' as const, start: 480, end: 525, lessonOrder: 1 },
+    { position: 2, kind: 'break' as const, start: 525, end: 530, lessonOrder: null },
+    { position: 3, kind: 'lesson' as const, start: 530, end: 575, lessonOrder: 2 },
+    { position: 4, kind: 'break' as const, start: 575, end: 580, lessonOrder: null },
+    { position: 5, kind: 'lesson' as const, start: 580, end: 625, lessonOrder: 3 },
   ],
 };
 
