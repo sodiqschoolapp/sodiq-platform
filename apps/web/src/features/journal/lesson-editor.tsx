@@ -33,7 +33,7 @@ import { downloadPlanFile } from '@/features/plans/plans-api';
 import { schoolDateText } from '@/lib/dates';
 import { lessonCardQuery } from './journal-api';
 import { WorkKindTag } from './work-kind-tag';
-import { readWorkAmount, refusalText, withPoint } from './work-amount';
+import { readWorkAmount, refusalText } from './work-amount';
 import { CodedName } from '@/components/coded-name';
 
 /**
@@ -420,7 +420,8 @@ function WorkRow({
           <input
             ref={field}
             className={cn(FIELD, 'w-20 text-center')}
-            inputMode="numeric"
+            // The decimal keypad; its comma is read as the point (task 11.38).
+            inputMode="decimal"
             autoComplete="off"
             // The work's header opened the editor: the total waits for the number.
             autoFocus={focus}
@@ -444,30 +445,6 @@ function WorkRow({
               send();
             }}
           />
-          {/* A point of its own (task 11.25b, review correction 1): a keypad may give a comma. */}
-          {enter && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="font-semibold"
-              data-editor-total-point="true"
-              aria-label={t('journal.refusals.point')}
-              title={t('journal.refusals.point')}
-              disabled={busy}
-              // The field keeps the focus: its blur would send the total before the point.
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                const input = field.current;
-                if (input === null) return;
-                const at = (input.selectionStart ?? input.value.length) + 1;
-                setTyped({ from: shown, text: withPoint(input) });
-                input.focus();
-                requestAnimationFrame(() => input.setSelectionRange(at, at));
-              }}
-            >
-              .
-            </Button>
-          )}
         </label>
         {enter && renamable && (
           <Button

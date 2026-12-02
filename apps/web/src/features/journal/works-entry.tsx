@@ -28,6 +28,7 @@ import {
   renameWork,
   saveLessonTopic,
   saveScores,
+  setNotGraded,
   setWorkNotHeld,
   setWorkTotal,
   showTyped,
@@ -76,6 +77,44 @@ export interface WorksEntry {
   busy: boolean;
   /** Whether a number waits for its save and the journal read after it (lesson mode). */
   waiting: (lessonId: string, studentId: string, work: JournalWork) => boolean;
+  /** Sends a number "not saved" again (task 11.38: a tap on the box tries again). */
+  retry: (lessonId: string, studentId: string, work: JournalWork) => void;
+}
+
+/**
+ * The edits of a lesson that lesson mode makes on the page itself (task 11.38; `07`, Lesson mode:
+ * "what the lesson card edits is on the page"): the card's own calls, with the correction of a
+ * correcting reader on each, and their confirmations. Each answers whether the server took it.
+ */
+export interface LessonEdits {
+  topic: (lesson: JournalLesson, topic: string, code?: string | null) => Promise<boolean>;
+  add: (
+    lesson: JournalLesson,
+    kind: JournalWork['kind'],
+    title: string,
+    code?: string | null,
+  ) => Promise<boolean>;
+  rename: (
+    lesson: JournalLesson,
+    work: JournalWork,
+    title: string,
+    code?: string | null,
+  ) => Promise<boolean>;
+  total: (lesson: JournalLesson, work: JournalWork, total: number) => void;
+  /** "Not held" (`09`: "the teacher marks it 'not held'"), with the count of its numbers asked first. */
+  notHeld: (lesson: JournalLesson, work: JournalWork) => void;
+  /** Deletes a work with no numbers and no total, as the card does. */
+  remove: (lesson: JournalLesson, work: JournalWork) => void;
+  /**
+   * "Mark the rest not graded" (`07`, Lesson status: "the teacher can set those cells to 'not
+   * graded' in one click"): the empty cells of the students waited for, one bulk action for Undo;
+   * `null` when the server refused it (the refusal is shown).
+   */
+  notGraded: (
+    lesson: JournalLesson,
+    work: JournalWork,
+  ) => Promise<{ filled: number; skipped: number } | null>;
+  busy: boolean;
 }
 
 /** A typed number on its way: the key is made once and sent again on a retry. */
@@ -114,6 +153,7 @@ export function useWorksEntry(
   correctionOf: (lessonId: string) => { reason: string } | undefined = () => undefined,
 ): {
   works: WorksEntry;
+  edits: LessonEdits;
   dialogs: React.JSX.Element;
 } {
   const { t, i18n } = useTranslation();
@@ -262,7 +302,7 @@ export function useWorksEntry(
   });
 
   const { mutate: saveScore, isPending: scoring } = score;
-  const { states } = saves;
+  const { states, retry: retryCell } = saves;
   const { mutate: run, mutateAsync: runAsync, isPending: changing } = change;
 
   const works = useMemo(
@@ -296,8 +336,11 @@ export function useWorksEntry(
       busy: scoring || changing,
       waiting: (lessonId, studentId, work) =>
         inFlight.has(signKey(lessonId, studentId, workKey(work))),
+      retry: (lessonId, studentId, work) => {
+        retryCell(signKey(lessonId, studentId, workKey(work)));
+      },
     }),
-    [grid.lessons, saveScore, scoring, changing, states, inFlight],
+    [grid.lessons, saveScore, scoring, changing, states, retryCell, inFlight],
   );
 
   const lesson = grid.lessons.find((one) => one.id === lessonOpen);
@@ -422,6 +465,103 @@ export function useWorksEntry(
     }
   };
 
+  const withCorrection = (lessonId: string) =>
+    correctionOf(lessonId) === undefined ? {} : { correction: correctionOf(lessonId) };
+
+  const saveTopic = (target: JournalLesson, topic: string, code?: string | null) =>
+    runAsync({
+      run: () =>
+        saveLessonTopic(target.id, {
+          topic,
+          baseTopic: target.topic ?? '',
+          ...(code === undefined ? {} : { topicCode: code, baseTopicCode: target.topicCode }),
+          ...withCorrection(target.id),
+        }),
+      ask: () => Promise.resolve(false),
+    }).then(
+      () => true,
+      () => false,
+    );
+
+  const add = (
+    target: JournalLesson,
+    kind: JournalWork['kind'],
+    title: string,
+    code?: string | null,
+  ) =>
+    // The form stays with its title until the server took it; a refusal is shown above it.
+    runAsync({
+      run: () =>
+        addWork(target.id, {
+          kind,
+          title,
+          ...(code === undefined || code === null ? {} : { code }),
+          ...withCorrection(target.id),
+        }),
+      ask: () => Promise.resolve(false),
+    }).then(
+      () => true,
+      () => false,
+    );
+
+  const edits: LessonEdits = {
+    topic: saveTopic,
+    add,
+    rename,
+    total: setTotal,
+    notHeld: (target, chosen) => {
+      const count = entriesIn(target, chosen);
+      const name = nameOfWork(chosen);
+      run({
+        code: 'not_held_confirm',
+        run: (confirmed) =>
+          setWorkNotHeld(target.id, {
+            column: columnOf(chosen),
+            notHeld: true,
+            version: chosen.version,
+            confirm: confirmed,
+            ...withCorrection(target.id),
+          }),
+        // `edge/journal`: "A confirmation names the count."
+        ask: () =>
+          confirm({
+            title: t('journal.lessonMode.notHeldTitle', { name }),
+            text: t('journal.lessonMode.notHeldNumbers', { count }),
+            action: t('journal.lessonMode.notHeld'),
+          }),
+      });
+    },
+    remove: (target, chosen) => {
+      deleteAt(target, chosen, nameOfWork(chosen));
+    },
+    notGraded: async (target, chosen) => {
+      const workId = chosen.id;
+      if (workId === null) return null;
+      try {
+        const answer = await setNotGraded(target.id, {
+          workIds: [workId],
+          ...withCorrection(target.id),
+        });
+        // One bulk action for Undo (`edge/journal`: "one cell or one bulk action").
+        record({
+          lessonId: target.id,
+          cells: answer.filled.map((one) => ({
+            studentId: one.studentId,
+            workId: one.workId,
+            version: one.version,
+          })),
+        });
+        await done();
+        return { filled: answer.filled.length, skipped: answer.skipped.length };
+      } catch (error) {
+        setFailure(error);
+        await done();
+        return null;
+      }
+    },
+    busy: scoring || changing,
+  };
+
   const aboveTotal =
     failure instanceof ApiFailure && failure.code === 'total_below_numbers'
       ? (failure.details ?? []).flatMap((detail) =>
@@ -465,43 +605,8 @@ export function useWorksEntry(
           focusKey={workOpen?.lessonId === lesson.id ? workOpen.key : null}
           nameOfWork={nameOfWork}
           keyOf={workKey}
-          onTopic={(topic, code) =>
-            runAsync({
-              run: () =>
-                saveLessonTopic(lesson.id, {
-                  topic,
-                  baseTopic: lesson.topic ?? '',
-                  ...(code === undefined
-                    ? {}
-                    : { topicCode: code, baseTopicCode: lesson.topicCode }),
-                  ...(correctionOf(lesson.id) === undefined
-                    ? {}
-                    : { correction: correctionOf(lesson.id) }),
-                }),
-              ask: () => Promise.resolve(false),
-            }).then(
-              () => true,
-              () => false,
-            )
-          }
-          onAdd={(kind, title, code) =>
-            // The form stays with its title until the server took it; a refusal is shown above it.
-            runAsync({
-              run: () =>
-                addWork(lesson.id, {
-                  kind,
-                  title,
-                  ...(code === undefined || code === null ? {} : { code }),
-                  ...(correctionOf(lesson.id) === undefined
-                    ? {}
-                    : { correction: correctionOf(lesson.id) }),
-                }),
-              ask: () => Promise.resolve(false),
-            }).then(
-              () => true,
-              () => false,
-            )
-          }
+          onTopic={(topic, code) => saveTopic(lesson, topic, code)}
+          onAdd={(kind, title, code) => add(lesson, kind, title, code)}
           onRename={(chosen, title, code) => rename(lesson, chosen, title, code)}
           onTotal={(chosen, total) => {
             setTotal(lesson, chosen, total);
@@ -518,5 +623,5 @@ export function useWorksEntry(
     </>
   );
 
-  return { works, dialogs };
+  return { works, edits, dialogs };
 }
