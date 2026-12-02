@@ -149,18 +149,10 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'The parent with portal access.',
   'features/people/parent-slips-page.tsx#column:people.parentSlips.state':
     "Whether the parent's slip is still to print, has been printed (where and when), or the parent has signed in.",
-  'features/people/parents-never-used-page.tsx#column:people.parentsNeverUsed.children':
-    "The parent's children.",
-  'features/people/parents-never-used-page.tsx#column:people.parentsNeverUsed.expired':
-    "Shows whether the slip's password has run out.",
-  'features/people/parents-never-used-page.tsx#column:people.parentsNeverUsed.login':
-    "The login of the parent's account.",
-  'features/people/parents-never-used-page.tsx#column:people.parentsNeverUsed.name':
-    'The parent whose account has never been signed in to.',
-  'features/people/parents-never-used-page.tsx#column:people.parentsNeverUsed.printedAt':
-    "When the parent's last slip was printed.",
-  'features/people/parents-never-used-page.tsx#column:people.parentsNeverUsed.validUntil':
-    "Until when the slip's password is valid.",
+  'features/people/parents-page.tsx#column:people.relatives.account':
+    "The state of the relative's family account: no account yet, waiting for the parent to choose a password, password chosen by the parent, or not the responsible relative.",
+  'features/people/parents-page.tsx#column:people.relatives.telegram':
+    "Whether a Telegram chat is linked to the relative's account.",
   'features/people/parents-page.tsx#column:people.relatives.elsewhere':
     'How many students of other branches the parent is linked to.',
   'features/people/parents-page.tsx#column:people.relatives.listName':

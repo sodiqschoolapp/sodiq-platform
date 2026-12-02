@@ -1348,44 +1348,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Lists the accounts of the branch that were never used, with login, creation date, whether the first password ran out and lock state. A name opens the staff record, where sign-in access is changed."
   },
   {
-   "id": "page:/people/parent-accounts",
-   "path": "/people/parent-accounts",
-   "title": {
-    "uz": "Hech kirmagan ota-onalar",
-    "ru": "Родители, не входившие ни разу",
-    "en": "Parents never signed in"
-   },
-   "roles": [
-    "super_admin",
-    "academic_vice_principal"
-   ],
-   "params": {},
-   "search": {
-    "q": {
-     "kind": "text"
-    },
-    "sort": {
-     "kind": "text"
-    },
-    "f": {
-     "kind": "record",
-     "keys": {
-      "expired": {
-       "kind": "enum",
-       "values": [
-        "yes"
-       ]
-      }
-     }
-    },
-    "open": {
-     "kind": "id"
-    }
-   },
-   "operations": [],
-   "description": "Lists the parent accounts whose printed slip was never used to sign in, with children, print date and whether the password expired. The list can be exported."
-  },
-  {
    "id": "page:/people/parents",
    "path": "/people/parents",
    "title": {
@@ -1409,10 +1371,26 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "f": {
      "kind": "record",
      "keys": {
+      "account": {
+       "kind": "enum",
+       "values": [
+        "chosen",
+        "none",
+        "not_responsible",
+        "waiting"
+       ]
+      },
       "phone": {
        "kind": "enum",
        "values": [
         "no_valid_phone"
+       ]
+      },
+      "telegram": {
+       "kind": "enum",
+       "values": [
+        "linked",
+        "not_linked"
        ]
       }
      }
@@ -1429,7 +1407,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "RelativesController_phoneMatch",
     "RelativesController_show"
    ],
-   "description": "Lists the parents and relatives of the branch's students with main phone and students. Opening one edits the record; filters find parents with no valid phone. Links lead to parents never signed in and the digest log."
+   "description": "Lists the parents and relatives of the branch's students with main phone and students. Opening one edits the record; filters find parents with no valid phone. For the Super Admin and the Academic Vice Principal it also shows each relative's family account (no account yet, waiting for a password, password chosen, not the responsible relative) and Telegram, filters by both and exports to Excel with the filters. Links lead to the families, the switch to family accounts until it is made, and the digest log."
   },
   {
    "id": "page:/people/parents/families",
@@ -4156,7 +4134,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/digest-log",
     "/people/head-teachers",
     "/people/never-used",
-    "/people/parent-accounts",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -4244,7 +4221,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/digest-log",
     "/people/head-teachers",
     "/people/never-used",
-    "/people/parent-accounts",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -4332,7 +4308,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/digest-log",
     "/people/head-teachers",
     "/people/never-used",
-    "/people/parent-accounts",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -4420,7 +4395,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/digest-log",
     "/people/head-teachers",
     "/people/never-used",
-    "/people/parent-accounts",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -4508,7 +4482,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/digest-log",
     "/people/head-teachers",
     "/people/never-used",
-    "/people/parent-accounts",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -4596,7 +4569,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/digest-log",
     "/people/head-teachers",
     "/people/never-used",
-    "/people/parent-accounts",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -4684,7 +4656,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/digest-log",
     "/people/head-teachers",
     "/people/never-used",
-    "/people/parent-accounts",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -4772,7 +4743,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/digest-log",
     "/people/head-teachers",
     "/people/never-used",
-    "/people/parent-accounts",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -4860,7 +4830,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/digest-log",
     "/people/head-teachers",
     "/people/never-used",
-    "/people/parent-accounts",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -5169,7 +5138,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/digest-log",
     "/people/head-teachers",
     "/people/never-used",
-    "/people/parent-accounts",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -5253,7 +5221,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/digest-log",
     "/people/head-teachers",
     "/people/never-used",
-    "/people/parent-accounts",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -17661,15 +17628,15 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Whether the parent's slip is still to print, has been printed (where and when), or the parent has signed in."
   },
   {
-   "id": "features/people/parents-never-used-page.tsx#column:people.parentsNeverUsed.children",
+   "id": "features/people/parents-page.tsx#column:people.relatives.account",
    "kind": "column",
    "label": {
-    "uz": "Farzandlari",
-    "ru": "Дети",
-    "en": "Children"
+    "uz": "Akkaunt",
+    "ru": "Аккаунт",
+    "en": "Account"
    },
    "pages": [
-    "/people/parent-accounts"
+    "/people/parents"
    ],
    "parent": null,
    "roles": [
@@ -17678,107 +17645,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": "The parent's children."
-  },
-  {
-   "id": "features/people/parents-never-used-page.tsx#column:people.parentsNeverUsed.expired",
-   "kind": "column",
-   "label": {
-    "uz": "Muddati oʻtgan",
-    "ru": "Истёк",
-    "en": "Expired"
-   },
-   "pages": [
-    "/people/parent-accounts"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "academic_vice_principal"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Shows whether the slip's password has run out."
-  },
-  {
-   "id": "features/people/parents-never-used-page.tsx#column:people.parentsNeverUsed.login",
-   "kind": "column",
-   "label": {
-    "uz": "Login",
-    "ru": "Логин",
-    "en": "Login"
-   },
-   "pages": [
-    "/people/parent-accounts"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "academic_vice_principal"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "The login of the parent's account."
-  },
-  {
-   "id": "features/people/parents-never-used-page.tsx#column:people.parentsNeverUsed.name",
-   "kind": "column",
-   "label": {
-    "uz": "Ota-ona",
-    "ru": "Родитель",
-    "en": "Parent"
-   },
-   "pages": [
-    "/people/parent-accounts"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "academic_vice_principal"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "The parent whose account has never been signed in to."
-  },
-  {
-   "id": "features/people/parents-never-used-page.tsx#column:people.parentsNeverUsed.printedAt",
-   "kind": "column",
-   "label": {
-    "uz": "Varaqa chop etilgan",
-    "ru": "Бланк напечатан",
-    "en": "Slip printed"
-   },
-   "pages": [
-    "/people/parent-accounts"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "academic_vice_principal"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "When the parent's last slip was printed."
-  },
-  {
-   "id": "features/people/parents-never-used-page.tsx#column:people.parentsNeverUsed.validUntil",
-   "kind": "column",
-   "label": {
-    "uz": "Amal qiladi",
-    "ru": "Действует до",
-    "en": "Valid until"
-   },
-   "pages": [
-    "/people/parent-accounts"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "academic_vice_principal"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Until when the slip's password is valid."
+   "description": "The state of the relative's family account: no account yet, waiting for the parent to choose a password, password chosen by the parent, or not the responsible relative."
   },
   {
    "id": "features/people/parents-page.tsx#column:people.relatives.elsewhere",
@@ -17863,6 +17730,26 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "The students of this branch the parent is linked to."
+  },
+  {
+   "id": "features/people/parents-page.tsx#column:people.relatives.telegram",
+   "kind": "column",
+   "label": {
+    "uz": "Telegram",
+    "ru": "Telegram",
+    "en": "Telegram"
+   },
+   "pages": [
+    "/people/parents"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Whether a Telegram chat is linked to the relative's account."
   },
   {
    "id": "features/people/people-page.tsx#tab:people.headTeachersLink",

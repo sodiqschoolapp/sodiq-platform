@@ -1194,7 +1194,12 @@ describe('the Parent accounts', () => {
         .post('/api/people/relatives/export')
         .set('Cookie', cookie)
         .set(BRANCH_HEADER, branch)
-        .send({ columns: ['name', 'account', 'telegram'], selection: 'matching', search: '', ...body })
+        .send({
+          columns: ['name', 'account', 'telegram'],
+          selection: 'matching',
+          search: '',
+          ...body,
+        })
         .buffer(true)
         .parse(binary);
 
@@ -1268,9 +1273,7 @@ describe('the Parent accounts', () => {
       expect(await idsOf('?account=none')).toEqual(sorted([s.none, s.portalOff]));
       expect(await idsOf('?account=waiting')).toEqual(sorted([s.waiting, s.reset]));
       expect(await idsOf('?account=chosen')).toEqual([s.chosen]);
-      expect(await idsOf('?account=not_responsible')).toEqual(
-        sorted([s.notResponsible, s.before]),
-      );
+      expect(await idsOf('?account=not_responsible')).toEqual(sorted([s.notResponsible, s.before]));
       expect(await idsOf('?telegram=linked')).toEqual(sorted([s.chosen, s.notResponsible]));
       expect(await idsOf('?telegram=not_linked')).toEqual(
         sorted([s.none, s.waiting, s.reset, s.portalOff, s.before]),
@@ -1310,7 +1313,11 @@ describe('the Parent accounts', () => {
       const answer = await listOf('', t.principal);
       expect(answer.relatives.find((row) => row.id === relativeId)?.account).toBeNull();
       expect(answer.familyAccountsSwitched).toBeNull();
-      for (const query of ['?account=none', '?telegram=linked', '?account=chosen&telegram=linked']) {
+      for (const query of [
+        '?account=none',
+        '?telegram=linked',
+        '?account=chosen&telegram=linked',
+      ]) {
         refusedWith(
           await t.get(`/api/people/relatives${query}`, t.north, t.principal),
           403,

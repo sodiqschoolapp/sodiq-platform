@@ -18,12 +18,7 @@ import {
   type PrintedParentSlips,
 } from '@sodiq/shared';
 import { RequestId } from '../../http/request-id.js';
-import {
-  Returns,
-  ValidBody,
-  ValidParams,
-  ReturnsNothing,
-} from '../../http/schemas.js';
+import { Returns, ValidBody, ValidParams, ReturnsNothing } from '../../http/schemas.js';
 import { Requires } from '../access/access.decorators.js';
 import { CurrentAccess, type Access } from '../access/permission.guard.js';
 import { ParentAccounts } from './parent-accounts.service.js';

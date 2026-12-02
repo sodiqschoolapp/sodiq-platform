@@ -60,10 +60,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Lists the Head Teachers of the branch with the subjects they oversee and from and until when. Appointments are made on the account of a staff record.',
   'page:/people/never-used':
     'Lists the accounts of the branch that were never used, with login, creation date, whether the first password ran out and lock state. A name opens the staff record, where sign-in access is changed.',
-  'page:/people/parent-accounts':
-    'Lists the parent accounts whose printed slip was never used to sign in, with children, print date and whether the password expired. The list can be exported.',
   'page:/people/parents':
-    "Lists the parents and relatives of the branch's students with main phone and students. Opening one edits the record; filters find parents with no valid phone. Links lead to parents never signed in and the digest log.",
+    "Lists the parents and relatives of the branch's students with main phone and students. Opening one edits the record; filters find parents with no valid phone. For the Super Admin and the Academic Vice Principal it also shows each relative's family account (no account yet, waiting for a password, password chosen, not the responsible relative) and Telegram, filters by both and exports to Excel with the filters. Links lead to the families, the switch to family accounts until it is made, and the digest log.",
   'page:/people/report/$kind/$id':
     'Produces the personal data report of one student, staff member or relative: every stored detail, history, marks and attendance. The report is logged as an export and can be printed.',
   'page:/people/reset-entries':

@@ -707,7 +707,11 @@ describe('brothers and sisters under one responsible relative (task 11.33)', () 
       const a = await f.student(
         [
           f.newRelative(f.phone(), { fullName: 'Gulnora Tursunova' }),
-          f.newRelative(null, { fullName: 'Jamshid Tursunov', mainContact: false, relationship: onA }),
+          f.newRelative(null, {
+            fullName: 'Jamshid Tursunov',
+            mainContact: false,
+            relationship: onA,
+          }),
         ],
         t.north,
         { firstName: 'Kamola' },
