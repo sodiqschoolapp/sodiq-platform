@@ -8586,6 +8586,7 @@ export const uz: Texts<'one' | 'other'> = {
       title: '{{number}}-dars · {{date}}',
       titleNoNumber: '{{date}} darsi',
       slotOfDay: 'Kunning {{slot}}-soati',
+      slotTime: '{{start}}–{{end}}',
       topic: 'Mavzu',
       notDelivered: 'Mavzu oʻtilmadi',
       markNotDelivered: 'Mavzu oʻtilmadi',

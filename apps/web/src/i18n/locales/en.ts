@@ -8508,6 +8508,7 @@ export const en = {
       title: 'Lesson {{number}} · {{date}}',
       titleNoNumber: 'Lesson of {{date}}',
       slotOfDay: 'Period {{slot}} of the day',
+      slotTime: '{{start}}–{{end}}',
       topic: 'Topic',
       notDelivered: 'Topic not delivered',
       markNotDelivered: 'Topic not delivered',

@@ -1363,9 +1363,7 @@ export function JournalGridView({
             first: today
               ? t('journal.grid.today')
               : `${t(`dates.weekdaysShort.${String(weekdayOf(lesson.date))}` as 'dates.weekdaysShort.1')}, ${shortDate(lesson.date)}`,
-            second:
-              reason ??
-              slotOrTime(t, lesson),
+            second: reason ?? slotOrTime(t, lesson),
             whole: [first, status?.text ?? '', second].filter((part) => part !== '').join(' · '),
           }
         : null;

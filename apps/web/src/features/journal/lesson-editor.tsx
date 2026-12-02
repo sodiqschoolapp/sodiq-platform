@@ -117,7 +117,10 @@ export function LessonEditor({
         <div className="grid gap-5 text-sm">
           <p className="text-muted-foreground" data-card-slot="true">
             {lesson.slot === null
-              ? `${timeText(lesson.start)}–${timeText(lesson.end)}`
+              ? t('journal.card.slotTime', {
+                  start: timeText(lesson.start),
+                  end: timeText(lesson.end),
+                })
               : t('journal.card.slotOfDay', { slot: lesson.slot })}
           </p>
           <FailureAlert error={failure} />

@@ -9026,6 +9026,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       title: 'Урок {{number}} · {{date}}',
       titleNoNumber: 'Урок {{date}}',
       slotOfDay: '{{slot}}-й урок дня',
+      slotTime: '{{start}}–{{end}}',
       topic: 'Тема',
       notDelivered: 'Тема не пройдена',
       markNotDelivered: 'Тема не пройдена',

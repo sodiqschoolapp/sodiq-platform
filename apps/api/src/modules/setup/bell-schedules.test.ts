@@ -337,6 +337,24 @@ describe('the bell schedule', () => {
       expect(lines.slice(heading + 1).map((one) => one.values[column])).toEqual([7, 7]);
     });
 
+    it('the version file numbers the 14:00 lesson 7 on Monday and Friday by the bells of its start', async () => {
+      const s = await aeroport();
+      const file = await request(t.kit.server)
+        .post(`/api/timetable/versions/${s.version}/export`)
+        .set('Cookie', t.admin)
+        .set(BRANCH_HEADER, s.branch)
+        .buffer(true)
+        .parse(binary)
+        .send({ kind: 'class', classId: s.classId, format: 'xlsx' });
+      expect(file.status).toBe(200);
+      const { lines } = await linesOf(file.body as Buffer);
+      // In the account's language (uz).
+      const heading = lines.findIndex((one) => one.values[0] === 'Hafta kuni');
+      const column = lines[heading]?.values.indexOf('Soat') ?? -1;
+      expect(column).toBeGreaterThan(0);
+      expect(lines.slice(heading + 1).map((one) => one.values[column])).toEqual([7, 7]);
+    });
+
     it('a branch with no bell schedule keeps the place among the lesson slots', async () => {
       const s = await aeroport({ bells: false });
       const view = await classWeek(s.branch, s.classId);

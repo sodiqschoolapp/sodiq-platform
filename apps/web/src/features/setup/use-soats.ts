@@ -24,9 +24,7 @@ export const bellVersionsQuery = (branchId: string | null) =>
 export function bellsOn(versions: readonly BellScheduleVersion[], date: string): Bells | null {
   const version = versions.find(
     (one) =>
-      !one.withdrawn &&
-      one.validFrom <= date &&
-      (one.validUntil === null || date < one.validUntil),
+      !one.withdrawn && one.validFrom <= date && (one.validUntil === null || date < one.validUntil),
   );
   return version === undefined ? null : version.soats;
 }

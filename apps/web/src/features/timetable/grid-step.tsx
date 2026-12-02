@@ -197,7 +197,9 @@ export function GridStep({
     const soats = new Set(
       (board?.weekdays ?? []).flatMap((weekday) => {
         const cell = board?.cellAt(weekday, position) ?? null;
-        return cell === null || data === undefined ? [] : [soatOf(data.facts.startDate, cell.start)];
+        return cell === null || data === undefined
+          ? []
+          : [soatOf(data.facts.startDate, cell.start)];
       }),
     );
     const [only] = [...soats];

@@ -173,7 +173,9 @@ function lessonLabel(lesson: JournalLesson, texts: JournalExportTexts): string {
     dateText(lesson.date),
     weekday,
     // A lesson in no soat shows its time (task 11.41; `03`, Bell schedule).
-    lesson.slot === null ? `${timeText(lesson.start)}–${timeText(lesson.end)}` : String(lesson.slot),
+    lesson.slot === null
+      ? `${timeText(lesson.start)}–${timeText(lesson.end)}`
+      : String(lesson.slot),
   ].join(' ');
 }
 
