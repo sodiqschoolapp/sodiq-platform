@@ -107,7 +107,7 @@ export const JOURNAL_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     kind: 'change',
     group: 'journal',
     description:
-      'Adds a classwork or a homework with a title (at most 60 characters) to a held lesson; it is written into the lesson’s plan item.',
+      'Adds a classwork or a homework with a title (at most 100 characters) to a held lesson; it is written into the lesson’s plan item.',
     basis: { kind: 'create' },
     records: ['path:lessonId'],
   },

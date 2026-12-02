@@ -12315,7 +12315,7 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
                 "properties": {
                   "title": {
                     "type": "string",
-                    "maxLength": 60
+                    "maxLength": 100
                   },
                   "code": {
                     "nullable": true,
@@ -12341,7 +12341,7 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
                 "properties": {
                   "title": {
                     "type": "string",
-                    "maxLength": 60
+                    "maxLength": 100
                   },
                   "code": {
                     "nullable": true,
@@ -13081,7 +13081,7 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
                 "properties": {
                   "title": {
                     "type": "string",
-                    "maxLength": 60
+                    "maxLength": 100
                   },
                   "code": {
                     "nullable": true,
@@ -13107,7 +13107,7 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
                 "properties": {
                   "title": {
                     "type": "string",
-                    "maxLength": 60
+                    "maxLength": 100
                   },
                   "code": {
                     "nullable": true,
@@ -24010,7 +24010,7 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
                   },
                   "title": {
                     "type": "string",
-                    "maxLength": 60
+                    "maxLength": 100
                   },
                   "code": {
                     "nullable": true,
@@ -24041,7 +24041,7 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
                   },
                   "title": {
                     "type": "string",
-                    "maxLength": 60
+                    "maxLength": 100
                   },
                   "code": {
                     "nullable": true,
@@ -24237,7 +24237,7 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
                   },
                   "title": {
                     "type": "string",
-                    "maxLength": 60
+                    "maxLength": 100
                   },
                   "code": {
                     "nullable": true,
@@ -24268,7 +24268,7 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
                   },
                   "title": {
                     "type": "string",
-                    "maxLength": 60
+                    "maxLength": 100
                   },
                   "code": {
                     "nullable": true,
