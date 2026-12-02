@@ -390,12 +390,15 @@ export function LessonMode({
   );
 }
 
-/** A student's name on up to two lines, never broken inside a word (`07`, Names). */
+/**
+ * A student's name on up to two lines, never broken inside a word (`07`, Names):
+ * one line when it fits, the second only where the row is too narrow (owner,
+ * 2 December 2026: surname and name were always on two lines).
+ */
 function StudentName({ student }: { student: JournalStudent }) {
   return (
-    <span className="grid min-w-0 font-medium" data-student-name="true">
-      <span className="truncate">{student.lastName}</span>
-      <span className="truncate">{student.firstName}</span>
+    <span className="line-clamp-2 min-w-0 font-medium break-normal" data-student-name="true">
+      {student.lastName} {student.firstName}
     </span>
   );
 }
