@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   classDisplayName,
+  minutesOf as minutesOfTime,
   dayAnswerSchema,
   dayChangeAnswerSchema,
   dayLessonSchema,
@@ -42,6 +43,7 @@ import { Audit } from '../audit/audit.service.js';
 import { branchOf } from '../classes/classes.service.js';
 import { Notifications } from '../notifications/notifications.service.js';
 import { loadCalendarSettings } from '../setup/calendar-state.js';
+import { bellsOn, loadBells } from '../setup/bells-state.js';
 import { dayOf, loadStore } from '../setup/day-template-state.js';
 import { lockOpenQuarter } from '../setup/closed-quarters.js';
 import { notFound } from '../setup/setup-refusals.js';
@@ -71,6 +73,7 @@ import {
   type StoredDayLesson,
   type StoredDayResult,
 } from './stored-day.js';
+import { soatTwoLessons } from './soat-refusals.js';
 import { Timetable } from './timetable.service.js';
 import { sendWeekChanges, snapshotDates, snapshotWeek } from './week-changes.js';
 
@@ -308,7 +311,8 @@ export class TimetableDayChanges {
       'timetable.lesson_move',
       {
         date: input.date,
-        lessonNumber: String(input.lessonNumber),
+        lessonNumber: String(input.lessonNumber ?? ''),
+        lessonStart: input.lessonStart ?? '',
         roomId: input.roomId ?? '',
         reason: input.reason,
       },
@@ -847,10 +851,14 @@ export class TimetableDayChanges {
       lesson: first,
       date: input.date,
       lessonNumber: input.lessonNumber,
+      lessonStart: input.lessonStart === undefined ? undefined : minutesOfTime(input.lessonStart),
       count: pair.length,
     });
     if (moments === null) {
       throw new ApiException('move_no_slot', 409);
+    }
+    if (!Array.isArray(moments)) {
+      throw soatTwoLessons(moments.twoLessons);
     }
     const target = new Map(pair.map((one, at) => [one.blockId, moments[at]]));
     const placed = (one: StoredDayLesson): StoredDayLesson => {
@@ -954,7 +962,8 @@ export class TimetableDayChanges {
       newValue: {
         ...valuesOf({ ...placed(lesson), teacherId: checked.teacherIds.get(id) ?? null }),
         lessonIds,
-        lessonNumber: input.lessonNumber,
+        lessonNumber: input.lessonNumber ?? null,
+        lessonStart: input.lessonStart ?? null,
         teacherIds: Object.fromEntries(checked.teacherIds),
         reason: input.reason,
         warnings: checked.warnings.map((one) => one.rule),
@@ -1394,7 +1403,40 @@ export async function longestDayOn(
     grades.map((one) => one.grade),
     date,
   );
-  return Math.max(0, ...days.flat().map((slot) => slot.lessonNumber));
+  // With a bell schedule, every soat it has (task 11.41, decision 11).
+  const bells = bellsOn(await loadBells(transaction), branchId, date);
+  if (bells !== null && days.some((day) => day.length > 0)) return bells.length;
+  return Math.max(0, ...days.flat().map((slot) => slot.lessonNumber ?? 0));
+}
+
+/**
+ * The break slots of a grade's day on a date that cover a soat of the bell
+ * schedule (lunch), with their names (task 11.41; `03`, Bell schedule: "A slot
+ * of break kind that covers a soat (lunch) shows its name in that soat").
+ */
+export async function gradeBreaksOn(
+  transaction: Transaction,
+  branchId: string,
+  grade: number,
+  date: string,
+): Promise<{ name: string; soats: number[] }[]> {
+  const branch = await transaction
+    .selectFrom('branches')
+    .select('working_weekdays')
+    .where('id', '=', branchId)
+    .executeTakeFirstOrThrow();
+  const [settings, store] = await Promise.all([
+    loadCalendarSettings(transaction, branch.working_weekdays),
+    loadStore(transaction),
+  ]);
+  const found = dayOn(grade, date, settings);
+  if (!found.lessons) return [];
+  const timed = dayOf(store, found.dayTemplateId, date);
+  return (timed?.slots ?? []).flatMap((slot) =>
+    slot.kind === 'break' && slot.soatsCovered.length > 0
+      ? [{ name: slot.name, soats: [...slot.soatsCovered] }]
+      : [],
+  );
 }
 
 /** The lesson slots of the day of each grade on a date, in the order of the grades. */
@@ -1419,10 +1461,9 @@ export async function gradeSlotsOn(
     if (!found.lessons) return [];
     const timed = dayOf(store, found.dayTemplateId, date);
     if (timed === null) return [];
-    return timed.day.slots.flatMap((slot) =>
-      slot.lessonNumber === null
-        ? []
-        : [{ lessonNumber: slot.lessonNumber, start: slot.start, end: slot.end }],
+    // The soat of each lesson slot (task 11.41), `null` for one in no soat.
+    return timed.slots.flatMap((slot) =>
+      slot.kind !== 'lesson' ? [] : [{ lessonNumber: slot.soat, start: slot.start, end: slot.end }],
     );
   });
 }

@@ -60,7 +60,7 @@ export async function firstLessonStartOn(
     const timed = dayOf(store, found.dayTemplateId, date);
     if (timed === null) continue;
     for (const slot of timed.slots) {
-      if (slot.lessonNumber !== null && (first === null || slot.start < first)) {
+      if (slot.kind === 'lesson' && (first === null || slot.start < first)) {
         first = slot.start;
       }
     }

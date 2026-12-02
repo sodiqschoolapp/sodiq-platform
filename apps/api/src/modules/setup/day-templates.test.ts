@@ -65,9 +65,7 @@ describe('day templates', () => {
     expect(created.status).toBe(201);
     const template = dayTemplateSchema.parse(created.body);
     expect(template.date).toBe(TODAY);
-    expect(
-      template.slots.map((slot) => [slot.name, slot.start, slot.end, slot.lessonNumber]),
-    ).toEqual([
+    expect(template.slots.map((slot) => [slot.name, slot.start, slot.end, slot.soat])).toEqual([
       ['Lesson 45', at(8, 30), at(9, 15), 1],
       ['Break 15', at(9, 15), at(9, 30), null],
       ['Lesson 45', at(9, 30), at(10, 15), 2],

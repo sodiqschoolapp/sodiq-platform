@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { planImpactSchema } from './plans.js';
 import { schoolDateSchema } from './academic-year.js';
 import { DAY_CHANGE_REASON_MAX, dayLessonSchema } from './day-changes.js';
+import { timeOfDaySchema } from './day-templates.js';
 import { heldDataSchema } from './held-data.js';
 
 /**
@@ -24,9 +25,11 @@ const sortedDistinct = (values: readonly number[]) =>
   values.every((value, index) => index === 0 || (values[index - 1] ?? value) < value);
 
 /**
- * The classes, the date and the lesson numbers: each class's slots of those
- * numbers on its own day of the date (decision 2). The screen's "Every class
- * of the branch" sends every class (decision 3).
+ * The classes, the date and the soats (`03`, Bell schedule; in a branch with no
+ * bell schedule, the numbers among the day's lesson slots; task 11.41): each
+ * class's lesson slots of those soats on its own day of the date (decision 2);
+ * a soat that is no lesson slot of a class is skipped for it. The screen's
+ * "Every class of the branch" sends every class (decision 3).
  */
 const scopeShape = {
   date: schoolDateSchema,
@@ -36,6 +39,23 @@ const scopeShape = {
     .min(1)
     .max(BULK_CANCEL_LESSON_MAX)
     .refine(sortedDistinct, { message: 'Sorted, each number once.' }),
+  /**
+   * Which lessons are meant where a soat holds two lesson slots of a chosen class (task 11.41,
+   * decision 1): their starts, one or both; refused with `soat_two_lessons` until given.
+   */
+  picks: z
+    .array(
+      z.strictObject({
+        classId: z.uuid(),
+        lessonNumber: z.int().min(1).max(BULK_CANCEL_LESSON_MAX),
+        lessonStarts: z.array(timeOfDaySchema).min(1).max(BULK_CANCEL_LESSON_MAX),
+      }),
+    )
+    .max(500)
+    .refine((picks) => distinct(picks.map((one) => `${one.classId}|${String(one.lessonNumber)}`)), {
+      message: 'One pick for each class and soat.',
+    })
+    .default([]),
 };
 
 /** What the check of a bulk cancel takes (`POST /api/timetable/bulk-cancels/check`). */

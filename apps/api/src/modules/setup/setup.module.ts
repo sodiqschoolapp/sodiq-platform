@@ -11,6 +11,8 @@ import { Calendar } from './calendar.service.js';
 import { DemoClockController } from './demo-clock.controller.js';
 import { DemoClockService } from './demo-clock.service.js';
 import { DayTemplatesController } from './day-templates.controller.js';
+import { BellSchedulesController } from './bell-schedules.controller.js';
+import { BellSchedules } from './bell-schedules.service.js';
 import { DayTemplates } from './day-templates.service.js';
 import { Buildings } from './buildings.service.js';
 import { DivisionsController } from './divisions.controller.js';
@@ -55,6 +57,7 @@ import { Subscriptions } from './subscriptions.service.js';
     DivisionsController,
     AcademicYearsController,
     DayTemplatesController,
+    BellSchedulesController,
     CalendarController,
     SettingsController,
     DemoClockController,
@@ -72,6 +75,7 @@ import { Subscriptions } from './subscriptions.service.js';
     AcademicYears,
     QuarterLessons,
     DayTemplates,
+    BellSchedules,
     TemplateLessons,
     Calendar,
     Settings,

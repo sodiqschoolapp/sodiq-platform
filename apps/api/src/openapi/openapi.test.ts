@@ -382,6 +382,8 @@ describe('OpenAPI document', () => {
         '/api/setup/academic-years/{id}/quarters/preview',
         '/api/setup/academic-years/{id}/start',
         '/api/setup/attendance-values',
+        '/api/setup/bell-schedule',
+        '/api/setup/bell-schedule/versions',
         '/api/setup/branch',
         '/api/setup/branch/go-live',
         '/api/setup/branches',

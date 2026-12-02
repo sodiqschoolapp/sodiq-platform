@@ -1,3 +1,4 @@
+import { useSoats } from '@/features/setup/use-soats';
 import { draggable } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import { classDisplayName, type GridAnswer } from '@sodiq/shared';
 import { mixedPartners, type PatternModel } from '@sodiq/timetable-rules';
@@ -282,6 +283,7 @@ export function GridToPlace({
   onSuggest: (entry: ToPlaceEntry, partnerRowId: string | undefined) => void;
 }): React.JSX.Element {
   const { t, i18n } = useTranslation();
+  const { soatOf } = useSoats();
   const { entries, complete } = toPlace(grid, model);
   // Task 5.8a: a left block of a copied row is told under that row's entry too.
   const leftOf = (entry: ToPlaceEntry): string[] =>
@@ -303,6 +305,7 @@ export function GridToPlace({
           ),
         }))
         .filter((block) => block.lessons.length > 0),
+      (start) => soatOf(grid.facts.startDate, start),
     );
   const classes = [
     ...grid.classes.filter((one) => one.id === classId),

@@ -20,6 +20,20 @@ export {
   type SlotKind,
 } from './day.js';
 export {
+  bellProblems,
+  chooseSoat,
+  numberDay,
+  sameBells,
+  slotsOfSoat,
+  soatAt,
+  soatOfLesson,
+  type Bell,
+  type BellProblems,
+  type SoatChoice,
+  type Bells,
+  type NumberedSlot,
+} from './bells.js';
+export {
   dayOn,
   entryCovers,
   isSchoolDay,

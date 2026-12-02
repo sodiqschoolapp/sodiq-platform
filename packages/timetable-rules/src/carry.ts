@@ -67,6 +67,8 @@ export type CarryChange =
       readonly kind: 'entry_room';
       readonly weekday: number;
       readonly slotPosition: number;
+      /** The weekly start of the entry where the side read gives it (task 11.41). */
+      readonly start?: number | null;
       readonly before: string | null;
       readonly after: string | null;
     });
@@ -133,6 +135,8 @@ const ROW_FIELDS: readonly RowField[] = [
 interface PlacementUnit extends ChangeUnit {
   readonly weekday: number;
   readonly slotPosition: number;
+  /** The weekly start of the place, where the side read gives it (task 11.41: its soat is shown). */
+  readonly start: number | null;
 }
 
 /** One difference of a version against another. */
@@ -255,6 +259,7 @@ export function versionDifferences(before: DiffVersion, after: DiffVersion): Ver
     ...unitOf(row),
     weekday: entry.weekday,
     slotPosition: entry.slotPosition,
+    start: entry.start ?? null,
   });
   for (const [key, now] of afterPlaces) {
     const was = beforePlaces.get(key);

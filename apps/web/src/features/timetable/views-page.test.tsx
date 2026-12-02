@@ -53,6 +53,8 @@ const day = (date: string, fields: Partial<ViewDay> = {}): ViewDay => ({
     { lessonNumber: 1, start: 480, end: 525 },
     { lessonNumber: 2, start: 535, end: 580 },
   ],
+  soats: false,
+  breaks: [],
   ...fields,
 });
 
@@ -268,7 +270,65 @@ describe('the timetable views', () => {
     await waitFor(() => {
       expect(document.querySelector('[data-axis]')?.getAttribute('data-axis')).toBe('slots');
     });
-    expect(rowsDrawn().map((one) => one[0])).toEqual(['Lesson 1', 'Lesson 2']);
+    expect(rowsDrawn().map((one) => one[0])).toEqual(['Period 1', 'Period 2']);
+  });
+
+  // Task 11.41 (`06`, Views and outputs): the soats of the bell schedule are the rows, a lunch
+  // shows its name in its soat, greyed, and a lesson in no soat gets a row by its time.
+  const SOATS = [0, 1, 2, 3, 4, 5, 6, 7].map((index) => ({
+    lessonNumber: index + 1,
+    start: 540 + index * 50,
+    end: 580 + index * 50,
+  }));
+  const soatDay = (date: string, fields: Partial<ViewDay> = {}) =>
+    day(date, { slots: SOATS, soats: true, breaks: [{ name: 'Tushlik', soats: [6] }], ...fields });
+
+  it('draws a week by the soats of the bell schedule, with lunch and a lesson in no soat', async () => {
+    await openPage(
+      viewOf({
+        span: 'week',
+        days: [
+          soatDay('2026-10-12'),
+          soatDay('2026-10-16', { breaks: [{ name: 'Juma tushligi', soats: [5, 6] }] }),
+        ],
+        lessons: [
+          lesson(1, { date: '2026-10-12', start: 840, end: 880, lessonNumber: 7 }),
+          lesson(2, { date: '2026-10-16', start: 840, end: 880, lessonNumber: 7 }),
+          lesson(3, { date: '2026-10-12', start: 480, end: 520, lessonNumber: null }),
+        ],
+      }),
+      { address: '/timetable/views?kind=teacher&span=week' },
+    );
+    await waitFor(() => {
+      expect(document.querySelector('[data-axis]')?.getAttribute('data-axis')).toBe('slots');
+    });
+    const rows = rowsDrawn();
+    expect(rows.map((one) => one[0])).toEqual([
+      '08:00–08:40',
+      ...[1, 2, 3, 4, 5, 6, 7, 8].map((number) => `Period ${String(number)}`),
+    ]);
+    const period = (number: number) =>
+      [...document.querySelectorAll('tbody tr')][number] as HTMLTableRowElement;
+    // Row 7 (after the time row): the 14:00 lesson on Monday and on Friday.
+    expect(period(7).querySelectorAll('td')[1]?.textContent).toContain('Mathematics');
+    expect(period(7).querySelectorAll('td')[2]?.textContent).toContain('Mathematics');
+    expect(period(6).querySelectorAll('td')[1]?.textContent).toBe('Tushlik');
+    expect(period(5).querySelectorAll('td')[2]?.textContent).toBe('Juma tushligi');
+    expect(period(5).querySelectorAll('td')[1]?.textContent).toBe('');
+  });
+
+  it('draws a week by clock time when its days have other soats (a new bell schedule mid-week)', async () => {
+    await openPage(
+      viewOf({
+        span: 'week',
+        days: [soatDay('2026-10-12'), soatDay('2026-10-13', { slots: SOATS.slice(0, 7) })],
+        lessons: [lesson(1, { date: '2026-10-12', start: 840, end: 880, lessonNumber: 7 })],
+      }),
+      { address: '/timetable/views?kind=teacher&span=week' },
+    );
+    await waitFor(() => {
+      expect(document.querySelector('[data-axis]')?.getAttribute('data-axis')).toBe('clock');
+    });
   });
 
   it('lists the school by class and lesson number', async () => {

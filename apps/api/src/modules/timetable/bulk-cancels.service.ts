@@ -4,6 +4,7 @@ import {
   bulkCancelAnswerSchema,
   bulkCancelCheckAnswerSchema,
   classDisplayName,
+  minutesOf as minutesOfTime,
   type BulkCancelAnswer,
   type BulkCancelBody,
   type BulkCancelCheckAnswer,
@@ -28,6 +29,7 @@ import { DAY_REFUSALS, classSlotsOn, dayLessonsOf } from './day-changes.service.
 import { dayBeginnings } from './dated-check.js';
 import { dataHeldBy } from './lesson-data.js';
 import { PUBLISH_LOCK, lockPublishChain, refusingPublish } from './publish.service.js';
+import { soatTwoLessons } from './soat-refusals.js';
 import { storedLessonsOn, type StoredDayLesson } from './stored-day.js';
 import { sendWeekChanges, snapshotWeek } from './week-changes.js';
 import { PlanFollow } from '../plans/plan-follow.js';
@@ -224,6 +226,14 @@ export class TimetableBulkCancels {
                 date: input.date,
                 classIds: [...input.classIds].sort().join(','),
                 lessonNumbers: input.lessonNumbers.join(','),
+                // Task 11.41: the lessons picked in a soat that holds two.
+                picks: [...input.picks]
+                  .map(
+                    (one) =>
+                      `${one.classId}:${String(one.lessonNumber)}:${[...one.lessonStarts].sort().join('/')}`,
+                  )
+                  .sort()
+                  .join(','),
                 reason: input.reason,
                 blocks: [...input.blocks]
                   .sort((a, b) => a.blockId.localeCompare(b.blockId))
@@ -398,6 +408,7 @@ export class TimetableBulkCancels {
         date: input.date,
         classIds: [...input.classIds].sort(),
         lessonNumbers: [...input.lessonNumbers],
+        picks: input.picks.map((one) => ({ ...one, lessonStarts: [...one.lessonStarts] })),
         spans: scope.spans.map((span) => ({
           classId: span.classId,
           lessonNumber: span.lessonNumber,
@@ -583,6 +594,12 @@ async function ofBranch(
   branchId: string,
   input: BulkCancelBody,
 ): Promise<void> {
+  // Task 11.41 (permission review, must-fix 1): a pick names a class of the scope only, checked
+  // here before the request key and the publish lock (the scope's classes are checked against the
+  // branch by `yearOfClasses` just before).
+  if (input.picks.some((one) => !input.classIds.includes(one.classId))) {
+    throw notFound();
+  }
   const blockIds = input.blocks.map((one) => one.blockId);
   if (blockIds.length > 0) {
     const found = await transaction
@@ -668,20 +685,54 @@ async function scopeOf(
     .executeTakeFirstOrThrow();
   const begins = await dayBeginnings(transaction, branch.time_zone, input.date, input.date);
   const dayStart = begins(input.date).getTime();
+  // A pick names a class of the scope only (it is read against the scope's classes, which
+  // the branch check has read).
+  if (input.picks.some((one) => !input.classIds.includes(one.classId))) {
+    throw notFound();
+  }
   const wanted = new Set(input.lessonNumbers);
   const spans: Span[] = [];
+  const unpicked: ErrorDetail[] = [];
   for (const classId of [...input.classIds].sort()) {
     const slots = await classSlotsOn(transaction, branchId, classId, input.date);
-    for (const slot of slots) {
-      if (!wanted.has(slot.lessonNumber)) continue;
-      spans.push({
-        classId,
-        lessonNumber: slot.lessonNumber,
-        startsAt: new Date(dayStart + slot.start * 60_000),
-        endsAt: new Date(dayStart + slot.end * 60_000),
-      });
+    // The soat of a slot is what was typed; a span keeps its lesson order, the
+    // key a template change follows (task 11.41, decision 4).
+    const ordered = slots.map((slot, index) => ({ ...slot, lessonOrder: index + 1 }));
+    for (const soat of wanted) {
+      const inSoat = ordered.filter((slot) => slot.lessonNumber === soat);
+      let chosen = inSoat;
+      if (inSoat.length > 1) {
+        const pick = input.picks.find(
+          (one) => one.classId === classId && one.lessonNumber === soat,
+        );
+        const starts = new Set(pick?.lessonStarts.map(minutesOfTime) ?? []);
+        chosen = inSoat.filter((slot) => starts.has(slot.start));
+        if (pick === undefined || chosen.length !== starts.size) {
+          unpicked.push(
+            ...(soatTwoLessons(
+              inSoat.map((slot) => slot.start),
+              { path: `picks.${classId}.${String(soat)}`, soat, recordId: classId },
+            ).details ?? []),
+          );
+          continue;
+        }
+      }
+      for (const slot of chosen) {
+        spans.push({
+          classId,
+          lessonNumber: slot.lessonOrder,
+          startsAt: new Date(dayStart + slot.start * 60_000),
+          endsAt: new Date(dayStart + slot.end * 60_000),
+        });
+      }
     }
   }
+  if (unpicked.length > 0) {
+    throw new ApiException('soat_two_lessons', 409, undefined, unpicked);
+  }
+  spans.sort(
+    (a, b) => a.classId.localeCompare(b.classId) || a.startsAt.getTime() - b.startsAt.getTime(),
+  );
   const lessons = await storedLessonsOn(transaction, branchId, input.date);
   const groupIds = [
     ...new Set(lessons.flatMap((one) => (one.groupId === null ? [] : [one.groupId]))),

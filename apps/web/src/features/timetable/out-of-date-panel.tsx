@@ -1,3 +1,4 @@
+import { useSoats } from '@/features/setup/use-soats';
 import {
   roomTypeSchema,
   weekdaySchema,
@@ -28,6 +29,7 @@ import {
   invalidateTimetable,
   outOfDateQuery,
   publishCheckQuery,
+  readinessQuery,
 } from './timetable-api';
 
 type Pick = UpToDateSide | '';
@@ -60,6 +62,21 @@ export function OutOfDatePanel({
   const causes = useQuery(outOfDateQuery(branchId, version.id));
   const branch = useQuery(branchQuery(branchId));
   const check = useQuery(publishCheckQuery(branchId, version.id, version.startsOn));
+  // Task 11.41 (W14): a place named by its soat on the draft's start date where every grade's
+  // template of that weekday agrees; by its position otherwise.
+  const readiness = useQuery(readinessQuery(branchId, version.id));
+  const { soatOf } = useSoats();
+  const soatAtPlace = (weekday: number, position: number): number | undefined => {
+    const soats = new Set(
+      (readiness.data?.templates.cells ?? []).flatMap((cell) => {
+        if (cell.weekday !== weekday || cell.template === null) return [];
+        const slot = cell.template.slots.find((one) => one.position === position);
+        return slot === undefined ? [] : [soatOf(version.startsOn, slot.start)];
+      }),
+    );
+    const [only] = [...soats];
+    return soats.size === 1 && typeof only === 'number' ? only : undefined;
+  };
   // The person's picks by item key; an item not picked here takes its default.
   const [picked, setPicked] = useState<Record<string, UpToDateSide>>({});
   const bring = useMutation({
@@ -212,6 +229,7 @@ export function OutOfDatePanel({
                     item={item}
                     pick={pickOf(item)}
                     canEdit={canEdit}
+                    soatAt={soatAtPlace}
                     onPick={(side) => {
                       setPicked((now) => ({ ...now, [item.key]: side }));
                     }}
@@ -223,7 +241,7 @@ export function OutOfDatePanel({
         </div>
       )}
       {bring.isError && <FailureAlert error={bring.error} />}
-      {bring.isError && <RefusedDetails error={bring.error} />}
+      {bring.isError && <RefusedDetails error={bring.error} soatAt={soatAtPlace} />}
       {canEdit && (
         <div className="grid gap-1">
           {!allPicked && <p className="text-sm">{t('timetable.outOfDate.pickNeeded')}</p>}
@@ -255,11 +273,14 @@ function ItemCard({
   item,
   pick,
   canEdit,
+  soatAt,
   onPick,
 }: {
   item: UpToDateItem;
   pick: Pick;
   canEdit: boolean;
+  /** The soat of a weekly place (task 11.41). */
+  soatAt: (weekday: number, position: number) => number | undefined;
   onPick: (side: UpToDateSide) => void;
 }): React.JSX.Element {
   const { t, i18n } = useTranslation();
@@ -305,7 +326,12 @@ function ItemCard({
                   </th>
                   {[row.base, row.draft, row.published].map((values, index) => (
                     <td key={index} className="py-1 pr-3">
-                      <FieldText field={field} values={values} tutorRow={row.tutorRow} />
+                      <FieldText
+                        field={field}
+                        values={values}
+                        tutorRow={row.tutorRow}
+                        soatAt={soatAt}
+                      />
                     </td>
                   ))}
                 </tr>
@@ -362,21 +388,28 @@ function FieldText({
   field,
   values,
   tutorRow,
+  soatAt,
 }: {
   field: Field;
   values: UpToDateValues | null;
   tutorRow: boolean;
+  /** The soat of a weekly place, `undefined` where none is known (task 11.41). */
+  soatAt: (weekday: number, position: number) => number | undefined;
 }): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
   if (values === null) {
     return <span className="text-muted-foreground">{t('timetable.outOfDate.notThere')}</span>;
   }
-  const slot = (one: { weekday: Weekday; slotPosition: number }) =>
-    t('timetable.outOfDate.slot', {
-      weekday: weekdayName(language, one.weekday),
-      position: one.slotPosition,
-    });
+  const slot = (one: { weekday: Weekday; slotPosition: number }) => {
+    const soat = soatAt(one.weekday, one.slotPosition);
+    return soat === undefined
+      ? t('timetable.outOfDate.slot', {
+          weekday: weekdayName(language, one.weekday),
+          position: one.slotPosition,
+        })
+      : t('timetable.outOfDate.slotSoat', { weekday: weekdayName(language, one.weekday), soat });
+  };
   switch (field) {
     case 'teacher':
       return (
@@ -454,7 +487,13 @@ function FieldText({
 }
 
 /** The rules and load problems a refused bring-up-to-date names (decision 8). */
-function RefusedDetails({ error }: { error: Error }): React.JSX.Element | null {
+function RefusedDetails({
+  error,
+  soatAt,
+}: {
+  error: Error;
+  soatAt: (weekday: number, position: number) => number | undefined;
+}): React.JSX.Element | null {
   const { t, i18n } = useTranslation();
   if (!(error instanceof ApiFailure) || error.code !== 'up_to_date_blocked') return null;
   const textOf = (detail: ErrorDetail): string => {
@@ -471,10 +510,11 @@ function RefusedDetails({ error }: { error: Error }): React.JSX.Element | null {
     }
     const [, day, position] = detail.path.split('.');
     const weekday = weekdaySchema.safeParse(Number(day));
+    const soat = weekday.success ? soatAt(weekday.data, Number(position)) : undefined;
     return weekday.success
       ? t('timetable.outOfDate.noSlot', {
           weekday: weekdayName(i18n.language, weekday.data),
-          position,
+          position: soat ?? position,
         })
       : t('timetable.outOfDate.loadProblem');
   };

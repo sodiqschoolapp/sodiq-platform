@@ -281,7 +281,7 @@ describe('Lesson plans', () => {
     await waitFor(() => {
       expect(rows()).toHaveLength(3);
     });
-    fireEvent.click(screen.getByRole('button', { name: /19 October · lesson 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: /19 October · period 1/ }));
     fireEvent.click(await screen.findByRole('button', { name: en.plans.panel.fill }));
     const form = await screen.findByRole('form', { name: 'Row 2' });
     fireEvent.change(within(form).getByRole('textbox', { name: en.plans.plan.topic }), {
@@ -342,7 +342,7 @@ describe('Lesson plans', () => {
     await waitFor(() => {
       expect(rows()).toHaveLength(3);
     });
-    fireEvent.click(screen.getByRole('button', { name: /19 October · lesson 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: /19 October · period 1/ }));
     fireEvent.click(await screen.findByRole('button', { name: en.plans.panel.fill }));
     const form = await screen.findByRole('form', { name: 'Row 2' });
     fireEvent.change(within(form).getByRole('textbox', { name: en.plans.plan.topic }), {
@@ -377,7 +377,7 @@ describe('Lesson plans', () => {
     await waitFor(() => {
       expect(rows()).toHaveLength(3);
     });
-    fireEvent.click(screen.getByRole('button', { name: /19 October · lesson 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: /19 October · period 1/ }));
     fireEvent.click(await screen.findByRole('button', { name: en.plans.panel.fill }));
     const form = await screen.findByRole('form', { name: 'Row 2' });
     fireEvent.change(within(form).getByLabelText(en.plans.files.attachMaterial), {
@@ -395,7 +395,7 @@ describe('Lesson plans', () => {
     await waitFor(() => {
       expect(rows()).toHaveLength(3);
     });
-    fireEvent.click(screen.getByRole('button', { name: /12 October · lesson 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: /12 October · period 1/ }));
     const work = await screen.findByText('Exercise 1', { selector: 'li > span' });
     expect(work.textContent).toContain(en.plans.plan.addedInJournal);
     fireEvent.click(screen.getByRole('button', { name: en.form.edit }));
@@ -408,7 +408,7 @@ describe('Lesson plans', () => {
     await waitFor(() => {
       expect(rows()).toHaveLength(3);
     });
-    fireEvent.click(screen.getByRole('button', { name: /19 October · lesson 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: /19 October · period 1/ }));
     fireEvent.click(await screen.findByRole('button', { name: en.plans.panel.fill }));
     const form = await screen.findByRole('form', { name: 'Row 2' });
     const picker = within(form).getByLabelText(en.plans.files.attachMaterial);
@@ -435,7 +435,7 @@ describe('Lesson plans', () => {
     await waitFor(() => {
       expect(rows()).toHaveLength(3);
     });
-    fireEvent.click(screen.getByRole('button', { name: /19 October · lesson 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: /19 October · period 1/ }));
     fireEvent.click(await screen.findByRole('button', { name: en.plans.panel.fill }));
     const form = await screen.findByRole('form', { name: 'Row 2' });
     // The next row is the same day, lesson 2 (edge/lesson-plans, "A double lesson": two rows; a
@@ -457,7 +457,7 @@ describe('Lesson plans', () => {
     await waitFor(() => {
       expect(rows()).toHaveLength(3);
     });
-    fireEvent.click(screen.getByRole('button', { name: /19 October · lesson 2/ }));
+    fireEvent.click(screen.getByRole('button', { name: /19 October · period 2/ }));
     fireEvent.click(await screen.findByRole('button', { name: en.plans.panel.fill }));
     const form = await screen.findByRole('form', { name: 'Row 3' });
     fireEvent.click(within(form).getByRole('button', { name: en.plans.panel.sameTopic }));
@@ -493,7 +493,7 @@ describe('Lesson plans', () => {
     await waitFor(() => {
       expect(rows()).toHaveLength(3);
     });
-    fireEvent.click(screen.getByRole('button', { name: /12 October · lesson 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: /12 October · period 1/ }));
     fireEvent.click(await screen.findByRole('button', { name: en.form.edit }));
     const form = await screen.findByRole('form', { name: 'Row 1' });
     fireEvent.change(within(form).getByRole('textbox', { name: en.plans.plan.topic }), {
@@ -517,7 +517,7 @@ describe('Lesson plans', () => {
     await waitFor(() => {
       expect(rows()).toHaveLength(3);
     });
-    fireEvent.click(screen.getByRole('button', { name: /12 October · lesson 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: /12 October · period 1/ }));
     // Task 10.8: the title sits in its own line above the work's files.
     await screen.findByText('Exercise 1', { selector: 'li > span' });
     expect(screen.queryByRole('button', { name: en.form.edit })).toBeNull();
@@ -666,7 +666,7 @@ describe('Lesson plans', () => {
       await waitFor(() => {
         expect(rows()).toHaveLength(3);
       });
-      fireEvent.click(screen.getByRole('button', { name: /12 October · lesson 1/ }));
+      fireEvent.click(screen.getByRole('button', { name: /12 October · period 1/ }));
       const link = await screen.findByRole('link', { name: en.plans.share.openSource });
       expect(link.getAttribute('href')).toBe(`/plans/${OTHER}?quarter=${Q2}`);
     });
@@ -1021,7 +1021,7 @@ describe('the plan window and edit requests', () => {
     await waitFor(() => {
       expect(rows()).toHaveLength(3);
     });
-    fireEvent.click(screen.getByRole('button', { name: /12 October · lesson 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: /12 October · period 1/ }));
     fireEvent.click(await screen.findByRole('button', { name: en.form.edit }));
     const form = await screen.findByRole('form', { name: 'Row 1' });
     fireEvent.change(within(form).getByRole('textbox', { name: en.plans.plan.topic }), {

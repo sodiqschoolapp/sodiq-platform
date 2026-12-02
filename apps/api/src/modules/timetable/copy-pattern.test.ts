@@ -158,6 +158,8 @@ describe('the pattern of a copied version', () => {
       sourceBlockId: string;
       weekday: number;
       slotPosition: number;
+      /** The source block's weekly start (task 11.41); absent in a draft copied before it. */
+      start?: number;
       reason: string;
       lessons: { sourceRowId: string; copied: boolean; reason: string }[];
     }[];
@@ -334,6 +336,16 @@ describe('the pattern of a copied version', () => {
       [3, 'load_teacher_status'],
       [5, 'copy_room_inactive'],
     ]);
+    // Task 11.41 (review round 3): each left block keeps its source block's weekly start, which
+    // the grid names by its soat.
+    const source = await blocksOf(s.version);
+    expect(left.map((one) => one.start)).toEqual(
+      [3, 5].map(
+        (position) =>
+          source.find((one) => one.weekday === 1 && one.slot_position === position)?.start_minutes,
+      ),
+    );
+    expect(left.map((one) => typeof one.start)).toEqual(['number', 'number']);
     const [created] = await t.entries('timetable_version.create', copy.id);
     expect(created?.new_value).toMatchObject({ leftBlocks: await leftBlocksOf(copy.id) });
     expect(

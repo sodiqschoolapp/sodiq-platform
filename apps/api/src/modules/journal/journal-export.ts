@@ -9,6 +9,7 @@ import {
   type Language,
   schoolDateOf,
   codedName,
+  timeText,
 } from '@sodiq/shared';
 import type { Cell, Sheet } from '../../http/xlsx.js';
 import { momentText } from '../timetable/views-export.service.js';
@@ -171,7 +172,10 @@ function lessonLabel(lesson: JournalLesson, texts: JournalExportTexts): string {
   return [
     dateText(lesson.date),
     weekday,
-    ...(lesson.slot === null ? [] : [String(lesson.slot)]),
+    // A lesson in no soat shows its time (task 11.41; `03`, Bell schedule).
+    lesson.slot === null
+      ? `${timeText(lesson.start)}–${timeText(lesson.end)}`
+      : String(lesson.slot),
   ].join(' ');
 }
 

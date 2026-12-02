@@ -76,6 +76,17 @@ export const viewDaySchema = z.object({
   axis: z.enum(['slots', 'clock']),
   /** The lesson slots of the day on the `slots` axis (the class's, or the one template's); none on `clock`. */
   slots: z.array(daySlotSchema),
+  /**
+   * The slots are the soats of the branch's bell schedule in force on the date (task 11.41;
+   * `06`, Views and outputs: "The week of a teacher, a class or a room has the soats of the
+   * bell schedule as its rows"), whatever templates are in force.
+   */
+  soats: z.boolean(),
+  /**
+   * On a class's view with a bell schedule: the break slots of the class's day that cover a
+   * soat (lunch), shown by name, greyed, in those soats (`03`, Bell schedule).
+   */
+  breaks: z.array(z.object({ name: z.string(), soats: z.array(z.int().min(1)) })),
 });
 
 export type ViewDay = z.infer<typeof viewDaySchema>;
@@ -92,7 +103,11 @@ export const viewLessonSchema = dayLessonSchema
   .extend({
     /** The class, or the classes the group draws from: the rows of the school view. */
     classIds: z.array(z.uuid()),
-    /** Its number among the lesson slots of its class's day, `null` when no slot has its times. */
+    /**
+     * Its soat: the soat of the branch's bell schedule that holds its start (task 11.41), or,
+     * where the branch has none, its number among the lesson slots of its class's day; `null`
+     * when no soat or slot holds it (it shows its time).
+     */
     lessonNumber: z.int().min(1).nullable(),
     /**
      * On a teacher view: the lesson was this teacher's and a substitute took it

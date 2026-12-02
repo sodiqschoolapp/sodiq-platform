@@ -1,3 +1,4 @@
+import { useSoats } from './use-soats';
 import { classDisplayName, type CalendarLessons } from '@sodiq/shared';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -45,6 +46,7 @@ export function CalendarShortened({
   disabled: boolean;
 }): React.JSX.Element | null {
   const { t, i18n } = useTranslation();
+  const { soatOf } = useSoats();
   const language = i18n.language;
   if (
     lessons.shortenedDays.length === 0 &&
@@ -114,7 +116,9 @@ export function CalendarShortened({
                 />
                 <span>
                   {t('timetable.publish.shortened.lesson', {
-                    number: index + 1,
+                    // Task 11.41 (W15): the soat of the lesson on the date; its order where the
+                    // branch has no bell schedule.
+                    number: soatOf(day.date, lesson.start) ?? index + 1,
                     lessons: lesson.subjects
                       .map((one) => `${unitName(one.unitId)} · ${subjectName(one.subjectId)}`)
                       .join(', '),

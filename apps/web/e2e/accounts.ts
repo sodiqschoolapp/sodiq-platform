@@ -96,6 +96,8 @@ export type AccountKey =
   | 'whoTeacher'
   | 'journalTeacher'
   | 'phoneJournalTeacher'
+  // Task 11.41: the Academic Vice Principal who saves a bell schedule.
+  | 'bellScheduleVice'
   | 'statusTeacher'
   | 'deliveryTeacher'
   | 'cardPlanTeacher'

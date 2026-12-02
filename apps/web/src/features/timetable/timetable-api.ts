@@ -578,8 +578,12 @@ export const restoreLesson = (lessonId: string, key: string, body: LessonRestore
     }),
   ).then((answer) => dayChangeAnswerSchema.parse(answer));
 
+/** What the check takes as sent: `picks` may be left out (task 11.41). */
+type BulkCancelCheckInput = Omit<BulkCancelCheckBody, 'picks'> &
+  Partial<Pick<BulkCancelCheckBody, 'picks'>>;
+
 /** What a bulk cancel would do (task 5.6a-3); writes nothing. */
-export const checkBulkCancel = (body: BulkCancelCheckBody) =>
+export const checkBulkCancel = (body: BulkCancelCheckInput) =>
   answerOf(
     api.POST('/api/timetable/bulk-cancels/check', {
       params: { header: branchHeader() },

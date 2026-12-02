@@ -1,6 +1,7 @@
 import {
   addDays,
   checkCandidates,
+  chooseSoat,
   checkTeacherTime,
   type Facts,
   type Placement,
@@ -9,6 +10,7 @@ import {
 } from '@sodiq/timetable-rules';
 import { sql } from 'kysely';
 import type { Transaction } from '../../database/transactions.js';
+import { bellsOn, loadBells } from '../setup/bells-state.js';
 import { claimsElsewhere, datedLessonsOf, teacherStatesOf } from './dated-check.js';
 import { closedSpansOn } from './rooms-out-read.js';
 import { substitutionsInForce } from './substitutions-read.js';
@@ -266,12 +268,14 @@ export async function dayStateOf(
 }
 
 /**
- * The moments of lesson slots `lessonNumber`, `lessonNumber + 1`, … (`count`
- * of them, consecutive lesson slots) of `date` for `lesson`'s class or group
+ * The moments of the lesson slot named by `lessonNumber` (its soat) and
+ * `lessonStart` (`chooseSoat`, task 11.41) and the lesson slots after it in
+ * their order (`count` of them, consecutive lesson slots) of `date` for `lesson`'s class or group
  * under its version (task 5.6a-2, decision 6): the slots of the date's day of
  * the unit's lowest grade; on a date without lessons (a day off, a vacation)
  * those of the weekday's day of the version, so that the rule check names why
- * the date is refused. `null` when neither has those slots.
+ * the date is refused. `null` when neither has those slots; the starts when
+ * the soat holds two lesson slots of the day.
  */
 export async function slotMomentsOn(
   transaction: Transaction,
@@ -280,10 +284,16 @@ export async function slotMomentsOn(
     readonly accountId: string;
     readonly lesson: StoredDayLesson;
     readonly date: string;
-    readonly lessonNumber: number;
+    readonly lessonNumber: number | undefined;
+    /** Minutes after midnight in branch time. */
+    readonly lessonStart: number | undefined;
     readonly count: number;
   },
-): Promise<{ readonly startsAt: Date; readonly endsAt: Date }[] | null> {
+): Promise<
+  | { readonly startsAt: Date; readonly endsAt: Date }[]
+  | { readonly twoLessons: readonly number[] }
+  | null
+> {
   const { state, dated } = await dayStateOf(
     transaction,
     services,
@@ -300,9 +310,16 @@ export async function slotMomentsOn(
   const weekly = data.days.find((one) => one.grade === grade && one.weekday === weekday)?.day;
   const day = ofDate.lessons ? ofDate.day : weekly?.lessons === true ? weekly.day : null;
   if (day === null) return null;
+  const bells = bellsOn(await loadBells(transaction), state.version.branch_id, input.date);
+  const chosen = chooseSoat(day, bells, input.lessonNumber, input.lessonStart);
+  if ('problem' in chosen) {
+    return chosen.problem === 'soat_two_lessons' ? { twoLessons: chosen.starts } : null;
+  }
+  const first = chosen.slot.lessonOrder;
+  if (first === null) return null;
   const moments = [];
   for (let at = 0; at < input.count; at += 1) {
-    const slot = day.slots.find((one) => one.lessonNumber === input.lessonNumber + at);
+    const slot = day.slots.find((one) => one.lessonOrder === first + at);
     if (slot === undefined) return null;
     const begins = dated.begins(input.date).getTime();
     moments.push({

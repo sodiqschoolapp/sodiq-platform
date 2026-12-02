@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { leftEmpty, type RequiredWhen } from './required-when.js';
 import { planImpactSchema } from './plans.js';
 import { schoolDateSchema } from './academic-year.js';
+import { timeOfDaySchema } from './day-templates.js';
 import { DAY_CHANGE_REASON_MAX, dayLessonSchema } from './day-changes.js';
 import { errorDetailSchema } from './errors.js';
 
@@ -69,15 +70,23 @@ function keptWithReason(body: {
 const keptMessage = { path: ['keepReason'], message: 'Lessons kept cancelled need a reason.' };
 
 /**
- * An exam as a create or a change sends it. The slots are lesson numbers of
- * the day (decision 6). Refused here: a class or group in two rooms, an
+ * An exam as a create or a change sends it. The first and last lesson slots are
+ * named by their soats (`03`, Bell schedule; in a branch with no bell schedule,
+ * the numbers among the day's lesson slots), by their starts, or by both (task
+ * 11.41, decision 1): a start names the lesson slot that begins then and must
+ * agree with the soat; a soat that holds two lesson slots is refused with
+ * `soat_two_lessons` and their starts. Refused here: a class or group in two rooms, an
  * invigilator twice, a room twice, a room with nothing in it, a group with
  * no subject (`exam_group_subject`: a group sits only with its subject).
  */
 const placeFields = {
   date: schoolDateSchema,
-  firstLesson: z.int().min(1).max(30),
-  lastLesson: z.int().min(1).max(30),
+  firstLesson: z.int().min(1).max(20).optional(),
+  lastLesson: z.int().min(1).max(20).optional(),
+  /** The start of the first lesson slot, `HH:MM` in branch time (task 11.41). */
+  firstLessonStart: timeOfDaySchema.optional(),
+  /** The start of the last lesson slot, `HH:MM` in branch time (task 11.41). */
+  lastLessonStart: timeOfDaySchema.optional(),
   title: z.string().trim().min(1).max(EXAM_TITLE_MAX),
   subjectId: z.uuid().nullable(),
   rooms: z.array(examRoomBodySchema).min(1).max(EXAM_ROOMS_MAX),
@@ -97,8 +106,10 @@ const examFields = {
 };
 
 type ExamChecked = {
-  firstLesson: number;
-  lastLesson: number;
+  firstLesson?: number | undefined;
+  lastLesson?: number | undefined;
+  firstLessonStart?: string | undefined;
+  lastLessonStart?: string | undefined;
   subjectId: string | null;
   ratingExam: boolean;
   rooms: { roomId: string; classIds: string[]; groupIds: string[]; invigilatorIds: string[] }[];
@@ -108,7 +119,23 @@ type ExamChecked = {
 };
 
 const checkExam = (body: ExamChecked, context: z.RefinementCtx, needsReason = true): void => {
-  if (body.lastLesson < body.firstLesson) {
+  if (body.firstLesson === undefined && body.firstLessonStart === undefined) {
+    context.addIssue({
+      code: 'custom',
+      path: ['firstLesson'],
+      message: 'A soat or a start is required.',
+    });
+  }
+  if (body.lastLesson === undefined && body.lastLessonStart === undefined) {
+    context.addIssue({
+      code: 'custom',
+      path: ['lastLesson'],
+      message: 'A soat or a start is required.',
+    });
+  }
+  const first = body.firstLessonStart ?? body.firstLesson;
+  const last = body.lastLessonStart ?? body.lastLesson;
+  if (first !== undefined && last !== undefined && typeof first === typeof last && last < first) {
     context.addIssue({
       code: 'custom',
       path: ['lastLesson'],
@@ -231,6 +258,9 @@ export const examRequiredWhen: RequiredWhen = {
           room.groupIds.length > 0,
       )),
   keepReason: (values) => !leftEmpty(values.keepCancelled),
+  // Task 11.41: a slot is named by its soat, its start, or both; one of them is needed.
+  firstLesson: (values) => values.firstLessonStart === undefined,
+  lastLesson: (values) => values.lastLessonStart === undefined,
 };
 export type ExamCreateBody = z.input<typeof examCreateBodySchema>;
 export type ExamInput = z.output<typeof examBodySchema>;
@@ -287,9 +317,14 @@ export type ExamRating = z.infer<typeof examRatingSchema>;
 export const examSchema = z.object({
   id: z.uuid(),
   date: schoolDateSchema,
-  /** The lesson numbers of its first and last slot today; `null` when the day no longer has them. */
+  /**
+   * The soats of its first and last slot today (task 11.41); `null` when the day no longer has
+   * them, or the slot's start falls in no soat.
+   */
   firstLesson: z.int().min(1).nullable(),
   lastLesson: z.int().min(1).nullable(),
+  /** The start of its last lesson slot, minutes in branch time; `null` when the day no longer has it. */
+  lastLessonStart: z.int().min(0).nullable(),
   /** Clock minutes of the day in branch time, half-open. */
   start: z.int().min(0),
   end: z.int().min(1),

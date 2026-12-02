@@ -8,7 +8,8 @@ import type {
   JournalLesson,
   JournalStudent,
 } from '@sodiq/shared';
-import { codedName, RATING_SCORE_MAX } from '@sodiq/shared';
+import { codedName, RATING_SCORE_MAX, timeText } from '@sodiq/shared';
+import type { TFunction } from 'i18next';
 import {
   AllCommunityModule,
   themeQuartz,
@@ -140,6 +141,19 @@ interface HeaderAction {
  * Task 8.4: "entered after the edit period" with the approver, or "corrected" (`edge/journal`):
  * a sign beside the value, its words in the label.
  */
+/**
+ * The soat of a lesson in its heading, or its time where its start falls in no soat (task 11.41;
+ * `03`, Bell schedule: "a lesson whose start falls in no soat has no number and shows its time").
+ */
+function slotOrTime(
+  t: TFunction,
+  lesson: { slot: number | null; start: number; end: number },
+): string {
+  return lesson.slot === null
+    ? `${timeText(lesson.start)}–${timeText(lesson.end)}`
+    : t('journal.grid.slot', { number: lesson.slot });
+}
+
 function MarkerSign({ marker }: { marker: CellMarker }) {
   const { t, i18n } = useTranslation();
   if (marker === null) return null;
@@ -973,8 +987,7 @@ export function JournalGridView({
         : `${schoolDateText(lesson.date, language, false)}, ${weekdayName(language, weekdayOf(lesson.date))}`;
       // A lesson with attendance only is one narrow column (`07`, Layout): a short header.
       const compact = lesson.works.length === 0;
-      const slot =
-        lesson.slot === null ? '' : ` · ${t('journal.grid.slot', { number: lesson.slot })}`;
+      const slot = ` · ${slotOrTime(t, lesson)}`;
       const reason = cancelled
         ? lesson.cancelled?.reason === null || lesson.cancelled?.reason === undefined
           ? t('journal.grid.cancelled')
@@ -1350,9 +1363,7 @@ export function JournalGridView({
             first: today
               ? t('journal.grid.today')
               : `${t(`dates.weekdaysShort.${String(weekdayOf(lesson.date))}` as 'dates.weekdaysShort.1')}, ${shortDate(lesson.date)}`,
-            second:
-              reason ??
-              (lesson.slot === null ? '' : t('journal.grid.slot', { number: lesson.slot })),
+            second: reason ?? slotOrTime(t, lesson),
             whole: [first, status?.text ?? '', second].filter((part) => part !== '').join(' · '),
           }
         : null;

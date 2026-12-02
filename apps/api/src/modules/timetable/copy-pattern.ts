@@ -176,6 +176,7 @@ function leftOf(
     sourceBlockId: block.id,
     weekday: block.weekday,
     slotPosition: block.slotPosition,
+    start: block.start,
     reason,
     lessons: block.lessons.map((lesson) => {
       const source = byId.get(lesson.loadRowId);

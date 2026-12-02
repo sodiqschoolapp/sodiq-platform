@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { en } from '../src/i18n/locales/en';
 import { accountOf } from './accounts';
 import { changeFirstPassword, heading, languageChooser, signIn } from './steps';
+import { soatOption } from './soat-option';
 import { codeNow } from './totp';
 
 /** The Mondays from the one after today in Tashkent, as school dates. */
@@ -86,8 +87,8 @@ test('an Academic Vice Principal makes an exam over a shared block and cancels i
   await form.getByLabel(texts.room, { exact: true }).selectOption({ label: 'Room 31' });
   await form.getByRole('checkbox', { name: '7 Oxford', exact: true }).check();
   await form.getByRole('checkbox', { name: 'Nazarov Rustam', exact: true }).check();
-  await form.getByLabel(texts.firstLesson, { exact: true }).selectOption('1');
-  await form.getByLabel(texts.lastLesson, { exact: true }).selectOption('3');
+  await soatOption(form.getByLabel(texts.firstLesson, { exact: true }), 1);
+  await soatOption(form.getByLabel(texts.lastLesson, { exact: true }), 3);
   await form.getByRole('button', { name: texts.check, exact: true }).click();
   const shared = form.locator('[data-shared]');
   await expect(shared).toHaveCount(1);
@@ -111,7 +112,7 @@ test('an Academic Vice Principal makes an exam over a shared block and cancels i
   await page.getByLabel(day.class, { exact: true }).selectOption({ label: '7 Princeton' });
   await page.getByRole('button', { name: day.move, exact: true }).first().click();
   const moving = page.getByRole('dialog');
-  await moving.getByLabel(day.slot, { exact: true }).selectOption('1');
+  await soatOption(moving.getByLabel(day.slot, { exact: true }), 1);
   await moving.getByLabel(day.reason, { exact: true }).fill('Teacher training later');
   await moving.getByRole('button', { name: day.moveSend, exact: true }).click();
   // With a warning: a free period in the middle of the class’s day.

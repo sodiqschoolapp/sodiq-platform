@@ -1,3 +1,4 @@
+import { useSoats } from '@/features/setup/use-soats';
 import {
   classDisplayName,
   timeText,
@@ -26,6 +27,7 @@ const unitOf = (row: LoadRow): string =>
 export function VersionsCompare({ comparison }: { comparison: VersionComparison }) {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
+  const { soatOf } = useSoats();
   const { rows, rooms, differences } = comparison;
 
   const rowOf = (one: { classId: string | null; groupId: string | null; subjectId: string }) =>
@@ -41,11 +43,22 @@ export function VersionsCompare({ comparison }: { comparison: VersionComparison 
     id === null
       ? t('timetable.history.noRoom')
       : (rooms.find((room) => room.id === id)?.name ?? t('timetable.load.gone'));
-  const placeOf = (one: { weekday: number; slotPosition: number }): string =>
-    t('timetable.history.place', {
-      day: weekdayName(language, weekdaySchema.parse(one.weekday)),
-      slot: one.slotPosition,
-    });
+  // Task 11.41 (W13): a place named by its soat on the start date of the version it is in (the
+  // version compared against for a placement removed); by its position where no soat is known.
+  const placeOf = (one: {
+    kind: string;
+    weekday: number;
+    slotPosition: number;
+    start: number | null;
+  }): string => {
+    const date =
+      one.kind === 'placement_removed' ? comparison.before.startsOn : comparison.after.startsOn;
+    const soat = one.start === null ? undefined : soatOf(date, one.start);
+    const day = weekdayName(language, weekdaySchema.parse(one.weekday));
+    return typeof soat === 'number'
+      ? t('timetable.history.placeSoat', { day, soat })
+      : t('timetable.history.place', { day, slot: one.slotPosition });
+  };
   const fieldValue = (
     field: Extract<VersionDifferenceAnswer, { kind: 'row_field' }>['field'],
     value: string | number | boolean | null,

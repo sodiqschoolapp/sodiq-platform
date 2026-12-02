@@ -38,6 +38,7 @@ export const SETUP_PAGES: readonly (IndexedPage & { area?: string; action?: Acti
   { titleKey: 'setup.years.title', to: '/setup/years' },
   { titleKey: 'setup.slotTypes.title', to: '/setup/slot-types' },
   { titleKey: 'setup.dayTemplates.title', to: '/setup/day-templates' },
+  { titleKey: 'setup.bellSchedule.title', to: '/setup/bell-schedule' },
   { titleKey: 'setup.templateSettings.title', to: '/setup/day-template-settings' },
   { titleKey: 'setup.calendar.title', to: '/setup/calendar' },
   { titleKey: 'setup.settings.title', to: '/setup/settings' },

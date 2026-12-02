@@ -275,8 +275,19 @@ export const timedSlotSchema = z.object({
   /** Minutes after midnight. */
   start: z.int(),
   end: z.int(),
-  /** The order of a lesson slot among the day's lesson slots; `null` for a break. */
-  lessonNumber: z.int().nullable(),
+  /**
+   * The order of a lesson slot among the day's lesson slots, for the rules of order only (a
+   * double, the used-slot check); `null` for a break. Never shown (task 11.41).
+   */
+  lessonOrder: z.int().nullable(),
+  /**
+   * The number shown for a lesson slot: its soat of the branch's bell schedule on the date
+   * (`03`, Bell schedule), or its place among the lesson slots where the branch has none;
+   * `null` for a break and for a lesson slot whose start falls in no soat.
+   */
+  soat: z.int().nullable(),
+  /** The soats whose start a break slot covers (lunch shows its name in them). */
+  soatsCovered: z.array(z.int()),
 });
 
 export type TimedSlot = z.infer<typeof timedSlotSchema>;

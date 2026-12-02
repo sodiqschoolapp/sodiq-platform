@@ -122,6 +122,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Lists the days off and special days of the branch, with dates, kind, grades and day template. Here one adds and edits entries and checks what any date is for each grade.',
   'page:/setup/day-template-settings':
     'Shows which day template applies on a date to each weekday and grade, and the settings by level. Here one sets a template from a date for the branch, a weekday or a range of grades, after seeing the changes. The settings open on those planned or in force; the ended ones are shown by their number beside the filters or the state filter.',
+  'page:/setup/bell-schedule':
+    'The bell schedule of the branch: its soats (numbered periods) with their times, its versions, and the day templates and dated lessons whose start falls in no soat or shares one. Here the Academic Vice Principal or the Super Admin saves a new schedule from a date; every lesson is numbered by its soat from that date.',
   'page:/setup/day-templates':
     'Lists the day templates of the branch: a start time and the lesson and break slots in order. Here one adds and edits them and archives or restores them.',
   'page:/setup/assistant':

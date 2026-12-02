@@ -188,6 +188,20 @@ export const SETUP_LINES: Readonly<Record<string, AssistantRouteLine>> = {
       'Starts a planned academic year: it becomes the current year. Refused while the branch has a current year or an earlier year is not closed.',
     basis: readById('GET /api/setup/academic-years'),
   },
+  // Task 11.41: the bell schedule.
+  'GET /api/setup/bell-schedule': {
+    group: 'calendar',
+    description:
+      'The bell schedule of the branch: its soats (numbered periods) with their start and end, its versions, and the day templates and dated lessons whose start falls in no soat or shares one: give the date, today by default. Every number of a lesson is its soat.',
+  },
+  'POST /api/setup/bell-schedule/versions': {
+    kind: 'change',
+    group: 'calendar',
+    description:
+      'Saves a new bell schedule from a date, tomorrow at the earliest: the soats in order, each with its start and end (HH:MM). It moves no lesson; only the numbers shown change from the date.',
+    basis: { kind: 'create' },
+    records: [],
+  },
   'GET /api/setup/day-template-table': {
     group: 'calendar',
     description:

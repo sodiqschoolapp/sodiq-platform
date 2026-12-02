@@ -245,7 +245,7 @@ describe('codes in the journal grid (task 11.27)', () => {
     expect(header.textContent).not.toContain(TOPIC);
     expect(secondLine(header)).toBe('T3');
     expect(header.querySelector('[title]')?.getAttribute('title')).toBe(
-      `12 October, Monday · lesson 1 · T3 · ${TOPIC}`,
+      `12 October, Monday · period 1 · T3 · ${TOPIC}`,
     );
   });
 
@@ -260,7 +260,7 @@ describe('codes in the journal grid (task 11.27)', () => {
     // The topic itself on the header and on hover, with no code.
     expect(secondLine(lesson)).toBe(TOPIC);
     expect(lesson.querySelector('[title]')?.getAttribute('title')).toBe(
-      `12 October, Monday · lesson 1 · ${TOPIC}`,
+      `12 October, Monday · period 1 · ${TOPIC}`,
     );
     expect(lesson.textContent).not.toContain('T3');
   });

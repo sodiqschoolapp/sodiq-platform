@@ -51,11 +51,11 @@ const DAY = {
   start: 480,
   end: 625,
   slots: [
-    { position: 1, kind: 'lesson' as const, start: 480, end: 525, lessonNumber: 1 },
-    { position: 2, kind: 'break' as const, start: 525, end: 530, lessonNumber: null },
-    { position: 3, kind: 'lesson' as const, start: 530, end: 575, lessonNumber: 2 },
-    { position: 4, kind: 'break' as const, start: 575, end: 580, lessonNumber: null },
-    { position: 5, kind: 'lesson' as const, start: 580, end: 625, lessonNumber: 3 },
+    { position: 1, kind: 'lesson' as const, start: 480, end: 525, lessonOrder: 1 },
+    { position: 2, kind: 'break' as const, start: 525, end: 530, lessonOrder: null },
+    { position: 3, kind: 'lesson' as const, start: 530, end: 575, lessonOrder: 2 },
+    { position: 4, kind: 'break' as const, start: 575, end: 580, lessonOrder: null },
+    { position: 5, kind: 'lesson' as const, start: 580, end: 625, lessonOrder: 3 },
   ],
 };
 
@@ -930,6 +930,94 @@ describe('the panels of the grid', () => {
     expect(oxford?.querySelector('[data-left-reason]')?.textContent).toBe(
       `7 Oxford, Mathematics, Tuesday, slot 5: ${en.timetable.history.left.copy_room_inactive}`,
     );
+  });
+
+  it('names a lesson a copy did not keep by its soat on the draft\u2019s start date (task 11.41)', async () => {
+    const version = {
+      id: uid(9990),
+      validFrom: '2026-09-01',
+      validUntil: null,
+      withdrawn: false,
+      soats: [
+        { number: 1, start: 480, end: 525 },
+        { number: 2, start: 530, end: 570 },
+        { number: 3, start: 575, end: 615 },
+      ],
+    };
+    const grid: GridAnswer = {
+      ...GRID,
+      version: { ...GRID.version, fromVersion: { id: uid(9000), number: 3 } },
+      left: {
+        blocks: [
+          {
+            sourceBlockId: uid(9003),
+            weekday: 2,
+            slotPosition: 5,
+            start: 575,
+            reason: 'copy_room_inactive',
+            lessons: [
+              {
+                sourceRowId: uid(9004),
+                copied: false,
+                classId: OXFORD,
+                groupId: null,
+                subjectId: MATH,
+                teacherId: KARIMOVA,
+                roomId: null,
+                reason: 'copy_room_inactive',
+              },
+            ],
+          },
+        ],
+        rows: [
+          {
+            id: uid(9004),
+            unit: {
+              kind: 'class' as const,
+              id: OXFORD,
+              name: 'Oxford',
+              grades: [7],
+              language: 'uz' as const,
+              archived: false,
+            },
+            subject: { id: MATH, names: { uz: 'Matematika', ru: 'Математика', en: 'Mathematics' } },
+            teacher: { id: KARIMOVA, kind: 'person' as const, name: 'Karimova Aziza' },
+            lessonsPerWeek: 1,
+            room: null,
+            roomType: null,
+            doubleLessons: false,
+            mixedBlock: false,
+            shortReason: null,
+            block: [],
+            unplaced: 0,
+            problems: [],
+          },
+        ],
+      },
+    };
+    await openGrid({
+      grid,
+      extra: {
+        'GET /api/setup/bell-schedule': () =>
+          json({
+            today: '2026-10-10',
+            date: '2026-10-10',
+            inForce: version,
+            versions: [version],
+            templates: [],
+            lessons: [],
+            lessonCount: 0,
+          }),
+      },
+    });
+    await waitFor(() => {
+      const section = panel()?.querySelector<HTMLElement>('[data-left-blocks]');
+      expect(
+        [...(section?.querySelectorAll('[data-left-block]') ?? [])].map((one) => one.textContent),
+      ).toEqual([
+        `7 Oxford, Mathematics, Tuesday, period 3: ${en.timetable.history.left.copy_room_inactive}`,
+      ]);
+    });
   });
 
   it('lists what is left to place by class, and places an entry by keyboard with the slot marks', async () => {

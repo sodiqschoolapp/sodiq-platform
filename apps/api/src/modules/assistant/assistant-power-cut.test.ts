@@ -579,7 +579,8 @@ describe('the assistant at a power cut: no day off today, a bulk cancel from the
         name: `propose_${tool('POST /api/timetable/lessons/:id/move')}`.slice(0, 64),
         args: {
           id: lesson3.id,
-          body: { date: '2026-11-10', lessonNumber: 1, reason: 'Power cut' },
+          // Task 11.41 (S8): the tool takes the slot's soat and its start.
+          body: { date: '2026-11-10', lessonNumber: 1, lessonStart: '08:00', reason: 'Power cut' },
           summary: 'Move lesson 3 to 10 November.',
         },
       }),

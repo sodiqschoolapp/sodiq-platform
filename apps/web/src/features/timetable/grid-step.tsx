@@ -1,3 +1,4 @@
+import { useSoats } from '@/features/setup/use-soats';
 import { monitorForElements } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import {
   classDisplayName,
@@ -153,6 +154,7 @@ export function GridStep({
   onHistory: Dispatch<SetStateAction<GridHistory>>;
 }): React.JSX.Element {
   const { t, i18n } = useTranslation();
+  const { soatOf } = useSoats();
   const language = i18n.language;
   const { branchId } = useView();
   const queryClient = useQueryClient();
@@ -189,6 +191,22 @@ export function GridStep({
         : boardOf(data, model, chosen.id),
     [data, model, chosen],
   );
+  // Task 11.41 (W11): a row of the board is named by its soat on the draft's start date when
+  // every weekday's slot of that position has the same one; by its position otherwise.
+  const rowLabel = (position: number): string => {
+    const soats = new Set(
+      (board?.weekdays ?? []).flatMap((weekday) => {
+        const cell = board?.cellAt(weekday, position) ?? null;
+        return cell === null || data === undefined
+          ? []
+          : [soatOf(data.facts.startDate, cell.start)];
+      }),
+    );
+    const [only] = [...soats];
+    return soats.size === 1 && typeof only === 'number'
+      ? t('timetable.views.lessonNumber', { number: only })
+      : t('timetable.grid.slotNumber', { position });
+  };
   const all = useMemo(() => data?.blocks ?? [], [data]);
   const statuses = useSlotStatuses(model, board, all, moving);
   const rowsById = useMemo(() => new Map((data?.rows ?? []).map((row) => [row.id, row])), [data]);
@@ -715,7 +733,7 @@ export function GridStep({
                   {board.positions.map((position) => (
                     <tr key={position}>
                       <th scope="row" className="p-1 text-left align-top font-semibold">
-                        {t('timetable.grid.slotNumber', { position })}
+                        {rowLabel(position)}
                       </th>
                       {board.weekdays.map((weekday) => {
                         const cell = board.cellAt(weekday, position);

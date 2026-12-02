@@ -63,6 +63,12 @@ export interface AssistantChangeLine {
   /** Warning-acceptance flags kept in the tool: only where `preview` shows the warnings again. */
   keepsFlags?: readonly string[];
   /**
+   * Body fields the tool requires of the model beyond the route's schema (task 11.41, S8: a
+   * one-day move names its slot by its start too, so a step confirmed after the bells changed is
+   * refused, never moves the lesson to another slot).
+   */
+  requires?: readonly string[];
+  /**
    * Task 11.14 (plan decision 9): a body field the server fills at the proposal from a read of
    * the person's own, never the model: the item's `base` of a plan save. The route compares it
    * field by field with the item at Confirm: a field changed since is `plan_item_stale`, and a
@@ -856,8 +862,12 @@ export const SUPER_ADMIN_CHANGES: Readonly<
     kind: 'change',
     group: 'timetable',
     description:
-      'Moves one lesson to another slot or school day of the same quarter, from today on, with a reason.',
+      'Moves one lesson to another slot or school day of the same quarter, from today on, with a reason. Name the slot by its soat and its start (lessonNumber and lessonStart, as GET /api/timetable/day lists the slots).',
     basis: LESSON_BASIS,
+    // Task 11.41 (S8): the start of the slot is kept in the step; at Confirm a soat that no longer
+    // holds that start is refused (`move_no_slot`) as outdated.
+    requires: ['lessonNumber', 'lessonStart'],
+    outdatedCodes: ['move_no_slot'],
   },
 
   // Bulk cancels.

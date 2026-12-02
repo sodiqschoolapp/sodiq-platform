@@ -101,6 +101,7 @@ describe('the bulk cancel', () => {
       blocks?: { blockId: string; choice: 'keep' | 'cancel' }[];
       lessonIds?: string[];
       dataChoices?: { lessonId: string; choice: 'keep' | 'cancel' }[];
+      picks?: { classId: string; lessonNumber: number; lessonStarts: string[] }[];
     },
     cookie = t.admin,
     key: string = randomUUID(),
@@ -854,7 +855,7 @@ describe('the bulk cancel', () => {
       };
       const oxford = await dayOf(s.oxford);
       const cambridge = await dayOf(young.classId);
-      const numbers = (day: typeof oxford) => day.slots.map((one) => one.lessonNumber);
+      const numbers = (day: typeof oxford) => day.slots.map((one) => one.lessonNumber ?? 0);
       const longest = Math.max(...numbers(oxford), ...numbers(cambridge));
       // The two days differ, and each class's page offers the longer one.
       expect(numbers(oxford)).not.toEqual(numbers(cambridge));
@@ -1719,6 +1720,34 @@ describe('the bulk cancel', () => {
       expect(await everything()).toEqual(before);
     });
 
+    // Task 11.41 (decision 1): a pick names a class of the scope only.
+    it("answers 404 for a pick of another branch's class, an unknown one and one outside the scope, with nothing written", async () => {
+      const s = northScene;
+      const other = await scene();
+      const before = await everything();
+      for (const cookie of [t.vicePrincipal, t.admin]) {
+        for (const classId of [other.oxford, UNKNOWN, s.princeton]) {
+          const body = {
+            date: NEXT_MONDAY,
+            classIds: [s.oxford],
+            lessonNumbers: [1],
+            picks: [{ classId, lessonNumber: 1, lessonStarts: ['08:30'] }],
+          };
+          refusedWith(await check(s.branch, body, cookie), 404, 'not_found');
+          refusedWith(
+            await save(
+              s.branch,
+              { ...body, reason: 'Excursion', blocks: [], lessonIds: [] },
+              cookie,
+            ),
+            404,
+            'not_found',
+          );
+        }
+      }
+      expect(await everything()).toEqual(before);
+    });
+
     it('answers 404 for a block or a lesson of another branch and an unknown one in the save, with nothing written in either branch', async () => {
       const s = northScene;
       const other = await scene();
@@ -1819,6 +1848,20 @@ describe('the bulk cancel', () => {
           await save(
             s.branch,
             { ...full, dataChoices: [{ lessonId, choice: 'keep' }] },
+            t.vicePrincipal,
+            key,
+          ),
+          404,
+          'not_found',
+        );
+      }
+      // Task 11.41 (permission review, must-fix 2): a pick of another branch's class and an
+      // unknown one, on a repeat too.
+      for (const classId of [foreign.oxford, UNKNOWN]) {
+        refusedWith(
+          await save(
+            s.branch,
+            { ...full, picks: [{ classId, lessonNumber: 1, lessonStarts: ['08:00'] }] },
             t.vicePrincipal,
             key,
           ),

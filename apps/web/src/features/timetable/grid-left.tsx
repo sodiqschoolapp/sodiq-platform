@@ -1,3 +1,4 @@
+import { useSoats } from '@/features/setup/use-soats';
 import {
   classDisplayName,
   weekdaySchema,
@@ -37,16 +38,21 @@ export function leftLines(
   language: string,
   left: GridAnswer['left'],
   blocks: readonly LeftBlock[],
+  /** The soat of a weekly start on the draft's start date (task 11.41, W13); `undefined` without bells. */
+  soatOf: (start: number) => number | null | undefined = () => undefined,
 ): string[] {
   return blocks.flatMap((block) =>
-    block.lessons.map((lesson) =>
-      t('timetable.history.leftLine', {
+    block.lessons.map((lesson) => {
+      const values = {
         lesson: lessonName(left.rows, lesson, language) ?? t('timetable.load.gone'),
         day: weekdayName(language, weekdaySchema.parse(block.weekday)),
-        slot: block.slotPosition,
         reason: leftReasonText(t, lesson.reason),
-      }),
-    ),
+      };
+      const soat = block.start === undefined ? undefined : soatOf(block.start);
+      return typeof soat === 'number'
+        ? t('timetable.history.leftLineSoat', { ...values, soat })
+        : t('timetable.history.leftLine', { ...values, slot: block.slotPosition });
+    }),
   );
 }
 
@@ -58,9 +64,12 @@ export function leftLines(
  */
 export function GridLeft({ grid }: { grid: GridAnswer }): React.JSX.Element | null {
   const { t, i18n } = useTranslation();
+  const { soatOf } = useSoats();
   if (grid.left.blocks.length === 0) return null;
   const from = grid.version.fromVersion;
-  const lines = leftLines(t, i18n.language, grid.left, grid.left.blocks);
+  const lines = leftLines(t, i18n.language, grid.left, grid.left.blocks, (start) =>
+    soatOf(grid.facts.startDate, start),
+  );
   return (
     <div className="grid gap-1" data-left-blocks="">
       <h4 className={SUBSECTION_TITLE}>

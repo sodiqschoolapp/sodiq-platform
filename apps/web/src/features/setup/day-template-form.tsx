@@ -14,6 +14,7 @@ import { RecordForm } from '@/components/form/record-form';
 import type { FormSchema } from '@/components/form/form-messages';
 import { useRecordForm, type FieldBinding } from '@/components/form/use-record-form';
 import { lengthOn, rangeText } from './templates-api';
+import { useSoats } from './use-soats';
 
 /**
  * The times of a day as typed, by the rule engine's `dayTimes`; `null` while
@@ -90,6 +91,9 @@ function SlotsField({ binding, startTime, date, slotTypes }: SlotsProps) {
   const ids = listValues(binding.value);
   const known = new Map(slotTypes.map((slotType) => [slotType.id, slotType]));
   const timed = typedDay(startTime, ids, date, slotTypes);
+  // Task 11.41 (W8): the soat of each slot beside its times, from the bells on the date.
+  const { numbered } = useSoats();
+  const soats = (timed === null ? null : numbered(date, timed)) ?? [];
   // Said as soon as the day runs past midnight, before Save (finding 16).
   const pastMidnight = timed !== null && dayEndsAfterMidnight(timed);
   const active = slotTypes.filter((slotType) => slotType.archivedAt === null);
@@ -112,7 +116,12 @@ function SlotsField({ binding, startTime, date, slotTypes }: SlotsProps) {
       addable={active.map((slotType) => slotType.id)}
       detail={(_id, index) => {
         const slot = timed?.slots[index];
-        return slot === undefined ? '' : rangeText(t, slot.start, slot.end);
+        if (slot === undefined) return '';
+        const numberedSlot = soats[index];
+        const soat = numberedSlot?.soat ?? numberedSlot?.soatsCovered[0] ?? null;
+        return soat === null
+          ? rangeText(t, slot.start, slot.end)
+          : `${rangeText(t, slot.start, slot.end)} · ${t('setup.dayTemplates.lessonNumber', { n: soat })}`;
       }}
       {...binding}
       error={pastMidnight ? t('errors.day_past_midnight') : binding.error}

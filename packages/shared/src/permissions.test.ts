@@ -789,6 +789,7 @@ describe('a frozen permission table', () => {
       'attendance_report',
       'attendance_today',
       'audit_log',
+      'bell_schedules',
       'branch_moves',
       'branch_summary',
       'branches',
@@ -946,6 +947,27 @@ describe('a frozen permission table', () => {
         expect(PERMISSIONS.day_templates[role], role).toEqual([]);
       }
       expect(permits(PERMISSIONS, role, 'day_templates', 'export')).toBe(false);
+    }
+  });
+
+  // Task 11.41 (approved by the owner with the spec change of 2 December 2026, stop-list
+  // item 5): `bell_schedules` — viewed by the readers of day templates, created by the
+  // Academic Vice Principal and the Super Admin; nothing else, and no role gains another right.
+  it('gives the bell schedule to the readers and writers of day templates', () => {
+    expect(PERMISSIONS.bell_schedules.super_admin).toEqual(['view', 'create']);
+    expect(PERMISSIONS.bell_schedules.academic_vice_principal).toEqual(['view', 'create']);
+    expect(PERMISSIONS.bell_schedules.principal).toEqual(['view']);
+    for (const role of ROLES) {
+      if (!['super_admin', 'principal', 'academic_vice_principal'].includes(role)) {
+        expect(PERMISSIONS.bell_schedules[role], role).toEqual([]);
+      }
+      for (const action of ['edit', 'archive', 'export'] as const) {
+        expect(permits(PERMISSIONS, role, 'bell_schedules', action)).toBe(false);
+      }
+      // The readers are the readers of day templates.
+      expect(permits(PERMISSIONS, role, 'bell_schedules', 'view')).toBe(
+        permits(PERMISSIONS, role, 'day_templates', 'view'),
+      );
     }
   });
 

@@ -2678,6 +2678,24 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "The Super Admin’s settings of the assistant: switched on for the school and each role, the limits, which personal data may reach the model, and every action of each role by area, each switched on or off for the assistant. Heavy actions such as publishing, closing, password resets and roles start off."
   },
   {
+   "id": "page:/setup/bell-schedule",
+   "path": "/setup/bell-schedule",
+   "title": {
+    "uz": "Qoʻngʻiroqlar jadvali",
+    "ru": "Расписание звонков",
+    "en": "Bell schedule"
+   },
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal"
+   ],
+   "params": {},
+   "search": {},
+   "operations": [],
+   "description": "The bell schedule of the branch: its soats (numbered periods) with their times, its versions, and the day templates and dated lessons whose start falls in no soat or shares one. Here the Academic Vice Principal or the Super Admin saves a new schedule from a date; every lesson is numbered by its soat from that date."
+  },
+  {
    "id": "page:/setup/branch",
    "path": "/setup/branch",
    "title": {
@@ -4008,6 +4026,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/plans/masters/$masterId",
     "/plans/windows",
     "/setup/assistant",
+    "/setup/bell-schedule",
     "/setup/branch",
     "/setup/branches",
     "/setup/buildings",
@@ -4070,6 +4089,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/plans/masters/$masterId",
     "/plans/windows",
     "/setup/assistant",
+    "/setup/bell-schedule",
     "/setup/branch",
     "/setup/branches",
     "/setup/buildings",
@@ -31410,6 +31430,48 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Chooses the quarter whose results are counted."
   },
   {
+   "id": "features/setup/bell-schedule-page.tsx#field:setup.bellSchedule.from",
+   "kind": "field",
+   "label": {
+    "uz": "Qaysi sanadan",
+    "ru": "С даты",
+    "en": "From"
+   },
+   "pages": [
+    "/setup/bell-schedule"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The date the new bell schedule applies from, tomorrow at the earliest."
+  },
+  {
+   "id": "features/setup/bell-schedule-page.tsx#field:setup.bellSchedule.soats",
+   "kind": "field",
+   "label": {
+    "uz": "Soatlar",
+    "ru": "Уроки по звонкам",
+    "en": "Periods"
+   },
+   "pages": [
+    "/setup/bell-schedule"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The soats of the new bell schedule, one a line, each with its start and end, for example 09:00–09:40, in time order."
+  },
+  {
    "id": "features/setup/branch-page.tsx#field:setup.branch.address",
    "kind": "field",
    "label": {
@@ -34527,6 +34589,27 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": "/setup/assistant",
    "description": "Opens the Assistant settings page of School setup (/setup/assistant)."
+  },
+  {
+   "id": "features/setup/setup-page.tsx#tab:setup.bellScheduleLink",
+   "kind": "tab",
+   "label": {
+    "uz": "Qoʻngʻiroqlar jadvali",
+    "ru": "Расписание звонков",
+    "en": "Bell schedule"
+   },
+   "pages": [
+    "/setup"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal"
+   ],
+   "operations": [],
+   "opens": "/setup/bell-schedule",
+   "description": "Opens the Bell schedule page of School setup (/setup/bell-schedule)."
   },
   {
    "id": "features/setup/setup-page.tsx#tab:setup.branchesLink",
@@ -39019,9 +39102,9 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "id": "features/timetable/exam-form.tsx#field:timetable.exams.firstLesson",
    "kind": "field",
    "label": {
-    "uz": "Qaysi darsdan",
+    "uz": "Qaysi soatdan",
     "ru": "С урока",
-    "en": "From lesson"
+    "en": "From period"
    },
    "pages": [
     "/timetable/exams"
@@ -39061,9 +39144,9 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "id": "features/timetable/exam-form.tsx#field:timetable.exams.lastLesson",
    "kind": "field",
    "label": {
-    "uz": "Qaysi darsgacha",
+    "uz": "Qaysi soatgacha",
     "ru": "По урок",
-    "en": "To lesson"
+    "en": "To period"
    },
    "pages": [
     "/timetable/exams"

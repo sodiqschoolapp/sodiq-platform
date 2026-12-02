@@ -765,6 +765,7 @@ describe('the calendar page', () => {
       lessonSlots: 2,
       lessons: [1, 3, 5].map((slotPosition, index) => ({
         slotPosition,
+        start: 420 + slotPosition * 50,
         entryIds: [uid(50 + index)],
         subjects: [{ unitId: OXFORD, subjectId: subjects[index] ?? '' }],
       })),
@@ -1057,7 +1058,12 @@ describe('the calendar page', () => {
       date: '2026-10-19',
       classId: OXFORD,
       lessonSlots: 1,
-      lessons: [1, 3].map((slotPosition) => ({ slotPosition, entryIds: [], subjects: [] })),
+      lessons: [1, 3].map((slotPosition) => ({
+        slotPosition,
+        start: 420 + slotPosition * 50,
+        entryIds: [],
+        subjects: [],
+      })),
       kept: chosen ? [3] : [1],
       chosen,
       missingPositions: [],

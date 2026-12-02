@@ -351,6 +351,18 @@ export const PERMISSIONS = freezeTable({
     principal: ['view'],
     academic_vice_principal: ['view', 'create', 'edit', 'archive'],
   }),
+  /**
+   * `bell_schedules` (task 11.41; `03`, Bell schedule, owner: Academic Vice Principal; approved
+   * by the owner with the spec change of 2 December 2026, stop-list item 5): the soats of the
+   * branch in versions from a date. Viewed by the readers of `day_templates`; a version is
+   * created by the Super Admin and the Academic Vice Principal, as day templates are. A version
+   * is never edited or archived: a later one replaces it.
+   */
+  bell_schedules: rows({
+    super_admin: ['view', 'create'],
+    principal: ['view'],
+    academic_vice_principal: ['view', 'create'],
+  }),
   calendar: rows({
     super_admin: ['view', 'create', 'edit', 'archive'],
     principal: ['view'],

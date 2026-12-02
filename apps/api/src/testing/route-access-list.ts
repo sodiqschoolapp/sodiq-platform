@@ -460,6 +460,9 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   },
   'GET /api/setup/day-template-table': { branch: 'request', roles: TEMPLATE_VIEWERS },
   'POST /api/setup/day-template-table/preview': { branch: 'request', roles: TEMPLATE_WRITERS },
+  // Task 11.41: the bell schedule, read by the readers of day templates, saved by their writers.
+  'GET /api/setup/bell-schedule': { branch: 'request', roles: TEMPLATE_VIEWERS },
+  'POST /api/setup/bell-schedule/versions': { branch: 'request', roles: TEMPLATE_WRITERS },
   'GET /api/setup/calendar-entries': { branch: 'request', roles: CALENDAR_VIEWERS },
   'POST /api/setup/calendar-entries': { branch: 'request', roles: CALENDAR_WRITERS },
   'POST /api/setup/calendar-entries/preview': { branch: 'request', roles: CALENDAR_WRITERS },

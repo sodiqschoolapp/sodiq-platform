@@ -536,6 +536,7 @@ export function BuilderPage(): React.JSX.Element {
         versionId={chosen.id}
         rules={data.rules}
         cells={data.templates.cells}
+        startsOn={data.templates.startsOn}
         canEdit={canEdit}
         onChanged={refresh}
       />

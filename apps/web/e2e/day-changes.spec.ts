@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { en } from '../src/i18n/locales/en';
 import { accountOf } from './accounts';
 import { changeFirstPassword, heading, languageChooser, signIn } from './steps';
+import { soatOption } from './soat-option';
 import { codeNow } from './totp';
 
 /** The Mondays from the one after today in Tashkent, as school dates. */
@@ -101,7 +102,7 @@ test('an Academic Vice Principal cancels a lesson for one day, restores it, chan
 
   await page.getByRole('button', { name: day.move, exact: true }).first().click();
   const moving = page.getByRole('dialog');
-  await moving.getByLabel(day.slot, { exact: true }).selectOption('3');
+  await soatOption(moving.getByLabel(day.slot, { exact: true }), 3);
   await moving.getByLabel(day.reason, { exact: true }).fill('Concert in the hall');
   await moving.getByRole('button', { name: day.moveSend, exact: true }).click();
   await expect(page.getByText(day.moved, { exact: true })).toBeVisible();

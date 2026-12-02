@@ -422,7 +422,7 @@ function checkDay(placement: Placement, facts: Facts, results: Results): void {
 
 /** The lesson number of the lesson slot with these times, or `null`. */
 const lessonNumberAt = (day: Day, start: number, end: number) =>
-  day.slots.find((slot) => slot.start === start && slot.end === end)?.lessonNumber ?? null;
+  day.slots.find((slot) => slot.start === start && slot.end === end)?.lessonOrder ?? null;
 
 /**
  * Double lessons: "Two linked lessons in consecutive lesson slots with the
@@ -850,7 +850,7 @@ function checkFreePeriod(
   if (grade === undefined) return;
   const engineDay = facts.dayOf(branchId, grade, day);
   if (!engineDay.lessons) return;
-  const slots = engineDay.day.slots.filter((slot) => slot.lessonNumber !== null);
+  const slots = engineDay.day.slots.filter((slot) => slot.lessonOrder !== null);
   const taken = slots.map((slot) =>
     list.some((one) => one.start < slot.end && slot.start < one.end),
   );

@@ -65,6 +65,18 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 2 December 2026: Soat, lessons numbered by the bell schedule (task 11.41)
+
+Pull request #430, plan approved at 8781e27. The decisions confirmed by the review, in short (the full list is in the pull request and on issue #42):
+
+- **Look first.** A soat that holds two lessons of a class is asked about by the start: `lessonStart`, `firstLessonStart`, `lastLessonStart` (`HH:MM`) beside the soat; a bulk cancel's `picks` per class (one or both); the import's Soat cell "7 14:35". Without it the refusal `soat_two_lessons` gives the starts. A lesson in no soat is named by its start alone.
+- **Look first.** Every rule of order keeps the order among lesson slots (`lessonOrder`): doubles, free periods, the shortened day, the used-slot check, `weeklyNumber`, the retime of stored changes, `bulk_cancel_spans.lesson_number`.
+- **Look first.** Nothing stored is renumbered; API and file field names stay and hold the soat; schema bounds 20.
+- **Look first.** A week has soat rows when every day of it has the same soats and no lesson of another branch; otherwise the clock axis (spec contradiction with `edge/timetable` row 1, `/spec-change` wording in the pull request).
+- **Look first.** A version from tomorrow at the earliest, history kept; no way back to "no bell schedule".
+- The soat of a dated lesson comes from its own stored start in branch time, with the bells of its own branch on its date.
+- The page's lists cover the template table, the special days of the calendar and the dated lessons to the end of the year (at most 200 shown, the rest counted); never a gate.
+
 ## 1 December 2026: steady CI, the parts that failed without a mistake of the pull request (task 11.37)
 
 | Decision | Reason |

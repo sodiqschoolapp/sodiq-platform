@@ -1,3 +1,4 @@
+import { useSoats } from '@/features/setup/use-soats';
 import {
   classDisplayName,
   pinRecordSchema,
@@ -46,7 +47,7 @@ const dayOf = (cell: Cell | undefined): Day | null =>
         end: cell.template.end,
         slots: cell.template.slots.map((slot, index, all) => ({
           ...slot,
-          lessonNumber:
+          lessonOrder:
             slot.kind === 'lesson'
               ? all.slice(0, index + 1).filter((one) => one.kind === 'lesson').length
               : null,
@@ -101,18 +102,25 @@ export function PinsSection({
   versionId,
   rules,
   cells,
+  startsOn,
   canEdit,
   onChanged,
 }: {
   versionId: string;
   rules: DraftReadiness['rules'];
   cells: readonly Cell[];
+  /** The draft's start date: the bells of that date number the slots (task 11.41, W12). */
+  startsOn: string;
   canEdit: boolean;
   onChanged: () => Promise<unknown>;
 }): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
   const { branchId } = useView();
+  const { soatOf } = useSoats();
+  // Task 11.41 (W12): a slot shown by its soat on the draft's start date, its position sent.
+  const slotName = (position: number, start: number | null) =>
+    (start === null ? undefined : soatOf(startsOn, start)) ?? position;
   const load = useQuery({ ...loadQuery(branchId, versionId), enabled: canEdit });
   const rows = (load.data?.rows ?? []).filter((row) => !row.mixedBlock);
   const weekdays = [...new Set(cells.map((cell) => cell.weekday))].sort((a, b) => a - b);
@@ -155,7 +163,7 @@ export function PinsSection({
       unit: unitText(pin.unit),
       subject: nameOf(pin.subject.names, language),
       weekday: weekdayName(language, pin.weekday),
-      position: pin.slotPosition,
+      position: slotName(pin.slotPosition, pin.time?.start ?? null),
     });
   const named = (ids: readonly string[]) =>
     ids
@@ -214,7 +222,7 @@ export function PinsSection({
                     {pin.time === null
                       ? t('timetable.builder.pins.slotMissing', { position: pin.slotPosition })
                       : t('timetable.builder.pins.slotOption', {
-                          position: pin.slotPosition,
+                          position: slotName(pin.slotPosition, pin.time.start),
                           time: rangeText(t, pin.time.start, pin.time.end),
                         })}
                   </TableCell>
@@ -305,7 +313,7 @@ export function PinsSection({
               ...slots.map((slot) => ({
                 value: String(slot.position),
                 label: t('timetable.builder.pins.slotOption', {
-                  position: slot.position,
+                  position: slotName(slot.position, slot.start),
                   time: rangeText(t, slot.start, slot.end),
                 }),
               })),

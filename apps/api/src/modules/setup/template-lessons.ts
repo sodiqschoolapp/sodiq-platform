@@ -80,6 +80,8 @@ interface DateProblem {
   readonly grade: number;
   readonly weekday: number;
   readonly lessonNumber: number;
+  /** The soat of that lesson slot on the date before the change (task 11.41); `null` in no soat. */
+  readonly soat: number | null;
   readonly problem: SlotInUse['problem'];
 }
 
@@ -174,7 +176,7 @@ export class TemplateLessons {
         slotsInUse.map((one): ErrorDetail => ({
           path: `slots.${String(one.grade)}.${String(one.weekday)}.${String(one.lessonNumber)}`,
           code: 'template_slot_in_use',
-          message: `Lesson slot ${String(one.lessonNumber)} of grade ${String(one.grade)} is ${one.problem} from ${one.firstDate} to ${one.lastDate}.`,
+          message: `Lesson slot ${String(one.lessonNumber)} (soat ${String(one.soat)}) of grade ${String(one.grade)} is ${one.problem} from ${one.firstDate} to ${one.lastDate}.`,
           day: one.firstDate,
         })),
       );
@@ -262,7 +264,7 @@ export class TemplateLessons {
 
     const lessonTypes = (store: TemplateStore, templateId: string, date: string) =>
       (dayOf(store, templateId, date)?.slots ?? []).flatMap((slot) =>
-        slot.lessonNumber === null ? [] : [slot.slotTypeId],
+        slot.kind !== 'lesson' ? [] : [slot.slotTypeId],
       );
     const problems: DateProblem[] = [];
     for (const date of input.dates) {
@@ -280,7 +282,12 @@ export class TemplateLessons {
           used(grade, weekday),
           { sameTemplate: was.dayTemplateId === now.dayTemplateId },
         )) {
-          problems.push({ date, grade, weekday, ...found });
+          // Task 11.41 (A12): the soat of the slot in use, shown; the rule keeps the order.
+          const soat =
+            (dayOf(input.before.store, was.dayTemplateId, date)?.slots ?? []).filter(
+              (slot) => slot.kind === 'lesson',
+            )[found.lessonNumber - 1]?.soat ?? null;
+          problems.push({ date, grade, weekday, ...found, soat });
         }
       }
     }
@@ -336,7 +343,7 @@ export class TemplateLessons {
     for (const row of [...byClass, ...byGroup]) {
       const number = weekly(row.grade, row.weekday)?.slots.find(
         (slot) => slot.start === row.start_minutes && slot.end === row.end_minutes,
-      )?.lessonNumber;
+      )?.lessonOrder;
       if (number === null || number === undefined) continue;
       const key = weeklyKey(row.grade, row.weekday);
       numbers.set(key, (numbers.get(key) ?? new Set()).add(number));
@@ -352,7 +359,7 @@ export class TemplateLessons {
  */
 function runsOfProblems(dates: readonly string[], problems: readonly DateProblem[]): SlotInUse[] {
   const keyOf = (one: Omit<DateProblem, 'date'>) =>
-    `${String(one.grade)}|${String(one.weekday)}|${String(one.lessonNumber)}|${one.problem}`;
+    `${String(one.grade)}|${String(one.weekday)}|${String(one.lessonNumber)}|${String(one.soat)}|${one.problem}`;
   const byKey = new Map<string, { sample: DateProblem; dates: Set<string> }>();
   for (const one of problems) {
     const key = keyOf(one);
@@ -370,6 +377,7 @@ function runsOfProblems(dates: readonly string[], problems: readonly DateProblem
         grade: sample.grade,
         weekday: sample.weekday as SlotInUse['weekday'],
         lessonNumber: sample.lessonNumber,
+        soat: sample.soat,
         problem: sample.problem,
       });
       open = null;

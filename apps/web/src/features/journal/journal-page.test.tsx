@@ -1332,7 +1332,7 @@ describe("today's lesson and the short header of an attendance-only lesson", () 
     ),
   });
 
-  it('heads an attendance-only lesson with "Mon, 19.10" over "lesson 1", the status as an icon', async () => {
+  it('heads an attendance-only lesson with "Mon, 19.10" over "period 1", the status as an icon', async () => {
     open(withStatus('2026-10-27'));
     const header = await waitFor(() => {
       const found = groupOf('19 October');
@@ -1344,11 +1344,11 @@ describe("today's lesson and the short header of an attendance-only lesson", () 
     const shown = [...(compact?.querySelectorAll(':scope > [aria-hidden="true"]') ?? [])].map(
       (one) => one.textContent,
     );
-    expect(shown).toEqual(['Mon, 19.10', 'lesson 1']);
+    expect(shown).toEqual(['Mon, 19.10', 'period 1']);
     expect(compact?.querySelector('[data-status-icon="complete"]')).not.toBeNull();
     // The whole text for a screen reader and in the tooltip: date, status, number and topic.
     expect(compact?.querySelector('.sr-only')?.textContent).toBe(
-      `19 October, Monday · lesson 1 · ${en.journal.lessonStatus.complete} · No. 2 · Rivers`,
+      `19 October, Monday · period 1 · ${en.journal.lessonStatus.complete} · No. 2 · Rivers`,
     );
     expect(compact?.getAttribute('title')).toContain(en.journal.lessonStatus.complete);
     // A lesson with works keeps the long header.

@@ -95,6 +95,8 @@ describe('carryChanges', () => {
           subjectId: 'art',
           weekday: 3,
           slotPosition: 3,
+          // Task 11.41: the entry's weekly start, which these entries do not give.
+          start: null,
           before: 'room-2',
           after: 'room-3',
         },

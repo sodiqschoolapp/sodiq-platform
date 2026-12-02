@@ -87,7 +87,7 @@ export async function readVersionDays(
       kind,
       start: row.start_minutes,
       end: row.end_minutes,
-      lessonNumber: kind === 'lesson' ? lessons + 1 : null,
+      lessonOrder: kind === 'lesson' ? lessons + 1 : null,
     });
     slots.set(key, list);
   }
