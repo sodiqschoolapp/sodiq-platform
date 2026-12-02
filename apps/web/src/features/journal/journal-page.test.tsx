@@ -594,9 +594,10 @@ describe('a journal', () => {
       expect(found).not.toBeNull();
       return found;
     });
-    // Task 11.38 (requirement changed): the name on two lines and the mark in words.
+    // Task 11.38 (requirement changed): the mark in words. The name is one text, surname then
+    // name, that wraps only where the row is too narrow (owner, 2 December 2026).
     expect(section?.querySelector(`[data-student="${uid(101)}"]`)?.textContent).toBe(
-      `ZokirovAli${en.journal.lessonMode.marks.late}`,
+      `Zokirov Ali${en.journal.lessonMode.marks.late}`,
     );
   });
 
