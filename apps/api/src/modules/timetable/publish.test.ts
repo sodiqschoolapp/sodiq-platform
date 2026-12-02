@@ -1451,6 +1451,19 @@ describe('publish', () => {
         'entry_room',
         'teacher',
       ]);
+      // Task 11.41 (review round 3): the room change carries its entry's own weekly start, which
+      // the screen names by its soat: the fix's one block, Monday's first slot at 08:00.
+      const fixBlock = await t.database.migrator
+        .selectFrom('pattern_blocks')
+        .select(['weekday', 'slot_position', 'start_minutes'])
+        .where('version_id', '=', s.fix)
+        .executeTakeFirstOrThrow();
+      expect(fixBlock).toEqual({ weekday: 1, slot_position: 1, start_minutes: 480 });
+      expect(
+        answer.chain?.changes
+          .filter((one) => one.kind === 'entry_room')
+          .map((one) => [one.weekday, one.slotPosition, one.start]),
+      ).toEqual([[1, 1, 480]]);
       expect(
         answer.chain?.carried.map((one) => ({
           id: one.versionId,
