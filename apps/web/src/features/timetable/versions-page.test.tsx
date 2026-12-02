@@ -113,6 +113,7 @@ const COMPARISON: VersionComparison = {
       subjectId: MATHS,
       weekday: 1,
       slotPosition: 3,
+      start: null,
       before: { start: 535, end: 580 },
       after: { start: 540, end: 585 },
     },
@@ -123,6 +124,7 @@ const COMPARISON: VersionComparison = {
       subjectId: MATHS,
       weekday: 2,
       slotPosition: 1,
+      start: null,
       before: null,
       after: ROOM.id,
     },
@@ -209,6 +211,8 @@ async function openList(
     history?: TimetableHistory;
     comparison?: VersionComparison;
     exportAnswer?: () => Response;
+    /** Task 11.41: the bell schedule's versions the branch has. */
+    bells?: unknown;
   } = {},
 ) {
   const made: TimetableVersion[] = [];
@@ -216,6 +220,9 @@ async function openList(
     'GET /api/auth/session': () => json({ ...(input.session ?? vice()), language: 'en' }),
     'GET /api/setup/academic-years': () => json({ years: [YEAR] }),
     'GET /api/timetable/history': () => json(input.history ?? HISTORY),
+    ...(input.bells === undefined
+      ? {}
+      : { 'GET /api/setup/bell-schedule': () => json(input.bells) }),
     [`GET /api/timetable/versions/${V1.id}/compare`]: () => json(input.comparison ?? COMPARISON),
     'GET /api/timetable/versions': () =>
       json({ versions: [V1, V2, V3, ...made], today: '2026-10-10' }),
@@ -293,6 +300,58 @@ describe('the version history page', () => {
     ).toBe(`?with=${V2.id}`);
   });
 
+  // Task 11.41 (W13): with a bell schedule a place is named by its soat, from its start.
+  it('names a place by its soat where the branch has a bell schedule', async () => {
+    const soats = [0, 1, 2, 3, 4, 5, 6, 7].map((index) => ({
+      number: index + 1,
+      start: 480 + index * 55,
+      end: 525 + index * 55,
+    }));
+    const version = {
+      id: uid(990),
+      validFrom: '2026-09-01',
+      validUntil: null,
+      withdrawn: false,
+      soats,
+    };
+    await openList({
+      bells: {
+        today: '2026-10-10',
+        date: '2026-10-10',
+        inForce: version,
+        versions: [version],
+        templates: [],
+        lessons: [],
+        lessonCount: 0,
+      },
+      comparison: {
+        ...COMPARISON,
+        differences: [
+          {
+            kind: 'entry_room',
+            classId: OXFORD,
+            groupId: null,
+            subjectId: MATHS,
+            weekday: 2,
+            slotPosition: 5,
+            start: 590,
+            before: null,
+            after: ROOM.id,
+          },
+        ],
+      },
+    });
+    const panel = await openPanel('Version 2');
+    fireEvent.change(within(panel).getByLabelText(texts.compareWith), {
+      target: { value: V1.id },
+    });
+    await waitFor(() => {
+      expect(panel.querySelector('[data-difference]')?.textContent).toBe(
+        'Room of the lesson on Tuesday, period 3: no room → Room 12',
+      );
+    });
+  });
+
   it('draws every kind of difference', async () => {
     const unit = { classId: OXFORD, groupId: null, subjectId: MATHS };
     await openList({
@@ -305,13 +364,28 @@ describe('the version history page', () => {
           { kind: 'row_field', ...unit, field: 'roomType', before: null, after: 'laboratory' },
           { kind: 'row_field', ...unit, field: 'doubleLessons', before: false, after: true },
           { kind: 'row_field', ...unit, field: 'lessonsPerWeek', before: 2, after: 3 },
-          { kind: 'placement_added', ...unit, weekday: 3, slotPosition: 5, roomId: null },
-          { kind: 'placement_removed', ...unit, weekday: 4, slotPosition: 1, roomId: ROOM.id },
+          {
+            kind: 'placement_added',
+            ...unit,
+            weekday: 3,
+            slotPosition: 5,
+            start: null,
+            roomId: null,
+          },
+          {
+            kind: 'placement_removed',
+            ...unit,
+            weekday: 4,
+            slotPosition: 1,
+            start: null,
+            roomId: ROOM.id,
+          },
           {
             kind: 'placement_double',
             ...unit,
             weekday: 5,
             slotPosition: 1,
+            start: null,
             before: false,
             after: true,
           },
@@ -320,6 +394,7 @@ describe('the version history page', () => {
             ...unit,
             weekday: 5,
             slotPosition: 3,
+            start: null,
             before: true,
             after: false,
           },

@@ -7126,6 +7126,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       restore: 'Восстановить как новый черновик',
       noRoom: 'без кабинета',
       place: '{{day}}, позиция {{slot}}',
+      placeSoat: '{{day}}, {{soat}}-й урок',
       yes: 'да',
       no: 'нет',
       fields: {
@@ -7165,6 +7166,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       leftTitle: 'Не скопировано',
       leftFrom: 'Не скопировано из версии {{number}}',
       leftLine: '{{lesson}}, {{day}}, позиция {{slot}}: {{reason}}',
+      leftLineSoat: '{{lesson}}, {{day}}, {{soat}}-й урок: {{reason}}',
     },
     absences: {
       title: 'Отсутствия',
@@ -8043,7 +8045,8 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         change: {
           teacher: '{{lesson}}: учитель {{before}} → {{after}}',
           row_room: '{{lesson}}: кабинет строки нагрузки {{before}} → {{after}}',
-          entry_room: '{{lesson}}, {{day}}, урок {{slot}}: кабинет {{before}} → {{after}}',
+          entry_room: '{{lesson}}, {{day}}, позиция {{slot}}: кабинет {{before}} → {{after}}',
+          entry_roomSoat: '{{lesson}}, {{day}}, {{soat}}-й урок: кабинет {{before}} → {{after}}',
         },
         none: 'нет',
         carriedTitle: 'Более поздние версии',
@@ -8143,7 +8146,8 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       doubleWith: 'сдвоенный с уроком: {{slot}}',
       with: 'вместе с: {{rows}}',
       noReason: 'Нет',
-      slot: '{{weekday}}, урок {{position}}',
+      slot: '{{weekday}}, позиция {{position}}',
+      slotSoat: '{{weekday}}, {{soat}}-й урок',
       lessons_one: '{{count}} в неделю',
       lessons_few: '{{count}} в неделю',
       lessons_many: '{{count}} в неделю',

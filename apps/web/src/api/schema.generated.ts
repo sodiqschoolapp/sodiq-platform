@@ -54011,6 +54011,7 @@ export interface operations {
                             subjectId: string;
                             weekday: number;
                             slotPosition: number;
+                            start: number | null;
                             /** Format: uuid */
                             roomId: string | null;
                         } | {
@@ -54024,6 +54025,7 @@ export interface operations {
                             subjectId: string;
                             weekday: number;
                             slotPosition: number;
+                            start: number | null;
                             /** Format: uuid */
                             before: string | null;
                             /** Format: uuid */
@@ -54039,6 +54041,7 @@ export interface operations {
                             subjectId: string;
                             weekday: number;
                             slotPosition: number;
+                            start: number | null;
                             before: {
                                 start: number;
                                 end: number;
@@ -54058,6 +54061,7 @@ export interface operations {
                             subjectId: string;
                             weekday: number;
                             slotPosition: number;
+                            start: number | null;
                             before: boolean;
                             after: boolean;
                         })[];
@@ -56116,6 +56120,7 @@ export interface operations {
                                 subjectId: string;
                                 weekday?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
                                 slotPosition?: number;
+                                start?: number | null;
                                 /** Format: uuid */
                                 before: string | null;
                                 /** Format: uuid */
@@ -62291,6 +62296,7 @@ export interface operations {
                                 sourceBlockId: string;
                                 weekday: number;
                                 slotPosition: number;
+                                start?: number;
                                 /** @enum {string} */
                                 reason: "load_unit_year" | "load_unit_archived" | "load_group_subject" | "load_subject_archived" | "load_subject_grade" | "load_group_no_shared_slot" | "load_split_and_whole" | "load_mixed_not_split" | "load_no_tutor" | "load_tutor_row_teacher" | "load_teacher_branch" | "load_teacher_status" | "load_teacher_subject" | "load_teacher_grade" | "load_teacher_language" | "load_block_mixed" | "load_block_lessons" | "load_block_teacher" | "load_one_sex_not_mixed" | "load_room_closed" | "load_group_gaps" | "copy_part_left" | "copy_room_inactive" | "copy_slot_missing" | "copy_pair_left" | "copy_clash";
                                 lessons: {
@@ -63009,6 +63015,7 @@ export interface operations {
                                 sourceBlockId: string;
                                 weekday: number;
                                 slotPosition: number;
+                                start?: number;
                                 /** @enum {string} */
                                 reason: "load_unit_year" | "load_unit_archived" | "load_group_subject" | "load_subject_archived" | "load_subject_grade" | "load_group_no_shared_slot" | "load_split_and_whole" | "load_mixed_not_split" | "load_no_tutor" | "load_tutor_row_teacher" | "load_teacher_branch" | "load_teacher_status" | "load_teacher_subject" | "load_teacher_grade" | "load_teacher_language" | "load_block_mixed" | "load_block_lessons" | "load_block_teacher" | "load_one_sex_not_mixed" | "load_room_closed" | "load_group_gaps" | "copy_part_left" | "copy_room_inactive" | "copy_slot_missing" | "copy_pair_left" | "copy_clash";
                                 lessons: {
@@ -64866,6 +64873,7 @@ export interface operations {
                                 sourceBlockId: string;
                                 weekday: number;
                                 slotPosition: number;
+                                start?: number;
                                 /** @enum {string} */
                                 reason: "load_unit_year" | "load_unit_archived" | "load_group_subject" | "load_subject_archived" | "load_subject_grade" | "load_group_no_shared_slot" | "load_split_and_whole" | "load_mixed_not_split" | "load_no_tutor" | "load_tutor_row_teacher" | "load_teacher_branch" | "load_teacher_status" | "load_teacher_subject" | "load_teacher_grade" | "load_teacher_language" | "load_block_mixed" | "load_block_lessons" | "load_block_teacher" | "load_one_sex_not_mixed" | "load_room_closed" | "load_group_gaps" | "copy_part_left" | "copy_room_inactive" | "copy_slot_missing" | "copy_pair_left" | "copy_clash";
                                 lessons: {
@@ -65603,6 +65611,7 @@ export interface operations {
                                 sourceBlockId: string;
                                 weekday: number;
                                 slotPosition: number;
+                                start?: number;
                                 /** @enum {string} */
                                 reason: "load_unit_year" | "load_unit_archived" | "load_group_subject" | "load_subject_archived" | "load_subject_grade" | "load_group_no_shared_slot" | "load_split_and_whole" | "load_mixed_not_split" | "load_no_tutor" | "load_tutor_row_teacher" | "load_teacher_branch" | "load_teacher_status" | "load_teacher_subject" | "load_teacher_grade" | "load_teacher_language" | "load_block_mixed" | "load_block_lessons" | "load_block_teacher" | "load_one_sex_not_mixed" | "load_room_closed" | "load_group_gaps" | "copy_part_left" | "copy_room_inactive" | "copy_slot_missing" | "copy_pair_left" | "copy_clash";
                                 lessons: {
@@ -66326,6 +66335,7 @@ export interface operations {
                                 sourceBlockId: string;
                                 weekday: number;
                                 slotPosition: number;
+                                start?: number;
                                 /** @enum {string} */
                                 reason: "load_unit_year" | "load_unit_archived" | "load_group_subject" | "load_subject_archived" | "load_subject_grade" | "load_group_no_shared_slot" | "load_split_and_whole" | "load_mixed_not_split" | "load_no_tutor" | "load_tutor_row_teacher" | "load_teacher_branch" | "load_teacher_status" | "load_teacher_subject" | "load_teacher_grade" | "load_teacher_language" | "load_block_mixed" | "load_block_lessons" | "load_block_teacher" | "load_one_sex_not_mixed" | "load_room_closed" | "load_group_gaps" | "copy_part_left" | "copy_room_inactive" | "copy_slot_missing" | "copy_pair_left" | "copy_clash";
                                 lessons: {
@@ -67065,6 +67075,7 @@ export interface operations {
                                 sourceBlockId: string;
                                 weekday: number;
                                 slotPosition: number;
+                                start?: number;
                                 /** @enum {string} */
                                 reason: "load_unit_year" | "load_unit_archived" | "load_group_subject" | "load_subject_archived" | "load_subject_grade" | "load_group_no_shared_slot" | "load_split_and_whole" | "load_mixed_not_split" | "load_no_tutor" | "load_tutor_row_teacher" | "load_teacher_branch" | "load_teacher_status" | "load_teacher_subject" | "load_teacher_grade" | "load_teacher_language" | "load_block_mixed" | "load_block_lessons" | "load_block_teacher" | "load_one_sex_not_mixed" | "load_room_closed" | "load_group_gaps" | "copy_part_left" | "copy_room_inactive" | "copy_slot_missing" | "copy_pair_left" | "copy_clash";
                                 lessons: {
@@ -67790,6 +67801,7 @@ export interface operations {
                                 sourceBlockId: string;
                                 weekday: number;
                                 slotPosition: number;
+                                start?: number;
                                 /** @enum {string} */
                                 reason: "load_unit_year" | "load_unit_archived" | "load_group_subject" | "load_subject_archived" | "load_subject_grade" | "load_group_no_shared_slot" | "load_split_and_whole" | "load_mixed_not_split" | "load_no_tutor" | "load_tutor_row_teacher" | "load_teacher_branch" | "load_teacher_status" | "load_teacher_subject" | "load_teacher_grade" | "load_teacher_language" | "load_block_mixed" | "load_block_lessons" | "load_block_teacher" | "load_one_sex_not_mixed" | "load_room_closed" | "load_group_gaps" | "copy_part_left" | "copy_room_inactive" | "copy_slot_missing" | "copy_pair_left" | "copy_clash";
                                 lessons: {
@@ -68517,6 +68529,7 @@ export interface operations {
                                 sourceBlockId: string;
                                 weekday: number;
                                 slotPosition: number;
+                                start?: number;
                                 /** @enum {string} */
                                 reason: "load_unit_year" | "load_unit_archived" | "load_group_subject" | "load_subject_archived" | "load_subject_grade" | "load_group_no_shared_slot" | "load_split_and_whole" | "load_mixed_not_split" | "load_no_tutor" | "load_tutor_row_teacher" | "load_teacher_branch" | "load_teacher_status" | "load_teacher_subject" | "load_teacher_grade" | "load_teacher_language" | "load_block_mixed" | "load_block_lessons" | "load_block_teacher" | "load_one_sex_not_mixed" | "load_room_closed" | "load_group_gaps" | "copy_part_left" | "copy_room_inactive" | "copy_slot_missing" | "copy_pair_left" | "copy_clash";
                                 lessons: {
@@ -69235,6 +69248,7 @@ export interface operations {
                                 sourceBlockId: string;
                                 weekday: number;
                                 slotPosition: number;
+                                start?: number;
                                 /** @enum {string} */
                                 reason: "load_unit_year" | "load_unit_archived" | "load_group_subject" | "load_subject_archived" | "load_subject_grade" | "load_group_no_shared_slot" | "load_split_and_whole" | "load_mixed_not_split" | "load_no_tutor" | "load_tutor_row_teacher" | "load_teacher_branch" | "load_teacher_status" | "load_teacher_subject" | "load_teacher_grade" | "load_teacher_language" | "load_block_mixed" | "load_block_lessons" | "load_block_teacher" | "load_one_sex_not_mixed" | "load_room_closed" | "load_group_gaps" | "copy_part_left" | "copy_room_inactive" | "copy_slot_missing" | "copy_pair_left" | "copy_clash";
                                 lessons: {
@@ -87651,6 +87665,7 @@ export interface operations {
                                     subjectId: string;
                                     weekday?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
                                     slotPosition?: number;
+                                    start?: number | null;
                                     /** Format: uuid */
                                     before: string | null;
                                     /** Format: uuid */

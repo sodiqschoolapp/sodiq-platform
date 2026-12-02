@@ -1657,7 +1657,27 @@ export class TimetablePublish {
               groupId: one.groupId,
               subjectId: one.subjectId,
               ...(one.kind === 'entry_room'
-                ? { weekday: weekdaySchema.parse(one.weekday), slotPosition: one.slotPosition }
+                ? {
+                    weekday: weekdaySchema.parse(one.weekday),
+                    slotPosition: one.slotPosition,
+                    // Task 11.41 (W14): the weekly start of the entry in the draft, so the
+                    // change names its place by its soat.
+                    start:
+                      state.blocks.find(
+                        (block) =>
+                          block.weekday === one.weekday &&
+                          block.slotPosition === one.slotPosition &&
+                          block.lessons.some((lesson) => {
+                            const row = state.rows.find((each) => each.id === lesson.loadRowId);
+                            return (
+                              row !== undefined &&
+                              row.subject_id === one.subjectId &&
+                              row.class_id === one.classId &&
+                              row.group_id === one.groupId
+                            );
+                          }),
+                      )?.start ?? null,
+                  }
                 : {}),
               before: one.before,
               after: one.after,

@@ -273766,6 +273766,12 @@
                                 "minimum": 1,
                                 "maximum": 9007199254740991
                               },
+                              "start": {
+                                "nullable": true,
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
                               "roomId": {
                                 "nullable": true,
                                 "type": "string",
@@ -273780,6 +273786,7 @@
                               "subjectId",
                               "weekday",
                               "slotPosition",
+                              "start",
                               "roomId"
                             ],
                             "additionalProperties": false
@@ -273820,6 +273827,12 @@
                                 "minimum": 1,
                                 "maximum": 9007199254740991
                               },
+                              "start": {
+                                "nullable": true,
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
                               "before": {
                                 "nullable": true,
                                 "type": "string",
@@ -273840,6 +273853,7 @@
                               "subjectId",
                               "weekday",
                               "slotPosition",
+                              "start",
                               "before",
                               "after"
                             ],
@@ -273881,6 +273895,12 @@
                                 "minimum": 1,
                                 "maximum": 9007199254740991
                               },
+                              "start": {
+                                "nullable": true,
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
                               "before": {
                                 "type": "object",
                                 "properties": {
@@ -273929,6 +273949,7 @@
                               "subjectId",
                               "weekday",
                               "slotPosition",
+                              "start",
                               "before",
                               "after"
                             ],
@@ -273970,6 +273991,12 @@
                                 "minimum": 1,
                                 "maximum": 9007199254740991
                               },
+                              "start": {
+                                "nullable": true,
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
                               "before": {
                                 "type": "boolean"
                               },
@@ -273984,6 +274011,7 @@
                               "subjectId",
                               "weekday",
                               "slotPosition",
+                              "start",
                               "before",
                               "after"
                             ],
@@ -286402,6 +286430,12 @@
                                 "type": "integer",
                                 "minimum": 1,
                                 "maximum": 20
+                              },
+                              "start": {
+                                "nullable": true,
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
                               },
                               "before": {
                                 "nullable": true,
@@ -323417,6 +323451,11 @@
                                 "minimum": 1,
                                 "maximum": 9007199254740991
                               },
+                              "start": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
                               "reason": {
                                 "type": "string",
                                 "enum": [
@@ -327463,6 +327502,11 @@
                               "slotPosition": {
                                 "type": "integer",
                                 "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "start": {
+                                "type": "integer",
+                                "minimum": 0,
                                 "maximum": 9007199254740991
                               },
                               "reason": {
@@ -338511,6 +338555,11 @@
                                 "minimum": 1,
                                 "maximum": 9007199254740991
                               },
+                              "start": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
                               "reason": {
                                 "type": "string",
                                 "enum": [
@@ -342661,6 +342710,11 @@
                                 "minimum": 1,
                                 "maximum": 9007199254740991
                               },
+                              "start": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
                               "reason": {
                                 "type": "string",
                                 "enum": [
@@ -346732,6 +346786,11 @@
                               "slotPosition": {
                                 "type": "integer",
                                 "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "start": {
+                                "type": "integer",
+                                "minimum": 0,
                                 "maximum": 9007199254740991
                               },
                               "reason": {
@@ -350902,6 +350961,11 @@
                                 "minimum": 1,
                                 "maximum": 9007199254740991
                               },
+                              "start": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
                               "reason": {
                                 "type": "string",
                                 "enum": [
@@ -355018,6 +355082,11 @@
                                 "minimum": 1,
                                 "maximum": 9007199254740991
                               },
+                              "start": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
                               "reason": {
                                 "type": "string",
                                 "enum": [
@@ -359094,6 +359163,11 @@
                                 "minimum": 1,
                                 "maximum": 9007199254740991
                               },
+                              "start": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
                               "reason": {
                                 "type": "string",
                                 "enum": [
@@ -363140,6 +363214,11 @@
                               "slotPosition": {
                                 "type": "integer",
                                 "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "start": {
+                                "type": "integer",
+                                "minimum": 0,
                                 "maximum": 9007199254740991
                               },
                               "reason": {
@@ -473173,6 +473252,12 @@
                                     "type": "integer",
                                     "minimum": 1,
                                     "maximum": 20
+                                  },
+                                  "start": {
+                                    "nullable": true,
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
                                   },
                                   "before": {
                                     "nullable": true,

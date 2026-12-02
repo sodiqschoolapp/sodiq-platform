@@ -82,6 +82,11 @@ export const leftBlockSchema = z.object({
   sourceBlockId: z.uuid(),
   weekday: z.int().min(1).max(7),
   slotPosition: z.int().min(1),
+  /**
+   * The weekly start of the block in the source, minutes in branch time: its soat is shown (task
+   * 11.41); absent on a copy written before.
+   */
+  start: z.int().min(0).optional(),
   reason: leftBlockReasonSchema,
   lessons: z.array(
     z.object({
@@ -466,6 +471,8 @@ const differencePlace = {
   ...differenceUnit,
   weekday: z.int().min(1).max(7),
   slotPosition: z.int().min(1),
+  /** The weekly start of the place, minutes in branch time; its soat is shown (task 11.41). */
+  start: z.int().min(0).nullable(),
 };
 
 const differenceTime = z.object({ start: z.int().min(0), end: z.int().min(1) });
@@ -1804,6 +1811,8 @@ export const carryChangeSchema = z.object({
   /** `entry_room`: the entry's weekday and slot position. */
   weekday: weekdaySchema.optional(),
   slotPosition: z.int().min(1).max(20).optional(),
+  /** `entry_room`: the entry's weekly start, minutes; its soat is shown (task 11.41). */
+  start: z.int().min(0).nullable().optional(),
   before: z.uuid().nullable(),
   after: z.uuid().nullable(),
 });

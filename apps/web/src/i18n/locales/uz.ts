@@ -6807,6 +6807,7 @@ export const uz: Texts<'one' | 'other'> = {
       restore: 'Yangi qoralama sifatida tiklash',
       noRoom: 'xonasiz',
       place: '{{day}}, {{slot}}-oʻrin',
+      placeSoat: '{{day}}, {{soat}}-soat',
       yes: 'ha',
       no: 'yoʻq',
       fields: {
@@ -6842,6 +6843,7 @@ export const uz: Texts<'one' | 'other'> = {
       leftTitle: 'Nusxalanmadi',
       leftFrom: '{{number}}-versiyadan nusxalanmadi',
       leftLine: '{{lesson}}, {{day}}, {{slot}}-oʻrin: {{reason}}',
+      leftLineSoat: '{{lesson}}, {{day}}, {{soat}}-soat: {{reason}}',
     },
     absences: {
       title: 'Kelmasliklar',
@@ -7651,7 +7653,8 @@ export const uz: Texts<'one' | 'other'> = {
         change: {
           teacher: '{{lesson}}: oʻqituvchi {{before}} → {{after}}',
           row_room: '{{lesson}}: yuklama qatori xonasi {{before}} → {{after}}',
-          entry_room: '{{lesson}}, {{day}}, {{slot}}-dars: xona {{before}} → {{after}}',
+          entry_room: '{{lesson}}, {{day}}, {{slot}}-oʻrin: xona {{before}} → {{after}}',
+          entry_roomSoat: '{{lesson}}, {{day}}, {{soat}}-soat: xona {{before}} → {{after}}',
         },
         none: 'yoʻq',
         carriedTitle: 'Keyingi versiyalar',
@@ -7749,7 +7752,8 @@ export const uz: Texts<'one' | 'other'> = {
       doubleWith: 'juft, ikkinchi qismi: {{slot}}',
       with: 'birga: {{rows}}',
       noReason: 'Yoʻq',
-      slot: '{{weekday}}, {{position}}-dars',
+      slot: '{{weekday}}, {{position}}-oʻrin',
+      slotSoat: '{{weekday}}, {{soat}}-soat',
       lessons_one: 'Haftada {{count}} ta',
       lessons_other: 'Haftada {{count}} ta',
       lessonsDouble_one: 'Haftada {{count}} ta, juft darslar',

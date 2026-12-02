@@ -1,3 +1,4 @@
+import { useSoats } from '@/features/setup/use-soats';
 import type {
   CarryChangeAnswer,
   PublishChain,
@@ -54,6 +55,7 @@ export function PublishChainQuestion({
 }): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
+  const { soatOf } = useSoats();
   const names = impact?.names;
   const teacherName = (id: string | null): string =>
     id === null
@@ -81,14 +83,26 @@ export function PublishChainQuestion({
           before: roomName(change.before),
           after: roomName(change.after),
         });
-      case 'entry_room':
-        return t('timetable.publish.chain.change.entry_room', {
+      case 'entry_room': {
+        // Task 11.41 (W14): the place by its soat in the later versions it is carried into.
+        const date = answer.later[0]?.startsOn;
+        const soat =
+          date === undefined || change.start === null || change.start === undefined
+            ? undefined
+            : soatOf(date, change.start);
+        const values = {
           lesson,
           day: weekdayName(language, change.weekday ?? 1),
-          slot: change.slotPosition ?? 0,
           before: roomName(change.before),
           after: roomName(change.after),
-        });
+        };
+        return typeof soat === 'number'
+          ? t('timetable.publish.chain.change.entry_roomSoat', { ...values, soat })
+          : t('timetable.publish.chain.change.entry_room', {
+              ...values,
+              slot: change.slotPosition ?? 0,
+            });
+      }
     }
   };
 

@@ -85,6 +85,7 @@ describe('versionDifferences', () => {
         subjectId: 'music',
         weekday: 4,
         slotPosition: 1,
+        start: expect.any(Number) as number,
         roomId: 'room-1',
       },
       {
@@ -93,6 +94,7 @@ describe('versionDifferences', () => {
         subjectId: 'art',
         weekday: 3,
         slotPosition: 3,
+        start: expect.any(Number) as number,
         roomId: 'room-2',
       },
     ]);
@@ -176,6 +178,7 @@ describe('versionDifferences', () => {
         subjectId: 'art',
         weekday: 5,
         slotPosition: 3,
+        start: expect.any(Number) as number,
         roomId: 'room-2',
       },
       {
@@ -184,6 +187,7 @@ describe('versionDifferences', () => {
         subjectId: 'art',
         weekday: 3,
         slotPosition: 3,
+        start: expect.any(Number) as number,
         roomId: 'room-2',
       },
     ]);
@@ -200,6 +204,7 @@ describe('versionDifferences', () => {
         subjectId: 'maths',
         weekday: 2,
         slotPosition: 2,
+        start: expect.any(Number) as number,
         before: { start: 535, end: 580 },
         after: { start: 540, end: 580 },
       },
@@ -217,6 +222,7 @@ describe('versionDifferences', () => {
         subjectId: 'maths',
         weekday: 1,
         slotPosition: 1,
+        start: expect.any(Number) as number,
         before: false,
         after: true,
       },
@@ -234,6 +240,7 @@ describe('versionDifferences', () => {
         subjectId: 'art',
         weekday: 3,
         slotPosition: 3,
+        start: expect.any(Number) as number,
         before: 'room-2',
         after: 'room-3',
       },

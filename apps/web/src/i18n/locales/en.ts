@@ -6738,6 +6738,7 @@ export const en = {
       restore: 'Restore as a new draft',
       noRoom: 'no room',
       place: '{{day}}, slot {{slot}}',
+      placeSoat: '{{day}}, period {{soat}}',
       yes: 'yes',
       no: 'no',
       fields: {
@@ -6773,6 +6774,7 @@ export const en = {
       leftTitle: 'Not copied',
       leftFrom: 'Not copied from version {{number}}',
       leftLine: '{{lesson}}, {{day}}, slot {{slot}}: {{reason}}',
+      leftLineSoat: '{{lesson}}, {{day}}, period {{soat}}: {{reason}}',
     },
     // Teacher absences (task 5.7a-1).
     absences: {
@@ -7576,6 +7578,7 @@ export const en = {
           teacher: '{{lesson}}: teacher {{before}} → {{after}}',
           row_room: '{{lesson}}: room of the load row {{before}} → {{after}}',
           entry_room: '{{lesson}}, {{day}}, slot {{slot}}: room {{before}} → {{after}}',
+          entry_roomSoat: '{{lesson}}, {{day}}, period {{soat}}: room {{before}} → {{after}}',
         },
         none: 'none',
         carriedTitle: 'Later versions',
@@ -7675,6 +7678,7 @@ export const en = {
       with: 'together with {{rows}}',
       noReason: 'None',
       slot: '{{weekday}}, slot {{position}}',
+      slotSoat: '{{weekday}}, period {{soat}}',
       lessons_one: '{{count}} a week',
       lessons_other: '{{count}} a week',
       lessonsDouble_one: '{{count}} a week, as doubles',
