@@ -260,14 +260,18 @@ export function LessonMode({
             {today ? t('journal.grid.today') : weekdayName(language, weekdayOf(lesson.date))},{' '}
             {schoolDateText(lesson.date, language, false)}
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="truncate text-sm text-muted-foreground">
             {[
               lesson.slot === null ? null : t('journal.grid.slot', { number: lesson.slot }),
               `${timeText(lesson.start)}–${timeText(lesson.end)}`,
-              status,
             ]
               .filter((part) => part !== null)
               .join(' · ')}
+          </p>
+          {/* The status changes as the teacher enters: a line of its own, one line always, so the
+              list under it never moves (`07`, Saving: "never moves the layout"). */}
+          <p className="h-5 truncate text-sm text-muted-foreground" data-lesson-mode-state="true">
+            {status}
           </p>
           {lesson.cancelled !== null && (
             <p className="text-sm font-semibold text-muted-foreground">

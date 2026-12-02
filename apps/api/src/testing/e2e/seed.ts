@@ -5754,13 +5754,13 @@ try {
           .insertInto('staff')
           .values({
             kind: 'person',
-            staff_id: 'S-269411',
+            staff_id: 'S-271138',
             account_id: phoneTeacher.id,
             first_name: 'Farhod',
             last_name: 'Nazarov',
             sex: 'male',
             birth_date: '1989-05-06',
-            phone: '+998935557411',
+            phone: '+998935558838',
             admission_date: '2026-09-01',
           })
           .returning('id')
@@ -5845,11 +5845,11 @@ try {
           .executeTakeFirstOrThrow();
         const students: string[] = [];
         for (const [uid, first, last, phone] of [
-          ['9999861', 'Jasur', 'Abdullayev', '+998935553361'],
-          ['9999862', 'Madina', 'Ergasheva', '+998935553362'],
-          ['9999863', 'Otabek', 'Hamidov', '+998935553363'],
-          ['9999864', 'Shahzoda', 'Karimova', '+998935553364'],
-          ['9999865', 'Nilufar', 'Yoʻldosheva', '+998935553365'],
+          ['9988381', 'Jasur', 'Abdullayev', '+998935558831'],
+          ['9988382', 'Madina', 'Ergasheva', '+998935558832'],
+          ['9988383', 'Otabek', 'Hamidov', '+998935558833'],
+          ['9988384', 'Shahzoda', 'Karimova', '+998935558834'],
+          ['9988385', 'Nilufar', 'Yoʻldosheva', '+998935558835'],
         ] as const) {
           students.push(
             await studentInClass(transaction, {
