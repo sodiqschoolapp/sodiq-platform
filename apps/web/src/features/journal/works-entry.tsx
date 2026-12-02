@@ -435,7 +435,10 @@ export function useWorksEntry(
     const remove = () => {
       const planWorkId = chosen.planWorkId;
       if (planWorkId !== null) {
-        run({ run: () => removePlanWork(target.id, planWorkId), ask: () => Promise.resolve(false) });
+        run({
+          run: () => removePlanWork(target.id, planWorkId),
+          ask: () => Promise.resolve(false),
+        });
         return;
       }
       const id = chosen.id;

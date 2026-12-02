@@ -144,6 +144,10 @@ test('a teacher enters a lesson on a phone: tabs, words, works and saves that mo
   await total.fill('10');
   await total.press('Enter');
   await expect(row(page, 'Karimova').locator('[data-lesson-mode-out-of]')).toHaveText('/ 10');
+  // Task 11.43 (the owner, 2 December 2026): no classwork for a student marked absent: the mark's
+  // word stands in place of the box.
+  await expect(box(page, 'Ergasheva')).toHaveCount(0);
+  await expect(row(page, 'Ergasheva').locator('[data-classwork-closed]')).toHaveText(marks.absent);
 
   // "7,5" on the phone is 7.5 (`07`, The total).
   // Nothing moves while a number is on its way, nor after.
@@ -189,7 +193,7 @@ test('a teacher enters a lesson on a phone: tabs, words, works and saves that mo
   // Review correction 2: the late student's empty box is filled, the absent one's is left, and
   // the boxes already typed keep their numbers.
   await expect(box(page, 'Hamidov')).toHaveValue('-');
-  await expect(box(page, 'Ergasheva')).toHaveValue('');
+  await expect(box(page, 'Ergasheva')).toHaveCount(0);
   await expect(box(page, 'Karimova')).toHaveValue('7.5');
   await expect(box(page, 'Abdullayev')).toHaveValue('6');
   await expect(count(page, 'classwork')).toHaveText('3/3');
@@ -210,6 +214,23 @@ test('a teacher enters a lesson on a phone: tabs, words, works and saves that mo
   await expect(page.getByRole('button', { name: en.journal.lessonMode.rest.action })).toHaveCount(
     0,
   );
+  // Task 11.43: a homework is open to every student, the absent one too, with no warning, and
+  // waits for all four students to mark.
+  const homeworkTitle = page.getByRole('textbox', { name: en.journal.works.homeworkTitle });
+  await homeworkTitle.fill('Exercises');
+  await homeworkTitle.press('Enter');
+  const homeworkTotal = page.getByRole('textbox', { name: en.journal.lessonMode.total });
+  await expect(homeworkTotal).toBeEnabled();
+  await homeworkTotal.fill('10');
+  await homeworkTotal.press('Enter');
+  await expect(count(page, 'homework')).toHaveText('0/4');
+  await expect(box(page, 'Ergasheva')).toBeVisible();
+  await expect(row(page, 'Ergasheva').locator('[data-classwork-closed]')).toHaveCount(0);
+  await box(page, 'Ergasheva').fill('8');
+  await box(page, 'Ergasheva').press('Enter');
+  await expect(box(page, 'Ergasheva')).toHaveAttribute('data-save-state', 'saved');
+  await expect(row(page, 'Ergasheva').locator('[data-on-absent]')).toHaveCount(0);
+  await expect(count(page, 'homework')).toHaveText('1/4');
   const sideways = 'document.documentElement.scrollWidth - document.documentElement.clientWidth';
   expect(await page.evaluate<number>(sideways)).toBe(0);
 
@@ -220,6 +241,13 @@ test('a teacher enters a lesson on a phone: tabs, words, works and saves that mo
   await expect(
     page.locator('.ag-row').filter({ hasText: 'Karimova Shahzoda' }).first(),
   ).toContainText('7.5');
+  // Task 11.43: the grid shows the absent student's classwork cells locked with the mark's word,
+  // and the homework number with no warning.
+  const absentRow = page
+    .locator('.ag-row')
+    .filter({ has: page.locator('[data-classwork-closed]') });
+  await expect(absentRow.locator('[data-classwork-closed]').first()).toHaveText(marks.absent);
+  await expect(page.locator('[data-on-absent]')).toHaveCount(0);
 
   // The Russian words fit at 375: no sideways scroll, no word cut.
   const context = await browser.newContext({ viewport: PHONE });

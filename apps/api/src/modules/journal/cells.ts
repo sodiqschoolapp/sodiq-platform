@@ -81,7 +81,9 @@ export async function classworkAbsentDetails(
     .where('mark.work_id', 'is', null)
     .where('mark.mark', 'in', [0, 3])
     .where('journal_works.kind', '=', 'classwork')
-    .where((where) => where.or([where('work.score', 'is not', null), where('work.not_graded', '=', true)]))
+    .where((where) =>
+      where.or([where('work.score', 'is not', null), where('work.not_graded', '=', true)]),
+    )
     .where('mark.lesson_id', 'in', lessonIds)
     .where('mark.student_id', 'in', studentIds)
     .orderBy('mark.lesson_id')

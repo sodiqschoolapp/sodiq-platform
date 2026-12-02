@@ -728,7 +728,7 @@ describe('classwork and homework in the grid', () => {
 
   // Task 11.43 (0208): the classwork cell of a student marked absent shows the mark's word and
   // takes no typing; a stored number beside it stays a cell with its value.
-  it('shows the mark\'s word in the classwork cell of an absent student and takes no typing there', async () => {
+  it("shows the mark's word in the classwork cell of an absent student and takes no typing there", async () => {
     const grid: JournalGrid = {
       ...GRID,
       lessons: GRID.lessons.map((one, index) =>

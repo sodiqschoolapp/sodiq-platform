@@ -335,7 +335,11 @@ export class CellActionsService {
           await checkClassworkAbsent(transaction);
           await sql`release savepoint attendance_copy`.execute(transaction);
           if (written !== undefined) {
-            filled.push({ studentId: written.student_id, version: written.version, cellId: written.id });
+            filled.push({
+              studentId: written.student_id,
+              version: written.version,
+              cellId: written.id,
+            });
           }
         } catch (error) {
           await sql`rollback to savepoint attendance_copy`.execute(transaction);

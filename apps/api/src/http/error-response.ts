@@ -614,7 +614,8 @@ const MESSAGE: Record<ErrorCode, string> = {
   work_stale: 'The work was changed since it was read.',
   work_planned: 'A work from the plan takes its title from the plan.',
   journal_work_title_required: 'A work added by hand needs a title of at most 100 characters.',
-  classwork_on_absent: 'A student marked absent or skipped gets no classwork number in this lesson.',
+  classwork_on_absent:
+    'A student marked absent or skipped gets no classwork number in this lesson.',
   work_planned_delete: 'A work of the lesson plan is marked not held, not deleted.',
   work_added_in_journal: 'A work added in the journal is deleted, not marked not held.',
   work_total_missing: 'The work has no total yet.',

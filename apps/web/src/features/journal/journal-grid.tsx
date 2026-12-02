@@ -1280,7 +1280,9 @@ export function JournalGridView({
             if (typed === undefined || typed.score === null) {
               if (cell?.closed === true) return closedSign;
               if (classworkLocked(cell) && cell !== undefined) {
-                const word = t(`journal.lessonMode.marks.${cell.mark === 3 ? 'skipped' : 'absent'}`);
+                const word = t(
+                  `journal.lessonMode.marks.${cell.mark === 3 ? 'skipped' : 'absent'}`,
+                );
                 return (
                   <span
                     className="text-muted-foreground"

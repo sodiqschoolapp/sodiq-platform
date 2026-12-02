@@ -803,7 +803,11 @@ export class WorksService {
           kind,
           title: work.title,
           // Task 11.43: the totals and "not held" that go with it.
-          journalWorks: rows.map((row) => ({ id: row.id, total: row.total, notHeld: row.not_held })),
+          journalWorks: rows.map((row) => ({
+            id: row.id,
+            total: row.total,
+            notHeld: row.not_held,
+          })),
         },
         // Its journal rows, in every journal of a shared plan (permission review 3).
         details: { ...(actor.details ?? {}), journalWorks: rows.map((row) => row.id) },

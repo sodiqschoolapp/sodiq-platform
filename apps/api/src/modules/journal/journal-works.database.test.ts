@@ -346,7 +346,9 @@ describe('journal works in the database', () => {
     const deleteNamed = (workId: string, named: string) =>
       inBranch(async (transaction) => {
         await audited(transaction);
-        await sql`select set_config('app.journal_work_delete', ${named}, true)`.execute(transaction);
+        await sql`select set_config('app.journal_work_delete', ${named}, true)`.execute(
+          transaction,
+        );
         await transaction.deleteFrom('journal_works').where('id', '=', workId).execute();
       });
 
