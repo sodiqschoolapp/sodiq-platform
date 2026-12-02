@@ -6509,10 +6509,10 @@ try {
       .where('journal_works.kind', '=', 'classwork')
       // Task 11.43 (0208): no classwork number on a lesson where she is marked absent or skipped:
       // the first five classworks of lessons she attended.
-      .where(({ not, exists, selectFrom }) =>
-        not(
-          exists(
-            selectFrom('journal_cells')
+      .where((eb) =>
+        eb.not(
+          eb.exists(
+            eb.selectFrom('journal_cells')
               .select('journal_cells.id')
               .whereRef('journal_cells.lesson_id', '=', 'lessons.id')
               .where('journal_cells.student_id', '=', lola.id)
