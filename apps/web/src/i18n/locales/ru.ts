@@ -9508,7 +9508,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         '{{count}} уже отмечено или не отмечено в первом уроке, оставлено как есть.',
     },
     entry: {
-      markButton: '{{mark}}: {{name}}',
       allPresent: 'Все присутствуют',
       allPresentFilled_one: 'Отмечен присутствующим {{count}} ученик.',
       allPresentFilled_few: 'Отмечены присутствующими {{count}} ученика.',

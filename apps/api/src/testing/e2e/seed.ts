@@ -5714,6 +5714,246 @@ try {
   }
   seeded.journalTeacher = { login: journalTeacher.login, password: journalTeacher.firstPassword };
 
+  // Task 11.38: the journal on a phone (`07`, Lesson mode). A branch of its own, the shape of the
+  // journal grid's: a teacher's class journal of 7 Cambridge with lessons the two days before
+  // today at 08:00 and none after, so lesson mode opens at yesterday's lesson; no work and no mark
+  // yet, so the browser test makes them; five students, the last exempt for yesterday (written as
+  // the application writes it, with its audit row). All names are invented.
+  const phoneBranch = await insertBranch(migrator, 'Phone journal browser test branch');
+  const phoneTeacher = await create('Farhod', 'Nazarov');
+  await transactions.run([phoneBranch], (transaction) =>
+    assignments.give(transaction, {
+      accountId: phoneTeacher.id,
+      role: 'teacher',
+      branchId: phoneBranch,
+      givenBy: null,
+    }),
+  );
+  {
+    const plus = (days: number) => isoDate(new Date(tashkentToday.getTime() + days * dayMs));
+    const lessonsKit = await LessonsKit.create(migrator);
+    const history = await lessonsKit.load.classes.subject({
+      grades: [7],
+      name: 'History',
+      journalType: 'graded',
+    });
+    const { yearId, classId, staffId, studentIds, quarterId } = await migrator
+      .transaction()
+      .execute(async (transaction) => {
+        const academic = await transaction
+          .selectFrom('divisions')
+          .select('id')
+          .where('name_en', '=', 'Academic')
+          .executeTakeFirstOrThrow();
+        const steam = await transaction
+          .selectFrom('departments')
+          .select('id')
+          .where('name_en', '=', 'STEAM')
+          .executeTakeFirstOrThrow();
+        const person = await transaction
+          .insertInto('staff')
+          .values({
+            kind: 'person',
+            staff_id: 'S-269411',
+            account_id: phoneTeacher.id,
+            first_name: 'Farhod',
+            last_name: 'Nazarov',
+            sex: 'male',
+            birth_date: '1989-05-06',
+            phone: '+998935557411',
+            admission_date: '2026-09-01',
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        await transaction
+          .insertInto('staff_branches')
+          .values({ staff_id: person.id, branch_id: phoneBranch, is_main: true })
+          .execute();
+        await transaction
+          .insertInto('staff_divisions')
+          .values({
+            staff_id: person.id,
+            division_id: academic.id,
+            department_id: steam.id,
+            is_main: true,
+          })
+          .execute();
+        await transaction
+          .insertInto('staff_languages')
+          .values({ staff_id: person.id, language: 'uz' })
+          .execute();
+        await transaction
+          .insertInto('staff_subjects')
+          .values({ staff_id: person.id, subject_id: history, grades: [7] })
+          .execute();
+        await transaction
+          .insertInto('staff_statuses')
+          .values({ staff_id: person.id, status: 'active', valid_from: '2026-09-01' })
+          .execute();
+        const year = await transaction
+          .insertInto('academic_years')
+          .values({
+            branch_id: phoneBranch,
+            start_date: startDate,
+            end_date: isoDate(new Date(yearStart.getTime() + 364 * dayMs)),
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        const quarterDates: [string, string][] = [
+          [startDate, plus(20)],
+          [plus(30), plus(90)],
+          [plus(100), plus(170)],
+          [plus(180), isoDate(new Date(yearStart.getTime() + 364 * dayMs))],
+        ];
+        const quarters = await transaction
+          .insertInto('quarters')
+          .values(
+            quarterDates.map(([start, end], index) => ({
+              branch_id: phoneBranch,
+              academic_year_id: year.id,
+              number: index + 1,
+              start_date: start,
+              end_date: end,
+            })),
+          )
+          .returning('id')
+          .execute();
+        await transaction
+          .insertInto('subject_quarter_weights')
+          .values(
+            quarters.map((quarter) => ({
+              branch_id: phoneBranch,
+              subject_id: history,
+              quarter_id: quarter.id,
+              attendance: 20,
+              classwork: 40,
+              homework: 40,
+            })),
+          )
+          .execute();
+        const cambridge = await transaction
+          .insertInto('classes')
+          .values({
+            branch_id: phoneBranch,
+            academic_year_id: year.id,
+            grade: 7,
+            name: 'Cambridge',
+            language: 'uz',
+            max_size: 24,
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        const students: string[] = [];
+        for (const [uid, first, last, phone] of [
+          ['9999861', 'Jasur', 'Abdullayev', '+998935553361'],
+          ['9999862', 'Madina', 'Ergasheva', '+998935553362'],
+          ['9999863', 'Otabek', 'Hamidov', '+998935553363'],
+          ['9999864', 'Shahzoda', 'Karimova', '+998935553364'],
+          ['9999865', 'Nilufar', 'Yoʻldosheva', '+998935553365'],
+        ] as const) {
+          students.push(
+            await studentInClass(transaction, {
+              branch: phoneBranch,
+              classId: cambridge.id,
+              uid,
+              first,
+              last,
+              createdBy: phoneTeacher.id,
+              phone,
+            }),
+          );
+        }
+        return {
+          yearId: year.id,
+          classId: cambridge.id,
+          staffId: person.id,
+          studentIds: students,
+          quarterId: quarters[0]?.id ?? '',
+        };
+      });
+    const source = await lessonsKit.source(
+      phoneBranch,
+      yearId,
+      [{ classId, groupId: null, subjectId: history, rowTeacherId: staffId }],
+      startDate,
+    );
+    await migrator
+      .insertInto('journals')
+      .values({
+        branch_id: phoneBranch,
+        academic_year_id: yearId,
+        class_id: classId,
+        group_id: null,
+        subject_id: history,
+        runs: `{[${startDate},)}`,
+      })
+      .execute();
+    for (const offset of [-2, -1]) {
+      const date = plus(offset);
+      await migrator.transaction().execute(async (transaction) => {
+        const block = await transaction
+          .insertInto('lesson_blocks')
+          .values({
+            branch_id: phoneBranch,
+            academic_year_id: yearId,
+            quarter_id: quarterId,
+            lesson_date: date,
+            starts_at: new Date(`${date}T08:00:00+05:00`),
+            ends_at: new Date(`${date}T08:45:00+05:00`),
+            version_id: source.versionId,
+            pattern_block_id: source.patternBlockId,
+          })
+          .returning(['id', 'lesson_date', 'starts_at', 'ends_at'])
+          .executeTakeFirstOrThrow();
+        await transaction
+          .insertInto('lessons')
+          .values({
+            branch_id: phoneBranch,
+            block_id: block.id,
+            lesson_date: block.lesson_date,
+            starts_at: block.starts_at,
+            ends_at: block.ends_at,
+            class_id: classId,
+            subject_id: history,
+            teacher_id: staffId,
+            load_row_id: source.lessons[0]?.loadRowId ?? '',
+            pattern_entry_id: source.lessons[0]?.patternEntryId ?? '',
+          })
+          .execute();
+      });
+    }
+    const yesterday = plus(-1);
+    await transactions.run([phoneBranch], async (transaction) => {
+      await transaction
+        .insertInto('audit_log')
+        .values({ occurred_at: tashkentToday, branch_id: phoneBranch, action: 'seed.exemptions' })
+        .execute();
+      await transaction
+        .insertInto('exemptions')
+        .values({
+          branch_id: phoneBranch,
+          student_id: studentIds[4] ?? '',
+          year_id: yearId,
+          batch_id: '019a0000-0000-7000-8000-000000011380',
+          kind: 'temporary',
+          all_subjects: true,
+          start_date: yesterday,
+          end_date: yesterday,
+          category: 'competition',
+          detail: 'A regional history competition',
+          granted_by: phoneTeacher.id,
+          granted_at: tashkentToday,
+          version: 0,
+          changed_at: tashkentToday,
+        })
+        .execute();
+    });
+  }
+  seeded.phoneJournalTeacher = {
+    login: phoneTeacher.login,
+    password: phoneTeacher.firstPassword,
+  };
+
   // Task 9.4a: the Tutor of 7 Oxford of the "Journal browser test branch" opens the early-warning
   // list and marks a reason handled with a note. Lola Abdullayeva, absent at every third lesson
   // and with no number until now, gets 1 of 10 in the first five classworks of the quarter: a low

@@ -49,18 +49,21 @@ There is no lesson score column (Oʻrt / Ср. / Avg) and a subject has no daily
 
 ## The journal on a phone
 
-<!-- Sources: spec 07 (Lesson mode), spec 12 (Devices: "Phone: lesson mode for the journal"), spec 06 (Views and outputs: teacher home page); the owner's request of 20 November 2026 -->
+<!-- Sources: spec 07 (Lesson mode), spec 12 (Devices: "Phone: lesson mode for the journal"), spec 06 (Views and outputs: teacher home page); the owner's requests of 20 November and 2 December 2026; task 11.38 -->
 
-**What it is.** On a phone, the journal shows one lesson at a time, as a list of students (lesson mode). The selectors (class, subject, year, quarter, month, search and filter) are folded under one line, **Sinf, fan va davr**, so the lesson is near the top of the screen.
+**What it is.** On a phone, the journal shows one lesson at a time (lesson mode). The lesson comes first; under it come **Print**, **PDF** and **Excel**, the selectors folded under one line, **Sinf, fan va davr** (class, subject, year, quarter, month, search and filter), the edit period and the reminders. There is no **Darsni tahrirlash** (Edit lesson) button: what it held is on the page.
 
 **How it works.**
 
 1. The arrows beside the lesson's date go to the lesson before and after. Today's lesson says **Bugun** in place of the weekday.
-2. A lesson with classwork or homework is entered one column at a time, in this order: attendance, then each classwork, then each homework. The buttons above the list choose the column: **Davomat**, then each work by its tag and title.
-3. In **Davomat**, each student has the four large buttons 1, 0, 2 and 3, and **Hammasi keldi** marks every student not yet marked. A mark being saved makes only that student's buttons wait; the next student can be marked at once.
-4. In a work's column, each student has one large number field, with the student's attendance mark under the name and the percent beside the field once it is saved. The button above the list shows the work's total and opens the work to set or change it. The keyboard's **Next** (Enter) saves the number and goes to the next student. A number may have up to two digits after a point, for example 7.5 or 8.25. A phone's number pad may have no point, or a comma in its place, so the small **.** button beside the field types a point. A number above the total, with a comma, with more than two digits after the point, or with letters stays in its field outlined in red, with the reason, and is not saved until it is corrected.
-5. **Keyingisi: …** at the end of the list goes on to the next column.
-6. A lesson the person may only read shows each student's mark and numbers on one row.
+2. **Mavzu** (Topic) is a field under the lesson, ready to type; it is saved when you leave it. When the lesson can no longer be entered (its edit period ended), the topic is shown as text, with **Ask to edit this lesson** (**Bu darsni oʻzgartirishni soʻrash**), which sends an unlock request with a reason.
+3. Three tabs are always there: **Davomat**, **Sinf ishi** and **Uy ishi**. Each shows how many students are marked out of the students to mark, for example **10/22**; exempt students are not counted, and a work does not wait for an absent student.
+4. In **Davomat**, each student has four buttons under the name: **Keldi** (Present, 1), **Kelmadi** (Absent, 0), **Kech** (Late, 2) and **Kirmadi** (Skipped, 3). One tap saves; the chosen one has a light colour. **Hammasi keldi** (All present) at the top marks every student not yet marked. An exempt student shows **Ozod (vaqtincha)** or **Ozod (toʻliq)** and no buttons.
+5. In **Sinf ishi** or **Uy ishi**, type the work's title: the work is made when you leave the field. A tab you never type in makes nothing. Then type the total (the last total you used is offered; Enter takes it). Each student has one box, which takes a number once the total is set and shows "/ 25" and the percent after it. **Next** on the keypad saves and goes to the next student.
+6. **+** adds another classwork or homework as its own tab (**Sinf ishi 2**). The **…** button holds **Oʻtkazilmadi** (Not held) and, for a work with no total and no numbers, **Delete the work**.
+7. **Mark the rest not graded** (**Qolganlarini baholanmagan deb belgilash**) at the bottom fills the empty boxes of students present or late with "not graded", and says how many it left as they were.
+8. Saving is automatic. A box shows a small tick once saved and a red edge with a mark when it was not saved; tap it to send it again. One line under the tabs says **Hammasi saqlandi**, **Saqlanmoqda…** or **1 ta saqlanmadi · Qayta urinish**. Nothing on the page moves while it saves.
+9. A lesson the person may only read shows the same tabs with the marks and numbers as text.
 
 **The teaching home on a phone.** Today's lessons are a list of cards: the lesson of the day and the time, the class or group and the subject, the room, the status, and **Jurnalni ochish** across the card. The lesson happening now has the light "today" colour, and its button is orange and pulses gently. The week is a list by day.
 
@@ -109,21 +112,20 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 
 <!-- Sources: spec 07 (Entering data, Keyboard; The total), edge/journal (Entering), edge/calculation (a score with decimals); spec changes of 25 November 2026 (decimal scores, decimal totals); task 11.25b -->
 
-**What it is.** A classwork or homework number, and a work's total, may have up to two digits after a point: a teacher can give half points (7.5 out of 10 is 75%) or use a total of 7.5. The point is the same in every language; a comma is refused. A number is kept exactly as typed and shown without trailing zeros (7.50 shows 7.5), on screen, in the cell's history, in the support view, in printed and exported journals and on the parents' pages and messages. Every percent and result is worked out exactly and rounded once, at the end, as before. The rating exam score stays a whole number from 0 to 100.
+**What it is.** A classwork or homework number, and a work's total, may have up to two digits after a point: a teacher can give half points (7.5 out of 10 is 75%) or use a total of 7.5. A comma typed is read as the point (a phone set to Uzbek or Russian shows a comma on its keypad), on a phone and on a computer; the number is shown with a point. A number is kept exactly as typed and shown without trailing zeros (7.50 shows 7.5), on screen, in the cell's history, in the support view, in printed and exported journals and on the parents' pages and messages. Every percent and result is worked out exactly and rounded once, at the end, as before. The rating exam score stays a whole number from 0 to 100.
 
 **Who can use it.** Whoever may type numbers and totals in the lesson.
 
 **How it works.**
 
-1. Type the number with a point: 7.5, 8.25. "8." is read as 8.
-2. In lesson mode on a phone, and in the total of a work, the small **.** button beside the field types a point: a phone's number pad may have none, or a comma in its place.
-3. A number with a comma, with three or more digits after the point, with letters, or above the total stays in its cell outlined in red with the reason, and is not saved until it is corrected.
+1. Type the number with a point or a comma: 7.5, 7,5, 8.25. "8." and "8," are read as 8.
+2. A number with three or more digits after the point, with two separators, with letters, or above the total stays in its cell outlined in red with the reason, and is not saved until it is corrected.
 
 **Edge cases.**
 
 | Case | What happens |
 | --- | --- |
-| 7,5 is typed | Refused in the cell: "Use a point, not a comma." |
+| 7,5 is typed | Saved as 7.5 (task 11.38; until 2 December 2026 a comma was refused). |
 | 7.555 is typed | Refused in the cell: "At most two digits after the point." If it still reaches the server, it is refused and the support view shows it as sent. |
 | 6 out of a total of 7.5 | 80%. |
 | The total is changed to 9 while a student has 9.5 | Refused, and that student is listed. |
@@ -140,14 +142,14 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 **How it works.**
 
 1. In the journal, click the cell and type **-**, then Enter or move on, as with a number.
-2. In lesson mode on a phone, type **-** in the field, or press the small **-** button beside it (a phone's number pad may have no minus).
+2. In lesson mode on a phone, type **-** in the box where the keypad has it, or press **Mark the rest not graded** at the bottom of the work's tab for every empty box of a present or late student.
 3. To undo, type a number or clear the cell.
 
 **Rules.**
 
 - A "not graded" cell shows a dash. Every change is kept in the cell's history.
 - The dashes a keyboard may give in its place (–, —, −) count as a dash too.
-- The **Baholanmagan** button that filled every empty cell at once is gone (owner, 20 November 2026).
+- The **Baholanmagan** button of the grid that filled every empty cell at once is gone (owner, 20 November 2026); on a phone, **Mark the rest not graded** does it for one work (owner, 2 December 2026).
 - The attendance marks and the dash are listed right above the grid, in full screen too.
 
 ## Reminders
@@ -232,7 +234,7 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 
 - The **Lesson card** (**Dars kartasi**) button under the attendance column (**Dav**) of a lesson.
 - The **…** of a classwork or homework header: the window opens with that work's total ready to type.
-- In lesson mode on a phone: **Edit lesson** (**Darsni tahrirlash**).
+- In lesson mode on a phone there is no window: the topic and the works are edited on the page (see "The journal on a phone").
 
 **Who can use it.**
 

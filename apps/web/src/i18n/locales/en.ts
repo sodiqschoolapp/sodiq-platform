@@ -8948,7 +8948,6 @@ export const en = {
       copySkipped_other: '{{count}} already marked or not marked in the first lesson, left as is.',
     },
     entry: {
-      markButton: '{{mark}}: {{name}}',
       allPresent: 'All present',
       allPresentFilled_one: '{{count}} student marked present.',
       allPresentFilled_other: '{{count}} students marked present.',

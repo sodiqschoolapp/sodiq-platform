@@ -9028,7 +9028,6 @@ export const uz: Texts<'one' | 'other'> = {
         '{{count}} tasi allaqachon belgilangan yoki birinchi darsda belgilanmagan, oʻz holicha qoldi.',
     },
     entry: {
-      markButton: '{{mark}}: {{name}}',
       allPresent: 'Hammasi keldi',
       allPresentFilled_one: '{{count}} oʻquvchi keldi deb belgilandi.',
       allPresentFilled_other: '{{count}} oʻquvchi keldi deb belgilandi.',

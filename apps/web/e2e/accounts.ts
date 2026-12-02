@@ -95,6 +95,7 @@ export type AccountKey =
   | 'versionFiles'
   | 'whoTeacher'
   | 'journalTeacher'
+  | 'phoneJournalTeacher'
   | 'statusTeacher'
   | 'deliveryTeacher'
   | 'cardPlanTeacher'
