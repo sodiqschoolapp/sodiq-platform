@@ -29,13 +29,15 @@ import { JournalGridReader } from './journal-grid.service.js';
 import { integrationKeyNames, viaKeyIdColumn, viaKeyOf } from '../audit/integration-key-names.js';
 
 /**
- * "Keep or clear" (task 8.1, decision 15; `edge/journal`: "A mark change
- * never deletes numbers. Changing present to absent with numbers asks 'keep
- * or clear', keeping by default; cleared values stay in history"): a save
- * that changes a 1 or 2 to a 0 or 3 for a student with numbers in the lesson
- * names `numbers`; without it the save is refused with those students listed.
- * A `numbers` on any other save is refused, never dropped. Gives the cells
- * that `clear` empties, saved with the marks.
+ * "Clear the classwork numbers?" (task 11.43, the owner, 2 December 2026; was task 8.1's "keep or
+ * clear"): a student marked 0 or 3 holds no classwork number and no "not graded" in the lesson
+ * (0208). A save that marks 0 or 3 a student who holds one, whatever the mark before (unmarked, 1,
+ * 2, or the other of 0 and 3: a pair stored before 0208 is refused once its mark is written
+ * again), names `numbers`; without it the save is refused `numbers_keep_or_clear` with those
+ * students listed, and the screen asks Clear or Cancel. `clear` empties the student's classwork
+ * cells in the same save (history keeps the old values); `keep` is refused `classwork_on_absent`.
+ * Homework numbers are never read here, asked about or cleared. A `numbers` on any other save is
+ * refused, never dropped.
  */
 async function keepOrClear(
   transaction: Transaction,
@@ -52,29 +54,31 @@ async function keepOrClear(
     .execute();
   const numbers = await transaction
     .selectFrom('journal_cells')
-    .select(['student_id', 'work_id', 'version'])
-    .where('lesson_id', '=', lessonId)
-    .where('work_id', 'is not', null)
-    .where('score', 'is not', null)
-    .where('student_id', 'in', ids)
-    .orderBy('work_id')
+    .innerJoin('journal_works', 'journal_works.id', 'journal_cells.work_id')
+    .select(['journal_cells.student_id', 'journal_cells.work_id', 'journal_cells.version'])
+    .where('journal_cells.lesson_id', '=', lessonId)
+    .where('journal_works.kind', '=', 'classwork')
+    .where((where) =>
+      where.or([
+        where('journal_cells.score', 'is not', null),
+        where('journal_cells.not_graded', '=', true),
+      ]),
+    )
+    .where('journal_cells.student_id', 'in', ids)
+    .orderBy('journal_cells.work_id')
     .execute();
   const markOf = new Map(marks.map((row) => [row.student_id, row]));
   const missing: ErrorDetail[] = [];
+  const kept: ErrorDetail[] = [];
   const clears: CellSave[] = [];
   input.saves.forEach((save, index) => {
     const studentId = save.studentId.toLowerCase();
     const stored = markOf.get(studentId);
-    const before = stored?.mark ?? null;
     const own = numbers.filter((row) => row.student_id === studentId);
     // Task 8.3a: a save on an old version is stale whatever it changes; `saveCells`
     // refuses it with both values, and the question comes after the choice.
     const current = (stored?.version ?? null) === save.version;
-    const asks =
-      current &&
-      (before === 1 || before === 2) &&
-      (save.mark === 0 || save.mark === 3) &&
-      own.length > 0;
+    const asks = current && (save.mark === 0 || save.mark === 3) && own.length > 0;
     if (!asks) {
       // A stale save is left to `saveCells`, which refuses it with both values.
       if (save.numbers !== undefined && current) {
@@ -83,7 +87,7 @@ async function keepOrClear(
             path: `saves.${String(index)}.numbers`,
             code: 'unexpected',
             message:
-              'Only a change from present or late to absent or skipped with numbers keeps or clears them.',
+              'Only a mark of absent or skipped for a student with classwork numbers clears them.',
           },
         ]);
       }
@@ -93,10 +97,17 @@ async function keepOrClear(
       missing.push({
         path: `saves.${String(index)}`,
         code: 'numbers_keep_or_clear',
-        message: 'Keep or clear the numbers.',
+        message: 'Clear the classwork numbers.',
         recordId: studentId,
       });
-    } else if (save.numbers === 'clear') {
+    } else if (save.numbers === 'keep') {
+      kept.push({
+        path: `saves.${String(index)}.numbers`,
+        code: 'classwork_on_absent',
+        message: 'A student marked absent or skipped keeps no classwork number.',
+        recordId: studentId,
+      });
+    } else {
       for (const row of own) {
         clears.push({
           lessonId,
@@ -111,6 +122,7 @@ async function keepOrClear(
   if (missing.length > 0) {
     throw new ApiException('numbers_keep_or_clear', 409, undefined, missing);
   }
+  if (kept.length > 0) throw new ApiException('classwork_on_absent', 409, undefined, kept);
   return clears;
 }
 

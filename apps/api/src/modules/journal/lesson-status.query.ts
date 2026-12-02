@@ -2,6 +2,7 @@ import {
   lessonStateOf,
   lessonStatusOf,
   statusCountsOf,
+  waitedForWork,
   type StatusAnswer,
   type StatusFacts,
   type StatusWork,
@@ -340,6 +341,7 @@ export async function lessonStatusFacts(
       // expected at this lesson, as a classwork's do (`edge/journal`: a student not expected at
       // the lesson where it was given has a closed cell, never an optional one).
       return {
+        kind: column.kind,
         total: column.total,
         optional: [],
         numbered: cellsOfWork.flatMap((cell) => (cell.score === null ? [] : [cell.student_id])),
@@ -358,13 +360,13 @@ export async function lessonStatusFacts(
         (notHeldOf.get(lesson.id) ?? 0) > 0 ||
         commented.has(lesson.id),
     };
-    const present = waited.filter((student) => [1, 2].includes(marks.get(student) ?? -1));
+    // Task 11.43: what "Mark the rest not graded" fills is what the status waits for, by the one
+    // rule of `waitedForWork` (a classwork: present and late; a homework: every waited student).
     const waiting = new Map<string, string[]>();
     works.forEach((column, index) => {
       const work = statusWorks[index];
       if (column.workId === null || column.total === null || work === undefined) return;
-      const done = new Set([...work.numbered, ...work.notGraded, ...work.optional]);
-      const empty = present.filter((student) => !done.has(student));
+      const empty = waitedForWork(facts, work);
       if (empty.length > 0) waiting.set(column.workId, empty);
     });
     found.set(lesson.id, { row: { ...base, waiting }, facts });
