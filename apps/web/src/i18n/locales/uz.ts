@@ -6771,6 +6771,8 @@ export const uz: Texts<'one' | 'other'> = {
       lessonNumber: '{{number}}-soat',
       lesson: 'Dars',
       // Task 11.42: the views on a phone and on a computer.
+      moreShort_one: '+{{count}}',
+      moreShort_other: '+{{count}}',
       unitSubject: '{{unit}} · {{subject}}',
       cellTitle: '{{soat}} · {{subject}}',
       cellLabel: '{{day}}, {{soat}}: {{subject}}',

@@ -9,10 +9,10 @@ import { codeNow } from './totp';
 // and On a phone; the owner's choices of 2 December 2026). The "Timetable screens browser test
 // branch" has 8 soats from 09:00, 14 classes of grades 5 to 11 with a lesson in five of the
 // soats 1 to 6 every school day of this week, three subjects and a room per class. Kamol Usmonov
-// teaches Astronomy to 5 Oxford, 5 Cambridge and 6 Oxford, Sherzod Aliqulov to 6 Cambridge, 7 Oxford
-// and 7 Cambridge; Dilfuza Rahimova is the Tutor of 5
-// Oxford and teaches nothing; Bahodir Qosimov is the Academic Vice Principal. All names are
-// invented.
+// teaches Astronomy to 5 Oxford, 5 Cambridge and 6 Oxford, Sherzod Aliqulov to 6 Cambridge, 7
+// Oxford and 7 Cambridge; Dilfuza Rahimova is the Tutor of 5 Oxford and teaches Botany to 8
+// Oxford without a Teacher role; Bahodir Qosimov and Nodira Xolmatova are Academic Vice
+// Principals. All names are invented.
 
 const PHONE = { width: 375, height: 667 };
 const COMPUTER = { width: 1440, height: 900 };
@@ -226,13 +226,13 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   );
   await week
     .locator('[role="row"]')
-    .filter({ hasText: '7 Oxford' })
+    .filter({ hasText: '9 Oxford' })
     .locator('[data-cell]')
     .first()
     .click();
   await refused;
   const strip = tutor.locator('[data-picked-strip]');
-  await expect(strip.locator('[data-details]')).toContainText('7 Oxford');
+  await expect(strip.locator('[data-details]').first()).toContainText('9 Oxford');
   await expect(strip.getByRole('link', { name: views.openJournal })).toHaveCount(0);
   await week
     .locator('[role="row"]')
@@ -240,7 +240,25 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
     .locator('[data-cell]')
     .first()
     .click();
-  await expect(strip.getByRole('link', { name: views.openJournal })).toBeVisible();
+  const own = strip.getByRole('link', { name: views.openJournal });
+  await expect(own).toBeVisible();
   await expectNoPageScroll(tutor);
+  await own.click();
+  await expect(tutor).toHaveURL(/\/journal\/[0-9a-f-]{36}\?date=/u);
+
+  // Approval correction 2: the Tutor teaches Botany to 8 Oxford without a Teacher role; the journal
+  // page refuses her that lesson, and so does the lesson card, so her own week never offers "Open
+  // the journal" for it (the panel also needs the journal's own read to hold the lesson).
+  await tutor.goto(`/timetable/views?kind=teacher&date=${date}&span=week`);
+  const grid = tutor.locator('[data-view-grid]');
+  await expect(grid.locator('[data-cell]').first()).toBeVisible();
+  const card = tutor.waitForResponse(
+    (response) => response.url().includes('/card') && response.status() === 403,
+  );
+  await grid.locator('[data-cell]').first().click();
+  await card;
+  const panel = tutor.locator('[data-side-panel]');
+  await expect(panel.locator('[data-details]').first()).toContainText('Botany · 8 Oxford');
+  await expect(panel.getByRole('link', { name: views.openJournal })).toHaveCount(0);
   await tutorContext.close();
 });

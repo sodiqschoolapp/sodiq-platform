@@ -28,7 +28,7 @@ import { timetableViewQuery, viewChoicesQuery } from './timetable-api';
 import { useViewFile, ViewFilesMenu, type ShownView } from './view-files';
 import {
   isNow,
-  pickedItem,
+  pickedItems,
   PhoneDay,
   PhoneWeek,
   SchoolDay,
@@ -392,7 +392,7 @@ function ViewBody({
   ];
   const dayNotes = view.days.flatMap(notes);
   const props: LayoutProps = { view, language, now, picked, onPick: setPicked };
-  const chosen = pickedItem(view, picked);
+  const chosen = pickedItems(view, picked);
   const head = (
     <div className="grid gap-0.5 text-xs text-muted-foreground">
       <p data-version-line="true">
@@ -410,15 +410,21 @@ function ViewBody({
       {dayNotes.length > 0 && <p data-day-notes="">{dayNotes.join(' · ')}</p>}
     </div>
   );
+  // Decision 7: every item of the soat clicked, the clicked one first.
   const details =
-    chosen === null ? null : (
-      <LessonDetails
-        item={chosen}
-        language={language}
-        number={chosen.kind === 'lesson' ? chosen.lesson.lessonNumber : null}
-        // On a phone, and in the strip under the whole school's views, which share the window.
-        compact={phone || view.kind === 'branch'}
-      />
+    chosen.length === 0 ? null : (
+      <div className="grid gap-2">
+        {chosen.map((item) => (
+          <LessonDetails
+            key={itemKey(item)}
+            item={item}
+            language={language}
+            number={item.kind === 'lesson' ? item.lesson.lessonNumber : null}
+            // On a phone, and in the strip under the whole school's views, which share the window.
+            compact={phone || view.kind === 'branch'}
+          />
+        ))}
+      </div>
     );
 
   if (phone && view.kind !== 'branch') {
@@ -509,7 +515,7 @@ function DayStrip({
           aria-pressed={one === date}
           className={cn(
             'grid rounded-md py-0.5 text-center text-xs',
-            one === today && 'bg-info-bg',
+            one === today && 'bg-today',
             one === date && 'bg-primary text-primary-foreground',
           )}
           data-strip-day={one}
@@ -576,10 +582,7 @@ function TodayList({
                   : t('timetable.views.busyIn', { branch: item.busy.branch.name });
             const time = `${timeText(item.start)}–${timeText(item.end)}`;
             return (
-              <li
-                key={itemKey(item)}
-                className={cn('truncate rounded-sm px-1', on && 'bg-info-bg')}
-              >
+              <li key={itemKey(item)} className={cn('truncate rounded-sm px-1', on && 'bg-today')}>
                 {inView ? (
                   <button
                     type="button"

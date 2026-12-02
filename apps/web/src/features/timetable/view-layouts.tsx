@@ -31,6 +31,8 @@ export const weekdayOf = (date: string): Weekday => {
 export interface Picked {
   date: string;
   key: string;
+  /** The class whose row of the whole school's view was clicked. */
+  classId?: string;
 }
 
 export interface LayoutProps {
@@ -42,8 +44,8 @@ export interface LayoutProps {
   onPick: (picked: Picked) => void;
 }
 
-/** "Today lightly highlighted" and "the lesson now" (`06`): the info tint, with words beside it. */
-const TODAY = 'bg-info-bg';
+/** "Today lightly highlighted" and "the lesson now" (`06`): the today tint (`--today`, docs/design-system.md), with words beside it. */
+const TODAY = 'bg-today';
 
 /** A lesson that is on now: today, not cancelled, its start passed and its end not. */
 export const isNow = (item: Item, date: string, view: TimetableView, now: number | null) =>
@@ -505,11 +507,6 @@ export function ViewGrid({ view, language, now, picked, onPick }: LayoutProps) {
   );
 }
 
-/** The soats (or lesson numbers) of the whole school's day or week as columns. */
-function schoolRows(view: TimetableView): { rows: ViewRow[]; clock: boolean } {
-  return viewRows(view);
-}
-
 /** The items of a class on a date: its lessons (also a group's that draws from it) and exams. */
 const ofClass = (view: TimetableView, date: string, classId: string): Item[] =>
   itemsOf(view, date).filter((item) =>
@@ -528,7 +525,7 @@ export function SchoolDay({ view, language, now, picked, onPick }: LayoutProps) 
   const { t } = useTranslation();
   const label = useRowLabel();
   const day = view.days[0];
-  const { rows } = schoolRows(view);
+  const { rows } = viewRows(view);
   if (day === undefined) return null;
   if (itemsOf(view, day.date).length === 0) {
     return <p className="text-sm text-muted-foreground">{t('timetable.views.noLessons')}</p>;
@@ -594,7 +591,7 @@ export function SchoolDay({ view, language, now, picked, onPick }: LayoutProps) 
                       picked={picked?.key === itemKey(first)}
                       now={isNow(first, day.date, view, now)}
                       onClick={() => {
-                        onPick({ date: day.date, key: itemKey(first) });
+                        onPick({ date: day.date, key: itemKey(first), classId: one.id });
                       }}
                       title={[
                         first.kind === 'lesson'
@@ -644,7 +641,7 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
   const { t } = useTranslation();
   const shortDay = useShortDay();
   const label = useRowLabel();
-  const { rows } = schoolRows(view);
+  const { rows } = viewRows(view);
   const days = weekColumns(view);
   const subjects = [
     ...new Map(view.lessons.map((one) => [one.subject.id, one.subject])).values(),
@@ -695,7 +692,8 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
                   }}
                 >
                   {rows.map((row) => {
-                    const first = own.find((item) => row.holds(item, day));
+                    const held = own.filter((item) => row.holds(item, day));
+                    const first = held[0];
                     if (first === undefined) {
                       return (
                         <span key={row.key} className="border border-dashed" data-free="true" />
@@ -725,7 +723,7 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
                         )}
                         data-cell={`${one.id}-${key}`}
                         onClick={() => {
-                          onPick({ date: day.date, key });
+                          onPick({ date: day.date, key, classId: one.id });
                         }}
                       >
                         {first.kind === 'lesson'
@@ -733,6 +731,8 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
                           : first.kind === 'exam'
                             ? t('timetable.views.examShort')
                             : '·'}
+                        {held.length > 1 &&
+                          t('timetable.views.moreShort', { count: held.length - 1 })}
                       </button>
                     );
                   })}
@@ -761,8 +761,26 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
   );
 }
 
-/** The item of a pick, found again in the view, or `null` once the view no longer holds it. */
-export function pickedItem(view: TimetableView, picked: Picked | null): Item | null {
-  if (picked === null) return null;
-  return itemsOf(view, picked.date).find((item) => itemKey(item) === picked.key) ?? null;
+/**
+ * The items of a pick (decision 7: a soat with two items lists both): the item clicked first, then
+ * the others of its soat on its day (of the class clicked, on the whole school's views); none
+ * once the view no longer holds it.
+ */
+export function pickedItems(view: TimetableView, picked: Picked | null): Item[] {
+  if (picked === null) return [];
+  const day = view.days.find((one) => one.date === picked.date);
+  const ofTheClass =
+    picked.classId === undefined
+      ? null
+      : new Set(ofClass(view, picked.date, picked.classId).map(itemKey));
+  const items = itemsOf(view, picked.date).filter(
+    (item) => ofTheClass === null || ofTheClass.has(itemKey(item)),
+  );
+  const chosen = items.find((item) => itemKey(item) === picked.key);
+  if (day === undefined || chosen === undefined) return [];
+  const row = viewRows(view).rows.find((one) => one.holds(chosen, day));
+  return [
+    chosen,
+    ...items.filter((item) => item !== chosen && row !== undefined && row.holds(item, day)),
+  ];
 }

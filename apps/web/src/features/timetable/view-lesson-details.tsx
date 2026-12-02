@@ -1,11 +1,13 @@
 import { PERMISSIONS, permits, timeText, type ViewLesson } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
+import { ApiFailure } from '@/api/failure';
+import { failureText } from '@/api/failure-text';
 import { useTranslation } from 'react-i18next';
 import { MenuBookIcon } from '@/components/icons';
 import { PageLink } from '@/components/page-links';
 import { SECTION_TITLE } from '@/components/ui/control';
 import { useView } from '@/features/access/use-view';
-import { lessonCardQuery } from '@/features/journal/journal-api';
+import { journalGridQuery, lessonCardQuery } from '@/features/journal/journal-api';
 import { SubjectSwatch } from '@/features/setup/subject-colour';
 import { schoolDateText, weekdayName } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -58,6 +60,28 @@ function JournalPart({ lesson, compact }: { lesson: ViewLesson; compact: boolean
     enabled: may && branchId !== null,
     retry: false,
   });
+  // "Open the journal" follows the journal page's own read (approval correction 2): the card also
+  // answers readers the journal page refuses (the lesson's teacher who holds no Teacher role, a
+  // Teacher who reads plans of the subject and grade by profile); the button shows only when the
+  // journal's read of the lesson's quarter answers and holds the lesson.
+  const grid = useQuery({
+    ...journalGridQuery(branchId, journalId ?? '', card.data?.plan.quarterId ?? null),
+    enabled: card.data !== undefined && journalId !== null && branchId !== null,
+    retry: false,
+  });
+  const opens = grid.data?.lessons.some((one) => one.id === lesson.id) === true;
+  // A refusal (another class, no journal reading) shows nothing (decision 2); any other failure
+  // says so in one line (`web.md`: a part that waits on a query tells loading from failure).
+  const refused =
+    card.error instanceof ApiFailure &&
+    (card.error.code === 'journal_scope' || card.error.code.endsWith('not_found'));
+  if (may && card.isError && !refused) {
+    return (
+      <p className="text-destructive" data-card-failed="">
+        {failureText(t, card.error)}
+      </p>
+    );
+  }
   if (!may || journalId === null || card.data === undefined) return null;
   return (
     <>
@@ -67,17 +91,19 @@ function JournalPart({ lesson, compact }: { lesson: ViewLesson; compact: boolean
           {card.data.topic}
         </p>
       )}
-      <PageLink
-        to="/journal/$journalId"
-        params={{ journalId }}
-        search={{ date: lesson.date }}
-        icon={MenuBookIcon}
-        // On a phone a lower button, so the lesson and its link fit above the tab bar.
-        className={cn(compact && 'max-sm:h-8 max-sm:min-h-8 max-sm:py-1')}
-        data-open-journal=""
-      >
-        {t('timetable.views.openJournal')}
-      </PageLink>
+      {opens && (
+        <PageLink
+          to="/journal/$journalId"
+          params={{ journalId }}
+          search={{ date: lesson.date }}
+          icon={MenuBookIcon}
+          // On a phone a lower button, so the lesson and its link fit above the tab bar.
+          className={cn(compact && 'max-sm:h-8 max-sm:min-h-8 max-sm:py-1')}
+          data-open-journal=""
+        >
+          {t('timetable.views.openJournal')}
+        </PageLink>
+      )}
     </>
   );
 }

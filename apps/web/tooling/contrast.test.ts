@@ -210,19 +210,15 @@ function pairsOf(theme: ':root' | '.dark'): Pair[] {
         min: TEXT,
       },
     ]),
-    // Task 11.42, the timetable views: today's column, the lesson now and the soat now on the info
-    // tint, with the normal and the quiet text (the time of a row, a free soat); a tile of today's
-    // column is the subject's tint over the info tint, its lines in the normal text (the quiet text
-    // on a tint is below 4.5:1 in the dark theme).
-    text('muted-foreground', 'info-bg (the views: today, the lesson now)', fill('info-bg')),
-    ...SUBJECT_COLOURS.flatMap((colour): Pair[] => [
-      {
-        name: `subject ${colour}: foreground on its 15% tint over info-bg (the views: today)`,
-        fg: token('foreground'),
-        bg: over(token(`subject-${colour}`), fill('info-bg'), SUBJECT_TINT),
-        min: TEXT,
-      },
-    ]),
+    // Task 11.42, the timetable views: today's column, the lesson now and the soat now on the today
+    // tint (`--today`; its text pairs are above); a tile of today's column is the subject's tint over
+    // the today tint, its lines in the normal text.
+    ...SUBJECT_COLOURS.map((colour): Pair => ({
+      name: `subject ${colour}: foreground on its 15% tint over today (the views: today)`,
+      fg: token('foreground'),
+      bg: over(token(`subject-${colour}`), fill('today'), SUBJECT_TINT),
+      min: TEXT,
+    })),
     // The kind tag of a work (task 10.7, `work-kind-tag.tsx`): the letter in the normal text
     // on the 15% tint of blue (classwork) and orange (homework), in the journal grid's header
     // (`muted`); on a card or the background it is one of the subject pairs above.

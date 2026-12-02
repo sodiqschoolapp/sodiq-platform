@@ -508,8 +508,28 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Chooses another version of the year to compare with; the changes between the two are listed.',
   'features/timetable/versions-page.tsx#field:timetable.history.year':
     'Chooses the academic year whose versions are listed.',
-  'features/timetable/views-page.tsx#field:timetable.views.date':
-    'Chooses the date the view shows, or the week it falls in.',
+  'features/timetable/view-files.tsx#button:timetable.views.menu':
+    'Opens the menu of the view: Print, PDF and Excel of the view shown.',
+  'features/timetable/view-files.tsx#button:timetable.views.print':
+    'Prints the view shown: the server makes a PDF in the scope of the role, opened in a new tab.',
+  'features/timetable/view-files.tsx#button:timetable.views.pdf':
+    'Downloads the view shown as a PDF, made by the server in the scope of the role.',
+  'features/timetable/view-files.tsx#button:timetable.views.excel':
+    'Downloads the view shown as an Excel file, made by the server in the scope of the role.',
+  'features/timetable/view-layouts.tsx#button:timetable.views.unitSubject':
+    'A lesson of the day on a phone; tapping it marks it.',
+  'features/timetable/view-layouts.tsx#button:timetable.views.cellLabel':
+    'A soat of a class in the whole school’s week, a short subject name; clicking it shows the lesson below the grid.',
+  'features/timetable/views-page.tsx#button:timetable.views.previousWeek':
+    'Goes to the day or the week before the one shown.',
+  'features/timetable/views-page.tsx#button:timetable.views.today':
+    'Goes back to today, or to the week of today.',
+  'features/timetable/views-page.tsx#button:timetable.views.nextWeek':
+    'Goes to the day or the week after the one shown.',
+  'features/timetable/views-page.tsx#button:dates.weekdaysShort.1':
+    'A day of the strip of the week’s days on a phone; tapping it shows that day.',
+  'features/timetable/views-page.tsx#button:timetable.day.exam':
+    'A lesson or exam of today in the side panel; clicking it shows it in full above.',
   'features/timetable/views-page.tsx#tab:timetable.views.kind':
     'Switches the timetable shown between the whole school, a class, a teacher and a room.',
   'features/timetable/views-page.tsx#tab:timetable.views.span':

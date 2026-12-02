@@ -403,8 +403,8 @@ const NOT_FORM_FIELDS: Readonly<Record<string, { count: number; reason: string }
     reason: 'The year picker and the version to compare with, view choices.',
   },
   'features/timetable/views-page.tsx': {
-    count: 2,
-    reason: 'The record and date the view shows, navigation.',
+    count: 3,
+    reason: 'The kind, the record and the date the view shows (task 11.42: a select of the kind on a phone), navigation.',
   },
 };
 

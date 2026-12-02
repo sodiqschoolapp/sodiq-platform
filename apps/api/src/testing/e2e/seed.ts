@@ -6095,7 +6095,23 @@ try {
           grades: [5, 6, 7, 8, 9, 10, 11],
         })
         .execute();
-      await staffOf(screensTutor.id, 'S-271143', 'Dilfuza', 'Rahimova', '+998935551143');
+      // The Tutor teaches Botany to 8 Oxford, holding no Teacher role: the journal page refuses her
+      // that lesson, and the views never offer its journal (approval correction 2 of task 11.42).
+      const tutorStaff = await staffOf(
+        screensTutor.id,
+        'S-271143',
+        'Dilfuza',
+        'Rahimova',
+        '+998935551143',
+      );
+      await transaction
+        .insertInto('staff_subjects')
+        .values({
+          staff_id: tutorStaff,
+          subject_id: subjectsShown[1] ?? '',
+          grades: [5, 6, 7, 8, 9, 10, 11],
+        })
+        .execute();
       const deskStaff = await staffOf(
         screensDeskTeacher.id,
         'S-271144',
@@ -6220,6 +6236,7 @@ try {
         roomIds: rooms.map((one) => one.id),
         teacherStaff,
         deskStaff,
+        tutorStaff,
       };
     });
     // A unit for each class and subject, each with a teacher of its own but the teacher's Astronomy
@@ -6254,12 +6271,14 @@ try {
           ? placed.teacherStaff
           : unit.subjectIndex === 0 && unit.classIndex < 6
             ? placed.deskStaff
-            : (
-                await screensKit.load.teacher(screensBranch, {
-                  languages: ['uz'],
-                  subjects: [{ subject: unit.subjectId, grades: [5, 6, 7, 8, 9, 10, 11] }],
-                })
-              ).staffId;
+            : unit.subjectIndex === 1 && unit.classIndex === 6
+              ? placed.tutorStaff
+              : (
+                  await screensKit.load.teacher(screensBranch, {
+                    languages: ['uz'],
+                    subjects: [{ subject: unit.subjectId, grades: [5, 6, 7, 8, 9, 10, 11] }],
+                  })
+                ).staffId;
       const loadRowId = await screensKit.load.row({
         branch_id: screensBranch,
         version_id: versionId,

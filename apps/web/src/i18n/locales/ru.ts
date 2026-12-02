@@ -7088,6 +7088,10 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       lessonNumber: '{{number}}-й урок',
       lesson: 'Урок',
       // Task 11.42: the views on a phone and on a computer.
+      moreShort_one: '+{{count}}',
+      moreShort_few: '+{{count}}',
+      moreShort_many: '+{{count}}',
+      moreShort_other: '+{{count}}',
       unitSubject: '{{unit}} · {{subject}}',
       cellTitle: '{{soat}} · {{subject}}',
       cellLabel: '{{day}}, {{soat}}: {{subject}}',

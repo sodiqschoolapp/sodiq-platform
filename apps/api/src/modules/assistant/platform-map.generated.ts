@@ -42649,8 +42649,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "pages": [
     "/journal/$journalId",
     "/plans/$journalId",
-    "/timetable/versions",
-    "/timetable/views"
+    "/timetable/versions"
    ],
    "parent": null,
    "roles": [
@@ -42680,8 +42679,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "pages": [
     "/journal/$journalId",
     "/plans/$journalId",
-    "/timetable/versions",
-    "/timetable/views"
+    "/timetable/versions"
    ],
    "parent": null,
    "roles": [
@@ -42711,8 +42709,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "pages": [
     "/journal/$journalId",
     "/plans/$journalId",
-    "/timetable/versions",
-    "/timetable/views"
+    "/timetable/versions"
    ],
    "parent": null,
    "roles": [
@@ -43035,12 +43032,12 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Chooses the academic year whose versions are listed."
   },
   {
-   "id": "features/timetable/views-page.tsx#field:timetable.views.date",
-   "kind": "field",
+   "id": "features/timetable/view-files.tsx#button:timetable.views.excel",
+   "kind": "button",
    "label": {
-    "uz": "Sana",
-    "ru": "Дата",
-    "en": "Date"
+    "uz": "Excel",
+    "ru": "Excel",
+    "en": "Excel"
    },
    "pages": [
     "/timetable/views"
@@ -43060,7 +43057,287 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": "Chooses the date the view shows, or the week it falls in."
+   "description": "Downloads the view shown as an Excel file, made by the server in the scope of the role."
+  },
+  {
+   "id": "features/timetable/view-files.tsx#button:timetable.views.menu",
+   "kind": "button",
+   "label": {
+    "uz": "Chop etish, PDF va Excel",
+    "ru": "Печать, PDF и Excel",
+    "en": "Print, PDF and Excel"
+   },
+   "pages": [
+    "/timetable/views"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Opens the menu of the view: Print, PDF and Excel of the view shown."
+  },
+  {
+   "id": "features/timetable/view-files.tsx#button:timetable.views.pdf",
+   "kind": "button",
+   "label": {
+    "uz": "PDF",
+    "ru": "PDF",
+    "en": "PDF"
+   },
+   "pages": [
+    "/timetable/views"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Downloads the view shown as a PDF, made by the server in the scope of the role."
+  },
+  {
+   "id": "features/timetable/view-files.tsx#button:timetable.views.print",
+   "kind": "button",
+   "label": {
+    "uz": "Chop etish",
+    "ru": "Печать",
+    "en": "Print"
+   },
+   "pages": [
+    "/timetable/views"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Prints the view shown: the server makes a PDF in the scope of the role, opened in a new tab."
+  },
+  {
+   "id": "features/timetable/view-layouts.tsx#button:timetable.views.cellLabel",
+   "kind": "button",
+   "label": {
+    "uz": "…, …: …",
+    "ru": "…, …: …",
+    "en": "…, …: …"
+   },
+   "pages": [
+    "/timetable/views"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "A soat of a class in the whole school’s week, a short subject name; clicking it shows the lesson below the grid."
+  },
+  {
+   "id": "features/timetable/view-layouts.tsx#button:timetable.views.unitSubject",
+   "kind": "button",
+   "label": {
+    "uz": "… · …",
+    "ru": "… · …",
+    "en": "… · …"
+   },
+   "pages": [
+    "/timetable/views"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "A lesson of the day on a phone; tapping it marks it."
+  },
+  {
+   "id": "features/timetable/views-page.tsx#button:dates.weekdaysShort.1",
+   "kind": "button",
+   "label": {
+    "uz": "Du",
+    "ru": "Пн",
+    "en": "Mon"
+   },
+   "pages": [
+    "/timetable/views"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "A day of the strip of the week’s days on a phone; tapping it shows that day."
+  },
+  {
+   "id": "features/timetable/views-page.tsx#button:timetable.day.exam",
+   "kind": "button",
+   "label": {
+    "uz": "Imtihon",
+    "ru": "Экзамен",
+    "en": "Exam"
+   },
+   "pages": [
+    "/timetable/views"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "A lesson or exam of today in the side panel; clicking it shows it in full above."
+  },
+  {
+   "id": "features/timetable/views-page.tsx#button:timetable.views.nextWeek",
+   "kind": "button",
+   "label": {
+    "uz": "Keyingi hafta",
+    "ru": "Следующая неделя",
+    "en": "Next week"
+   },
+   "pages": [
+    "/timetable/views"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Goes to the day or the week after the one shown."
+  },
+  {
+   "id": "features/timetable/views-page.tsx#button:timetable.views.previousWeek",
+   "kind": "button",
+   "label": {
+    "uz": "Oldingi hafta",
+    "ru": "Предыдущая неделя",
+    "en": "Previous week"
+   },
+   "pages": [
+    "/timetable/views"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Goes to the day or the week before the one shown."
+  },
+  {
+   "id": "features/timetable/views-page.tsx#button:timetable.views.today",
+   "kind": "button",
+   "label": {
+    "uz": "Bugun",
+    "ru": "Сегодня",
+    "en": "Today"
+   },
+   "pages": [
+    "/timetable/views"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Goes back to today, or to the week of today."
   },
   {
    "id": "features/timetable/views-page.tsx#tab:timetable.views.kind",
