@@ -362,11 +362,14 @@ export type StaffAccountState = (typeof STAFF_ACCOUNT_STATES)[number];
 /**
  * The account of a row of the Staff list (task 11.40), for a holder of `account_access` `view`
  * only. `lastSlipAt`: the newest password the platform generated for the account (a first
- * password, a reset, a re-hire), `null` without an account (decision 2 of #434, Look first).
+ * password, a reset, a re-hire), `null` without an account (decision 2 of #434, Look first);
+ * `lastSlipOn`: its day in the time zone of the branch of the request, as the list and the file
+ * show it.
  */
 export const staffListAccountSchema = z.object({
   state: z.enum(STAFF_ACCOUNT_STATES),
   lastSlipAt: z.iso.datetime().nullable(),
+  lastSlipOn: schoolDateSchema.nullable(),
 });
 
 export type StaffListAccount = z.infer<typeof staffListAccountSchema>;

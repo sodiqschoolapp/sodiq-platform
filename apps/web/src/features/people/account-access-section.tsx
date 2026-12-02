@@ -32,7 +32,7 @@ import {
   accountAccessKey,
   accountAccessQuery,
   invalidateHeadTeachers,
-  neverUsedKey,
+  staffKey,
   staffAccountKey,
 } from './people-api';
 import { formatMoment } from '@/lib/dates';
@@ -79,7 +79,8 @@ export function AccountAccessSection({
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: accountAccessKey(staff.id) }),
       queryClient.invalidateQueries({ queryKey: staffAccountKey(staff.id) }),
-      queryClient.invalidateQueries({ queryKey: neverUsedKey() }),
+      // Task 11.40: the Staff list shows the account's state and Last slip.
+      queryClient.invalidateQueries({ queryKey: staffKey() }),
       queryClient.invalidateQueries({ queryKey: SUPER_ADMINS_KEY }),
       invalidateBranchesWithoutVice(queryClient),
       invalidateHeadTeachers(queryClient),

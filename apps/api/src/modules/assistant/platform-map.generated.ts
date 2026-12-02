@@ -1196,7 +1196,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "params": {},
    "search": {},
    "operations": [],
-   "description": "The entry to the people lists: staff, students, parents, vacancies, Head Teachers and accounts never used."
+   "description": "The entry to the people lists: staff, students, parents, vacancies and Head Teachers."
   },
   {
    "id": "page:/people/classes/$classId/parent-slips",
@@ -1306,46 +1306,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    },
    "operations": [],
    "description": "Lists the Head Teachers of the branch with the subjects they oversee and from and until when. Appointments are made on the account of a staff record."
-  },
-  {
-   "id": "page:/people/never-used",
-   "path": "/people/never-used",
-   "title": {
-    "uz": "Ishlatilmagan hisoblar",
-    "ru": "Неиспользованные учётные записи",
-    "en": "Accounts never used"
-   },
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal"
-   ],
-   "params": {},
-   "search": {
-    "q": {
-     "kind": "text"
-    },
-    "sort": {
-     "kind": "text"
-    },
-    "f": {
-     "kind": "record",
-     "keys": {
-      "password": {
-       "kind": "enum",
-       "values": [
-        "expired",
-        "valid"
-       ]
-      }
-     }
-    },
-    "open": {
-     "kind": "id"
-    }
-   },
-   "operations": [],
-   "description": "Lists the accounts of the branch that were never used, with login, creation date, whether the first password ran out and lock state. A name opens the staff record, where sign-in access is changed."
   },
   {
    "id": "page:/people/parents",
@@ -1535,6 +1495,15 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "f": {
      "kind": "record",
      "keys": {
+      "account": {
+       "kind": "enum",
+       "values": [
+        "chosen",
+        "locked",
+        "none",
+        "waiting"
+       ]
+      },
       "category": {
        "kind": "enum",
        "values": [
@@ -1605,7 +1574,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "StaffController_identity",
     "StaffPhotosController_removePhoto"
    ],
-   "description": "Lists the staff of the branch with category, department, subjects, grades and status. Here one adds a person, opens a record to edit it and its account, and imports staff from Excel. It opens on the current staff (active and inactive); those who left are shown by their number beside the filters or the status filter."
+   "description": "Lists the staff of the branch with category, department, subjects, grades and status. Here one adds a person, opens a record to edit it and its account, and imports staff from Excel. It opens on the current staff (active and inactive); those who left are shown by their number beside the filters or the status filter. For the Super Admin, the Principal and the Academic Vice Principal it also filters by the account (no account, waiting for a first sign-in, password chosen, locked), shows the day of the last password slip, and the Excel file follows the filters."
   },
   {
    "id": "page:/people/staff/import",
@@ -4133,7 +4102,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/classes/$classId/parent-slips",
     "/people/digest-log",
     "/people/head-teachers",
-    "/people/never-used",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -4220,7 +4188,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/classes/$classId/parent-slips",
     "/people/digest-log",
     "/people/head-teachers",
-    "/people/never-used",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -4307,7 +4274,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/classes/$classId/parent-slips",
     "/people/digest-log",
     "/people/head-teachers",
-    "/people/never-used",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -4394,7 +4360,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/classes/$classId/parent-slips",
     "/people/digest-log",
     "/people/head-teachers",
-    "/people/never-used",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -4481,7 +4446,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/classes/$classId/parent-slips",
     "/people/digest-log",
     "/people/head-teachers",
-    "/people/never-used",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -4568,7 +4532,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/classes/$classId/parent-slips",
     "/people/digest-log",
     "/people/head-teachers",
-    "/people/never-used",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -4655,7 +4618,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/classes/$classId/parent-slips",
     "/people/digest-log",
     "/people/head-teachers",
-    "/people/never-used",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -4742,7 +4704,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/classes/$classId/parent-slips",
     "/people/digest-log",
     "/people/head-teachers",
-    "/people/never-used",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -4829,7 +4790,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/classes/$classId/parent-slips",
     "/people/digest-log",
     "/people/head-teachers",
-    "/people/never-used",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -5137,7 +5097,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/classes/$classId/parent-slips",
     "/people/digest-log",
     "/people/head-teachers",
-    "/people/never-used",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -5220,7 +5179,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/classes/$classId/parent-slips",
     "/people/digest-log",
     "/people/head-teachers",
-    "/people/never-used",
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
@@ -16914,132 +16872,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "The day the appointment ends, if an end is set."
   },
   {
-   "id": "features/people/never-used-page.tsx#column:people.neverUsed.created",
-   "kind": "column",
-   "label": {
-    "uz": "Yaratilgan",
-    "ru": "Создана",
-    "en": "Created"
-   },
-   "pages": [
-    "/people/never-used"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "When the account was created."
-  },
-  {
-   "id": "features/people/never-used-page.tsx#column:people.neverUsed.lockedColumn",
-   "kind": "column",
-   "label": {
-    "uz": "Blok",
-    "ru": "Блокировка",
-    "en": "Lock"
-   },
-   "pages": [
-    "/people/never-used"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Shows whether the account is locked."
-  },
-  {
-   "id": "features/people/never-used-page.tsx#column:people.neverUsed.login",
-   "kind": "column",
-   "label": {
-    "uz": "Login",
-    "ru": "Логин",
-    "en": "Login"
-   },
-   "pages": [
-    "/people/never-used"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "The login of the account."
-  },
-  {
-   "id": "features/people/never-used-page.tsx#column:people.neverUsed.name",
-   "kind": "column",
-   "label": {
-    "uz": "Familiya va ism",
-    "ru": "Фамилия и имя",
-    "en": "Surname and name"
-   },
-   "pages": [
-    "/people/never-used"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "The surname and name of the staff member whose account was never used."
-  },
-  {
-   "id": "features/people/never-used-page.tsx#column:people.neverUsed.password",
-   "kind": "column",
-   "label": {
-    "uz": "Parol",
-    "ru": "Пароль",
-    "en": "Password"
-   },
-   "pages": [
-    "/people/never-used"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Until when the first password is valid, or the day it ran out."
-  },
-  {
-   "id": "features/people/never-used-page.tsx#column:people.neverUsed.staffNumber",
-   "kind": "column",
-   "label": {
-    "uz": "Xodim ID",
-    "ru": "Табельный номер",
-    "en": "Staff ID"
-   },
-   "pages": [
-    "/people/never-used"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "The staff ID of the person."
-  },
-  {
    "id": "features/people/parent-account-part.tsx#button:people.parentAccount.reset",
    "kind": "button",
    "label": {
@@ -17779,33 +17611,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Opens the Head Teachers list of People (/people/head-teachers)."
   },
   {
-   "id": "features/people/people-page.tsx#tab:people.neverUsedLink",
-   "kind": "tab",
-   "label": {
-    "uz": "Ishlatilmagan hisoblar",
-    "ru": "Неиспользованные учётные записи",
-    "en": "Accounts never used"
-   },
-   "pages": [
-    "/people"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher"
-   ],
-   "operations": [],
-   "opens": "/people/never-used",
-   "description": "Opens the Accounts never used list of People (/people/never-used)."
-  },
-  {
    "id": "features/people/people-page.tsx#tab:people.parentsLink",
    "kind": "tab",
    "label": {
@@ -17923,7 +17728,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    },
    "pages": [
     "/people/head-teachers",
-    "/people/never-used",
     "/people/parents",
     "/people/reset-entries",
     "/people/staff",
@@ -17948,40 +17752,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "The Head Teachers tab of People: switches to that list (/people/head-teachers), with its own search, filters and open record."
   },
   {
-   "id": "features/people/people-tabs.tsx#tab:people.neverUsed.title",
-   "kind": "tab",
-   "label": {
-    "uz": "Ishlatilmagan hisoblar",
-    "ru": "Неиспользованные учётные записи",
-    "en": "Accounts never used"
-   },
-   "pages": [
-    "/people/head-teachers",
-    "/people/never-used",
-    "/people/parents",
-    "/people/reset-entries",
-    "/people/staff",
-    "/people/students",
-    "/people/vacancies"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": "/people/never-used",
-   "description": "The Accounts never used tab of People: switches to that list (/people/never-used), with its own search, filters and open record."
-  },
-  {
    "id": "features/people/people-tabs.tsx#tab:people.relatives.title",
    "kind": "tab",
    "label": {
@@ -17991,7 +17761,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    },
    "pages": [
     "/people/head-teachers",
-    "/people/never-used",
     "/people/parents",
     "/people/reset-entries",
     "/people/staff",
@@ -18025,7 +17794,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    },
    "pages": [
     "/people/head-teachers",
-    "/people/never-used",
     "/people/parents",
     "/people/reset-entries",
     "/people/staff",
@@ -18059,7 +17827,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    },
    "pages": [
     "/people/head-teachers",
-    "/people/never-used",
     "/people/parents",
     "/people/reset-entries",
     "/people/staff",
@@ -18093,7 +17860,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    },
    "pages": [
     "/people/head-teachers",
-    "/people/never-used",
     "/people/parents",
     "/people/reset-entries",
     "/people/staff",
@@ -18127,7 +17893,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    },
    "pages": [
     "/people/head-teachers",
-    "/people/never-used",
     "/people/parents",
     "/people/reset-entries",
     "/people/staff",
@@ -19434,6 +19199,27 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "The languages the person teaches in."
+  },
+  {
+   "id": "features/people/staff-page.tsx#column:people.staff.lastSlip",
+   "kind": "column",
+   "label": {
+    "uz": "Oxirgi varaqa",
+    "ru": "Последний листок",
+    "en": "Last slip"
+   },
+   "pages": [
+    "/people/staff"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The day the platform last printed a password slip for the person's account (a first password, a reset or a re-hire); for the Super Admin, the Principal and the Academic Vice Principal."
   },
   {
    "id": "features/people/staff-page.tsx#column:people.staff.name",

@@ -88,6 +88,7 @@ const INVIGILATOR: StaffListItem = {
   status: 'active',
   planned: null,
   photoId: null,
+  account: null,
 };
 
 const lesson = (n: number, fields: Partial<DayLesson> = {}): DayLesson => ({

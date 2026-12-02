@@ -6,7 +6,7 @@ import { useScrollRow } from '@/components/scroll-row';
 import { useView } from '@/features/access/use-view';
 
 type Section =
-  'staff' | 'students' | 'parents' | 'vacancies' | 'head-teachers' | 'never-used' | 'reset-entries';
+  'staff' | 'students' | 'parents' | 'vacancies' | 'head-teachers' | 'reset-entries';
 
 const SECTIONS: readonly {
   key: Section;
@@ -16,7 +16,6 @@ const SECTIONS: readonly {
     | '/people/parents'
     | '/people/vacancies'
     | '/people/head-teachers'
-    | '/people/never-used'
     | '/people/reset-entries';
   area: string;
   title:
@@ -25,7 +24,6 @@ const SECTIONS: readonly {
     | 'people.relatives.title'
     | 'people.vacancies.title'
     | 'people.headTeachers.title'
-    | 'people.neverUsed.title'
     | 'people.resetEntries.title';
 }[] = [
   { key: 'staff', to: '/people/staff', area: 'staff', title: 'people.staff.title' },
@@ -50,14 +48,8 @@ const SECTIONS: readonly {
     area: 'head_teachers',
     title: 'people.headTeachers.title',
   },
-  // Task 2.3c-1: the accounts never used, for the readers of `account_access`.
-  {
-    key: 'never-used',
-    to: '/people/never-used',
-    area: 'account_access',
-    title: 'people.neverUsed.title',
-  },
-  // Task 6.1c: the entries after a reset, for the same readers.
+  // Task 6.1c: the entries after a reset, for the readers of `account_access` (the tab of the
+  // accounts never used before it was removed by task 11.40).
   {
     key: 'reset-entries',
     to: '/people/reset-entries',

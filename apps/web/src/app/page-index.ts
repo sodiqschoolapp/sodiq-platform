@@ -78,7 +78,6 @@ export const PEOPLE_PAGES: readonly (IndexedPage & { area: string })[] = [
   },
   { titleKey: 'people.vacancies.title', to: '/people/vacancies', area: 'vacancies' },
   { titleKey: 'people.headTeachers.title', to: '/people/head-teachers', area: 'head_teachers' },
-  { titleKey: 'people.neverUsed.title', to: '/people/never-used', area: 'account_access' },
 ];
 
 /**

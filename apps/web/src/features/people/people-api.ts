@@ -1,5 +1,6 @@
 import {
   type ParentAccountState,
+  type StaffAccountState,
   type ParentTelegramFilter,
   RELATIVE_FIND_MIN_LETTERS,
   relativeMatchesSchema,
@@ -16,7 +17,6 @@ import {
   appointmentListSchema,
   availabilitySchema,
   loginSuggestionSchema,
-  neverUsedListSchema,
   personalDataReportSchema,
   relativeDetailSchema,
   resetEntriesSchema,
@@ -64,12 +64,20 @@ export const PEOPLE_KEY = ['people'] as const;
 export const staffKey = (branchId?: string | null) =>
   branchId === undefined ? [...PEOPLE_KEY, 'staff'] : [...PEOPLE_KEY, 'staff', branchId];
 
-export const staffQuery = (branchId: string | null) =>
+/**
+ * The Staff list; task 11.40: `account`, the state of the account, filtered by the server for a
+ * reader of staff accounts (`04`, Teacher and staff record).
+ */
+export const staffQuery = (branchId: string | null, account?: StaffAccountState) =>
   queryOptions({
-    queryKey: staffKey(branchId),
+    queryKey: account === undefined ? staffKey(branchId) : [...staffKey(branchId), 'account', account],
     queryFn: async () =>
       staffListSchema.parse(
-        await answerOf(api.GET('/api/people/staff', { params: { header: branchHeader() } })),
+        await answerOf(
+          api.GET('/api/people/staff', {
+            params: { header: branchHeader(), query: account === undefined ? {} : { account } },
+          }),
+        ),
       ),
     enabled: branchId !== null,
   });
@@ -359,22 +367,6 @@ export const accountAccessQuery = (branchId: string | null, id: string) =>
           api.GET('/api/people/staff/{id}/account/access', {
             params: { header: branchHeader(), path: { id } },
           }),
-        ),
-      ),
-    enabled: branchId !== null,
-  });
-
-/** The accounts never used of the branch (task 2.3c-1, decision 10). */
-export const neverUsedKey = (branchId?: string | null) =>
-  branchId === undefined ? [...PEOPLE_KEY, 'never-used'] : [...PEOPLE_KEY, 'never-used', branchId];
-
-export const neverUsedQuery = (branchId: string | null) =>
-  queryOptions({
-    queryKey: neverUsedKey(branchId),
-    queryFn: async () =>
-      neverUsedListSchema.parse(
-        await answerOf(
-          api.GET('/api/people/accounts/never-used', { params: { header: branchHeader() } }),
         ),
       ),
     enabled: branchId !== null,

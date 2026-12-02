@@ -75,8 +75,9 @@ test('the "Trust this device" switch is named by its words', async ({ page }) =>
   await expect(page.locator('form')).toMatchAriaSnapshot(`- checkbox "${en.signIn.trust}"`);
 });
 
-// Finding 8: at phone width the People tabs wrapped, and "Accounts never used"
-// was off screen with no way to reach it.
+// Finding 8: at phone width the People tabs wrapped, and the last tab ("Accounts never used"
+// then; "Entries after a reset" since task 11.40 removed that page) was off screen with no way
+// to reach it.
 test('the People tabs scroll in their row at phone width', async ({ page }) => {
   const account = accountOf('peopleTabs');
   await page.goto('/sign-in');
@@ -112,14 +113,14 @@ test('the People tabs scroll in their row at phone width', async ({ page }) => {
   expect(new Set(tops).size).toBe(1);
   // The page itself does not scroll sideways; the row does.
   expect(await page.evaluate<number>(SIDEWAYS)).toBe(0);
-  const last = tabs.getByRole('link', { name: en.people.neverUsed.title, exact: true });
+  const last = tabs.getByRole('link', { name: en.people.resetEntries.title, exact: true });
   await last.scrollIntoViewIfNeeded();
   await expect(last).toBeInViewport();
   await last.click();
-  await expect(page).toHaveURL(/\/people\/never-used/);
+  await expect(page).toHaveURL(/\/people\/reset-entries/);
   await expect(
     page
       .getByRole('navigation', { name: en.people.sections, exact: true })
-      .getByRole('link', { name: en.people.neverUsed.title, exact: true }),
+      .getByRole('link', { name: en.people.resetEntries.title, exact: true }),
   ).toBeInViewport();
 });

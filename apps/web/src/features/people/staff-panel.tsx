@@ -60,7 +60,7 @@ import {
   removeStaffPhoto,
   staffAccountKey,
   accountAccessKey,
-  neverUsedKey,
+  staffKey,
   setStaffPhoto,
   staffDetailQuery,
   staffPhotoQuery,
@@ -136,7 +136,8 @@ export function StaffPanel({ id, name, divisions, subjects }: StaffPanelProps) {
         queryClient.invalidateQueries({ queryKey: staffAccountKey(id) }),
         // What the sign-in access allows follows the roles and the status (task 2.3c-1).
         queryClient.invalidateQueries({ queryKey: accountAccessKey(id) }),
-        queryClient.invalidateQueries({ queryKey: neverUsedKey() }),
+        // Task 11.40: the Staff list shows the account's state and Last slip.
+      queryClient.invalidateQueries({ queryKey: staffKey() }),
         invalidateHeadTeachers(queryClient),
         invalidateBranchesWithoutVice(queryClient),
       ]);

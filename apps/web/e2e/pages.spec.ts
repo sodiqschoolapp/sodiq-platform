@@ -205,7 +205,6 @@ const PAGES = [
   ['setup-bell-schedule', '/setup/bell-schedule', en.setup.bellSchedule.title],
   ['people', '/people', en.people.title],
   ['people-head-teachers', '/people/head-teachers', en.people.headTeachers.title],
-  ['people-never-used', '/people/never-used', en.people.neverUsed.title],
   // Task 3.4a: the entry of the Timetable item.
   ['timetable', '/timetable', en.timetable.title],
 ] as const;

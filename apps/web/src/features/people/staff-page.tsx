@@ -7,8 +7,10 @@ import {
   permits,
   STAFF_CATEGORY_ROLES,
   STAFF_STATUSES,
+  STAFF_ACCOUNT_STATES,
   SUBJECT_GRADES,
   staffCheckResultSchema,
+  type StaffAccountState,
   type StaffListItem,
   type StaffRecord,
 } from '@sodiq/shared';
@@ -35,6 +37,7 @@ import { ErrorState } from '@/components/states';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useView } from '@/features/access/use-view';
 import { divisionsQuery, nameOf } from '@/features/setup/setup-api';
+import { schoolDateText } from '@/lib/dates';
 import { subjectsQuery } from '@/features/setup/subjects-api';
 import { invalidateStaff, staffPhotoQuery, staffQuery } from './people-api';
 import { PeopleTabs } from './people-tabs';
@@ -46,6 +49,9 @@ import { StaffPanel } from './staff-panel';
  * on: active, inactive and not started yet; a person who left is one click away.
  */
 const CURRENT = 'current';
+
+const isAccountState = (value: string | undefined): value is StaffAccountState =>
+  (STAFF_ACCOUNT_STATES as readonly (string | undefined)[]).includes(value);
 
 /**
  * A member of staff in the list, a picker or a list inside a message: surname first
@@ -78,8 +84,14 @@ export function StaffPage() {
   const newRecord = useNewRecord();
   const canCreate = role !== null && permits(PERMISSIONS, role, 'staff', 'create');
   const canExport = role !== null && permits(PERMISSIONS, role, 'staff', 'export');
+  // Task 11.40: the Account filter and the Last slip, for the readers of staff accounts in the
+  // role chosen (`04`, Teacher and staff record); the server decides again and filters.
+  const readsAccounts = role !== null && permits(PERMISSIONS, role, 'account_access', 'view');
   const exporter = useExport<StaffListItem>('staff', (row) => row.id);
-  const staff = useQuery(staffQuery(branchId));
+  const accountFilter = search.f?.account;
+  const staff = useQuery(
+    staffQuery(branchId, readsAccounts && isAccountState(accountFilter) ? accountFilter : undefined),
+  );
   const divisions = useQuery(divisionsQuery(branchId));
   const subjects = useQuery(subjectsQuery(branchId));
   const language = i18n.language;
@@ -271,8 +283,22 @@ export function StaffPage() {
             : t(`people.staff.statuses.${row.status}`),
         sortValue: (row) => row.status ?? '',
       },
+      // Task 11.40: the date of the last slip, for the readers of staff accounts.
+      ...(readsAccounts
+        ? [
+            {
+              key: 'lastSlip',
+              header: t('people.staff.lastSlip'),
+              cell: (row: StaffListItem) => {
+                const on = row.account?.lastSlipOn ?? null;
+                return on === null ? '' : schoolDateText(on, language);
+              },
+              sortValue: (row: StaffListItem) => row.account?.lastSlipAt ?? '',
+            },
+          ]
+        : []),
     ];
-  }, [t, departmentNames, subjectNames, divisions.data, branchId]);
+  }, [t, departmentNames, subjectNames, divisions.data, branchId, readsAccounts, language]);
 
   const filters = useMemo(
     (): Filter<StaffListItem>[] => [
@@ -335,8 +361,22 @@ export function StaffPage() {
         })),
         matches: (row, value) => row.languages.some((one) => one === value),
       },
+      // Task 11.40: the state of the account, sent to the server, which filters again.
+      ...(readsAccounts
+        ? [
+            {
+              key: 'account',
+              label: t('people.staff.account'),
+              options: STAFF_ACCOUNT_STATES.map((state) => ({
+                value: state,
+                label: t(`people.staff.accountStates.${state}`),
+              })),
+              matches: (row: StaffListItem, value: string) => row.account?.state === value,
+            },
+          ]
+        : []),
     ],
-    [t, divisionNames, departmentNames, subjectNames],
+    [t, divisionNames, departmentNames, subjectNames, readsAccounts],
   );
 
   const open = (next: ListSearch, how: 'push' | 'replace'): void => {

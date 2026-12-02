@@ -230,11 +230,39 @@ test('an Academic Vice Principal locks, unlocks and resets a teacher’s passwor
   await page.getByRole('button', { name: en.setUp.continue, exact: true }).click();
   await expect(heading(page, en.home.title)).toBeVisible();
 
-  // The teacher has never signed in: listed among the accounts never used.
-  await page.goto('/people/never-used');
-  await expect(heading(page, en.people.neverUsed.title)).toBeVisible();
-  await page.getByRole('link', { name: 'Valiyev Sherzod', exact: true }).click();
+  // Task 11.40 (`04`, Teacher and staff record): the teacher has never signed in, so the Staff
+  // list's Account filter finds the account waiting for a first sign-in, asked of the server, and
+  // the file follows the filter. The page "Accounts never used" is gone.
+  await page.goto('/people/staff');
   await expect(heading(page, en.people.staff.title)).toBeVisible();
+  const rows = page.locator('tbody tr');
+  const sherzod = rows.filter({ hasText: 'Valiyev Sherzod' });
+  const filtered = page.waitForResponse((response) => response.url().includes('account=waiting'));
+  await page
+    .getByRole('combobox', { name: en.people.staff.account, exact: true })
+    .selectOption('waiting');
+  expect((await filtered).status()).toBe(200);
+  await expect(sherzod).toHaveCount(1);
+  const exported = page.waitForResponse((response) =>
+    response.url().endsWith('/api/people/staff/export'),
+  );
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: en.list.export, exact: true }).click();
+  const sent = (await exported).request().postDataJSON() as {
+    filters: Record<string, string>;
+    columns: string[];
+  };
+  expect(sent.filters).toMatchObject({ account: 'waiting' });
+  expect(sent.columns).toContain('lastSlip');
+  expect((await download).suggestedFilename()).toMatch(/^Staff-\d{4}-\d{2}-\d{2}\.xlsx$/);
+  await page
+    .getByRole('combobox', { name: en.people.staff.account, exact: true })
+    .selectOption('chosen');
+  await expect(sherzod).toHaveCount(0);
+  await page.goto('/people/never-used');
+  await expect(heading(page, en.people.staff.title)).toHaveCount(0);
+  await page.goto('/people/staff');
+  await sherzod.getByText('Valiyev Sherzod', { exact: true }).click();
 
   const panel = page.getByRole('complementary', { name: 'Sherzod Valiyev' });
   const access = panel.getByRole('region', { name: en.people.access.title });

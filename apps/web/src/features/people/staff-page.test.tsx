@@ -1,6 +1,6 @@
 import type { Division, Role, StaffDetail, StaffListItem, Subject } from '@sodiq/shared';
 import { EXPORT_TEXTS, STAFF_EXPORT_COLUMNS } from '@sodiq/shared';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
@@ -83,6 +83,7 @@ const AKMAL: StaffListItem = {
   status: 'active',
   planned: null,
   photoId: null,
+  account: null,
 };
 
 const NODIRA: StaffListItem = {
@@ -192,6 +193,8 @@ describe('the staff page', () => {
         `${en.people.staff.languages.uz}, ${en.people.staff.languages.ru}`,
         '+998 90 123 45 67',
         en.people.staff.statuses.active,
+        // Task 11.40: the Last slip, empty without an account.
+        '',
       ],
       [
         'NA',
@@ -205,6 +208,7 @@ describe('the staff page', () => {
         '',
         '+998 90 765 43 21',
         en.people.staff.statuses.inactive,
+        '',
       ],
     ]);
   });
@@ -217,7 +221,7 @@ describe('the staff page', () => {
       expect(rowsDrawn()).toHaveLength(2);
     });
 
-    expect(rowsDrawn().map((row) => row.at(-1))).toEqual([
+    expect(rowsDrawn().map((row) => row.at(-2))).toEqual([
       ru.people.staff.statuses.active,
       ru.people.staff.statuses.inactive,
     ]);
@@ -1343,6 +1347,92 @@ describe('the subjects and languages of a staff member', () => {
 // Task 2.2c-1: the Export button of the list, for the Principal too (`02`:
 // "Exports are allowed"), and the columns of the file are those of the screen,
 // with the same headings (`EXPORT_TEXTS` of `packages/shared`).
+// Task 11.40 (`04`, Teacher and staff record): for the readers of staff accounts the list
+// filters by the account, asked of the server, and shows the date of the last slip.
+describe('the account on the staff list', () => {
+  const WAITING: StaffListItem = {
+    ...AKMAL,
+    account: { state: 'waiting', lastSlipAt: '2026-10-08T19:30:00.000Z', lastSlipOn: '2026-10-09' },
+  };
+  const CHOSEN: StaffListItem = {
+    ...NODIRA,
+    account: { state: 'chosen', lastSlipAt: '2026-09-01T04:00:00.000Z', lastSlipOn: '2026-09-01' },
+  };
+
+  it('shows the Last slip as the branch’s day and asks the server for an account state, for each reader', async () => {
+    for (const role of ['super_admin', 'principal', 'academic_vice_principal'] as const) {
+      const calls = openList(role, {
+        'GET /api/people/staff': () => json({ staff: [WAITING, CHOSEN], today: '2026-10-10' }),
+      });
+      renderApp(PATH);
+      await waitFor(() => {
+        expect(rowsDrawn()).toHaveLength(2);
+      });
+      // The day the server gave (the branch's), never the moment read in the device's zone.
+      expect(rowsDrawn().map((row) => row.at(-1))).toEqual(['9 October 2026', '1 September 2026']);
+      const filter = screen.getByRole('combobox', { name: en.people.staff.account });
+      expect(
+        within(filter)
+          .getAllByRole('option')
+          .map((option) => option.textContent),
+      ).toEqual([
+        en.list.all,
+        en.people.staff.accountStates.none,
+        en.people.staff.accountStates.waiting,
+        en.people.staff.accountStates.chosen,
+        en.people.staff.accountStates.locked,
+      ]);
+      fireEvent.change(filter, { target: { value: 'waiting' } });
+      await waitFor(() => {
+        expect(
+          calls.some(
+            (call) => call.route === 'GET /api/people/staff' && call.query === '?account=waiting',
+          ),
+        ).toBe(true);
+      });
+      await waitFor(() => {
+        expect(rowsDrawn().map((row) => row[1])).toEqual(['Karimov Akmal']);
+      });
+      cleanup();
+    }
+  });
+
+  it('exports with the filter and the Last slip column', async () => {
+    class FileUrl extends URL {
+      static override createObjectURL = (): string => 'blob:file';
+      static override revokeObjectURL = (): void => undefined;
+    }
+    vi.stubGlobal('URL', FileUrl);
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const calls = openList('academic_vice_principal', {
+      'GET /api/people/staff': () => json({ staff: [WAITING], today: '2026-10-10' }),
+      'POST /api/people/staff/export': () =>
+        new Response(new Blob(['PK']), {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'X-Export-Columns': STAFF_EXPORT_COLUMNS.join(','),
+          },
+        }),
+    });
+    renderApp(`${PATH}?f=%7B%22account%22%3A%22waiting%22%7D`);
+    await waitFor(() => {
+      expect(rowsDrawn()).toHaveLength(1);
+    });
+    fireEvent.click(screen.getByRole('button', { name: en.list.export }));
+    await waitFor(() => {
+      expect(calls.some((call) => call.route === 'POST /api/people/staff/export')).toBe(true);
+    });
+    const sent = calls.find((call) => call.route === 'POST /api/people/staff/export')?.body as {
+      columns: string[];
+      filters: Record<string, string>;
+    };
+    expect(sent.filters).toMatchObject({ account: 'waiting' });
+    expect(sent.columns).toContain('lastSlip');
+    vi.restoreAllMocks();
+  });
+});
+
 describe('the export of the staff list', () => {
   it('is offered, and the columns of the screen are those of the file, with its headings', async () => {
     openList('principal');

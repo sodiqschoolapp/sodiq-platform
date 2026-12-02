@@ -192,9 +192,11 @@ describe('the account on the Staff list', () => {
   describe('the states and the filter', () => {
     let s: Record<'none' | 'first' | 'reset' | 'chosen' | 'lockedChosen' | 'lockedWaiting', string>;
     let firstAt: string;
+    let firstDay: string;
 
     beforeAll(async () => {
       firstAt = step();
+      firstDay = tashkentDay();
       const none = await person();
       const first = await withAccount();
       const reset = await withAccount();
@@ -235,10 +237,15 @@ describe('the account on the Staff list', () => {
 
     it('shows the state and the Last slip to the three readers of staff accounts', async () => {
       for (const cookie of [t.admin, t.principal, t.vicePrincipal]) {
-        expect((await rowOf(s.none, cookie))?.account).toEqual({ state: 'none', lastSlipAt: null });
+        expect((await rowOf(s.none, cookie))?.account).toEqual({
+          state: 'none',
+          lastSlipAt: null,
+          lastSlipOn: null,
+        });
         expect((await rowOf(s.first, cookie))?.account).toEqual({
           state: 'waiting',
           lastSlipAt: firstAt,
+          lastSlipOn: firstDay,
         });
         expect(ours(await listOf('?account=chosen', cookie))).toEqual([s.chosen]);
       }

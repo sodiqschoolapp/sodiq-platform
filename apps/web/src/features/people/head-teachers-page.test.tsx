@@ -153,9 +153,8 @@ describe('the Head Teachers of the branch', () => {
       en.people.relatives.title,
       en.people.vacancies.title,
       en.people.headTeachers.title,
-      // Task 2.3c-1: the accounts never used, a fourth section.
-      en.people.neverUsed.title,
-      // Task 6.1c: the entries after a reset, for the same readers.
+      // Task 6.1c: the entries after a reset (the accounts never used before it were removed by
+      // task 11.40).
       en.people.resetEntries.title,
     ]);
     expect(

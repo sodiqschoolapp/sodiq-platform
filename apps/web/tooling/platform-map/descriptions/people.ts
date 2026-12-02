@@ -80,17 +80,6 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'The subjects the Head Teacher oversees.',
   'features/people/head-teachers-page.tsx#column:people.headTeachers.until':
     'The day the appointment ends, if an end is set.',
-  'features/people/never-used-page.tsx#column:people.neverUsed.created':
-    'When the account was created.',
-  'features/people/never-used-page.tsx#column:people.neverUsed.lockedColumn':
-    'Shows whether the account is locked.',
-  'features/people/never-used-page.tsx#column:people.neverUsed.login': 'The login of the account.',
-  'features/people/never-used-page.tsx#column:people.neverUsed.name':
-    'The surname and name of the staff member whose account was never used.',
-  'features/people/never-used-page.tsx#column:people.neverUsed.password':
-    'Until when the first password is valid, or the day it ran out.',
-  'features/people/never-used-page.tsx#column:people.neverUsed.staffNumber':
-    'The staff ID of the person.',
   'features/people/parent-account-part.tsx#button:people.parentAccount.reset':
     "Resets the parent's password after a confirmation and a choice of slip language: every session ends and a new slip valid for 7 days is printed.",
   'features/people/parent-account-part.tsx#button:people.parentAccount.unlink':
@@ -258,6 +247,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'features/people/staff-page.tsx#column:people.staff.photo.column':
     "The staff member's photo, or initials when there is none.",
   'features/people/staff-page.tsx#column:people.staff.staffId': 'The staff ID of the person.',
+  'features/people/staff-page.tsx#column:people.staff.lastSlip':
+    'The day the platform last printed a password slip for the person\'s account (a first password, a reset or a re-hire); for the Super Admin, the Principal and the Academic Vice Principal.',
   'features/people/staff-page.tsx#column:people.staff.statusColumn':
     'Whether the person is active, inactive, has left or has not started yet.',
   'features/people/staff-page.tsx#column:people.staff.subjects': 'The subjects the person teaches.',
@@ -652,8 +643,6 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Opens the Vacancies list of People (/people/vacancies).',
   'features/people/people-page.tsx#tab:people.headTeachersLink':
     'Opens the Head Teachers list of People (/people/head-teachers).',
-  'features/people/people-page.tsx#tab:people.neverUsedLink':
-    'Opens the Accounts never used list of People (/people/never-used).',
   'features/people/people-tabs.tsx#tab:people.staff.title':
     'The Staff tab of People: switches to that list (/people/staff), with its own search, filters and open record.',
   'features/people/people-tabs.tsx#tab:people.students.title':
@@ -664,8 +653,6 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'The Vacancies tab of People: switches to that list (/people/vacancies), with its own search, filters and open record.',
   'features/people/people-tabs.tsx#tab:people.headTeachers.title':
     'The Head Teachers tab of People: switches to that list (/people/head-teachers), with its own search, filters and open record.',
-  'features/people/people-tabs.tsx#tab:people.neverUsed.title':
-    'The Accounts never used tab of People: switches to that list (/people/never-used), with its own search, filters and open record.',
   'features/people/people-tabs.tsx#tab:people.resetEntries.title':
     'The Entries after a reset tab of People: switches to that list (/people/reset-entries), with its own search, filters and open record.',
 };

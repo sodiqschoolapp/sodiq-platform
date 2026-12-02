@@ -1,5 +1,6 @@
 import {
   PERMISSIONS,
+  schoolDateOf,
   STAFF_STATUS_CURRENT,
   type Action,
   type StaffAccountState,
@@ -65,6 +66,12 @@ export async function staffAccounts(
     select staff_id, last_slip_at from staff_last_slips(${branchId}::uuid)
   `.execute(transaction);
   const slipOf = new Map(slips.rows.map((row) => [row.staff_id, new Date(row.last_slip_at)]));
+  // A day shown from a stored moment is the branch's (`.claude/rules/database.md`, task 9.4g).
+  const { time_zone: timeZone } = await transaction
+    .selectFrom('branches')
+    .select('time_zone')
+    .where('id', '=', branchId)
+    .executeTakeFirstOrThrow();
   for (const row of rows) {
     const state: StaffAccountState =
       row.account_id === null
@@ -74,9 +81,11 @@ export async function staffAccounts(
           : row.must_change_password === true
             ? 'waiting'
             : 'chosen';
+    const slip = row.account_id === null ? undefined : slipOf.get(row.id);
     accounts.set(row.id, {
       state,
-      lastSlipAt: row.account_id === null ? null : (slipOf.get(row.id)?.toISOString() ?? null),
+      lastSlipAt: slip?.toISOString() ?? null,
+      lastSlipOn: slip === undefined ? null : schoolDateOf(slip, timeZone),
     });
   }
   return accounts;

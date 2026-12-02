@@ -64,6 +64,7 @@ const LOLA: StaffListItem = {
   status: 'active',
   planned: null,
   photoId: null,
+  account: null,
 };
 
 const detail: StaffDetail = {

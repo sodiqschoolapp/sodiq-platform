@@ -362,11 +362,6 @@ export class Staff {
         meetsStaffFilters(item, filters),
       );
       const names = await readSchoolNames(transaction);
-      const branch = await transaction
-        .selectFrom('branches')
-        .select('time_zone')
-        .where('id', '=', branchId)
-        .executeTakeFirstOrThrow();
       return exportList(transaction, this.audit, this.clock, access, requestId, {
         list: 'staff',
         action: 'staff.export',
@@ -378,7 +373,7 @@ export class Staff {
           columns.some((column) => STAFF_CONTACT_EXPORT_COLUMNS.includes(column))
             ? (superAdminOf(access) ?? viceOf(access))
             : undefined,
-        columns: staffExportColumns(names, branch.time_zone),
+        columns: staffExportColumns(names),
       });
     });
   }
@@ -2105,7 +2100,6 @@ const statusValue = (row: StoredStatusRow) => ({
  */
 function staffExportColumns(
   names: SchoolNames,
-  timeZone: string,
 ): Record<StaffExportColumn, ExportColumn<StaffListItem>> {
   return {
     name: oneCell(
@@ -2166,8 +2160,8 @@ function staffExportColumns(
     lastSlip: oneCell(
       (texts) => texts.staff.columns.lastSlip,
       (row) => {
-        const at = row.account?.lastSlipAt ?? null;
-        return at === null ? null : { date: schoolDateOf(new Date(at), timeZone) };
+        const on = row.account?.lastSlipOn ?? null;
+        return on === null ? null : { date: on };
       },
     ),
   };

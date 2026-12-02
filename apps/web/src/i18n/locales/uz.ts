@@ -53,6 +53,8 @@ export const uz: Texts<'one' | 'other'> = {
       'Baʼzi aka-uka va opa-singillarning masʼul qarindoshlari hali har xil. Avval har bir oilani bitta qarindosh ostiga oling, keyin oʻting.',
     family_switch_changed:
       'Oʻchiriladigan akkauntlar roʻyxati koʻrsatilgandan keyin oʻzgardi. U qayta oʻqildi: tekshiring va tasdiqlang.',
+    account_access_only:
+      'Xodimlar roʻyxatidagi Akkaunt filtri va oxirgi varaqa sanasi Super Admin, direktor va oʻquv ishlari boʻyicha direktor oʻrinbosari uchun. Filtrni olib tashlang.',
     parent_accounts_only:
       'Akkaunt va Telegram filtrlari hamda Ota-onalar roʻyxatining Excel fayli Super Admin va oʻquv ishlari boʻyicha direktor oʻrinbosari uchun. Filtrni olib tashlang.',
     parent_not_responsible:
@@ -1627,7 +1629,6 @@ export const uz: Texts<'one' | 'other'> = {
       AcademicYearsController_saveQuarters: 'Chorak sanalarini belgilash',
       AcademicYearsController_start: 'Oʻquv yilini boshlash',
       AccountAccessController_lock: 'Hisobni bloklash',
-      AccountAccessController_neverUsed: 'Ishlatilmagan hisoblar',
       AccountAccessController_read: 'Kirish huquqini koʻrish',
       AccountAccessController_resetEntriesReport: 'Tiklashdan keyingi 48 soatdagi yozuvlar',
       AccountAccessController_resetPassword: 'Xodim parolini tiklash',
@@ -3934,7 +3935,6 @@ export const uz: Texts<'one' | 'other'> = {
     staffLink: 'Xodimlar',
     vacanciesLink: 'Vakansiyalar',
     headTeachersLink: 'Fan rahbarlari',
-    neverUsedLink: 'Ishlatilmagan hisoblar',
     studentsLink: 'Oʻquvchilar',
     parentsLink: 'Ota-onalar',
     staffImport: {
@@ -4577,23 +4577,6 @@ export const uz: Texts<'one' | 'other'> = {
       confirm_one: '{{count}} ta loginni qayta yaratish',
       confirm_other: '{{count}} ta loginni qayta yaratish',
     },
-    neverUsed: {
-      title: 'Ishlatilmagan hisoblar',
-      caption: 'Filialning ishlatilmagan hisoblari',
-      name: 'Familiya va ism',
-      staffNumber: 'Xodim ID',
-      login: 'Login',
-      created: 'Yaratilgan',
-      password: 'Parol',
-      expired: '{{date}} da muddati tugagan',
-      validUntil: '{{date}} gacha amal qiladi',
-      lockedColumn: 'Blok',
-      locked: 'Bloklangan',
-      expiredOption: 'Muddati tugagan',
-      validOption: 'Hali amal qiladi',
-      emptyTitle: 'Ishlatilmagan hisob yoʻq',
-      empty: 'Bu filialning barcha hisoblari ishlatilgan.',
-    },
     headTeachers: {
       title: 'Fan rahbarlari',
       caption: 'Filial fan rahbarlari',
@@ -5004,6 +4987,15 @@ export const uz: Texts<'one' | 'other'> = {
       languages: { uz: 'Oʻzbek', ru: 'Rus' },
       phone: 'Telefon',
       statusColumn: 'Holat',
+      // Task 11.40: the Account filter and the Last slip, for the readers of staff accounts.
+      account: 'Akkaunt',
+      accountStates: {
+        none: 'Akkaunt yoʻq',
+        waiting: 'Birinchi kirish kutilmoqda',
+        chosen: 'Parol tanlangan',
+        locked: 'Bloklangan',
+      },
+      lastSlip: 'Oxirgi varaqa',
       statuses: { active: 'Faol', inactive: 'Faol emas', left: 'Ishdan ketgan' },
       notStarted: 'Hali ish boshlamagan',
       divisions: 'Boʻlimlar',

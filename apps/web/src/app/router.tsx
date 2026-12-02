@@ -58,7 +58,6 @@ import { VersionsPage } from '@/features/timetable/versions-page';
 import { ExamsPage } from '@/features/timetable/exams-page';
 import { examsSearch } from '@/features/timetable/exams-search';
 import { HeadTeachersPage } from '@/features/people/head-teachers-page';
-import { NeverUsedPage } from '@/features/people/never-used-page';
 import { ParentSlipsPage } from '@/features/people/parent-slips-page';
 import { ParentHomePage } from '@/features/auth/parent-home-page';
 import { PortalAttendancePage } from '@/features/portal/portal-attendance-page';
@@ -969,14 +968,6 @@ const systemStatusRoute = createRoute({
   component: guarded('monitoring', SystemStatusPage),
 });
 
-/** The accounts never used of the branch, a section of People (task 2.3c-1). */
-const neverUsedRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: '/people/never-used',
-  validateSearch: listSearch,
-  component: guarded('account_access', NeverUsedPage),
-});
-
 /** The slips of the parents of a class (task 11.1). */
 const parentSlipsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -1196,7 +1187,6 @@ const routeTree = rootRoute.addChildren([
     parentsRoute,
     vacanciesRoute,
     headTeachersRoute,
-    neverUsedRoute,
     resetEntriesRoute,
     parentSlipsRoute,
     splitFamiliesRoute,
