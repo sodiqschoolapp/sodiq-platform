@@ -160,7 +160,7 @@ export function PhoneDay({ view, language, now, picked, onPick }: LayoutProps) {
                 className={cn(
                   'grid w-full grid-cols-[6rem_minmax(0,1fr)_auto] items-center gap-x-2 px-1 py-0.5 text-left text-sm',
                   on && TODAY,
-                  picked?.key === key && 'outline-2 -outline-offset-2 outline-primary',
+                  picked?.key === key && 'outline-2 -outline-offset-2 outline-ring',
                   item.kind === 'busy' && 'text-muted-foreground',
                 )}
                 data-lesson-row={key}
@@ -319,7 +319,7 @@ export function PhoneWeek({ view, language, picked, onPick }: LayoutProps) {
                     className={cn(
                       'grid h-full min-h-6 w-full content-center px-0.5 text-left',
                       first.kind === 'lesson' && subjectTint(first.lesson.subject.colour),
-                      picked?.key === key && 'outline-2 -outline-offset-2 outline-primary',
+                      picked?.key === key && 'outline-2 -outline-offset-2 outline-ring',
                     )}
                     data-cell={key}
                     onClick={() => {
@@ -370,7 +370,7 @@ function Tile({
         item.kind === 'lesson' ? subjectTint(item.lesson.subject.colour) : 'bg-muted',
         item.kind === 'busy' && 'text-muted-foreground',
         now && 'ring-2 ring-info',
-        picked && 'outline-2 -outline-offset-2 outline-primary',
+        picked && 'outline-2 -outline-offset-2 outline-ring',
       )}
       data-cell={cellKey}
       data-now={now ? 'true' : undefined}
@@ -523,6 +523,9 @@ const ofClass = (view: TimetableView, date: string, classId: string): Item[] =>
  */
 export function SchoolDay({ view, language, now, picked, onPick }: LayoutProps) {
   const { t } = useTranslation();
+  const marks = useLessonMarks();
+  /** A change in words (`06`, On a computer), after the room. */
+  const marksOf = (item: Item): string[] => (item.kind === 'lesson' ? marks(item.lesson) : []);
   const label = useRowLabel();
   const day = view.days[0];
   const { rows } = viewRows(view);
@@ -599,6 +602,7 @@ export function SchoolDay({ view, language, now, picked, onPick }: LayoutProps) 
                           : unitText(first, language, t),
                         teacherOf(first),
                         roomOf(first),
+                        ...marksOf(first),
                       ]
                         .filter((x) => x !== '')
                         .join(' · ')}
@@ -611,7 +615,7 @@ export function SchoolDay({ view, language, now, picked, onPick }: LayoutProps) 
                               ? first.lesson.subject.names[language]
                               : unitText(first, language, t)}
                           </span>
-                          {[teacherOf(first), roomOf(first)]
+                          {[teacherOf(first), roomOf(first), ...marksOf(first)]
                             .filter((x) => x !== '')
                             .map((x) => ` · ${x}`)
                             .join('')}
@@ -639,6 +643,7 @@ export function SchoolDay({ view, language, now, picked, onPick }: LayoutProps) 
  */
 export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
   const { t } = useTranslation();
+  const marks = useLessonMarks();
   const shortDay = useShortDay();
   const label = useRowLabel();
   const { rows } = viewRows(view);
@@ -708,7 +713,11 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
                       <button
                         key={row.key}
                         type="button"
-                        title={t('timetable.views.cellTitle', { soat: label(row), subject: name })}
+                        // The change in words on hover (`06`: "a change in words"); in full on a click.
+                        title={[
+                          t('timetable.views.cellTitle', { soat: label(row), subject: name }),
+                          ...(first.kind === 'lesson' ? marks(first.lesson) : []),
+                        ].join(' · ')}
                         aria-label={t('timetable.views.cellLabel', {
                           day: weekdayName(language, weekdayOf(day.date)),
                           soat: label(row),
@@ -719,7 +728,7 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
                           first.kind === 'lesson'
                             ? subjectTint(first.lesson.subject.colour)
                             : 'bg-muted',
-                          picked?.key === key && 'outline-2 -outline-offset-1 outline-primary',
+                          picked?.key === key && 'outline-2 -outline-offset-1 outline-ring',
                         )}
                         data-cell={`${one.id}-${key}`}
                         onClick={() => {

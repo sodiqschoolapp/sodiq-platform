@@ -9,8 +9,8 @@ import { codeNow } from './totp';
 // and On a phone; the owner's choices of 2 December 2026). The "Timetable screens browser test
 // branch" has 8 soats from 09:00, 14 classes of grades 5 to 11 with a lesson in five of the
 // soats 1 to 6 every school day of this week, three subjects and a room per class. Kamol Usmonov
-// teaches Astronomy to 5 Oxford, 5 Cambridge and 6 Oxford, Sherzod Aliqulov to 6 Cambridge, 7
-// Oxford and 7 Cambridge; Dilfuza Rahimova is the Tutor of 5 Oxford and teaches Botany to 8
+// teaches Stargazing to 5 Oxford, 5 Cambridge and 6 Oxford, Sherzod Aliqulov to 6 Cambridge, 7
+// Oxford and 7 Cambridge; Dilfuza Rahimova is the Tutor of 5 Oxford and teaches Gardening to 8
 // Oxford without a Teacher role; Bahodir Qosimov and Nodira Xolmatova are Academic Vice
 // Principals. All names are invented.
 
@@ -135,7 +135,7 @@ test('a teacher’s day and week on a phone fit one screen, with the tapped less
   await expectNothingCut(page, '[data-phone-week]');
   await week.locator('[data-cell]').first().click();
   const details = page.locator('[data-details]');
-  await expect(details).toContainText('Astronomy');
+  await expect(details).toContainText('Stargazing');
   await expectNoPageScroll(page);
   await openMenu(page);
 });
@@ -160,7 +160,7 @@ test('a class’s and a room’s week on a phone fit one screen the same way', a
   // A class's week cell writes the subject and the room (decision 6, approval correction 3).
   await page.goto(`/timetable/views?kind=class&date=${date}&span=week`);
   const cell = page.locator('[data-phone-week] [data-cell]').first();
-  await expect(cell).toContainText(/^(Ast|Bot|Cho)30\d$/u);
+  await expect(cell).toContainText(/^(Sta|Gar|Sin)30\d$/u);
 });
 
 test('a teacher’s week on a computer: the clicked lesson in the panel opens its journal (D2)', async ({
@@ -177,7 +177,7 @@ test('a teacher’s week on a computer: the clicked lesson in the panel opens it
   await expectNoPageScroll(page);
   await grid.locator('[data-cell]').first().click();
   const panel = page.locator('[data-side-panel]');
-  await expect(panel.locator('[data-details]')).toContainText('Astronomy');
+  await expect(panel.locator('[data-details]')).toContainText('Stargazing');
   await expect(panel.locator('[data-today-list]')).toBeVisible();
   const open = panel.getByRole('link', { name: views.openJournal });
   await expect(open).toBeVisible();
@@ -207,7 +207,7 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   await expect(schoolWeek.locator('[role="row"]')).toHaveCount(14);
   await expect(page.locator('[data-legend] li')).toHaveCount(3);
   const first = schoolWeek.locator('[data-cell]').first();
-  await expect(first).toHaveAttribute('title', /^Period \d · (Astronomy|Botany|Choir)$/u);
+  await expect(first).toHaveAttribute('title', /^Period \d · (Stargazing|Gardening|Singing)$/u);
   await first.click();
   await expect(page.locator('[data-picked-strip] [data-details]')).toBeVisible();
   await expectNoPageScroll(page);
@@ -246,7 +246,7 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   await own.click();
   await expect(tutor).toHaveURL(/\/journal\/[0-9a-f-]{36}\?date=/u);
 
-  // Approval correction 2: the Tutor teaches Botany to 8 Oxford without a Teacher role; the journal
+  // Approval correction 2: the Tutor teaches Gardening to 8 Oxford without a Teacher role; the journal
   // page refuses her that lesson, and so does the lesson card, so her own week never offers "Open
   // the journal" for it (the panel also needs the journal's own read to hold the lesson).
   await tutor.goto(`/timetable/views?kind=teacher&date=${date}&span=week`);
@@ -258,7 +258,7 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   await grid.locator('[data-cell]').first().click();
   await card;
   const panel = tutor.locator('[data-side-panel]');
-  await expect(panel.locator('[data-details]').first()).toContainText('Botany · 8 Oxford');
+  await expect(panel.locator('[data-details]').first()).toContainText('Gardening · 8 Oxford');
   await expect(panel.getByRole('link', { name: views.openJournal })).toHaveCount(0);
   await tutorContext.close();
 });

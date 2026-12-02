@@ -5961,7 +5961,7 @@ try {
   // computer and On a phone). A branch of its own with a bell schedule of 8 soats from 09:00, 14
   // classes of grades 5 to 11, three subjects of three colours, a room for each class, and a
   // published week with lessons every school day of this week: each class has a lesson in soats 1
-  // to 6 but one, the 7th and 8th soats free. The teacher Kamol Usmonov gives Astronomy to the
+  // to 6 but one, the 7th and 8th soats free. The teacher Kamol Usmonov gives Stargazing to the
   // first three classes (5 Oxford, 5 Cambridge, 6 Oxford); the Tutor Dilfuza Rahimova, no
   // teacher, is the Tutor of 5 Oxford; the Academic Vice Principal Bahodir Qosimov sees the whole
   // school. Every class and subject has its journal. All names are invented.
@@ -5969,7 +5969,7 @@ try {
   const screensTeacher = await create('Kamol', 'Usmonov');
   const screensTutor = await create('Dilfuza', 'Rahimova');
   const screensVice = await create('Bahodir', 'Qosimov');
-  // One account per browser test: a second teacher (Astronomy of 6 Cambridge, 7 Oxford and 7
+  // One account per browser test: a second teacher (Stargazing of 6 Cambridge, 7 Oxford and 7
   // Cambridge) and a second Academic Vice Principal.
   const screensDeskTeacher = await create('Sherzod', 'Aliqulov');
   const screensSchoolVice = await create('Nodira', 'Xolmatova');
@@ -6011,9 +6011,9 @@ try {
     const screensKit = await LessonsKit.create(migrator);
     const subjectsShown: string[] = [];
     for (const [name, colour] of [
-      ['Astronomy', 'violet'],
-      ['Botany', 'green'],
-      ['Choir', 'orange'],
+      ['Stargazing', 'violet'],
+      ['Gardening', 'green'],
+      ['Singing', 'orange'],
     ] as const) {
       const id = await screensKit.load.classes.subject({
         grades: [5, 6, 7, 8, 9, 10, 11],
@@ -6095,7 +6095,7 @@ try {
           grades: [5, 6, 7, 8, 9, 10, 11],
         })
         .execute();
-      // The Tutor teaches Botany to 8 Oxford, holding no Teacher role: the journal page refuses her
+      // The Tutor teaches Gardening to 8 Oxford, holding no Teacher role: the journal page refuses her
       // that lesson, and the views never offer its journal (approval correction 2 of task 11.42).
       const tutorStaff = await staffOf(
         screensTutor.id,
@@ -6239,7 +6239,7 @@ try {
         tutorStaff,
       };
     });
-    // A unit for each class and subject, each with a teacher of its own but the teacher's Astronomy
+    // A unit for each class and subject, each with a teacher of its own but the teacher's Stargazing
     // of the first three classes, which never meet at one time (the subject of a soat turns with
     // the class, below). The weekly pattern holds one entry per unit, the subject on its own
     // weekday and the class at its own time, so no teacher and no class meets itself there.

@@ -404,7 +404,8 @@ const NOT_FORM_FIELDS: Readonly<Record<string, { count: number; reason: string }
   },
   'features/timetable/views-page.tsx': {
     count: 3,
-    reason: 'The kind, the record and the date the view shows (task 11.42: a select of the kind on a phone), navigation.',
+    reason:
+      'The kind, the record and the date the view shows (task 11.42: a select of the kind on a phone), navigation.',
   },
 };
 

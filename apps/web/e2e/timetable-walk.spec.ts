@@ -117,7 +117,11 @@ test('an Academic Vice Principal builds a timetable from nothing, publishes it a
   await page.getByRole('radio', { name: views.span_week, exact: true }).check({ force: true });
   await expect(page.locator('[data-axis="slots"]')).toBeVisible();
   await expect(page.locator('[data-version-line]')).toContainText('Version 1, valid from');
-  const first = page.locator('tbody tr').first().locator('td');
+  // Task 11.42: the week is the grid of D2, the row head then a cell per day.
+  const first = page
+    .locator('[data-view-grid] [role="row"]')
+    .first()
+    .locator('[role="rowheader"], [role="cell"]');
   await expect(first.nth(2)).toContainText('Geometry');
   await expect(first.nth(2)).toContainText('Room 31');
   await expect(first.nth(2)).toContainText('Aliyeva Zarina');

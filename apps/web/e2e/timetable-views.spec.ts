@@ -96,13 +96,18 @@ test('an Academic Vice Principal reads a cancelled lesson in the class’s week 
   await page.getByRole('radio', { name: views.span_week, exact: true }).check({ force: true });
   await expect(page.locator('[data-axis="slots"]')).toBeVisible();
   await expect(page.locator('[data-version-line]')).toContainText('Version 1, valid from');
-  const cell = page.locator('tbody tr').first().locator('td').nth(1);
+  // Task 11.42: the week is the grid of D2, the row head then a cell per day.
+  const cell = page
+    .locator('[data-view-grid] [role="row"]')
+    .first()
+    .locator('[role="rowheader"], [role="cell"]')
+    .nth(1);
   await expect(cell).toContainText('Cancelled: Excursion to the museum');
   await expect(cell).toContainText(day.changed);
 
   // The school view of that day lists 7 Oxford with the same lesson.
   await page.getByRole('radio', { name: views.kind_branch, exact: true }).check({ force: true });
   await page.getByRole('radio', { name: views.span_day, exact: true }).check({ force: true });
-  const oxford = page.locator('tbody tr').filter({ hasText: '7 Oxford' });
+  const oxford = page.locator('[data-school-day] [role="row"]').filter({ hasText: '7 Oxford' });
   await expect(oxford).toContainText('Cancelled: Excursion to the museum');
 });
