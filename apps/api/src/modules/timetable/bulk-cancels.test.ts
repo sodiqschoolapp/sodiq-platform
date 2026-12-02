@@ -1719,6 +1719,30 @@ describe('the bulk cancel', () => {
       expect(await everything()).toEqual(before);
     });
 
+    // Task 11.41 (decision 1): a pick names a class of the scope only.
+    it("answers 404 for a pick of another branch's class, an unknown one and one outside the scope, with nothing written", async () => {
+      const s = northScene;
+      const other = await scene();
+      const before = await everything();
+      for (const cookie of [t.vicePrincipal, t.admin]) {
+        for (const classId of [other.oxford, UNKNOWN, s.princeton]) {
+          const body = {
+            date: NEXT_MONDAY,
+            classIds: [s.oxford],
+            lessonNumbers: [1],
+            picks: [{ classId, lessonNumber: 1, lessonStarts: ['08:30'] }],
+          };
+          refusedWith(await check(s.branch, body, cookie), 404, 'not_found');
+          refusedWith(
+            await save(s.branch, { ...body, reason: 'Excursion', blocks: [], lessonIds: [] }, cookie),
+            404,
+            'not_found',
+          );
+        }
+      }
+      expect(await everything()).toEqual(before);
+    });
+
     it('answers 404 for a block or a lesson of another branch and an unknown one in the save, with nothing written in either branch', async () => {
       const s = northScene;
       const other = await scene();
