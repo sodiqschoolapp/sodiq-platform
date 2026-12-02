@@ -1,3 +1,4 @@
+import { useSoats } from '@/features/setup/use-soats';
 import { classDisplayName, type PublishCheck, type ShortenedDay } from '@sodiq/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -36,6 +37,7 @@ export function PublishShortened({
   lessonsText: (entryIds: readonly string[]) => string;
 }): React.JSX.Element | null {
   const { t, i18n } = useTranslation();
+  const { soatOf } = useSoats();
   const language = i18n.language;
   const queryClient = useQueryClient();
   // The ticks changed by the person, per date and class; the rest follow the answer.
@@ -106,7 +108,9 @@ export function PublishShortened({
                 />
                 <span>
                   {t('timetable.publish.shortened.lesson', {
-                    number: index + 1,
+                    // Task 11.41 (W15): the soat of the lesson on the date; its order where the
+                    // branch has no bell schedule.
+                    number: soatOf(day.date, lesson.start) ?? index + 1,
                     lessons: lessonsText(lesson.entryIds),
                   })}
                 </span>

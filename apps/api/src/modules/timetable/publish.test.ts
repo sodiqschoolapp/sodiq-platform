@@ -4536,9 +4536,9 @@ describe('publish', () => {
           classId: s.classId,
           lessonSlots: 2,
           lessons: [
-            { slotPosition: 1, entryIds: [s.first] },
-            { slotPosition: 3, entryIds: [s.secondA] },
-            { slotPosition: 5, entryIds: [s.onlyB] },
+            { slotPosition: 1, start: expect.any(Number) as number, entryIds: [s.first] },
+            { slotPosition: 3, start: expect.any(Number) as number, entryIds: [s.secondA] },
+            { slotPosition: 5, start: expect.any(Number) as number, entryIds: [s.onlyB] },
           ],
           kept: [1, 3],
           chosen: false,

@@ -58,6 +58,8 @@ export type BellScheduleSave = z.infer<typeof bellScheduleSaveSchema>;
 /** The date the problems of the page are listed from (today by default). */
 export const bellScheduleQuerySchema = z.strictObject({
   date: schoolDateSchema.optional(),
+  /** `no`: the versions only, without the lists (the screens that number slots by soat). */
+  lists: z.enum(['yes', 'no']).optional(),
 });
 
 export type BellScheduleQuery = z.infer<typeof bellScheduleQuerySchema>;

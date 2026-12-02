@@ -933,9 +933,9 @@ describe('pinSlots', () => {
         classId: ROW.unit.id,
         lessonSlots: 2,
         lessons: [
-          { slotPosition: 1, entryIds: [uid(801)] },
-          { slotPosition: 3, entryIds: [uid(802)] },
-          { slotPosition: 5, entryIds: [uid(803)] },
+          { slotPosition: 1, start: 480, entryIds: [uid(801)] },
+          { slotPosition: 3, start: 480, entryIds: [uid(802)] },
+          { slotPosition: 5, start: 480, entryIds: [uid(803)] },
         ],
         kept: [1, 3],
         chosen: false,

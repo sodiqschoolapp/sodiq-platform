@@ -1860,6 +1860,7 @@ export class TimetablePublish {
         lessonSlots: one.lessonSlots,
         lessons: one.lessons.map((lesson) => ({
           slotPosition: lesson.slotPosition,
+          start: lesson.start,
           entryIds: [...lesson.entryIds],
         })),
         kept: [...one.kept],

@@ -190,6 +190,8 @@ export interface DatedShortened {
   readonly lessons: readonly {
     readonly blockId: string;
     readonly slotPosition: number;
+    /** The weekly start of its block, minutes in branch time (task 11.41: its soat is shown). */
+    readonly start: number;
     readonly entryIds: readonly string[];
   }[];
   /** The slot positions kept: the choice's that hold a lesson, or the default's. */
@@ -309,6 +311,7 @@ function classOn(
   const lessons = own.map((block) => ({
     blockId: block.id,
     slotPosition: block.slotPosition,
+    start: block.start,
     entryIds: block.entries.map((entry) => entry.id),
   }));
   const base = { date, classId, lessonSlots: daySlots.length, lessons };

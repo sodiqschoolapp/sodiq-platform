@@ -608,6 +608,7 @@ describe('datedPattern, the lessons kept on a shortened day', () => {
         lessons: [1, 2, 3, 4, 5, 6, 7].map((n) => ({
           blockId: `7a-${String(n)}`,
           slotPosition: position(n),
+          start: expect.any(Number) as number,
           entryIds: [`e-7a-${String(n)}`],
         })),
         kept: [1, 3, 5, 11, 13],

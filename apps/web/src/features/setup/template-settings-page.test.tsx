@@ -664,6 +664,7 @@ describe('the preview of a template change over a published timetable', () => {
       lessonSlots: 2,
       lessons: [1, 3, 5].map((slotPosition, index) => ({
         slotPosition,
+        start: 420 + slotPosition * 50,
         entryIds: [uid(50 + index)],
         subjects: [{ unitId: OXFORD, subjectId: subjects[index] ?? '' }],
       })),

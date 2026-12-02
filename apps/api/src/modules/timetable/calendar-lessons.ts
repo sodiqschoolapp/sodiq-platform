@@ -1195,6 +1195,7 @@ export class TimetableCalendarLessons {
         lessonSlots: one.lessonSlots,
         lessons: one.lessons.map((lesson) => ({
           slotPosition: lesson.slotPosition,
+          start: lesson.start,
           entryIds: [...lesson.entryIds],
           subjects: lesson.entryIds.flatMap((id) => {
             const found = entryUnits.get(id);

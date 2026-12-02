@@ -1957,6 +1957,8 @@ export const shortenedDaySchema = z.object({
   lessons: z.array(
     z.object({
       slotPosition: z.int().min(1).max(PIN_SLOT_POSITION_MAX),
+      /** The weekly start of the lesson, minutes in branch time: its soat is shown (task 11.41). */
+      start: z.int().min(0),
       entryIds: z.array(z.uuid()),
     }),
   ),

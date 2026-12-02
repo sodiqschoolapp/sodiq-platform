@@ -25968,6 +25968,7 @@ export interface operations {
                                 lessonSlots: number;
                                 lessons: {
                                     slotPosition: number;
+                                    start: number;
                                     entryIds: string[];
                                     subjects: {
                                         /** Format: uuid */
@@ -33768,6 +33769,7 @@ export interface operations {
                                 lessonSlots: number;
                                 lessons: {
                                     slotPosition: number;
+                                    start: number;
                                     entryIds: string[];
                                     subjects: {
                                         /** Format: uuid */
@@ -34236,6 +34238,7 @@ export interface operations {
         parameters: {
             query?: {
                 date?: string;
+                lists?: "yes" | "no";
             };
             header: {
                 "X-Branch-Id": string;
@@ -36248,6 +36251,7 @@ export interface operations {
                                 lessonSlots: number;
                                 lessons: {
                                     slotPosition: number;
+                                    start: number;
                                     entryIds: string[];
                                     subjects: {
                                         /** Format: uuid */
@@ -56075,6 +56079,7 @@ export interface operations {
                             lessonSlots: number;
                             lessons: {
                                 slotPosition: number;
+                                start: number;
                                 entryIds: string[];
                             }[];
                             kept: number[];
@@ -87609,6 +87614,7 @@ export interface operations {
                                 lessonSlots: number;
                                 lessons: {
                                     slotPosition: number;
+                                    start: number;
                                     entryIds: string[];
                                 }[];
                                 kept: number[];

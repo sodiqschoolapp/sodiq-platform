@@ -77,6 +77,7 @@ export class BellSchedules {
         weekdays: weekdaysOf(branch.working_weekdays),
         today,
         date: query.date ?? today,
+        lists: query.lists !== 'no',
       });
     });
   }
@@ -181,14 +182,21 @@ interface AnswerInput {
   readonly weekdays: readonly Weekday[];
   readonly today: string;
   readonly date: string;
+  /** Whether the lists of templates and lessons are worked out (always after a save). */
+  readonly lists?: boolean;
 }
 
 async function answerOf(transaction: Transaction, input: AnswerInput): Promise<BellScheduleAnswer> {
   const versions = (await loadBells(transaction)).filter((one) => one.branchId === input.branchId);
   const inForce = bellVersionOn(versions, input.branchId, input.date) ?? null;
   const templates =
-    inForce === null ? [] : await templateProblems(transaction, input, inForce.bells, versions);
-  const lessons = inForce === null ? [] : await lessonProblems(transaction, input, versions);
+    inForce === null || input.lists === false
+      ? []
+      : await templateProblems(transaction, input, inForce.bells, versions);
+  const lessons =
+    inForce === null || input.lists === false
+      ? []
+      : await lessonProblems(transaction, input, versions);
   return bellScheduleAnswerSchema.parse({
     today: input.today,
     date: input.date,
