@@ -594,8 +594,9 @@ describe('a journal', () => {
       expect(found).not.toBeNull();
       return found;
     });
+    // Task 11.38 (requirement changed): the name on two lines and the mark in words.
     expect(section?.querySelector(`[data-student="${uid(101)}"]`)?.textContent).toBe(
-      'Zokirov Ali2',
+      `ZokirovAli${en.journal.lessonMode.marks.late}`,
     );
   });
 

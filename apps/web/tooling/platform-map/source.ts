@@ -228,10 +228,6 @@ export const UNREAD_LABELS: Readonly<Record<string, { count: number; reason: str
     count: 2,
     reason: "A work's buttons and the student column are named by the work and the class.",
   },
-  'features/journal/journal-page.tsx': {
-    count: 1,
-    reason: "A work's button is named by the work.",
-  },
   'features/journal/student-photo.tsx': {
     count: 1,
     reason: "The photo's dialog is named by the student.",
