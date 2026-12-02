@@ -14,14 +14,12 @@ const PHONE = { width: 375, height: 667 };
 
 /** Each row of lesson mode and the tab's status line: where it is and how high. */
 const layout = (page: Page) =>
-  page
-    .locator('[data-lesson-mode] li[data-student], [data-lesson-mode] [data-lesson-mode-status]')
-    .evaluateAll((found) =>
-      found.map((one) => {
-        const box = one.getBoundingClientRect();
-        return [Math.round(box.top + window.scrollY), Math.round(box.height)];
-      }),
-    );
+  page.evaluate<number[][]>(`[...document.querySelectorAll(
+    '[data-lesson-mode] li[data-student], [data-lesson-mode] [data-lesson-mode-status]',
+  )].map((one) => {
+    const box = one.getBoundingClientRect();
+    return [Math.round(box.top + window.scrollY), Math.round(box.height)];
+  })`);
 
 const row = (page: Page, name: string) =>
   page.locator('[data-lesson-mode] li[data-student]').filter({ hasText: name });
@@ -225,13 +223,10 @@ test('a teacher enters a lesson on a phone: tabs, words, works and saves that mo
   const buttons = russian.locator('[data-lesson-mode-marks] button');
   await expect(buttons.first()).toBeVisible();
   await expect(buttons.first()).toContainText(ru.journal.lessonMode.marks.present);
-  const cut = await buttons.evaluateAll(
-    (found) =>
-      found.filter((one) => {
-        const text = one.querySelector('span');
-        return text === null || text.scrollWidth > text.clientWidth + 1;
-      }).length,
-  );
+  // A word cut inside the button would make its text wider than the room it has.
+  const cut = await russian.evaluate<number>(`[...document.querySelectorAll(
+    '[data-lesson-mode-marks] button > span:first-child',
+  )].filter((one) => one.scrollWidth > one.clientWidth + 1).length`);
   expect(cut).toBe(0);
   expect(await russian.evaluate<number>(sideways)).toBe(0);
   await context.close();
