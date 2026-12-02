@@ -33,7 +33,7 @@ const SENIOR = dayTimes(480, [
 /** Grade 10 has another third lesson, so a group of grades 9 and 10 can miss a slot. */
 const TENTH = dayTimes(480, [lesson(45), pause(5), lesson(45), pause(15), lesson(50)]);
 
-const SLOTS = SENIOR.slots.filter((slot) => slot.lessonNumber !== null);
+const SLOTS = SENIOR.slots.filter((slot) => slot.lessonOrder !== null);
 
 const A = 'branch-a';
 const B = 'branch-b';

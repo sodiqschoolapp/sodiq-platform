@@ -183,7 +183,7 @@ export function importedBlocks(
   for (const group of grouped) {
     const rows = group.members.map((one) => model.rowOf(one.rowId));
     const day = model.dayOfRows(rows, group.weekday);
-    const slot = day?.slots.find((one) => one.lessonNumber === group.lessonNumber);
+    const slot = day?.slots.find((one) => one.lessonOrder === group.lessonNumber);
     if (slot === undefined) {
       for (const one of group.members)
         problems.push({ key: one.key, code: 'pattern_import_no_slot' });

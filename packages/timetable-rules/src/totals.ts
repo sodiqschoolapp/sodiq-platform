@@ -53,7 +53,7 @@ export function weekDaysOf(
 /** The lesson slots of a day as clock intervals, in the order of the day. */
 export function lessonIntervals(day: Day): Interval[] {
   return day.slots
-    .filter((slot) => slot.lessonNumber !== null)
+    .filter((slot) => slot.lessonOrder !== null)
     .map((slot) => ({ start: slot.start, end: slot.end }));
 }
 

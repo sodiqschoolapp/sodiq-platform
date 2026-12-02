@@ -24,17 +24,17 @@ export interface SharedSlot {
 export function sharedLessonSlots(a: Day, b: Day): SharedSlot[] {
   const shared: SharedSlot[] = [];
   for (const slot of a.slots) {
-    if (slot.lessonNumber === null) continue;
+    if (slot.lessonOrder === null) continue;
     const twin = b.slots.find(
       (other) =>
-        other.lessonNumber !== null && other.start === slot.start && other.end === slot.end,
+        other.lessonOrder !== null && other.start === slot.start && other.end === slot.end,
     );
-    if (twin?.lessonNumber != null) {
+    if (twin?.lessonOrder != null) {
       shared.push({
         start: slot.start,
         end: slot.end,
-        lessonA: slot.lessonNumber,
-        lessonB: twin.lessonNumber,
+        lessonA: slot.lessonOrder,
+        lessonB: twin.lessonOrder,
       });
     }
   }

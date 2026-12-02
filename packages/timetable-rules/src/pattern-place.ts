@@ -257,9 +257,9 @@ export function pairAt(
   const rows = first.lessons.map((one) => model.rowOf(one.loadRowId));
   const day = model.dayOfRows(rows, weekday);
   const slot = slotAt(day, slotPosition);
-  if (day === null || slot === undefined || slot.lessonNumber === null) return null;
-  const wanted = slot.lessonNumber + (movedFirst ? 1 : -1);
-  const beside = day.slots.find((one) => one.lessonNumber === wanted);
+  if (day === null || slot === undefined || slot.lessonOrder === null) return null;
+  const wanted = slot.lessonOrder + (movedFirst ? 1 : -1);
+  const beside = day.slots.find((one) => one.lessonOrder === wanted);
   if (beside === undefined) return null;
   const [firstSlot, secondSlot] = movedFirst ? [slot, beside] : [beside, slot];
   const at = (block: PatternBlock, to: DaySlot): PatternBlock => ({

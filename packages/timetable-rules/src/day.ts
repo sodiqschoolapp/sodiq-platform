@@ -34,7 +34,7 @@ export interface DaySlot {
    * `null` for a break. Lessons are matched by this order
    * (docs/spec/edge-cases/time-dates-calendar.md, the shortened day).
    */
-  readonly lessonNumber: number | null;
+  readonly lessonOrder: number | null;
 }
 
 export interface Day {
@@ -59,7 +59,7 @@ export function dayTimes(startMinutes: number, slots: readonly DaySlotInput[]): 
       kind: slot.kind,
       start,
       end: time,
-      lessonNumber: slot.kind === 'lesson' ? lessons : null,
+      lessonOrder: slot.kind === 'lesson' ? lessons : null,
     };
   });
   return { start: startMinutes, slots: timed, end: time };
@@ -75,8 +75,8 @@ export function dayEndsAfterMidnight(day: Day): boolean {
  * break has no lesson number, so a lesson named by its number can never sit in
  * a break (docs/spec/06-timetable.md, Model, Slot).
  */
-export function lessonSlotProblem(day: Day, lessonNumber: number): 'no_such_lesson_slot' | null {
-  return day.slots.some((slot) => slot.lessonNumber === lessonNumber)
+export function lessonSlotProblem(day: Day, lessonOrder: number): 'no_such_lesson_slot' | null {
+  return day.slots.some((slot) => slot.lessonOrder === lessonOrder)
     ? null
     : 'no_such_lesson_slot';
 }

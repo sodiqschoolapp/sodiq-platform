@@ -32,7 +32,7 @@ describe('dayTimes', () => {
 
   it('numbers the lesson slots in their order in the day and gives breaks no number', () => {
     const day = dayTimes(at(8, 0), [lesson45, break15, lesson45, lunch40, lesson45]);
-    expect(day.slots.map((slot) => slot.lessonNumber)).toEqual([1, null, 2, null, 3]);
+    expect(day.slots.map((slot) => slot.lessonOrder)).toEqual([1, null, 2, null, 3]);
     expect(day.slots.map((slot) => slot.position)).toEqual([1, 2, 3, 4, 5]);
   });
 

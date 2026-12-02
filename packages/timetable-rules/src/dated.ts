@@ -254,7 +254,7 @@ function weeklyNumber(block: DatedBlock, grade: number, input: DatedPatternInput
   return (
     input
       .weeklyDay(grade, block.weekday)
-      ?.slots.find((slot) => slot.start === block.start && slot.end === block.end)?.lessonNumber ??
+      ?.slots.find((slot) => slot.start === block.start && slot.end === block.end)?.lessonOrder ??
     null
   );
 }
@@ -292,7 +292,7 @@ function classOn(
     .sort((a, b) => a.slotPosition - b.slotPosition);
   const numbers = new Map(own.map((block) => [block.id, weeklyNumber(block, grade, input)]));
   const daySlots = day.day.slots.flatMap((slot) =>
-    slot.lessonNumber === null ? [] : [slot.lessonNumber],
+    slot.lessonOrder === null ? [] : [slot.lessonOrder],
   );
   const held = (number: number | null | undefined) =>
     number !== null && number !== undefined && daySlots.includes(number);
@@ -420,7 +420,7 @@ function blockOn(
     const slot =
       number === null
         ? undefined
-        : day.day.slots.find((candidate) => candidate.lessonNumber === number);
+        : day.day.slots.find((candidate) => candidate.lessonOrder === number);
     if (slot === undefined) {
       return { kind: 'cancelled', reason: 'not_in_template' };
     }
