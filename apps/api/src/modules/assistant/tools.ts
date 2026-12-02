@@ -273,7 +273,7 @@ export function changeBodySchemaOf(
     !(line.fromBasis ?? []).includes(key) &&
     key !== line.serverBase?.field &&
     (!WARNING_FLAGS.includes(key) || kept.has(key));
-  const stripped = stripSchema(body, top, true, filter);
+  const stripped = withRequired(stripSchema(body, top, true, filter), line.requires ?? []);
   const base = line.serverBase;
   if (base === undefined) {
     return stripped;
@@ -288,6 +288,14 @@ export function changeBodySchemaOf(
     if (field.required) required.push(name);
   }
   return { ...schema, properties, required };
+}
+
+/** The schema with the line's required fields added (task 11.41, S8). */
+function withRequired(value: unknown, fields: readonly string[]): unknown {
+  if (fields.length === 0) return value;
+  const schema = asSchema(value);
+  const required = Array.isArray(schema.required) ? (schema.required as string[]) : [];
+  return { ...schema, required: [...new Set([...required, ...fields])] };
 }
 
 function stripSchema(

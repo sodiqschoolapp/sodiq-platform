@@ -10,6 +10,7 @@ import {
   type JournalGrid,
   type JournalLesson,
   type JournalWork,
+  timeText,
 } from '@sodiq/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
@@ -114,11 +115,11 @@ export function LessonEditor({
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-5 text-sm">
-          {lesson.slot !== null && (
-            <p className="text-muted-foreground" data-card-slot="true">
-              {t('journal.card.slotOfDay', { slot: lesson.slot })}
-            </p>
-          )}
+          <p className="text-muted-foreground" data-card-slot="true">
+            {lesson.slot === null
+              ? `${timeText(lesson.start)}–${timeText(lesson.end)}`
+              : t('journal.card.slotOfDay', { slot: lesson.slot })}
+          </p>
           <FailureAlert error={failure} />
           <TopicForm
             key={`${lesson.topic ?? ''}|${lesson.topicCode ?? ''}`}

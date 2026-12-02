@@ -21,6 +21,9 @@ import {
   type DayTemplatesKit,
 } from '../../testing/day-templates-kit.js';
 import { LoadKit } from '../../testing/load-kit.js';
+import { SUPER_ADMIN_CHANGES } from '../access/assistant-change-routes.js';
+import { OPEN_FILTER } from '../assistant/field-filter.js';
+import { changeBodySchemaOf } from '../assistant/tools.js';
 import { hoursOf, publishOf, QUARTERS } from '../../testing/published-scene.js';
 import { errorCode } from '../../testing/sign-in-kit.js';
 import { filledPatternTemplate } from '../../testing/pattern-import-kit.js';
@@ -153,7 +156,7 @@ describe('the bell schedule', () => {
    * a 90-minute "Juma tushligi" at 12:20 over soats 5 and 6, and the lessons at 14:00 and 14:50.
    * A class has maths at 14:00 on Monday and on Friday, published from Monday 12 October.
    */
-  async function aeroport(input: { bells?: boolean } = {}) {
+  async function aeroport(input: { bells?: boolean; soats?: typeof AEROPORT } = {}) {
     const branch = await t.newBranch();
     const year = await load.classes.year(branch);
     for (const [index, [start, end]] of QUARTERS.entries()) {
@@ -183,7 +186,7 @@ describe('the bell schedule', () => {
     await t.assign(branch, week);
     await t.assign(branch, friday, { level: 'weekday', weekday: 5 });
     if (input.bells !== false) {
-      const saved = await save(branch, TOMORROW);
+      const saved = await save(branch, TOMORROW, input.soats ?? AEROPORT);
       expect(saved.status, JSON.stringify(saved.body)).toBe(200);
     }
     const subject = await load.classes.subject({ grades: [7], journalType: 'attendance_only' });
@@ -501,6 +504,36 @@ describe('the bell schedule', () => {
       ]);
     });
 
+    it('a lesson whose start falls in no soat has no number, shows its time, and is listed on the page', async () => {
+      // The 7th soat rings at 14:05: the 14:00 lesson starts in no soat.
+      const s = await aeroport({
+        soats: [
+          ...AEROPORT.slice(0, 6),
+          { start: '14:05', end: '14:45' },
+          { start: '14:50', end: '15:30' },
+        ],
+      });
+      const view = await classWeek(s.branch, s.classId);
+      expect(
+        view.lessons
+          .filter((one) => one.date === MONDAY)
+          .map((one) => [one.start, one.lessonNumber]),
+      ).toEqual([[at(14, 0), null]]);
+      const journalId = view.lessons[0]?.journalId ?? '';
+      const grid = await t.get(`/api/journal/journals/${journalId}`, s.branch);
+      expect(grid.status, JSON.stringify(grid.body)).toBe(200);
+      const monday = journalGridSchema.parse(grid.body).lessons.find((one) => one.date === MONDAY);
+      expect([monday?.slot, monday?.start]).toEqual([null, at(14, 0)]);
+      const page = await read(s.branch, TOMORROW);
+      expect(page.templates.map((one) => [one.kind, one.template.name, one.starts])).toEqual([
+        ['outside', 'Week', [at(14, 0)]],
+        ['outside', 'Friday', [at(14, 0)]],
+      ]);
+      expect(
+        page.lessons.filter((one) => one.date === MONDAY).map((one) => [one.kind, one.starts]),
+      ).toEqual([['outside', [at(14, 0)]]]);
+    });
+
     it('a week whose days have other soats is on the clock axis, in the answer the files read too', async () => {
       const s = await aeroport();
       const later = await save(s.branch, '2026-10-14', AEROPORT.slice(0, 7));
@@ -601,5 +634,47 @@ describe('the bell schedule', () => {
       lastLessonStart: '09:35',
     });
     expect(startNamed.status, JSON.stringify(startNamed.body)).toBe(200);
+  });
+  // Task 11.41, S8 (review round 1, finding 3): a move proposed by the assistant keeps the start of
+  // its slot, so a Confirm after the bells changed is refused, never moves the lesson elsewhere.
+  describe('the assistant’s one-day move', () => {
+    it('requires the start of the slot in the tool, and counts a refusal at Confirm as outdated', () => {
+      const line = SUPER_ADMIN_CHANGES['POST /api/timetable/lessons/:id/move'];
+      if (line?.kind !== 'change') throw new Error('The move is a change of the assistant.');
+      const schema = changeBodySchemaOf(
+        'POST /api/timetable/lessons/:id/move',
+        line,
+        OPEN_FILTER,
+      ) as {
+        required?: string[];
+      };
+      expect(schema.required).toEqual(expect.arrayContaining(['lessonNumber', 'lessonStart']));
+      expect(line.outdatedCodes).toContain('move_no_slot');
+    });
+
+    it('a move named by soat and start is refused once the bells put that start in another soat', async () => {
+      const s = await aeroport();
+      const view = await classWeek(s.branch, s.classId);
+      const monday = view.lessons.find((one) => one.date === MONDAY);
+      // A new bell schedule from Wednesday with an early soat first: 14:00 is now the 8th soat.
+      const shifted = await save(s.branch, '2026-10-14', [
+        { start: '08:10', end: '08:50' },
+        ...AEROPORT.slice(0, 7),
+      ]);
+      expect(shifted.status, JSON.stringify(shifted.body)).toBe(200);
+      const move = (body: object) =>
+        request(t.kit.server)
+          .post(`/api/timetable/lessons/${monday?.id ?? ''}/move`)
+          .set('Cookie', t.admin)
+          .set(BRANCH_HEADER, s.branch)
+          .set(REQUEST_KEY_HEADER, randomUUID())
+          .send({ date: '2026-10-15', reason: 'Concert', ...body });
+      // As proposed before the change: the 7th soat at 14:00.
+      const stale = await move({ lessonNumber: 7, lessonStart: '14:00' });
+      expect(stale.status).toBe(409);
+      expect(errorCode(stale)).toBe('move_no_slot');
+      const fresh = await move({ lessonNumber: 8, lessonStart: '14:00' });
+      expect(fresh.status, JSON.stringify(fresh.body)).toBe(200);
+    });
   });
 });
