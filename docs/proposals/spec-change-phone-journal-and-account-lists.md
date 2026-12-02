@@ -99,7 +99,7 @@ Three options were offered:
 The owner chose **2**.
 
 - Each branch keeps a bell schedule: its soats, numbered from 1, with start and end times, applying from a date, entered by the Academic Vice Principal. A lesson's soat is the soat whose time holds its start.
-- Everywhere a lesson is shown, typed or chosen by its number, the number is its soat ("5-soat"): views, the teacher home, prints, exports, the journal and plans, the portal, bulk cancels, one-day moves, exams, the timetable import, the assistant. A week view's rows are soats.
+- Everywhere a lesson is shown, typed or chosen by its number, the number is its soat ("5-soat"): views, the teacher home, prints, exports, the journal and plans, the portal, bulk cancels, one-day moves, exams, the timetable import, the assistant. A teacher's, a class's and a room's week has soats as rows.
 - A branch with no bell schedule keeps the old numbering. Clash checks keep clock time.
 - The inventory of every place a number is shown, typed or stored (`docs/proposals/spec-change-period-numbers.md`, sections 1 to 3) is the map for the task. Stored positions are not rewritten; a stored number typed before (a bulk cancel's numbers) keeps what was typed.
 
@@ -111,7 +111,8 @@ The owner chose **2**.
 - **The tab counters count students to mark**, without exempt students. Attendance counts a mark. A work counts a number or "not graded".
 - **The families rule's three relationships** are father, mother and guardian, from the relationship list of `04`.
 - **One bell schedule per branch**, not per weekday or per grade: Aeroport's bells are the same every day, and a lunch inside a soat is shown by its slot. A weekday with other bells would be a later change.
-- **A soat holds a lesson whose start falls in its time**, so a 35-minute lesson of grades 0–4 starting at 09:00 is the 1st soat like a 40-minute one.
+- **A soat holds a lesson whose start falls in its time**, so a 35-minute lesson of grades 0–4 starting at 09:00 is the 1st soat like a 40-minute one. Two lessons of one class starting in one soat both show it, are listed on the bell schedule's page, and a soat typed for that class asks which lesson is meant (the review of pull request #428, round 2).
+- **Two numbers keep their meaning:** the journal's and plans' lesson number within the quarter, and a past mark's number of the subject's lesson that day.
 - **The word is "soat"** in Uzbek ("5-soat"); "урок" in Russian ("5-й урок"); "period" in English ("Period 5").
 
 ## 4. Spec changes
