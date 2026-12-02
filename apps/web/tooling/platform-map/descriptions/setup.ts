@@ -110,6 +110,10 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Holds a date to check; the table under it shows, grade by grade, which day template or reason for no lessons that date has.',
   'features/setup/calendar-shortened.tsx#button:timetable.publish.shortened.reset':
     'Clears the lessons ticked for a class on a shortened day, so its lessons are kept by their order in the day again.',
+  'features/setup/bell-schedule-page.tsx#field:setup.bellSchedule.from':
+    'The date the new bell schedule applies from, tomorrow at the earliest.',
+  'features/setup/bell-schedule-page.tsx#field:setup.bellSchedule.soats':
+    'The soats of the new bell schedule, one a line, each with its start and end, for example 09:00–09:40, in time order.',
   'features/setup/day-template-form.tsx#field:setup.dayTemplates.from':
     'Holds the date the new slots or start time take effect, tomorrow at the earliest.',
   'features/setup/day-template-form.tsx#field:setup.dayTemplates.name':
@@ -476,6 +480,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Opens the Slot types page of School setup (/setup/slot-types).',
   'features/setup/setup-page.tsx#tab:setup.dayTemplatesLink':
     'Opens the Day templates page of School setup (/setup/day-templates).',
+  'features/setup/setup-page.tsx#tab:setup.bellScheduleLink':
+    'Opens the Bell schedule page of School setup (/setup/bell-schedule).',
   'features/setup/setup-page.tsx#tab:setup.templateSettingsLink':
     'Opens the Where templates apply page of School setup (/setup/day-template-settings).',
   'features/setup/setup-page.tsx#tab:setup.calendarLink':

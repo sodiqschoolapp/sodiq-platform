@@ -367,14 +367,14 @@ describe('the parent portal', () => {
     const monday = await screen.findByRole('region', { name: /Monday/ });
     expect(within(monday).getByText(en.portal.timetable.cancelled)).toBeDefined();
     expect(
-      within(monday).getByText(`Lesson 1 · ${en.portal.timetable.teacherToCome} · 101`),
+      within(monday).getByText(`Period 1 · ${en.portal.timetable.teacherToCome} · 101`),
     ).toBeDefined();
   });
 
   it('switches child from the menu at the top and keeps the page', async () => {
     const calls = portal();
     const { router } = renderApp(`/portal/${ANVAR}/timetable`);
-    await screen.findByText('Lesson 1 · Aziza Rahimova · 101');
+    await screen.findByText('Period 1 · Aziza Rahimova · 101');
     fireEvent.click(await switcher({ first: 'Anvar', last: 'Karimov' }));
     const items = await screen.findAllByRole('menuitemradio');
     expect(items.map((item) => item.textContent)).toEqual([

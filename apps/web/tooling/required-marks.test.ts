@@ -336,6 +336,11 @@ const NOT_FORM_FIELDS: Readonly<Record<string, { count: number; reason: string }
     count: 1,
     reason: 'The date the table shows, a query.',
   },
+  'features/timetable/bulk-cancel-dialog.tsx': {
+    count: 1,
+    reason:
+      'Task 11.41: the ticks of the lessons picked in a soat that holds two lessons of a class come with the refusal of the check, which asks for them; the check is sent again with them, and no empty pick is sent.',
+  },
   'features/timetable/builder-page.tsx': {
     count: 1,
     reason: 'The version picker, navigation.',

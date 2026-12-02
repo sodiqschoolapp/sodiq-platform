@@ -513,10 +513,11 @@ describe('the day page', () => {
     const slot = await within(dialog).findByLabelText(en.timetable.day.slot);
     expect([...slot.querySelectorAll('option')].map((one) => one.textContent)).toEqual([
       en.timetable.day.slotChoose,
-      'Lesson 1, 08:00–08:45',
-      'Lesson 2, 08:55–09:40',
+      'Period 1, 08:00–08:45',
+      'Period 2, 08:55–09:40',
     ]);
-    fireEvent.change(slot, { target: { value: '2' } });
+    // Task 11.41: the slot is sent by its soat and its start.
+    fireEvent.change(slot, { target: { value: '2@08:55' } });
     fireEvent.change(within(dialog).getByLabelText(en.timetable.day.reason), {
       target: { value: 'Concert in the hall' },
     });
@@ -524,7 +525,9 @@ describe('the day page', () => {
     expect(await screen.findByText(en.timetable.day.moved)).not.toBeNull();
     expect(
       page.calls.filter((call) => call.route.endsWith('/move')).map((call) => call.body),
-    ).toEqual([{ date: '2026-10-12', lessonNumber: 2, reason: 'Concert in the hall' }]);
+    ).toEqual([
+      { date: '2026-10-12', lessonNumber: 2, lessonStart: '08:55', reason: 'Concert in the hall' },
+    ]);
   });
 
   it('restores a refused lesson into a free room it offered, with a reason', async () => {
@@ -669,6 +672,7 @@ describe('the day page', () => {
             date: '2026-10-12',
             classIds: [OXFORD.id],
             lessonNumbers: [1, 2],
+            picks: [],
             reason: 'Excursion to the museum',
             blocks: [{ blockId: uid(800), choice: 'keep' }],
             // The lesson to cancel and, with “keep”, the part of the chosen class alone.

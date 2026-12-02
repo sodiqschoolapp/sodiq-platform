@@ -93,7 +93,7 @@ export function BulkCancelDialog({
         date,
         classIds: [...chosen],
         lessonNumbers: [...numbers],
-        picks: picked,
+        ...(picked.length === 0 ? {} : { picks: picked }),
       }),
     onSuccess: () => {
       setChoices({});

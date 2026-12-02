@@ -599,7 +599,7 @@ describe('the teaching home page on a phone', () => {
     expect(document.querySelector('[data-home-today] table')).toBeNull();
     const cards = [...list.querySelectorAll<HTMLElement>('[data-lesson]')];
     expect(cards.map((one) => one.getAttribute('data-lesson'))).toEqual([uid(301), uid(302)]);
-    expect(cards[0]?.textContent).toContain('lesson 1 · 08:00–08:45');
+    expect(cards[0]?.textContent).toContain('period 1 · 08:00–08:45');
     expect(cards[0]?.textContent).toContain('7 Oxford · Mathematics');
     expect(cards[0]?.textContent).toContain(`${en.timetable.day.room} Room 12`);
     // Nothing changed: 'As planned', as on the row of a computer.

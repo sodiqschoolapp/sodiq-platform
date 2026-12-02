@@ -229,9 +229,9 @@ async function fillNew(dialog: HTMLElement) {
   fireEvent.click(within(dialog).getByLabelText('7 Oxford'));
   fireEvent.click(await within(dialog).findByLabelText('Nazarov Bekzod'));
   fireEvent.change(await within(dialog).findByLabelText(texts.firstLesson), {
-    target: { value: '1' },
+    target: { value: '1@08:00' },
   });
-  fireEvent.change(within(dialog).getByLabelText(texts.lastLesson), { target: { value: '1' } });
+  fireEvent.change(within(dialog).getByLabelText(texts.lastLesson), { target: { value: '1@08:00' } });
 }
 
 const saveButton = (dialog: HTMLElement) =>
@@ -290,8 +290,8 @@ describe('the exams page (task 5.6c-2)', () => {
     const first = await within(dialog).findByLabelText(texts.firstLesson);
     expect([...first.querySelectorAll('option')].map((one) => one.textContent)).toEqual([
       en.timetable.day.slotChoose,
-      'Lesson 1, 08:00–08:45',
-      'Lesson 2, 08:55–09:40',
+      'Period 1, 08:00–08:45',
+      'Period 2, 08:55–09:40',
     ]);
   });
 
@@ -358,6 +358,8 @@ describe('the exams page (task 5.6c-2)', () => {
       date: DATE,
       firstLesson: 1,
       lastLesson: 1,
+      firstLessonStart: '08:00',
+      lastLessonStart: '08:00',
       title: 'Quarter exam in maths',
       subjectId: null,
       rooms: [
