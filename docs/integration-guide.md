@@ -464,9 +464,14 @@ Answer `200`:
     fromPattern: boolean;
     axis: "slots" | "clock";
     slots: {
-      lessonNumber: integer;  // min 1
+      lessonNumber: integer | null;  // min 1
       start: integer;  // min 0
       end: integer;  // min 1
+    }[];
+    soats: boolean;
+    breaks: {
+      name: string;
+      soats: integer[];
     }[];
   }[];
   lessons: {

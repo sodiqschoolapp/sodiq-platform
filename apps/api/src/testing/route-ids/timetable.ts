@@ -46,6 +46,7 @@ const BC = `${M}/bulk-cancels.test.ts`;
 const BC_CLASS = `${BC} > answers 404 for a class of another branch and an unknown one, as the Academic Vice Principal and the Super Admin, with nothing written in either branch`;
 const BC_BLOCK = `${BC} > answers 404 for a block or a lesson of another branch and an unknown one in the save, with nothing written in either branch`;
 const BC_DATA = `${BC} > answers 404 for a data choice of another branch’s lesson and an unknown one, with nothing written in either branch`;
+const BC_PICK = `${BC} > answers 404 for a pick of another branch's class, an unknown one and one outside the scope, with nothing written`;
 const BC_KEY = `${BC} > answers a repeated key with the stored answer once, refuses it from another account, and checks the branch and the role again on a repeat`;
 const BC_PUBLISH_KEY = `${BC} > answers a repeat of a used request key with another branch's block 404 and from a role the route refuses 403`;
 
@@ -404,12 +405,16 @@ export const TIMETABLE_IDS: RouteIds = {
     line('body:journalId', 'journal', BODY, [JS_IDS], [JS_VACANCY_KEY]),
     line('body:teacherId', 'staff', STAFF, [JS_IDS], [JS_VACANCY_KEY]),
   ],
-  'POST /api/timetable/bulk-cancels/check': [line('body:classIds', 'class', BODY, [BC_CLASS])],
+  'POST /api/timetable/bulk-cancels/check': [
+    line('body:classIds', 'class', BODY, [BC_CLASS]),
+    line('body:picks[].classId', 'class', BODY, [BC_PICK]),
+  ],
   'POST /api/timetable/bulk-cancels': [
     line('body:classIds', 'class', BODY, [BC_CLASS], [BC_KEY]),
     line('body:blocks[].blockId', 'lesson_block', BODY, [BC_BLOCK], [BC_KEY]),
     line('body:lessonIds', 'lesson', BODY, [BC_BLOCK], [BC_KEY]),
     line('body:dataChoices[].lessonId', 'lesson', BODY, [BC_DATA], [BC_KEY]),
+    line('body:picks[].classId', 'class', BODY, [BC_PICK], [BC_KEY]),
   ],
   'POST /api/timetable/exams': examBody([EX_IDS], [EX_IDS, EX_KEY]),
   'GET /api/timetable/exams/:id': [line('path:id', 'exam', PATH, [EX_READ])],

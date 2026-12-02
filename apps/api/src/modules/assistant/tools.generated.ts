@@ -2876,6 +2876,23 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
     "path": "/api/setup/attendance-values",
     "parameters": []
   },
+  "GET /api/setup/bell-schedule": {
+    "name": "BellSchedulesController_read",
+    "method": "GET",
+    "path": "/api/setup/bell-schedule",
+    "parameters": [
+      {
+        "name": "date",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        }
+      }
+    ]
+  },
   "GET /api/setup/branch": {
     "name": "BranchesController_read",
     "method": "GET",
@@ -14250,6 +14267,50 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       }
     ]
   },
+  "POST /api/setup/bell-schedule/versions": {
+    "name": "BellSchedulesController_save",
+    "method": "POST",
+    "path": "/api/setup/bell-schedule/versions",
+    "parameters": [],
+    "body": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        },
+        "soats": {
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              "end": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "from",
+        "soats"
+      ],
+      "additionalProperties": false
+    }
+  },
   "POST /api/setup/branches": {
     "name": "BranchesController_create",
     "method": "POST",
@@ -19075,6 +19136,41 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
             "maximum": 20
           }
         },
+        "picks": {
+          "default": [],
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "classId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "lessonNumber": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              },
+              "lessonStarts": {
+                "minItems": 1,
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                }
+              }
+            },
+            "required": [
+              "classId",
+              "lessonNumber",
+              "lessonStarts"
+            ],
+            "additionalProperties": false
+          }
+        },
         "reason": {
           "type": "string",
           "minLength": 1,
@@ -19186,6 +19282,41 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
             "minimum": 1,
             "maximum": 20
           }
+        },
+        "picks": {
+          "default": [],
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "classId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "lessonNumber": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              },
+              "lessonStarts": {
+                "minItems": 1,
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                }
+              }
+            },
+            "required": [
+              "classId",
+              "lessonNumber",
+              "lessonStarts"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -19212,12 +19343,20 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
         "firstLesson": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 30
+          "maximum": 20
         },
         "lastLesson": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 30
+          "maximum": 20
+        },
+        "firstLessonStart": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "lastLessonStart": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
         },
         "title": {
           "type": "string",
@@ -19324,8 +19463,6 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       },
       "required": [
         "date",
-        "firstLesson",
-        "lastLesson",
         "title",
         "subjectId",
         "rooms"
@@ -19391,12 +19528,20 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
         "firstLesson": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 30
+          "maximum": 20
         },
         "lastLesson": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 30
+          "maximum": 20
+        },
+        "firstLessonStart": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "lastLessonStart": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
         },
         "title": {
           "type": "string",
@@ -19513,8 +19658,6 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       },
       "required": [
         "date",
-        "firstLesson",
-        "lastLesson",
         "title",
         "subjectId",
         "rooms"
@@ -19748,7 +19891,11 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
         "lessonNumber": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 30
+          "maximum": 20
+        },
+        "lessonStart": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
         },
         "roomId": {
           "type": "string",
@@ -19763,7 +19910,6 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       },
       "required": [
         "date",
-        "lessonNumber",
         "reason"
       ],
       "additionalProperties": false
@@ -25428,12 +25574,20 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
         "firstLesson": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 30
+          "maximum": 20
         },
         "lastLesson": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 30
+          "maximum": 20
+        },
+        "firstLessonStart": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "lastLessonStart": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
         },
         "title": {
           "type": "string",
@@ -25554,8 +25708,6 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       },
       "required": [
         "date",
-        "firstLesson",
-        "lastLesson",
         "title",
         "subjectId",
         "rooms"

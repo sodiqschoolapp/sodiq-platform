@@ -138,12 +138,12 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 
 ## The routes in numbers
 
-- Routes of the application: 591, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
-- Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 551.
+- Routes of the application: 593, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
+- Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 553.
 - Open to integration keys: 108 (tasks 10.10 and 10.11).
 - Routes with a limit inside the route: 176.
-- Routes that take an id: 451, with 954 ids (branch 792, school 107, own 22, none 33).
-- Areas of the permission table: 72.
+- Routes that take an id: 451, with 956 ids (branch 794, school 107, own 22, none 33).
+- Areas of the permission table: 73.
 
 ## Routes without a role
 
@@ -1453,7 +1453,9 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `POST /api/timetable/bulk-cancels` | `body:blocks[].blockId` | lesson_block | branch | `src/modules/timetable/bulk-cancels.test.ts > answers 404 for a block or a lesson of another branch and an unknown one in the save, with nothing written in either branch`<br>`repeat: src/modules/timetable/bulk-cancels.test.ts > answers a repeated key with the stored answer once, refuses it from another account, and checks the branch and the role again on a repeat` |
 | `POST /api/timetable/bulk-cancels` | `body:lessonIds` | lesson | branch | `src/modules/timetable/bulk-cancels.test.ts > answers 404 for a block or a lesson of another branch and an unknown one in the save, with nothing written in either branch`<br>`repeat: src/modules/timetable/bulk-cancels.test.ts > answers a repeated key with the stored answer once, refuses it from another account, and checks the branch and the role again on a repeat` |
 | `POST /api/timetable/bulk-cancels` | `body:dataChoices[].lessonId` | lesson | branch | `src/modules/timetable/bulk-cancels.test.ts > answers 404 for a data choice of another branch’s lesson and an unknown one, with nothing written in either branch`<br>`repeat: src/modules/timetable/bulk-cancels.test.ts > answers a repeated key with the stored answer once, refuses it from another account, and checks the branch and the role again on a repeat` |
+| `POST /api/timetable/bulk-cancels` | `body:picks[].classId` | class | branch | `src/modules/timetable/bulk-cancels.test.ts > answers 404 for a pick of another branch's class, an unknown one and one outside the scope, with nothing written`<br>`repeat: src/modules/timetable/bulk-cancels.test.ts > answers a repeated key with the stored answer once, refuses it from another account, and checks the branch and the role again on a repeat` |
 | `POST /api/timetable/bulk-cancels/check` | `body:classIds` | class | branch | `src/modules/timetable/bulk-cancels.test.ts > answers 404 for a class of another branch and an unknown one, as the Academic Vice Principal and the Super Admin, with nothing written in either branch` |
+| `POST /api/timetable/bulk-cancels/check` | `body:picks[].classId` | class | branch | `src/modules/timetable/bulk-cancels.test.ts > answers 404 for a pick of another branch's class, an unknown one and one outside the scope, with nothing written` |
 | `POST /api/timetable/exams` | `body:subjectId` | subject | school | `src/modules/timetable/exams.test.ts > answers 404 for every id of the path and the body, as the Super Admin, and changes nothing` |
 | `POST /api/timetable/exams` | `body:rooms[].roomId` | room | branch | `src/modules/timetable/exams.test.ts > answers 404 for every id of the path and the body, as the Super Admin, and changes nothing`<br>`repeat: src/modules/timetable/exams.test.ts > answers 404 for every id of the path and the body, as the Super Admin, and changes nothing`<br>`repeat: src/modules/timetable/exams.test.ts > repeats a save with its key, refuses the key of another account, and checks a repeat before its answer` |
 | `POST /api/timetable/exams` | `body:rooms[].classIds` | class | branch | `src/modules/timetable/exams.test.ts > answers 404 for every id of the path and the body, as the Super Admin, and changes nothing`<br>`repeat: src/modules/timetable/exams.test.ts > answers 404 for every id of the path and the body, as the Super Admin, and changes nothing`<br>`repeat: src/modules/timetable/exams.test.ts > repeats a save with its key, refuses the key of another account, and checks a repeat before its answer` |
@@ -1790,6 +1792,14 @@ Every area of `PERMISSIONS` (`packages/shared/src/permissions.ts`), the table th
 | super_admin | yes |  |  |  |  |
 | principal | yes |  |  |  |  |
 | academic_vice_principal | yes |  |  |  |  |
+
+### `bell_schedules`
+
+| Role | view | create | edit | archive | export |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| super_admin | yes | yes |  |  |  |
+| principal | yes |  |  |  |  |
+| academic_vice_principal | yes | yes |  |  |  |
 
 ### `branch_moves`
 
