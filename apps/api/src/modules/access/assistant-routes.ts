@@ -108,7 +108,8 @@ const SUPER_ADMIN_READS: Readonly<Record<string, AssistantReadLine>> = {
   },
   'GET /api/people/staff': {
     group: 'staff',
-    description: 'The staff of the branch: names, staff IDs, roles, departments and status.',
+    description:
+      'The staff of the branch: names, staff IDs, roles, departments and status; for the readers of staff accounts also the account state (no account, waiting for a first sign-in, password chosen, locked) and the date of the last slip, with the filter account (none, waiting, chosen, locked).',
   },
   'GET /api/people/staff/:id': {
     group: 'staff',

@@ -53,6 +53,8 @@ export const STAFF_EXPORT_COLUMNS = [
   'languages',
   'phone',
   'status',
+  // Task 11.40: the date of the last slip, for the readers of `account_access` only.
+  'lastSlip',
 ] as const;
 
 export const VACANCY_EXPORT_COLUMNS = [
@@ -428,6 +430,7 @@ const en: ExportTexts = {
       languages: 'Languages of instruction',
       phone: 'Phone',
       status: 'Status',
+      lastSlip: 'Last slip',
     },
   },
   vacancies: {
@@ -672,6 +675,7 @@ const ru: ExportTexts = {
       languages: 'Языки обучения',
       phone: 'Телефон',
       status: 'Статус',
+      lastSlip: 'Последний листок',
     },
   },
   vacancies: {
@@ -921,6 +925,7 @@ const uz: ExportTexts = {
       languages: 'Taʼlim tillari',
       phone: 'Telefon',
       status: 'Holat',
+      lastSlip: 'Oxirgi varaqa',
     },
   },
   vacancies: {

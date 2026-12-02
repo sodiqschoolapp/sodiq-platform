@@ -9,6 +9,7 @@ import {
   STAFF_CATEGORY_ROLES,
   STAFF_CONTACT_EXPORT_COLUMNS,
   STAFF_CONTACT_FIELDS,
+  staffListFiltersSchema,
   type Clock,
   type ContractType,
   type EducationLevel,
@@ -29,6 +30,7 @@ import {
   type StaffIdentity,
   type StaffList,
   type StaffListItem,
+  type StaffListQuery,
   type StaffRecord,
   type StaffRights,
   type StaffStatus,
@@ -69,6 +71,12 @@ import {
 } from './same-person.js';
 import type { Access } from '../access/permission.guard.js';
 import { Audit } from '../audit/audit.service.js';
+import {
+  meetsStaffFilters,
+  readsStaffAccounts,
+  refuseStaffAccounts,
+  staffAccounts,
+} from './staff-account-state.js';
 import { PasswordResets } from '../auth/password-resets.service.js';
 import {
   exportList,
@@ -304,12 +312,21 @@ export class Staff {
     return schoolDateOf(this.clock.now(), branch.time_zone);
   }
 
-  /** The people of the branch of the request, with the columns of the list. */
-  async list(access: Access): Promise<StaffList> {
+  /**
+   * The people of the branch of the request, with the columns of the list. Task 11.40: with
+   * `account`, those whose account is in that state, for a reader of `account_access` only
+   * (403 `account_access_only` otherwise, never dropped; decision 4 of #434, Look first).
+   */
+  async list(access: Access, query: StaffListQuery = {}): Promise<StaffList> {
     const branchId = branchOf(access);
+    if (query.account !== undefined) {
+      refuseStaffAccounts(access);
+    }
     const branches = await this.readingBranches(access);
     return this.transactions.run(branches, async (transaction) => ({
-      staff: await this.readList(transaction, access, branchId),
+      staff: (await this.readList(transaction, access, branchId)).filter((row) =>
+        meetsStaffFilters(row, { account: query.account }),
+      ),
       today: await this.todayIn(transaction, branchId),
     }));
   }
@@ -321,14 +338,35 @@ export class Staff {
    * "exports leave them out unless asked"; decision 6). The Principal's file
    * leaves out the phone (decision 4), decided from every current assignment
    * as the record's contact fields are.
+   *
+   * Task 11.40 (decision 6 of #434): the file applies every filter of the list again on the rows
+   * it reads (`staffListFiltersSchema`); an id the filters leave out is 404, as another
+   * branch's; a key the list does not have, or a value a filter does not offer, is 400. The
+   * `account` filter and the `lastSlip` column are for a reader of `account_access` only
+   * (403 `account_access_only`), and nothing is written.
    */
   async export(access: Access, request: StaffExport, requestId: string): Promise<XlsxFile> {
     const branchId = branchOf(access);
+    const parsed = staffListFiltersSchema.safeParse(request.filters);
+    if (!parsed.success) {
+      throw new ApiException('validation_failed', 400);
+    }
+    const filters = parsed.data;
+    if (filters.account !== undefined || request.columns.includes('lastSlip')) {
+      refuseStaffAccounts(access);
+    }
     const branches = await this.readingBranches(access);
     const contact = superAdminOf(access) !== undefined || viceOf(access) !== undefined;
     return this.transactions.run(branches, async (transaction) => {
-      const items = await this.readList(transaction, access, branchId);
+      const items = (await this.readList(transaction, access, branchId)).filter((item) =>
+        meetsStaffFilters(item, filters),
+      );
       const names = await readSchoolNames(transaction);
+      const branch = await transaction
+        .selectFrom('branches')
+        .select('time_zone')
+        .where('id', '=', branchId)
+        .executeTakeFirstOrThrow();
       return exportList(transaction, this.audit, this.clock, access, requestId, {
         list: 'staff',
         action: 'staff.export',
@@ -340,7 +378,7 @@ export class Staff {
           columns.some((column) => STAFF_CONTACT_EXPORT_COLUMNS.includes(column))
             ? (superAdminOf(access) ?? viceOf(access))
             : undefined,
-        columns: staffExportColumns(names),
+        columns: staffExportColumns(names, branch.time_zone),
       });
     });
   }
@@ -361,9 +399,15 @@ export class Staff {
         .execute()
     ).map((row) => row.id);
     const items = await this.items(transaction, access, ids);
-    return items.sort(
-      (a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName),
-    );
+    // Task 11.40: the account of each row, for a reader of `account_access` in the branch only.
+    const accounts = readsStaffAccounts(access)
+      ? await staffAccounts(transaction, branchId, ids)
+      : new Map<string, StaffListItem['account']>();
+    return items
+      .map((item) => ({ ...item, account: accounts.get(item.id) ?? null }))
+      .sort(
+        (a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName),
+      );
   }
 
   /** One person of the branch of the request, with the status history and the rights of the account. */
@@ -1682,7 +1726,7 @@ export class Staff {
     transaction: Transaction,
     access: Access,
     ids: readonly string[],
-  ): Promise<StaffListItem[]> {
+  ): Promise<Omit<StaffListItem, 'account'>[]> {
     if (ids.length === 0) {
       return [];
     }
@@ -2061,6 +2105,7 @@ const statusValue = (row: StoredStatusRow) => ({
  */
 function staffExportColumns(
   names: SchoolNames,
+  timeZone: string,
 ): Record<StaffExportColumn, ExportColumn<StaffListItem>> {
   return {
     name: oneCell(
@@ -2117,6 +2162,14 @@ function staffExportColumns(
         row.planned === null ? null : { date: row.planned.from },
       ],
     },
+    // Task 11.40: the day of the last slip in the branch's time zone, as a date cell.
+    lastSlip: oneCell(
+      (texts) => texts.staff.columns.lastSlip,
+      (row) => {
+        const at = row.account?.lastSlipAt ?? null;
+        return at === null ? null : { date: schoolDateOf(new Date(at), timeZone) };
+      },
+    ),
   };
 }
 

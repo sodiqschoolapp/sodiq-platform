@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import {
   accountAccessSchema,
   firstPasswordSlipSchema,
-  neverUsedListSchema,
   sessionResponseSchema,
   staffDetailSchema,
   type Role,
@@ -1006,72 +1005,22 @@ describe('the sign-in access of an account', () => {
     });
   });
 
-  // Accounts and sign-in: "A report lists accounts never used" (decision 10,
+  // Task 11.40: the page "Accounts never used" is removed (build plan 11.40; `04`, Teacher and
+  // staff record: the Staff list filters by the account). The record's Access part keeps its
+  // "never used" line (decision 7 of #434), read by `neverUsedAccounts` (decision 10 of 2.3c-1,
   // correction 2: since the start of the current employment period).
-  describe('the accounts never used', () => {
-    const listed = async (cookie = t.admin, branch = t.north) => {
-      const response = await t.get('/api/people/accounts/never-used', branch, cookie);
-      expect(response.status, JSON.stringify(response.body)).toBe(200);
-      return neverUsedListSchema.parse(response.body).accounts;
-    };
-    const ids = async (cookie = t.admin) => (await listed(cookie)).map((row) => row.staffId);
-
-    it('lists an account with no session, for the three readers, and not to a Teacher', async () => {
-      const made = await teacherOf();
-      for (const cookie of [t.admin, t.principal, t.vicePrincipal]) {
-        const row = (await listed(cookie)).find((one) => one.staffId === made.id);
-        expect(row).toMatchObject({
-          login: made.slip.login,
-          firstName: 'Bekzod',
-          lastName: made.lastName,
-          expired: false,
-          locked: false,
-          passwordValidUntil: made.slip.validUntil,
-        });
-      }
-      refusedWith(
-        await t.get('/api/people/accounts/never-used', t.north, t.teacher),
-        403,
-        'permission_denied',
-      );
-    });
-
-    it('leaves out a used account, another branch’s and a record without one', async () => {
-      const used = await teacherOf();
-      await t.kit.signIn(used.slip.login, used.slip.password);
-      const south = await withAccount([{ role: 'teacher', branchId: t.south }], t.south);
-      const bare = await person();
-      const listedIds = await ids();
-      expect(listedIds).not.toContain(used.id);
-      expect(listedIds).not.toContain(south.id);
-      expect(listedIds).not.toContain(bare.id);
-    });
-
-    it('marks the first password run out by the injected clock', async () => {
-      const made = await teacherOf();
-      t.clock.set(new Date(new Date(made.slip.validUntil).getTime() + 1));
-      const viewer = await t.kit.fullSession('Gulnora', 'Tursunova');
-      await t.kit.giveRole(viewer.account.id, { role: 'principal', branchId: t.north });
-      const row = (await listed(viewer.cookie)).find((one) => one.staffId === made.id);
-      expect(row?.expired).toBe(true);
-    });
-
-    it('leaves out a person who has left for good', async () => {
-      const made = await teacherOf();
-      await t.post(`/api/people/staff/${made.id}/status`, t.north, {
-        status: 'left',
-        from: TODAY,
-      });
-      expect(await ids()).not.toContain(made.id);
+  describe('accounts never used', () => {
+    it('answers 404 for the removed report', async () => {
+      refusedWith(await t.get('/api/people/accounts/never-used', t.north, t.admin), 404, 'not_found');
     });
 
     // Correction 2: a session before the re-hire is not a use of the new
     // period; the period begins at 00:00 of the re-hire date in the branch's
     // time zone (Tashkent), read with the injected clock.
-    it('lists a re-hired person whose sessions are all from before the re-hire', async () => {
+    it('marks never used a re-hired person whose sessions are all from before the re-hire', async () => {
       const made = await teacherOf();
       expect((await t.kit.signIn(made.slip.login, made.slip.password)).status).toBe(200);
-      expect(await ids()).not.toContain(made.id);
+      expect((await accessOf(made.id)).account?.neverUsed).toBe(false);
       expect(
         (
           await t.post(`/api/people/staff/${made.id}/status`, t.north, {
@@ -1091,16 +1040,16 @@ describe('the sign-in access of an account', () => {
       t.clock.set('2026-10-19T23:59:00+05:00');
       const early = await t.kit.fullSession('Lola', 'Hamidova');
       await t.kit.giveRole(early.account.id, { role: 'principal', branchId: t.north });
-      expect(await ids(early.cookie)).toContain(made.id);
+      expect((await accessOf(made.id, early.cookie)).account?.neverUsed).toBe(true);
 
       // 20 October 00:00:30 in Tashkent (still the 19th in UTC): a sign-in
       // now is a use of the new period.
       t.clock.set('2026-10-20T00:00:30+05:00');
       const late = await t.kit.fullSession('Malika', 'Hamidova');
       await t.kit.giveRole(late.account.id, { role: 'principal', branchId: t.north });
-      expect(await ids(late.cookie)).toContain(made.id);
+      expect((await accessOf(made.id, late.cookie)).account?.neverUsed).toBe(true);
       expect((await t.kit.signIn(made.slip.login, password)).status).toBe(200);
-      expect(await ids(late.cookie)).not.toContain(made.id);
+      expect((await accessOf(made.id, late.cookie)).account?.neverUsed).toBe(false);
     });
   });
 
@@ -1282,25 +1231,18 @@ describe('the sign-in access of an account', () => {
         .execute();
     const answers = async () => {
       const section = await t.get(`/api/people/staff/${made.id}/account`, dubai);
-      const report = async (cookie: string) =>
-        neverUsedListSchema
-          .parse((await t.get('/api/people/accounts/never-used', t.north, cookie)).body)
-          .accounts.some((row) => row.staffId === made.id);
       return [
         (section.body as { account: { neverUsed: boolean } }).account.neverUsed,
         (await accessOf(made.id, t.admin)).account?.neverUsed,
         (await accessOf(made.id, t.principal)).account?.neverUsed,
         (await accessOf(made.id, t.vicePrincipal)).account?.neverUsed,
-        await report(t.admin),
-        await report(t.principal),
-        await report(t.vicePrincipal),
       ];
     };
     // 20 October 00:30 in Tashkent is 19 October 23:30 in Dubai: before the period.
     await session('2026-10-20T00:30:00+05:00');
-    expect(await answers()).toEqual([true, true, true, true, true, true, true]);
+    expect(await answers()).toEqual([true, true, true, true]);
     // 20 October 00:30 in Dubai: a use of the new period.
     await session('2026-10-20T00:30:00+04:00');
-    expect(await answers()).toEqual([false, false, false, false, false, false, false]);
+    expect(await answers()).toEqual([false, false, false, false]);
   });
 });

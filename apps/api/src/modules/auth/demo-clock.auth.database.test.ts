@@ -1,5 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
-import { BRANCH_HEADER, neverUsedListSchema, sessionResponseSchema } from '@sodiq/shared';
+import { sessionResponseSchema } from '@sodiq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { insertBranch } from '../../testing/branch-filter-sql.js';
 import { ClassesKit } from '../../testing/classes-kit.js';
@@ -180,14 +180,9 @@ describe('sign-in across a jump of the demo clock', () => {
     expect(passed.status, JSON.stringify(passed.body)).toBe(200);
   });
 
-  it('keeps a first password valid and not marked expired', async () => {
-    const list = neverUsedListSchema.parse(
-      (await kit.get('/api/people/accounts/never-used', admin.cookie).set(BRANCH_HEADER, branch))
-        .body,
-    );
-    expect(list.accounts.find((one) => one.login === unused.login)).toMatchObject({
-      expired: false,
-    });
+  // Task 11.40: the report of accounts never used, which also marked it not expired, is removed;
+  // the sign-in is what the real clock decides.
+  it('keeps a first password valid', async () => {
     const signedIn = await kit.signIn(unused.login, unused.firstPassword);
     expect(signedIn.status, JSON.stringify(signedIn.body)).toBe(200);
   });

@@ -17,6 +17,7 @@ import {
   staffExportSchema,
   staffIdentitySchema,
   staffListSchema,
+  staffListQuerySchema,
   staffParamsSchema,
   staffRecordSchema,
   staffStatusAnswerSchema,
@@ -29,6 +30,7 @@ import {
   type StaffExport,
   type StaffIdentity,
   type StaffList,
+  type StaffListQuery,
   type StaffParams,
   type StaffRecord,
   type StaffStatusAnswer,
@@ -66,11 +68,18 @@ export class StaffController {
     private readonly imports: StaffImports,
   ) {}
 
+  /**
+   * Task 11.40: `account` filters by the state of the account, for the readers of
+   * `account_access` only (403 `account_access_only`; `04`, Teacher and staff record).
+   */
   @Get('staff')
   @Requires('staff', 'view')
   @Returns(staffListSchema)
-  list(@CurrentAccess() access: Access): Promise<StaffList> {
-    return this.staff.list(access);
+  list(
+    @CurrentAccess() access: Access,
+    @ValidQuery(staffListQuerySchema) query: StaffListQuery,
+  ): Promise<StaffList> {
+    return this.staff.list(access, query);
   }
 
   /**

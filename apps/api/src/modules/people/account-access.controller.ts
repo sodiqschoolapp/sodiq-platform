@@ -3,14 +3,12 @@ import {
   accountAccessSchema,
   firstPasswordSlipSchema,
   lockSchema,
-  neverUsedListSchema,
   resetEntriesQuerySchema,
   resetEntriesSchema,
   staffParamsSchema,
   type AccountAccess as AccountAccessAnswer,
   type FirstPasswordSlip,
   type Lock,
-  type NeverUsedList,
   type ResetEntries as ResetEntriesAnswer,
   type ResetEntriesQuery,
   type StaffParams,
@@ -98,18 +96,11 @@ export class AccountAccessController {
     return this.accountAccess.resetSecondStep(access, params.id, requestId);
   }
 
-  /** Accounts never used (Accounts and sign-in: "A report lists accounts never used"). */
-  @Get('accounts/never-used')
-  @Requires('account_access', 'view')
-  @Returns(neverUsedListSchema)
-  neverUsed(@CurrentAccess() access: Access): Promise<NeverUsedList> {
-    return this.accountAccess.neverUsed(access);
-  }
-
   /**
    * Entries made within 48 hours of a password reset (task 6.1c, pull request
    * #209; Accounts and sign-in: "A report lists entries made within 48 hours
-   * of a reset"): the readers of "Accounts never used" (decision 5).
+   * of a reset"): the readers of `account_access` (decision 5; the page "Accounts never
+   * used" was removed by task 11.40).
    */
   @Get('accounts/reset-entries')
   @Requires('account_access', 'view')
