@@ -26,6 +26,8 @@ import { OPEN_FILTER } from '../assistant/field-filter.js';
 import { changeBodySchemaOf } from '../assistant/tools.js';
 import { hoursOf, publishOf, QUARTERS } from '../../testing/published-scene.js';
 import { errorCode } from '../../testing/sign-in-kit.js';
+import { linesOf, RecordingPdf } from '../../testing/pdf-kit.js';
+import { binary } from '../../testing/xlsx-kit.js';
 import { filledPatternTemplate } from '../../testing/pattern-import-kit.js';
 import { patternImportPreviewSchema, STUDENT_IMPORT_TYPES } from '@sodiq/shared';
 
@@ -46,9 +48,10 @@ const FRIDAY = '2026-10-16';
 describe('the bell schedule', () => {
   let t: DayTemplatesKit;
   let load: LoadKit;
+  const pdf = new RecordingPdf();
 
   beforeAll(async () => {
-    t = await dayTemplatesKit({ jobs: true });
+    t = await dayTemplatesKit({ jobs: true, pdfRenderer: pdf });
     load = new LoadKit(t.database.migrator);
   });
 
@@ -306,6 +309,32 @@ describe('the bell schedule', () => {
         ]);
         expect(other.days.every((day) => day.axis === 'slots')).toBe(true);
       }
+    });
+
+    it('the print and the Excel file of a class\u2019s week number the 14:00 lesson 7 on Monday and Friday', async () => {
+      const s = await aeroport();
+      const send = (format: 'pdf' | 'xlsx') =>
+        request(t.kit.server)
+          .post('/api/timetable/views/export')
+          .set('Cookie', t.admin)
+          .set(BRANCH_HEADER, s.branch)
+          .buffer(true)
+          .parse(binary)
+          .send({ kind: 'class', classId: s.classId, date: MONDAY, span: 'week', format });
+      const printed = await send('pdf');
+      expect(printed.status).toBe(200);
+      const html = pdf.last;
+      // In the account's language (uz): the week's rows are the soats, lunch named in its soat.
+      expect(html).toContain('>7-soat<');
+      expect(html).toContain('Tushlik');
+      expect(html).toContain('Juma tushligi');
+      const file = await send('xlsx');
+      expect(file.status).toBe(200);
+      const { lines } = await linesOf(file.body as Buffer);
+      const heading = lines.findIndex((one) => one.values[0] === 'Sana');
+      const column = lines[heading]?.values.indexOf('Soat') ?? -1;
+      expect(column).toBeGreaterThan(0);
+      expect(lines.slice(heading + 1).map((one) => one.values[column])).toEqual([7, 7]);
     });
 
     it('a branch with no bell schedule keeps the place among the lesson slots', async () => {
