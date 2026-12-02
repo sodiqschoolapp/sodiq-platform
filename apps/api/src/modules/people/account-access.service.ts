@@ -1,13 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type {
-  Clock,
   AccessActions,
   AccountAccess as AccountAccessAnswer,
   ErrorCode,
   FirstPasswordSlip,
 } from '@sodiq/shared';
-import { sql } from 'kysely';
-import { REAL_CLOCK } from '../../clock/clock.module.js';
 import { transactionMoment, Transactions, type Transaction } from '../../database/transactions.js';
 import { ApiException } from '../../http/api-exception.js';
 import type { Access } from '../access/permission.guard.js';
@@ -81,7 +78,6 @@ export class AccountAccess {
     private readonly locks: AccountLocks,
     private readonly resets: PasswordResets,
     private readonly twoStep: TwoStep,
-    @Inject(REAL_CLOCK) private readonly realClock: Clock,
   ) {}
 
   /** The section "Sign-in access" of a record of the branch of the request. */

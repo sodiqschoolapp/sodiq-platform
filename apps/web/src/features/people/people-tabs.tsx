@@ -5,8 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useScrollRow } from '@/components/scroll-row';
 import { useView } from '@/features/access/use-view';
 
-type Section =
-  'staff' | 'students' | 'parents' | 'vacancies' | 'head-teachers' | 'reset-entries';
+type Section = 'staff' | 'students' | 'parents' | 'vacancies' | 'head-teachers' | 'reset-entries';
 
 const SECTIONS: readonly {
   key: Section;

@@ -70,7 +70,8 @@ export const staffKey = (branchId?: string | null) =>
  */
 export const staffQuery = (branchId: string | null, account?: StaffAccountState) =>
   queryOptions({
-    queryKey: account === undefined ? staffKey(branchId) : [...staffKey(branchId), 'account', account],
+    queryKey:
+      account === undefined ? staffKey(branchId) : [...staffKey(branchId), 'account', account],
     queryFn: async () =>
       staffListSchema.parse(
         await answerOf(

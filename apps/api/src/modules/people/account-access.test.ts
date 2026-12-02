@@ -1011,7 +1011,11 @@ describe('the sign-in access of an account', () => {
   // correction 2: since the start of the current employment period).
   describe('accounts never used', () => {
     it('answers 404 for the removed report', async () => {
-      refusedWith(await t.get('/api/people/accounts/never-used', t.north, t.admin), 404, 'not_found');
+      refusedWith(
+        await t.get('/api/people/accounts/never-used', t.north, t.admin),
+        404,
+        'not_found',
+      );
     });
 
     // Correction 2: a session before the re-hire is not a use of the new

@@ -360,15 +360,13 @@ describe('the account on the Staff list', () => {
   // that branch is a branch of the request (.claude/rules/database.md).
   describe('staff_last_slips', () => {
     const slipsOf = (branchIds: readonly string[], branch: string) =>
-      t.app
-        .get(Transactions)
-        .run(branchIds, async (transaction) =>
-          (
-            await sql<{ staff_id: string }>`
+      t.app.get(Transactions).run(branchIds, async (transaction) =>
+        (
+          await sql<{ staff_id: string }>`
               select staff_id from staff_last_slips(${branch}::uuid)
             `.execute(transaction)
-          ).rows.map((row) => row.staff_id),
-        );
+        ).rows.map((row) => row.staff_id),
+      );
 
     it('answers the people of the branch, none of another branch, and nothing outside the request', async () => {
       step();

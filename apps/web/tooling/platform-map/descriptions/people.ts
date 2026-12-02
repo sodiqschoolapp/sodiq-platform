@@ -248,7 +248,7 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     "The staff member's photo, or initials when there is none.",
   'features/people/staff-page.tsx#column:people.staff.staffId': 'The staff ID of the person.',
   'features/people/staff-page.tsx#column:people.staff.lastSlip':
-    'The day the platform last printed a password slip for the person\'s account (a first password, a reset or a re-hire); for the Super Admin, the Principal and the Academic Vice Principal.',
+    "The day the platform last printed a password slip for the person's account (a first password, a reset or a re-hire); for the Super Admin, the Principal and the Academic Vice Principal.",
   'features/people/staff-page.tsx#column:people.staff.statusColumn':
     'Whether the person is active, inactive, has left or has not started yet.',
   'features/people/staff-page.tsx#column:people.staff.subjects': 'The subjects the person teaches.',

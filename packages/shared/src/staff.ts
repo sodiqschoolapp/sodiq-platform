@@ -402,9 +402,7 @@ export const staffListFiltersSchema = z.strictObject({
   division: z.uuid().optional(),
   department: z.uuid().optional(),
   subject: z.uuid().optional(),
-  grade: z
-    .enum(SUBJECT_GRADES.map((grade) => String(grade)) as [string, ...string[]])
-    .optional(),
+  grade: z.enum(SUBJECT_GRADES.map((grade) => String(grade)) as [string, ...string[]]).optional(),
   language: instructionLanguageSchema.optional(),
   account: z.enum(STAFF_ACCOUNT_STATES).optional(),
 });

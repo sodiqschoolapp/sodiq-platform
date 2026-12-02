@@ -137,7 +137,7 @@ export function StaffPanel({ id, name, divisions, subjects }: StaffPanelProps) {
         // What the sign-in access allows follows the roles and the status (task 2.3c-1).
         queryClient.invalidateQueries({ queryKey: accountAccessKey(id) }),
         // Task 11.40: the Staff list shows the account's state and Last slip.
-      queryClient.invalidateQueries({ queryKey: staffKey() }),
+        queryClient.invalidateQueries({ queryKey: staffKey() }),
         invalidateHeadTeachers(queryClient),
         invalidateBranchesWithoutVice(queryClient),
       ]);

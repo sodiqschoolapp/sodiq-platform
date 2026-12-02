@@ -90,7 +90,10 @@ export function StaffPage() {
   const exporter = useExport<StaffListItem>('staff', (row) => row.id);
   const accountFilter = search.f?.account;
   const staff = useQuery(
-    staffQuery(branchId, readsAccounts && isAccountState(accountFilter) ? accountFilter : undefined),
+    staffQuery(
+      branchId,
+      readsAccounts && isAccountState(accountFilter) ? accountFilter : undefined,
+    ),
   );
   const divisions = useQuery(divisionsQuery(branchId));
   const subjects = useQuery(subjectsQuery(branchId));
