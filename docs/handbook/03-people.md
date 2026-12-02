@@ -74,6 +74,36 @@ Staff, vacancies and working hours, students, relatives and parents, Head Teache
 | Someone changed the brothers and sisters between opening and saving | "The brothers and sisters changed meanwhile. Check the list again." Nothing is changed. |
 | A new relative's phone belongs to another relative | Refused, with that relative named: find them with the search instead. |
 
+### The Parents list: family accounts and Telegram
+
+<!-- Sources: spec 04 (Close relatives: Finding relatives, Family account); edge/close-relatives (the slips of a class); docs/spec-changes.md, 2 December 2026; task 11.39, plan of pull request #433 -->
+
+**What it is.** The Parents list shows, for each relative, the state of the family account and whether a Telegram chat is linked, and finds the families that still need a slip or a reset. It replaces the report "Parents never signed in".
+
+**Who can use it.**
+
+| Role | What the role may do |
+| --- | --- |
+| Super Admin | Sees the Account and Telegram columns and filters, and exports the list to Excel |
+| Academic Vice Principal | The same, for the relatives of the branch's students |
+| Principal | Reads the list without the account columns, filters and file |
+
+**How it works.**
+
+1. **People → Parents** (**Ota-onalar**).
+2. The **Account** (**Akkaunt**) column names the state: **No account yet** (made when the parent connects through the bot or a slip is printed), **Waiting for a password** (a slip or a reset was given and the parent has not chosen a password yet), **Password chosen** (the parent chose a password of their own), or **Not the responsible relative** (a record only).
+3. The **Telegram** column says **Linked** when at least one chat of the account is linked.
+4. Choose a value in the **Account** or **Telegram** filter: the list asks the server for those relatives only.
+5. **Export** writes the rows shown to Excel; the server applies the same filters again, and the file is in the audit log with its filters and row count.
+
+**Rules.**
+
+- The responsible relative is the main contact of an active student of the branch, whether portal access is on or off on that link.
+- The Parent page names the same state; after a reset it says "Waiting for the parent to choose a password (reset on …)". A slip printed after the reset is a new first slip, and the date goes.
+- A waiting account never has a linked chat: a chat is linked only once a password is chosen, and a reset unlinks every chat.
+- A relative who is not responsible may still show **Linked** when an account kept from before the switch has a chat.
+- Slips are printed from a class as before (Parent slips).
+
 ### Brothers and sisters under one responsible relative
 
 Brothers and sisters have one responsible relative, who holds the family account. When the mother is responsible for one child and the father for another, this page puts the family under one of them.
@@ -89,7 +119,7 @@ Brothers and sisters have one responsible relative, who holds the family account
 
 **Rules.**
 
-- A family is every student linked through shared relatives: a child of the mother, a child of the mother and the father, and a child of the father are one family.
+- A family is every student linked through a relative who is the **father, mother or guardian** of both: a child of the mother, a child of the mother and the father, and a child of the father are one family. An uncle, a grandmother or an elder brother linked to children of two families does not make them one family, so the page never proposes an uncle as responsible for his nephew (owner, 2 December 2026).
 - Only active students count, and only families whose children have different responsible relatives are listed.
 - The proposal is a relative linked to every child: the one already responsible for most of the family's children; then the one who has signed in with a password of their own; then the one whose Telegram chat was linked first; then the record created first.
 - The chosen relative becomes the main contact of every child of the family. The previous responsible relatives stay linked as records.
@@ -103,7 +133,8 @@ Brothers and sisters have one responsible relative, who holds the family account
 | --- | --- |
 | Someone changed a family between opening the page and confirming | "The list of families changed since it was shown." Nothing is changed in any family; the page reads the list again. |
 | The Academic Vice Principal tries to confirm a family with a child in another branch | Not offered; the server refuses it: the Super Admin fixes it. |
-| Brothers and sisters share no relative record (the mother was entered twice) | They are not found as a family. Merge the two records of the mother, or link one relative to both children; the family then appears. |
+| Brothers and sisters share no relative record (the mother was entered twice) | They are not found as a family. Merge the two records of the mother, or link one relative to both children as father, mother or guardian; the family then appears. |
+| A man is the father of one child and the uncle of another | The two children are not one family: he is a parent of only one of them. The warning of Change responsible and of a new main contact follows the same rule. |
 | Every family already has one responsible relative | "Every family has one responsible relative". |
 
 ### Family accounts and the switch
@@ -122,7 +153,7 @@ Each student has one family account: the account of the responsible relative (th
 2. **People → Parents**, then **Switch to family accounts** (**Oilaviy akkauntlarga oʻtish**).
 3. The page shows: the families whose brothers and sisters still have different responsible relatives (there must be none), the accounts that will be switched off (the relative's name, the login, signed in or not, the Telegram chats), and the students with relatives but no responsible relative.
 4. Press **Switch to family accounts**, read the question and confirm.
-5. The page then says when and by whom the school switched.
+5. The page then says when and by whom the school switched. From then on the link **Switch to family accounts** is no longer shown on the Parents page; the page itself stays, and Ctrl+K finds it by its name.
 
 **Rules.**
 

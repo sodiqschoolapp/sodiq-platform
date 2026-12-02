@@ -483,6 +483,129 @@ describe('Change responsible (task 11.32)', () => {
     });
   });
 
+  describe('only a father, a mother or a guardian makes brothers and sisters (task 11.39)', () => {
+    /**
+     * A relative who is the main contact of A (as `onA`) and of B (as `onB`), with A's mother
+     * linked to A only: every other value would make B a brother of A whose main contact moves
+     * with "for them too" (`edge/close-relatives`, brothers and sisters, owner 2 December 2026).
+     */
+    async function sharedBy(onA: string, onB: string) {
+      const a = await f.student(
+        [
+          f.newRelative(null, { fullName: 'Jamshid Tursunov', relationship: onA }),
+          f.newRelative(f.phone(), {
+            fullName: 'Gulnora Tursunova',
+            mainContact: false,
+          }),
+        ],
+        t.north,
+        { firstName: 'Kamola' },
+      );
+      const links = await f.links(a.id);
+      const shared = links.find((link) => link.main_contact)?.relative_id ?? '';
+      const mother = links.find((link) => !link.main_contact)?.relative_id ?? '';
+      const b = await f.student([f.existing(shared, null, true, onB)], t.north, {
+        firstName: 'Laziz',
+      });
+      return { a, b, shared, mother };
+    }
+
+    for (const [onA, onB] of [
+      ['uncle', 'uncle'],
+      ['father', 'uncle'],
+      ['uncle', 'father'],
+    ]) {
+      it(`a main contact linked as ${onA} of one and ${onB} of the other: no "for them too", no warning`, async () => {
+        const { a, b, shared, mother } = await sharedBy(onA ?? '', onB ?? '');
+        // Change responsible to a linked relative, and a new main contact (a new link, null).
+        for (const relativeId of [mother, null]) {
+          const answer = await previewed(a.id, relativeId);
+          expect(answer.siblings).toEqual([]);
+          expect(answer.split).toEqual([]);
+          expect(answer.siblingsElsewhere).toEqual([]);
+          expect(answer.splitElsewhere).toEqual([]);
+        }
+        // "For them too" with no brother or sister seen moves A only.
+        const response = await change(a.id, {
+          to: { kind: 'linked', relativeId: mother },
+          previous: 'keep',
+          forSiblings: true,
+          seen: [],
+        });
+        expect(response.status, JSON.stringify(response.body)).toBe(200);
+        expect(await mainOf(a.id)).toBe(mother);
+        expect(await mainOf(b.id)).toBe(shared);
+      });
+    }
+
+    // The spec review of the code: the save of a new main contact reads the brothers and sisters
+    // again after its locks (`relative_family`), as Change responsible to a linked one does.
+    const newMain = (seen: string[]) => ({
+      to: {
+        kind: 'new',
+        relative: { fullName: 'Bahodir Qodirov', phone: null, workplace: '', email: '' },
+        relationship: 'guardian',
+      },
+      previous: 'keep',
+      forSiblings: true,
+      seen,
+    });
+
+    for (const [onA, onB] of [
+      ['uncle', 'uncle'],
+      ['father', 'uncle'],
+      ['uncle', 'father'],
+    ]) {
+      it(`a new main contact of a child whose main contact is ${onA} of it and ${onB} of another moves that child alone`, async () => {
+        const { a, b, shared } = await sharedBy(onA ?? '', onB ?? '');
+        // A brother or sister named as seen is refused: there is none.
+        const refusedSave = await change(a.id, newMain([b.id]));
+        expect(refusedSave.status, JSON.stringify(refusedSave.body)).toBe(409);
+        expect(await mainOf(a.id)).toBe(shared);
+        const response = await change(a.id, newMain([]));
+        expect(response.status, JSON.stringify(response.body)).toBe(200);
+        expect(await mainOf(a.id)).not.toBe(shared);
+        expect(await mainOf(b.id)).toBe(shared);
+      });
+    }
+
+    it('a new main contact of a child whose main contact is father of both moves the brother too', async () => {
+      const { a, b, shared } = await sharedBy('father', 'father');
+      const response = await change(a.id, newMain([b.id]));
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      const main = await mainOf(a.id);
+      expect(main).not.toBe(shared);
+      expect(await mainOf(b.id)).toBe(main);
+    });
+
+    it('a main contact linked as father of both: B is a brother, moved with "for them too"', async () => {
+      const { a, b, mother } = await sharedBy('father', 'father');
+      for (const relativeId of [mother, null]) {
+        const answer = await previewed(a.id, relativeId);
+        expect(answer.siblings.map((one) => one.id)).toEqual([b.id]);
+      }
+      const response = await change(a.id, {
+        to: { kind: 'linked', relativeId: mother },
+        previous: 'keep',
+        forSiblings: true,
+        seen: [b.id],
+      });
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      expect(await mainOf(b.id)).toBe(mother);
+    });
+
+    it('warns of a guardian’s other child left with another main contact, not of an uncle’s', async () => {
+      // B's main contact is the guardian; A's main contact moves away from the guardian.
+      const { a, b, mother } = await sharedBy('guardian', 'guardian');
+      const answer = await previewed(a.id, mother);
+      expect(answer.siblings.map((one) => one.id)).toEqual([b.id]);
+      expect(answer.split.map((one) => one.id)).toEqual([b.id]);
+      const uncle = await sharedBy('guardian', 'uncle');
+      const none = await previewed(uncle.a.id, uncle.mother);
+      expect(none.split).toEqual([]);
+    });
+  });
+
   describe('relatives with no phone (04, Main phone: optional)', () => {
     it('saves two relatives with no phone side by side, and still refuses a phone held', async () => {
       const created = await f.student(

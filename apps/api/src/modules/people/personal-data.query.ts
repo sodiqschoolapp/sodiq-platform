@@ -107,6 +107,7 @@ export const ENTRY_ABOUT: Readonly<Record<PeopleAction, readonly About[]>> = {
   'staff.availability_end': ['record', 'person'],
   'staff.identity_shown': ['record', 'person'],
   'staff.export': ['none'],
+  'relative.export': ['none'],
   'staff.personal_data_report': ['record', 'person'],
   'vacancy.create': ['none'],
   'vacancy.edit': ['none'],

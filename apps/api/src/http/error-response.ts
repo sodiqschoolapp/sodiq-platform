@@ -221,6 +221,8 @@ const MESSAGE: Record<ErrorCode, string> = {
     'The accounts to switch off changed since the preview: read the preview again.',
   parent_not_responsible:
     'The relative is not the responsible relative of an active student of this branch with portal access on.',
+  parent_accounts_only:
+    'The family account filters and the file of the Parents list are for the readers of Parent accounts.',
   families_one_at_a_time: 'The Academic Vice Principal confirms one family at a time.',
   family_across_branches: 'A family with a child in another branch is fixed by the Super Admin.',
   parent_portal_off: 'The relative has portal access off on every link to the class.',

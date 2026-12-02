@@ -251,6 +251,34 @@ export const relativeStudentSchema = z.object({
 
 export type RelativeStudent = z.infer<typeof relativeStudentSchema>;
 
+/**
+ * The family account's state of a relative in the branch of the request (task 11.39; `04`,
+ * Family account): not the responsible relative (the main contact of no active student of the
+ * branch), no account yet, waiting for the parent to choose a password, or password chosen.
+ */
+export const PARENT_ACCOUNT_STATES = ['none', 'waiting', 'chosen', 'not_responsible'] as const;
+
+export type ParentAccountState = (typeof PARENT_ACCOUNT_STATES)[number];
+
+/** The Telegram filter of the Parents list: an open chat link of the relative's account, or none. */
+export const PARENT_TELEGRAM_FILTERS = ['linked', 'not_linked'] as const;
+
+export type ParentTelegramFilter = (typeof PARENT_TELEGRAM_FILTERS)[number];
+
+/**
+ * The family account of a row of the Parents list (task 11.39), for the readers of
+ * `parent_accounts` only. `resetAt`: the moment of a reset while the account waits for its
+ * password (`null` otherwise). `telegram`: the account has an open chat link, whatever the
+ * state (review decision 13 of the plan of #433).
+ */
+export const relativeListAccountSchema = z.object({
+  state: z.enum(PARENT_ACCOUNT_STATES),
+  resetAt: z.iso.datetime().nullable(),
+  telegram: z.boolean(),
+});
+
+export type RelativeListAccount = z.infer<typeof relativeListAccountSchema>;
+
 /** A row of the Parents list (decision 7: the main phone is shown there). */
 export const relativeListItemSchema = z.object({
   id: z.uuid(),
@@ -261,6 +289,8 @@ export const relativeListItemSchema = z.object({
   elsewhere: z.int().min(0),
   /** "No valid phone" since this moment (task 2.5b-1, decision 3); `null` otherwise. */
   phoneInvalidSince: z.string().nullable(),
+  /** Task 11.39: the family account, for a reader of `parent_accounts` in the branch; `null` otherwise. */
+  account: relativeListAccountSchema.nullable(),
 });
 
 export type RelativeListItem = z.infer<typeof relativeListItemSchema>;
@@ -270,6 +300,11 @@ export const relativeListSchema = z.object({
   /** Search by phone: every reader of the list, the Principal included (task 3.6a, decision 7 of pull request #118). */
   searchesPhone: z.boolean(),
   canEdit: z.boolean(),
+  /**
+   * Task 11.39: whether the switch to family accounts is made, for a holder of `family_accounts`
+   * `view` (the link to the switch is hidden once it is); `null` for every other reader.
+   */
+  familyAccountsSwitched: z.boolean().nullable(),
 });
 
 export type RelativeList = z.infer<typeof relativeListSchema>;
@@ -277,10 +312,15 @@ export type RelativeList = z.infer<typeof relativeListSchema>;
 /**
  * `search` by name; `phone` by the main phone, for the readers that may (403
  * otherwise); `filter=no_valid_phone`: the relatives with no valid phone and
- * a student of the branch active today (`edge`, row 2; task 2.5b-1).
+ * a student of the branch active today (`edge`, row 2; task 2.5b-1). Task
+ * 11.39: `account` and `telegram`, the family account's state and Telegram,
+ * for the readers of `parent_accounts` only (403 `parent_accounts_only`
+ * otherwise).
  */
 export const relativeListQuerySchema = z.strictObject({
   filter: z.enum(['no_valid_phone']).optional(),
+  account: z.enum(PARENT_ACCOUNT_STATES).optional(),
+  telegram: z.enum(PARENT_TELEGRAM_FILTERS).optional(),
   search: z.string().trim().max(RELATIVE_NAME_MAX_LENGTH).optional(),
   phone: z
     .string()
@@ -318,7 +358,7 @@ export const samePersonSchema = z.object({
 export type SamePerson = z.infer<typeof samePersonSchema>;
 
 /** A relative's page: the record, the students of the branch and the count of the others. */
-export const relativeDetailSchema = relativeListItemSchema.extend({
+export const relativeDetailSchema = relativeListItemSchema.omit({ account: true }).extend({
   /** Contact, shown where the main phone is (task 2.5b-2). */
   extraPhones: z.array(z.string()),
   samePerson: samePersonSchema.nullable(),

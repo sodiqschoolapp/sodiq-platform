@@ -2,7 +2,7 @@ import {
   buildingExportSchema,
   classExportSchema,
   groupExportSchema,
-  parentsNeverUsedExportSchema,
+  parentExportSchema,
   divisionExportSchema,
   EXPORT_COLUMNS_HEADER,
   EXPORT_ROWS_LEFT_OUT_HEADER,
@@ -88,11 +88,11 @@ const EXPORTS = {
       body: groupExportSchema.parse(body),
       parseAs: 'blob',
     }),
-  // Task 11.1: the Parent accounts never used.
-  parents_never_used: (body: Body) =>
-    api.POST('/api/people/parent-accounts/never-used/export', {
+  // Task 11.39: the Parents list, for the readers of Parent accounts.
+  parents: (body: Body) =>
+    api.POST('/api/people/relatives/export', {
       params: header(),
-      body: parentsNeverUsedExportSchema.parse(body),
+      body: parentExportSchema.parse(body),
       parseAs: 'blob',
     }),
   subjects: (body: Body) =>

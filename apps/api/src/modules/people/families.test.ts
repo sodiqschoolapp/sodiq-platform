@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { REQUEST_KEY_HEADER, splitFamiliesSchema, type SplitFamilies } from '@sodiq/shared';
+import {
+  familySwitchSchema,
+  REQUEST_KEY_HEADER,
+  splitFamiliesSchema,
+  type SplitFamilies,
+} from '@sodiq/shared';
 import { sql } from 'kysely';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -688,6 +693,98 @@ describe('brothers and sisters under one responsible relative (task 11.33)', () 
       refused(await waiting, 409, 'relatives_changed');
       expect(await mainOf(first.id)).toBe(mother);
       expect(await mainOf(second.id)).toBe(mother);
+    });
+  });
+
+  describe('only a father, a mother or a guardian makes brothers and sisters (task 11.39)', () => {
+    /**
+     * Two children, each with a mother of their own as main contact, and one relative linked to
+     * both, as `onA` of A and `onB` of B, neither main contact: every other value would make them
+     * a family whose main contacts differ (live links, active students), so the relationship
+     * alone decides (`edge/close-relatives`, brothers and sisters, owner 2 December 2026).
+     */
+    async function sharedBy(onA: string, onB: string) {
+      const a = await f.student(
+        [
+          f.newRelative(f.phone(), { fullName: 'Gulnora Tursunova' }),
+          f.newRelative(null, {
+            fullName: 'Jamshid Tursunov',
+            mainContact: false,
+            relationship: onA,
+          }),
+        ],
+        t.north,
+        { firstName: 'Kamola' },
+      );
+      const shared = (await f.links(a.id)).find((link) => !link.main_contact)?.relative_id ?? '';
+      const b = await f.student(
+        [
+          f.newRelative(f.phone(), { fullName: 'Shahnoza Olimova' }),
+          f.existing(shared, null, false, onB),
+        ],
+        t.north,
+        { firstName: 'Laziz' },
+      );
+      return { a, b, shared };
+    }
+
+    const familyNumbers = async (ids: string[]) => {
+      const rows = await t.app.get(Transactions).run(
+        [t.north, t.south],
+        async (transaction) =>
+          (
+            await sql<{ student_id: string | null; family_no: number }>`
+              select student_id, family_no from family_links(${new Date('2026-11-30T08:00:00Z')})
+            `.execute(transaction)
+          ).rows,
+      );
+      return ids.map((id) => rows.find((row) => row.student_id === id)?.family_no);
+    };
+
+    for (const [onA, onB] of [
+      ['uncle', 'uncle'],
+      ['grandmother', 'grandmother'],
+      ['brother', 'brother'],
+      ['father', 'uncle'],
+      ['uncle', 'father'],
+      ['guardian', 'other'],
+    ]) {
+      it(`a relative linked as ${onA} of one and ${onB} of the other joins nothing`, async () => {
+        const { a, b } = await sharedBy(onA ?? '', onB ?? '');
+        const answer = await listed();
+        expect(familyOf(answer, a.id)).toBeUndefined();
+        expect(familyOf(answer, b.id)).toBeUndefined();
+        expect(await familyNumbers([a.id, b.id])).toEqual([undefined, undefined]);
+      });
+    }
+
+    for (const [onA, onB] of [
+      ['mother', 'mother'],
+      ['guardian', 'guardian'],
+      ['father', 'guardian'],
+    ]) {
+      it(`a relative linked as ${onA} of one and ${onB} of the other makes one family`, async () => {
+        const { a, b } = await sharedBy(onA ?? '', onB ?? '');
+        const family = familyOf(await listed(), a.id);
+        expect(family?.students.map((child) => child.id).sort()).toEqual([a.id, b.id].sort());
+        const [one, two] = await familyNumbers([a.id, b.id]);
+        expect(one).toBeDefined();
+        expect(two).toBe(one);
+      });
+    }
+
+    it('counts in the switch preview only the families of a father, a mother or a guardian', async () => {
+      const split = async () => {
+        const response = await t.get('/api/people/parent-accounts/family-switch', t.north, t.admin);
+        expect(response.status, JSON.stringify(response.body)).toBe(200);
+        return familySwitchSchema.parse(response.body).splitFamilies;
+      };
+      const before = await split();
+      await sharedBy('uncle', 'uncle');
+      await sharedBy('father', 'uncle');
+      expect(await split()).toBe(before);
+      await sharedBy('mother', 'mother');
+      expect(await split()).toBe(before + 1);
     });
   });
 

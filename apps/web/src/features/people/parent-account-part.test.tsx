@@ -1,5 +1,5 @@
 import type { PrintedParentSlips, RelativeDetail, RelativeListItem } from '@sodiq/shared';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { uz } from '@/i18n/locales/uz';
@@ -26,6 +26,7 @@ const MOTHER: RelativeListItem = {
   ],
   elsewhere: 0,
   phoneInvalidSince: null,
+  account: null,
 };
 
 const DETAIL: RelativeDetail = {
@@ -81,7 +82,15 @@ const TWO_CHATS = [
   },
 ] as const;
 
-function open(telegramChats: readonly (typeof TWO_CHATS)[number][] = [], responsible = true) {
+function open(
+  telegramChats: readonly (typeof TWO_CHATS)[number][] = [],
+  responsible = true,
+  state: { state: 'waiting' | 'chosen'; resetAt: string | null } = {
+    state: 'chosen',
+    resetAt: null,
+  },
+  noAccount = false,
+) {
   let chats = [...telegramChats];
   const calls = fakeApi({
     'GET /api/auth/session': () =>
@@ -89,25 +98,32 @@ function open(telegramChats: readonly (typeof TWO_CHATS)[number][] = [], respons
     'GET /api/setup/branch': () =>
       json({ id: NORTH.id, name: NORTH.name, timeZone: 'Asia/Tashkent' }),
     'GET /api/people/relatives': () =>
-      json({ relatives: [MOTHER], searchesPhone: true, canEdit: true }),
+      json({
+        relatives: [MOTHER],
+        searchesPhone: true,
+        canEdit: true,
+        familyAccountsSwitched: null,
+      }),
     [`GET /api/people/relatives/${MOTHER.id}`]: () => json(DETAIL),
     [`GET /api/people/parents/${MOTHER.id}/account`]: () =>
       json({
         responsible,
-        account: {
-          login: 'd.rahimova',
-          signedIn: true,
-          lastSignInAt: '2026-10-08T05:00:00.000Z',
-          slip: {
-            kind: 'first',
-            printedAt: '2026-09-20T05:00:00.000Z',
-            validUntil: '2026-10-20T05:00:00.000Z',
-            valid: false,
-            otherBranch: false,
-            className: '7 Oxford',
-          },
-          telegramChats: chats,
-        },
+        account: noAccount
+          ? null
+          : {
+              login: 'd.rahimova',
+              ...state,
+              lastSignInAt: '2026-10-08T05:00:00.000Z',
+              slip: {
+                kind: 'first',
+                printedAt: '2026-09-20T05:00:00.000Z',
+                validUntil: '2026-10-20T05:00:00.000Z',
+                valid: false,
+                otherBranch: false,
+                className: '7 Oxford',
+              },
+              telegramChats: chats,
+            },
       }),
     [RESET_ROUTE]: () => json(RESET),
     [UNLINK_ROUTE]: (body) => {
@@ -121,6 +137,34 @@ function open(telegramChats: readonly (typeof TWO_CHATS)[number][] = [], respons
 }
 
 describe('the Parent account on the Parent panel', () => {
+  // Task 11.39 (`04`, Family account): the state in the spec's words.
+  it('names each state of the family account, with the date of a reset', async () => {
+    const cases = [
+      [{ state: 'chosen', resetAt: null }, en.people.parentAccount.chosen],
+      [{ state: 'waiting', resetAt: null }, en.people.parentAccount.waiting],
+      [
+        { state: 'waiting', resetAt: '2026-10-12T05:00:00.000Z' },
+        // The moment of the reset in branch time, as the other moments of the part.
+        `${en.people.parentAccount.waitingReset.split('{{date}}')[0] ?? ''}12 October 2026`,
+      ],
+    ] as const;
+    for (const [state, text] of cases) {
+      open([], true, state);
+      const part = await screen.findByRole('region', { name: en.people.parentAccount.title });
+      await waitFor(() => {
+        expect(part.textContent).toContain(text);
+      });
+      cleanup();
+    }
+    open([], true, undefined, true);
+    const part = await screen.findByRole('region', { name: en.people.parentAccount.title });
+    await waitFor(() => {
+      expect(part.textContent).toContain(en.people.parentAccount.none);
+    });
+    expect(en.people.parentAccount.none).toContain('bot');
+    cleanup();
+  });
+
   // Task 11.4, several chats since task 11.35 (`10`, Telegram: "the Parent page shows the same
   // list to staff"; `edge/close-relatives`: "\"Unlink\" on the Parent page ends one chat's link").
   it('lists the chats and unlinks one after asking, naming the chat and the parent', async () => {
@@ -181,7 +225,7 @@ describe('the Parent account on the Parent panel', () => {
     await waitFor(() => {
       expect(part.textContent).toContain('d.rahimova');
     });
-    expect(part.textContent).toContain(en.people.parentAccount.signedIn);
+    expect(part.textContent).toContain(en.people.parentAccount.chosen);
     expect(part.textContent).toContain('7 Oxford, 20 September 2026');
 
     fireEvent.change(

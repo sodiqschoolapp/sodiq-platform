@@ -138,8 +138,8 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 
 ## The routes in numbers
 
-- Routes of the application: 593, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
-- Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 553.
+- Routes of the application: 592, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
+- Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 552.
 - Open to integration keys: 108 (tasks 10.10 and 10.11).
 - Routes with a limit inside the route: 176.
 - Routes that take an id: 451, with 956 ids (branch 794, school 107, own 22, none 33).
@@ -1116,7 +1116,6 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `POST /api/people/families/confirm` | `body:families[].relativeId` | relative | branch | `src/modules/people/families.test.ts > answers 404 for a student of another branch, an unknown one and an unknown or unlinked relative, with both branches unchanged`<br>`repeat: src/modules/people/families.test.ts > answers a repeat of the key with the stored list, refuses it from another account and checks every repeat again` |
 | `POST /api/people/parent-accounts/family-switch` | `body:seen` | account | none | Decision 8 of #422: the confirm switches off exactly the preview; an id that is not in the list is refused 409 family_switch_changed |
 | `POST /api/people/parent-accounts/logins-to-remake` | `body:accounts[].accountId` | account | none | Decision 6 of #419: the confirm renames exactly the preview; an id that is not in the list read again is refused 409 parent_logins_changed |
-| `POST /api/people/parent-accounts/never-used/export` | `body:ids` | relative | branch | `src/modules/people/parent-accounts.test.ts > answers 404 in the file for a relative of another branch or unknown, with nothing logged` |
 | `POST /api/people/parents/:relativeId/password-reset` | `path:relativeId` | relative | branch | `src/modules/people/parent-accounts.test.ts > answers 404 for a relative of another branch or unknown` |
 | `POST /api/people/parents/:relativeId/telegram-unlink` | `path:relativeId` | relative | branch | `src/modules/auth/telegram.test.ts > answers 404 for a relative of another branch or unknown` |
 | `POST /api/people/parents/:relativeId/telegram-unlink` | `body:linkId` | Telegram link | own | `src/modules/auth/telegram.test.ts > answers 404 for a chat of another account or unknown, with nothing changed` |
@@ -1124,6 +1123,7 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `POST /api/people/relatives/:id/merge` | `body:otherId` | relative | branch | `src/modules/people/relative-owners.test.ts > answers 404 for a path id or an otherId of another branch and an unknown one`<br>`src/modules/people/relative-owners.test.ts > answers 404 to the Super Admin for a path id outside the branch of the request and unknown ids` |
 | `POST /api/people/relatives/:id/report` | `path:id` | relative | branch | `src/modules/people/personal-data.test.ts > answers 404 for a person of another branch, an unknown id and a vacancy, writing nothing` |
 | `POST /api/people/relatives/:id/show` | `path:id` | relative | branch | `src/modules/people/relatives.test.ts > hides workplace and email from the Principal behind a logged show (decision 5)` |
+| `POST /api/people/relatives/export` | `body:ids` | relative | branch | `src/modules/people/parent-accounts.test.ts > exports the rows of the filters only, logged with the filters and the row count` |
 | `POST /api/people/staff` | `body:divisions[].divisionId` | division | school | 03: "Division: one list for the whole school"; departments are of a division |
 | `POST /api/people/staff` | `body:divisions[].departmentId` | department | school | 03: "Division: one list for the whole school"; departments are of a division |
 | `POST /api/people/staff/:id/account` | `path:id` | staff | branch | `src/modules/people/staff-accounts.test.ts > answers 404 for a record of another branch and an unknown one` |

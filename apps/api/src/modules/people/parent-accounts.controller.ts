@@ -7,8 +7,6 @@ import {
   parentResetSchema,
   parentSlipListSchema,
   parentSlipPrintSchema,
-  parentsNeverUsedExportSchema,
-  parentsNeverUsedSchema,
   printedParentSlipsSchema,
   type ParentAccount,
   type ParentClassParams,
@@ -17,19 +15,10 @@ import {
   type ParentReset,
   type ParentSlipList,
   type ParentSlipPrint,
-  type ParentsNeverUsed,
-  type ParentsNeverUsedExport,
   type PrintedParentSlips,
 } from '@sodiq/shared';
 import { RequestId } from '../../http/request-id.js';
-import {
-  Returns,
-  ReturnsFile,
-  ValidBody,
-  ValidParams,
-  ReturnsNothing,
-} from '../../http/schemas.js';
-import type { XlsxFile } from '../../http/xlsx.js';
+import { Returns, ValidBody, ValidParams, ReturnsNothing } from '../../http/schemas.js';
 import { Requires } from '../access/access.decorators.js';
 import { CurrentAccess, type Access } from '../access/permission.guard.js';
 import { ParentAccounts } from './parent-accounts.service.js';
@@ -108,28 +97,5 @@ export class ParentAccountsController {
     @ValidParams(parentRelativeParamsSchema) params: ParentRelativeParams,
   ): Promise<ParentAccount> {
     return this.parents.account(access, params.relativeId);
-  }
-
-  /** The report of Parent accounts never used; each read is logged as an export. */
-  @Get('parent-accounts/never-used')
-  @Requires('parent_accounts', 'export')
-  @Returns(parentsNeverUsedSchema)
-  neverUsed(
-    @CurrentAccess() access: Access,
-    @RequestId() requestId: string,
-  ): Promise<ParentsNeverUsed> {
-    return this.parents.neverUsed(access, requestId);
-  }
-
-  /** The report in Excel. */
-  @Post('parent-accounts/never-used/export')
-  @Requires('parent_accounts', 'export')
-  @ReturnsFile()
-  neverUsedFile(
-    @CurrentAccess() access: Access,
-    @ValidBody(parentsNeverUsedExportSchema) request: ParentsNeverUsedExport,
-    @RequestId() requestId: string,
-  ): Promise<XlsxFile> {
-    return this.parents.neverUsedFile(access, request, requestId);
   }
 }

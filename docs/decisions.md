@@ -65,6 +65,17 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 2 December 2026: Parents, account states, filters, the families rule (task 11.39)
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** The Parents list's file is a new route `POST /api/people/relatives/export` under `parent_accounts` `export` (the Super Admin; the Academic Vice Principal, own branch); the Principal reads the list and gets no file | `04`, Finding relatives ties the export to the readers of family accounts; no row of the table changes. Confirmed at the plan review of #433 |
+| **Look first.** The account state and Telegram of the list, and its filters, only for a holder of `parent_accounts` `view` in the branch, decided from every assignment; the filters are refused (403), never dropped | Build plan 11.39, Done when. Confirmed at the plan review of #433 |
+| **Look first.** "Not the responsible relative" is not the main contact of an active student of the branch, whatever the link's portal access; the slips and the reset keep portal access on | `04`: "The main contact is the responsible relative". Confirmed at the plan review of #433 |
+| **Look first.** The screen of the filtered list is not logged; the file is | The removed report logged each read; lists are read unlogged, files are exports. Confirmed at the plan review of #433 |
+| Brothers and sisters join through a father, mother or guardian on both links; the proposed responsible relative is still any relative linked to every child | `edge/close-relatives`, brothers and sisters (owner, 2 December 2026) |
+| The audit actions of the removed report stay in `AUDIT_ACTIONS` | Past entries keep reading |
+
 ## 2 December 2026: the timetable on a phone and on a computer (task 11.42)
 
 Pull request #432, plan approved at 01157b7. The decisions confirmed by the review, in short (the full list is in the pull request and on issue #42):

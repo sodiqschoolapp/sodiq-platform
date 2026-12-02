@@ -70,6 +70,12 @@ export const PEOPLE_PAGES: readonly (IndexedPage & { area: string })[] = [
   { titleKey: 'people.staff.title', to: '/people/staff', area: 'staff' },
   { titleKey: 'people.students.title', to: '/people/students', area: 'students' },
   { titleKey: 'people.relatives.title', to: '/people/parents', area: 'relatives' },
+  // Task 11.39: the switch page stays reachable once its link on the Parents page is hidden.
+  {
+    titleKey: 'people.familySwitch.title',
+    to: '/people/parents/family-switch',
+    area: 'family_accounts',
+  },
   { titleKey: 'people.vacancies.title', to: '/people/vacancies', area: 'vacancies' },
   { titleKey: 'people.headTeachers.title', to: '/people/head-teachers', area: 'head_teachers' },
   { titleKey: 'people.neverUsed.title', to: '/people/never-used', area: 'account_access' },

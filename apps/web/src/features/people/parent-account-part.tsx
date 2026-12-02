@@ -27,8 +27,8 @@ import {
 import { ParentSlipsSheet } from './parent-slip';
 
 /**
- * The Parent account on the Parent page (task 11.1): the login, whether the parent has signed
- * in, the last sign-in and the last slip, and "Reset password" (`edge/close-relatives`,
+ * The Parent account on the Parent page (task 11.1): the login, the account's state (task 11.39:
+ * waiting for a password, with the date of a reset, or a password chosen), the last sign-in and the last slip, and "Reset password" (`edge/close-relatives`,
  * forgotten password: a new slip valid for 7 days, every session ends). Shown to the readers of
  * `parent_accounts`; the server checks the relative against the branch again.
  */
@@ -114,9 +114,14 @@ export function ParentAccountPart({ relativeId, name }: { relativeId: string; na
             <dd className="font-mono">{account.data.account.login}</dd>
             <dt className="text-muted-foreground">{t('people.parentSlips.state')}</dt>
             <dd>
-              {account.data.account.signedIn
-                ? t('people.parentAccount.signedIn')
-                : t('people.parentAccount.notSignedIn')}
+              {/* Task 11.39 (`04`, Family account): the state in the spec's words. */}
+              {account.data.account.state === 'chosen'
+                ? t('people.parentAccount.chosen')
+                : account.data.account.resetAt === null
+                  ? t('people.parentAccount.waiting')
+                  : t('people.parentAccount.waitingReset', {
+                      date: when(account.data.account.resetAt),
+                    })}
             </dd>
             {account.data.account.lastSignInAt === null ? null : (
               <>

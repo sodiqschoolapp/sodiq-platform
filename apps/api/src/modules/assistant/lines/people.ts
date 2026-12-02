@@ -397,7 +397,7 @@ export const PEOPLE_LINES: Readonly<Record<string, AssistantRouteLine>> = {
   'GET /api/people/relatives': {
     group: 'students',
     description:
-      'The relatives of the branch: search by name, or filter no_valid_phone; phone finds one by its phone.',
+      'The relatives of the branch: search by name, or filter no_valid_phone; phone finds one by its phone. For the readers of Parent accounts, each row names its family account (none, waiting, chosen, not_responsible) and Telegram, filtered by account and telegram (linked, not_linked).',
   },
   'GET /api/people/relatives/no-valid-phone': {
     group: 'students',
@@ -524,15 +524,12 @@ export const PEOPLE_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     basis: PARENT_ACCOUNT_BASIS,
     records: ['path:relativeId'],
   },
-  'GET /api/people/parent-accounts/never-used': {
-    kind: 'export',
-    group: 'students',
-    description: 'The report of Parent accounts never used; every read is logged as an export.',
-  },
-  'POST /api/people/parent-accounts/never-used/export': {
+  // Task 11.39: the Parents list in Excel, for the readers of Parent accounts.
+  'POST /api/people/relatives/export': {
     kind: 'download',
     group: 'students',
-    description: 'The Excel file of the Parent accounts never used.',
+    description:
+      'The Excel file of the Parents list: the rows chosen, with the filters of the list (no valid phone, the family account’s state, Telegram) applied again.',
   },
 
   // Task 11.31: the Parent logins made again, the Super Admin alone.

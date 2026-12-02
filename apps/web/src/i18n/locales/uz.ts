@@ -53,6 +53,8 @@ export const uz: Texts<'one' | 'other'> = {
       'Baʼzi aka-uka va opa-singillarning masʼul qarindoshlari hali har xil. Avval har bir oilani bitta qarindosh ostiga oling, keyin oʻting.',
     family_switch_changed:
       'Oʻchiriladigan akkauntlar roʻyxati koʻrsatilgandan keyin oʻzgardi. U qayta oʻqildi: tekshiring va tasdiqlang.',
+    parent_accounts_only:
+      'Akkaunt va Telegram filtrlari hamda Ota-onalar roʻyxatining Excel fayli Super Admin va oʻquv ishlari boʻyicha direktor oʻrinbosari uchun. Filtrni olib tashlang.',
     parent_not_responsible:
       'Bu qarindoshning bu yerda oilaviy akkaunti yoʻq: u bu filialning portalga kirishi yoqilgan faol oʻquvchisining masʼul qarindoshi emas. Avval oʻquvchining Qarindoshlar sahifasida uni masʼul qiling yoki portalga kirishni yoqing.',
     families_changed:
@@ -1874,9 +1876,6 @@ export const uz: Texts<'one' | 'other'> = {
       PastMarksController_upload: 'Oʻtgan baholar faylini yuklash',
       PastMarksController_withdraw: 'Oʻtgan baholar yuklamasini qaytarib olish',
       ParentAccountsController_account: 'Ota-ona akkauntini koʻrish',
-      ParentAccountsController_neverUsed: 'Foydalanilmagan ota-ona akkauntlari',
-      ParentAccountsController_neverUsedFile:
-        'Foydalanilmagan ota-ona akkauntlarini eksport qilish',
       ParentAccountsController_print: 'Sinf ota-onalari varaqalarini chop etish',
       ParentAccountsController_reset: 'Ota-ona parolini tiklash',
       ParentAccountsController_slipList: 'Sinf ota-onalari varaqalari',
@@ -1958,6 +1957,7 @@ export const uz: Texts<'one' | 'other'> = {
       RelativesController_edit: 'Qarindoshni oʻzgartirish',
       RelativesController_editLink: 'Qarindoshning portalga kirishini almashtirish',
       RelativesController_link: 'Qarindoshni oʻquvchiga bogʻlash',
+      RelativesController_export: 'Ota-onalar roʻyxatini eksport qilish',
       RelativesController_list: 'Qarindoshlar roʻyxati',
       RelativesController_merge: 'Qarindoshlarni birlashtirish',
       RelativesController_noValidPhone: 'Amaldagi telefoni yoʻq qarindoshlar',
@@ -4528,10 +4528,11 @@ export const uz: Texts<'one' | 'other'> = {
       notResponsible: 'Masʼul qarindosh emas: oilaviy akkaunti yoʻq.',
       notResponsibleHeld:
         'Masʼul qarindosh emas: bu akkaunt maktab oilaviy akkauntlarga oʻtguncha ishlaydi.',
-      none: 'Akkaunt hali yoʻq: u sinf varaqalari chop etilganda yaratiladi.',
+      none: 'Akkaunt hali yoʻq: u ota-ona bot orqali ulanganda yoki varaqa chop etilganda yaratiladi.',
       login: 'Login',
-      signedIn: 'Kirgan',
-      notSignedIn: 'Hali kirmagan',
+      waiting: 'Ota-ona parol tanlashi kutilmoqda',
+      waitingReset: 'Ota-ona parol tanlashi kutilmoqda ({{date}} kuni tiklangan)',
+      chosen: 'Parolni ota-ona tanlagan',
       lastSignIn: 'Oxirgi kirish',
       slip: 'Oxirgi varaqa',
       reset: 'Parolni tiklash',
@@ -4575,19 +4576,6 @@ export const uz: Texts<'one' | 'other'> = {
       close: 'Yopish',
       confirm_one: '{{count}} ta loginni qayta yaratish',
       confirm_other: '{{count}} ta loginni qayta yaratish',
-    },
-    parentsNeverUsed: {
-      title: 'Hech kirmagan ota-onalar',
-      caption: 'Foydalanilmagan ota-ona akkauntlari',
-      name: 'Ota-ona',
-      login: 'Login',
-      children: 'Farzandlari',
-      printedAt: 'Varaqa chop etilgan',
-      validUntil: 'Amal qiladi',
-      expired: 'Muddati oʻtgan',
-      yes: 'Ha',
-      emptyTitle: 'Birinchi kirishni kutayotgan akkaunt yoʻq',
-      empty: 'Filialda chop etilgan barcha ota-ona akkauntlaridan foydalanilgan.',
     },
     neverUsed: {
       title: 'Ishlatilmagan hisoblar',
@@ -4741,6 +4729,16 @@ export const uz: Texts<'one' | 'other'> = {
       portalAccess: 'Portalga kirish',
       receivesNotices: 'Bildirishnomalar oladi',
       students: 'Oʻquvchilar',
+      account: 'Akkaunt',
+      accountStates: {
+        none: 'Akkaunt hali yoʻq',
+        waiting: 'Parol kutilmoqda',
+        chosen: 'Parol tanlangan',
+        not_responsible: 'Masʼul qarindosh emas',
+      },
+      telegram: 'Telegram',
+      telegramLinked: 'Ulangan',
+      telegramNotLinked: 'Ulanmagan',
       elsewhere: 'Boshqa filiallar',
       elsewhereCount_one: 'Boshqa filiallarning {{count}} ta oʻquvchisiga bogʻlangan',
       elsewhereCount_other: 'Boshqa filiallarning {{count}} ta oʻquvchisiga bogʻlangan',
@@ -5843,6 +5841,7 @@ export const uz: Texts<'one' | 'other'> = {
       },
       relative: {
         create: 'Yaqin qarindosh yaratildi',
+        export: 'Ota-onalar eksport qilindi',
         edit: 'Yaqin qarindosh oʻzgartirildi',
         archive: 'Yaqin qarindosh arxivlandi',
         restore: 'Yaqin qarindosh tiklandi',

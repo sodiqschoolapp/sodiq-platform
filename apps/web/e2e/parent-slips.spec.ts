@@ -79,4 +79,33 @@ test('an Academic Vice Principal prints the parent slips of a class, and a paren
   await parent.goto('/people/staff');
   await expect(child).toBeVisible();
   await parent.close();
+
+  // Task 11.39 (`04`, Finding relatives): the Parents list names the family account's state,
+  // asks the server for the rows of a state and exports them with the filter.
+  await page.goto('/people/parents');
+  const parents = page.locator('tbody tr');
+  await expect(parents.filter({ hasText: 'Yoqubova Nigora' })).toContainText(
+    en.people.relatives.accountStates.chosen,
+  );
+  const filtered = page.waitForResponse((response) => response.url().includes('account=chosen'));
+  await page
+    .getByRole('combobox', { name: en.people.relatives.account, exact: true })
+    .selectOption('chosen');
+  expect((await filtered).status()).toBe(200);
+  await expect(parents.filter({ hasText: 'Yoqubova Nigora' })).toHaveCount(1);
+  for (const state of ['none', 'waiting', 'not_responsible'] as const) {
+    await expect(parents.filter({ hasText: en.people.relatives.accountStates[state] })).toHaveCount(
+      0,
+    );
+  }
+  const exported = page.waitForResponse((response) =>
+    response.url().endsWith('/api/people/relatives/export'),
+  );
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: en.list.export, exact: true }).click();
+  const sent = (await exported).request().postDataJSON() as { filters: Record<string, string> };
+  expect(sent.filters).toEqual({ account: 'chosen' });
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^Parents-\d{4}-\d{2}-\d{2}\.xlsx$/);
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });

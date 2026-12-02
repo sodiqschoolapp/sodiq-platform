@@ -1,5 +1,7 @@
 import { Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import {
+  parentExportSchema,
+  type ParentExport,
   relativeDetailSchema,
   relativeEditSchema,
   relativeFindQuerySchema,
@@ -44,7 +46,8 @@ import {
   type StudentRelatives,
 } from '@sodiq/shared';
 import { RequestId } from '../../http/request-id.js';
-import { Returns, ValidBody, ValidParams, ValidQuery } from '../../http/schemas.js';
+import { Returns, ReturnsFile, ValidBody, ValidParams, ValidQuery } from '../../http/schemas.js';
+import type { XlsxFile } from '../../http/xlsx.js';
 import { Requires } from '../access/access.decorators.js';
 import { CurrentAccess, type Access } from '../access/permission.guard.js';
 import { RelativeFinder } from './relative-find.js';
@@ -76,6 +79,22 @@ export class RelativesController {
     @ValidQuery(relativeListQuerySchema) query: RelativeListQuery,
   ): Promise<RelativeList> {
     return this.relatives.list(access, query);
+  }
+
+  /**
+   * The Parents list in Excel (task 11.39; `04`, Finding relatives: "its Excel export follows
+   * the filters"), for the readers of family accounts: `parent_accounts` `export`, the Super
+   * Admin and the Academic Vice Principal (decision 1 of #433, Look first).
+   */
+  @Post('relatives/export')
+  @Requires('parent_accounts', 'export')
+  @ReturnsFile()
+  export(
+    @CurrentAccess() access: Access,
+    @ValidBody(parentExportSchema) request: ParentExport,
+    @RequestId() requestId: string,
+  ): Promise<XlsxFile> {
+    return this.relatives.export(access, request, requestId);
   }
 
   /**

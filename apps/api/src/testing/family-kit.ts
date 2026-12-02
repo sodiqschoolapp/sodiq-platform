@@ -17,6 +17,7 @@ export interface FamilyKit {
     relativeId: string,
     phone: string | null,
     mainContact?: boolean,
+    relationship?: string,
   ): Record<string, unknown>;
   student(
     relatives: unknown[],
@@ -57,12 +58,12 @@ export function familyKit(t: DayTemplatesKit, base: number): FamilyKit {
         receivesNotices: true,
       };
     },
-    existing(relativeId, phone, mainContact = false) {
+    existing(relativeId, phone, mainContact = false, relationship = 'mother') {
       return {
         kind: 'existing',
         relativeId,
         phone,
-        relationship: 'mother',
+        relationship,
         mainContact,
         portalAccess: true,
         receivesNotices: true,

@@ -2,6 +2,17 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 2 December 2026: Parents, account states, filters, the families rule, the switch link (task 11.39)
+
+- Built: the family account's state read in one place (`parent-account-state.ts`: not responsible = the main contact of no active student of the branch, whatever portal access; none; waiting with `resetAt`; chosen; Telegram = an open chat). The Parent page names it; the Parents list shows Account and Telegram, filters by `account` and `telegram` in its query (403 `parent_accounts_only` without `parent_accounts` view) and exports through the new `POST /api/people/relatives/export` (`parent_accounts` `export`, audit `relative.export`), the server applying the filters again. The report "Parents never signed in" is removed (two routes, page, texts). Migration 0206 (functions only): `family_links` and `relative_family` join brothers and sisters only through a father, mother or guardian on both links. The link "Switch to family accounts" is hidden once made (`familyAccountsSwitched`, for `family_accounts` readers); the page is in Ctrl+K.
+- Tests: `parent-accounts.test.ts` (each state and filter, the two-role reader, the reset date cleared by a slip, the export and its 404s, the removed routes), `families.test.ts` and `change-responsible.test.ts` (the uncle, the father-of-one uncle-of-the-other in both directions, the mother and guardian), the web page tests, `parent-slips.spec.ts` (the filter and the file in a browser).
+- Left out: the staff side and "Accounts never used" (11.40).
+
+The next sessions must know:
+
+- The state of a parent's family account comes from `parentAccountStates`; the slips and the reset keep their own rule (main contact with portal access on).
+- The audit actions `parent_account.never_used*` stay for past entries; nothing writes them now.
+
 ## 2 December 2026: the timetable on a phone and on a computer (task 11.42)
 
 - Built: the views page draws the owner's layouts: on a phone (below 640 px) the day as a list (A) with a strip of the week's days and the week as a grid (C) with the tapped lesson below; from 640 px a teacher's, a class's and a room's day and week as a grid with a side panel (D2: the clicked lesson, its topic and "Open the journal", today's lessons), the school by day (D3) and by week (D4, strips of short subject names on the subject colours, a legend). Print, PDF and Excel in the "⋯" menu. The views' answer (and the teacher home's, which shares the lesson shape) carries `subject.colour` and `nowMinutes`; no new route, permission or migration.

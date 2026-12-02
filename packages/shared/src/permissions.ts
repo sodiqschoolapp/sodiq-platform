@@ -965,7 +965,10 @@ export const PERMISSIONS = freezeTable({
   /**
    * The Parent accounts of relatives (task 11.1, pull request #292): the slips of a class, the
    * reset of a parent's password, the account part of the Parent page (`view`, `create`), and
-   * the report of Parent accounts never used (`export`). Approved by the owner on 6 November
+   * the report of Parent accounts never used (`export`). Task 11.39 (the owner's spec change of 2
+   * December 2026, build plan 11.39, item 5) removes the report: `view` also reads the family
+   * account's state and Telegram on the Parents list, with its filters, and `export` is the
+   * Parents list's Excel file; no row changes. Approved by the owner on 6 November
    * 2026 with the spec change (build plan 11.1, stop-list item 5): the Super Admin, and the
    * Academic Vice Principal for relatives linked to a student of the branch of the request,
    * which each route checks. `10`, Signing in: "The Academic Vice Principal (own branch) and the

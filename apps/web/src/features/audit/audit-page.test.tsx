@@ -181,10 +181,12 @@ describe('the audit log page', () => {
               students: [],
               elsewhere: 0,
               phoneInvalidSince: null,
+              account: null,
             },
           ],
           searchesPhone: true,
           canEdit: true,
+          familyAccountsSwitched: null,
         }),
     });
     renderApp(PATH);
