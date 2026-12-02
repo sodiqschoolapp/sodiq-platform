@@ -17,6 +17,8 @@ import { writeWorkbook, XlsxFile } from '../../http/xlsx.js';
 import type { Access } from '../access/permission.guard.js';
 import { Audit } from '../audit/audit.service.js';
 import { branchOf } from '../classes/classes.service.js';
+import { numberDay } from '@sodiq/timetable-rules';
+import { bellsOn, loadBells } from '../setup/bells-state.js';
 import { notFound } from '../setup/setup-refusals.js';
 import {
   PATTERN_SHEET_COLUMNS,
@@ -222,14 +224,17 @@ async function printOf(
   // The lesson slots of each grade on each weekday: the version's weekly days
   // for a published or archived version, the confirmed templates for a draft
   // (`stateOf`).
+  // Task 11.41 (decision 8): numbered by the soats of the bell schedule in force on the
+  // version's start date, or by the lesson slots where the branch has none.
+  const bells = bellsOn(await loadBells(transaction), version.branch_id, version.starts_on);
   const slotsOf = new Map<string, PatternSlot[]>();
   for (const one of data.days) {
     if (!one.day.lessons) continue;
     slotsOf.set(
       `${String(one.grade)}:${String(one.weekday)}`,
-      one.day.day.slots.flatMap((slot) =>
-        slot.kind === 'lesson' && slot.lessonNumber !== null
-          ? [{ lessonNumber: slot.lessonNumber, start: slot.start, end: slot.end }]
+      numberDay(one.day.day, bells).flatMap((slot) =>
+        slot.kind === 'lesson' && slot.soat !== null
+          ? [{ lessonNumber: slot.soat, start: slot.start, end: slot.end }]
           : [],
       ),
     );

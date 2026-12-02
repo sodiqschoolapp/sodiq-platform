@@ -33,7 +33,7 @@ import {
   isOwnClassRole,
   OWN_CLASS_ROLES,
 } from '@sodiq/shared';
-import { dayOn, weekdayOf } from '@sodiq/timetable-rules';
+import { dayOn, soatAt, weekdayOf } from '@sodiq/timetable-rules';
 import { sql } from 'kysely';
 import { Transactions, transactionMoment, type Transaction } from '../../database/transactions.js';
 import { ApiException } from '../../http/api-exception.js';
@@ -44,10 +44,11 @@ import { permitting, reachingBranch, type Requirement } from '../access/permissi
 import { PERMISSION_TABLE } from '../access/permission-table.token.js';
 import { branchOf } from '../classes/classes.service.js';
 import { loadCalendarSettings, loadEntries } from '../setup/calendar-state.js';
+import { bellsOn, loadBells } from '../setup/bells-state.js';
 import { notFound } from '../setup/setup-refusals.js';
 import { claimsElsewhere, datedLessonsOf } from './dated-check.js';
 import { isGeneratedCause } from './dated-lessons.js';
-import { dayLessonsOf, gradeSlotsOn } from './day-changes.service.js';
+import { dayLessonsOf, gradeBreaksOn, gradeSlotsOn } from './day-changes.service.js';
 import { examsOf } from './exams.service.js';
 import { TimetablePattern } from './pattern.service.js';
 import { storedLessonsOn, type StoredDayLesson } from './stored-day.js';
@@ -531,6 +532,7 @@ export class TimetableViews {
         one.id,
       ]),
     );
+    const bellStore = await loadBells(transaction);
     const busyAll =
       input.busyOf === undefined || input.busyOf === null
         ? []
@@ -551,9 +553,12 @@ export class TimetableViews {
           fromPattern: false,
           axis: 'slots',
           slots: [],
+          soats: false,
+          breaks: [],
         });
         continue;
       }
+      const bells = bellsOn(bellStore, branchId, day);
       const version = await versionOnDate(transaction, branchId, year.id, day);
       const fromPattern = version !== null && !(await hasStoredLessons(transaction, version.id));
       const pick = input.pick(day);
@@ -618,19 +623,39 @@ export class TimetableViews {
         // from the template of the lowest grade, `blockPlacements`).
         const grade = lowestGrade(unitGrades(one.classIds));
         const slots = grade === undefined ? [] : (gradeSlots.get(grade) ?? []);
+        // Task 11.41: the soat of the lesson's own start where the branch has a bell schedule.
         one.lessonNumber =
-          slots.find((slot) => slot.start === one.start && slot.end === one.end)?.lessonNumber ??
-          null;
+          bells !== null
+            ? soatAt(bells, one.start)
+            : (slots.find((slot) => slot.start === one.start && slot.end === one.end)
+                ?.lessonNumber ?? null);
       }
       let axis: 'slots' | 'clock' = 'slots';
       let slots: DaySlot[] = [];
+      let breaks: { name: string; soats: number[] }[] = [];
+      // Task 11.41 (decision 17): with a bell schedule the soats are the rows, whatever
+      // templates are in force; a teacher's lesson in another branch keeps the clock axis.
+      const soatSlots: DaySlot[] =
+        bells === null
+          ? []
+          : bells.map((bell) => ({ lessonNumber: bell.number, start: bell.start, end: bell.end }));
       if (kind === 'class' && input.classId !== undefined) {
         const grade = gradeOf.get(input.classId);
-        slots = grade === undefined ? [] : ((await slotsOfGrades([grade]))[0] ?? []);
+        if (bells !== null) {
+          slots = soatSlots;
+          breaks = grade === undefined ? [] : await gradeBreaksOn(transaction, branchId, grade, day);
+        } else {
+          slots = grade === undefined ? [] : ((await slotsOfGrades([grade]))[0] ?? []);
+        }
       } else if (kind === 'teacher' || kind === 'room') {
         const templates = [...gradeSlots.values()].filter((one) => one.length > 0);
-        axis = viewAxisOf(templates, dayBusy.length > 0);
-        slots = axis === 'slots' ? (templates[0] ?? []) : [];
+        axis =
+          bells !== null
+            ? dayBusy.length > 0
+              ? 'clock'
+              : 'slots'
+            : viewAxisOf(templates, dayBusy.length > 0);
+        slots = axis === 'slots' ? (bells !== null ? soatSlots : (templates[0] ?? [])) : [];
       }
 
       const working = branch.working_weekdays.includes(weekdayOf(day));
@@ -651,6 +676,8 @@ export class TimetableViews {
         fromPattern,
         axis,
         slots,
+        soats: bells !== null && axis === 'slots' && slots.length > 0,
+        breaks,
       });
       lessons.push(...dayLessons);
       exams.push(...dayExams);

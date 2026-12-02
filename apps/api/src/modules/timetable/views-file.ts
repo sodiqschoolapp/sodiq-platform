@@ -369,10 +369,31 @@ function dayList(
 const inSlot = (items: readonly Item[], slot: { start: number; end: number }) =>
   items.filter((item) => item.start < slot.end && slot.start < item.end);
 
-/** A week of one class, teacher or room as a grid: lesson numbers down, days across. */
+/**
+ * The items of a day in a slot. On a day of soats (task 11.41) an item is in the soat that
+ * holds its start, so a lesson is never shown in two rows; otherwise its time meets the slot's.
+ */
+const inRow = (
+  day: ViewDay,
+  items: readonly Item[],
+  slot: { lessonNumber: number | null; start: number; end: number },
+) =>
+  day.soats
+    ? items.filter((item) =>
+        item.kind === 'lesson'
+          ? item.lesson.lessonNumber === slot.lessonNumber
+          : slot.start <= item.start && item.start < slot.end,
+      )
+    : inSlot(items, slot);
+
+/** A week of one class, teacher or room as a grid: soats (or lesson numbers) down, days across. */
 function weekGrid(view: TimetableView, texts: ViewExportTexts, language: Language): string {
   const numbers = [
-    ...new Set(view.days.flatMap((day) => day.slots.map((slot) => slot.lessonNumber))),
+    ...new Set(
+      view.days.flatMap((day) =>
+        day.slots.flatMap((slot) => (slot.lessonNumber === null ? [] : [slot.lessonNumber])),
+      ),
+    ),
   ].sort((a, b) => a - b);
   const head = view.days.map((day) => `<th>${dayHeading(day, texts)}</th>`).join('');
   const placed = new Set<Item>();
@@ -382,14 +403,18 @@ function weekGrid(view: TimetableView, texts: ViewExportTexts, language: Languag
         .map((day) => {
           const slot = day.slots.find((one) => one.lessonNumber === number);
           if (slot === undefined) return '<td></td>';
-          const items = inSlot(itemsOf(view, day.date), slot);
+          const items = inRow(day, itemsOf(view, day.date), slot);
           for (const item of items) placed.add(item);
-          return `<td><div class="slot">${time(slot)}</div>${items
-            .map((item) => itemHtml(item, view, texts, language))
-            .join('')}</td>`;
+          // A lunch that covers the soat shows its name, greyed (`06`, Views and outputs).
+          const lunch = day.breaks.find((one) => one.soats.includes(number));
+          return `<td><div class="slot">${time(slot)}</div>${
+            lunch === undefined || items.length > 0
+              ? ''
+              : `<div class="quiet">${escapeHtml(lunch.name)}</div>`
+          }${items.map((item) => itemHtml(item, view, texts, language)).join('')}</td>`;
         })
         .join('');
-      return `<tr><th class="num">${String(number)}</th>${cells}</tr>`;
+      return `<tr><th class="num">${escapeHtml(fillText(texts.soat, { number: String(number) }))}</th>${cells}</tr>`;
     })
     .join('');
   // Whatever meets no lesson slot (an exam after the last one) is listed under the grid.

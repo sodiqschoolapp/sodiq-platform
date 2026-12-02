@@ -60,6 +60,8 @@ export interface ViewExportTexts {
   needsTeacher: string;
   needsRoom: string;
   busyIn: string;
+  /** "{{number}}-soat": a row of the week (task 11.41). */
+  soat: string;
   weekdays: Readonly<Record<1 | 2 | 3 | 4 | 5 | 6 | 7, string>>;
   kinds: Readonly<Record<'lesson' | 'exam' | 'busy' | 'day', string>>;
   columns: Readonly<
@@ -117,6 +119,7 @@ const uz: ViewExportTexts = {
   needsTeacher: 'oʻqituvchi kerak',
   needsRoom: 'xona kerak',
   busyIn: '{{branch}} filialida band',
+  soat: '{{number}}-soat',
   weekdays: {
     1: 'Dushanba',
     2: 'Seshanba',
@@ -130,7 +133,7 @@ const uz: ViewExportTexts = {
   columns: {
     date: 'Sana',
     weekday: 'Hafta kuni',
-    lessonNumber: 'Dars',
+    lessonNumber: 'Soat',
     start: 'Boshlanishi',
     end: 'Tugashi',
     unit: 'Sinf yoki guruh',
@@ -178,6 +181,7 @@ const ru: ViewExportTexts = {
   needsTeacher: 'нужен учитель',
   needsRoom: 'нужен кабинет',
   busyIn: 'Занят в филиале {{branch}}',
+  soat: '{{number}}-й урок',
   weekdays: {
     1: 'Понедельник',
     2: 'Вторник',
@@ -239,6 +243,7 @@ const en: ViewExportTexts = {
   needsTeacher: 'needs a teacher',
   needsRoom: 'needs a room',
   busyIn: 'Busy in {{branch}}',
+  soat: 'Period {{number}}',
   weekdays: {
     1: 'Monday',
     2: 'Tuesday',
@@ -252,7 +257,7 @@ const en: ViewExportTexts = {
   columns: {
     date: 'Date',
     weekday: 'Weekday',
-    lessonNumber: 'Lesson',
+    lessonNumber: 'Period',
     start: 'Start',
     end: 'End',
     unit: 'Class or group',

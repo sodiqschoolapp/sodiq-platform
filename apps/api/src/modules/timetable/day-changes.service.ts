@@ -1409,6 +1409,36 @@ export async function longestDayOn(
   return Math.max(0, ...days.flat().map((slot) => slot.lessonNumber ?? 0));
 }
 
+/**
+ * The break slots of a grade's day on a date that cover a soat of the bell
+ * schedule (lunch), with their names (task 11.41; `03`, Bell schedule: "A slot
+ * of break kind that covers a soat (lunch) shows its name in that soat").
+ */
+export async function gradeBreaksOn(
+  transaction: Transaction,
+  branchId: string,
+  grade: number,
+  date: string,
+): Promise<{ name: string; soats: number[] }[]> {
+  const branch = await transaction
+    .selectFrom('branches')
+    .select('working_weekdays')
+    .where('id', '=', branchId)
+    .executeTakeFirstOrThrow();
+  const [settings, store] = await Promise.all([
+    loadCalendarSettings(transaction, branch.working_weekdays),
+    loadStore(transaction),
+  ]);
+  const found = dayOn(grade, date, settings);
+  if (!found.lessons) return [];
+  const timed = dayOf(store, found.dayTemplateId, date);
+  return (timed?.slots ?? []).flatMap((slot) =>
+    slot.kind === 'break' && slot.soatsCovered.length > 0
+      ? [{ name: slot.name, soats: [...slot.soatsCovered] }]
+      : [],
+  );
+}
+
 /** The lesson slots of the day of each grade on a date, in the order of the grades. */
 export async function gradeSlotsOn(
   transaction: Transaction,

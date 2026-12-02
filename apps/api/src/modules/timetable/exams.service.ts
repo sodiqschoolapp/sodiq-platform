@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   classDisplayName,
+  minutesOf as minutesOfTime,
   examCheckSchema,
   examSaveAnswerSchema,
   examsAnswerSchema,
@@ -19,6 +20,7 @@ import {
   type PlanImpact,
 } from '@sodiq/shared';
 import {
+  chooseSoat,
   weekdayOf,
   type EngineDay,
   type EngineUnit,
@@ -34,6 +36,7 @@ import { Audit } from '../audit/audit.service.js';
 import { branchOf } from '../classes/classes.service.js';
 import { noticeKeptBlocks } from '../journal/exemption-follow.js';
 import { Notifications } from '../notifications/notifications.service.js';
+import { bellsOn, loadBells } from '../setup/bells-state.js';
 import { notFound } from '../setup/setup-refusals.js';
 import {
   examLessonsOf,
@@ -46,6 +49,7 @@ import {
 } from './calendar-exams.js';
 import { classSlotsOn, dayLessonsOf } from './day-changes.service.js';
 import { examCheck, examDayOf } from './exam-check.js';
+import { soatTwoLessons } from './soat-refusals.js';
 import { versionOnDate } from './version-on-date.js';
 import {
   ratingJournalsOf,
@@ -578,7 +582,7 @@ export class TimetableExams {
   ): Promise<Planned> {
     const { branchId, input: body, moment } = input;
     const services = { timetable: this.timetable, pattern: this.pattern };
-    const standing = await standingOf(transaction, input.examId ?? 'new', body);
+    let standing = await standingOf(transaction, input.examId ?? 'new', body);
     const day = await examDayOf(transaction, services, {
       accountId: access.accountId,
       branchId,
@@ -602,18 +606,28 @@ export class TimetableExams {
     }
     if (new Set(days.map(dayKeyOf)).size > 1) throw new ApiException('exam_templates', 409);
     const [first] = days;
-    const slots = first?.lessons === true ? first.day.slots : [];
-    const firstSlot = slots.find(
-      (slot) => slot.kind === 'lesson' && slot.lessonNumber === body.firstLesson,
-    );
-    const lastSlot = slots.find(
-      (slot) => slot.kind === 'lesson' && slot.lessonNumber === body.lastLesson,
-    );
-    if (firstSlot === undefined || lastSlot === undefined) {
+    // The first and last lesson slots named by their soats or starts (task 11.41).
+    const bells = bellsOn(await loadBells(transaction), branchId, body.date);
+    const startOf = (time: string | undefined) =>
+      time === undefined ? undefined : minutesOfTime(time);
+    const choose = (soat: number | undefined, start: string | undefined, path: string) => {
+      if (first?.lessons !== true) return undefined;
+      const chosen = chooseSoat(first.day, bells, soat, startOf(start));
+      if ('problem' in chosen && chosen.problem === 'soat_two_lessons') {
+        throw soatTwoLessons(chosen.starts, { path, ...(soat === undefined ? {} : { soat }) });
+      }
+      return 'slot' in chosen ? chosen.slot : undefined;
+    };
+    const firstSlot = choose(body.firstLesson, body.firstLessonStart, 'firstLesson');
+    const lastSlot = choose(body.lastLesson, body.lastLessonStart, 'lastLesson');
+    if (firstSlot === undefined || lastSlot === undefined || lastSlot.start < firstSlot.start) {
       throw new ApiException('exam_slots', 409, undefined, [
         { path: 'firstLesson', code: 'exam_slots', message: 'Not a lesson slot of the day.' },
       ]);
     }
+    // The positions of the slots, never the numbers typed (task 11.41: the mix-up of
+    // `firstSlot: body.firstLesson` fixed).
+    standing = { ...standing, firstSlot: firstSlot.position, lastSlot: lastSlot.position };
     const time = { start: firstSlot.start, end: lastSlot.end };
     if (day.begins.getTime() + time.start * MINUTE <= moment.getTime()) {
       throw new ApiException('exam_started', 409);
@@ -626,10 +640,14 @@ export class TimetableExams {
     const storedStanding =
       input.stored === null
         ? null
-        : await standingOf(transaction, input.stored.id, {
-            ...body,
-            rooms: input.stored.rooms.map((room) => ({ ...room })),
-          });
+        : {
+            ...(await standingOf(transaction, input.stored.id, {
+              ...body,
+              rooms: input.stored.rooms.map((room) => ({ ...room })),
+            })),
+            firstSlot: firstSlot.position,
+            lastSlot: lastSlot.position,
+          };
     const { choiceOf, storedOf } = choicesOf(
       body,
       lessons,
@@ -1341,8 +1359,9 @@ async function standingOf(
     date: body.date,
     startsAt: new Date(0),
     endsAt: new Date(0),
-    firstSlot: body.firstLesson,
-    lastSlot: body.lastLesson,
+    // The positions are set once the day's slots are read (`plan`); 0 is no position.
+    firstSlot: 0,
+    lastSlot: 0,
     classIds,
     groups,
     grades: [...new Set(classes.map((one) => one.grade))].sort((a, b) => a - b),
@@ -1678,7 +1697,8 @@ export async function examsOf(
       id: exam.id,
       date: exam.date,
       firstLesson: slots.find((slot) => slot.start === minutes.start)?.lessonNumber ?? null,
-      lastLesson: slots.find((slot) => slot.end === minutes.end)?.lessonNumber ?? null,
+      lastLesson:
+        [...slots].reverse().find((slot) => slot.end === minutes.end)?.lessonNumber ?? null,
       start: minutes.start,
       end: minutes.end,
       title: exam.title,
