@@ -105,6 +105,8 @@ export type AccountKey =
   | 'screensVice'
   | 'screensDeskTeacher'
   | 'screensSchoolVice'
+  // Task 11.47: the teacher of Singing to 5 Cambridge, whose Tutor has a phone.
+  | 'contactTeacher'
   | 'statusTeacher'
   // Task 11.45: the teachers of the teacher home as design D.
   | 'homeTeacher'
