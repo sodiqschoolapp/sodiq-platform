@@ -6792,6 +6792,14 @@ export const uz: Texts<'one' | 'other'> = {
       todayLessons: 'Bugungi darslar',
       legend: 'Fanlarning qisqa nomlari',
       examShort: 'Imt',
+      // Task 11.45: the details of a lesson, on a phone and on a computer.
+      details: {
+        day: 'Kun',
+        time: 'Soat va vaqt',
+        room: 'Xona',
+        status: 'Holati',
+        topic: 'Mavzu',
+      },
     },
     // Version history (task 5.8a).
     history: {

@@ -245,6 +245,12 @@ const click = (selector: string) => {
 
 const details = () => document.querySelector('[data-details]');
 
+/** A line of the details (task 11.45): its label and its value. */
+const detailLine = (name: string): string[] =>
+  [...(details()?.querySelectorAll(`[data-detail="${name}"] > *`) ?? [])].map(
+    (one) => one.textContent ?? '',
+  );
+
 describe('the timetable views on a computer (D2, D3, D4)', () => {
   it('offers only the views the server allows', async () => {
     await openPage(viewOf({}));
@@ -342,9 +348,19 @@ describe('the timetable views on a computer (D2, D3, D4)', () => {
     click(`[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`);
     const link = await screen.findByRole('link', { name: en.timetable.views.openJournal });
     expect(link.getAttribute('href')).toBe(`/journal/${uid(900)}?date=2026-10-12`);
-    expect(document.querySelector('[data-topic]')?.textContent).toBe('Topic: Fractions');
-    expect(details()?.textContent).toContain('Monday, 12 October · Period 1 · 08:00–08:45');
-    expect(details()?.textContent).toContain('Room: Room 12');
+    expect(document.querySelector('[data-topic]')?.textContent).toBe('Fractions');
+    expect(document.querySelector('[data-detail="topic"] dt')?.textContent).toBe('Topic');
+    // Task 11.45: the lines of the details, each with its label.
+    expect(detailLine('day')).toEqual([en.timetable.views.details.day, 'Monday, 12 October']);
+    expect(detailLine('time')).toEqual([en.timetable.views.details.time, 'Period 1 · 08:00–08:45']);
+    expect(detailLine('room')).toEqual([en.timetable.views.details.room, 'Room 12']);
+    // The head on the subject's light colour, with its square; the teacher's own view leaves
+    // the teacher out.
+    const head = details()?.querySelector('[data-details-head]');
+    expect(head?.getAttribute('data-subject-colour')).toBe('blue');
+    expect(head?.className).toContain('bg-subject-blue/15');
+    expect(head?.querySelector('.bg-subject-blue')).not.toBeNull();
+    expect(head?.textContent).toBe('Mathematics · 7 Oxford');
     // A lesson with no journal asks no card and offers no link.
     click(`[data-view-grid] [data-cell="lesson-535-${uid(302)}"]`);
     await waitFor(() => {
@@ -462,7 +478,8 @@ describe('the timetable views on a computer (D2, D3, D4)', () => {
     });
     click(`[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`);
     await waitFor(() => {
-      expect(document.querySelector('[data-topic]')?.textContent).toBe('Topic: Fractions');
+      expect(document.querySelector('[data-topic]')?.textContent).toBe('Fractions');
+      expect(document.querySelector('[data-detail="topic"] dt')?.textContent).toBe('Topic');
     });
     await waitFor(() => {
       expect(
@@ -553,7 +570,8 @@ describe('the timetable views on a computer (D2, D3, D4)', () => {
     });
     click(`[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`);
     await waitFor(() => {
-      expect(details()?.textContent).toContain('Karimova Aziza');
+      // The teacher's own view leaves their name out of the head (task 11.45); the change is said.
+      expect(details()?.textContent).toContain('Replaced by Saidova Dilnoza');
     });
   });
 
@@ -764,6 +782,36 @@ describe('the timetable views on a computer (D2, D3, D4)', () => {
     });
   });
 
+  it('shows no selector where the reader has one choice, only the name (task 11.45)', async () => {
+    await openPage(viewOf({}), {
+      role: 'teacher',
+      choices: { ...CHOICES, branch: false, classes: [], rooms: [] },
+    });
+    await waitFor(() => {
+      expect(document.querySelector('[data-view-subject]')?.textContent).toBe('Karimova Aziza');
+    });
+    expect(screen.queryByRole('combobox', { name: en.timetable.views.kind_teacher })).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: en.timetable.views.kind })).toBeNull();
+  });
+
+  it('offers the selector where the reader has two choices', async () => {
+    await openPage(viewOf({}), {
+      choices: {
+        ...CHOICES,
+        teachers: [
+          { id: uid(600), kind: 'person', name: 'Karimova Aziza' },
+          { id: uid(601), kind: 'person', name: 'Saidova Dilnoza' },
+        ],
+      },
+    });
+    const select = await screen.findByRole('combobox', { name: en.timetable.views.kind_teacher });
+    expect([...select.querySelectorAll('option')].map((one) => one.textContent)).toEqual([
+      'Karimova Aziza',
+      'Saidova Dilnoza',
+    ]);
+    expect(document.querySelector('[data-view-subject]')).toBeNull();
+  });
+
   it('says so when the role has nothing to view', async () => {
     await openPage(viewOf({}), {
       role: 'teacher',
@@ -812,6 +860,42 @@ describe('the timetable views on a phone (A and C)', () => {
           .filter((one) => one.route === 'GET /api/timetable/views/teacher')
           .map((one) => one.query),
       ).toContainEqual(expect.stringMatching(/^(?=.*date=2026-10-14)(?=.*span=day)/u));
+    });
+  });
+
+  it('opens a tapped lesson of the day in a dialog with its details (task 11.45)', async () => {
+    setWindowWidth(375);
+    await openPage(
+      viewOf({
+        days: [day('2026-10-12', { slots: SOATS, soats: true })],
+        lessons: [lesson(1, { start: 540, end: 580, journalId: uid(900), status: 'in_progress' })],
+      }),
+      {
+        role: 'teacher',
+        handlers: {
+          [`GET /api/journal/lessons/${uid(301)}/card`]: () => json(CARD),
+          [`GET /api/journal/journals/${uid(900)}`]: () => json(gridOf([uid(301)])),
+        },
+      },
+    );
+    await waitFor(() => {
+      expect(document.querySelector(`[data-lesson-row="lesson-540-${uid(301)}"]`)).not.toBeNull();
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    click(`[data-lesson-row="lesson-540-${uid(301)}"]`);
+    const dialog = await screen.findByRole('dialog', { name: '7 Oxford · Mathematics' });
+    expect(dialog.querySelector('[data-details]')).not.toBeNull();
+    expect(detailLine('day')[1]).toBe('Monday, 12 October');
+    expect(detailLine('time')[1]).toBe('Period 1 · 09:00–09:40');
+    expect(detailLine('room')[1]).toBe('Room 12');
+    expect(detailLine('status')[1]).toBe(en.journal.lessonStatus.in_progress);
+    await waitFor(() => {
+      expect(detailLine('topic')[1]).toBe('Fractions');
+    });
+    expect(await screen.findByRole('link', { name: en.timetable.views.openJournal })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: en.app.close }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
     });
   });
 

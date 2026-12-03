@@ -7114,6 +7114,14 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       todayLessons: 'Уроки сегодня',
       legend: 'Краткие названия предметов',
       examShort: 'Экз',
+      // Task 11.45: the details of a lesson, on a phone and on a computer.
+      details: {
+        day: 'День',
+        time: 'Урок и время',
+        room: 'Кабинет',
+        status: 'Состояние',
+        topic: 'Тема',
+      },
     },
     // Version history (task 5.8a).
     history: {
