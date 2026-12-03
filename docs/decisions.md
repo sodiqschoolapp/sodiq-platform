@@ -65,6 +65,16 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 3 December 2026: the Tutor and their phone for the teachers of the class (task 11.47)
+
+Pull request #441, plan approved at 476e78a. The decisions confirmed by the review, in short (the full list is in the pull request and on issue #42):
+
+- **Look first.** A new area `tutor_contacts` (stop-list item 5, approved by the owner in chat on 3 December 2026): `view` for the Teacher, the Tutor and Class teacher, the Head Teacher and the Senior Head Teacher, the route deciding for the person (whatever role is chosen) the classes they teach; and for the Super Admin, the Principal and the Academic Vice Principal every class of the branch, as they read every staff phone today.
+- **Look first.** "The classes they teach" is read on the year's day, as `taughtRows` reads the load in force: a journal owned that day (`ownerOn`, so the acting teacher of a vacancy counts), a lesson of the class recorded to them today (a substitute is the lesson's teacher on its date). Never on the date shown: a teacher who taught the class before a change of the load is refused, also on that earlier lesson.
+- The Tutor shown is the one in force now in the grid, and at the lesson's start in lesson mode and in a lesson's details (approval correction 1); the acting one first (`tutorRowAt` of `packages/timetable-rules`, fed only `class_tutors`, as the Tutor lessons).
+- "Tutor" for grades 5–11, "Class teacher" for 0–4, "Acting …" while acting; the phone a `tel:` link at every width; a refusal shows nothing; not open to integration keys; an assistant read under the area's switch, the phone removed while the contact group is off; no audit entry, no migration.
+- During the build (decision 9): on a phone the line is in the day's dialog only, not in the strip under a phone's week, which must still fit one screen (`06`, On a phone).
+
 ## 3 December 2026: the teacher's day, the timetable views and the home page (task 11.45)
 
 Pull request #438, plan approved at 48094ce. The decisions confirmed by the review, in short (the full list is in the pull request and on issue #42):

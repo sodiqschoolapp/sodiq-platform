@@ -2,6 +2,17 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 3 December 2026: the Tutor and their phone for the teachers of the class (task 11.47)
+
+- Built: `GET /api/classes/tutor-contacts?journalId=|lessonId=` (area `tutor_contacts`) answers the Tutor (Class teacher in grades 0–4, acting one first) with name and phone of the classes the person teaches on the year's day or substitutes in today; the Super Admin, Principal and Academic Vice Principal read every class. `TutorContacts` draws "Tutor: name · phone" (a `tel:` link) under the journal's title (grid: now; lesson mode: the lesson shown) and in a lesson's details (not in the strip under a phone's week). Handbook `05` and `06`.
+- Tests: `tutor-contacts.test.ts` (12 route tests), `tutors.test.ts` (`tutorRowAt`), `field-filter.test.ts`, `views-page.test.tsx`, `journal-page.test.tsx`, the route lists; browser `tutor-contacts.spec.ts` at 1440 × 900 and 375 px (seed: Laylo Nazarova teaches Singing to 5 Cambridge, Tutor Gulchehra Yusupova).
+- Left out: the Tutor's phone anywhere else (the home page, a staff list for teachers): not asked.
+
+The next sessions must know:
+
+- "The classes a person teaches" for this line is `taughtAmong` of `classes/tutor-contacts.service.ts` (journal owner on the year's day, or a lesson recorded to them today); a widening of who reads the line goes there and into `tutor_contacts` together.
+- `LessonDetails` takes `tutorLine`; the views page switches it off on a phone except in the day's dialog, because the strip under a phone's week must fit 667 px.
+
 ## 3 December 2026: sign-in, search and small fixes (task 11.46)
 
 - Built: every `PasswordField` without auto-capitalise, autocorrect and spell-check, with a Cyrillic and a Caps Lock warning worked out in the browser; a hidden `autocomplete="username"` field on the own and forced change; the login trimmed and lower-cased on sign-in and in the mini app; the forced change says "Password changed" with Continue, reads the session again after a lost answer before saying "NOT changed", and an ended session lands on `/sign-in?reason=password_not_changed` (`meta.passwordChange` in `shell.tsx`). Every field 16 px below 640 px (one unlayered rule in `index.css`). The Integration keys picker and Assistant settings search fold with `findsEveryWord`. The Audit log, its one-entry reader and the forced deletes list name a staff-less account by its login (`staffless-logins.ts`); a Parent account and the personal data report keep "No name". The portal's attendance week carries `soat` (`slotNumbers`) and `summary` (`dailyAttendance`); the page writes the digest's sentence, a muted "Not marked yet" line and the soat. Handbook `01` and `10`.
