@@ -381,6 +381,30 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   await expectDetailsBelow(page, '[data-school-week]', weekHeight);
   await expectNothingCut(page, '[data-school-week]');
 
+  // Task 11.48: the Head Tutor reads the whole school's week (a Tutor no longer does) and every
+  // journal of the branch (attendance only, task 6.2), so another class's lesson offers its
+  // journal; the page scrolls to the lessons below the view (owner, 3 December 2026). The link
+  // withheld for a lesson the journal page refuses is held below on the Tutor's own week.
+  const headContext = await browser.newContext();
+  const headTutor = await headContext.newPage();
+  await signedIn(headTutor, 'screensHeadTutor');
+  await headTutor.setViewportSize(COMPUTER);
+  await headTutor.goto(`/timetable/views?kind=branch&date=${date}&span=week`);
+  const headWeek = headTutor.locator('[data-school-week]');
+  await expect(headWeek.locator('[role="row"]')).toHaveCount(30);
+  await headWeek
+    .locator('[role="row"]')
+    .filter({ hasText: '9 Oxford' })
+    .locator('[data-cell]')
+    .first()
+    .click();
+  const headStrip = headTutor.locator('[data-picked-strip]');
+  await expect(headStrip.locator('[data-details]').first()).toContainText('9 Oxford');
+  const headJournal = headStrip.getByRole('link', { name: views.openJournal }).first();
+  await expect(headJournal).toBeVisible();
+  await expect(headJournal).toBeInViewport();
+  await headContext.close();
+
   // Task 11.48 (06: "Tutors and Class teachers see the timetable of their own class, not the
   // whole school"; was: the Tutor opened the school's week). An address naming the school opens
   // the Tutor's own view with no "School" offered; the own class's week offers its journal.

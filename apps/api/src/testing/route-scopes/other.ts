@@ -351,6 +351,10 @@ export const OTHER_SCOPES: RouteScopes = {
       'edge/people-roles-accounts: "A Tutor exports the students of own class with every field the Tutor reads about them, and no other class"',
       `${TUTOR_SCOPE} > refuses a file with no row of the own class, and the consent filter`,
       `${TUTOR_SCOPE} > writes the own class only, with every group the Tutor reads, and counts the rows left out`,
+      // Task 11.48 (review correction 2): the export reads every row of the branch; a Tutor
+      // who also teaches never writes a taught student.
+      `${WHO} > exports own class only, all rows or ticked, never a taught student`,
+      `${WHO} > exports own class only, all rows or ticked`,
     ),
     {
       ...HEADS_STUDENT_LIST,
@@ -650,7 +654,11 @@ export const OTHER_SCOPES: RouteScopes = {
       roles: ['tutor', 'class_teacher'],
       scope: 'class',
       rule: '02, Tutor: "Sees the timetable of own class, not the whole school\'s" (task 11.48)',
-      refusedIn: [`${VIEWS} > lists what each role may open`, VIEWS_CLASS_TEACHER],
+      refusedIn: [
+        `${VIEWS} > lists what each role may open`,
+        VIEWS_CLASS_TEACHER,
+        VIEWS_TUTOR_HEAD,
+      ],
     },
     {
       roles: ['head_teacher', 'senior_head_teacher'],

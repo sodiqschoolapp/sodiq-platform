@@ -37,8 +37,9 @@ const refused = (response: Response, status: number, code: string) => {
 // All names are invented. Task 5.9a, pull request #197: the read-only
 // timetable views (docs/spec/06-timetable.md, Views and outputs: "Views by
 // class, by teacher, by room and the whole school; by day and by week.
-// Tutors see the school timetable and their class; Head Tutors the school
-// timetable and every class of the branch; Head Teachers and Senior Head
+// Tutors and Class teachers see the timetable of their own class, not the whole school
+// (spec change of 3 December 2026, task 11.48); Head Tutors the school timetable and every
+// class of the branch; Head Teachers and Senior Head
 // Teachers the teachers of their subjects; Principal and Vice Principals the
 // whole branch"; 02, Teacher: "Own timetable"). The clock stands at 23:55 on
 // Saturday 10 October 2026 in Tashkent; the scene's version runs from Monday
@@ -293,6 +294,16 @@ describe('the timetable views', () => {
       });
       viewOf(await view('branch', {}, headTutor.cookie));
       viewOf(await view('branch', { span: 'week' }, headTutor.cookie));
+      const headTutorChoices = viewChoicesSchema.parse(
+        (
+          await t.get(
+            query('/api/timetable/views/choices', { date: NEXT_MONDAY }),
+            s.branch,
+            headTutor.cookie,
+          )
+        ).body,
+      );
+      expect(headTutorChoices.branch).toBe(true);
     });
 
     // Task 11.48 (02, Tutor: "an acting Tutor also the acting class for that period"): the

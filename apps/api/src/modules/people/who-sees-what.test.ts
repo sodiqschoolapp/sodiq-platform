@@ -10,7 +10,9 @@ import { dayTemplatesKit, type DayTemplatesKit } from '../../testing/day-templat
 import { LoadKit } from '../../testing/load-kit.js';
 import { MembersKit } from '../../testing/members-kit.js';
 import { errorCode } from '../../testing/sign-in-kit.js';
+import { jpegOf } from '../../testing/photos-kit.js';
 import { binary, fileOf } from '../../testing/xlsx-kit.js';
+import { MemoryPhotoStore } from './photo-store.js';
 
 const refusedWith = (response: Response, status: number, code: string) => {
   expect(response.status, JSON.stringify(response.body)).toBe(status);
@@ -66,7 +68,7 @@ describe('who sees what: the students a Teacher teaches', () => {
   }
 
   beforeAll(async () => {
-    t = await dayTemplatesKit();
+    t = await dayTemplatesKit({ photoStore: new MemoryPhotoStore() });
     load = new LoadKit(t.database.migrator);
     members = new MembersKit(t.database.migrator, await load.classes.account());
     const year = await load.classes.year(t.north);
@@ -422,6 +424,7 @@ describe('who sees what: the students a Teacher teaches', () => {
       expect(refused.status, JSON.stringify(refused.body)).toBe(403);
       // Task 11.48: her list is own class and the students she teaches, nobody else.
       expect(await listedIds(classTeacher)).toEqual([inLondon, taughtByBoth].sort());
+      expect((await listed(classTeacher)).listScope).toBe('own_classes');
     });
   });
 
@@ -467,9 +470,19 @@ describe('who sees what: the students a Teacher teaches', () => {
     });
 
     it('opens the photo of own class and of a taught student, refuses any other', async () => {
-      // No photo stored: past the scope, 404.
+      const jpeg = jpegOf(600, 800);
+      for (const id of [elsewhere, taughtByBoth, classmate]) {
+        const stored = await request(t.kit.server)
+          .put(`/api/people/students/${id}/photo`)
+          .set('Cookie', t.admin)
+          .set(BRANCH_HEADER, t.north)
+          .set('Content-Type', 'image/jpeg')
+          .send(jpeg);
+        expect(stored.status, JSON.stringify(stored.body)).toBe(204);
+      }
       for (const id of [elsewhere, taughtByBoth]) {
-        refusedWith(await get(`/api/people/students/${id}/photo`, tutorTeacher), 404, 'not_found');
+        const photo = await get(`/api/people/students/${id}/photo`, tutorTeacher);
+        expect(photo.status).toBe(200);
       }
       refusedWith(
         await get(`/api/people/students/${classmate}/photo`, tutorTeacher),
@@ -503,13 +516,16 @@ describe('who sees what: the students a Teacher teaches', () => {
         branchId: t.north,
         validFrom: from,
       });
-      return { cookie: browser.cookie, assignmentId: given.id };
+      return { cookie: browser.cookie, assignmentId: given.id, accountId: browser.account.id };
     };
 
     beforeAll(async () => {
       const own = await holder('Shoira', 'Nematova', 'tutor');
       await load.classes.tutorRow(t.north, oxfordId, own.assignmentId, { from });
       tutorAlone = own.cookie;
+      // The same person is a Tutor in the south too, with no class there: the south list is
+      // decided by the scope (own classes there: none), not only by the branch of the request.
+      await t.kit.giveRole(own.accountId, { role: 'tutor', branchId: t.south, validFrom: from });
       // 7 Yale: a Tutor whose row ended on 5 October, then acting Tutors before, now and later.
       const ended = await holder('Bekzod', 'Hakimov', 'tutor');
       await load.classes.tutorRow(t.north, yaleId, ended.assignmentId, {
@@ -549,7 +565,12 @@ describe('who sees what: the students a Teacher teaches', () => {
       expect(list.listScope).toBe('own_classes');
       expect(list.students.map((one) => one.id)).toEqual([inClass]);
       expect(list.students[0]?.opens).toBe(true);
-      expect(await listedIds(tutorAlone)).not.toContain(inSouth);
+      const south = await t.get('/api/people/students', t.south, tutorAlone);
+      expect(south.status, JSON.stringify(south.body)).toBe(200);
+      expect(studentListSchema.parse(south.body).students.map((one) => one.id)).not.toContain(
+        inSouth,
+      );
+      expect(studentListSchema.parse(south.body).students).toEqual([]);
       // The row ended on 5 October: 7 Yale is not own any more.
       expect(await listedIds(former)).toEqual([]);
     });
@@ -591,6 +612,24 @@ describe('who sees what: the students a Teacher teaches', () => {
           selection: 'ticked',
         }),
       ).toEqual(await uidsOf([inClass]));
+    });
+
+    // Decision 8 (rights add up, edge/people-roles-accounts): a Tutor who is also a Head Teacher
+    // lists the branch through the Head Teacher row, reads its counter and any photo.
+    it('lists the branch to a Tutor who is also a Head Teacher', async () => {
+      const both = await holder('Akmal', 'Yoqubov', 'tutor');
+      await t.kit.giveRole(both.accountId, {
+        role: 'head_teacher',
+        branchId: t.north,
+        validFrom: from,
+      });
+      const list = await listed(both.cookie);
+      expect(list.listScope).toBe('branch');
+      expect(list.students.map((one) => one.id)).toEqual(
+        expect.arrayContaining([inClass, classmate, elsewhere, inParis]),
+      );
+      expect((await get('/api/people/students/no-class', both.cookie)).status).toBe(200);
+      expect((await get(`/api/people/students/${classmate}/photo`, both.cookie)).status).toBe(200);
     });
   });
 });

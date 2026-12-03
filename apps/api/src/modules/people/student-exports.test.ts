@@ -333,6 +333,14 @@ describe('the student export, the consent list and the "No class" counter', () =
       }
     });
 
+    // Task 11.48: the counter of the whole branch stays with its readers; the Head Tutor among them.
+    it('is open to the Head Tutor and the Academic Vice Principal', async () => {
+      for (const cookie of [headTutor, t.vicePrincipal]) {
+        const response = await t.get('/api/people/students/no-class', t.north, cookie);
+        expect(response.status, JSON.stringify(response.body)).toBe(200);
+      }
+    });
+
     it('is refused to a role that reads no student', async () => {
       for (const cookie of [t.teacher, nurse]) {
         const response = await t.get('/api/people/students/no-class', t.north, cookie);
