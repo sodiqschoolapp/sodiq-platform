@@ -678,12 +678,30 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
             role="columnheader"
             className={cn(
               STICKY_TOP,
-              'truncate rounded-sm px-1 text-center font-semibold',
+              'grid min-w-0 rounded-sm px-1 text-center font-semibold',
               day.date === view.today && TODAY,
             )}
             data-today={day.date === view.today ? 'true' : undefined}
           >
-            {shortDay(day.date)} {schoolDateText(day.date, language, false)}
+            <span className="block truncate">
+              {shortDay(day.date)} {schoolDateText(day.date, language, false)}
+            </span>
+            {/* The soats of the day's strip, each over its column (owner, 3 December 2026: "we
+                should have period numbers at top"); the cells name their soat to a screen reader. */}
+            <span
+              aria-hidden="true"
+              className="grid gap-px font-normal text-muted-foreground tabular-nums"
+              style={{
+                gridTemplateColumns: `repeat(${String(Math.max(rows.length, 1))}, minmax(0, 1fr))`,
+              }}
+              data-soat-numbers=""
+            >
+              {rows.map((row) => (
+                <span key={row.key} className="truncate" title={rowTime(row) ?? ''}>
+                  {row.number ?? (row.start === null ? '' : timeText(row.start))}
+                </span>
+              ))}
+            </span>
           </span>
         ))}
         {view.classes.map((one) => (

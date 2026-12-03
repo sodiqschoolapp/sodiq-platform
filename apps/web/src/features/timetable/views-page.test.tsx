@@ -774,6 +774,14 @@ describe('the timetable views on a computer (D2, D3, D4)', () => {
     expect(legend).toEqual(['MatMathematics', 'PhyPhysics']);
     // Each day is a strip of the two soats: Monday's second is free.
     expect(document.querySelectorAll('[data-school-week] [data-free="true"]')).toHaveLength(2);
+    // The soat numbers over each day's strip (owner, 3 December 2026), one per column.
+    const numbers = [...document.querySelectorAll('[data-school-week] [data-soat-numbers]')].map(
+      (one) => [...one.children].map((child) => child.textContent),
+    );
+    expect(numbers).toEqual([
+      ['1', '2'],
+      ['1', '2'],
+    ]);
     click(`[data-school-week] [data-cell="${uid(101)}-lesson-535-${uid(302)}"]`);
     await waitFor(() => {
       expect(document.querySelector('[data-picked-strip] [data-details]')?.textContent).toContain(
