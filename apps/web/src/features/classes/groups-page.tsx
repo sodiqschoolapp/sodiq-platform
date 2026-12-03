@@ -28,6 +28,7 @@ import { PageHeader } from '@/components/page-header';
 import { PageLink } from '@/components/page-links';
 import { Button } from '@/components/ui/button';
 import { CHECKBOX, CHECKBOX_TARGET, PANEL } from '@/components/ui/control';
+import { Segmented } from '@/components/ui/segmented';
 import { useView } from '@/features/access/use-view';
 import { sessionQuery } from '@/features/auth/session';
 import { nameOf, yearsQuery } from '@/features/setup/setup-api';
@@ -135,22 +136,19 @@ export function GroupsPage() {
   };
   const views = (
     <div className="mb-3 flex flex-wrap items-center gap-3">
-      <Button
-        variant={bySet ? 'default' : 'secondary'}
-        onClick={() => {
-          void navigate({ to: '/groups', search: {} });
+      {/* One choice of two views: the segmented control of docs/design-system.md, as the other
+          pages' Classes or Groups, never two filled buttons (owner, 3 December 2026). */}
+      <Segmented
+        label={t('groups.set.views')}
+        options={[
+          { value: 'sets', label: t('groups.set.bySet') },
+          { value: 'groups', label: t('groups.set.allGroups') },
+        ]}
+        value={bySet ? 'sets' : 'groups'}
+        onChange={(value) => {
+          void navigate({ to: '/groups', search: value === 'groups' ? { by: 'groups' } : {} });
         }}
-      >
-        {t('groups.set.bySet')}
-      </Button>
-      <Button
-        variant={bySet ? 'secondary' : 'default'}
-        onClick={() => {
-          void navigate({ to: '/groups', search: { by: 'groups' } });
-        }}
-      >
-        {t('groups.set.allGroups')}
-      </Button>
+      />
       {bySet && (
         <label className={`${CHECKBOX_TARGET} text-sm`}>
           <input

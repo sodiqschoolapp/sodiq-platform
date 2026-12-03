@@ -44,7 +44,7 @@ export function RoleSwitcher() {
             title={t('switcher.roleButton', { role: roleName })}
             // A quiet button: only a field has a border (docs/design-system.md, Buttons).
             className={cn(
-              'flex h-10 max-w-60 min-w-0 shrink-0 items-center gap-1 rounded-lg pr-2 pl-3 text-left text-sm font-semibold whitespace-nowrap text-foreground hover:bg-accent aria-expanded:bg-accent max-sm:h-11',
+              'flex h-10 max-w-60 min-w-0 shrink-0 items-center max-sm:shrink gap-1 rounded-lg pr-2 pl-3 text-left text-sm font-semibold whitespace-nowrap text-foreground hover:bg-accent aria-expanded:bg-accent max-sm:h-11',
               QUICK,
               FOCUS_RING,
             )}

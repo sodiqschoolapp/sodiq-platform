@@ -450,7 +450,7 @@ function ViewBody({
 
   if (phone && view.kind !== 'branch') {
     return (
-      <div className="grid gap-1">
+      <div className={cn('grid gap-1', view.span === 'week' && details !== null && 'gap-0.5')}>
         {view.span === 'day' ? (
           // A: the list fills the screen; a tapped lesson opens its details in a dialog (task
           // 11.45, plan decision 6).
@@ -486,7 +486,7 @@ function ViewBody({
             {details === null ? (
               head
             ) : (
-              <div className="rounded-lg bg-card px-2 py-1">{details}</div>
+              <div className="rounded-lg bg-card px-2 py-1 max-sm:p-0">{details}</div>
             )}
           </>
         )}

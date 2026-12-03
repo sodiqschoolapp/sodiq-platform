@@ -5,13 +5,15 @@ import {
   type RoomStatus,
   type RoomType,
 } from '@sodiq/shared';
-import { Link } from '@tanstack/react-router';
+import { LocationCityIcon } from '@/components/icons';
+import { PageLink } from '@/components/page-links';
+
 import { cn } from 'cn';
 import { useMemo, useRef, type KeyboardEvent } from 'react';
 import { useScrollRow } from '@/components/scroll-row';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/states';
-import { buttonVariants } from '@/components/ui/button';
+
 import { FOCUS_RING, PANEL, QUICK } from '@/components/ui/control';
 import { Select } from '@/components/ui/select';
 
@@ -97,9 +99,9 @@ export function RoomsByFloor({
       <EmptyState
         text={t('setup.rooms.noActiveBuilding')}
         action={
-          <Link to="/setup/buildings" className={buttonVariants({ variant: 'secondary' })}>
+          <PageLink to="/setup/buildings" icon={LocationCityIcon}>
             {t('setup.rooms.goToBuildings')}
-          </Link>
+          </PageLink>
         }
       />
     );

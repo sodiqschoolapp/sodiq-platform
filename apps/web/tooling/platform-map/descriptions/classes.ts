@@ -136,8 +136,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     "Shows how many students of the set's classes are in no group of its subject today.",
   'features/classes/group-sets-list.tsx#column:groups.set.exemptCount':
     'Shows how many students are fully exempt from the subject and in no group today.',
-  'features/classes/groups-page.tsx#button:groups.set.bySet': 'Shows the groups by set.',
-  'features/classes/groups-page.tsx#button:groups.set.allGroups': 'Shows the list of every group.',
+  'features/classes/groups-page.tsx#tab:groups.set.views':
+    'Switches the page between the groups by set and the list of every group.',
   'features/classes/groups-page.tsx#button:groups.add': 'Opens the form of a new group.',
   'features/classes/groups-page.tsx#button:groups.cancel':
     'Closes the new group form without saving.',

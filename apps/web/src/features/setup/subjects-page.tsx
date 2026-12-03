@@ -7,8 +7,9 @@ import {
   type Subject,
   type SubjectRecord,
 } from '@sodiq/shared';
+import { UploadFileIcon } from '@/components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, branchHeader } from '@/api/client';
@@ -23,8 +24,9 @@ import {
   type ListSearch,
 } from '@/components/list/list-state';
 import { PageHeader } from '@/components/page-header';
+import { PageLink } from '@/components/page-links';
 import { ErrorState } from '@/components/states';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { useView } from '@/features/access/use-view';
 import { divisionsQuery, nameOf } from './setup-api';
 import { SubjectChip } from './subject-colour';
@@ -271,9 +273,9 @@ export function SubjectsPage() {
       )}
       {/* The import from the system's template (#316): it creates subjects and sets their weights. */}
       {canEdit && (
-        <Link to="/setup/subjects/import" className={buttonVariants({ variant: 'secondary' })}>
+        <PageLink to="/setup/subjects/import" icon={UploadFileIcon}>
           {t('setup.subjectImport.open')}
-        </Link>
+        </PageLink>
       )}
       <Button
         id={newRecord.buttonId}
