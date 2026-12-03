@@ -19,7 +19,14 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { AuthPage, FRAME_BUTTON_SIZE } from './auth-page';
 import { FailureAlert } from '@/components/failure-alert';
 import { useWaiting } from './form-helpers';
-import { refreshSession, sessionQuery, STEP_PATH, stepOf, type Step } from './session';
+import {
+  PASSWORD_CHANGED_KEY,
+  refreshSession,
+  sessionQuery,
+  STEP_PATH,
+  stepOf,
+  type Step,
+} from './session';
 import { rememberTrustAsked } from './trust-asked';
 import { useSignOut } from './use-sign-out';
 import { telegramLaunchData } from '@/features/portal/telegram';
@@ -88,7 +95,7 @@ export function PasswordPage() {
     meta: forced ? { passwordChange: true } : undefined,
     onSuccess: async () => {
       if (forced) {
-        setOutcome({ kind: 'changed', next: await nextStep() });
+        stood(await nextStep());
         return;
       }
       await refreshSession(queryClient);
@@ -118,7 +125,7 @@ export function PasswordPage() {
           } else if (after.mustChangePassword) {
             setOutcome({ kind: 'not_changed' });
           } else {
-            setOutcome({ kind: 'changed', next: stepOf(after) });
+            stood(stepOf(after));
           }
         } catch {
           setOutcome({ kind: 'not_known' });
@@ -126,6 +133,12 @@ export function PasswordPage() {
       }
     },
   });
+
+  /** The forced change stood: "Password changed" until Continue, whatever re-checks the route. */
+  function stood(next: Step) {
+    queryClient.setQueryData(PASSWORD_CHANGED_KEY, true);
+    setOutcome({ kind: 'changed', next });
+  }
 
   /** The step the session owes after the change stood; the home page when it cannot be read. */
   async function nextStep(): Promise<Step> {
@@ -208,6 +221,7 @@ export function PasswordPage() {
             size={size}
             autoFocus
             onClick={() => {
+              queryClient.removeQueries({ queryKey: PASSWORD_CHANGED_KEY, exact: true });
               void navigate({ to: STEP_PATH[outcome.next] });
             }}
           >

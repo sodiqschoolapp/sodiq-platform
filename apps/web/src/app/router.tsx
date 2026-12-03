@@ -29,7 +29,13 @@ import { CodePage } from '@/features/auth/code-page';
 import { ForgotPasswordPage } from '@/features/auth/forgot-password-page';
 import { ResetPasswordPage } from '@/features/auth/reset-password-page';
 import { PasswordPage } from '@/features/auth/password-page';
-import { sessionQuery, STEP_PATH, stepOf, type Step } from '@/features/auth/session';
+import {
+  PASSWORD_CHANGED_KEY,
+  sessionQuery,
+  STEP_PATH,
+  stepOf,
+  type Step,
+} from '@/features/auth/session';
 import { SetUpPage } from '@/features/auth/set-up-page';
 import { SampleListPage, sampleSearch } from '@/features/sample/sample-list-page';
 import { BranchPage } from '@/features/setup/branch-page';
@@ -240,6 +246,10 @@ const passwordRoute = createRoute({
   // page is inside the layout (task 0.8d); a bookmark of this address still
   // lands there.
   beforeLoad: async ({ context }): Promise<void> => {
+    // Task 11.46: "Password changed" stays until Continue.
+    if (context.queryClient.getQueryData(PASSWORD_CHANGED_KEY) === true) {
+      return;
+    }
     const step = stepOf(await context.queryClient.fetchQuery(sessionQuery));
     if (step === 'none') {
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router's way to redirect

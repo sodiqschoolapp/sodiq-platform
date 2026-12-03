@@ -913,6 +913,40 @@ describe('the outcome of a forced change (task 11.46, item 1)', () => {
     press(en.password.submit);
   };
 
+  it('keeps "Password changed" when the route is checked again before Continue (a parent)', async () => {
+    let session = sessionOf({
+      kind: 'parent',
+      mustChangePassword: true,
+      assignments: [],
+      branches: [],
+    });
+    fakeApi({
+      'GET /api/auth/session': () => json(session),
+      'POST /api/auth/password': () => {
+        session = sessionOf({ kind: 'parent', assignments: [], branches: [] });
+        return nothing();
+      },
+      'GET /api/portal/children': () => json({ children: [] }),
+    });
+    const { router } = renderApp('/password');
+    await heading(en.password.titleForced);
+    fill();
+    await screen.findByText(en.password.changedForced);
+    // The live connection's end or a refused call checks the route again (`shell.tsx`).
+    await router.invalidate();
+    expect(router.state.location.pathname).toBe('/password');
+    expect(screen.getByText(en.password.changedForced)).toBeDefined();
+    press(en.password.continue);
+    await waitFor(() => {
+      expect(router.state.location.pathname).not.toBe('/password');
+    });
+    // Once gone on, the address follows the session again.
+    await router.navigate({ to: '/password' });
+    await waitFor(() => {
+      expect(router.state.location.pathname).not.toBe('/password');
+    });
+  });
+
   it('says the password was NOT changed when the answer is lost and the change is still owed', async () => {
     fakeApi({
       'GET /api/auth/session': () => json(sessionOf({ mustChangePassword: true })),
