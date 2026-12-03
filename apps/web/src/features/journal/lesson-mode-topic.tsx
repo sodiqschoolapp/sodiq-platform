@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { failureText } from '@/api/failure-text';
 import { CheckCircleIcon, ErrorIcon } from '@/components/icons';
 import { useUnsentEntry } from '@/components/unsent/unsent-changes';
 import { Button } from '@/components/ui/button';
@@ -147,6 +148,8 @@ function TopicInput({
   const [typed, setTyped] = useState<Base>(start.typed);
   const [state, setState] = useState<SaveState | undefined>(undefined);
   const [changed, setChanged] = useState(false);
+  // A refusal about the value or the lesson, said under the field; the text stays (finding 1).
+  const [refused, setRefused] = useState<unknown>(null);
   const [asking, setAsking] = useState(false);
   const base = useRef<Base>(start.base);
   // The base as drawn: whether the field holds something unsent.
@@ -218,6 +221,10 @@ function TopicInput({
       }
       again.current = false;
       setState('failed');
+      if (typeof answer === 'object') {
+        setRefused(answer.refused);
+        return;
+      }
       if (answer === 'changed') {
         setChanged(true);
         setAsking(true);
@@ -259,7 +266,12 @@ function TopicInput({
           label: t('journal.lessonMode.topicUnsent'),
           state: state === 'failed' ? 'failed' : 'typed',
           discard: () => {
+            // Leaving without saving: nothing more is sent (code review finding 7).
+            stopTimer();
             writeDraft(draftKey, null);
+            latest.current = base.current;
+            setTyped(base.current);
+            setState(undefined);
           },
           focus: () => {
             input.current?.focus();
@@ -276,6 +288,7 @@ function TopicInput({
     setTyped(next);
     setState(undefined);
     setChanged(false);
+    setRefused(null);
     if (unsentOf(next)) {
       writeDraft(draftKey, {
         ...next,
@@ -335,8 +348,8 @@ function TopicInput({
             data-lesson-mode-topic-field="true"
             data-save-state={state}
             onClick={() => {
-              // `07`, Saving: "not saved (tap to try again)".
-              if (state === 'failed') retry();
+              // `07`, Saving: "not saved (tap to try again)"; a refusal is not sent again.
+              if (state === 'failed' && refused === null) retry();
             }}
             onChange={(event) => {
               type({ ...latest.current, topic: event.target.value });
@@ -349,7 +362,11 @@ function TopicInput({
           </span>
         </span>
       </label>
-      <TopicStateLine state={state} onRetry={retry} />
+      <TopicStateLine
+        state={state}
+        refusal={refused === null ? null : failureText(t, refused)}
+        onRetry={retry}
+      />
       {asking && (
         <TopicChangedDialog
           saved={lesson.topic ?? ''}
@@ -385,7 +402,16 @@ function TopicInput({
 }
 
 /** "Saving…", "Saved" or "Not saved · tap to try again", on a line that is always there. */
-function TopicStateLine({ state, onRetry }: { state: SaveState | undefined; onRetry: () => void }) {
+function TopicStateLine({
+  state,
+  refusal,
+  onRetry,
+}: {
+  state: SaveState | undefined;
+  /** The refusal of the server, in place of "tap to try again": the same text would be refused. */
+  refusal: string | null;
+  onRetry: () => void;
+}) {
   const { t } = useTranslation();
   return (
     <p
@@ -408,7 +434,15 @@ function TopicStateLine({ state, onRetry }: { state: SaveState | undefined; onRe
           <span>{t('journal.lessonMode.topicState.saved')}</span>
         </>
       )}
-      {state === 'failed' && (
+      {state === 'failed' && refusal !== null && (
+        <>
+          <ErrorIcon className="size-4 shrink-0" aria-hidden="true" />
+          <span className="truncate" data-lesson-mode-topic-refusal="true">
+            {refusal}
+          </span>
+        </>
+      )}
+      {state === 'failed' && refusal === null && (
         <>
           <ErrorIcon className="size-4 shrink-0" aria-hidden="true" />
           <span>{t('journal.lessonMode.topicState.notSaved')}</span>

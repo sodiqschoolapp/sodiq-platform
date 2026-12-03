@@ -136,7 +136,15 @@ export interface TopicSave {
   baseCode?: string | null;
 }
 
-export type TopicSaved = 'saved' | 'changed' | 'failed';
+/**
+ * `saved`; `changed` when someone else saved another topic since the base; `failed` with no
+ * answer or a fault of the server (sent again by a tap); `refused` with the refusal about the
+ * value or the lesson, shown under the field (task 11.44, code review finding 1).
+ */
+export type TopicSaved = 'saved' | 'changed' | 'failed' | { refused: unknown };
+
+/** Faults that a later try may not meet: no answer, or the server's own failure. */
+const AGAIN_LATER = new Set(['no_answer', 'internal_error']);
 
 /** A typed number on its way: the key is made once and sent again on a retry. */
 interface TypedNumber {
@@ -543,8 +551,15 @@ export function useWorksEntry(
       await invalidateJournal(queryClient);
       return 'saved';
     } catch (error) {
+      if (error instanceof ApiFailure && error.code === 'plan_item_stale') {
+        // The topic someone else saved is read before the person is asked (review finding 5).
+        await invalidateJournal(queryClient);
+        return 'changed';
+      }
       void invalidateJournal(queryClient);
-      return error instanceof ApiFailure && error.code === 'plan_item_stale' ? 'changed' : 'failed';
+      return error instanceof ApiFailure && !AGAIN_LATER.has(error.code)
+        ? { refused: error }
+        : 'failed';
     }
   };
 

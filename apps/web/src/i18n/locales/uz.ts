@@ -9237,6 +9237,7 @@ export const uz: Texts<'one' | 'other'> = {
         label: 'Shu turdagi ishlar',
         choose: 'Ish',
         option: '{{title}} · {{count}}',
+        count: '{{done}}/{{of}}',
         new: {
           classwork: 'Yangi sinf ishi',
           homework: 'Yangi uy ishi',

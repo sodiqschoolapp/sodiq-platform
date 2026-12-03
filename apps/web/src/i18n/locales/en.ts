@@ -9157,6 +9157,7 @@ export const en = {
         label: 'Works of this kind',
         choose: 'Work',
         option: '{{title}} · {{count}}',
+        count: '{{done}}/{{of}}',
         new: {
           classwork: 'New classwork',
           homework: 'New homework',

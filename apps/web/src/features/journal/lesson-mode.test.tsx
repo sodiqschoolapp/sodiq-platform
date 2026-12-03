@@ -158,6 +158,8 @@ interface Options {
   photos?: number[];
   /** Task 11.44: the stored topic of the lesson of 27 October. */
   topic?: string;
+  /** Task 11.44: someone else saves this topic just before the first topic save, refused as changed. */
+  staleTopic?: string;
 }
 
 const NAMES: [string, string][] = [
@@ -217,7 +219,7 @@ const gridOf = (options: Options = {}): JournalGrid => {
         number,
         folded: number === null,
         photoId: (options.photos ?? []).includes(at + 1) ? uid(900 + at) : null,
-      } as unknown as JournalStudent;
+      };
     }),
     absences: [],
     reminders: [],
@@ -239,6 +241,7 @@ function open(options: Options = {}, extra: Parameters<typeof fakeApi>[0] = {}) 
   setWindowWidth(375);
   // The journal as the server holds it: a mark saved is read back.
   const grid = gridOf(options);
+  let staled = false;
   const calls = fakeApi({
     'GET /api/auth/session': () =>
       json(sessionOf({ assignments: [{ role: options.role ?? 'teacher', branchId: NORTH.id }] })),
@@ -284,6 +287,11 @@ function open(options: Options = {}, extra: Parameters<typeof fakeApi>[0] = {}) 
       }),
     // The topic saved is read back (task 11.44: the read after a save keeps the field).
     [`PUT ${R}/topic`]: (body) => {
+      if (options.staleTopic !== undefined && !staled) {
+        staled = true;
+        Object.assign(grid.lessons[1] ?? {}, { topic: options.staleTopic });
+        return refusal('plan_item_stale', 409);
+      }
       const topic = (body as { topic: string }).topic;
       Object.assign(grid.lessons[1] ?? {}, { topic });
       return json({ itemId: uid(73), topic, topicCode: null });
@@ -1047,13 +1055,13 @@ describe('task 11.44: the three tabs and the works of a kind', () => {
     expect(choices.map((one) => one.textContent)).toEqual(['Work 1' + '1/2', 'Work 2' + '1/2']);
     fireEvent.click(choices[1] as HTMLElement);
     expect(
-      (screen.getByRole('textbox', { name: en.journal.works.classworkTitle }) as HTMLInputElement)
+      screen.getByRole<HTMLInputElement>('textbox', { name: en.journal.works.classworkTitle })
         .value,
     ).toBe('Work 2');
     fireEvent.click(tab(/^Attendance/));
     fireEvent.click(tab(/^Classwork/));
     expect(
-      (screen.getByRole('textbox', { name: en.journal.works.classworkTitle }) as HTMLInputElement)
+      screen.getByRole<HTMLInputElement>('textbox', { name: en.journal.works.classworkTitle })
         .value,
     ).toBe('Work 2');
   });
@@ -1069,7 +1077,7 @@ describe('task 11.44: the three tabs and the works of a kind', () => {
       target: { value: (select as HTMLSelectElement).options[4]?.value },
     });
     expect(
-      (screen.getByRole('textbox', { name: en.journal.works.classworkTitle }) as HTMLInputElement)
+      screen.getByRole<HTMLInputElement>('textbox', { name: en.journal.works.classworkTitle })
         .value,
     ).toBe('Work 5');
   });
@@ -1119,9 +1127,14 @@ describe('task 11.44: the topic saved while typing', () => {
     await section();
     field().focus();
     fireEvent.change(field(), { target: { value: 'Fractions a' } });
-    fireEvent.change(field(), { target: { value: 'Fractions and' } });
-    // Nothing is sent before the pause; the draft is kept in the tab at once.
+    // Nothing is sent before the pause: 500 ms after a key, and 500 ms after the next key (the
+    // pause starts again with each key, so 1,000 ms after the first one nothing is sent yet).
+    await new Promise((resolve) => setTimeout(resolve, 500));
     expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(0);
+    fireEvent.change(field(), { target: { value: 'Fractions and' } });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(0);
+    // The draft is kept in the tab at once.
     expect(JSON.parse(window.sessionStorage.getItem(KEY) ?? 'null')).toEqual({
       topic: 'Fractions and',
       code: '',
@@ -1144,6 +1157,9 @@ describe('task 11.44: the topic saved while typing', () => {
     expect(window.sessionStorage.getItem(KEY)).toBeNull();
     expect(document.activeElement).toBe(field());
     expect((field() as HTMLInputElement).value).toBe('Fractions and');
+    // One save, whatever time passes after it.
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(1);
   });
 
   it('saves at once on Enter, with no second save after the pause', async () => {
@@ -1233,21 +1249,14 @@ describe('task 11.44: the topic saved while typing', () => {
 
   it('asks when someone else changed the topic: "Save mine" sends on the saved topic, and a retry asks again', async () => {
     window.sessionStorage.clear();
-    let stale = true;
-    const calls = open(
-      {},
-      {
-        [`PUT ${R}/topic`]: (body) =>
-          stale
-            ? refusal('plan_item_stale', 409)
-            : json({ itemId: uid(73), topic: (body as { topic: string }).topic, topicCode: null }),
-      },
-    );
+    const calls = open({ staleTopic: 'Theirs' });
     await section();
     fireEvent.change(field(), { target: { value: 'Mine' } });
     fireEvent.blur(field());
     let dialog = await screen.findByRole('dialog');
     expect(dialog.querySelector('[data-topic-typed]')?.textContent).toBe('Mine');
+    // The topic someone else saved is read before the question (code review finding 5).
+    expect(dialog.querySelector('[data-topic-saved]')?.textContent).toBe('Theirs');
     fireEvent.keyDown(dialog, { key: 'Escape' });
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
@@ -1256,7 +1265,6 @@ describe('task 11.44: the topic saved while typing', () => {
     fireEvent.click(screen.getByRole('button', { name: en.journal.lessonMode.topicState.retry }));
     dialog = await screen.findByRole('dialog');
     expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(1);
-    stale = false;
     fireEvent.click(
       within(dialog).getByRole('button', { name: en.journal.lessonMode.topicChanged.saveMine }),
     );
@@ -1265,13 +1273,13 @@ describe('task 11.44: the topic saved while typing', () => {
     });
     expect(posts(calls, `PUT ${R}/topic`)[1]?.body).toEqual({
       topic: 'Mine',
-      baseTopic: 'Fractions',
+      baseTopic: 'Theirs',
     });
   });
 
   it('"Keep the saved one" takes the saved topic and drops the draft', async () => {
     window.sessionStorage.clear();
-    open({}, { [`PUT ${R}/topic`]: () => refusal('plan_item_stale', 409) });
+    open({ staleTopic: 'Theirs' });
     await section();
     fireEvent.change(field(), { target: { value: 'Mine' } });
     fireEvent.blur(field());
@@ -1279,7 +1287,7 @@ describe('task 11.44: the topic saved while typing', () => {
     fireEvent.click(
       within(dialog).getByRole('button', { name: en.journal.lessonMode.topicChanged.keepSaved }),
     );
-    expect((field() as HTMLInputElement).value).toBe('Fractions');
+    expect((field() as HTMLInputElement).value).toBe('Theirs');
     expect(window.sessionStorage.getItem(KEY)).toBeNull();
   });
 
@@ -1298,6 +1306,81 @@ describe('task 11.44: the topic saved while typing', () => {
         baseTopic: 'Fractions',
       });
     });
+  });
+
+  it('asks about a draft put back after a reload when someone else changed the topic since', async () => {
+    window.sessionStorage.clear();
+    window.sessionStorage.setItem(
+      KEY,
+      JSON.stringify({ topic: 'Typed before', code: '', baseTopic: 'Fractions', baseCode: '' }),
+    );
+    open({ staleTopic: 'Theirs' });
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.querySelector('[data-topic-saved]')?.textContent).toBe('Theirs');
+    expect(dialog.querySelector('[data-topic-typed]')?.textContent).toBe('Typed before');
+    expect(stateOf()).toBe('failed');
+    expect((field() as HTMLInputElement).value).toBe('Typed before');
+  });
+
+  it('names the topic in the unsent banner while it is typed and not saved', async () => {
+    window.sessionStorage.clear();
+    open();
+    await section();
+    fireEvent.change(field(), { target: { value: 'Typed' } });
+    expect(await screen.findByRole('button', { name: en.unsent.typed })).toBeTruthy();
+  });
+
+  it('takes in a topic read later into a field with nothing unsent, and saves on it as its base', async () => {
+    window.sessionStorage.clear();
+    const grid = { topic: 'Fractions' };
+    let reads = 0;
+    const calls = open(
+      {},
+      {
+        [`GET /api/journal/journals/${JOURNAL}`]: () => {
+          reads += 1;
+          const read = gridOf({});
+          // From the second read on, someone else's topic is stored.
+          if (reads > 1) grid.topic = 'Theirs';
+          Object.assign(read.lessons[1] ?? {}, { topic: grid.topic });
+          return json(read);
+        },
+      },
+    );
+    await section();
+    // A mark saved reads the journal again.
+    fireEvent.click(within(rowOf(1)).getByRole('button', { name: markName('Present') }));
+    await waitFor(() => {
+      expect((field() as HTMLInputElement).value).toBe('Theirs');
+    });
+    fireEvent.change(field(), { target: { value: 'Theirs, and more' } });
+    fireEvent.blur(field());
+    await waitFor(() => {
+      expect(posts(calls, `PUT ${R}/topic`)[0]?.body).toEqual({
+        topic: 'Theirs, and more',
+        baseTopic: 'Theirs',
+      });
+    });
+  });
+
+  it('says a refusal of the server under the field, keeps the text, and does not send it again on a tap', async () => {
+    window.sessionStorage.clear();
+    const calls = open({}, { [`PUT ${R}/topic`]: () => refusal('plan_closed', 409) });
+    await section();
+    fireEvent.change(field(), { target: { value: 'Refused' } });
+    fireEvent.blur(field());
+    await waitFor(() => {
+      expect(document.querySelector('[data-lesson-mode-topic-refusal]')?.textContent).toBe(
+        en.errors.plan_closed,
+      );
+    });
+    expect((field() as HTMLInputElement).value).toBe('Refused');
+    expect(
+      screen.queryByRole('button', { name: en.journal.lessonMode.topicState.retry }),
+    ).toBeNull();
+    fireEvent.click(field());
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(1);
   });
 
   it("never puts back another account's draft", async () => {
@@ -1339,6 +1422,7 @@ describe('task 11.44: the topic saved while typing', () => {
     await section();
     fireEvent.change(field(), { target: { value: 'Left quickly' } });
     fireEvent.click(screen.getByRole('button', { name: en.journal.lessonMode.previousLesson }));
+    // The unsent banner of the top bar was there while the topic was typed.
     await waitFor(() => {
       expect(posts(calls, `PUT ${R}/topic`)[0]?.body).toEqual({
         topic: 'Left quickly',
@@ -1373,7 +1457,11 @@ describe('task 11.44: the topic saved while typing', () => {
       expect(stateOf()).toBe('saving');
     });
     expect(
-      (screen.getByRole('button', { name: en.journal.entry.allPresent }) as HTMLButtonElement)
+      screen.getByRole<HTMLButtonElement>('button', { name: en.journal.entry.allPresent }).disabled,
+    ).toBe(false);
+    fireEvent.click(tab(/^Classwork/));
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: en.journal.lessonMode.rest.action })
         .disabled,
     ).toBe(false);
     release();

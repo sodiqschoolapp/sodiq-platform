@@ -103,8 +103,13 @@ test('a teacher enters a lesson on a phone: tabs, words, works and saves that mo
       for (const tab of row.querySelectorAll('[role="tab"]')) {
         const name = tab.querySelector('[data-lesson-mode-tab-name]').getBoundingClientRect();
         const count = tab.querySelector('[data-lesson-mode-count]').getBoundingClientRect();
-        const line = parseFloat(getComputedStyle(tab.querySelector('[data-lesson-mode-tab-name]')).lineHeight);
-        out.push(count.top >= name.bottom - 1, name.height <= line + 1);
+        const text = tab.querySelector('[data-lesson-mode-tab-name]');
+        const line = parseFloat(getComputedStyle(text).lineHeight);
+        // One line, and never cut: the whole name in its room.
+        out.push(
+          count.top >= name.bottom - 1,
+          name.height <= line + 1 && text.scrollWidth <= text.clientWidth + 1,
+        );
       }
       return out;
     })()`);
@@ -340,6 +345,11 @@ test('a teacher enters a lesson on a phone: tabs, words, works and saves that mo
     '[data-lesson-mode-marks] button > span:first-child',
   )].filter((one) => one.scrollWidth > one.clientWidth + 1).length`);
   expect(cut).toBe(0);
+  // Task 11.44: the Russian names of the three tabs fit on one line, never cut.
+  const tabNames = await russian.evaluate<string[]>(`[...document.querySelectorAll(
+    '[data-lesson-mode-tab-name]',
+  )].filter((one) => one.scrollWidth > one.clientWidth + 1).map((one) => one.textContent + ' ' + one.scrollWidth + '/' + one.clientWidth)`);
+  expect(tabNames).toEqual([]);
   expect(await russian.evaluate<number>(sideways)).toBe(0);
   await context.close();
 });

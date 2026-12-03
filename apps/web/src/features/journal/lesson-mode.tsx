@@ -528,7 +528,7 @@ function WorkChooser({
           >
             <span className="max-w-full truncate">{one.title}</span>
             <span className="tabular-nums" data-lesson-mode-count="true">
-              {counter(one.count)}
+              {t('journal.lessonMode.works.count', { done: one.count.done, of: one.count.of })}
             </span>
           </button>
         );

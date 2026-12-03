@@ -14133,7 +14133,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Switches the list between the journals of classes and those of groups."
   },
   {
-   "id": "features/journal/lesson-mode.tsx#button:journal.card.askToEdit",
+   "id": "features/journal/lesson-mode-topic.tsx#button:journal.card.askToEdit",
    "kind": "button",
    "label": {
     "uz": "Bu darsni oʻzgartirishni soʻrash",
@@ -14159,6 +14159,146 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Opens the request to unlock this lesson, with a reason, so its topic and works can be changed after the edit period."
+  },
+  {
+   "id": "features/journal/lesson-mode-topic.tsx#button:journal.lessonMode.discard",
+   "kind": "button",
+   "label": {
+    "uz": "Tashlab yuborish",
+    "ru": "Отбросить",
+    "en": "Discard"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Drops a topic typed before the lesson locked and never saved."
+  },
+  {
+   "id": "features/journal/lesson-mode-topic.tsx#button:journal.lessonMode.topicChanged.keepSaved",
+   "kind": "button",
+   "label": {
+    "uz": "Saqlanganini qoldirish",
+    "ru": "Оставить сохранённую",
+    "en": "Keep the saved one"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": "features/journal/lesson-mode-topic.tsx#panel:journal.lessonMode.topicChanged.title",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Keeps the topic someone else saved and drops the one typed here."
+  },
+  {
+   "id": "features/journal/lesson-mode-topic.tsx#button:journal.lessonMode.topicChanged.saveMine",
+   "kind": "button",
+   "label": {
+    "uz": "Meniki saqlansin",
+    "ru": "Сохранить мою",
+    "en": "Save mine"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": "features/journal/lesson-mode-topic.tsx#panel:journal.lessonMode.topicChanged.title",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Saves the topic typed here in place of the one someone else saved."
+  },
+  {
+   "id": "features/journal/lesson-mode-topic.tsx#button:journal.lessonMode.topicState.retry",
+   "kind": "button",
+   "label": {
+    "uz": "Qayta urinish uchun bosing",
+    "ru": "Нажмите, чтобы повторить",
+    "en": "Tap to try again"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Sends again the topic that was not saved; when someone else changed the topic meanwhile, asks which one to keep."
+  },
+  {
+   "id": "features/journal/lesson-mode-topic.tsx#panel:journal.lessonMode.topicChanged.title",
+   "kind": "panel",
+   "label": {
+    "uz": "Mavzu oʻzgartirildi",
+    "ru": "Тема была изменена",
+    "en": "The topic was changed"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the topic someone else saved for this lesson beside the one typed here, and asks which one to keep."
   },
   {
    "id": "features/journal/lesson-mode.tsx#button:journal.entry.allPresent",
@@ -14467,6 +14607,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Shows one tab of the lesson: attendance, a classwork or a homework, with the students marked out of the students to mark; a classwork or homework exists only once its title is typed."
+  },
+  {
+   "id": "features/journal/lesson-mode.tsx#button:journal.lessonMode.works.count",
+   "kind": "button",
+   "label": {
+    "uz": "…/…",
+    "ru": "…/…",
+    "en": "…/…"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Chooses which work of this kind the tab shows, when the lesson has two to four of them; each shows the students with an entry out of the students it waits for."
   },
   {
    "id": "features/journal/orphans-page.tsx#button:journal.orphans.withdraw",

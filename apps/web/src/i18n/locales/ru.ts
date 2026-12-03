@@ -9670,11 +9670,12 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       choose: 'Класс, предмет и период',
       score: '{{work}}, {{name}}',
       // Task 11.38: lesson mode on a phone (`07`, Lesson mode; the owner's spec change of 2 December 2026).
+      // Task 11.44: the tab names fit a third of a 375 px phone on one line (about 90 px).
       tabs: {
         label: 'Что вводить',
-        attendance: 'Посещаемость',
-        classwork: 'Классная работа',
-        homework: 'Домашняя работа',
+        attendance: 'Явка',
+        classwork: 'Классная',
+        homework: 'Домашняя',
         counter: '{{done}}/{{of}}',
       },
       marks: {
@@ -9739,6 +9740,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         label: 'Работы этого вида',
         choose: 'Работа',
         option: '{{title}} · {{count}}',
+        count: '{{done}}/{{of}}',
         new: {
           classwork: 'Новая классная работа',
           homework: 'Новая домашняя работа',
