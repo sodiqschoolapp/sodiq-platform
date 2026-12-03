@@ -619,7 +619,9 @@ describe('group membership', () => {
 
     // Task 3.6a, owner's answer L147: groups on every row for every reader
     // (was the rows of own class only, decision 4 of pull request #92).
-    it('shows a Tutor the groups of every row of the student list', async () => {
+    // Task 11.48 (02 Tutor: "no other student of the branch"): was "every row of the branch";
+    // the classmate of the mixed group from another class is no longer listed.
+    it('shows a Tutor the groups of the own class rows, and no row of another class', async () => {
       const other = await schoolClass();
       const own = tutorPupils[1];
       const foreign = await pupil(other);
@@ -629,9 +631,7 @@ describe('group membership', () => {
       expect(list.students.find((row) => row.id === own.id)?.groups.map((one) => one.id)).toEqual([
         across,
       ]);
-      const foreignRow = list.students.find((row) => row.id === foreign.id);
-      expect(foreignRow?.opens).toBe(false);
-      expect(foreignRow?.groups.map((one) => one.id)).toEqual([across]);
+      expect(list.students.find((row) => row.id === foreign.id)).toBeUndefined();
     });
   });
 

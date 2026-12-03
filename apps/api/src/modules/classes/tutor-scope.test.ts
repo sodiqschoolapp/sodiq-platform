@@ -264,7 +264,9 @@ describe.each(OWN_CLASS_CASES)('the class scope of a %s', (_who, grade) => {
   });
 
   describe('the list (decision 8)', () => {
-    it('holds the whole branch and opens the rows the record would answer', async () => {
+    // Task 11.48 (spec change of 3 December 2026, 02 Tutor: "no other student of the branch"):
+    // was "holds the whole branch"; a row is listed exactly when the record would be answered.
+    it('lists exactly the rows the record would answer', async () => {
       const cases: [string, Record<string, boolean>][] = [
         [
           tutor,
@@ -286,7 +288,9 @@ describe.each(OWN_CLASS_CASES)('the class scope of a %s', (_who, grade) => {
         );
         for (const [id, opens] of Object.entries(expected)) {
           const row = list.students.find((item) => item.id === id);
-          expect(row?.opens, id).toBe(opens);
+          // Listed and opened, or not listed at all.
+          expect(row === undefined ? false : row.opens, id).toBe(opens);
+          if (!opens) expect(row, id).toBeUndefined();
           const record = await t.get(`/api/people/students/${id}`, t.north, cookie);
           expect(record.status, id).toBe(opens ? 200 : 403);
         }
