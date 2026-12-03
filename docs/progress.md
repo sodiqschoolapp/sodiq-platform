@@ -2,6 +2,17 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 3 December 2026: the teacher's day, the timetable views and the home page (task 11.45)
+
+- Built: the teacher's home as the owner's design D: Today's lessons as row links ("Open journal ›" on hover, always on the lesson now with its pulse), Unfinished lessons (what is missing, when it locks, "Ask to edit" where the request route would take it), Tomorrow, Your edit requests, each only in its condition; the date and the quarter's school days left in the header; "My timetable" to the views. The home answer reads today and tomorrow, the reminders' own reading (`ownUnfinished`), the caller's open requests (`ownOpenRequests`) and `canAsk` (`mayAskLesson`); the journal opens its request dialog from `?unlock=`. Views: the whole school's classes scroll in their own area with the legend below, the lesson's details redesigned, the phone day's details in a dialog, no selector with one choice. Handbook `05-teaching-load-and-timetable.md`.
+- Tests: `teaching-home-day.test.ts` (API: facts, order, branches, about to lock, canAsk against the route, requests, rating row, tomorrow, quarter), `teaching-home.test.ts`, `lesson-status.test.ts`, the web tests of the home, the journal's `?unlock=`, the views page, the contrast pairs; browser `teacher-home.spec.ts` and `timetable-screens.spec.ts` (30 classes).
+- Left out: a request sent from the home page itself (it is sent from the journal); the week table on the home (the views page draws the week).
+
+The next sessions must know:
+
+- A new check of the unlock request route goes into `lessonRequestCheck` (`unlocks.service.ts`), which the home's `canAsk` runs too; never into `requestLesson` alone.
+- `home.teaching` is the empty-home line of the kind; the design D texts are `home.teachingDay.*`.
+
 ## 3 December 2026: the journal on a phone, photos, numbers, the tabs, the topic saved while typing (task 11.44)
 
 - Built: in lesson mode each row starts with the student's number of the main list (`student.number`, none for a left or moved student) and photo (`StudentPhotoCell`, a tap opens it large); three tabs sharing the width with the name on one line and the counter under it (`kindCount` with several works); the works of a kind chosen inside its tab (two to four side by side, five to ten from a select); below 640 px the number box under the name. The topic (`lesson-mode-topic.tsx`) saves 800 ms after the last key, on leaving and on Enter, through its own call (`LessonEdits.topic` with its base), with "Saving…", "Saved", "Not saved · tap to try again" on a reserved line, a draft in the tab's `sessionStorage` per login and lesson that a reload puts back and sends, the dialog "The topic was changed" on `plan_item_stale`, and a draft of a lesson locked since kept until Discard. No route, permission or migration change; `packages/calc` untouched. Handbook `06-journal.md`.
