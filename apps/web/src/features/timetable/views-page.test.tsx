@@ -264,6 +264,24 @@ describe('the timetable views on a computer (D2, D3, D4)', () => {
     ]);
   });
 
+  // Task 11.48 (06: "Tutors and Class teachers see the timetable of their own class, not the
+  // whole school"): the server offers a Tutor no school; an address naming it opens the own
+  // teacher view, and the school is never asked for.
+  it('offers a Tutor no School, and opens the own view for an address that names the school', async () => {
+    const calls = await openPage(viewOf({}), {
+      role: 'tutor',
+      choices: { ...CHOICES, branch: false },
+      address: '/timetable/views?kind=branch',
+    });
+    const group = await screen.findByRole('radiogroup', { name: en.timetable.views.kind });
+    const labels = [...group.querySelectorAll('label')].map((one) => one.textContent);
+    expect(labels).toEqual([en.timetable.views.kind_class, en.timetable.views.kind_teacher]);
+    await waitFor(() => {
+      expect(calls.some((one) => one.route === 'GET /api/timetable/views/teacher')).toBe(true);
+    });
+    expect(calls.some((one) => one.route === 'GET /api/timetable/views/branch')).toBe(false);
+  });
+
   it('draws a day with its marks in words, an exam at a time no slot holds and a free soat dashed', async () => {
     await openPage(
       viewOf({

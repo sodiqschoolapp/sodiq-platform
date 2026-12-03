@@ -381,37 +381,25 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   await expectDetailsBelow(page, '[data-school-week]', weekHeight);
   await expectNothingCut(page, '[data-school-week]');
 
-  // The Tutor of 5 Oxford: the journal of another class's lesson is not offered; their own is.
+  // Task 11.48 (06: "Tutors and Class teachers see the timetable of their own class, not the
+  // whole school"; was: the Tutor opened the school's week). An address naming the school opens
+  // the Tutor's own view with no "School" offered; the own class's week offers its journal.
   const tutorContext = await browser.newContext();
   const tutor = await tutorContext.newPage();
   await signedIn(tutor, 'screensTutor');
   await tutor.setViewportSize(COMPUTER);
   await tutor.goto(`/timetable/views?kind=branch&date=${date}&span=week`);
-  const week = tutor.locator('[data-school-week]');
-  await expect(week.locator('[role="row"]')).toHaveCount(30);
-  const refused = tutor.waitForResponse(
-    (response) => response.url().includes('/card') && response.status() === 403,
-  );
-  await week
-    .locator('[role="row"]')
-    .filter({ hasText: '9 Oxford' })
-    .locator('[data-cell]')
-    .first()
-    .click();
-  await refused;
-  const strip = tutor.locator('[data-picked-strip]');
-  await expect(strip.locator('[data-details]').first()).toContainText('9 Oxford');
-  await expect(strip.getByRole('link', { name: views.openJournal })).toHaveCount(0);
-  await week
-    .locator('[role="row"]')
-    .filter({ hasText: '5 Oxford' })
-    .locator('[data-cell]')
-    .first()
-    .click();
-  const own = strip.getByRole('link', { name: views.openJournal });
+  const kinds = tutor.getByRole('radiogroup', { name: views.kind });
+  await expect(kinds).toBeVisible();
+  await expect(kinds.getByText(views.kind_branch, { exact: true })).toHaveCount(0);
+  await expect(tutor.locator('[data-view-grid]')).toBeVisible();
+  await expect(tutor.locator('[data-school-week]')).toHaveCount(0);
+  await tutor.goto(`/timetable/views?kind=class&date=${date}&span=week`);
+  await expect(tutor.locator('[data-view-subject]')).toContainText('5 Oxford');
+  const classGrid = tutor.locator('[data-view-grid]');
+  await classGrid.locator('[data-cell]').first().click();
+  const own = tutor.getByRole('link', { name: views.openJournal });
   await expect(own).toBeVisible();
-  // The lessons below the view: the page scrolls to them (owner, 3 December 2026).
-  await expect(own).toBeInViewport();
   await own.click();
   await expect(tutor).toHaveURL(/\/journal\/[0-9a-f-]{36}\?date=/u);
 
