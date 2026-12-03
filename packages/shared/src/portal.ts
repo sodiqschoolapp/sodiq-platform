@@ -296,6 +296,12 @@ export const portalAttendanceLessonSchema = z.strictObject({
   end: z.int().min(1).nullable(),
   /** The number of that subject's lesson on that day, for a past mark; `null` otherwise. */
   lessonNumber: z.int().min(1).nullable(),
+  /**
+   * The soat of a platform lesson as its journal gives it (task 11.46; `03`, Bell schedule): the
+   * branch's bell schedule, else the slot's place in the day template; `null` for a past mark
+   * and where the day has none.
+   */
+  soat: z.int().min(1).nullable(),
   subject,
   mark: z.enum(PORTAL_MARKS),
   /** The comment "visible to parents" on the mark, or `null`. */
@@ -306,10 +312,30 @@ export const portalAttendanceLessonSchema = z.strictObject({
 
 export type PortalAttendanceLesson = z.infer<typeof portalAttendanceLessonSchema>;
 
+/**
+ * The counts of the summary line of the Attendance page (task 11.46; `10`, the digest's
+ * "Attended 18 of 20 lessons"): the week's platform lessons that have started, counted by
+ * `dailyAttendance` of `packages/calc` as the digest counts its period. Exempt lessons are never
+ * counted, and past marks from before go-live never (`10`, Past marks).
+ */
+export const portalAttendanceSummarySchema = z.strictObject({
+  /** Marked, exempt left out. */
+  marked: z.int().min(0),
+  /** Present or late. */
+  attended: z.int().min(0),
+  /** Late. */
+  late: z.int().min(0),
+  /** Held with no mark yet. */
+  unmarked: z.int().min(0),
+});
+
+export type PortalAttendanceSummary = z.infer<typeof portalAttendanceSummarySchema>;
+
 export const portalAttendanceWeekSchema = z.strictObject({
   today: schoolDateSchema,
   monday: schoolDateSchema,
   lessons: z.array(portalAttendanceLessonSchema),
+  summary: portalAttendanceSummarySchema,
 });
 
 export type PortalAttendanceWeek = z.infer<typeof portalAttendanceWeekSchema>;

@@ -202,6 +202,39 @@ describe('the integration keys', () => {
     vi.unstubAllGlobals();
   });
 
+  // Task 11.46, item 3: the people picker folds spellings as every other search.
+  it('finds a person by any spelling: kh, x and h; oʻ; Cyrillic', async () => {
+    fakeApi({
+      'GET /api/auth/session': () => json(session()),
+      'GET /api/integration-keys': () => json(listOf([])),
+      'GET /api/integration-keys/choices': () =>
+        json({
+          people: [
+            person(1, { firstName: 'Khafizulloh', lastName: 'Oʻtkirov' }),
+            person(2, { firstName: 'Malika', lastName: 'Rahimova' }),
+          ],
+        }),
+    });
+    renderApp('/integration-keys');
+    fireEvent.click(await screen.findByRole('button', { name: en.integrationKeys.create }));
+    const form = await screen.findByRole('form', { name: en.integrationKeys.create });
+    await within(form).findByLabelText(/Rahimova Malika/);
+    const find = within(form).getByLabelText(en.integrationKeys.findPerson);
+    const shown = () =>
+      [...form.querySelectorAll('ul li label')].map((one) => one.textContent ?? '');
+    for (const typed of ['Xafizulloh', "o'tkirov xafizulloh", 'Хафизуллох', 'Ўткиров']) {
+      fireEvent.change(find, { target: { value: typed } });
+      expect(shown(), typed).toHaveLength(1);
+      expect(shown()[0], typed).toContain('Khafizulloh');
+    }
+    fireEvent.change(find, { target: { value: 'Raximova' } });
+    expect(shown()).toHaveLength(1);
+    expect(shown()[0]).toContain('Rahimova');
+    fireEvent.change(find, { target: { value: 'S-260002' } });
+    expect(shown()).toHaveLength(1);
+    expect(shown()[0]).toContain('Rahimova');
+  });
+
   it('asks before a revoke, naming the key, and sends it on yes', async () => {
     const calls = fakeApi({
       'GET /api/auth/session': () => json(session()),

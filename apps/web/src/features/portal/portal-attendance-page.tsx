@@ -8,6 +8,7 @@ import { SubjectSwatch } from '@/features/setup/subject-colour';
 import { cn } from '@/lib/utils';
 import { portalAttendanceQuery, weekOf } from './portal-api';
 import { MarkLabel, languageOf, type Language } from './portal-lessons';
+import { attendanceSummaryText } from './portal-attendance-summary';
 import { PortalTitle } from './portal-shell';
 import { WeekNav, dayText } from './portal-week';
 
@@ -58,9 +59,12 @@ export function PortalAttendancePage(): React.JSX.Element {
   const counts = new Map<PortalMark, number>(
     PORTAL_MARKS.map((mark) => [mark, lessons.filter((one) => one.mark === mark).length]),
   );
+  // Task 11.46: "Not marked yet" is a muted line under the tiles, never a tile.
   const shownMarks = PORTAL_MARKS.filter(
-    (mark) => ALWAYS.includes(mark) || (counts.get(mark) ?? 0) > 0,
+    (mark) => mark !== 'unmarked' && (ALWAYS.includes(mark) || (counts.get(mark) ?? 0) > 0),
   );
+  const summary = attendanceSummaryText(t, week.data.summary);
+  const notMarked = week.data.summary.unmarked;
   return (
     <>
       {title}
@@ -81,6 +85,11 @@ export function PortalAttendancePage(): React.JSX.Element {
             <h2 id="attendance-week" className={cn(SECTION_TITLE, 'mb-3')}>
               {t('portal.attendance.weekCount', { count: lessons.length })}
             </h2>
+            {summary === null ? null : (
+              <p className="mb-3 font-medium" data-attendance-summary="">
+                {summary}
+              </p>
+            )}
             <dl className="grid grid-cols-3 gap-2">
               {shownMarks.map((mark) => (
                 <div
@@ -97,6 +106,11 @@ export function PortalAttendancePage(): React.JSX.Element {
                 </div>
               ))}
             </dl>
+            {notMarked > 0 && (
+              <p className="mt-2 text-sm text-muted-foreground" data-not-marked="">
+                {t('portal.attendance.notMarkedLine', { count: notMarked })}
+              </p>
+            )}
           </section>
           {dates.map((day) => (
             <section key={day} className={PANEL} aria-labelledby={`day-${day}`}>
@@ -142,10 +156,17 @@ function LessonRow({ lesson, language }: { lesson: PortalAttendanceLesson; langu
             {lesson.start === null || lesson.end === null
               ? // Task 11.26: a past mark from before go-live has no time, only its lesson's number.
                 t('portal.attendance.lessonNumber', { number: lesson.lessonNumber ?? 1 })
-              : t('portal.attendance.time', {
-                  from: clockOf(lesson.start),
-                  to: clockOf(lesson.end),
-                })}
+              : lesson.soat === null
+                ? t('portal.attendance.time', {
+                    from: clockOf(lesson.start),
+                    to: clockOf(lesson.end),
+                  })
+                : // Task 11.46: the soat beside the time, as staff count lessons.
+                  t('portal.attendance.soatTime', {
+                    soat: lesson.soat,
+                    from: clockOf(lesson.start),
+                    to: clockOf(lesson.end),
+                  })}
           </span>
         </span>
         <MarkLabel mark={lesson.mark} />

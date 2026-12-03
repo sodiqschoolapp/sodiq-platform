@@ -378,3 +378,52 @@ const en: DigestTexts = {
 };
 
 export const DIGEST_TEXTS: Readonly<Record<Language, DigestTexts>> = { uz, ru, en };
+
+/** The counts of an attendance summary (the digest's period, the portal's week; task 11.46). */
+export interface AttendanceSummaryCounts {
+  /** Held lessons, exempt left out, marked. */
+  readonly marked: number;
+  /** Of them, present or late. */
+  readonly attended: number;
+  /** Of them, late. */
+  readonly late: number;
+  /** Held lessons, exempt left out, not marked yet. */
+  readonly unmarked: number;
+}
+
+/**
+ * Which sentence an attendance summary is (`10`, the parents' digest: "Attended all 20 lessons on
+ * time", or "Attended 18 of 20 lessons"). Decided once here, so the digest and the portal's
+ * Attendance page (task 11.46) never say different things of the same counts.
+ */
+export type AttendanceSummaryKind =
+  | 'no_lessons'
+  | 'not_entered'
+  | 'all_on_time'
+  | 'all_late'
+  | 'some';
+
+export function attendanceSummaryKind(summary: AttendanceSummaryCounts): AttendanceSummaryKind {
+  if (summary.marked + summary.unmarked === 0) return 'no_lessons';
+  if (summary.marked === 0) return 'not_entered';
+  if (summary.attended === summary.marked) {
+    return summary.late === 0 ? 'all_on_time' : 'all_late';
+  }
+  return 'some';
+}
+
+/** The attendance summary as the digest writes it, in the language of `texts`. */
+export function attendanceSummaryLine(texts: DigestTexts, summary: AttendanceSummaryCounts): string {
+  switch (attendanceSummaryKind(summary)) {
+    case 'no_lessons':
+      return texts.noLessons;
+    case 'not_entered':
+      return texts.notYetEntered(summary.marked + summary.unmarked);
+    case 'all_on_time':
+      return texts.attendedAllOnTime(summary.marked);
+    case 'all_late':
+      return texts.attendedAllLate(summary.marked, summary.late);
+    case 'some':
+      return texts.attendedSome(summary.attended, summary.marked);
+  }
+}

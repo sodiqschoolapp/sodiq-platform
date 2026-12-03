@@ -223,7 +223,7 @@ export function PasswordField({
       required={fillable(required, input.disabled, input.readOnly)}
       after={
         // Task 11.46: read in the browser only; nothing about the typed password is sent.
-        <div role="status" className="empty:hidden" data-password-warnings="">
+        <div aria-live="polite" className="grid gap-1 empty:hidden" data-password-warnings="">
           {warnings.map((text) => (
             <p key={text} className="rounded-md bg-warning-bg px-2 py-1 text-sm text-warning">
               {text}

@@ -3814,6 +3814,26 @@ export const en = {
       day: '{{weekday}}, {{date}}',
       empty: 'No lessons were held for the child this week.',
       note: 'Note: {{text}}',
+      // Task 11.46: the soat beside the time; the summary line as the digest writes it
+      // (held equal to `attendanceSummaryLine` by `portal-attendance-summary.test.ts`).
+      soatTime: 'Period {{soat}} · {{from}}–{{to}}',
+      notMarkedLine_one: 'Not marked yet: {{count}} lesson',
+      notMarkedLine_other: 'Not marked yet: {{count}} lessons',
+      summary: {
+        notEntered_one: '{{count}} lesson held; attendance not entered yet.',
+        notEntered_other: '{{count}} lessons held; attendance not entered yet.',
+        allOnTimeSingle: 'Attended the lesson on time.',
+        allOnTime_one: 'Attended all {{count}} lesson on time.',
+        allOnTime_other: 'Attended all {{count}} lessons on time.',
+        allLateSingle: 'Attended the lesson, but was late.',
+        allLate_one: 'Attended all {{count}} lesson; late for {{late}}.',
+        allLate_other: 'Attended all {{count}} lessons; late for {{late}}.',
+        noneSingle: 'Missed the lesson.',
+        none_one: 'Missed all {{count}} lesson.',
+        none_other: 'Missed all {{count}} lessons.',
+        some_one: 'Attended {{attended}} of {{count}} lesson.',
+        some_other: 'Attended {{attended}} of {{count}} lessons.',
+      },
       marks: {
         present: 'Present',
         late: 'Late',

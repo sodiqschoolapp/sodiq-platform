@@ -216035,6 +216035,7 @@ export interface operations {
                             start: number | null;
                             end: number | null;
                             lessonNumber: number | null;
+                            soat: number | null;
                             subject: {
                                 /** Format: uuid */
                                 id: string;
@@ -216051,6 +216052,12 @@ export interface operations {
                             comment: string | null;
                             note: string | null;
                         }[];
+                        summary: {
+                            marked: number;
+                            attended: number;
+                            late: number;
+                            unmarked: number;
+                        };
                     };
                 };
             };

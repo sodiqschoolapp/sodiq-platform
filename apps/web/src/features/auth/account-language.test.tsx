@@ -156,6 +156,9 @@ describe('the language of the account', () => {
     type(ru.password.new, 'a-new-password-73');
     type(ru.password.repeat, 'a-new-password-73');
     press(ru.password.submit);
+    // Task 11.46: "Password changed" first.
+    await screen.findByText(ru.password.changedForced);
+    press(ru.password.continue);
 
     expect(await heading(ru.home.title)).toBeDefined();
     await waitFor(() => {

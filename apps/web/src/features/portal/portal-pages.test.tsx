@@ -137,12 +137,14 @@ const ATTENDANCE: PortalAttendanceWeek = {
       start: 480,
       end: 525,
       lessonNumber: null,
+      soat: 1,
       subject: maths,
       mark: 'late',
       comment: null,
       note: null,
     },
   ],
+  summary: { marked: 1, attended: 1, late: 1, unmarked: 0 },
 };
 
 const score = (date: string, title: string, value: number, savedAt = `${date}T13:00:00.000Z`) => ({

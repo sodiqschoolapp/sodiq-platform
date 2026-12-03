@@ -812,6 +812,47 @@ describe('the portal grades and attendance', () => {
     expect((await attendanceOf('2026-11-02')).lessons).toEqual([]);
   });
 
+  it('answers the soat of each lesson and the summary of the held lessons (task 11.46)', async () => {
+    // The soat as the journal gives it (`slotNumbers`, task 11.41): the branch has no bell
+    // schedule, so the slot's place in the day template.
+    const only = await attendanceOf('2026-10-12');
+    expect(only.lessons.map((one) => [one.subject.id, one.start, one.soat])).toEqual([
+      [s.subject, 480, 1],
+      [s.secondSubject, 535, 2],
+    ]);
+    // Present and "at school but missed the lesson": 1 attended of 2 (`dailyAttendance`).
+    expect(only.summary).toEqual({ marked: 2, attended: 1, late: 0, unmarked: 0 });
+    // Late counts as attended; a lesson not marked yet is counted apart.
+    expect((await attendanceOf('2026-10-19')).summary).toEqual({
+      marked: 1,
+      attended: 1,
+      late: 1,
+      unmarked: 1,
+    });
+    // Exempt lessons are never counted.
+    expect((await attendanceOf()).summary).toEqual({
+      marked: 0,
+      attended: 0,
+      late: 0,
+      unmarked: 0,
+    });
+  });
+
+  it('counts only the lessons held by the clock (task 11.46)', async () => {
+    // Monday 19th at 08:30: maths (08:00) has started, the other subject (08:55) has not. The
+    // week's lessons are the held ones (`familyLessons`), and the summary checks the start again.
+    const early = portalAttendanceWeekSchema.parse(
+      ok(
+        await get(
+          parent,
+          `/api/portal/children/${child}/attendance?date=2026-10-19`,
+          '2026-10-19T08:30:00+05:00',
+        ),
+      ),
+    );
+    expect(early.summary).toEqual({ marked: 1, attended: 1, late: 1, unmarked: 0 });
+  });
+
   // Task 11.26 (`10`, Past marks from before go-live: "in the same lists and the same form as
   // the platform's own"; spec review must-fix 5): past marks beside the platform's own, then
   // taken away again so the other tests read the scene as it was.
