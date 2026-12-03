@@ -4049,6 +4049,8 @@ export const en = {
       cancel: 'Cancel',
       emptyTitle: 'No students yet',
       empty: 'Add the first student of the branch.',
+      emptyOwnClassesTitle: 'No students in your class yet',
+      emptyOwnClasses: 'Students appear here once they are put in your class.',
       emptyTaughtTitle: 'No students to show',
       emptyTaught:
         'Your students are those of the classes and groups you teach in the published timetable. None is given to you yet.',

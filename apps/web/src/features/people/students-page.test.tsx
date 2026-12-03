@@ -695,7 +695,7 @@ describe('the profile of a student', () => {
           students: [],
           canArchive: false,
           exportGroups: [],
-          taughtOnly: true,
+          listScope: 'taught',
           readsFinancial: false,
           today: '2026-10-10',
         }),

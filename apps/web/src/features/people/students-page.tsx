@@ -771,17 +771,23 @@ export function StudentsPage() {
         onSearchChange={open}
         empty={
           // Task 3.6a (L48): a Teacher lists the students taught in the
-          // published load only, as the server says.
-          all.data?.taughtOnly === true
+          // published load only; task 11.48: a Tutor or Class teacher the
+          // students of own classes, as the server says.
+          all.data?.listScope === 'taught'
             ? {
                 title: t('people.students.emptyTaughtTitle'),
                 text: t('people.students.emptyTaught'),
               }
-            : {
-                title: t('people.students.emptyTitle'),
-                text: t('people.students.empty'),
-                action: addButton === false ? undefined : addButton,
-              }
+            : all.data?.listScope === 'own_classes'
+              ? {
+                  title: t('people.students.emptyOwnClassesTitle'),
+                  text: t('people.students.emptyOwnClasses'),
+                }
+              : {
+                  title: t('people.students.emptyTitle'),
+                  text: t('people.students.empty'),
+                  action: addButton === false ? undefined : addButton,
+                }
         }
         bulkActions={bulkActions}
         onExport={

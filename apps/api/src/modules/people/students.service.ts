@@ -35,6 +35,7 @@ import {
   listsBranchStudents,
   NO_PLACES,
   readsAsTeacherOnly,
+  studentListScope,
   studentPlaces,
   studentReaderOf,
   type StudentPlaces,
@@ -351,7 +352,7 @@ export class Students {
         students,
         canArchive: archiverOf(access) !== undefined,
         exportGroups: [...exportGroupsOf(access).keys()],
-        taughtOnly: !listsBranchStudents(access),
+        listScope: studentListScope(access),
         readsFinancial,
         today,
       };

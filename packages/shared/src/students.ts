@@ -501,10 +501,12 @@ export const studentListSchema = z.object({
    */
   exportGroups: z.array(studentFieldGroupSchema),
   /**
-   * The list holds the students the reader teaches only: a Teacher who reads
-   * no other student (task 3.6a, L48). The server always sends it.
+   * What the list holds (task 11.48, decision 9; was `taughtOnly` of task 3.6a):
+   * `branch` every student of the branch; `own_classes` the students of the
+   * reader's own classes as Tutor or Class teacher, and those taught when the
+   * reader also teaches; `taught` the students a Teacher alone teaches.
    */
-  taughtOnly: z.boolean().optional(),
+  listScope: z.enum(['branch', 'own_classes', 'taught']),
   /** The reader reads the Financial group: the consent filter is offered (answer 23). */
   readsFinancial: z.boolean(),
   /** Today in the time zone of the branch of the request. */

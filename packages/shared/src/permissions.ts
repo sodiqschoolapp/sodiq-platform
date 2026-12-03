@@ -608,8 +608,8 @@ export const PERMISSIONS = freezeTable({
    * (task 5.9a, pull request #197, decisions 2 and 3): 06, Views and outputs.
    * The route decides the scope of each role for every request: the whole
    * branch for the Super Admin, the Principal and both Vice Principals; the
-   * school and every class for the Head Tutor; the school and own classes for
-   * the Tutor; the teachers of their subjects, in those subjects, for the Head
+   * school and every class for the Head Tutor; own classes, not the school,
+   * for the Tutor and the Class teacher (task 11.48); the teachers of their subjects, in those subjects, for the Head
    * Teachers; and everyone's own teacher view. `export` (task 5.9c-1, pull
    * request #199, decision 2): Print, PDF and Excel of the same views, in the
    * same scope; `permissions.test.ts` keeps the two rows equal.

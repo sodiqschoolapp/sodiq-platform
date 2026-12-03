@@ -295,11 +295,30 @@ export function readsAsTeacherOnly(access: Access, places: StudentPlaces): boole
 
 /**
  * Whether the account lists the whole branch's students: a reader of
- * `students` that is not a Teacher. A Teacher alone lists the students taught
- * only (task 3.6a, decision 12 of pull request #118: "and no other student").
+ * `students` whose scope is not a class (`CLASS_WIDE_ROLES`). A Teacher alone
+ * lists the students taught only (task 3.6a, decision 12 of pull request #118:
+ * "and no other student"); a Tutor or a Class teacher the students of own
+ * classes, and the students taught when they also teach (task 11.48, spec
+ * change of 3 December 2026, `02` Tutor: "no other student of the branch,
+ * except the students the Tutor teaches").
  */
 export function listsBranchStudents(access: Access): boolean {
-  return readersOf(access, 'students').some((assignment) => assignment.role !== 'teacher');
+  return readersOf(access, 'students').some((assignment) =>
+    CLASS_WIDE_ROLES.includes(assignment.role),
+  );
+}
+
+/**
+ * What the student list holds for the reader (task 11.48, decision 9): `branch`
+ * for a class-wide reader, `own_classes` for a reader through a Tutor or Class
+ * teacher assignment (with the students taught when they also teach), `taught`
+ * for a Teacher alone. The page names its empty state from it.
+ */
+export function studentListScope(access: Access): 'branch' | 'own_classes' | 'taught' {
+  if (listsBranchStudents(access)) return 'branch';
+  return readersOf(access, 'students').some((assignment) => isOwnClassRole(assignment.role))
+    ? 'own_classes'
+    : 'taught';
 }
 
 /** The places of one student of the branch of the transaction, today in the branch's time zone. */

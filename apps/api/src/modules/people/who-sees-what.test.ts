@@ -221,7 +221,7 @@ describe('who sees what: the students a Teacher teaches', () => {
     it('lists the taught students only: a taught class, a taught group, a planned move into it', async () => {
       expect(await listedIds(teacher)).toEqual([inClass, inGroup, movingIn].sort());
       const list = await listed(teacher);
-      expect(list).toMatchObject({ exportGroups: [], readsFinancial: false, taughtOnly: true });
+      expect(list).toMatchObject({ exportGroups: [], readsFinancial: false, listScope: 'taught' });
     });
 
     it('reads the published version in force only: not an older, a later or a draft', async () => {
@@ -355,7 +355,7 @@ describe('who sees what: the students a Teacher teaches', () => {
   describe('a Tutor who also teaches', () => {
     it('reads a taught student of another class Basic only, and own class with Contact and the score', async () => {
       const list = await listed(tutorTeacher);
-      expect(list.taughtOnly).toBe(false);
+      expect(list.listScope).toBe('own_classes');
       expect(list.students.map((one) => one.id)).toEqual(
         expect.arrayContaining([classmate, taughtByBoth]),
       );
