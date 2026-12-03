@@ -88,7 +88,13 @@ export interface WorksEntry {
  * correcting reader on each, and their confirmations. Each answers whether the server took it.
  */
 export interface LessonEdits {
-  topic: (lesson: JournalLesson, topic: string, code?: string | null) => Promise<boolean>;
+  /**
+   * Saves the topic (and its code, when codes are on) on the base it was typed on (task 11.44: the
+   * topic saved while typing names the topic it replaces, not the lesson of the last read). A call of
+   * its own, not the shared change: it switches no other action off and clears no other failure.
+   * `changed` when someone else saved another topic since the base (`plan_item_stale`).
+   */
+  topic: (lesson: JournalLesson, input: TopicSave) => Promise<TopicSaved>;
   add: (
     lesson: JournalLesson,
     kind: JournalWork['kind'],
@@ -120,6 +126,25 @@ export interface LessonEdits {
   /** The refusal of the last change, for the tab's status line (the page's alert is below it). */
   failure: unknown;
 }
+
+/** A topic sent from lesson mode, on the base it was typed on (task 11.44). */
+export interface TopicSave {
+  topic: string;
+  baseTopic: string;
+  /** Left out while the subject's codes are off. */
+  code?: string | null;
+  baseCode?: string | null;
+}
+
+/**
+ * `saved`; `changed` when someone else saved another topic since the base; `failed` with no
+ * answer or a fault of the server (sent again by a tap); `refused` with the refusal about the
+ * value or the lesson, shown under the field (task 11.44, code review finding 1).
+ */
+export type TopicSaved = 'saved' | 'changed' | 'failed' | { refused: unknown };
+
+/** Faults that a later try may not meet: no answer, or the server's own failure. */
+const AGAIN_LATER = new Set(['no_answer', 'internal_error']);
 
 /** A typed number on its way: the key is made once and sent again on a retry. */
 interface TypedNumber {
@@ -511,6 +536,33 @@ export function useWorksEntry(
       () => false,
     );
 
+  // Task 11.44: lesson mode's topic, saved while typing, outside the shared change (plan decision
+  // of the review: a save per pause switched off "All present" and cleared other failures).
+  const saveTopicOn = async (target: JournalLesson, input: TopicSave): Promise<TopicSaved> => {
+    try {
+      await saveLessonTopic(target.id, {
+        topic: input.topic,
+        baseTopic: input.baseTopic,
+        ...(input.code === undefined
+          ? {}
+          : { topicCode: input.code, baseTopicCode: input.baseCode ?? null }),
+        ...withCorrection(target.id),
+      });
+      await invalidateJournal(queryClient);
+      return 'saved';
+    } catch (error) {
+      if (error instanceof ApiFailure && error.code === 'plan_item_stale') {
+        // The topic someone else saved is read before the person is asked (review finding 5).
+        await invalidateJournal(queryClient);
+        return 'changed';
+      }
+      void invalidateJournal(queryClient);
+      return error instanceof ApiFailure && !AGAIN_LATER.has(error.code)
+        ? { refused: error }
+        : 'failed';
+    }
+  };
+
   const add = (
     target: JournalLesson,
     kind: JournalWork['kind'],
@@ -557,7 +609,7 @@ export function useWorksEntry(
   };
 
   const edits: LessonEdits = {
-    topic: saveTopic,
+    topic: saveTopicOn,
     add,
     rename,
     total: setTotal,

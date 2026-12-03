@@ -9670,12 +9670,12 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       choose: 'Класс, предмет и период',
       score: '{{work}}, {{name}}',
       // Task 11.38: lesson mode on a phone (`07`, Lesson mode; the owner's spec change of 2 December 2026).
+      // Task 11.44: the tab names fit a third of a 375 px phone on one line (about 90 px).
       tabs: {
         label: 'Что вводить',
-        attendance: 'Посещаемость',
-        classwork: 'Классная работа',
-        homework: 'Домашняя работа',
-        numbered: '{{kind}} {{number}}',
+        attendance: 'Явка',
+        classwork: 'Классная',
+        homework: 'Домашняя',
         counter: '{{done}}/{{of}}',
       },
       marks: {
@@ -9718,6 +9718,33 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         skipped_few: '{{count}} оставлены как были.',
         skipped_many: '{{count}} оставлены как были.',
         skipped_other: '{{count}} оставлены как были.',
+      },
+      // Task 11.44: the topic saved while typing, the works of a kind inside its tab.
+      topicState: {
+        saving: 'Сохраняется…',
+        saved: 'Сохранено',
+        notSaved: 'Не сохранено',
+        retry: 'Нажмите, чтобы повторить',
+      },
+      topicUnsent: 'Тема урока',
+      topicChanged: {
+        title: 'Тема была изменена',
+        saved: 'Сохранённая тема',
+        typed: 'Ваша тема',
+        saveMine: 'Сохранить мою',
+        keepSaved: 'Оставить сохранённую',
+      },
+      topicDraft: 'Не сохранено: {{topic}}',
+      discard: 'Отбросить',
+      works: {
+        label: 'Работы этого вида',
+        choose: 'Работа',
+        option: '{{title}} · {{count}}',
+        count: '{{done}}/{{of}}',
+        new: {
+          classwork: 'Новая классная работа',
+          homework: 'Новая домашняя работа',
+        },
       },
       status: {
         allSaved: 'Всё сохранено',

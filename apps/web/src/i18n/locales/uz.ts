@@ -9179,7 +9179,6 @@ export const uz: Texts<'one' | 'other'> = {
         attendance: 'Davomat',
         classwork: 'Sinf ishi',
         homework: 'Uy ishi',
-        numbered: '{{kind}} {{number}}',
         counter: '{{done}}/{{of}}',
       },
       marks: {
@@ -9216,6 +9215,33 @@ export const uz: Texts<'one' | 'other'> = {
         filled_other: '{{count}} ta baholanmagan deb belgilandi.',
         skipped_one: '{{count}} tasi oʻzgarishsiz qoldi.',
         skipped_other: '{{count}} tasi oʻzgarishsiz qoldi.',
+      },
+      // Task 11.44: the topic saved while typing, the works of a kind inside its tab.
+      topicState: {
+        saving: 'Saqlanmoqda…',
+        saved: 'Saqlandi',
+        notSaved: 'Saqlanmadi',
+        retry: 'Qayta urinish uchun bosing',
+      },
+      topicUnsent: 'Dars mavzusi',
+      topicChanged: {
+        title: 'Mavzu oʻzgartirildi',
+        saved: 'Saqlangan mavzu',
+        typed: 'Siz yozgan mavzu',
+        saveMine: 'Meniki saqlansin',
+        keepSaved: 'Saqlanganini qoldirish',
+      },
+      topicDraft: 'Saqlanmadi: {{topic}}',
+      discard: 'Tashlab yuborish',
+      works: {
+        label: 'Shu turdagi ishlar',
+        choose: 'Ish',
+        option: '{{title}} · {{count}}',
+        count: '{{done}}/{{of}}',
+        new: {
+          classwork: 'Yangi sinf ishi',
+          homework: 'Yangi uy ishi',
+        },
       },
       status: {
         allSaved: 'Hammasi saqlandi',

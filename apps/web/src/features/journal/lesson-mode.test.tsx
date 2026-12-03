@@ -11,7 +11,8 @@ import { en } from '@/i18n/locales/en';
 import { fakeApi, json, NORTH, refusal, renderApp, sessionOf } from '@/testing/render-app';
 import { OPEN_LOCK } from '@/testing/edit-lock';
 import { setWindowWidth } from '@/testing/window-width';
-import { tabCount } from './lesson-mode';
+import { kindCount, tabCount } from './lesson-mode';
+import { topicDraftKey } from './lesson-mode-topic';
 
 /**
  * Lesson mode on a phone (task 11.38; `07`, Entering data, Lesson mode, the owner's spec change
@@ -151,6 +152,16 @@ interface Options {
   role?: 'teacher' | 'academic_vice_principal';
   /** Task 11.43: the plan works of the lesson of 27 October added in the journal. */
   addedInJournal?: string[];
+  /** Task 11.44: the number of each student in the main list (`null`: folded as left or moved). */
+  numbers?: (number | null)[];
+  /** Task 11.44: the students (from 1) with a photo. */
+  photos?: number[];
+  /** Task 11.44: the stored topic of the lesson of 27 October. */
+  topic?: string;
+  /** Task 11.44: the subject's codes are on. */
+  codesOn?: boolean;
+  /** Task 11.44: someone else saves this topic just before the first topic save, refused as changed. */
+  staleTopic?: string;
 }
 
 const NAMES: [string, string][] = [
@@ -175,7 +186,7 @@ const gridOf = (options: Options = {}): JournalGrid => {
   const seats = options.seats ?? SEATS;
   return {
     journal: {
-      codesOn: false,
+      codesOn: options.codesOn ?? false,
       id: JOURNAL,
       unit: UNIT,
       subject: SUBJECT,
@@ -198,11 +209,19 @@ const gridOf = (options: Options = {}): JournalGrid => {
       {
         ...lesson(LESSON, '2026-10-27', options.enters ?? true, works, options.lock),
         addedInJournal: options.addedInJournal ?? [],
+        topic: options.topic ?? 'Fractions',
       },
     ],
     students: seats.map((seat, at) => {
       const [last, first] = NAMES[at] ?? ['Nomaʼlum', 'Ism'];
-      return student(at + 1, last, first, seat, works.length);
+      const one = student(at + 1, last, first, seat, works.length);
+      const number = options.numbers === undefined ? at + 1 : (options.numbers[at] ?? null);
+      return {
+        ...one,
+        number,
+        folded: number === null,
+        photoId: (options.photos ?? []).includes(at + 1) ? uid(900 + at) : null,
+      };
     }),
     absences: [],
     reminders: [],
@@ -224,6 +243,7 @@ function open(options: Options = {}, extra: Parameters<typeof fakeApi>[0] = {}) 
   setWindowWidth(375);
   // The journal as the server holds it: a mark saved is read back.
   const grid = gridOf(options);
+  let staled = false;
   const calls = fakeApi({
     'GET /api/auth/session': () =>
       json(sessionOf({ assignments: [{ role: options.role ?? 'teacher', branchId: NORTH.id }] })),
@@ -267,8 +287,17 @@ function open(options: Options = {}, extra: Parameters<typeof fakeApi>[0] = {}) 
         title: (body as { title: string }).title,
         code: null,
       }),
-    [`PUT ${R}/topic`]: (body) =>
-      json({ itemId: uid(73), topic: (body as { topic: string }).topic, topicCode: null }),
+    // The topic saved is read back (task 11.44: the read after a save keeps the field).
+    [`PUT ${R}/topic`]: (body) => {
+      if (options.staleTopic !== undefined && !staled) {
+        staled = true;
+        Object.assign(grid.lessons[1] ?? {}, { topic: options.staleTopic });
+        return refusal('plan_item_stale', 409);
+      }
+      const topic = (body as { topic: string }).topic;
+      Object.assign(grid.lessons[1] ?? {}, { topic });
+      return json({ itemId: uid(73), topic, topicCode: null });
+    },
     [`PUT ${R}/works/total`]: (body) =>
       json({
         id: WORK,
@@ -621,8 +650,14 @@ describe('a work made by typing its title', () => {
     await section();
     fireEvent.click(tab(/^Classwork/));
     fireEvent.click(screen.getByRole('button', { name: en.journal.lessonMode.add.classwork }));
-    expect(screen.getAllByRole('tab', { name: /^Classwork/ })).toHaveLength(2);
-    expect(screen.getByRole('tab', { selected: true }).textContent).toContain('Classwork 2');
+    // Task 11.44: one Classwork tab; its two works are chosen inside it.
+    expect(screen.getAllByRole('tab', { name: /^Classwork/ })).toHaveLength(1);
+    const choices = within(
+      screen.getByRole('group', { name: en.journal.lessonMode.works.label }),
+    ).getAllByRole('button');
+    expect(choices).toHaveLength(2);
+    expect(choices[1]?.getAttribute('aria-pressed')).toBe('true');
+    expect(choices[1]?.textContent).toContain(en.journal.lessonMode.works.new.classwork);
     const title = screen.getByRole('textbox', { name: en.journal.works.classworkTitle });
     expect((title as HTMLInputElement).value).toBe('');
     title.focus();
@@ -931,5 +966,538 @@ describe('the topic', () => {
     fireEvent.click(tab(/^Classwork/));
     expect(screen.queryAllByRole('textbox')).toHaveLength(0);
     expect(rowOf(1).textContent).toContain('6');
+  });
+});
+
+/** Task 11.44: a classwork of its own, the `n`th of the lesson. */
+const classworkNo = (n: number, total: number | null = 10): JournalWork => ({
+  ...classwork(total),
+  id: uid(700 + n),
+  planWorkId: uid(750 + n),
+  title: `Work ${String(n)}`,
+  position: n,
+});
+
+const PIXEL = Uint8Array.from(
+  atob(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAAggCBd81ytgAAAABJRU5ErkJggg==',
+  ),
+  (char) => char.charCodeAt(0),
+);
+
+describe('task 11.44: numbers and photos', () => {
+  it("starts each row with the student's number of the main list and photo, on every tab; a tap opens the photo", async () => {
+    const calls = open(
+      { numbers: [1, 2, 3, null, 4], photos: [1] },
+      {
+        [`GET /api/people/students/${uid(101)}/photo`]: () =>
+          new Response(new Blob([PIXEL], { type: 'image/png' }), {
+            status: 200,
+            headers: { 'Content-Type': 'image/png' },
+          }),
+      },
+    );
+    await section();
+    const numberOf = (n: number) =>
+      rowOf(n).querySelector('[data-student-number]')?.textContent ?? null;
+    expect([1, 2, 3, 4, 5].map(numberOf)).toEqual(['1', '2', '3', '', '4']);
+    // The exempt student (5) keeps a number; the one folded as left or moved (4) has none.
+    expect(rowOf(4).querySelector('[data-student-photo]')).not.toBeNull();
+    // A student without a photo: the initials and nothing to open.
+    expect(rowOf(2).querySelector('[data-student-photo]')?.tagName).toBe('SPAN');
+    fireEvent.click(tab(/^Classwork/));
+    expect(numberOf(1)).toBe('1');
+    expect(numberOf(4)).toBe('');
+    const button = within(rowOf(1)).getByRole('button', {
+      name: en.journal.grid.photoOpen.replace('{{name}}', 'Zokirov Ali'),
+    });
+    fireEvent.click(button);
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => {
+      expect(dialog.querySelector('[data-student-photo-large]')?.getAttribute('src')).toMatch(
+        /^data:image\/png;base64,/,
+      );
+    });
+    expect(calls.filter((call) => call.route.endsWith('/photo')).map((call) => call.route)).toEqual(
+      [`GET /api/people/students/${uid(101)}/photo`],
+    );
+  });
+});
+
+describe('task 11.44: the three tabs and the works of a kind', () => {
+  it('are three tabs, each with its name and its counter under it, whatever the works', async () => {
+    open({ works: [classworkNo(1), classworkNo(2), classworkNo(3)] });
+    await section();
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map((one) => one.getAttribute('data-lesson-mode-tab'))).toEqual([
+      'attendance',
+      'classwork',
+      'homework',
+    ]);
+    for (const one of tabs) {
+      const parts = [...one.children].map((child) =>
+        child.hasAttribute('data-lesson-mode-count') ? 'count' : 'name',
+      );
+      expect(parts).toEqual(['name', 'count']);
+    }
+    expect(document.querySelector('[data-lesson-mode-tabs]')?.className).not.toContain(
+      'overflow-x',
+    );
+  });
+
+  it('chooses two to four works side by side inside the tab, each with its own counter, and keeps the choice', async () => {
+    open({
+      works: [classworkNo(1), classworkNo(2)],
+      seats: [{ mark: 1, score: 5 }, { mark: 1 }],
+    });
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    const group = screen.getByRole('group', { name: en.journal.lessonMode.works.label });
+    const choices = within(group).getAllByRole('button');
+    expect(choices.map((one) => one.textContent)).toEqual(['Work 1' + '1/2', 'Work 2' + '1/2']);
+    fireEvent.click(choices[1] as HTMLElement);
+    expect(
+      screen.getByRole<HTMLInputElement>('textbox', { name: en.journal.works.classworkTitle })
+        .value,
+    ).toBe('Work 2');
+    fireEvent.click(tab(/^Attendance/));
+    fireEvent.click(tab(/^Classwork/));
+    expect(
+      screen.getByRole<HTMLInputElement>('textbox', { name: en.journal.works.classworkTitle })
+        .value,
+    ).toBe('Work 2');
+  });
+
+  it('chooses five works or more from a list', async () => {
+    open({ works: [1, 2, 3, 4, 5].map((n) => classworkNo(n)) });
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    expect(screen.queryByRole('group', { name: en.journal.lessonMode.works.label })).toBeNull();
+    const select = screen.getByRole('combobox', { name: en.journal.lessonMode.works.choose });
+    expect(within(select).getAllByRole('option')).toHaveLength(5);
+    fireEvent.change(select, {
+      target: { value: (select as HTMLSelectElement).options[4]?.value },
+    });
+    expect(
+      screen.getByRole<HTMLInputElement>('textbox', { name: en.journal.works.classworkTitle })
+        .value,
+    ).toBe('Work 5');
+  });
+
+  it('counts a kind with several works by students: done once every work waiting for them has an entry', () => {
+    const at = (score: number | null, notGraded = false) => ({
+      ...workCell(score, notGraded),
+      onAbsent: false,
+    });
+    const withWorks = (mark: number | null, works: ReturnType<typeof at>[]) => {
+      const one = student(1, 'Zokirov', 'Ali', { mark }, works.length);
+      const cell = one.cells[1];
+      if (cell !== undefined) Object.assign(cell, { works });
+      return one;
+    };
+    const students = [
+      withWorks(1, [at(5), at(6)]), // done in both
+      withWorks(1, [at(5), at(null)]), // waits for the second
+      withWorks(0, [at(null), at(null)]), // absent: no classwork waits for them
+      withWorks(2, [at(null, true), at(7)]), // "-" and a number
+    ];
+    expect(kindCount(students, 1, [0, 1], 'classwork')).toEqual({ done: 2, of: 3 });
+    // One work: exactly the work's own counter.
+    expect(kindCount(students, 1, [1], 'classwork')).toEqual(tabCount(students, 1, 1));
+    expect(kindCount(students, 1, [], 'classwork')).toEqual(tabCount(students, 1, -1));
+    // A homework waits for every student, the absent one too (task 11.43).
+    expect(kindCount(students, 1, [0, 1], 'homework')).toEqual({ done: 2, of: 4 });
+  });
+});
+
+describe('task 11.44: the topic saved while typing', () => {
+  // Found by its mark: its name ends with its save sign ("Topic Saved").
+  const field = () => {
+    const found = document.querySelector<HTMLElement>('[data-lesson-mode-topic-field]');
+    expect(found).not.toBeNull();
+    return found as HTMLElement;
+  };
+  const stateOf = () =>
+    document
+      .querySelector('[data-lesson-mode-topic-state]')
+      ?.getAttribute('data-lesson-mode-topic-state');
+  const KEY = topicDraftKey('m.ergasheva', LESSON);
+
+  it('saves a moment after the last key, once, and keeps the field and its focus through the read after it', async () => {
+    window.sessionStorage.clear();
+    const calls = open();
+    await section();
+    field().focus();
+    fireEvent.change(field(), { target: { value: 'Fractions a' } });
+    // Nothing is sent before the pause: 500 ms after a key, and 500 ms after the next key (the
+    // pause starts again with each key, so 1,000 ms after the first one nothing is sent yet).
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(0);
+    fireEvent.change(field(), { target: { value: 'Fractions and' } });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(0);
+    // The draft is kept in the tab at once.
+    expect(JSON.parse(window.sessionStorage.getItem(KEY) ?? 'null')).toEqual({
+      topic: 'Fractions and',
+      code: '',
+      baseTopic: 'Fractions',
+      baseCode: '',
+    });
+    await waitFor(
+      () => {
+        expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(1);
+      },
+      { timeout: 2000 },
+    );
+    expect(posts(calls, `PUT ${R}/topic`)[0]?.body).toEqual({
+      topic: 'Fractions and',
+      baseTopic: 'Fractions',
+    });
+    await waitFor(() => {
+      expect(stateOf()).toBe('saved');
+    });
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+    expect(document.activeElement).toBe(field());
+    expect((field() as HTMLInputElement).value).toBe('Fractions and');
+    // One save, whatever time passes after it.
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(1);
+  });
+
+  it('saves at once on Enter, with no second save after the pause', async () => {
+    window.sessionStorage.clear();
+    const calls = open();
+    await section();
+    fireEvent.change(field(), { target: { value: 'Decimals' } });
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    await waitFor(() => {
+      expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(1);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(1);
+  });
+
+  it('sends the keys typed during a save in one more save, on the text just saved as its base', async () => {
+    window.sessionStorage.clear();
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let first = true;
+    const calls = open(
+      {},
+      {
+        [`PUT ${R}/topic`]: async (body) => {
+          if (first) {
+            first = false;
+            await held;
+          }
+          return json({
+            itemId: uid(73),
+            topic: (body as { topic: string }).topic,
+            topicCode: null,
+          });
+        },
+      },
+    );
+    await section();
+    fireEvent.change(field(), { target: { value: 'Ratios' } });
+    fireEvent.blur(field());
+    await waitFor(() => {
+      expect(stateOf()).toBe('saving');
+    });
+    fireEvent.change(field(), { target: { value: 'Ratios and rates' } });
+    fireEvent.blur(field());
+    release();
+    await waitFor(() => {
+      expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(2);
+    });
+    expect(posts(calls, `PUT ${R}/topic`).map((call) => call.body)).toEqual([
+      { topic: 'Ratios', baseTopic: 'Fractions' },
+      { topic: 'Ratios and rates', baseTopic: 'Ratios' },
+    ]);
+  });
+
+  it('shows "Not saved" and keeps the text and the draft when the save gets no answer; a tap tries again', async () => {
+    window.sessionStorage.clear();
+    let fail = true;
+    const calls = open(
+      {},
+      {
+        [`PUT ${R}/topic`]: (body) =>
+          fail
+            ? Response.error()
+            : json({ itemId: uid(73), topic: (body as { topic: string }).topic, topicCode: null }),
+      },
+    );
+    await section();
+    fireEvent.change(field(), { target: { value: 'Percent' } });
+    fireEvent.blur(field());
+    await waitFor(() => {
+      expect(stateOf()).toBe('failed');
+    });
+    expect((field() as HTMLInputElement).value).toBe('Percent');
+    expect(window.sessionStorage.getItem(KEY)).not.toBeNull();
+    // The banner of the top bar says a save failed (the warning before leaving follows it).
+    expect(screen.getByRole('button', { name: en.unsent.failed })).toBeTruthy();
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: en.journal.lessonMode.topicState.retry }));
+    await waitFor(() => {
+      expect(stateOf()).toBe('saved');
+    });
+    expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(2);
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('asks when someone else changed the topic: "Save mine" sends on the saved topic, and a retry asks again', async () => {
+    window.sessionStorage.clear();
+    const calls = open({ staleTopic: 'Theirs' });
+    await section();
+    fireEvent.change(field(), { target: { value: 'Mine' } });
+    fireEvent.blur(field());
+    let dialog = await screen.findByRole('dialog');
+    expect(dialog.querySelector('[data-topic-typed]')?.textContent).toBe('Mine');
+    // The topic someone else saved is read before the question (code review finding 5).
+    expect(dialog.querySelector('[data-topic-saved]')?.textContent).toBe('Theirs');
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    // The retry of a refusal "changed" asks again instead of sending on the old base.
+    fireEvent.click(screen.getByRole('button', { name: en.journal.lessonMode.topicState.retry }));
+    dialog = await screen.findByRole('dialog');
+    expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(1);
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: en.journal.lessonMode.topicChanged.saveMine }),
+    );
+    await waitFor(() => {
+      expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(2);
+    });
+    expect(posts(calls, `PUT ${R}/topic`)[1]?.body).toEqual({
+      topic: 'Mine',
+      baseTopic: 'Theirs',
+    });
+  });
+
+  it('"Keep the saved one" takes the saved topic and drops the draft', async () => {
+    window.sessionStorage.clear();
+    open({ staleTopic: 'Theirs' });
+    await section();
+    fireEvent.change(field(), { target: { value: 'Mine' } });
+    fireEvent.blur(field());
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: en.journal.lessonMode.topicChanged.keepSaved }),
+    );
+    expect((field() as HTMLInputElement).value).toBe('Theirs');
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('puts a draft back after a reload and sends it on the base it was typed on', async () => {
+    window.sessionStorage.clear();
+    window.sessionStorage.setItem(
+      KEY,
+      JSON.stringify({ topic: 'Typed before', code: '', baseTopic: 'Fractions', baseCode: '' }),
+    );
+    const calls = open();
+    await section();
+    expect((field() as HTMLInputElement).value).toBe('Typed before');
+    await waitFor(() => {
+      expect(posts(calls, `PUT ${R}/topic`)[0]?.body).toEqual({
+        topic: 'Typed before',
+        baseTopic: 'Fractions',
+      });
+    });
+  });
+
+  it('asks about a draft put back after a reload when someone else changed the topic since', async () => {
+    window.sessionStorage.clear();
+    window.sessionStorage.setItem(
+      KEY,
+      JSON.stringify({ topic: 'Typed before', code: '', baseTopic: 'Fractions', baseCode: '' }),
+    );
+    open({ staleTopic: 'Theirs' });
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.querySelector('[data-topic-saved]')?.textContent).toBe('Theirs');
+    expect(dialog.querySelector('[data-topic-typed]')?.textContent).toBe('Typed before');
+    expect(stateOf()).toBe('failed');
+    expect((field() as HTMLInputElement).value).toBe('Typed before');
+  });
+
+  it('names the topic in the unsent banner while it is typed and not saved', async () => {
+    window.sessionStorage.clear();
+    open();
+    await section();
+    fireEvent.change(field(), { target: { value: 'Typed' } });
+    expect(await screen.findByRole('button', { name: en.unsent.typed })).toBeTruthy();
+  });
+
+  it('takes in a topic read later into a field with nothing unsent, and saves on it as its base', async () => {
+    window.sessionStorage.clear();
+    const grid = { topic: 'Fractions' };
+    let reads = 0;
+    const calls = open(
+      {},
+      {
+        [`GET /api/journal/journals/${JOURNAL}`]: () => {
+          reads += 1;
+          const read = gridOf({});
+          // From the second read on, someone else's topic is stored.
+          if (reads > 1) grid.topic = 'Theirs';
+          Object.assign(read.lessons[1] ?? {}, { topic: grid.topic });
+          return json(read);
+        },
+      },
+    );
+    await section();
+    // A mark saved reads the journal again.
+    fireEvent.click(within(rowOf(1)).getByRole('button', { name: markName('Present') }));
+    await waitFor(() => {
+      expect((field() as HTMLInputElement).value).toBe('Theirs');
+    });
+    fireEvent.change(field(), { target: { value: 'Theirs, and more' } });
+    fireEvent.blur(field());
+    await waitFor(() => {
+      expect(posts(calls, `PUT ${R}/topic`)[0]?.body).toEqual({
+        topic: 'Theirs, and more',
+        baseTopic: 'Theirs',
+      });
+    });
+  });
+
+  it('says a refusal of the server under the field, keeps the text, and does not send it again on a tap', async () => {
+    window.sessionStorage.clear();
+    const calls = open({}, { [`PUT ${R}/topic`]: () => refusal('plan_closed', 409) });
+    await section();
+    fireEvent.change(field(), { target: { value: 'Refused' } });
+    fireEvent.blur(field());
+    await waitFor(() => {
+      expect(document.querySelector('[data-lesson-mode-topic-refusal]')?.textContent).toBe(
+        en.errors.plan_closed,
+      );
+    });
+    expect((field() as HTMLInputElement).value).toBe('Refused');
+    expect(
+      screen.queryByRole('button', { name: en.journal.lessonMode.topicState.retry }),
+    ).toBeNull();
+    fireEvent.click(field());
+    // Leaving the field and Enter send nothing either while the refused text is shown.
+    fireEvent.blur(field());
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    fireEvent.blur(field());
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(1);
+    // A change is sent again.
+    fireEvent.change(field(), { target: { value: 'Refused, changed' } });
+    fireEvent.blur(field());
+    await waitFor(() => {
+      expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(2);
+    });
+  });
+
+  it('does not send a refused topic code again, a space typed after it included', async () => {
+    window.sessionStorage.clear();
+    const calls = open(
+      { codesOn: true },
+      { [`PUT ${R}/topic`]: () => refusal('plan_closed', 409) },
+    );
+    await section();
+    const code = screen.getByRole('textbox', { name: en.plans.codes.topicCode });
+    fireEvent.change(code, { target: { value: 'A1 ' } });
+    fireEvent.blur(code);
+    await waitFor(() => {
+      expect(document.querySelector('[data-lesson-mode-topic-refusal]')).not.toBeNull();
+    });
+    expect(posts(calls, `PUT ${R}/topic`)[0]?.body).toMatchObject({ topicCode: 'A1' });
+    fireEvent.blur(code);
+    fireEvent.keyDown(code, { key: 'Enter' });
+    fireEvent.blur(field());
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(1);
+  });
+
+  it("never puts back another account's draft", async () => {
+    window.sessionStorage.clear();
+    window.sessionStorage.setItem(
+      topicDraftKey('another.login', LESSON),
+      JSON.stringify({ topic: 'Not mine', code: '', baseTopic: 'Fractions', baseCode: '' }),
+    );
+    const calls = open();
+    await section();
+    expect((field() as HTMLInputElement).value).toBe('Fractions');
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(0);
+  });
+
+  it('keeps a draft of a lesson locked since under its read-only topic until Discard', async () => {
+    window.sessionStorage.clear();
+    window.sessionStorage.setItem(
+      KEY,
+      JSON.stringify({ topic: 'Typed before', code: '', baseTopic: 'Fractions', baseCode: '' }),
+    );
+    open({ enters: false, lock: LOCKED });
+    await section();
+    const line = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-lesson-mode-topic-draft]');
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    expect(line.textContent).toContain('Typed before');
+    expect(window.sessionStorage.getItem(KEY)).not.toBeNull();
+    fireEvent.click(within(line).getByRole('button', { name: en.journal.lessonMode.discard }));
+    expect(document.querySelector('[data-lesson-mode-topic-draft]')).toBeNull();
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('sends the save when the field leaves the screen during the pause', async () => {
+    window.sessionStorage.clear();
+    const calls = open();
+    await section();
+    fireEvent.change(field(), { target: { value: 'Left quickly' } });
+    fireEvent.click(screen.getByRole('button', { name: en.journal.lessonMode.previousLesson }));
+    // The unsent banner of the top bar was there while the topic was typed.
+    await waitFor(() => {
+      expect(posts(calls, `PUT ${R}/topic`)[0]?.body).toEqual({
+        topic: 'Left quickly',
+        baseTopic: 'Fractions',
+      });
+    });
+  });
+
+  it('switches no other action off while the topic is on its way', async () => {
+    window.sessionStorage.clear();
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    open(
+      {},
+      {
+        [`PUT ${R}/topic`]: async (body) => {
+          await held;
+          return json({
+            itemId: uid(73),
+            topic: (body as { topic: string }).topic,
+            topicCode: null,
+          });
+        },
+      },
+    );
+    await section();
+    fireEvent.change(field(), { target: { value: 'Slow' } });
+    fireEvent.blur(field());
+    await waitFor(() => {
+      expect(stateOf()).toBe('saving');
+    });
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: en.journal.entry.allPresent }).disabled,
+    ).toBe(false);
+    fireEvent.click(tab(/^Classwork/));
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: en.journal.lessonMode.rest.action })
+        .disabled,
+    ).toBe(false);
+    release();
   });
 });

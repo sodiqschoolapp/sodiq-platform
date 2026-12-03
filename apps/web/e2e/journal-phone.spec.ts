@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { en } from '../src/i18n/locales/en';
 import { ru } from '../src/i18n/locales/ru';
 import { accountOf, NEW_PASSWORD } from './accounts';
+import { pngOf } from './photos';
 import { currentPage, changeFirstPassword, heading, languageChooser, signIn } from './steps';
 
 // Task 11.38: the journal on a phone (`07`, Entering data, Lesson mode, the owner's spec change of
@@ -92,6 +93,46 @@ test('a teacher enters a lesson on a phone: tabs, words, works and saves that mo
 
   // Three tabs, always shown, with counters; the exempt student is not counted.
   await expect(page.getByRole('tab')).toHaveCount(3);
+  // Task 11.44: they share the width of the phone, each name on one line with its counter under
+  // it, and the row never scrolls sideways (its scroll width equals its width).
+  const tabRow = page.locator('[data-lesson-mode-tabs]');
+  const tabsFit = () =>
+    page.evaluate<boolean[]>(`(() => {
+      const row = document.querySelector('[data-lesson-mode-tabs]');
+      const out = [row.scrollWidth === row.clientWidth];
+      for (const tab of row.querySelectorAll('[role="tab"]')) {
+        const name = tab.querySelector('[data-lesson-mode-tab-name]').getBoundingClientRect();
+        const count = tab.querySelector('[data-lesson-mode-count]').getBoundingClientRect();
+        const text = tab.querySelector('[data-lesson-mode-tab-name]');
+        const line = parseFloat(getComputedStyle(text).lineHeight);
+        // One line, and never cut: the whole name in its room.
+        out.push(
+          count.top >= name.bottom - 1,
+          name.height <= line + 1 && text.scrollWidth <= text.clientWidth + 1,
+        );
+      }
+      return out;
+    })()`);
+  await expect(tabRow).toBeVisible();
+  expect(await tabsFit()).toEqual(Array.from({ length: 7 }, () => true));
+
+  // Task 11.44: each row has its number of the main list (the exempt student keeps hers) and
+  // the photo; a tap on a photo opens it large, as in the grid.
+  await expect(
+    page.locator('[data-lesson-mode] li[data-student] [data-student-number]'),
+  ).toHaveText(['1', '2', '3', '4', '5']);
+  await expect(
+    page.locator('[data-lesson-mode] li[data-student] [data-student-photo]'),
+  ).toHaveCount(5);
+  // The photos of the browser tests live in the server's memory: the seeded one is answered here.
+  await page.route('**/api/people/students/*/photo', (route) =>
+    route.fulfill({ status: 200, contentType: 'image/png', body: pngOf(40, 40) }),
+  );
+  await row(page, 'Abdullayev').locator('button[data-student-photo]').click();
+  const photo = page.getByRole('dialog');
+  await expect(photo.locator('[data-student-photo-large]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(photo).toHaveCount(0);
   await expect(count(page, 'attendance')).toHaveText('0/4');
   const exempt = row(page, 'Yoʻldosheva');
   await expect(exempt).toContainText(en.journal.lessonMode.exempt.temporary);
@@ -204,11 +245,17 @@ test('a teacher enters a lesson on a phone: tabs, words, works and saves that mo
   await expect(second).toHaveValue('');
   await second.fill('Quiz');
   await second.press('Enter');
-  await expect(page.getByRole('tab', { name: /^Classwork 2/ })).toBeVisible();
+  // Task 11.44: one Classwork tab; its two works are chosen inside it, each with its counter.
+  const choices = page.locator('[data-lesson-mode-works="classwork"] button');
+  await expect(choices).toHaveCount(2);
+  await expect(choices.nth(1)).toContainText('Quiz');
+  expect(await tabsFit()).toEqual(Array.from({ length: 7 }, () => true));
 
   // After a reload: two classworks and still no homework.
   await page.reload();
-  await expect(page.getByRole('tab', { name: /^Classwork/ })).toHaveCount(2);
+  await page.getByRole('tab', { name: /^Classwork/ }).click();
+  await expect(page.getByRole('tab')).toHaveCount(3);
+  await expect(page.locator('[data-lesson-mode-works="classwork"] button')).toHaveCount(2);
   await page.getByRole('tab', { name: /^Homework/ }).click();
   await expect(page.getByRole('textbox', { name: en.journal.works.homeworkTitle })).toHaveValue('');
   await expect(page.getByRole('button', { name: en.journal.lessonMode.rest.action })).toHaveCount(
@@ -233,6 +280,39 @@ test('a teacher enters a lesson on a phone: tabs, words, works and saves that mo
   await expect(count(page, 'homework')).toHaveText('1/4');
   const sideways = 'document.documentElement.scrollWidth - document.documentElement.clientWidth';
   expect(await page.evaluate<number>(sideways)).toBe(0);
+
+  // Task 11.44: the topic saves itself a moment after the last key. Its save is held unanswered
+  // and the page reloaded without leaving the field: the warning before leaving comes, and the
+  // text typed is there after the reload, sent again and saved.
+  const topic = page.locator('[data-lesson-mode-topic-field]');
+  await page.route('**/api/journal/lessons/*/topic', () => undefined, { times: 1 });
+  const held = page.waitForRequest('**/api/journal/lessons/*/topic');
+  await topic.click();
+  await topic.fill('Cities of the Silk Road');
+  await held;
+  await expect(page.locator('[data-lesson-mode-topic-state="saving"]')).toBeVisible();
+  const asked: string[] = [];
+  page.once('dialog', (dialog) => {
+    asked.push(dialog.type());
+    void dialog.accept();
+  });
+  await page.reload();
+  expect(asked).toEqual(['beforeunload']);
+  await expect(topic).toHaveValue('Cities of the Silk Road');
+  await expect(page.locator('[data-lesson-mode-topic-state="saved"]')).toBeVisible();
+  await page.reload();
+  await expect(topic).toHaveValue('Cities of the Silk Road');
+
+  // A failed save is "Not saved", keeps the text, and a tap tries again.
+  await page.route('**/api/journal/lessons/*/topic', (route) => route.abort(), { times: 1 });
+  await topic.fill('Cities and roads');
+  await topic.press('Enter');
+  await expect(page.locator('[data-lesson-mode-topic-state="failed"]')).toContainText(
+    en.journal.lessonMode.topicState.notSaved,
+  );
+  await expect(topic).toHaveValue('Cities and roads');
+  await page.getByRole('button', { name: en.journal.lessonMode.topicState.retry }).click();
+  await expect(page.locator('[data-lesson-mode-topic-state="saved"]')).toBeVisible();
 
   // On a computer the grid shows the 7.5 typed with a comma on the phone.
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -265,6 +345,11 @@ test('a teacher enters a lesson on a phone: tabs, words, works and saves that mo
     '[data-lesson-mode-marks] button > span:first-child',
   )].filter((one) => one.scrollWidth > one.clientWidth + 1).length`);
   expect(cut).toBe(0);
+  // Task 11.44: the Russian names of the three tabs fit on one line, never cut.
+  const tabNames = await russian.evaluate<string[]>(`[...document.querySelectorAll(
+    '[data-lesson-mode-tab-name]',
+  )].filter((one) => one.scrollWidth > one.clientWidth + 1).map((one) => one.textContent + ' ' + one.scrollWidth + '/' + one.clientWidth)`);
+  expect(tabNames).toEqual([]);
   expect(await russian.evaluate<number>(sideways)).toBe(0);
   await context.close();
 });

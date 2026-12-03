@@ -2,6 +2,17 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 3 December 2026: the journal on a phone, photos, numbers, the tabs, the topic saved while typing (task 11.44)
+
+- Built: in lesson mode each row starts with the student's number of the main list (`student.number`, none for a left or moved student) and photo (`StudentPhotoCell`, a tap opens it large); three tabs sharing the width with the name on one line and the counter under it (`kindCount` with several works); the works of a kind chosen inside its tab (two to four side by side, five to ten from a select); below 640 px the number box under the name. The topic (`lesson-mode-topic.tsx`) saves 800 ms after the last key, on leaving and on Enter, through its own call (`LessonEdits.topic` with its base), with "Saving…", "Saved", "Not saved · tap to try again" on a reserved line, a draft in the tab's `sessionStorage` per login and lesson that a reload puts back and sends, the dialog "The topic was changed" on `plan_item_stale`, and a draft of a lesson locked since kept until Discard. No route, permission or migration change; `packages/calc` untouched. Handbook `06-journal.md`.
+- Tests: `lesson-mode.test.tsx` (numbers and photos, the tabs and the chooser, `kindCount`, the topic: pause, Enter, a save during a save, failure, changed, restore, another account, locked since, unmount, no other action switched off), `journal-phone.spec.ts` at 375 × 667 (numbers, the photo, the tabs fit, the topic across a reload with its save held, "Not saved"); the e2e seed gives one phone-branch student a photo id.
+- Left out: the offline queue of every journal entry (8.3c, parked); the lesson card on a computer still saves its topic on leaving the field.
+
+The next sessions must know:
+
+- `TopicField` is keyed by the lesson only: a read after a save is taken in by the field when nothing is unsent. Keying it by the stored topic again would take the field away while typing.
+- The photos of the browser tests live in the server's memory; a browser test that opens a seeded photo answers `/api/people/students/*/photo` itself (`journal-phone.spec.ts`).
+
 ## 2 December 2026: journal rules, classwork on absent students, homework for all, Delete, titles of 100 (task 11.43)
 
 - Built: no classwork number or "-" for a student marked 0 or 3 (`classwork_on_absent` in `saveCells`, the deferred trigger of 0208 with an advisory lock; every writer of cells keeps it); homework open to and waited for from every student (`waitedForWork` in `packages/shared`, `PREPARED_SHAPE` 5); the question "Clear the classwork numbers?"; Delete for works made in the journal with their total (0209), "not held" for works of the plan only; titles of 100. The phone and the grid lock the classwork box with the mark's word. Handbook `06-journal.md`.

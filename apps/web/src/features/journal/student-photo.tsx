@@ -24,7 +24,14 @@ import { studentPhotoQuery } from '@/features/people/people-api';
  * none, or a photo the reader may not read, shows the initials (`edge/system-behaviour`:
  * "photos fall back to initials").
  */
-export function StudentPhotoCell({ student }: { student: JournalStudent }) {
+export function StudentPhotoCell({
+  student,
+  className,
+}: {
+  student: JournalStudent;
+  /** Lesson mode (task 11.44) widens the tap target at phone width; the grid passes none. */
+  className?: string;
+}) {
   const { t } = useTranslation();
   const { branchId } = useView();
   const [open, setOpen] = useState(false);
@@ -38,12 +45,21 @@ export function StudentPhotoCell({ student }: { student: JournalStudent }) {
       photo={photo}
     />
   );
-  if (photo === null) return <span data-student-photo={student.id}>{avatar}</span>;
+  if (photo === null) {
+    return (
+      <span
+        className={className === undefined ? undefined : cn('inline-flex shrink-0', className)}
+        data-student-photo={student.id}
+      >
+        {avatar}
+      </span>
+    );
+  }
   return (
     <>
       <button
         type="button"
-        className={cn('inline-flex cursor-pointer rounded-full', FOCUS_RING)}
+        className={cn('inline-flex shrink-0 cursor-pointer rounded-full', FOCUS_RING, className)}
         aria-label={t('journal.grid.photoOpen', { name })}
         data-student-photo={student.id}
         onClick={() => {

@@ -5865,6 +5865,13 @@ try {
             }),
           );
         }
+        // Task 11.44: the first student has a photo (its bytes are answered by the browser
+        // test itself: the photos of the browser tests live in the server's memory).
+        await transaction
+          .updateTable('students')
+          .set({ photo_id: '0199e000-0000-7000-8000-000000011440', photo_type: 'image/png' })
+          .where('id', '=', students[0] ?? '')
+          .execute();
         return {
           yearId: year.id,
           classId: cambridge.id,

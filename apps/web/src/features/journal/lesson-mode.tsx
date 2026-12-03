@@ -1,11 +1,9 @@
 import {
-  PLAN_TOPIC_MAX_LENGTH,
   WORK_TITLE_MAX,
   WORK_TOTAL_MAX,
   WORK_TOTAL_MIN,
   planWorkRenameSchema,
   timeText,
-  unlockCreateSchema,
   workTitleLength,
   classworkClosedFor,
   type AttendanceMark,
@@ -14,7 +12,6 @@ import {
   type JournalStudent,
   type JournalWork,
 } from '@sodiq/shared';
-import { useQueryClient } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -37,14 +34,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Select } from '@/components/ui/select';
 import { schoolDateText, weekdayName } from '@/lib/dates';
 import type { AttendanceEntry } from './attendance-entry';
 import type { SaveState } from './cell-saves';
-import { ReasonDialog, useDrafts } from './edit-period';
 import { weekdayOf } from './journal-grid';
 import { LessonModeScore, SaveMark } from './lesson-mode-score';
+import { TopicField } from './lesson-mode-topic';
 import { removalOf } from './made-in-journal';
-import { invalidateUnlocks, requestLessonUnlock } from './unlocks-api';
+import { StudentPhotoCell } from './student-photo';
 import { readWorkAmount, refusalText, type NumberRefusal } from './work-amount';
 import { useWorkLabel } from './work-kind-tag';
 import { useWorkName, workKey, type LessonEdits, type WorksEntry } from './works-entry';
@@ -54,11 +52,13 @@ import { failureText } from '@/api/failure-text';
  * Lesson mode (task 11.38; `07`, Entering data, Lesson mode, as the owner's spec change of
  * 2 December 2026 wrote it; proposal §1): one lesson at a time, on a phone and by the switch on a
  * wider screen. The lesson's head with the lessons before and after a tap away; the topic as a
- * field under the rules of the lesson card (`canEnterWorks`; plan decision 1: read only with "Ask
- * to edit this lesson", the unlock request, where the reader may no longer enter it); three tabs
- * always shown, attendance, classwork and homework, each with the students marked out of the
- * students to mark; a work made by typing its title, "+" for another; the four attendance words;
- * a sign inside each box and one status line per tab, in space that is always there.
+ * field under the rules of the lesson card (`lesson-mode-topic.tsx`, saved while typing since task
+ * 11.44); three tabs always shown, attendance, classwork and homework, each with the students
+ * marked out of the students to mark, sharing the width of a phone (task 11.44: the name on one
+ * line, the counter under it, never a sideways scroll); the works of a kind chosen inside its tab;
+ * a work made by typing its title, "+" for another; each student with their number and photo; the
+ * four attendance words; a sign inside each box and one status line per tab, in space that is
+ * always there.
  *
  * Every write goes through the card's and the grid's own calls (`LessonEdits`, `WorksEntry`,
  * `AttendanceEntry`), so the server decides each one and a correction carries its reason. Nothing
@@ -88,11 +88,15 @@ export const CHOSEN_TINT: Readonly<Record<AttendanceMark, string>> = {
 /** Up to this many works of a kind at a lesson (`edge/journal`: "at most 10 classworks"). */
 const KIND_MAX = 10;
 
+/** Up to this many works of a kind side by side; more are chosen from a list (plan decision 11). */
+const SIDE_BY_SIDE_MAX = 4;
+
 type Kind = JournalWork['kind'];
 
-/** A tab: attendance, a work of the lesson, or an empty tab of a kind that adds a work. */
+const KINDS: readonly Kind[] = ['classwork', 'homework'];
+
+/** A work of a kind: one of the lesson, or an empty one that adds a work when its title is typed. */
 type Tab =
-  | { key: 'attendance' }
   | { key: string; kind: Kind; work: JournalWork; at: number; number: number }
   | { key: string; kind: Kind; work: null; number: number };
 
@@ -106,6 +110,12 @@ const toMark = (student: JournalStudent, index: number) => {
 const entered = (student: JournalStudent, index: number, at: number) => {
   const typed = student.cells[index]?.works[at];
   return typed !== undefined && (typed.score !== null || typed.notGraded);
+};
+
+/** Whether a work waits for a student to mark (`waitedForWork` of the server, task 11.43). */
+const waitsFor = (student: JournalStudent, index: number, at: number, kind: Kind) => {
+  const mark = student.cells[index]?.mark;
+  return kind === 'homework' || mark === 1 || mark === 2 || entered(student, index, at);
 };
 
 /**
@@ -131,11 +141,31 @@ export function tabCount(
       of: marked.length,
     };
   }
-  const waited = marked.filter((one) => {
-    const mark = one.cells[index]?.mark;
-    return kind === 'homework' || mark === 1 || mark === 2 || entered(one, index, at);
-  });
+  const waited = marked.filter((one) => waitsFor(one, index, at, kind));
   return { done: waited.filter((one) => entered(one, index, at)).length, of: waited.length };
+}
+
+/**
+ * The counter of a kind's tab (task 11.44, plan decision 2): with no work or one work, that work's
+ * counter (`tabCount`); with several, the students waited for by any work of the kind, done once
+ * each work of the kind that waits for them has their number or "-" (`07`: "the number of students
+ * marked out of the students to mark").
+ */
+export function kindCount(
+  students: readonly JournalStudent[],
+  index: number,
+  ats: readonly number[],
+  kind: Kind,
+): { done: number; of: number } {
+  if (ats.length <= 1) return tabCount(students, index, ats[0] ?? -1, kind);
+  const marked = students.filter((one) => toMark(one, index));
+  const waited = marked.filter((one) => ats.some((at) => waitsFor(one, index, at, kind)));
+  return {
+    done: waited.filter((one) =>
+      ats.every((at) => !waitsFor(one, index, at, kind) || entered(one, index, at)),
+    ).length,
+    of: waited.length,
+  };
 }
 
 export function LessonMode({
@@ -158,8 +188,14 @@ export function LessonMode({
   const workName = useWorkName();
   // The lesson shown: the nearest to the date at first, then the one the arrows move to.
   const [lessonId, setLessonId] = useState(first?.id ?? null);
-  const [chosen, setChosen] = useState('attendance');
-  // The empty tabs "+" added, per kind, until their title is typed (plan decision 5).
+  const [chosen, setChosen] = useState<'attendance' | Kind>('attendance');
+  // The work chosen inside each kind's tab, kept while the lesson is shown; "last" names the
+  // newest work of the kind, just added through an empty work's title.
+  const [workOf, setWorkOf] = useState<Readonly<Record<Kind, string | null>>>({
+    classwork: null,
+    homework: null,
+  });
+  // The empty works "+" added, per kind, until their title is typed (plan decision 5 of 11.38).
   const [added, setAdded] = useState<Readonly<Record<Kind, number>>>({
     classwork: 0,
     homework: 0,
@@ -178,6 +214,7 @@ export function LessonMode({
   const moveTo = (other: JournalLesson) => {
     setLessonId(other.id);
     setChosen('attendance');
+    setWorkOf({ classwork: null, homework: null });
     setAdded({ classwork: 0, homework: 0 });
   };
   const today = lesson.date === grid.today;
@@ -186,7 +223,7 @@ export function LessonMode({
   const graded = !grid.journal.attendanceOnly;
   const edit = lesson.canEnterWorks;
 
-  const tabsOf = (kind: Kind): Tab[] => {
+  const worksOf = (kind: Kind): Tab[] => {
     const own = lesson.works.flatMap((work, at) => (work.kind === kind ? [{ work, at }] : []));
     const real: Tab[] = own.map(({ work, at }, place) => ({
       key: `work:${workKey(work)}`,
@@ -195,7 +232,7 @@ export function LessonMode({
       at,
       number: place + 1,
     }));
-    // A kind with no work keeps one empty tab; "+" adds more while the reader enters works.
+    // A kind with no work keeps one empty work; "+" adds more while the reader enters works.
     const empties = (own.length === 0 ? 1 : 0) + (edit ? added[kind] : 0);
     const room = Math.max(0, KIND_MAX - own.length);
     return [
@@ -210,33 +247,31 @@ export function LessonMode({
       ),
     ];
   };
-  const tabs: Tab[] = [
-    { key: 'attendance' },
-    ...(graded ? [...tabsOf('classwork'), ...tabsOf('homework')] : []),
-  ];
-  // A tab whose work went (not held, deleted, another lesson) falls back to attendance; "last:"
-  // names the newest work of a kind, just added through a tab's title.
-  const lastOf = (kind: Kind) =>
-    [...tabs].reverse().find((tab) => 'kind' in tab && tab.kind === kind && tab.work !== null);
-  const tab =
-    (chosen.startsWith('last:')
-      ? lastOf(chosen.slice(5) as Kind)
-      : tabs.find((one) => one.key === chosen)) ?? tabs[0];
-  const shown: Tab = tab ?? { key: 'attendance' };
+  const kinds = graded ? KINDS : [];
+  // A work that went (not held, deleted, another lesson) falls back to the kind's first work.
+  const shownOf = (kind: Kind): Tab | undefined => {
+    const list = worksOf(kind);
+    const wanted = workOf[kind];
+    const found =
+      wanted === 'last'
+        ? [...list].reverse().find((one) => one.work !== null)
+        : list.find((one) => one.key === wanted);
+    return found ?? list[0];
+  };
+  const tab = chosen === 'attendance' || !graded ? null : (shownOf(chosen) ?? null);
 
-  const tabName = (one: Tab) =>
-    'kind' in one
-      ? one.number === 1
-        ? t(`journal.lessonMode.tabs.${one.kind}`)
-        : t('journal.lessonMode.tabs.numbered', {
-            kind: t(`journal.lessonMode.tabs.${one.kind}`),
-            number: one.number,
-          })
-      : t('journal.lessonMode.tabs.attendance');
-  const countOf = (one: Tab) =>
-    'kind' in one
-      ? tabCount(students, index, one.work === null ? -1 : one.at, one.kind)
-      : tabCount(students, index, null);
+  const kindName = (kind: 'attendance' | Kind) => t(`journal.lessonMode.tabs.${kind}`);
+  const countOfKind = (kind: Kind) =>
+    kindCount(
+      students,
+      index,
+      worksOf(kind).flatMap((one) => (one.work === null ? [] : [one.at])),
+      kind,
+    );
+  const countOfWork = (one: Tab) =>
+    tabCount(students, index, one.work === null ? -1 : one.at, one.kind);
+  const workTitle = (one: Tab) =>
+    one.work === null ? t(`journal.lessonMode.works.new.${one.kind}`) : workName(one.work);
 
   return (
     <section
@@ -306,45 +341,52 @@ export function LessonMode({
       </div>
       {graded && (
         <TopicField
-          // A new lesson, or a topic changed by someone else, starts the field again.
-          key={`${lesson.id}|${lesson.topic ?? ''}|${lesson.topicCode ?? ''}`}
+          // A new lesson starts the field again; a topic read later is taken in by the field
+          // itself, so a save while typing never takes the field away (task 11.44).
+          key={lesson.id}
           lesson={lesson}
           codesOn={grid.journal.codesOn}
           edits={edits}
         />
       )}
-      {/* Three tabs, always shown, each with its counter (`07`, Lesson mode). */}
+      {/* Three tabs, always shown, each with its counter under its name, sharing the width
+          (`07`, Lesson mode; task 11.44: no sideways scroll at 375 px). */}
       <div
         role="tablist"
         aria-label={t('journal.lessonMode.tabs.label')}
-        className="flex gap-1 overflow-x-auto rounded-lg bg-accent p-1"
+        className={cn(
+          'grid gap-1 rounded-lg bg-accent p-1',
+          kinds.length === 0 ? 'grid-cols-1' : 'grid-cols-3',
+        )}
         data-lesson-mode-tabs="true"
       >
-        {tabs.map((one) => {
-          const count = countOf(one);
-          const selected = one.key === shown.key;
+        {(['attendance', ...kinds] as const).map((kind) => {
+          const count = kind === 'attendance' ? tabCount(students, index, null) : countOfKind(kind);
+          const selected = kind === (tab === null ? 'attendance' : chosen);
           return (
             <button
-              key={one.key}
+              key={kind}
               type="button"
               role="tab"
-              id={`lesson-tab-${one.key}`}
+              id={`lesson-tab-${kind}`}
               aria-selected={selected}
               aria-controls="lesson-mode-panel"
-              data-lesson-mode-tab={'kind' in one ? one.kind : 'attendance'}
+              data-lesson-mode-tab={kind}
               className={cn(
                 // The segmented control of `docs/design-system.md`: the chosen item white with
-                // navy text on the accent track, 32 high (44 at phone width).
-                'flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-semibold max-sm:min-h-11',
+                // navy text on the accent track; two lines, 44 high at least at phone width.
+                'grid min-h-11 min-w-0 content-center justify-items-center rounded-md px-1 py-1 text-sm font-semibold',
                 QUICK,
                 FOCUS_RING,
                 selected ? 'bg-card text-foreground' : 'text-muted-foreground hover:bg-card/60',
               )}
               onClick={() => {
-                setChosen(one.key);
+                setChosen(kind);
               }}
             >
-              <span>{tabName(one)}</span>
+              <span className="max-w-full truncate" data-lesson-mode-tab-name="true">
+                {kindName(kind)}
+              </span>
               <span className="tabular-nums" data-lesson-mode-count="true">
                 {t('journal.lessonMode.tabs.counter', { done: count.done, of: count.of })}
               </span>
@@ -355,40 +397,56 @@ export function LessonMode({
       <div
         role="tabpanel"
         id="lesson-mode-panel"
-        aria-labelledby={`lesson-tab-${shown.key}`}
+        aria-labelledby={`lesson-tab-${tab === null ? 'attendance' : chosen}`}
         className="grid gap-3"
       >
-        {'kind' in shown ? (
+        {tab !== null ? (
           <WorkTab
             // A field of its own for each work: what is typed stays with its work.
-            key={shown.key}
+            key={tab.key}
             grid={grid}
             lesson={lesson}
             index={index}
-            tab={shown}
-            name={shown.work === null ? tabName(shown) : workName(shown.work)}
+            tab={tab}
+            name={tab.work === null ? kindName(tab.kind) : workName(tab.work)}
             students={students}
             works={works}
             edits={edits}
+            chooser={
+              worksOf(tab.kind).length > 1 ? (
+                <WorkChooser
+                  kind={tab.kind}
+                  options={worksOf(tab.kind).map((one) => ({
+                    key: one.key,
+                    title: workTitle(one),
+                    count: countOfWork(one),
+                  }))}
+                  value={tab.key}
+                  onChange={(key) => {
+                    const kind = tab.kind;
+                    setWorkOf((now) => ({ ...now, [kind]: key }));
+                  }}
+                />
+              ) : null
+            }
             canAdd={
               edit &&
-              shown.work !== null &&
-              tabs.every(
-                (one) => !('kind' in one) || one.kind !== shown.kind || one.work !== null,
-              ) &&
-              lesson.works.filter((one) => one.kind === shown.kind).length < KIND_MAX
+              tab.work !== null &&
+              worksOf(tab.kind).every((one) => one.work !== null) &&
+              lesson.works.filter((one) => one.kind === tab.kind).length < KIND_MAX
             }
             onAdd={() => {
-              const kind = shown.kind;
+              const kind = tab.kind;
               setAdded((now) => ({ ...now, [kind]: now[kind] + 1 }));
-              setChosen(
-                `new:${kind}:${String(lesson.works.filter((one) => one.kind === kind).length)}`,
-              );
+              setWorkOf((now) => ({
+                ...now,
+                [kind]: `new:${kind}:${String(lesson.works.filter((one) => one.kind === kind).length)}`,
+              }));
             }}
             onAdded={() => {
-              const kind = shown.kind;
+              const kind = tab.kind;
               setAdded((now) => ({ ...now, [kind]: Math.max(0, now[kind] - 1) }));
-              setChosen(`last:${kind}`);
+              setWorkOf((now) => ({ ...now, [kind]: 'last' }));
             }}
           />
         ) : (
@@ -400,14 +458,104 @@ export function LessonMode({
 }
 
 /**
- * A student's name on up to two lines, never broken inside a word (`07`, Names):
- * one line when it fits, the second only where the row is too narrow (owner,
- * 2 December 2026: surname and name were always on two lines).
+ * The works of a kind, chosen inside its tab (task 11.44, plan decisions 1 and 11): two to four
+ * side by side, each its title on one line and its own counter under it; five to ten from a list.
  */
-function StudentName({ student }: { student: JournalStudent }) {
+function WorkChooser({
+  kind,
+  options,
+  value,
+  onChange,
+}: {
+  kind: Kind;
+  options: readonly { key: string; title: string; count: { done: number; of: number } }[];
+  value: string;
+  onChange: (key: string) => void;
+}) {
+  const { t } = useTranslation();
+  const counter = (count: { done: number; of: number }) =>
+    t('journal.lessonMode.tabs.counter', { done: count.done, of: count.of });
+  if (options.length > SIDE_BY_SIDE_MAX) {
+    return (
+      <label className="grid gap-1 text-sm" data-lesson-mode-works={kind}>
+        <span className="font-semibold">{t('journal.lessonMode.works.choose')}</span>
+        <Select
+          value={value}
+          onChange={(event) => {
+            onChange(event.target.value);
+          }}
+          data-lesson-mode-work-select="true"
+        >
+          {options.map((one) => (
+            <option key={one.key} value={one.key}>
+              {t('journal.lessonMode.works.option', {
+                title: one.title,
+                count: counter(one.count),
+              })}
+            </option>
+          ))}
+        </Select>
+      </label>
+    );
+  }
   return (
-    <span className="line-clamp-2 min-w-0 font-medium break-normal" data-student-name="true">
-      {student.lastName} {student.firstName}
+    <div
+      role="group"
+      aria-label={t('journal.lessonMode.works.label')}
+      className={cn(
+        'grid gap-1 rounded-lg bg-accent p-1',
+        options.length === 2 ? 'grid-cols-2' : options.length === 3 ? 'grid-cols-3' : 'grid-cols-4',
+      )}
+      data-lesson-mode-works={kind}
+    >
+      {options.map((one) => {
+        const on = one.key === value;
+        return (
+          <button
+            key={one.key}
+            type="button"
+            aria-pressed={on}
+            data-lesson-mode-work-choice={one.key}
+            className={cn(
+              'grid min-h-11 min-w-0 content-center justify-items-center rounded-md px-1 py-1 text-sm font-semibold',
+              QUICK,
+              FOCUS_RING,
+              on ? 'bg-card text-foreground' : 'text-muted-foreground hover:bg-card/60',
+            )}
+            onClick={() => {
+              onChange(one.key);
+            }}
+          >
+            <span className="max-w-full truncate">{one.title}</span>
+            <span className="tabular-nums" data-lesson-mode-count="true">
+              {t('journal.lessonMode.works.count', { done: one.count.done, of: one.count.of })}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * A student at the start of each row (task 11.44): their number in the main list (`07`, Layout:
+ * none for a student who left or moved, an exempt student keeps theirs; the server's, as the grid
+ * shows it), their photo, which opens large as in the grid, and their name on up to two lines,
+ * never broken inside a word (`07`, Names).
+ */
+function StudentLead({ student }: { student: JournalStudent }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <span
+        className="w-6 shrink-0 text-right text-sm text-muted-foreground tabular-nums"
+        data-student-number="true"
+      >
+        {student.number}
+      </span>
+      <StudentPhotoCell student={student} className="max-sm:-m-1.5 max-sm:p-1.5" />
+      <span className="line-clamp-2 min-w-0 font-medium break-normal" data-student-name="true">
+        {student.lastName} {student.firstName}
+      </span>
     </span>
   );
 }
@@ -521,7 +669,7 @@ function AttendanceTab({
               className="grid gap-2 border-b py-3 last:border-b-0"
               data-student={student.id}
             >
-              <StudentName student={student} />
+              <StudentLead student={student} />
               {exempt !== null ? (
                 // `07`: "An exempt student shows the kind of exemption and no buttons."
                 <p className="text-sm text-muted-foreground" data-lesson-mode-exempt={exempt}>
@@ -623,153 +771,6 @@ function MarkButtons({
 }
 
 /**
- * The topic of the lesson (`07`, Lesson mode, Topic): a field ready to type, saved when it is
- * left or on Enter, while the reader may enter the lesson (the card's rule, `canEnterWorks`);
- * otherwise its text, with "Ask to edit this lesson" where the reader may ask for an unlock.
- */
-function TopicField({
-  lesson,
-  codesOn,
-  edits,
-}: {
-  lesson: JournalLesson;
-  codesOn: boolean;
-  edits: LessonEdits;
-}) {
-  const { t } = useTranslation();
-  const stored = lesson.topic ?? '';
-  const storedCode = lesson.topicCode ?? '';
-  const [typed, setTyped] = useState(stored);
-  const [typedCode, setTypedCode] = useState(storedCode);
-  const [state, setState] = useState<SaveState | undefined>(undefined);
-  if (!lesson.canEnterWorks) {
-    return (
-      <div className="grid gap-1 text-sm" data-lesson-plan-top="true">
-        <p>
-          <span className="font-semibold">{t('journal.card.topic')}</span>{' '}
-          <span data-lesson-mode-topic="true">
-            {stored === ''
-              ? t('journal.works.noPlan')
-              : codesOn && storedCode !== ''
-                ? `${storedCode} ${stored}`
-                : stored}
-          </span>
-        </p>
-        {lesson.lock.canRequest && <AskToEdit lesson={lesson} />}
-      </div>
-    );
-  }
-  const send = () => {
-    const topic = typed.trim();
-    const code = typedCode.trim();
-    const changed = topic !== stored.trim() || (codesOn && code !== storedCode);
-    if (!changed || topic.length > PLAN_TOPIC_MAX_LENGTH) return;
-    setState('saving');
-    void (
-      codesOn ? edits.topic(lesson, topic, code === '' ? null : code) : edits.topic(lesson, topic)
-    ).then((took) => {
-      setState(took ? 'saved' : 'failed');
-    });
-  };
-  return (
-    <div className="grid gap-2" data-lesson-plan-top="true">
-      {codesOn && (
-        <label className="grid gap-1 text-sm">
-          <span className="font-semibold">{t('plans.codes.topicCode')}</span>
-          <input
-            className={FIELD}
-            value={typedCode}
-            autoComplete="off"
-            onChange={(event) => {
-              setTypedCode(event.target.value);
-            }}
-            onBlur={send}
-          />
-        </label>
-      )}
-      <label className="grid gap-1 text-sm">
-        <span className="font-semibold">{t('journal.card.topic')}</span>
-        <span className="relative">
-          <input
-            className={cn(FIELD, 'pr-7')}
-            value={typed}
-            maxLength={PLAN_TOPIC_MAX_LENGTH}
-            autoComplete="off"
-            enterKeyHint="done"
-            data-lesson-mode-topic-field="true"
-            data-save-state={state}
-            onClick={() => {
-              // `07`, Saving: "not saved (tap to try again)".
-              if (state === 'failed') send();
-            }}
-            onChange={(event) => {
-              setTyped(event.target.value);
-              setState(undefined);
-            }}
-            onBlur={send}
-            onKeyDown={(event) => {
-              if (event.key !== 'Enter') return;
-              event.preventDefault();
-              event.currentTarget.blur();
-            }}
-          />
-          <span className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2">
-            <SaveMark state={state} />
-          </span>
-        </span>
-      </label>
-    </div>
-  );
-}
-
-/** "Ask to edit this lesson": the unlock request of the edit period (plan decision 1). */
-function AskToEdit({ lesson }: { lesson: JournalLesson }) {
-  const { t, i18n } = useTranslation();
-  const queryClient = useQueryClient();
-  const drafts = useDrafts();
-  const [asking, setAsking] = useState(false);
-  const label = t('journal.locks.lesson', {
-    date: schoolDateText(lesson.date, i18n.language, false),
-  });
-  return (
-    <>
-      <Button
-        variant="secondary"
-        className="justify-self-start max-sm:w-full"
-        data-lesson-mode-ask="true"
-        onClick={() => {
-          setAsking(true);
-        }}
-      >
-        {t('journal.card.askToEdit')}
-      </Button>
-      {asking && (
-        <ReasonDialog
-          title={t('journal.locks.requestTitle', { what: label })}
-          label={t('journal.locks.reason')}
-          action={t('journal.locks.send')}
-          schema={unlockCreateSchema}
-          draft={drafts.draftOf(`request:${lesson.id}`)}
-          onTyped={(text) => {
-            drafts.keep(`request:${lesson.id}`, text);
-          }}
-          send={async (reason) => {
-            await requestLessonUnlock(lesson.id, reason);
-            await invalidateUnlocks(queryClient);
-          }}
-          onSent={() => {
-            drafts.drop(`request:${lesson.id}`);
-          }}
-          onClose={() => {
-            setAsking(false);
-          }}
-        />
-      )}
-    </>
-  );
-}
-
-/**
  * A work's tab (`07`, Lesson mode): its title (typing one in an empty tab adds the work, plan
  * decision 4), its total (the last one offered, decision 6), "+" and the "⋯" menu, then a number
  * box per student and "Mark the rest not graded".
@@ -783,6 +784,7 @@ function WorkTab({
   students,
   works,
   edits,
+  chooser,
   canAdd,
   onAdd,
   onAdded,
@@ -795,6 +797,8 @@ function WorkTab({
   students: readonly JournalStudent[];
   works: WorksEntry;
   edits: LessonEdits;
+  /** The works of the kind, when it has several (task 11.44). */
+  chooser: ReactNode;
   canAdd: boolean;
   onAdd: () => void;
   onAdded: () => void;
@@ -851,6 +855,7 @@ function WorkTab({
         // A refusal of the tab's own edits is named here: the page's alert is below the lesson.
         message={message ?? (edits.failure === null ? null : failureText(t, edits.failure))}
       />
+      {chooser}
       {edit ? (
         <WorkFields
           key={work === null ? tab.key : `${workKey(work)}|${work.title ?? ''}|${work.code ?? ''}`}
@@ -933,49 +938,53 @@ function WorkTab({
           {rows.map(({ student, cell, enters, closedFor }) => (
             <li
               key={student.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b py-2 last:border-b-0"
+              // Task 11.44 (plan decision 6): below 640 px the box goes under the name, at the start
+              // of the name's column, the same place on every row; from 640 px beside it.
+              className="grid gap-2 border-b py-2 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-3"
               data-student={student.id}
             >
-              <StudentName student={student} />
-              {closedFor && cell !== undefined ? (
-                <span
-                  className="flex w-44 items-center text-sm text-muted-foreground"
-                  aria-label={t('journal.works.classworkClosed', {
-                    mark: t(`journal.lessonMode.marks.${markWord(cell.mark ?? 0)}`),
-                  })}
-                  data-classwork-closed="true"
-                >
-                  {t(`journal.lessonMode.marks.${markWord(cell.mark ?? 0)}`)}
-                </span>
-              ) : enters ? (
-                <LessonModeScore
-                  lesson={lesson}
-                  index={index}
-                  work={work}
-                  workIndex={tab.at}
-                  student={student}
-                  name={name}
-                  works={works}
-                  onRefused={(refusal: NumberRefusal | null) => {
-                    setMessage(refusal === null ? null : refusalText(t, refusal));
-                  }}
-                />
-              ) : (
-                <span
-                  className="flex w-44 items-center text-sm text-muted-foreground"
-                  aria-label={workLabel(tab.kind, name)}
-                >
-                  {cell === undefined || cell.closed
-                    ? ahead
-                      ? '—'
-                      : t('journal.grid.closed')
-                    : cell.exempt !== null
-                      ? t(`journal.lessonMode.exempt.${cell.exempt}`)
-                      : (cell.works[tab.at]?.notGraded ?? false)
-                        ? t('journal.notGraded.sign')
-                        : (cell.works[tab.at]?.score ?? '—')}
-                </span>
-              )}
+              <StudentLead student={student} />
+              <span className="flex max-sm:pl-18" data-lesson-mode-box="true">
+                {closedFor && cell !== undefined ? (
+                  <span
+                    className="flex w-44 items-center text-sm text-muted-foreground"
+                    aria-label={t('journal.works.classworkClosed', {
+                      mark: t(`journal.lessonMode.marks.${markWord(cell.mark ?? 0)}`),
+                    })}
+                    data-classwork-closed="true"
+                  >
+                    {t(`journal.lessonMode.marks.${markWord(cell.mark ?? 0)}`)}
+                  </span>
+                ) : enters ? (
+                  <LessonModeScore
+                    lesson={lesson}
+                    index={index}
+                    work={work}
+                    workIndex={tab.at}
+                    student={student}
+                    name={name}
+                    works={works}
+                    onRefused={(refusal: NumberRefusal | null) => {
+                      setMessage(refusal === null ? null : refusalText(t, refusal));
+                    }}
+                  />
+                ) : (
+                  <span
+                    className="flex w-44 items-center text-sm text-muted-foreground"
+                    aria-label={workLabel(tab.kind, name)}
+                  >
+                    {cell === undefined || cell.closed
+                      ? ahead
+                        ? '—'
+                        : t('journal.grid.closed')
+                      : cell.exempt !== null
+                        ? t(`journal.lessonMode.exempt.${cell.exempt}`)
+                        : (cell.works[tab.at]?.notGraded ?? false)
+                          ? t('journal.notGraded.sign')
+                          : (cell.works[tab.at]?.score ?? '—')}
+                  </span>
+                )}
+              </span>
             </li>
           ))}
         </ul>

@@ -223,7 +223,19 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Marks every student without a mark present at this lesson.',
   'features/journal/lesson-mode.tsx#button:journal.lessonMode.marks.absent':
     "Saves the student's attendance at this lesson: Present (1), Absent (0), Late (2) or Skipped (3); pressing the chosen word again clears it, or sends it again when it was not saved.",
-  'features/journal/lesson-mode.tsx#button:journal.card.askToEdit':
+  'features/journal/lesson-mode.tsx#button:journal.lessonMode.works.count':
+    'Chooses which work of this kind the tab shows, when the lesson has two to four of them; each shows the students with an entry out of the students it waits for.',
+  'features/journal/lesson-mode-topic.tsx#button:journal.lessonMode.topicState.retry':
+    'Sends again the topic that was not saved; when someone else changed the topic meanwhile, asks which one to keep.',
+  'features/journal/lesson-mode-topic.tsx#panel:journal.lessonMode.topicChanged.title':
+    'Shows the topic someone else saved for this lesson beside the one typed here, and asks which one to keep.',
+  'features/journal/lesson-mode-topic.tsx#button:journal.lessonMode.topicChanged.keepSaved':
+    'Keeps the topic someone else saved and drops the one typed here.',
+  'features/journal/lesson-mode-topic.tsx#button:journal.lessonMode.topicChanged.saveMine':
+    'Saves the topic typed here in place of the one someone else saved.',
+  'features/journal/lesson-mode-topic.tsx#button:journal.lessonMode.discard':
+    'Drops a topic typed before the lesson locked and never saved.',
+  'features/journal/lesson-mode-topic.tsx#button:journal.card.askToEdit':
     'Opens the request to unlock this lesson, with a reason, so its topic and works can be changed after the edit period.',
   'features/journal/lesson-mode.tsx#button:journal.lessonMode.add.classwork':
     'Adds a tab for another classwork or homework of this lesson; the work is made once its title is typed.',

@@ -596,9 +596,14 @@ describe('a journal', () => {
     });
     // Task 11.38 (requirement changed): the mark in words. The name is one text, surname then
     // name, that wraps only where the row is too narrow (owner, 2 December 2026).
+    // Task 11.44 (requirement changed): the row starts with the student's number and photo (the
+    // initials without one).
     expect(section?.querySelector(`[data-student="${uid(101)}"]`)?.textContent).toBe(
-      `Zokirov Ali${en.journal.lessonMode.marks.late}`,
+      `1AZZokirov Ali${en.journal.lessonMode.marks.late}`,
     );
+    expect(
+      section?.querySelector(`[data-student="${uid(101)}"] [data-student-name]`)?.textContent,
+    ).toBe('Zokirov Ali');
   });
 
   // Spec change of 18 November 2026: the short labels follow the language (`07`, Layout).
