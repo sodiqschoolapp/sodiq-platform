@@ -883,7 +883,7 @@ describe('the timetable views on a phone (A and C)', () => {
     });
     expect(screen.queryByRole('dialog')).toBeNull();
     click(`[data-lesson-row="lesson-540-${uid(301)}"]`);
-    const dialog = await screen.findByRole('dialog', { name: '7 Oxford · Mathematics' });
+    const dialog = await screen.findByRole('dialog', { name: en.timetable.views.chosenLesson });
     expect(dialog.querySelector('[data-details]')).not.toBeNull();
     expect(detailLine('day')[1]).toBe('Monday, 12 October');
     expect(detailLine('time')[1]).toBe('Period 1 · 09:00–09:40');

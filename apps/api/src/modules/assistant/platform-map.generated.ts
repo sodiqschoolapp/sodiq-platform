@@ -818,6 +818,9 @@ export const PLATFORM_MAP_SOURCE: unknown = {
      "values": [
       "full"
      ]
+    },
+    "unlock": {
+     "kind": "id"
     }
    },
    "operations": [
@@ -14807,7 +14810,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "kind": "panel",
    "label": null,
    "pages": [
-    "/",
     "/journal/$journalId"
    ],
    "parent": null,
@@ -14821,11 +14823,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "class_teacher",
     "senior_head_teacher",
     "head_teacher",
-    "teacher",
-    "hr",
-    "nurse",
-    "psychologist",
-    "librarian"
+    "teacher"
    ],
    "operations": [],
    "opens": null,
@@ -42448,38 +42446,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Withdraws the substitution of this lesson, with a reason; the lesson goes back to its teacher."
   },
   {
-   "id": "features/timetable/teaching-home.tsx#button:journal.open",
-   "kind": "button",
-   "label": {
-    "uz": "Jurnalni ochish",
-    "ru": "Открыть журнал",
-    "en": "Open the journal"
-   },
-   "pages": [
-    "/"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher",
-    "hr",
-    "nurse",
-    "psychologist",
-    "librarian"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Opens the journal of this lesson for the day, switching to the lesson's branch first when needed."
-  },
-  {
    "id": "features/timetable/timetable-file-buttons.tsx#button:timetable.views.excel",
    "kind": "button",
    "label": {
@@ -43041,6 +43007,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "A lesson of the day on a phone; tapping it marks it."
   },
   {
+   "id": "features/timetable/views-page.tsx#button:app.close",
+   "kind": "button",
+   "label": {
+    "uz": "Yopish",
+    "ru": "Закрыть",
+    "en": "Close"
+   },
+   "pages": [
+    "/timetable/views"
+   ],
+   "parent": "features/timetable/views-page.tsx#panel:timetable.views.chosenLesson",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Closes the details of the tapped lesson and goes back to the day."
+  },
+  {
    "id": "features/timetable/views-page.tsx#button:dates.weekdaysShort.1",
    "kind": "button",
    "label": {
@@ -43179,6 +43173,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Goes back to today, or to the week of today."
+  },
+  {
+   "id": "features/timetable/views-page.tsx#panel:timetable.views.chosenLesson",
+   "kind": "panel",
+   "label": {
+    "uz": "Dars",
+    "ru": "Урок",
+    "en": "Lesson"
+   },
+   "pages": [
+    "/timetable/views"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "On a phone, the details of a tapped lesson of the day: the subject, the class or group, the day, the soat and time, the room, the status, the topic and Open the journal where the person may open it."
   },
   {
    "id": "features/timetable/views-page.tsx#tab:timetable.views.kind",

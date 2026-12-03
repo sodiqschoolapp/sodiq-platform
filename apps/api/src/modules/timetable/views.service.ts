@@ -393,6 +393,9 @@ export class TimetableViews {
     const elsewhere: { busy: HomeBusy[] | null } = { busy: null };
     for (const branch of full) {
       const named = { id: branch.id, name: branch.name };
+      // Today every role of `timetable_views` also views the journal, so this is false only
+      // for a role the permission table may give the views alone later: a guard kept on purpose
+      // (permission review should-fix 2 of task 11.45).
       const readsJournal = reaches(branch, JOURNAL_REQUIREMENT);
       const readsUnlocks = reaches(branch, UNLOCKS_REQUIREMENT);
       const asks = reaches(branch, ASK_REQUIREMENT);

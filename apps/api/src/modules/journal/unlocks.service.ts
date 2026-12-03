@@ -603,11 +603,6 @@ export class UnlocksService {
 }
 
 /**
- * Takes a quarter `for key share` with no refusal (task 9.2b; `.claude/rules/database.md`):
- * before the first row lock, so the close (the quarter `for update` first) never waits on a
- * writer that waits on it; the refusal (`lockOpenQuarter`) comes after the reading checks.
- */
-/**
  * The checks of a request on a locked lesson (decision 8), in the order the route makes them:
  * the lesson's quarter held, the lesson locked for share, then the person's scope (a lesson the
  * person teaches or owns on its date, not out today), its state, a quarter still open (task
@@ -760,6 +755,11 @@ export async function ownOpenRequests(
   return found;
 }
 
+/**
+ * Takes a quarter `for key share` with no refusal (task 9.2b; `.claude/rules/database.md`):
+ * before the first row lock, so the close (the quarter `for update` first) never waits on a
+ * writer that waits on it; the refusal (`lockOpenQuarter`) comes after the reading checks.
+ */
 async function holdQuarter(transaction: Transaction, quarterId: string | null): Promise<void> {
   if (quarterId === null) return;
   await transaction

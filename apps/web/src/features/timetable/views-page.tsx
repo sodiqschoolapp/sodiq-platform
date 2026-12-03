@@ -361,18 +361,6 @@ export function ViewsPage(): React.JSX.Element {
   );
 }
 
-/** The title of a tapped item's dialog: the subject and the class or group, an exam, a busy block. */
-function dialogTitle(item: Item, language: Language, t: TFunction): string {
-  if (item.kind === 'lesson') {
-    return t('timetable.views.unitSubject', {
-      unit: item.lesson.unit.name,
-      subject: item.lesson.subject.names[language],
-    });
-  }
-  if (item.kind === 'exam') return `${t('timetable.day.exam')} · ${item.exam.title}`;
-  return t('timetable.views.busyIn', { branch: item.busy.branch.name });
-}
-
 /** The day notes of a view: outside the year, no version, a day off, read from the pattern. */
 function useDayNotes(language: Language) {
   const { t } = useTranslation();
@@ -476,7 +464,7 @@ function ViewBody({
               >
                 <DialogContent data-details-dialog="">
                   <DialogHeader>
-                    <DialogTitle>{dialogTitle(chosen[0], language, t)}</DialogTitle>
+                    <DialogTitle>{t('timetable.views.chosenLesson')}</DialogTitle>
                   </DialogHeader>
                   {details}
                   <DialogFooter>

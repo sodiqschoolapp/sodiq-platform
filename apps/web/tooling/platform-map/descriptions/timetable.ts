@@ -472,8 +472,6 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Gives this lesson a substitute: teachers free at that time are suggested, same subject first, then same department.',
   'features/timetable/substitute-dialog.tsx#panel:timetable.day.withdrawSubstitutionTitle':
     'Withdraws the substitution of this lesson, with a reason; the lesson goes back to its teacher.',
-  'features/timetable/teaching-home.tsx#button:journal.open':
-    "Opens the journal of this lesson for the day, switching to the lesson's branch first when needed.",
   'features/timetable/timetable-file-buttons.tsx#button:timetable.views.excel':
     'Downloads the file as an Excel workbook; the download is logged.',
   'features/timetable/timetable-file-buttons.tsx#button:timetable.views.pdf':
@@ -520,6 +518,10 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'A lesson of the day on a phone; tapping it marks it.',
   'features/timetable/view-layouts.tsx#button:timetable.views.cellLabel':
     'A soat of a class in the whole school’s week, a short subject name; clicking it shows the lesson below the grid.',
+  'features/timetable/views-page.tsx#button:app.close':
+    'Closes the details of the tapped lesson and goes back to the day.',
+  'features/timetable/views-page.tsx#panel:timetable.views.chosenLesson':
+    'On a phone, the details of a tapped lesson of the day: the subject, the class or group, the day, the soat and time, the room, the status, the topic and Open the journal where the person may open it.',
   'features/timetable/views-page.tsx#button:timetable.views.previousWeek':
     'Goes to the day or the week before the one shown.',
   'features/timetable/views-page.tsx#button:timetable.views.today':
