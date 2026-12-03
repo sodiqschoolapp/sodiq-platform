@@ -35,7 +35,7 @@ import {
   journalFactsOf,
   type EntryLesson,
 } from './attendance-entry.js';
-import { CELL_REFUSALS, saveCells, type SavedCell } from './cells.js';
+import { CELL_REFUSALS, checkClassworkAbsent, saveCells, type SavedCell } from './cells.js';
 import { Notifications } from '../notifications/notifications.service.js';
 import { noticeCellCorrections, noticeLessonCorrection } from './corrections.js';
 import { writeAssignment, writeDetails, type WriteHow } from './edit-window.js';
@@ -127,6 +127,17 @@ const savedOf = (row: WorkRow): WorkSaved => ({
 
 const WORK_COLUMNS = ['id', 'lesson_id', 'kind', 'total', 'not_held', 'title', 'version'] as const;
 
+/**
+ * Task 11.43 (0209): deletes a work made in the journal, its total and "not held" with it, after
+ * the route's own checks: the guard of 0119 lets the delete through for the one work named here
+ * (`app.journal_work_delete`), the name cleared after it.
+ */
+async function deleteNamedWork(transaction: Transaction, workId: string): Promise<void> {
+  await sql`select set_config('app.journal_work_delete', ${workId}, true)`.execute(transaction);
+  await transaction.deleteFrom('journal_works').where('id', '=', workId).execute();
+  await sql`select set_config('app.journal_work_delete', '', true)`.execute(transaction);
+}
+
 /** The numbers typed for a work: student and number. */
 async function numbersOf(
   transaction: Transaction,
@@ -142,6 +153,28 @@ async function numbersOf(
   return rows.flatMap((row) =>
     row.score === null ? [] : [{ studentId: row.student_id, score: row.score }],
   );
+}
+
+/**
+ * Task 11.43: whether a work holds an entry of a student: a number, a "not graded" or a comment on
+ * one of its cells (`edge/00-definitions`, Data on a lesson). A work added in the journal is
+ * deleted only without one; its total and "not held" go with it.
+ */
+async function holdsEntries(transaction: Transaction, workId: string): Promise<boolean> {
+  const cell = await transaction
+    .selectFrom('journal_cells')
+    .select('id')
+    .where('work_id', '=', workId)
+    .where((where) => where.or([where('score', 'is not', null), where('not_graded', '=', true)]))
+    .executeTakeFirst();
+  if (cell !== undefined) return true;
+  const comment = await transaction
+    .selectFrom('journal_comments')
+    .select('id')
+    .where('work_id', '=', workId)
+    .where('body', 'is not', null)
+    .executeTakeFirst();
+  return comment !== undefined;
 }
 
 const percentOf = (score: number, total: number | null): number | null =>
@@ -574,7 +607,7 @@ export class WorksService {
     );
     const fresh = await transaction
       .selectFrom('lesson_plan_works')
-      .select(['id', 'item_id', 'kind', 'title', 'work_code'])
+      .select(['id', 'item_id', 'kind', 'title', 'work_code', 'added_in_journal_at'])
       .where('id', '=', planWorkId)
       .executeTakeFirst();
     if (fresh === undefined) throw notFound();
@@ -703,8 +736,11 @@ export class WorksService {
   }
 
   /**
-   * Task 10.8: remove an empty work added in the journal while its item has no topic: its files
-   * first (plan review 7), its empty journal rows, then the plan work. The item stays.
+   * Task 10.8: remove an empty work added in the journal: its files first (plan review 7), its
+   * journal rows, then the plan work. The item stays. Task 11.43 (the owner, 2 December 2026): a
+   * work of the plan (`added_in_journal_at` null) is marked "not held", never deleted here
+   * (`work_planned_delete`); a work added in the journal goes with its total and "not held"
+   * while no student has a number, a "-" or a comment in it.
    */
   removePlanWork(
     access: Access,
@@ -713,7 +749,7 @@ export class WorksService {
     requestId?: string,
   ): Promise<void> {
     return this.transactions.run(access.branchIds, async (transaction) => {
-      const { scene, work, planId } = await this.journalPlanWork(
+      const { scene, work, planId, source } = await this.journalPlanWork(
         transaction,
         access,
         lessonId,
@@ -722,14 +758,20 @@ export class WorksService {
       );
       const rows = await transaction
         .selectFrom('journal_works')
-        .select(['id', 'total', 'not_held'])
+        .select(['id', 'lesson_id', 'total', 'not_held'])
         .where('plan_work_id', '=', work.id)
         .orderBy('id')
         .forUpdate()
         .execute();
+      if (work.added_in_journal_at === null) throw new ApiException('work_planned_delete', 409);
       for (const row of rows) {
-        const numbers = await numbersOf(transaction, row.id);
-        if (row.total !== null || row.not_held || numbers.length > 0) {
+        if (await holdsEntries(transaction, row.id)) {
+          throw new ApiException('work_holds_data', 409);
+        }
+        // The permission review of the code of task 11.43: a row of another journal of a shared
+        // plan goes only while empty, as before 11.43; its total and "not held" are that
+        // journal's, which the reader's scope on this lesson does not reach.
+        if (row.lesson_id !== source && (row.total !== null || row.not_held)) {
           throw new ApiException('work_holds_data', 409);
         }
       }
@@ -750,7 +792,7 @@ export class WorksService {
             .set({ changed_by: access.accountId, changed_how: 'deleted' })
             .where('id', '=', row.id)
             .execute();
-          await transaction.deleteFrom('journal_works').where('id', '=', row.id).execute();
+          await deleteNamedWork(transaction, row.id);
         } catch (error) {
           mapWorkRefusal(error);
         }
@@ -762,8 +804,18 @@ export class WorksService {
         ...actor,
         action: 'journal.work_delete',
         record: { type: 'lesson', id: scene.lesson.id },
-        oldValue: { planWorkId: work.id, kind, title: work.title },
-        // Its empty journal rows, in every journal of a shared plan (permission review 3).
+        oldValue: {
+          planWorkId: work.id,
+          kind,
+          title: work.title,
+          // Task 11.43: the totals and "not held" that go with it.
+          journalWorks: rows.map((row) => ({
+            id: row.id,
+            total: row.total,
+            notHeld: row.not_held,
+          })),
+        },
+        // Its journal rows, in every journal of a shared plan (permission review 3).
         details: { ...(actor.details ?? {}), journalWorks: rows.map((row) => row.id) },
       });
       await this.audit.record(transaction, {
@@ -835,7 +887,12 @@ export class WorksService {
     });
   }
 
-  /** Remove an empty work added by hand (From 6.1a: "the delete of an empty work"; decision 1). */
+  /**
+   * Remove a work added by hand (From 6.1a: "the delete of an empty work"; decision 1). Task 11.43:
+   * with its total and "not held", while no student has a number, a "-" or a comment in it; a work
+   * of the plan is refused `work_planned_delete` (one added in the journal goes through
+   * `removePlanWork`).
+   */
   remove(access: Access, lessonId: string, workId: string, requestId?: string): Promise<void> {
     return this.transactions.run(access.branchIds, async (transaction) => {
       const scene = await this.sceneOf(transaction, access, lessonId, requestId);
@@ -849,10 +906,23 @@ export class WorksService {
       if (row === undefined) throw notFound();
       // A work is a column of the lesson where it was given and is stored there (task 11.24).
       if (row.lesson_id !== scene.lesson.id) throw new ApiException('work_not_in_lesson', 409);
-      const numbers = await numbersOf(transaction, row.id);
-      if (row.plan_work_id !== null || row.total !== null || row.not_held || numbers.length > 0) {
-        throw new ApiException('work_holds_data', 409);
+      if (row.plan_work_id !== null) {
+        // A work of the plan is marked "not held"; one added in the journal is deleted through its
+        // plan work (`removePlanWork`), so this route refuses it as before 11.43 (the code review of
+        // task 11.43: `work_planned_delete` tells to mark it not held, which it does not take).
+        const planWork = await transaction
+          .selectFrom('lesson_plan_works')
+          .select('added_in_journal_at')
+          .where('id', '=', row.plan_work_id)
+          .executeTakeFirst();
+        throw new ApiException(
+          planWork !== undefined && planWork.added_in_journal_at === null
+            ? 'work_planned_delete'
+            : 'work_holds_data',
+          409,
+        );
       }
+      if (await holdsEntries(transaction, row.id)) throw new ApiException('work_holds_data', 409);
       // The line of the delete names the person who removed it.
       try {
         await transaction
@@ -864,7 +934,7 @@ export class WorksService {
         mapWorkRefusal(error);
       }
       try {
-        await transaction.deleteFrom('journal_works').where('id', '=', row.id).execute();
+        await deleteNamedWork(transaction, row.id);
       } catch (error) {
         mapWorkRefusal(error);
       }
@@ -872,7 +942,7 @@ export class WorksService {
         ...this.actorOf(scene),
         action: 'journal.work_delete',
         record: { type: 'lesson', id: scene.lesson.id },
-        oldValue: { workId: row.id, kind: row.kind },
+        oldValue: { workId: row.id, kind: row.kind, total: row.total, notHeld: row.not_held },
       });
     });
   }
@@ -982,6 +1052,21 @@ export class WorksService {
       const column = this.columnOf(scene, input.column);
       const row = await this.rowOf(transaction, scene, column, input.version);
       if (row.not_held === input.notHeld) return savedOf(row);
+      // Task 11.43 (the owner, 2 December 2026): a work added in the journal, by hand (unplanned)
+      // or into the plan from the journal, is deleted while empty, never marked "not held". Taking
+      // back a "not held" stored before stays allowed, so that no mark is stuck.
+      if (input.notHeld) {
+        const added =
+          column.unplanned ||
+          (column.planWorkId !== null &&
+            (await transaction
+              .selectFrom('lesson_plan_works')
+              .select('id')
+              .where('id', '=', column.planWorkId)
+              .where('added_in_journal_at', 'is not', null)
+              .executeTakeFirst()) !== undefined);
+        if (added) throw new ApiException('work_added_in_journal', 409);
+      }
       const numbers = await numbersOf(transaction, row.id);
       if (input.notHeld && numbers.length > 0 && !input.confirm) {
         throw new ApiException('not_held_confirm', 409, undefined, [
@@ -1175,10 +1260,13 @@ export class WorksService {
         );
       const filled: { studentId: string; workId: string; version: number; cellId: string }[] = [];
       const skipped: { studentId: string; workId: string }[] = [];
+      const kindOf = new Map(chosen.map((column) => [column.workId ?? '', column.kind]));
       try {
         for (const cell of wanted) {
           // The mark under the cell's lock order (the attendance cell comes first in `saveCells`):
-          // a student no longer marked present or late is skipped and reported.
+          // of a classwork, a student no longer marked present or late is skipped and reported; a
+          // homework is filled whatever the mark (task 11.43, `waitedForWork`), its mark locked
+          // all the same so that the order of the locks stays the one of every writer.
           const attendance = await transaction
             .selectFrom('journal_cells')
             .select('mark')
@@ -1187,7 +1275,11 @@ export class WorksService {
             .where('work_id', 'is', null)
             .forShare()
             .executeTakeFirst();
-          if (attendance?.mark !== 1 && attendance?.mark !== 2) {
+          if (
+            kindOf.get(cell.workId) === 'classwork' &&
+            attendance?.mark !== 1 &&
+            attendance?.mark !== 2
+          ) {
             skipped.push(cell);
             continue;
           }
@@ -1232,6 +1324,9 @@ export class WorksService {
           if (written === undefined) skipped.push(cell);
           else filled.push({ ...cell, version: written.version, cellId: written.id });
         }
+        // Task 11.43 (0208): a classwork "-" is written only on a mark of 1 or 2 held above, so this
+        // check refuses nothing it wrote; it runs here so that the route answers any refusal.
+        await checkClassworkAbsent(transaction);
       } catch (error) {
         const failure = error as { code?: unknown; constraint?: unknown };
         if (

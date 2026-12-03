@@ -10,6 +10,7 @@ import { sql } from 'kysely';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Transactions } from '../../database/transactions.js';
+import { storedBefore0208 } from '../../testing/cells-kit.js';
 import {
   answer,
   calls,
@@ -164,18 +165,22 @@ describe('the helpers of the assistant (task 11.23)', () => {
     t.clock.set(`${date}T18:00:00+05:00`);
     try {
       const writer = await load.classes.account();
-      await t.app.get(Transactions).run([branch], (transaction) =>
-        saveCells(
-          transaction,
-          t.app.get(Audit),
-          { accountId: writer },
-          cells.map((cell) => ({
-            lessonId: cell.lessonId,
-            studentId: cell.studentId,
-            workId: cell.workId ?? null,
-            value: cell.value,
-            version: null,
-          })),
+      // Task 11.43: the fixture's pairs of a 0 and a classwork number are data stored before
+      // 0208, which the readers still read.
+      await storedBefore0208(t.database.migrator, () =>
+        t.app.get(Transactions).run([branch], (transaction) =>
+          saveCells(
+            transaction,
+            t.app.get(Audit),
+            { accountId: writer },
+            cells.map((cell) => ({
+              lessonId: cell.lessonId,
+              studentId: cell.studentId,
+              workId: cell.workId ?? null,
+              value: cell.value,
+              version: null,
+            })),
+          ),
         ),
       );
     } finally {

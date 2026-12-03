@@ -1,3 +1,4 @@
+import { checkClassworkAbsent } from './cells.js';
 import type {
   ErrorCode,
   ErrorDetail,
@@ -713,6 +714,10 @@ export async function giveBack(
           .executeTakeFirst();
         written = result.numUpdatedRows > 0n;
       }
+      // Task 11.43 (0208): a mark of 0 or 3 given back to a student who holds a classwork number
+      // or "-" in the lesson, or the reverse, is refused here, inside the savepoint, and skipped
+      // as the other refusals are (its value stays in the void and the cell's history).
+      if (kind === 'cell') await checkClassworkAbsent(transaction);
       await sql`release savepoint journal_give_back`.execute(transaction);
     } catch (error) {
       if (!isCheckViolation(error)) throw error;

@@ -300,8 +300,12 @@ describe('reading a row of past marks', () => {
       'classworkTotal:work_incomplete',
     ]);
     expect(
-      codes({ homeworkTitle: 'x'.repeat(61), homeworkTotal: '10', homeworkScore: '7' }),
+      codes({ homeworkTitle: 'x'.repeat(101), homeworkTotal: '10', homeworkScore: '7' }),
     ).toEqual(['homeworkTitle:title_too_long']);
+    // Task 11.43: a title of 100 characters is taken (was 60).
+    expect(
+      codes({ homeworkTitle: 'x'.repeat(100), homeworkTotal: '10', homeworkScore: '7' }),
+    ).toEqual([]);
     expect(
       codes({ classworkTitle: 'Dictation', classworkTotal: '10', classworkScore: '7,5' }),
     ).toEqual(['classworkScore:amount_comma']);

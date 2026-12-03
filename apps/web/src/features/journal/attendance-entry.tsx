@@ -103,9 +103,15 @@ interface TypedMark {
   mark: AttendanceMark | null;
   version: number | null;
   key: string;
-  /** The keep-or-clear answer once given: a retry sends the body last sent (spec review should-fix 6). */
-  numbers?: 'keep' | 'clear';
+  /** The "clear" answer once given: a retry sends the body last sent (spec review should-fix 6). */
+  numbers?: 'clear';
 }
+
+/**
+ * Task 11.43: the person answered Cancel to "Clear the classwork numbers?": nothing is sent and
+ * the stored mark comes back on screen (the person chose not to change it; no entry is lost).
+ */
+class ClearDeclined extends Error {}
 
 export function useAttendanceEntry(
   grid: JournalGrid,
@@ -138,7 +144,7 @@ export function useAttendanceEntry(
 
   const save = useMutation({
     mutationFn: async (input: TypedMark) => {
-      const send = (numbers?: 'keep' | 'clear') =>
+      const send = (numbers?: 'clear') =>
         saveAttendance(
           input.lessonId,
           {
@@ -160,21 +166,20 @@ export function useAttendanceEntry(
       try {
         return await send();
       } catch (error) {
-        // edge/journal: "Changing present to absent with numbers asks 'keep or clear', keeping by
-        // default": the button that goes on clears, the one that does not keeps.
+        // Task 11.43 (the owner, 2 December 2026): a student marked absent or skipped gets no
+        // classwork number, so the question is Clear or Cancel only; homework numbers stay.
         if (!(error instanceof ApiFailure) || error.code !== 'numbers_keep_or_clear') throw error;
         const asked = questions.current.then(() =>
           confirm({
-            title: t('journal.works.keepTitle'),
-            text: t('journal.works.keepText', { names: nameOf(input.studentId) }),
+            title: t('journal.works.clearTitle'),
+            text: t('journal.works.clearText', { names: nameOf(input.studentId) }),
             action: t('journal.works.clear'),
-            cancel: t('journal.works.keep'),
             destructive: true,
           }),
         );
         questions.current = asked.catch(() => undefined);
-        const clear = await asked;
-        input.numbers = clear ? 'clear' : 'keep';
+        if (!(await asked)) throw new ClearDeclined();
+        input.numbers = 'clear';
         return send(input.numbers);
       }
     },
@@ -215,6 +220,13 @@ export function useAttendanceEntry(
     },
     onError: async (error, input) => {
       const key = cellKey(input.lessonId, input.studentId);
+      if (error instanceof ClearDeclined) {
+        saves.set(key, null);
+        saves.keepUnsent(key, null);
+        // The read puts the stored mark back in place of the one tapped.
+        await invalidateJournal(queryClient);
+        return;
+      }
       // No answer, or a page too old for the server (edge/system-behaviour: "the page asks
       // to reload and keeps the unsent entries"): the typed value stays, "not saved".
       if (

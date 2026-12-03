@@ -48,8 +48,8 @@ export const PAST_MARK_IMPORT_MAX_BYTES = 10 * 1024 * 1024;
 /** The highest lesson number of one subject on one day (plan decision 7). */
 export const PAST_MARK_MAX_LESSON = 12;
 
-/** `10`, The rules of a row: "The title is at most 60 characters". */
-export const PAST_MARK_TITLE_MAX = 60;
+/** At most 100 characters (the owner, 2 December 2026, task 11.43; `10`, The rules of a row, said 60). */
+export const PAST_MARK_TITLE_MAX = 100;
 
 /** The rows of one page of the preview (plan decision 14). */
 export const PAST_MARK_PREVIEW_PAGE = 500;
@@ -170,7 +170,7 @@ export const PAST_MARK_PROBLEMS = [
   'subject_attendance_only',
   /** A work's three cells are not all filled or all empty. */
   'work_incomplete',
-  /** A title of more than 60 characters. */
+  /** A title of more than `PAST_MARK_TITLE_MAX` characters. */
   'title_too_long',
   /** A comma as the decimal separator. */
   'amount_comma',

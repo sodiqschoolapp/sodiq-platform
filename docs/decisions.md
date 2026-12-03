@@ -65,6 +65,18 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 2 December 2026: journal rules, classwork on absent students, homework for all, Delete, titles of 100 (task 11.43)
+
+| Decision | Reason |
+| --- | --- |
+| **Look first** (spec contradiction). A student marked 0 or 3 gets no classwork number and no "-" (route `classwork_on_absent` and the deferred trigger `journal_cells_classwork_absent`, 0208, with an advisory lock of lesson and student); a homework is open to and waited for from every expected student; a mark change to 0 or 3 asks "Clear the classwork numbers?" (Clear or Cancel), `keep` is refused. `/spec-change` wording on issue #42 | The owner, 2 December 2026, in chat (build plan 11.43); `edge/journal` rows 10 and 11 and `07` Lesson status say otherwise |
+| **Look first** (spec text, a check widened). Work titles of at most 100 characters: the four checks widened without a rewrite, the constraint names kept | The owner, 2 December 2026 |
+| **Look first** (a trigger opened, a requirement changed). The delete guard of 0119 lets a delete through for the one work the route names in `app.journal_work_delete` (0209), still refusing a cell with a number or "-" | Found in the build: the owner's Delete of a work with a total was refused by the database |
+| **Look first** (what a role may do; stop-list item 5 approved). Delete for a work made in the journal while no student has a number, "-" or comment in it, with its total; `work_planned_delete` for a work of the plan; "not held" refused for a work made in the journal (`work_added_in_journal`), an old one taken back | The owner, 2 December 2026 |
+| Every other writer of cells keeps the rule: undo and copy attendance skip and report, the give-backs skip inside their savepoint, a merge refuses the pair as an overlap, a forced-delete restore leaves the classwork number out and names it | Plan decision 10, review of the plan |
+| The classwork tab counts the students marked present or late (as the server waits), the homework tab every student to mark | Build decision: the plan's decision 8 also counted unmarked students, which the server does not wait for and "Mark the rest not graded" does not fill |
+| `PREPARED_SHAPE` raised to `shape:5`: the prepared status facts are prepared again by the job | Task 10.1b's rule |
+
 ## 2 December 2026: Staff, the Account filter and the Last slip (task 11.40)
 
 | Decision | Reason |

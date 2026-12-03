@@ -72,6 +72,10 @@ export interface LessonEditorProps {
   readonly onRename: (work: JournalWork, title: string, code?: string | null) => Promise<boolean>;
   readonly onTotal: (work: JournalWork, total: number) => void;
   readonly onDelete: (work: JournalWork) => void;
+  /** Task 11.43: "not held" of a work of the plan. */
+  readonly onNotHeld: (work: JournalWork) => void;
+  /** Task 11.43: what a work offers, Delete, "Not held" or neither (`removalOf`). */
+  readonly removalOf: (work: JournalWork) => 'delete' | 'notHeld' | null;
   readonly onClose: () => void;
 }
 
@@ -89,6 +93,8 @@ export function LessonEditor({
   onRename,
   onTotal,
   onDelete,
+  onNotHeld,
+  removalOf,
   onClose,
 }: LessonEditorProps) {
   const { t } = useTranslation();
@@ -153,8 +159,12 @@ export function LessonEditor({
                 onTotal={(total) => {
                   onTotal(work, total);
                 }}
+                removal={removalOf(work)}
                 onDelete={() => {
                   onDelete(work);
+                }}
+                onNotHeld={() => {
+                  onNotHeld(work);
                 }}
               />
             ))}
@@ -207,8 +217,12 @@ export function LessonEditor({
                 onTotal={(total) => {
                   onTotal(work, total);
                 }}
+                removal={removalOf(work)}
                 onDelete={() => {
                   onDelete(work);
+                }}
+                onNotHeld={() => {
+                  onNotHeld(work);
                 }}
               />
             ))}
@@ -363,7 +377,7 @@ function TopicForm({
   );
 }
 
-/** One work of the lesson: its kind and title (renamed in place), its total, and Delete. */
+/** One work of the lesson: its kind and title (renamed in place), its total, and Delete or "Not held". */
 function WorkRow({
   work,
   name,
@@ -375,7 +389,9 @@ function WorkRow({
   codesOn,
   onRename,
   onTotal,
+  removal,
   onDelete,
+  onNotHeld,
 }: {
   work: JournalWork;
   /** Task 11.27: the subject's codes are on: the rename takes a code too. */
@@ -389,7 +405,9 @@ function WorkRow({
   lastTotal: number | null;
   onRename: (title: string, code?: string | null) => Promise<boolean>;
   onTotal: (total: number) => void;
+  removal: 'delete' | 'notHeld' | null;
   onDelete: () => void;
+  onNotHeld: () => void;
 }) {
   const { t } = useTranslation();
   const [renaming, setRenaming] = useState(false);
@@ -464,16 +482,28 @@ function WorkRow({
             <EditIcon aria-hidden="true" />
           </Button>
         )}
-        {enter && (
+        {enter && removal === 'delete' && (
           <Button
             variant="ghost"
             size="icon"
             disabled={busy}
             aria-label={t('journal.editor.delete', { name })}
             title={t('journal.editor.delete', { name })}
+            data-work-delete="true"
             onClick={onDelete}
           >
             <DeleteIcon aria-hidden="true" />
+          </Button>
+        )}
+        {enter && removal === 'notHeld' && (
+          <Button
+            variant="secondary"
+            disabled={busy}
+            aria-label={t('journal.editor.notHeld', { name })}
+            data-work-not-held="true"
+            onClick={onNotHeld}
+          >
+            {t('journal.lessonMode.notHeld')}
           </Button>
         )}
       </div>

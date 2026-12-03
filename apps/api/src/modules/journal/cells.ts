@@ -1,10 +1,13 @@
 import type { ErrorCode, ErrorDetail } from '@sodiq/shared';
+import { sql } from 'kysely';
 import { ApiException } from '../../http/api-exception.js';
 import type { Transaction } from '../../database/transactions.js';
 import type { Audit } from '../audit/audit.service.js';
 import { namedAccounts } from './cell-lines.query.js';
 
 const CHECK_VIOLATION = '23514';
+/** SQLSTATE of a constraint named in `set constraints` that does not exist. */
+const UNDEFINED_OBJECT = '42704';
 
 /** The refusals of `journal_cells_write` (0108), as error codes. */
 export const CELL_REFUSALS: Readonly<Record<string, ErrorCode>> = {
@@ -23,7 +26,90 @@ export const CELL_REFUSALS: Readonly<Record<string, ErrorCode>> = {
   // Task 11.24 (0186): a cell's lesson changes only by the cascade of the one-time move; no route
   // writes it (the application has no right to). Mapped so that no path can answer 500.
   journal_cell_lesson_fixed: 'work_not_in_lesson',
+  // Task 11.43 (0208): no classwork number or "not graded" for a student marked 0 or 3.
+  journal_cell_classwork_absent: 'classwork_on_absent',
 };
+
+/**
+ * Task 11.43: runs the check of `journal_cell_classwork_absent` (0208) now, on every cell written
+ * so far in the transaction, and defers it again for the writes after it. The trigger is deferred
+ * so that one save may change a mark and clear its classwork in any order; a writer runs it at the
+ * end of its writes so that a refusal comes inside its route, mapped, never as a 500 at the commit.
+ * A writer that skips a refused cell runs it inside the cell's savepoint, before the release.
+ * Throws the database's error as it came.
+ */
+export async function checkClassworkAbsent(transaction: Transaction): Promise<void> {
+  // Under a savepoint of its own, so that a refusal leaves the transaction usable for the details
+  // of the refusal (the events fired in it are pending again after the rollback to it).
+  await sql`savepoint classwork_absent_check`.execute(transaction);
+  try {
+    await sql`set constraints journal_cells_classwork_absent, journal_cells_classwork_absent_insert immediate`.execute(
+      transaction,
+    );
+  } catch (error) {
+    await sql`rollback to savepoint classwork_absent_check`.execute(transaction);
+    // A database migrated before 0210 has no such guard (the test of the switch to decimal scores
+    // runs today's code before its later migrations): nothing to check there.
+    if ((error as { code?: unknown }).code === UNDEFINED_OBJECT) return;
+    await sql`set constraints journal_cells_classwork_absent, journal_cells_classwork_absent_insert deferred`.execute(
+      transaction,
+    );
+    throw error;
+  }
+  await sql`set constraints journal_cells_classwork_absent, journal_cells_classwork_absent_insert deferred`.execute(
+    transaction,
+  );
+  await sql`release savepoint classwork_absent_check`.execute(transaction);
+}
+
+/** Whether an error is the refusal of `journal_cell_classwork_absent` (0208). */
+export function isClassworkAbsent(error: unknown): boolean {
+  const failure = error as { code?: unknown; constraint?: unknown };
+  return failure.code === CHECK_VIOLATION && failure.constraint === 'journal_cell_classwork_absent';
+}
+
+/**
+ * The students of `cells` marked 0 or 3 in a lesson where they hold a classwork number or "not
+ * graded", as the details of a `classwork_on_absent` refusal.
+ */
+export async function classworkAbsentDetails(
+  transaction: Transaction,
+  cells: readonly { lessonId: string; studentId: string }[],
+): Promise<ErrorDetail[]> {
+  const lessonIds = [...new Set(cells.map((cell) => cell.lessonId))];
+  const studentIds = [...new Set(cells.map((cell) => cell.studentId))];
+  if (lessonIds.length === 0) return [];
+  const rows = await transaction
+    .selectFrom('journal_cells as mark')
+    .innerJoin('journal_cells as work', (join) =>
+      join
+        .onRef('work.lesson_id', '=', 'mark.lesson_id')
+        .onRef('work.student_id', '=', 'mark.student_id'),
+    )
+    .innerJoin('journal_works', 'journal_works.id', 'work.work_id')
+    .select(['mark.lesson_id', 'mark.student_id'])
+    .distinct()
+    .where('mark.work_id', 'is', null)
+    .where('mark.mark', 'in', [0, 3])
+    .where('journal_works.kind', '=', 'classwork')
+    .where((where) =>
+      where.or([where('work.score', 'is not', null), where('work.not_graded', '=', true)]),
+    )
+    .where('mark.lesson_id', 'in', lessonIds)
+    .where('mark.student_id', 'in', studentIds)
+    .orderBy('mark.lesson_id')
+    .orderBy('mark.student_id')
+    .execute();
+  const asked = new Set(cells.map((cell) => `${cell.lessonId}/${cell.studentId}`));
+  return rows
+    .filter((row) => asked.has(`${row.lesson_id}/${row.student_id}`))
+    .map((row) => ({
+      path: 'saves',
+      code: 'classwork_on_absent',
+      message: 'A student marked absent or skipped gets no classwork number in this lesson.',
+      recordId: row.student_id,
+    }));
+}
 
 /** One cell to save: the attendance cell (`workId` null) or a work's cell. */
 export interface CellSave {
@@ -215,6 +301,19 @@ export async function saveCells(
       throw new ApiException(CELL_REFUSALS[failure.constraint] ?? 'cell_closed', 409);
     }
     throw error;
+  }
+  if (stale.length === 0) {
+    try {
+      await checkClassworkAbsent(transaction);
+    } catch (error) {
+      if (!isClassworkAbsent(error)) throw error;
+      throw new ApiException(
+        'classwork_on_absent',
+        409,
+        undefined,
+        await classworkAbsentDetails(transaction, ordered),
+      );
+    }
   }
   if (stale.length > 0) {
     throw new ApiException(

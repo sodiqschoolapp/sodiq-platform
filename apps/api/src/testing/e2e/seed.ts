@@ -6411,7 +6411,8 @@ try {
 
   // Task 9.4a: the Tutor of 7 Oxford of the "Journal browser test branch" opens the early-warning
   // list and marks a reason handled with a note. Lola Abdullayeva, absent at every third lesson
-  // and with no number until now, gets 1 of 10 in the first five classworks of the quarter: a low
+  // and with no number until now, gets 1 of 10 in the first five classworks of the quarter at
+  // lessons she attended (task 11.43): a low
   // result and attendance of 71, judged after five graded works (`08`, Early-warning list). No
   // column and no row is added to the journal its own browser test reads. All names are invented.
   const earlyTutor = await create('Gulchehra', 'Nazarova');
@@ -6506,6 +6507,21 @@ try {
       ])
       .where('lessons.class_id', '=', oxford.id)
       .where('journal_works.kind', '=', 'classwork')
+      // Task 11.43 (0208): no classwork number on a lesson where she is marked absent or skipped:
+      // the first five classworks of lessons she attended.
+      .where((eb) =>
+        eb.not(
+          eb.exists(
+            eb
+              .selectFrom('journal_cells')
+              .select('journal_cells.id')
+              .whereRef('journal_cells.lesson_id', '=', 'lessons.id')
+              .where('journal_cells.student_id', '=', lola.id)
+              .where('journal_cells.work_id', 'is', null)
+              .where('journal_cells.mark', 'in', [0, 3]),
+          ),
+        ),
+      )
       .orderBy('lessons.starts_at')
       .limit(5)
       .execute();

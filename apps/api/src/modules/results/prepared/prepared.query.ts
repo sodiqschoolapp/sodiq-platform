@@ -52,7 +52,8 @@ export const SCHOOL_INPUTS = [
  * kind's value changes shape, so the rows prepared by an older release are behind at once and
  * prepared again by the job, with no migration touching them (task 10.1b, decision 5).
  */
-export const PREPARED_SHAPE = 'shape:4';
+// Task 11.43: the status facts carry each work's kind, and a homework waits for every student.
+export const PREPARED_SHAPE = 'shape:5';
 
 /**
  * How far behind the journal a prepared unit may be and still be read as it is (task 10.1c,

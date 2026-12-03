@@ -14,8 +14,9 @@ import {
 import { randomUUID } from 'node:crypto';
 import type { Response } from 'supertest';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { inOrderOnLesson, workWithTotal } from '../../testing/cells-kit.js';
+import { Transactions } from '../../database/transactions.js';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { inOrderOnLesson, notHeldBefore, workWithTotal } from '../../testing/cells-kit.js';
 import { dayTemplatesKit, START, type DayTemplatesKit } from '../../testing/day-templates-kit.js';
 import { LoadKit } from '../../testing/load-kit.js';
 import { MembersKit } from '../../testing/members-kit.js';
@@ -26,6 +27,12 @@ import { cookieOf, NEW_PASSWORD } from '../../testing/sign-in-kit.js';
 const MOMENT = '2026-10-27T12:00:00+05:00';
 
 /** An undo body, its cells grouped by student. */
+/** The body of an answer that must be 200. */
+const ok = (response: { status: number; body: unknown }): unknown => {
+  expect(response.status, JSON.stringify(response.body)).toBe(200);
+  return response.body;
+};
+
 function undoBody(
   cells: readonly { studentId: string; workId: string | null; version?: number }[],
 ) {
@@ -59,6 +66,93 @@ const codeOf = (response: Response): string =>
 // docs/spec/edge-cases/developer-rules.md, Repeat-safe actions).
 describe('saving journal cells', () => {
   let t: DayTemplatesKit;
+
+  /**
+   * Task 11.43 (the review of the code, finding 2): a row held `for update` by a transaction of the
+   * application, with its backend's pid, released on demand; and the wait of a started request on
+   * that pid (`pid = any(pg_blocking_pids(...))`, the own test database only).
+   */
+  async function holdRow(
+    table: 'journal_cells',
+    id: string,
+    branchId: string,
+  ): Promise<{ pid: number; release: () => void; done: Promise<unknown> }> {
+    let release: () => void = () => undefined;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let ready: (pid: number) => void = () => undefined;
+    const isReady = new Promise<number>((resolve) => {
+      ready = resolve;
+    });
+    const done = t.app
+      .get(Transactions)
+      .run([branchId], async (transaction) => {
+        await transaction.selectFrom(table).select('id').where('id', '=', id).forUpdate().execute();
+        const found = await sql<{ pid: number }>`select pg_backend_pid() as pid`.execute(
+          transaction,
+        );
+        ready(found.rows[0]?.pid ?? 0);
+        await released;
+      })
+      .catch((error: unknown) => error);
+    const pid = await isReady;
+    return { pid, release, done };
+  }
+
+  /**
+   * The first request waits on the held pid itself; a second one may queue behind the first (its
+   * blocking pids are the first's), so with `count` above 1 every blocked backend of the test
+   * database is counted.
+   */
+  async function waitsOn(pid: number, count = 1): Promise<boolean> {
+    for (let tries = 0; tries < 400; tries += 1) {
+      const found = await sql<{ n: number }>`
+        select count(*)::int as n from pg_stat_activity a
+        where a.datname = current_database()
+          and (${count}::int > 1 and cardinality(pg_blocking_pids(a.pid)) > 0
+            or ${pid}::int = any(pg_blocking_pids(a.pid)))
+      `.execute(t.database.migrator);
+      if ((found.rows[0]?.n ?? 0) >= count) return true;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    return false;
+  }
+
+  /** A request started at once (a supertest request runs only once it is awaited). */
+  const started = (request: PromiseLike<Response>): Promise<Response> =>
+    new Promise((resolve, reject) => {
+      request.then(resolve, reject);
+    });
+
+  /** An empty cell as a cleared one is stored, for a row both sides of a test meet on. */
+  async function emptyCell(input: {
+    branchId: string;
+    lessonId: string;
+    studentId: string;
+    workId: string | null;
+    by: string;
+  }): Promise<string> {
+    return t.database.migrator.transaction().execute(async (transaction) => {
+      await sql`select set_config('app.now', ${MOMENT}, true)`.execute(transaction);
+      const row = await transaction
+        .insertInto('journal_cells')
+        .values({
+          branch_id: input.branchId,
+          lesson_id: input.lessonId,
+          student_id: input.studentId,
+          work_id: input.workId,
+          version: 1,
+          changed_by: input.by,
+          changed_how: 'entry',
+          changed_at: new Date(MOMENT),
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      return row.id;
+    });
+  }
+
   let load: LoadKit;
   let names = 0;
 
@@ -309,13 +403,19 @@ describe('saving journal cells', () => {
           { value: 7, version: 1 },
         );
         expect(await cellOf(s.second, s.ahmedov, work)).toMatchObject({ score: 7, version: 1 });
-        // "Use mine": the typed value sent again on the stored version; with numbers in the
-        // lesson it asks keep or clear only now, after the stale choice.
+        // "Use mine": the typed value sent again on the stored version; with classwork numbers in
+        // the lesson it asks to clear them only now, after the stale choice (task 11.43: "clear",
+        // never "keep", for a classwork).
+        const asked = await post(s.branch, `/api/journal/lessons/${s.second}/attendance`, {
+          saves: [{ studentId: s.ahmedov, mark: 0, version: 1 }],
+        });
+        expect(codeOf(asked)).toBe('numbers_keep_or_clear');
         const mine = await post(s.branch, `/api/journal/lessons/${s.second}/attendance`, {
-          saves: [{ studentId: s.ahmedov, mark: 0, version: 1, numbers: 'keep' }],
+          saves: [{ studentId: s.ahmedov, mark: 0, version: 1, numbers: 'clear' }],
         });
         expect(mine.status, JSON.stringify(mine.body)).toBe(200);
         expect(await cellOf(s.second, s.ahmedov)).toMatchObject({ mark: 0, version: 2 });
+        expect(await cellOf(s.second, s.ahmedov, work)).toMatchObject({ score: null, version: 2 });
       });
     });
 
@@ -794,18 +894,13 @@ describe('saving journal cells', () => {
           owner.cookie,
         );
         expect(total.status, JSON.stringify(total.body)).toBe(200);
-        const notHeld = await t.put(
-          `/api/journal/lessons/${s.first}/works/not-held`,
-          s.branch,
-          {
-            column: { workId: dropped },
-            notHeld: true,
-            version: await versionOf(dropped),
-            confirm: true,
-          },
-          owner.cookie,
-        );
-        expect(notHeld.status, JSON.stringify(notHeld.body)).toBe(200);
+        // Task 11.43: a work added by hand is no longer marked "not held" through the route
+        // (`work_added_in_journal`); its mark as stored before 2 December 2026.
+        await notHeldBefore(t.database.migrator, {
+          workId: dropped,
+          by: owner.account.id,
+          at: MOMENT,
+        });
         const undo = await post(
           s.branch,
           `/api/journal/lessons/${s.first}/undo`,
@@ -919,6 +1014,99 @@ describe('saving journal cells', () => {
   });
 
   describe('at the same moment', () => {
+    // Task 11.43 (the review of the code, finding 2): "Mark the rest not graded" and a mark of 0 of
+    // a student in its list, both real routes, ordered on the student's attendance cell held by a
+    // third transaction; each order gives one outcome, never a refusal of the whole fill.
+    afterEach(() => {
+      t.clock.set(START);
+    });
+
+    const restScene = async () => {
+      const owner = await account();
+      const s = await scene({ teacher: owner.account.id });
+      const work = await workWithTotal(t.database.migrator, {
+        branchId: s.branch,
+        lessonId: s.first,
+        total: 10,
+      });
+      await as(owner, [{ role: 'teacher', branchId: s.branch }], async ({ post }) => {
+        await post(s.branch, `/api/journal/lessons/${s.first}/attendance`, {
+          saves: [{ studentId: s.ahmedov, mark: 1, version: null }],
+        });
+      });
+      const attendance = (await cellOf(s.first, s.ahmedov))?.id ?? '';
+      const fill = () =>
+        started(
+          t
+            .post(`/api/journal/lessons/${s.first}/not-graded`, s.branch, {}, owner.cookie)
+            .set(REQUEST_KEY_HEADER, randomUUID()),
+        );
+      const absent = () =>
+        started(
+          t
+            .post(
+              `/api/journal/lessons/${s.first}/attendance`,
+              s.branch,
+              { saves: [{ studentId: s.ahmedov, mark: 0, version: 1 }] },
+              owner.cookie,
+            )
+            .set(REQUEST_KEY_HEADER, randomUUID()),
+        );
+      return { s, work, attendance, fill, absent };
+    };
+
+    it('a fill of "not graded" first: its "-" stands and the mark of 0 that waited is refused classwork_on_absent', async () => {
+      const { s, work, attendance, fill, absent } = await restScene();
+      t.clock.set(MOMENT);
+      const held = await holdRow('journal_cells', attendance, s.branch);
+      const filling = fill();
+      expect(await waitsOn(held.pid)).toBe(true);
+      const marking = absent();
+      expect(await waitsOn(held.pid, 2)).toBe(true);
+      held.release();
+      expect(await held.done).toBeUndefined();
+      const [filled, marked] = [await filling, await marking];
+      expect(filled.status, JSON.stringify(filled.body)).toBe(200);
+      expect(
+        (filled.body as { filled: { studentId: string }[] }).filled.map((one) => one.studentId),
+      ).toContain(s.ahmedov);
+      expect(codeOf(marked)).toBe('classwork_on_absent');
+      expect(await cellOf(s.first, s.ahmedov)).toMatchObject({ mark: 1 });
+      const dash = await t.database.migrator
+        .selectFrom('journal_cells')
+        .select('not_graded')
+        .where('work_id', '=', work)
+        .where('student_id', '=', s.ahmedov)
+        .executeTakeFirstOrThrow();
+      expect(dash.not_graded).toBe(true);
+    });
+
+    it('a mark of 0 first: the fill that waited skips the student and reports it, and writes no "-"', async () => {
+      const { s, work, attendance, fill, absent } = await restScene();
+      t.clock.set(MOMENT);
+      const held = await holdRow('journal_cells', attendance, s.branch);
+      const marking = absent();
+      expect(await waitsOn(held.pid)).toBe(true);
+      const filling = fill();
+      expect(await waitsOn(held.pid, 2)).toBe(true);
+      held.release();
+      expect(await held.done).toBeUndefined();
+      const [marked, filled] = [await marking, await filling];
+      expect(marked.status, JSON.stringify(marked.body)).toBe(200);
+      expect(filled.status, JSON.stringify(filled.body)).toBe(200);
+      expect(
+        (filled.body as { skipped: { studentId: string; workId: string }[] }).skipped,
+      ).toContainEqual({ studentId: s.ahmedov, workId: work });
+      expect(await cellOf(s.first, s.ahmedov)).toMatchObject({ mark: 0 });
+      const dash = await t.database.migrator
+        .selectFrom('journal_cells')
+        .select('not_graded')
+        .where('work_id', '=', work)
+        .where('student_id', '=', s.ahmedov)
+        .executeTakeFirst();
+      expect(dash?.not_graded ?? false).toBe(false);
+    });
+
     it('an undo and a save of the same cells, the cells sent in opposite orders, never deadlock: the one that waits finds the other\u2019s change', async () => {
       const owner = await account();
       const s = await scene({ teacher: owner.account.id });
@@ -1014,6 +1202,177 @@ describe('saving journal cells', () => {
         davronov: await student(s.branch, s.classId, 'Davronov'),
       };
     }
+
+    // Task 11.43 (the review of the code, finding 2): "copy attendance" and a classwork number of
+    // the same student in the second lesson, both real routes, one held on a row the other does not
+    // take; each order gives one outcome, the copy never refused whole.
+    afterEach(() => {
+      t.clock.set(START);
+    });
+
+    const copyScene = async () => {
+      const owner = await account();
+      const s = await doubleScene({ teacher: owner.account.id });
+      const work = await workWithTotal(t.database.migrator, {
+        branchId: s.branch,
+        lessonId: s.second,
+        total: 10,
+      });
+      await as(owner, [{ role: 'teacher', branchId: s.branch }], async ({ post }) => {
+        await post(s.branch, `/api/journal/lessons/${s.first}/attendance`, {
+          saves: [{ studentId: s.boboyev, mark: 0, version: null }],
+        });
+      });
+      const by = owner.account.id;
+      const copy = () =>
+        started(
+          t
+            .post(`/api/journal/lessons/${s.second}/copy-attendance`, s.branch, {}, owner.cookie)
+            .set(REQUEST_KEY_HEADER, randomUUID()),
+        );
+      const number = (version: number | null) =>
+        started(
+          t
+            .post(
+              `/api/journal/lessons/${s.second}/scores`,
+              s.branch,
+              { saves: [{ studentId: s.boboyev, column: { workId: work }, score: 5, version }] },
+              owner.cookie,
+            )
+            .set(REQUEST_KEY_HEADER, randomUUID()),
+        );
+      return { s, work, by, copy, number };
+    };
+
+    it('a classwork number first: the copy that waited skips the 0 and reports it', async () => {
+      const { s, work, by, copy, number } = await copyScene();
+      const attendance = await emptyCell({
+        branchId: s.branch,
+        lessonId: s.second,
+        studentId: s.boboyev,
+        workId: null,
+        by,
+      });
+      t.clock.set(MOMENT);
+      const held = await holdRow('journal_cells', attendance, s.branch);
+      const copying = copy();
+      expect(await waitsOn(held.pid)).toBe(true);
+      const typed = await number(null);
+      expect(typed.status, JSON.stringify(typed.body)).toBe(200);
+      held.release();
+      expect(await held.done).toBeUndefined();
+      const copied = await copying;
+      expect(copied.status, JSON.stringify(copied.body)).toBe(200);
+      expect(attendanceCopySchema.parse(copied.body).skipped).toContainEqual({
+        studentId: s.boboyev,
+        mark: null,
+      });
+      expect(await cellOf(s.second, s.boboyev)).toMatchObject({ mark: null });
+      expect(await cellOf(s.second, s.boboyev, work)).toMatchObject({ score: 5 });
+    });
+
+    it('the copy first: the classwork number that waited is refused classwork_on_absent', async () => {
+      const { s, work, by, copy, number } = await copyScene();
+      const cell = await emptyCell({
+        branchId: s.branch,
+        lessonId: s.second,
+        studentId: s.boboyev,
+        workId: work,
+        by,
+      });
+      t.clock.set(MOMENT);
+      const held = await holdRow('journal_cells', cell, s.branch);
+      const typing = number(1);
+      expect(await waitsOn(held.pid)).toBe(true);
+      const copied = await copy();
+      expect(copied.status, JSON.stringify(copied.body)).toBe(200);
+      expect(attendanceCopySchema.parse(copied.body).filled.map((one) => one.studentId)).toContain(
+        s.boboyev,
+      );
+      held.release();
+      expect(await held.done).toBeUndefined();
+      const typed = await typing;
+      expect(codeOf(typed)).toBe('classwork_on_absent');
+      expect(await cellOf(s.second, s.boboyev)).toMatchObject({ mark: 0 });
+      expect(await cellOf(s.second, s.boboyev, work)).toMatchObject({ score: null });
+    });
+
+    // Task 11.43 (0208): a 0 or 3 copied onto a student who holds a classwork number in the second
+    // lesson is skipped and reported, never the whole copy refused; the others are filled.
+    it('skips a 0 or 3 copied onto a student with a classwork number, and fills the rest', async () => {
+      const owner = await account();
+      const s = await doubleScene({ teacher: owner.account.id });
+      const work = await workWithTotal(t.database.migrator, {
+        branchId: s.branch,
+        lessonId: s.second,
+        total: 10,
+      });
+      await as(owner, [{ role: 'teacher', branchId: s.branch }], async ({ post }) => {
+        ok(
+          await post(s.branch, `/api/journal/lessons/${s.first}/attendance`, {
+            saves: [
+              { studentId: s.ahmedov, mark: 1, version: null },
+              { studentId: s.boboyev, mark: 0, version: null },
+              { studentId: s.davronov, mark: 3, version: null },
+            ],
+          }),
+        );
+        ok(
+          await post(s.branch, `/api/journal/lessons/${s.second}/scores`, {
+            saves: [{ studentId: s.boboyev, column: { workId: work }, score: 5, version: null }],
+          }),
+        );
+        const copy = await post(s.branch, `/api/journal/lessons/${s.second}/copy-attendance`);
+        expect(copy.status, JSON.stringify(copy.body)).toBe(200);
+        const copied = attendanceCopySchema.parse(copy.body);
+        expect(copied.filled.map((one) => one.studentId).sort()).toEqual(
+          [s.ahmedov, s.davronov].sort(),
+        );
+        expect(copied.skipped).toEqual([{ studentId: s.boboyev, mark: null }]);
+        expect(await cellOf(s.second, s.davronov)).toMatchObject({ mark: 3 });
+        expect(await cellOf(s.second, s.boboyev, work)).toMatchObject({ score: 5 });
+      });
+    });
+
+    // Task 11.43 (0208): an undo that would give a mark of 0 back to a student who has a classwork
+    // number since skips that cell with its code; the rest of the undo stands.
+    it('skips the undo of a mark that would put a 0 beside a classwork number', async () => {
+      const owner = await account();
+      const s = await doubleScene({ teacher: owner.account.id });
+      const work = await workWithTotal(t.database.migrator, {
+        branchId: s.branch,
+        lessonId: s.first,
+        total: 10,
+      });
+      await as(owner, [{ role: 'teacher', branchId: s.branch }], async ({ post }) => {
+        ok(
+          await post(s.branch, `/api/journal/lessons/${s.first}/attendance`, {
+            saves: [{ studentId: s.ahmedov, mark: 0, version: null }],
+          }),
+        );
+        ok(
+          await post(s.branch, `/api/journal/lessons/${s.first}/attendance`, {
+            saves: [{ studentId: s.ahmedov, mark: 1, version: 1 }],
+          }),
+        );
+        ok(
+          await post(s.branch, `/api/journal/lessons/${s.first}/scores`, {
+            saves: [{ studentId: s.ahmedov, column: { workId: work }, score: 6, version: null }],
+          }),
+        );
+        const undo = await post(
+          s.branch,
+          `/api/journal/lessons/${s.first}/undo`,
+          undoBody([{ studentId: s.ahmedov, workId: null, version: 2 }]),
+        );
+        expect(undo.status, JSON.stringify(undo.body)).toBe(200);
+        expect(undoneSchema.parse(undo.body)).toEqual({
+          undone: [],
+          skipped: [{ studentId: s.ahmedov, workId: null, code: 'classwork_on_absent' }],
+        });
+        expect(await cellOf(s.first, s.ahmedov)).toMatchObject({ mark: 1, version: 2 });
+      });
+    });
 
     it('fills only the empty cells of the second lesson from the first, reports the rest, writes one audit entry, and is undone as one call', async () => {
       const owner = await account();

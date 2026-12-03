@@ -14,7 +14,7 @@ import { type Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Transactions, type Transaction } from '../../database/transactions.js';
 import { insertBranch } from '../../testing/branch-filter-sql.js';
-import { CellsKit, markInStore } from '../../testing/cells-kit.js';
+import { CellsKit, markInStore, workWithTotal } from '../../testing/cells-kit.js';
 import { closeQuarter } from '../../testing/closing-kit.js';
 import { ClassesKit } from '../../testing/classes-kit.js';
 import { MembersKit, moveStudentBranch } from '../../testing/members-kit.js';
@@ -984,6 +984,178 @@ describe('the merge of two student records', () => {
         ),
       ).toEqual([lesson]);
       expect(await rowsOf()).toEqual(before);
+    });
+
+    // Task 11.43 (0208): a mark of 0 or 3 of one record and a classwork number of the other in one
+    // lesson would make a pair the database refuses: an overlap, refused with the lesson named.
+    it('refuses a 0 of the merged record in a lesson where the kept one has a classwork number (student_merge_journal_overlap)', async () => {
+      const { cells, east, eastYear, classId } = await eastWith('East classwork overlap');
+      const first = await pupil({ branch: east, classId, from: '2026-09-02' });
+      const twice = await pupil({ branch: east, classId, from: '2026-09-10' });
+      const lesson = await cells.lesson(east, eastYear, classId, '2026-10-12');
+      const by = await classes.account();
+      const at = t.clock.now().toISOString();
+      const work = await workWithTotal(t.database.migrator, { branchId: east, lessonId: lesson });
+      await t.database.migrator.transaction().execute(async (transaction) => {
+        await sql`select set_config('app.now', ${at}, true)`.execute(transaction);
+        await transaction
+          .insertInto('journal_cells')
+          .values({
+            branch_id: east,
+            lesson_id: lesson,
+            student_id: first.id,
+            work_id: work,
+            score: 7,
+            version: 1,
+            changed_by: by,
+            changed_how: 'entry',
+            changed_at: new Date(at),
+          })
+          .execute();
+      });
+      await cells.cell(east, { lessonId: lesson, studentId: twice.id, mark: 0, by, at });
+      const before = await rowsOf();
+      const response = await merge(first.id, twice.uid, east);
+      refusedWith(response, 409, 'student_merge_journal_overlap');
+      expect(
+        (response.body as { error: { details: { recordId: string }[] } }).error.details.map(
+          (one) => one.recordId,
+        ),
+      ).toEqual([lesson]);
+      expect(await rowsOf()).toEqual(before);
+    });
+
+    /** Task 11.43: a cell of a work written as the migrator, past the guard when `stored` (a pair kept from before 0208). */
+    const workCell = async (input: {
+      branch: string;
+      lesson: string;
+      student: string;
+      work: string;
+      score: number | null;
+      notGraded?: boolean;
+      by: string;
+      stored?: boolean;
+    }) => {
+      const at = t.clock.now().toISOString();
+      await t.database.migrator.transaction().execute(async (transaction) => {
+        if (input.stored === true) {
+          await sql`alter table journal_cells disable trigger journal_cells_classwork_absent_insert`.execute(
+            transaction,
+          );
+        }
+        await sql`select set_config('app.now', ${at}, true)`.execute(transaction);
+        await transaction
+          .insertInto('journal_cells')
+          .values({
+            branch_id: input.branch,
+            lesson_id: input.lesson,
+            student_id: input.student,
+            work_id: input.work,
+            score: input.score,
+            not_graded: input.notGraded ?? false,
+            version: 1,
+            changed_by: input.by,
+            changed_how: 'entry',
+            changed_at: new Date(at),
+          })
+          .execute();
+        if (input.stored === true) {
+          await sql`alter table journal_cells enable trigger journal_cells_classwork_absent_insert`.execute(
+            transaction,
+          );
+        }
+      });
+    };
+
+    it('refuses a classwork "-" of the merged record in a lesson where the kept one is marked 3 (the other direction)', async () => {
+      const { cells, east, eastYear, classId } = await eastWith('East classwork overlap reverse');
+      const first = await pupil({ branch: east, classId, from: '2026-09-02' });
+      const twice = await pupil({ branch: east, classId, from: '2026-09-10' });
+      const lesson = await cells.lesson(east, eastYear, classId, '2026-10-12');
+      const by = await classes.account();
+      const work = await workWithTotal(t.database.migrator, { branchId: east, lessonId: lesson });
+      await cells.cell(east, {
+        lessonId: lesson,
+        studentId: first.id,
+        mark: 3,
+        by,
+        at: t.clock.now().toISOString(),
+      });
+      await workCell({
+        branch: east,
+        lesson,
+        student: twice.id,
+        work,
+        score: null,
+        notGraded: true,
+        by,
+      });
+      const before = await rowsOf();
+      const response = await merge(first.id, twice.uid, east);
+      refusedWith(response, 409, 'student_merge_journal_overlap');
+      expect(await rowsOf()).toEqual(before);
+    });
+
+    it('merges a 0 of one record beside a homework number of the other, and carries a stored pair of the merged record as it is', async () => {
+      const { cells, east, eastYear, classId } = await eastWith('East classwork pair carried');
+      const first = await pupil({ branch: east, classId, from: '2026-09-02' });
+      const twice = await pupil({ branch: east, classId, from: '2026-09-10' });
+      const homeworkLesson = await cells.lesson(east, eastYear, classId, '2026-10-12');
+      const pairLesson = await cells.lesson(east, eastYear, classId, '2026-10-13');
+      const by = await classes.account();
+      const at = t.clock.now().toISOString();
+      const homework = (
+        await t.database.migrator
+          .insertInto('journal_works')
+          .values({
+            branch_id: east,
+            lesson_id: homeworkLesson,
+            source_lesson_id: homeworkLesson,
+            position: 1,
+            kind: 'homework',
+            total: 10,
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow()
+      ).id;
+      await cells.cell(east, { lessonId: homeworkLesson, studentId: first.id, mark: 0, by, at });
+      await workCell({
+        branch: east,
+        lesson: homeworkLesson,
+        student: twice.id,
+        work: homework,
+        score: 7,
+        by,
+      });
+      const classwork = await workWithTotal(t.database.migrator, {
+        branchId: east,
+        lessonId: pairLesson,
+      });
+      await cells.cell(east, { lessonId: pairLesson, studentId: twice.id, mark: 0, by, at });
+      await workCell({
+        branch: east,
+        lesson: pairLesson,
+        student: twice.id,
+        work: classwork,
+        score: 6,
+        by,
+        stored: true,
+      });
+      const response = await merge(first.id, twice.uid, east);
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      const carried = await t.database.migrator
+        .selectFrom('journal_cells')
+        .select(['lesson_id', 'work_id', 'mark', 'score'])
+        .where('student_id', '=', first.id)
+        .where('lesson_id', 'in', [homeworkLesson, pairLesson])
+        .execute();
+      expect(carried).toEqual(
+        expect.arrayContaining([
+          { lesson_id: homeworkLesson, work_id: homework, mark: null, score: 7 },
+          { lesson_id: pairLesson, work_id: classwork, mark: null, score: 6 },
+          { lesson_id: pairLesson, work_id: null, mark: 0, score: null },
+        ]),
+      );
     });
 
     it("takes the kept record's empty cell away when the merged record holds the value", async () => {

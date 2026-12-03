@@ -817,8 +817,13 @@ export class JournalGridReader {
                         ? null
                         : Number(shownPercent(typed, work.total)),
                     version: work.id === '' ? null : (scoreVersions.get(work.id) ?? null),
-                    // edge/journal: "marked 'score on an absent student'".
-                    onAbsent: typed !== null && (mark === 0 || mark === 3),
+                    // Task 11.43: a classwork number or "-" on a student marked 0 or 3 is refused
+                    // (0208); a pair stored before it is shown marked until a cell of it is
+                    // written again. A homework is open to every student and carries no sign.
+                    onAbsent:
+                      work.kind === 'classwork' &&
+                      (typed !== null || (work.id !== '' && notGraded.has(work.id))) &&
+                      (mark === 0 || mark === 3),
                     marker: shownMarker(
                       markers.get(scoreIds.get(work.id) ?? ''),
                       optional.get(`${lesson.id}|${student.id}`),

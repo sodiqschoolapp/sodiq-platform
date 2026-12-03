@@ -1429,7 +1429,8 @@ export class StudentMerges {
    *   kept record is no member of their lesson now) are listed
    *   `student_merge_journal_cut` until voided with a reason;
    * - data of both records on one key (a lesson and work, a comment target, a
-   *   rating exam) refuses the merge `student_merge_journal_overlap`;
+   *   rating exam) refuses the merge `student_merge_journal_overlap`; so does a mark of 0 or
+   *   3 of one record in a lesson where the other holds a classwork number or "-" (task 11.43);
    * - the cells with a value, the comments, the rating entries, the voids and
    *   the optional cells go to the kept record by `student_id` (each staying in
    *   the branch of its lesson); an empty cell of the kept record on the key of
@@ -1508,6 +1509,18 @@ export class StudentMerges {
       where a.student_id = ${input.mergedId}::uuid and b.student_id = ${input.keptId}::uuid
         and (a.mark is not null or a.score is not null)
         and (b.mark is not null or b.score is not null)
+      union
+      -- Task 11.43 (0208): a mark of 0 or 3 of one record and a classwork number or "-" of the
+      -- other in the same lesson would make a pair the database refuses: an overlap too.
+      select a.lesson_id, null::uuid
+      from journal_cells a
+      join journal_cells b on b.branch_id = a.branch_id and b.lesson_id = a.lesson_id
+      join journal_works w on w.id = b.work_id
+      where a.student_id in (${input.mergedId}::uuid, ${input.keptId}::uuid)
+        and b.student_id in (${input.mergedId}::uuid, ${input.keptId}::uuid)
+        and a.student_id <> b.student_id
+        and a.work_id is null and a.mark in (0, 3)
+        and w.kind = 'classwork' and (b.score is not null or b.not_graded)
       union
       select a.lesson_id, a.rating_exam_id
       from journal_comments a

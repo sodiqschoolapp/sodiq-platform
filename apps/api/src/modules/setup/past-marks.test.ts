@@ -379,7 +379,7 @@ describe('the import of past marks', () => {
       // 12: a score above the total, a title too long.
       rowOf(ali, {
         date: '2026-09-11',
-        homeworkTitle: 'x'.repeat(61),
+        homeworkTitle: 'x'.repeat(101),
         homeworkTotal: 10,
         homeworkScore: 10.5,
       }),

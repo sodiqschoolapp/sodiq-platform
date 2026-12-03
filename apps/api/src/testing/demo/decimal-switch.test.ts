@@ -49,7 +49,14 @@ describe('the quarter results of the demo school across the switch to decimal sc
 
   beforeAll(async () => {
     database = await createTestDatabase({ empty: true });
-    const held = await migrateHoldingBack(database.migrationUrl, SWITCH);
+    // Task 11.43: 0208 to 0210 read the score column that the switch replaces; they follow it.
+    const held = await migrateHoldingBack(database.migrationUrl, SWITCH, {
+      follows: [
+        '0208_journal_rules.sql',
+        '0209_journal_work_delete.sql',
+        '0210_classwork_guard_on_change.sql',
+      ],
+    });
     clock = new FixedClock(SETUP_MOMENT);
     app = await createTestApp({
       database: database.app,

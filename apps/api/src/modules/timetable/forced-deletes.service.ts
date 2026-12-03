@@ -891,7 +891,7 @@ export class LessonForcedDeletes implements OnModuleInit {
         .where('ends_at', '=', new Date(rows.block.ends_at))
         .execute();
     }
-    await restoreCells(transaction, branchId, lesson.id, rows);
+    const leftOut = await restoreCells(transaction, branchId, lesson.id, rows);
     if (rows.substitution !== null) {
       const places = await lessonPlacesOf(transaction, [lesson.id]);
       await transaction
@@ -947,7 +947,12 @@ export class LessonForcedDeletes implements OnModuleInit {
       action: 'forced_delete.restore',
       record: { type: 'lesson', id: lesson.id },
       oldValue: { forcedDeleteId: row.id },
-      newValue: { ...(rows as unknown as Record<string, JsonValue>), notices: { ...notices } },
+      newValue: {
+        ...(rows as unknown as Record<string, JsonValue>),
+        notices: { ...notices },
+        // Task 11.43: the classwork entries left out of the restore (a 0 or 3 of the student).
+        ...(leftOut.length === 0 ? {} : { leftOut }),
+      },
       requestId,
     });
   }
@@ -965,7 +970,7 @@ async function restoreCells(
   branchId: string,
   lessonId: string,
   rows: LessonRows,
-): Promise<void> {
+): Promise<string[]> {
   const works = rows.works ?? [];
   let cells = rows.cells ?? [];
   let comments = rows.comments ?? [];
@@ -1125,7 +1130,33 @@ async function restoreCells(
   }
   const lessonOfWork = (workId: string | null) =>
     workId === null ? lessonId : (workTarget.get(workId) ?? lessonId);
-  if (cells.length === 0 && comments.length === 0) return;
+  // Task 11.43 (0208): a classwork number or "-" of a student marked 0 or 3 in the lesson (a pair
+  // stored before 0208, or one a student merge made in the store since) is left out of the restore:
+  // the cell comes back empty, its value stays in the store and is named in the audit entry
+  // (`edge/developer-rules`: a restore resolves a key "as the plan decides"). A classwork is
+  // always at the restored lesson (only a homework moves, 0186), as are the marks.
+  const absentMarks = new Set(
+    cells.flatMap((one) =>
+      one.work_id === null && (one.mark === 0 || one.mark === 3) ? [one.student_id] : [],
+    ),
+  );
+  const classworks = new Set(works.flatMap((one) => (one.kind === 'classwork' ? [one.id] : [])));
+  const leftOut: string[] = [];
+  cells = cells.filter((one) => {
+    const entered =
+      one.score !== null || (one as { readonly not_graded?: unknown }).not_graded === true;
+    if (
+      one.work_id !== null &&
+      classworks.has(one.work_id) &&
+      entered &&
+      absentMarks.has(one.student_id)
+    ) {
+      leftOut.push(one.id);
+      return false;
+    }
+    return true;
+  });
+  if (cells.length === 0 && comments.length === 0) return leftOut;
   try {
     if (cells.length > 0) {
       await transaction
@@ -1171,6 +1202,7 @@ async function restoreCells(
     }
     throw error;
   }
+  return leftOut;
 }
 
 /**

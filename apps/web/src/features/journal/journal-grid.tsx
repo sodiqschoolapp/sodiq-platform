@@ -8,7 +8,7 @@ import type {
   JournalLesson,
   JournalStudent,
 } from '@sodiq/shared';
-import { codedName, RATING_SCORE_MAX, timeText } from '@sodiq/shared';
+import { classworkClosedFor, codedName, RATING_SCORE_MAX, timeText } from '@sodiq/shared';
 import type { TFunction } from 'i18next';
 import {
   AllCommunityModule,
@@ -1169,6 +1169,16 @@ export function JournalGridView({
         },
       ];
       lesson.works.forEach((work, workIndex) => {
+        // Task 11.43 (0208): a classwork takes no number or "-" for a student marked absent or
+        // skipped; the cell shows the mark's word. One stored before 2 December stays a cell with
+        // its value and sign, so that it can be cleared (review correction 2).
+        const classworkLocked = (cell: JournalStudent['cells'][number] | undefined): boolean => {
+          if (work.kind !== 'classwork' || cell === undefined || !classworkClosedFor(cell.mark)) {
+            return false;
+          }
+          const typed = cell.works[workIndex];
+          return typed === undefined || (typed.score === null && !typed.notGraded);
+        };
         const short =
           work.kind === 'classwork'
             ? t('journal.grid.classworkShort', { number: work.position })
@@ -1221,6 +1231,7 @@ export function JournalGridView({
           editable: (params) =>
             params.data?.kind === 'student' &&
             params.data.student.cells[index]?.closed !== true &&
+            !classworkLocked(params.data.student.cells[index]) &&
             (enterable || openCell(params.data.student.cells[index])),
           valueGetter: (params) => {
             if (params.data?.kind !== 'student') return null;
@@ -1268,6 +1279,20 @@ export function JournalGridView({
               works === undefined ? undefined : works.stateOf(lesson.id, row.student.id, work);
             if (typed === undefined || typed.score === null) {
               if (cell?.closed === true) return closedSign;
+              if (classworkLocked(cell) && cell !== undefined) {
+                const word = t(
+                  `journal.lessonMode.marks.${cell.mark === 3 ? 'skipped' : 'absent'}`,
+                );
+                return (
+                  <span
+                    className="text-muted-foreground"
+                    data-classwork-closed="true"
+                    title={t('journal.works.classworkClosed', { mark: word })}
+                  >
+                    {word}
+                  </span>
+                );
+              }
               // Task 8.7: "not graded", left out of the average (`07`, Lesson status).
               if (typed?.notGraded === true) {
                 return (

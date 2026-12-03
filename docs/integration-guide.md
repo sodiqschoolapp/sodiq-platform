@@ -2915,12 +2915,12 @@ Request body (`application/json`):
     objectives: string;  // length ≤ 2000
     links: string /* ^https?:\/\/[^\s]+$ */[];  // items ≤ 10
     classworks: {
-      title: string;  // length ≤ 60
+      title: string;  // length ≤ 100
       code?: string | null;
       description: string;  // length ≤ 1000
     }[];  // items ≤ 10
     homeworks: {
-      title: string;  // length ≤ 60
+      title: string;  // length ≤ 100
       code?: string | null;
       description: string;  // length ≤ 1000
     }[];  // items ≤ 10
@@ -3100,13 +3100,13 @@ Request body (`application/json`):
     links: string /* ^https?:\/\/[^\s]+$ */[];  // items ≤ 10
     classworks: {
       id?: uuid;
-      title: string;  // length ≤ 60
+      title: string;  // length ≤ 100
       code?: string | null;
       description: string;  // length ≤ 1000
     }[];  // items ≤ 10
     homeworks: {
       id?: uuid;
-      title: string;  // length ≤ 60
+      title: string;  // length ≤ 100
       code?: string | null;
       description: string;  // length ≤ 1000
     }[];  // items ≤ 10
@@ -3784,12 +3784,12 @@ Request body (`application/json`):
     objectives: string;  // length ≤ 2000
     links: string /* ^https?:\/\/[^\s]+$ */[];  // items ≤ 10
     classworks: {
-      title: string;  // length ≤ 60
+      title: string;  // length ≤ 100
       code?: string | null;
       description: string;  // length ≤ 1000
     }[];  // items ≤ 10
     homeworks: {
-      title: string;  // length ≤ 60
+      title: string;  // length ≤ 100
       code?: string | null;
       description: string;  // length ≤ 1000
     }[];  // items ≤ 10
@@ -3822,13 +3822,13 @@ Request body (`application/json`):
     links: string /* ^https?:\/\/[^\s]+$ */[];  // items ≤ 10
     classworks: {
       id?: uuid;
-      title: string;  // length ≤ 60
+      title: string;  // length ≤ 100
       code?: string | null;
       description: string;  // length ≤ 1000
     }[];  // items ≤ 10
     homeworks: {
       id?: uuid;
-      title: string;  // length ≤ 60
+      title: string;  // length ≤ 100
       code?: string | null;
       description: string;  // length ≤ 1000
     }[];  // items ≤ 10

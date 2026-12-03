@@ -1,3 +1,4 @@
+import { notHeldBefore } from '../../testing/cells-kit.js';
 import { randomUUID } from 'node:crypto';
 import {
   BRANCH_HEADER,
@@ -879,17 +880,13 @@ describe('the support view', () => {
       );
       expect(total.status, JSON.stringify(total.body)).toBe(200);
       await at(owner, '2026-10-26T09:02:00+05:00');
-      const notHeld = await t.put(
-        `/api/journal/lessons/${s.third}/works/not-held`,
-        s.branch,
-        {
-          column: { workId: work.id },
-          notHeld: true,
-          version: (total.body as { version: number }).version,
-        },
-        owner.cookie,
-      );
-      expect(notHeld.status, JSON.stringify(notHeld.body)).toBe(200);
+      // Task 11.43: a work added by hand is no longer marked "not held" through the route
+      // (`work_added_in_journal`); its mark as stored before 2 December 2026.
+      await notHeldBefore(t.database.migrator, {
+        workId: work.id,
+        by: owner.account.id,
+        at: '2026-10-26T09:02:00+05:00',
+      });
       await at(vice, MOMENT);
       const view = await supportOf(vice, s.branch, {
         studentId: s.ahmedov,

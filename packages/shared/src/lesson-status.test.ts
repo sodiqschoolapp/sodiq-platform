@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   lessonStatusOf,
   statusCountsOf,
+  waitedForWork,
   type StatusFacts,
   type StatusWork,
 } from './lesson-status.js';
@@ -23,7 +24,7 @@ function facts(change: Partial<StatusFacts> = {}): StatusFacts {
 }
 
 function work(change: Partial<StatusWork> = {}): StatusWork {
-  return { total: 10, optional: [], numbered: [], notGraded: [], ...change };
+  return { kind: 'classwork', total: 10, optional: [], numbered: [], notGraded: [], ...change };
 }
 
 const statusOf = (input: StatusFacts, now = NOW) => lessonStatusOf(input, now)?.status ?? null;
@@ -62,7 +63,46 @@ describe('lessonStatusOf (07, Lesson status)', () => {
     );
   });
 
-  it('a 0 or 3 student without a number does not keep it in progress (row 1)', () => {
+  // Task 11.43 (the owner, 2 December 2026): a homework is expected of every waited student.
+  it('an absent or skipped student with an empty homework keeps it in progress', () => {
+    const marks = new Map([
+      ['a', 0],
+      ['b', 3],
+    ]);
+    const homework = work({ kind: 'homework' });
+    expect(statusOf(facts({ marks, works: [homework], data: true }))).toBe('in_progress');
+    expect(statusCountsOf(facts({ marks, works: [homework] })).worksMissing).toBe(1);
+  });
+
+  it('a homework number or "not graded" of an absent student completes it', () => {
+    const marks = new Map([
+      ['a', 0],
+      ['b', 1],
+    ]);
+    const graded = work({ kind: 'homework', numbered: ['b'], notGraded: ['a'] });
+    expect(statusOf(facts({ marks, works: [graded], data: true }))).toBe('complete');
+    const numbered = work({ kind: 'homework', numbered: ['a', 'b'] });
+    expect(statusOf(facts({ marks, works: [numbered], data: true }))).toBe('complete');
+  });
+
+  it('a homework waits for an unmarked student too, a classwork for present and late only', () => {
+    const marks = new Map([['a', 2]]);
+    expect(waitedForWork(facts({ marks }), work({ kind: 'homework' }))).toEqual(['a', 'b']);
+    expect(waitedForWork(facts({ marks }), work({ kind: 'classwork' }))).toEqual(['a']);
+    const absent = new Map([
+      ['a', 0],
+      ['b', 3],
+    ]);
+    expect(waitedForWork(facts({ marks: absent }), work())).toEqual([]);
+    expect(waitedForWork(facts({ marks: absent }), work({ kind: 'homework' }))).toEqual(['a', 'b']);
+  });
+
+  it('a homework never waits for a student optional for it', () => {
+    const homework = work({ kind: 'homework', numbered: ['a'], optional: ['b'] });
+    expect(waitedForWork(facts(), homework)).toEqual([]);
+  });
+
+  it('a 0 or 3 student without a classwork number does not keep it in progress (row 1)', () => {
     const marks = new Map([
       ['a', 1],
       ['b', 3],
@@ -202,6 +242,7 @@ describe('lessonStatusOf (07, Lesson status)', () => {
     const students = ['a', 'b', 'c'];
     const subset = fc.subarray(students);
     const workArb = fc.record({
+      kind: fc.constantFrom('classwork' as const, 'homework' as const),
       total: fc.option(fc.integer({ min: 0, max: 20 }), { nil: null }),
       optional: subset,
       numbered: subset,

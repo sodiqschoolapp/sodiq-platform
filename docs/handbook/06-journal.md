@@ -57,11 +57,11 @@ There is no lesson score column (Oʻrt / Ср. / Avg) and a subject has no daily
 
 1. The arrows beside the lesson's date go to the lesson before and after. Today's lesson says **Bugun** in place of the weekday.
 2. **Mavzu** (Topic) is a field under the lesson, ready to type; it is saved when you leave it. When the lesson can no longer be entered (its edit period ended), the topic is shown as text, with **Ask to edit this lesson** (**Bu darsni oʻzgartirishni soʻrash**), which sends an unlock request with a reason.
-3. Three tabs are always there: **Davomat**, **Sinf ishi** and **Uy ishi**. Each shows how many students are marked out of the students to mark, for example **10/22**; exempt students are not counted, and a work does not wait for an absent student.
+3. Three tabs are always there: **Davomat**, **Sinf ishi** and **Uy ishi**. Each shows how many students are marked out of the students to mark, for example **10/22**; exempt students are not counted. A classwork counts the students marked present or late; a homework counts every student to mark, absent ones too (from 2 December 2026).
 4. In **Davomat**, each student has four buttons under the name: **Keldi** (Present, 1), **Kelmadi** (Absent, 0), **Kech** (Late, 2) and **Kirmadi** (Skipped, 3). One tap saves; the chosen one has a light colour. **Hammasi keldi** (All present) at the top marks every student not yet marked. An exempt student shows **Ozod (vaqtincha)** or **Ozod (toʻliq)** and no buttons.
 5. In **Sinf ishi** or **Uy ishi**, type the work's title: the work is made when you leave the field. A tab you never type in makes nothing. Then type the total (the last total you used is offered; Enter takes it). Each student has one box, which takes a number once the total is set and shows "/ 25" and the percent after it. **Next** on the keypad saves and goes to the next student.
-6. **+** adds another classwork or homework as its own tab (**Sinf ishi 2**). The **…** button holds **Oʻtkazilmadi** (Not held) and, for a work with no total and no numbers, **Delete the work**.
-7. **Mark the rest not graded** (**Qolganlarini baholanmagan deb belgilash**) at the bottom fills the empty boxes of students present or late with "not graded", and says how many it left as they were.
+6. **+** adds another classwork or homework as its own tab (**Sinf ishi 2**). The **…** button holds **Oʻtkazilmadi** (Not held) for a work of the lesson plan, and **Delete the work** for a work added in the journal while no student has a number or "-" in it, with its total or not (from 2 December 2026). A work of the plan is never deleted in the journal; a work added in the journal is never marked not held.
+7. **Mark the rest not graded** (**Qolganlarini baholanmagan deb belgilash**) at the bottom fills with "not graded" the empty classwork boxes of students present or late and the empty homework boxes of every student, and says how many it left as they were.
 8. Saving is automatic. A box shows a small tick once saved and a red edge with a mark when it was not saved; tap it to send it again. One line under the tabs says **Hammasi saqlandi**, **Saqlanmoqda…** or **1 ta saqlanmadi · Qayta urinish**. Nothing on the page moves while it saves.
 9. A lesson the person may only read shows the same tabs with the marks and numbers as text.
 
@@ -79,14 +79,15 @@ There is no lesson score column (Oʻrt / Ср. / Avg) and a subject has no daily
 
 1. A lesson that was held with nothing entered yet is **Nothing entered**.
 2. As soon as anything is entered (a mark, a number, a total, "not held", or a comment), the lesson is **In progress**.
-3. It is **Complete** when every expected student has an attendance mark, and every work of the lesson has its total and a number, or "not graded", for each student marked present or late.
+3. It is **Complete** when every expected student has an attendance mark, and every work of the lesson has its total and a number, or "not graded": a classwork for each student marked present or late, a homework for every expected student whatever the mark.
 4. When the edit period ends before the lesson is complete, it is **Locked incomplete**. It needs an unlock; while the unlock is open it stays Locked incomplete until the missing entries are made.
 5. The status shows in the header of each lesson in the journal, beside the lesson on the teaching home and on the timetable. The teaching home sums up today: "3 of 5 lessons complete".
 
 **Rules.**
 
 - Future, cancelled and unresolved lessons have no status.
-- Students marked absent (0) or "did not come to the lesson" (3) are not waited for: their empty number cells do not keep the lesson in progress.
+- Students marked absent (0) or "did not come to the lesson" (3) get no classwork number and no "-": the box shows the mark's word, and the platform refuses a number there. Their homework is open and waited for: a student may hand it in at a later lesson, and an empty homework box keeps the lesson in progress until it has a number or "-" (owner, 2 December 2026).
+- Changing a student's mark to absent or "did not come to the lesson" when they have classwork numbers asks **Clear the classwork numbers?** with **Clear** or **Cancel**. Clear empties them (the history keeps the old values); Cancel keeps the old mark. Homework numbers are never touched. A classwork number entered on an absent student before 2 December 2026 stays, marked, until it is cleared.
 - Exempt students are not waited for.
 - A cell opened for a few days after a late move or a shortened exemption is optional: it never changes the status.
 - A homework is a work of the lesson where it was given: the cell of a student who was exempt, or not yet in the class or group, at that lesson is closed, like every cell of that lesson.
@@ -247,8 +248,8 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 **What the teacher can do.**
 
 - **Topic**: type it and press **Save topic**. It is written into the lesson's row of the plan (the plan and its row are made if there is none).
-- **Classwork**: **+ Add classwork**, type a title (at most 60 characters), **Add**. Type its total in **Soni** and press Enter. A total is from 1 to 1000 and may have up to two digits after a point (7.5); the **.** button beside the field types a point. Rename with the pencil, delete with the bin.
-- **Homework** (**Uyga vazifa**): **+ Add homework**, type a title (at most 60 characters), **Add**. It is a column of this lesson and is graded here, like a classwork: type its total in **Soni**, then the numbers. Rename with the pencil, delete with the bin.
+- **Classwork**: **+ Add classwork**, type a title (at most 100 characters), **Add**. Type its total in **Soni** and press Enter. A total is from 1 to 1000 and may have up to two digits after a point (7.5); the **.** button beside the field types a point. Rename with the pencil. The bin deletes a work added in the journal while no student has a number or "-" in it; a work of the plan has **Not held** in its place.
+- **Homework** (**Uyga vazifa**): **+ Add homework**, type a title (at most 100 characters), **Add**. It is a column of this lesson and is graded here, like a classwork: type its total in **Soni**, then the numbers. Rename with the pencil. The bin deletes a work added in the journal while no student has a number or "-" in it; a work of the plan has **Not held** in its place.
 - As many works as needed, up to 10 of each kind per lesson.
 
 **Deleting a work.**

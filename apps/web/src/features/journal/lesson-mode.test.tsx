@@ -68,6 +68,8 @@ interface Seat {
   exempt?: 'temporary' | 'full';
   score?: number | null;
   notGraded?: boolean;
+  /** Task 11.43: a classwork number stored beside a 0 or 3 before 2 December 2026. */
+  onAbsent?: boolean;
 }
 
 const cellOf = (seat: Seat, works: number) => ({
@@ -78,7 +80,10 @@ const cellOf = (seat: Seat, works: number) => ({
   version: seat.mark === null ? null : 1,
   typedBy: null,
   marker: null,
-  works: Array.from({ length: works }, () => workCell(seat.score ?? null, seat.notGraded)),
+  works: Array.from({ length: works }, () => ({
+    ...workCell(seat.score ?? null, seat.notGraded),
+    onAbsent: seat.onAbsent ?? false,
+  })),
 });
 
 const student = (n: number, lastName: string, firstName: string, seat: Seat, works: number) =>
@@ -144,6 +149,8 @@ interface Options {
   seats?: Seat[];
   lastTotal?: number | null;
   role?: 'teacher' | 'academic_vice_principal';
+  /** Task 11.43: the plan works of the lesson of 27 October added in the journal. */
+  addedInJournal?: string[];
 }
 
 const NAMES: [string, string][] = [
@@ -188,7 +195,10 @@ const gridOf = (options: Options = {}): JournalGrid => {
     months: ['2026-10'],
     lessons: [
       lesson(OLD, '2026-10-20', false, works.length === 0 ? [] : [classwork(10)], LOCKED),
-      lesson(LESSON, '2026-10-27', options.enters ?? true, works, options.lock),
+      {
+        ...lesson(LESSON, '2026-10-27', options.enters ?? true, works, options.lock),
+        addedInJournal: options.addedInJournal ?? [],
+      },
     ],
     students: seats.map((seat, at) => {
       const [last, first] = NAMES[at] ?? ['Nomaʼlum', 'Ism'];
@@ -343,6 +353,100 @@ describe('the page on a phone', () => {
   });
 });
 
+// Task 11.43 (the owner, 2 December 2026): no classwork for a student marked absent or skipped,
+// homework open to every student; Delete for a work made in the journal, "not held" for a planned one.
+describe('the journal rules of 2 December 2026', () => {
+  const homework: JournalWork = {
+    ...classwork(10),
+    id: uid(71),
+    planWorkId: uid(72),
+    kind: 'homework',
+    title: 'Exercise',
+  };
+
+  it("puts the mark's word in place of the classwork box of an absent student, and opens the homework box to them with no warning", async () => {
+    open({ works: [classwork(10), homework] });
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    expect(rowOf(2).querySelector('[data-classwork-closed]')?.textContent).toBe(
+      en.journal.lessonMode.marks.absent,
+    );
+    expect(rowOf(2).querySelector('input')).toBeNull();
+    expect(rowOf(1).querySelector('input')).not.toBeNull();
+    fireEvent.click(tab(/^Homework/));
+    expect(rowOf(2).querySelector('[data-classwork-closed]')).toBeNull();
+    expect(rowOf(2).querySelector('input')).not.toBeNull();
+    expect(rowOf(2).querySelector('[data-on-absent]')).toBeNull();
+    // Every student to mark waits for the homework: four, the exempt one left out.
+    expect(countOf('homework')).toBe('0/4');
+  });
+
+  const menuItems = async () => {
+    fireEvent.click(document.querySelector('[data-lesson-mode-more]') as HTMLElement);
+    await screen.findByRole('menu');
+    return {
+      remove: document.querySelector('[data-lesson-mode-delete]'),
+      notHeld: document.querySelector('[data-lesson-mode-not-held]'),
+    };
+  };
+
+  // Review correction 2: a classwork number stored beside a 0 before 2 December stays shown in its
+  // box, so that it can be cleared.
+  it('keeps a classwork number stored on an absent student in its box, and sends its clearing', async () => {
+    const calls = open({
+      seats: [{ mark: 1 }, { mark: 0, score: 6, onAbsent: true }],
+    });
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    expect(rowOf(2).querySelector('[data-classwork-closed]')).toBeNull();
+    expect((boxOf(2) as HTMLInputElement).value).toBe('6');
+    fireEvent.change(boxOf(2), { target: { value: '' } });
+    fireEvent.blur(boxOf(2));
+    await waitFor(() => {
+      expect(posts(calls, `POST ${R}/scores`)).toHaveLength(1);
+    });
+    expect(
+      (posts(calls, `POST ${R}/scores`)[0]?.body as { saves: { score: number | null }[] }).saves[0]
+        ?.score,
+    ).toBeNull();
+  });
+
+  it('offers "not held" and no Delete for a work of the plan', async () => {
+    open({ works: [classwork(10)] });
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    const items = await menuItems();
+    expect(items.notHeld).not.toBeNull();
+    expect(items.remove).toBeNull();
+  });
+
+  it('offers Delete and no "not held" for a work added in the journal with a total, while nobody has a number in it', async () => {
+    open({
+      works: [classwork(10)],
+      addedInJournal: [PLAN_WORK],
+      seats: [{ mark: 1 }, { mark: 1 }],
+    });
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    const items = await menuItems();
+    expect(items.remove).not.toBeNull();
+    expect(items.notHeld).toBeNull();
+  });
+
+  it('offers neither for a work added in the journal once a student has a number in it', async () => {
+    open({
+      works: [classwork(10)],
+      addedInJournal: [PLAN_WORK],
+      seats: [{ mark: 1, score: 5 }, { mark: 1 }],
+    });
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    const items = await menuItems();
+    expect(items.remove).toBeNull();
+    expect(items.notHeld).toBeNull();
+  });
+});
+
 describe('the three tabs', () => {
   it('are always shown, with counters of the students to mark, exempt students not counted', async () => {
     open({ works: [] });
@@ -350,9 +454,11 @@ describe('the three tabs', () => {
     expect(screen.getAllByRole('tab')).toHaveLength(3);
     // Three of the four expected students are marked; the exempt one is not counted.
     expect(countOf('attendance')).toBe('3/4');
-    // A work waits for the present and the late students (review correction 1).
+    // A classwork waits for the present and the late students (review correction 1); a homework
+    // for every student to mark, absent and not marked ones too (task 11.43; Look first 0, the
+    // test of the old rule changed).
     expect(countOf('classwork')).toBe('0/2');
-    expect(countOf('homework')).toBe('0/2');
+    expect(countOf('homework')).toBe('0/4');
   });
 
   it('count a work out of the students it waits for, as the server does', () => {
@@ -368,6 +474,8 @@ describe('the three tabs', () => {
     // Present with a number, late "not graded", and an absent student with a number: 3 of 3;
     // the absent student with an empty box and the unmarked one are not waited for.
     expect(tabCount(grid.students, 1, 0)).toEqual({ done: 3, of: 3 });
+    // Task 11.43: a homework waits for every student to mark, whatever the mark.
+    expect(tabCount(grid.students, 1, 0, 'homework')).toEqual({ done: 3, of: 5 });
     expect(tabCount(grid.students, 1, null)).toEqual({ done: 4, of: 5 });
   });
 
@@ -660,7 +768,10 @@ describe('the numbers of a work', () => {
     });
     expect((boxOf(3) as HTMLInputElement).value).toBe('-');
     expect((boxOf(4) as HTMLInputElement).value).toBe('');
-    expect((boxOf(2) as HTMLInputElement).value).toBe('');
+    // Task 11.43: the absent student has no classwork box, the mark's word in its place.
+    expect(rowOf(2).querySelector('[data-classwork-closed]')?.textContent).toBe(
+      en.journal.lessonMode.marks.absent,
+    );
   });
 
   it('reports the cells it left as they were', async () => {

@@ -185,6 +185,15 @@ const EMPTY_SCORE = {
 
 const totalOf = (name: string) => en.journal.editor.totalOf.replace('{{name}}', name);
 const deleteOf = (name: string) => en.journal.editor.delete.replace('{{name}}', name);
+const notHeldOf = (name: string) => en.journal.editor.notHeld.replace('{{name}}', name);
+
+/** Task 11.43: the grid with the lesson's plan work "Test" added in the journal. */
+const ADDED_HERE: JournalGrid = {
+  ...GRID,
+  lessons: GRID.lessons.map((one, index) =>
+    index > 0 ? one : { ...one, addedInJournal: [uid(70)] },
+  ),
+};
 
 const sent = (calls: ReturnType<typeof fakeApi>, route: string) =>
   calls.filter((call) => call.route === route).map((call) => call.body);
@@ -409,11 +418,17 @@ describe('classwork and homework in the grid', () => {
     });
   });
 
-  it('deletes an empty work from the plan at once', async () => {
-    const calls = open({
+  // Task 11.43 (the owner, 2 December 2026; Look first 0, the test of the old rule changed): Delete
+  // only for a work made in the journal; a work of the plan shows "Not held" and no Delete.
+  it('deletes an empty work added in the journal at once', async () => {
+    const calls = fakeApi({
+      'GET /api/auth/session': () =>
+        json(sessionOf({ assignments: [{ role: 'teacher', branchId: NORTH.id }] })),
+      [`GET /api/journal/journals/${JOURNAL}`]: () => json(ADDED_HERE),
       [`DELETE /api/journal/lessons/${PLANNED}/plan-works/${uid(70)}`]: () =>
         new Response(null, { status: 204 }),
     });
+    renderApp(`/journal/${JOURNAL}`);
     fireEvent.click(await screen.findByRole('button', { name: 'Work: Test' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: deleteOf('Test') }));
@@ -546,7 +561,7 @@ describe('classwork and homework in the grid', () => {
     });
   });
 
-  it('asks before deleting a work with numbers, naming the count, and keeps it out of the journal with its numbers in the history', async () => {
+  it('marks a work of the plan with numbers not held, and offers it no Delete', async () => {
     const grid: JournalGrid = {
       ...GRID,
       students: GRID.students.map((one, index) =>
@@ -583,29 +598,56 @@ describe('classwork and homework in the grid', () => {
     renderApp(`/journal/${JOURNAL}`);
     fireEvent.click(await screen.findByRole('button', { name: 'Work: Test' }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: deleteOf('Test') }));
-    const question = await screen.findByRole('alertdialog');
-    expect(question.textContent).toContain(
-      en.journal.editor.deleteNumbers_one.replace('{{count}}', '1'),
-    );
-    fireEvent.click(within(question).getByRole('button', { name: en.journal.editor.deleteAction }));
+    // A work of the plan: "Not held", never Delete.
+    expect(within(dialog).queryByRole('button', { name: deleteOf('Test') })).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: notHeldOf('Test') }));
     await waitFor(() => {
       expect(sent(calls, `PUT /api/journal/lessons/${PLANNED}/works/not-held`)).toEqual([
         {
           column: { planWorkId: uid(70), sourceLessonId: PLANNED },
           notHeld: true,
           version: null,
-          confirm: true,
+          confirm: false,
         },
       ]);
     });
     expect(calls.some((call) => call.route.startsWith('DELETE'))).toBe(false);
   });
 
+  it('offers no Delete for a work added in the journal while a student has a number in it', async () => {
+    const grid: JournalGrid = {
+      ...ADDED_HERE,
+      students: ADDED_HERE.students.map((one, index) =>
+        index > 0
+          ? one
+          : {
+              ...one,
+              cells: [
+                {
+                  ...(one.cells[0] as JournalStudent['cells'][number]),
+                  works: [{ ...EMPTY_SCORE, score: 5, percent: 50, version: 1 }],
+                },
+                one.cells[1] as JournalStudent['cells'][number],
+              ],
+            },
+      ),
+    };
+    fakeApi({
+      'GET /api/auth/session': () =>
+        json(sessionOf({ assignments: [{ role: 'teacher', branchId: NORTH.id }] })),
+      [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid),
+    });
+    renderApp(`/journal/${JOURNAL}`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Work: Test' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByRole('button', { name: deleteOf('Test') })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: notHeldOf('Test') })).toBeNull();
+  });
+
   // Code review round 1 of task 8.1: a homework given by hand is a column of its check lesson.
   // Task 11.24 (`07`, Homework column): a homework is a column of the lesson where it was given,
   // so it is deleted there, like a classwork.
-  it('deletes an empty homework given by hand, and keeps out one with a total, at the lesson where they were given', async () => {
+  it('deletes an empty homework given by hand, and marks a planned one with a total not held, at the lesson where they were given', async () => {
     const given: JournalWork = {
       ...TEST,
       id: uid(81),
@@ -669,19 +711,63 @@ describe('classwork and homework in the grid', () => {
         ),
       ).toBe(true);
     });
-    fireEvent.click(within(homework).getByRole('button', { name: deleteOf('Read') }));
-    const question = await screen.findByRole('alertdialog');
-    fireEvent.click(within(question).getByRole('button', { name: en.journal.editor.deleteAction }));
+    // Task 11.43: the planned homework with a total is marked "not held", never deleted.
+    expect(within(homework).queryByRole('button', { name: deleteOf('Read') })).toBeNull();
+    fireEvent.click(within(homework).getByRole('button', { name: notHeldOf('Read') }));
     await waitFor(() => {
       expect(sent(calls, `PUT /api/journal/lessons/${PLANNED}/works/not-held`)).toEqual([
         {
           column: { planWorkId: uid(72), sourceLessonId: PLANNED },
           notHeld: true,
           version: null,
-          confirm: true,
+          confirm: false,
         },
       ]);
     });
+  });
+
+  // Task 11.43 (0208): the classwork cell of a student marked absent shows the mark's word and
+  // takes no typing; a stored number beside it stays a cell with its value.
+  it("shows the mark's word in the classwork cell of an absent student and takes no typing there", async () => {
+    const grid: JournalGrid = {
+      ...GRID,
+      lessons: GRID.lessons.map((one, index) =>
+        index > 0
+          ? one
+          : { ...one, works: one.works.map((work) => ({ ...work, id: uid(80), total: 10 })) },
+      ),
+      students: GRID.students.map((one, index) =>
+        index > 0
+          ? one
+          : {
+              ...one,
+              cells: [
+                { ...(one.cells[0] as JournalStudent['cells'][number]), mark: 0 },
+                one.cells[1] as JournalStudent['cells'][number],
+              ],
+            },
+      ),
+    };
+    const calls = fakeApi({
+      'GET /api/auth/session': () =>
+        json(sessionOf({ assignments: [{ role: 'teacher', branchId: NORTH.id }] })),
+      [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid),
+    });
+    renderApp(`/journal/${JOURNAL}`);
+    const target = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>(
+        `[row-id="${uid(101)}"] [col-id="${PLANNED}:${uid(80)}"]`,
+      );
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    expect(target.querySelector('[data-classwork-closed]')?.textContent).toBe(
+      en.journal.lessonMode.marks.absent,
+    );
+    fireEvent.click(target);
+    fireEvent.keyDown(target, { key: '5' });
+    fireEvent.keyDown(target, { key: 'Enter' });
+    expect(calls.some((call) => call.route.endsWith('/scores'))).toBe(false);
   });
 
   it('is read only at a lesson the person cannot enter: no field, no add, no delete', async () => {
@@ -745,7 +831,9 @@ describe('classwork and homework in the grid', () => {
     fireEvent.keyDown(target, { key: '0' });
     const question = await screen.findByRole('alertdialog');
     expect(question.textContent).toContain('Zokirov Ali');
-    fireEvent.click(within(question).getByRole('button', { name: en.journal.works.keep }));
+    // Task 11.43: "Clear the classwork numbers?" with Clear or Cancel only.
+    expect(question.textContent).toContain(en.journal.works.clearTitle);
+    fireEvent.click(within(question).getByRole('button', { name: en.journal.works.clear }));
     await waitFor(() => {
       expect(answers).toBe(2);
     });
@@ -753,7 +841,7 @@ describe('classwork and homework in the grid', () => {
       sent(calls, `POST /api/journal/lessons/${PLANNED}/attendance`).map(
         (body) => (body as { saves: { numbers?: string }[] }).saves[0]?.numbers,
       ),
-    ).toEqual([undefined, 'keep']);
+    ).toEqual([undefined, 'clear']);
   });
 
   // The owner, 20 November 2026: a "-" typed in a work's cell is "not graded".

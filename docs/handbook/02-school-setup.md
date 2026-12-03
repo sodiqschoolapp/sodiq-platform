@@ -275,7 +275,7 @@ Not built yet: the mark on the timetable itself (task 5.4a).
 
 - A file holds at most 50,000 rows and at most 10 MB. A large branch imports several files, for example one per class or per month.
 - The attendance mark is 0 absent, 1 present, 2 late, 3 at school but not at the lesson, 4 or 5 exempt, or empty.
-- A work's title, total and score are filled together or left empty. The title is at most 60 characters. The total is from 1 to 1000 and the score from 0 to the total, each with at most two digits after a point (7.5, never 7,5).
+- A work's title, total and score are filled together or left empty. The title is at most 100 characters. The total is from 1 to 1000 and the score from 0 to the total, each with at most two digits after a point (7.5, never 7,5).
 - The date is before the branch's go-live date, in the current academic year, inside a quarter, and a school day of the calendar for the student's grade. Days off before go-live are entered in the calendar first.
 - The name is checked against the UID after spelling differences are taken out (Oʻtkir, O'tkir and Ўткир are one name).
 - The student was in the branch of the import on that date: a student who moved to another branch later is imported by the branch where the lesson was.

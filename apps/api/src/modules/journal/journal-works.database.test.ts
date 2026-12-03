@@ -340,24 +340,82 @@ describe('journal works in the database', () => {
         .execute();
       expect(lines).toEqual([{ changed_how: 'deleted', total_before: null }]);
     });
+
+    // Task 11.43 (0209): the delete of a work made in the journal with its total, for the one work
+    // the route names; every other delete keeps the guard of 0119.
+    const deleteNamed = (workId: string, named: string) =>
+      inBranch(async (transaction) => {
+        await audited(transaction);
+        await sql`select set_config('app.journal_work_delete', ${named}, true)`.execute(
+          transaction,
+        );
+        await transaction.deleteFrom('journal_works').where('id', '=', workId).execute();
+      });
+
+    it('is deleted with its total only when the delete names it', async () => {
+      const { lesson: id } = await scene();
+      const totalled = await work(id, { total: 5 });
+      const other = await work(id, { position: 2, total: 5 });
+      const unnamed = await refusal(
+        inBranch(async (transaction) => {
+          await audited(transaction);
+          await transaction.deleteFrom('journal_works').where('id', '=', totalled).execute();
+        }),
+      );
+      expect(unnamed.constraint).toBe('journal_cell_delete');
+      expect((await refusal(deleteNamed(totalled, other))).constraint).toBe('journal_cell_delete');
+      await deleteNamed(totalled, totalled);
+      const gone = await database.migrator
+        .selectFrom('journal_works')
+        .select('id')
+        .where('id', '=', totalled)
+        .executeTakeFirst();
+      expect(gone).toBeUndefined();
+    });
+
+    it('is refused even when named while a cell holds a number or "not graded"', async () => {
+      const { lesson: id, student } = await scene();
+      const scored = await work(id, { total: 5 });
+      await number(id, student, scored, 3);
+      expect((await refusal(deleteNamed(scored, scored))).constraint).toBe('journal_cell_delete');
+      const dashed = await work(id, { position: 2, total: 5 });
+      await inBranch(async (transaction) => {
+        await audited(transaction);
+        await transaction
+          .insertInto('journal_cells')
+          .values({
+            branch_id: north,
+            lesson_id: id,
+            student_id: student,
+            work_id: dashed,
+            not_graded: true,
+            version: 1,
+            changed_by: account,
+            changed_how: 'entry',
+            changed_at: new Date(0),
+          })
+          .execute();
+      });
+      expect((await refusal(deleteNamed(dashed, dashed))).constraint).toBe('journal_cell_delete');
+    });
   });
 
   // Task 10.6 (0157; the owner's `/spec-change` of 5 November 2026): "each with a title the
-  // teacher types when adding it (required, at most 60 characters)"; "The teacher may rename it
+  // teacher types when adding it (required, at most 60 characters; 100 since task 11.43)"; "The teacher may rename it
   // while the lesson can still be edited; each change is kept in history".
   describe('the title of a work by hand', () => {
-    it('refuses one added with no title, an empty one, one with spaces around it and one of 61 characters, and takes 60', async () => {
+    it('refuses one added with no title, an empty one, one with spaces around it and one of 101 characters, and takes 100 (task 11.43; was 60)', async () => {
       const { lesson: id } = await scene();
       expect((await refusal(work(id, { title: null }))).constraint).toBe(
         'journal_work_title_required',
       );
-      for (const title of ['', ' Dictation', 'Dictation\t', 'x'.repeat(61), '😀'.repeat(61)]) {
+      for (const title of ['', ' Dictation', 'Dictation\t', 'x'.repeat(101), '😀'.repeat(101)]) {
         expect((await refusal(work(id, { title }))).constraint, title).toBe(
           'journal_works_title_check',
         );
       }
-      await work(id, { title: '😀'.repeat(60) });
-      await work(id, { position: 2, title: 'x'.repeat(60) });
+      await work(id, { title: '😀'.repeat(100) });
+      await work(id, { position: 2, title: 'x'.repeat(100) });
     });
 
     it('lets a work added before 0157, with no title, take a total and a rename, and refuses clearing a title to blank', async () => {
