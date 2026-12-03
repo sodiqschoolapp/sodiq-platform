@@ -148,7 +148,11 @@ test('an Academic Vice Principal downloads the timetable as PDF and Excel in Rus
   await speak(page, ru, 'uz', uz);
   const views = uz.timetable.views;
   await page.getByRole('radio', { name: views.kind_teacher, exact: true }).check({ force: true });
-  await expect(page.getByRole('combobox', { name: views.kind_teacher, exact: true })).toBeVisible();
+  // The branch has one teacher: their name, no select of one choice (task 11.45, decision 9).
+  await expect(page.locator('[data-view-subject]')).toBeVisible();
+  await expect(page.getByRole('combobox', { name: views.kind_teacher, exact: true })).toHaveCount(
+    0,
+  );
   const teacher = await download(page, views.pdf, page, views.menu);
   expect(teacher.name).toMatch(/^oqituvchi-.+\.pdf$/);
   const uzbek = readPdf(teacher.bytes);

@@ -10142,7 +10142,7 @@ try {
   }
 
   // Task 11.45: a branch of its own for the teacher home as design D. Each teacher has a class
-  // of two students and a journal of "Astronomy" (graded); `homeTeacher` and `homePhoneTeacher`
+  // of two students and a journal of "Heraldry" (a name no other test adds: subject names are school-wide) (graded); `homeTeacher` and `homePhoneTeacher`
   // each have a lesson today from 00:01 to 23:58 (happening now whatever the hour of the test),
   // a lesson yesterday with nothing entered (unfinished, not locked), one 6 days ago (about to
   // lock, the edit period is 7 days), a lesson 10 days ago
@@ -10156,13 +10156,13 @@ try {
     const lessonsKit = await LessonsKit.create(migrator);
     const astronomy = await lessonsKit.load.classes.subject({
       grades: [7],
-      name: 'Astronomy',
+      name: 'Heraldry',
       journalType: 'graded',
     });
     const plus = (days: number) => isoDate(new Date(tashkentToday.getTime() + days * dayMs));
     const today = plus(0);
     const yearEnd = isoDate(new Date(yearStart.getTime() + 364 * dayMs));
-    /** A year of the branch with four quarters, the first holding today, and Astronomy's weights. */
+    /** A year of the branch with four quarters, the first holding today, and Heraldry's weights. */
     const yearIn = (branch: string) =>
       migrator.transaction().execute(async (transaction) => {
         const year = await transaction
