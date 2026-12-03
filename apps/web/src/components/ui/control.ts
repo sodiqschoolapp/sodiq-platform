@@ -16,7 +16,7 @@ export const QUICK = 'transition-colors duration-120 ease-out';
  * second height class beside FIELD's would leave the winner to the order of
  * the stylesheet.
  */
-export const FIELD_FRAME = `w-full min-w-0 rounded-lg border border-input bg-card px-3 text-sm text-foreground ${QUICK} placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-2 aria-invalid:border-destructive ${FOCUS_RING}`;
+export const FIELD_FRAME = `w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base text-foreground sm:text-sm ${QUICK} placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-2 aria-invalid:border-destructive ${FOCUS_RING}`;
 
 /**
  * A field or a select: 40 high (44 at phone width), white fill, a 1 px

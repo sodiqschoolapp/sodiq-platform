@@ -1250,6 +1250,7 @@ export const en = {
     signedOut: 'You are signed out.',
     forgot: 'Forgot your password?',
     passwordChanged: 'Your password was changed. Sign in with the new one.',
+    passwordNotChanged: 'Your password was NOT changed. Sign in with your one-time password again.',
   },
   forgot: {
     title: 'Forgot your password?',
@@ -1293,6 +1294,14 @@ export const en = {
     submit: 'Change password',
     changed: 'The password is changed.',
     back: 'Back',
+    cyrillic: 'The password has Cyrillic letters. Check the keyboard language.',
+    capsLock: 'Caps Lock is on.',
+    changedForced: 'Password changed',
+    changedForcedText: 'Use the new password the next time you sign in.',
+    continue: 'Continue',
+    notChanged: 'Your password was NOT changed. Check the connection and try again.',
+    notKnown:
+      'We could not tell whether the password was changed. Try signing in with the new password first.',
   },
   setUp: {
     title: 'Set up the second step',

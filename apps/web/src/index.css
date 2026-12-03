@@ -385,3 +385,31 @@
     color: inherit;
   }
 }
+
+/*
+ * Task 11.46: no zoom on an iPhone. iOS Safari zooms the page when a field whose text is smaller
+ * than 16 px takes the focus. Below 640 px every field, select, text area and search box (the
+ * journal grid's cell editors included) writes at 16 px; from 640 px each keeps its own size
+ * (14 px for the fields of the design system). Outside any layer and important, so no utility
+ * class and no library theme sets a smaller size. The page's zoom is never switched off
+ * (`index.html`'s viewport has no maximum-scale or user-scalable).
+ */
+@media (width < 40rem) {
+  input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='range'],
+      [type='file'],
+      [type='color'],
+      [type='button'],
+      [type='submit'],
+      [type='reset'],
+      [type='image'],
+      [type='hidden']
+    ),
+  select,
+  textarea,
+  [contenteditable='true'] {
+    font-size: 16px !important;
+  }
+}

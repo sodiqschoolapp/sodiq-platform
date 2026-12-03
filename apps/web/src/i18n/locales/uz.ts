@@ -1272,6 +1272,7 @@ export const uz: Texts<'one' | 'other'> = {
     signedOut: 'Siz tizimdan chiqdingiz.',
     forgot: 'Parolni unutdingizmi?',
     passwordChanged: 'Parolingiz oʻzgartirildi. Yangi parol bilan kiring.',
+    passwordNotChanged: 'Parolingiz OʻZGARTIRILMADI. Bir martalik parol bilan qayta kiring.',
   },
   forgot: {
     title: 'Parolni unutdingizmi?',
@@ -1316,6 +1317,13 @@ export const uz: Texts<'one' | 'other'> = {
     submit: 'Parolni oʻzgartirish',
     changed: 'Parol oʻzgartirildi.',
     back: 'Orqaga',
+    cyrillic: 'Parolda kirill harflari bor. Klaviatura tilini tekshiring.',
+    capsLock: 'Caps Lock yoqilgan.',
+    changedForced: 'Parol oʻzgartirildi',
+    changedForcedText: 'Keyingi safar yangi parol bilan kiring.',
+    continue: 'Davom etish',
+    notChanged: 'Parolingiz OʻZGARTIRILMADI. Aloqani tekshirib, qayta urinib koʻring.',
+    notKnown: 'Parol oʻzgarganini aniqlab boʻlmadi. Avval yangi parol bilan kirib koʻring.',
   },
   setUp: {
     title: 'Ikkinchi bosqichni sozlash',

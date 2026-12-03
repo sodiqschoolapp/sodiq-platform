@@ -189,13 +189,15 @@ const signInRoute = createRoute({
   path: '/sign-in',
   // `ended`: the session was over when the person tried to go on;
   // `password_changed`: a new password was chosen with a reset link (2.3c-2);
-  // `signed_out`: the person signed out, or removed this trusted device (2.7a).
+  // `signed_out`: the person signed out, or removed this trusted device (2.7a);
+  // `password_not_changed`: the session ended during the forced password change (11.46).
   validateSearch: (
     search: Record<string, unknown>,
-  ): { reason?: 'ended' | 'password_changed' | 'signed_out' } =>
+  ): { reason?: 'ended' | 'password_changed' | 'signed_out' | 'password_not_changed' } =>
     search.reason === 'ended' ||
     search.reason === 'password_changed' ||
-    search.reason === 'signed_out'
+    search.reason === 'signed_out' ||
+    search.reason === 'password_not_changed'
       ? { reason: search.reason }
       : {},
   beforeLoad: only('sign_in'),

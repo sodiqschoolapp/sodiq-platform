@@ -19,7 +19,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { AuthPage, FRAME_BUTTON_SIZE } from './auth-page';
 import { FailureAlert } from '@/components/failure-alert';
 import { useWaiting } from './form-helpers';
-import { refreshSession, sessionQuery, STEP_PATH, stepOf } from './session';
+import { refreshSession, sessionQuery, STEP_PATH, stepOf, type Step } from './session';
 import { rememberTrustAsked } from './trust-asked';
 import { useSignOut } from './use-sign-out';
 import { telegramLaunchData } from '@/features/portal/telegram';
@@ -61,7 +61,17 @@ export function PasswordPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { data: session } = useQuery(sessionQuery);
-  const forced = session?.mustChangePassword === true;
+  // Task 11.46: a forced change keeps its frame after it stood, while the session read again no
+  // longer owes it, so "Password changed" stands where the change was made.
+  const [wasForced, setWasForced] = useState(false);
+  const forced = session?.mustChangePassword === true || wasForced;
+  /**
+   * What a forced change came to when it did not simply fail with a refusal of its own: it stood
+   * (`next` is the step the session owes now), it did not, or the page cannot tell.
+   */
+  const [outcome, setOutcome] = useState<
+    { kind: 'changed'; next: Step } | { kind: 'not_changed' } | { kind: 'not_known' } | null
+  >(null);
   const signOut = useSignOut();
 
   const [current, setCurrent] = useState('');
@@ -73,13 +83,15 @@ export function PasswordPage() {
   const change = useMutation({
     mutationFn: (input: ChangePassword) =>
       answerOf(api.POST('/api/auth/password', { body: input })),
+    // Task 11.46: an ended session during the forced change lands on sign-in saying the password
+    // was not changed (`shell.tsx`).
+    meta: forced ? { passwordChange: true } : undefined,
     onSuccess: async () => {
-      const wasForced = forced;
-      const after = await refreshSession(queryClient);
-      if (wasForced) {
-        await navigate({ to: STEP_PATH[stepOf(after)] });
+      if (forced) {
+        setOutcome({ kind: 'changed', next: await nextStep() });
         return;
       }
+      await refreshSession(queryClient);
       // A password change ends the trust of this device; the note about a
       // one-time password at sign-in would name the wrong reason.
       rememberTrustAsked(false);
@@ -89,14 +101,40 @@ export function PasswordPage() {
       setChecked(false);
       setChanged(true);
     },
-    onError: (error) => {
+    onError: async (error) => {
       // Task 11.4: the change stands; the session owes no step any more. Task 11.35: also when
       // the account already has five chats.
       if (linkRefused(error)) {
         void refreshSession(queryClient);
+        return;
+      }
+      // Task 11.46: no answer, or a fault of the server: the change may have stood. The session
+      // read again tells, so a teacher is never told "not changed" of a password that changed.
+      if (forced && lostAnswer(error)) {
+        try {
+          const after = await refreshSession(queryClient);
+          if (after === null) {
+            setOutcome({ kind: 'not_known' });
+          } else if (after.mustChangePassword) {
+            setOutcome({ kind: 'not_changed' });
+          } else {
+            setOutcome({ kind: 'changed', next: stepOf(after) });
+          }
+        } catch {
+          setOutcome({ kind: 'not_known' });
+        }
       }
     },
   });
+
+  /** The step the session owes after the change stood; the home page when it cannot be read. */
+  async function nextStep(): Promise<Step> {
+    try {
+      return stepOf(await refreshSession(queryClient));
+    } catch {
+      return 'none';
+    }
+  }
   const waiting = useWaiting(change.error);
 
   // Each field says what to fix as soon as something is typed into it.
@@ -118,6 +156,7 @@ export function PasswordPage() {
     event.preventDefault();
     setChecked(true);
     setChanged(false);
+    setOutcome(null);
     const valid =
       current !== '' &&
       next.length >= PASSWORD_MIN_LENGTH &&
@@ -127,6 +166,7 @@ export function PasswordPage() {
     if (valid) {
       // Task 11.4: the forced change in the mini app links the chat (plan of #298, decision 5).
       const launch = forced ? telegramLaunchData() : undefined;
+      if (forced) setWasForced(true);
       change.mutate(
         launch === undefined
           ? { currentPassword: current, newPassword: next }
@@ -155,81 +195,133 @@ export function PasswordPage() {
           </AlertDescription>
         </Alert>
       )}
-      <form className={cn(PANEL, 'grid max-w-md gap-4')} onSubmit={submit} noValidate>
-        <PasswordField
-          label={forced ? t('password.currentOneTime') : t('password.current')}
-          name="current-password"
-          autoComplete="current-password"
-          autoFocus
-          large={forced}
-          value={current}
-          error={currentError}
-          required={requiredOf(changePasswordSchema, typedChange, 'currentPassword')}
-          onChange={(event) => {
-            setCurrent(event.target.value);
-          }}
-        />
-        <PasswordField
-          label={t('password.new')}
-          name="new-password"
-          note={t('password.rule', { min: PASSWORD_MIN_LENGTH })}
-          large={forced}
-          autoComplete="new-password"
-          value={next}
-          error={nextError}
-          required={requiredOf(changePasswordSchema, typedChange, 'newPassword')}
-          onChange={(event) => {
-            setNext(event.target.value);
-          }}
-        />
-        <PasswordField
-          label={t('password.repeat')}
-          name="new-password-again"
-          large={forced}
-          autoComplete="new-password"
-          value={repeat}
-          error={repeatError}
-          required={requiredOf(REPEAT_PAGE, { repeat }, 'repeat')}
-          onChange={(event) => {
-            setRepeat(event.target.value);
-          }}
-        />
-        <FailureAlert error={change.error ?? signOut.error} />
-        {/* Task 11.4: the password changed, the chat stayed linked to another account; task
-            11.35: or the account already has five chats. */}
-        {linkRefused(change.error) ? (
-          <Link to="/portal" className={buttonVariants({ variant: 'default', size })}>
-            {t('portal.telegram.chatLinkedContinue')}
-          </Link>
-        ) : null}
-        {changed && (
-          <p role="status" className="text-sm font-medium">
-            {t('password.changed')}
-          </p>
-        )}
-        <Button type="submit" size={size} disabled={change.isPending || waiting}>
-          {t('password.submit')}
-        </Button>
-        {forced ? (
-          // Somebody whose one-time password is no longer valid can still leave.
+      {outcome?.kind === 'changed' ? (
+        <div className={cn(PANEL, 'grid max-w-md gap-4')}>
+          <Alert variant="success" role="status">
+            <AlertDescription>
+              <span className="block font-semibold">{t('password.changedForced')}</span>
+              {t('password.changedForcedText')}
+            </AlertDescription>
+          </Alert>
           <Button
             type="button"
-            variant="ghost"
             size={size}
-            disabled={signOut.isPending}
+            autoFocus
             onClick={() => {
-              signOut.mutate();
+              void navigate({ to: STEP_PATH[outcome.next] });
             }}
           >
-            {t('layout.signOut')}
+            {t('password.continue')}
           </Button>
-        ) : (
-          <Link to="/account" className={buttonVariants({ variant: 'ghost' })}>
-            {t('password.back')}
-          </Link>
-        )}
-      </form>
+        </div>
+      ) : (
+        <form className={cn(PANEL, 'grid max-w-md gap-4')} onSubmit={submit} noValidate>
+          {/* Task 11.46: the account's login beside the new password, so a browser saves the new
+            password under the right account. */}
+          {session?.login === undefined ? null : (
+            <input
+              type="text"
+              name="username"
+              autoComplete="username"
+              value={session.login}
+              readOnly
+              hidden
+              data-login-for-password=""
+            />
+          )}
+          {outcome?.kind === 'not_changed' || outcome?.kind === 'not_known' ? (
+            <Alert variant="destructive" role="alert">
+              <AlertDescription>
+                {outcome.kind === 'not_changed' ? t('password.notChanged') : t('password.notKnown')}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          <PasswordField
+            label={forced ? t('password.currentOneTime') : t('password.current')}
+            name="current-password"
+            autoComplete="current-password"
+            autoFocus
+            large={forced}
+            value={current}
+            error={currentError}
+            required={requiredOf(changePasswordSchema, typedChange, 'currentPassword')}
+            onChange={(event) => {
+              setCurrent(event.target.value);
+            }}
+          />
+          <PasswordField
+            label={t('password.new')}
+            name="new-password"
+            note={t('password.rule', { min: PASSWORD_MIN_LENGTH })}
+            large={forced}
+            autoComplete="new-password"
+            value={next}
+            error={nextError}
+            required={requiredOf(changePasswordSchema, typedChange, 'newPassword')}
+            onChange={(event) => {
+              setNext(event.target.value);
+            }}
+          />
+          <PasswordField
+            label={t('password.repeat')}
+            name="new-password-again"
+            large={forced}
+            autoComplete="new-password"
+            value={repeat}
+            error={repeatError}
+            required={requiredOf(REPEAT_PAGE, { repeat }, 'repeat')}
+            onChange={(event) => {
+              setRepeat(event.target.value);
+            }}
+          />
+          {outcome === null ? (
+            <FailureAlert error={change.error ?? signOut.error} />
+          ) : (
+            <FailureAlert error={signOut.error} />
+          )}
+          {/* Task 11.4: the password changed, the chat stayed linked to another account; task
+            11.35: or the account already has five chats. */}
+          {linkRefused(change.error) ? (
+            <Link to="/portal" className={buttonVariants({ variant: 'default', size })}>
+              {t('portal.telegram.chatLinkedContinue')}
+            </Link>
+          ) : null}
+          {changed && (
+            <p role="status" className="text-sm font-medium">
+              {t('password.changed')}
+            </p>
+          )}
+          <Button type="submit" size={size} disabled={change.isPending || waiting}>
+            {t('password.submit')}
+          </Button>
+          {forced ? (
+            // Somebody whose one-time password is no longer valid can still leave.
+            <Button
+              type="button"
+              variant="ghost"
+              size={size}
+              disabled={signOut.isPending}
+              onClick={() => {
+                signOut.mutate();
+              }}
+            >
+              {t('layout.signOut')}
+            </Button>
+          ) : (
+            <Link to="/account" className={buttonVariants({ variant: 'ghost' })}>
+              {t('password.back')}
+            </Link>
+          )}
+        </form>
+      )}
     </Frame>
+  );
+}
+
+/** No answer, or a fault of the server: whether the change stood is not known from the answer. */
+function lostAnswer(error: unknown): boolean {
+  return (
+    !(error instanceof ApiFailure) || error.code === 'no_answer' || error.code === 'internal_error'
   );
 }
 

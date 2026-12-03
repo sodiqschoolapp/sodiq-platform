@@ -53,7 +53,11 @@ export function createShell(
   history?: RouterHistory,
   connectLive: LiveConnector = connectWithSocketIo,
 ): Shell {
-  const onError = (error: unknown): void => {
+  /**
+   * `ended` by default; a mutation marked `meta.passwordChange` (the forced password change,
+   * task 11.46) says the password was not changed.
+   */
+  const onError = (error: unknown, reason: 'ended' | 'password_not_changed' = 'ended'): void => {
     // Task 8.3a: a write from a page too old for the server: the page asks to reload.
     if (error instanceof ApiFailure && error.code === 'app_outdated') {
       markOutdated(queryClient);
@@ -73,7 +77,7 @@ export function createShell(
       view.clear();
       // Nothing can be saved without a session, so the warning before leaving
       // with typed changes is not asked (decided by the owner, task 0.8b-2).
-      void router.navigate({ to: '/sign-in', search: { reason: 'ended' }, ignoreBlocker: true });
+      void router.navigate({ to: '/sign-in', search: { reason }, ignoreBlocker: true });
       return;
     }
     // The pages' own guards send the tab to the step the session owes now.
@@ -84,8 +88,16 @@ export function createShell(
 
   const view = new ViewStore();
   const queryClient = new QueryClient({
-    queryCache: new QueryCache({ onError }),
-    mutationCache: new MutationCache({ onError }),
+    queryCache: new QueryCache({
+      onError: (error) => {
+        onError(error);
+      },
+    }),
+    mutationCache: new MutationCache({
+      onError: (error, _variables, _context, mutation) => {
+        onError(error, mutation.meta?.passwordChange === true ? 'password_not_changed' : 'ended');
+      },
+    }),
     defaultOptions: {
       // Nothing is asked again by itself: a repeat would count as use of the session.
       queries: { retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false },

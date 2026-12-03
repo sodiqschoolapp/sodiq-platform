@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { CHECKBOX, CHECKBOX_TARGET } from '@/components/ui/control';
 import { AuthPage } from './auth-page';
 import { FailureAlert } from '@/components/failure-alert';
-import { useWaiting } from './form-helpers';
+import { loginOf, useWaiting } from './form-helpers';
 import { keepSession, STEP_PATH, stepOf } from './session';
 import { rememberTrustAsked } from './trust-asked';
 
@@ -44,8 +44,9 @@ export function SignInPage() {
   });
   const waiting = useWaiting(signIn.error);
 
-  // A login is compared exactly: only the spaces around it are dropped.
-  const typedLogin = login.trim();
+  // Task 11.46: the spaces around a login are dropped and it is made lower case, as every
+  // login is (a phone may capitalise its first letter); the server compares exactly.
+  const typedLogin = loginOf(login);
   const loginError = checked && typedLogin === '' ? t('signIn.loginMissing') : undefined;
   const passwordError = checked && password === '' ? t('signIn.passwordMissing') : undefined;
 
@@ -66,6 +67,11 @@ export function SignInPage() {
       {reason === 'ended' && signIn.error === null && (
         <Alert>
           <AlertDescription>{t('signIn.sessionEnded')}</AlertDescription>
+        </Alert>
+      )}
+      {reason === 'password_not_changed' && signIn.error === null && (
+        <Alert variant="destructive" role="alert">
+          <AlertDescription>{t('signIn.passwordNotChanged')}</AlertDescription>
         </Alert>
       )}
       {reason === 'signed_out' && signIn.error === null && (
