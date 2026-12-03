@@ -397,11 +397,7 @@ export interface AttendanceSummaryCounts {
  * Attendance page (task 11.46) never say different things of the same counts.
  */
 export type AttendanceSummaryKind =
-  | 'no_lessons'
-  | 'not_entered'
-  | 'all_on_time'
-  | 'all_late'
-  | 'some';
+  'no_lessons' | 'not_entered' | 'all_on_time' | 'all_late' | 'some';
 
 export function attendanceSummaryKind(summary: AttendanceSummaryCounts): AttendanceSummaryKind {
   if (summary.marked + summary.unmarked === 0) return 'no_lessons';
@@ -413,7 +409,10 @@ export function attendanceSummaryKind(summary: AttendanceSummaryCounts): Attenda
 }
 
 /** The attendance summary as the digest writes it, in the language of `texts`. */
-export function attendanceSummaryLine(texts: DigestTexts, summary: AttendanceSummaryCounts): string {
+export function attendanceSummaryLine(
+  texts: DigestTexts,
+  summary: AttendanceSummaryCounts,
+): string {
   switch (attendanceSummaryKind(summary)) {
     case 'no_lessons':
       return texts.noLessons;

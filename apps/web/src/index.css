@@ -396,17 +396,17 @@
  */
 @media (width < 40rem) {
   input:not(
-      [type='checkbox'],
-      [type='radio'],
-      [type='range'],
-      [type='file'],
-      [type='color'],
-      [type='button'],
-      [type='submit'],
-      [type='reset'],
-      [type='image'],
-      [type='hidden']
-    ),
+    [type='checkbox'],
+    [type='radio'],
+    [type='range'],
+    [type='file'],
+    [type='color'],
+    [type='button'],
+    [type='submit'],
+    [type='reset'],
+    [type='image'],
+    [type='hidden']
+  ),
   select,
   textarea,
   [contenteditable='true'] {
