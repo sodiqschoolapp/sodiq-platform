@@ -608,6 +608,210 @@ describe('the teaching home of design D', () => {
     expect(rowOf(home, x.first)).toMatchObject({ unlock: null, canAsk: false });
   });
 
+  it('leaves out the unfinished lessons, requests and time zone of a branch where the caller holds no role', async () => {
+    const x = await scene();
+    // Its day starts at 10:00: the teacher's lessons there never meet the 08:00 ones here.
+    const y = await scene({ startTime: '10:00' });
+    await t.database.migrator
+      .insertInto('staff_branches')
+      .values({ staff_id: x.teacher.staffId, branch_id: y.branch, is_main: false })
+      .execute();
+    // The caller substituted there on the 12th: a held lesson that counts for them, locked
+    // (7 edit days) and unfinished, with a request of theirs waiting, sent while a Teacher there.
+    await substitute(y.branch, y.first, x.teacher.staffId, y.teacher.staffId, y.vice);
+    const yRole = await give(x.owner, { role: 'teacher', branchId: y.branch });
+    const there = journalUnlockSchema.parse(
+      ok(
+        await as(x.owner, y.branch, (calls) =>
+          calls.post(`/api/journal/lessons/${y.first}/unlocks`, { reason: 'I was ill that week' }),
+        ),
+        201,
+      ),
+    );
+    const here = await requested(x, x.first);
+    // From Tuesday noon the caller holds no role in y.
+    await as(x.owner, y.branch, async () => {
+      await t.kit.endRole(yRole.id, y.vice.account.id, y.branch);
+    });
+
+    const home = await homeAt(x.owner, x.branch, '2026-10-27T13:00:00+05:00');
+    // This branch's rows are read (the test can fail).
+    expect(rowOf(home, x.first)).toMatchObject({ locked: true, branch: { id: x.branch } });
+    expect(home.unlocks.map((one) => one.id)).toEqual([here.id]);
+    expect(Object.keys(home.timeZones)).toEqual([x.branch]);
+    // Nothing of y: no row, no request, no time zone.
+    expect(rowOf(home, y.first)).toBeUndefined();
+    expect(home.unfinished.some((one) => one.branch.id === y.branch)).toBe(false);
+    expect(home.unlocks.map((one) => one.id)).not.toContain(there.id);
+
+    // The same rows come in once a role there reads them: only the role kept them out.
+    await t.kit.giveRole(x.owner.account.id, {
+      role: 'teacher',
+      branchId: y.branch,
+      validFrom: new Date('2026-10-27T13:30:00+05:00'),
+    });
+    const again = await homeAt(x.owner, x.branch, '2026-10-27T14:00:00+05:00');
+    expect(rowOf(again, y.first)).toMatchObject({ locked: true, branch: { id: y.branch } });
+    expect(again.unlocks.map((one) => one.id)).toContain(there.id);
+    expect(Object.keys(again.timeZones).sort()).toEqual([x.branch, y.branch].sort());
+  });
+
+  it('offers "Ask to edit" by the role of each branch: a Teacher here, a Principal there', async () => {
+    const x = await scene();
+    const y = await scene({ startTime: '10:00' });
+    await t.database.migrator
+      .insertInto('staff_branches')
+      .values({ staff_id: x.teacher.staffId, branch_id: y.branch, is_main: false })
+      .execute();
+    // A locked, unfinished lesson that counts for the caller in each branch.
+    await substitute(y.branch, y.first, x.teacher.staffId, y.teacher.staffId, y.vice);
+    // The Principal reads the journal and requests there, and sends none (`journal_unlocks`
+    // view, not create).
+    await give(x.owner, { role: 'principal', branchId: y.branch });
+    const home = await homeAt(x.owner, x.branch);
+    expect(rowOf(home, x.first)).toMatchObject({ locked: true, canAsk: true });
+    expect(rowOf(home, y.first)).toMatchObject({
+      locked: true,
+      canAsk: false,
+      branch: { id: y.branch },
+    });
+    // The request route agrees: the lesson is the caller's, the role sends none there.
+    await as(x.owner, y.branch, async (calls) => {
+      expect(
+        (await calls.post(`/api/journal/lessons/${y.first}/unlocks`, { reason: 'Ill' })).status,
+      ).toBe(403);
+    });
+  });
+
+  it("lists the acting teacher's lesson of a vacancy's journal, and not a lesson outside the period", async () => {
+    const x = await scene();
+    // From the 19th the class's maths is a vacancy's; the spare teacher acts for it on the 19th.
+    const vacancy = await load.vacancy(x.branch, {
+      subjects: [{ subject: x.subject, grades: [7] }],
+    });
+    const version = await load.version(x.branch, x.year, { startsOn: '2026-10-19' });
+    await load.row({
+      branch_id: x.branch,
+      version_id: version,
+      class_id: x.classId,
+      subject_id: x.subject,
+      teacher_id: vacancy,
+      lessons_per_week: 1,
+    });
+    await load.row({
+      branch_id: x.branch,
+      version_id: version,
+      class_id: x.otherClass,
+      subject_id: x.subject,
+      teacher_id: x.otherTeacher.staffId,
+      lessons_per_week: 1,
+    });
+    await load.setVersion(version, 'published');
+    expect(rowOf(await homeAt(x.spare, x.branch), x.second)).toBeUndefined();
+    await t.database.migrator
+      .insertInto('journal_acting_teachers')
+      .values({
+        branch_id: x.branch,
+        journal_id: x.journal,
+        vacancy_id: vacancy,
+        person_id: x.spareTeacher.staffId,
+        valid_from: '2026-10-19',
+        valid_until: '2026-10-20',
+        given_by: x.vice.account.id,
+      })
+      .execute();
+    const home = await homeAt(x.spare, x.branch);
+    expect(rowOf(home, x.second)).toMatchObject({ journalId: x.journal, locked: true });
+    // The 12th stays its teacher's; the 26th is outside the period.
+    expect(rowOf(home, x.first)).toBeUndefined();
+    expect(rowOf(home, x.third)).toBeUndefined();
+  });
+
+  it('leaves out a complete lesson of an ungraded subject that has no topic (topics of graded subjects only)', async () => {
+    const owner = await account();
+    const s = await publishedScene(t, load, { accounts: { teacher: owner.account.id } });
+    await setEditDays(t.database.migrator, s.branch, 7);
+    await give(owner, { role: 'teacher', branchId: s.branch });
+    const [first, , third] = (
+      await t.database.migrator
+        .selectFrom('lessons')
+        .select('id')
+        .where('class_id', '=', s.classId)
+        .where('subject_id', '=', s.subject)
+        .orderBy('starts_at')
+        .execute()
+    ).map((row) => row.id);
+    if (first === undefined || third === undefined) throw new Error('No lessons.');
+    const ali = await student(s.branch, s.classId, 'Karimov');
+    await as(owner, s.branch, async (calls) => {
+      ok(await mark(calls, third, ali));
+    });
+    const home = await homeAt(owner, s.branch);
+    // Marked, no topic, an attendance-only journal: complete and not unfinished.
+    expect(rowOf(home, third)).toBeUndefined();
+    // The 12th lacks its attendance: listed (the test can fail).
+    expect(rowOf(home, first)).toMatchObject({ missing: { unmarked: 1, noTopic: false } });
+  });
+
+  it('lists a cancelled lesson of tomorrow with its cause', async () => {
+    const x = await scene();
+    const SUNDAY = '2026-10-25T12:00:00+05:00';
+    ok(
+      await as(
+        x.vice,
+        x.branch,
+        (calls) =>
+          calls.post(`/api/timetable/lessons/${x.third}/cancel`, { reason: 'School trip' }),
+        SUNDAY,
+      ),
+    );
+    const home = await homeAt(x.owner, x.branch, SUNDAY);
+    expect(home.tomorrow).toBe('2026-10-26');
+    expect(home.lessons.find((one) => one.id === x.third)).toMatchObject({
+      today: false,
+      cancelCause: 'reason',
+      cancelReason: 'School trip',
+    });
+  });
+
+  it("names the journal of a lesson's request and of a rating exam's request, with its quarter", async () => {
+    const x = await scene({ rating: true });
+    const ratingBase = `/api/journal/journals/${x.journal}/rating/${x.q1}`;
+    // The rating exam on the 19th: locked from the 27th (7 edit days).
+    await as(
+      x.owner,
+      x.branch,
+      async (calls) => {
+        ok(await calls.put(`${ratingBase}/date`, { date: '2026-10-19', version: null }));
+      },
+      '2026-10-26T23:59:00+05:00',
+    );
+    const rating = journalUnlockSchema.parse(
+      ok(
+        await as(x.owner, x.branch, (calls) =>
+          calls.post(`${ratingBase}/unlocks`, { reason: 'Retake day' }),
+        ),
+        201,
+      ),
+    );
+    const lesson = await requested(x, x.first);
+    const home = await homeAt(x.owner, x.branch);
+    expect(home.unlocks.find((one) => one.id === rating.id)).toMatchObject({
+      target: 'rating',
+      lessonId: null,
+      journalId: x.journal,
+      quarterId: x.q1,
+      date: '2026-10-19',
+      status: 'sent',
+    });
+    expect(home.unlocks.find((one) => one.id === lesson.id)).toMatchObject({
+      target: 'lesson',
+      lessonId: x.first,
+      journalId: x.journal,
+    });
+    expect(rowOf(home, x.first)?.journalId).toBe(x.journal);
+  });
+
   it('reads the rating exam row in the last 14 days of the quarter, not before, ordered by its end', async () => {
     const x = await scene({ rating: true });
     const ratings = (home: TeachingHome) =>
