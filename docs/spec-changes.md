@@ -2,6 +2,17 @@
 
 The spec in `docs/spec/` was taken from the full spec document on 3 October 2026 (revision 88). Every later change to a spec file is listed here, newest first, with the date, what changed, why, and the files touched. Changes are made only with the `/spec-change` skill and the owner's approval.
 
+## 3 December 2026: Tutors and Class teachers see their own class; the whole school's views
+
+- What changed:
+  - **Tutors and Class teachers see their own class, not the whole school.** The timetable views: a Tutor and a Class teacher see the timetable of their own class (and their own as a teacher), no longer the whole school's. The student list: they see the students of own class or classes only (an acting Tutor or Class teacher also the acting class for its period), no longer the full list of the branch. Rights still add up: one who also teaches reads the students they teach with the Basic fields, as every Teacher does. The Head Tutor, the Head Teachers, the Principal and both Vice Principals keep what they read.
+  - **The whole school by week slides sideways.** Each soat keeps a width at which its number, its start and end and the short subject names read whole; a week wider than the window slides inside its area, the class names fixed on the left and the days at the top, opened at today. Before, the whole week fitted the window and the soat times hid at 8 soats a day.
+  - **The clicked lesson of the whole school's views appears below the view**, which keeps its size; the page scrolls to it. Before, the view fitted the window with the lesson inside it, and a soat with several lessons (a split class's groups) left the classes no room.
+- Why: the owner, 3 December 2026, in chat, from the test environment: "Only AVP and super admin can have these views" (then: only the Tutor and the Class teacher lose the whole school), "they should have only the students in their associated class", "make it slide horizontally so more text is visible", and "it should just appear below … everyone can just easily scroll down". Approved in full in chat.
+- Not changed: the export rule (a Tutor exports own class only), the profiles a Tutor opens (own class), the fields of each reader, the views of the other roles, who holds the Ma'naviyat soati and Homework slot lessons.
+- Tasks: 11.48 builds the first point (server and screens); the second and third are built (pull request #442).
+- Files: `docs/spec/02-roles-and-access.md` (roles table: Tutor, Class teacher), `docs/spec/06-timetable.md` (Views and outputs: On a computer; who sees what).
+
 ## 2 December 2026: the journal on a phone, and the account lists of the Super Admin
 
 - What changed:
