@@ -469,6 +469,25 @@ export const PERMISSIONS = freezeTable({
     principal: ['view', 'export'],
     academic_vice_principal: ['view', 'edit', 'export'],
   }),
+  /**
+   * `tutor_contacts` (task 11.47; owner, 3 December 2026, approved in chat, stop-list item 5):
+   * the name and phone of the Tutor (the Class teacher in grades 0–4, an acting one while acting)
+   * of the classes of a journal or a lesson. `view` for every role that opens a journal or a
+   * lesson as a teacher of it (Teacher, Tutor and so Class teacher, Head Teacher, Senior Head
+   * Teacher), the route deciding for the person, whatever role is chosen, the classes they teach
+   * on the year's day or substitute in today; and for the readers of `staff` (Super Admin,
+   * Principal, Academic Vice Principal), every class of the branch, as they read every staff
+   * phone today. No other field of the record, no staff list.
+   */
+  tutor_contacts: rows({
+    super_admin: ['view'],
+    principal: ['view'],
+    academic_vice_principal: ['view'],
+    tutor: ['view'],
+    senior_head_teacher: ['view'],
+    head_teacher: ['view'],
+    teacher: ['view'],
+  }),
   staff_teaching: rows({
     super_admin: ['view', 'edit'],
     principal: ['view'],

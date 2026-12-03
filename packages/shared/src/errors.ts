@@ -992,6 +992,8 @@ export const ERROR_CODES = [
   'pdf_unavailable',
   /** The journal is of the branch but outside what the role may read of it (07, Who can do what; task 6.2, decision 19). */
   'journal_scope',
+  /** The person teaches none of the classes of the journal or lesson today, so its Tutor and phone are not theirs to read (task 11.47). */
+  'tutor_contacts_scope',
   /** The journal's year has no quarter with dates yet, so no quarter can be shown (task 6.2). */
   'journal_no_quarter',
   /** The person may not enter this lesson: it is not theirs to teach or own (07, Who can do what; task 6.3, decision 3). */

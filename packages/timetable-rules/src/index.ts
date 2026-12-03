@@ -144,7 +144,7 @@ export {
   type PinRow,
   type PinSlot,
 } from './pins.js';
-export { tutorAt, type TutorRow } from './tutors.js';
+export { tutorAt, tutorRowAt, type TutorRow } from './tutors.js';
 export {
   candidateChecker,
   checkCandidate,

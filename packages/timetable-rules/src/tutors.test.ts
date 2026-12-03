@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tutorAt, type TutorRow } from './tutors.js';
+import { tutorAt, tutorRowAt, type TutorRow } from './tutors.js';
 
 // edge/timetable, Structure, the Homework slot row: "the class's Tutor in
 // force on the lesson's date (the acting Tutor while one is set)"; task
@@ -66,5 +66,17 @@ describe('tutorAt', () => {
     );
     expect(tutorAt([main], at('2026-10-31T23:59:59.999+05:00'))).toBe('main');
     expect(tutorAt([next], at('2026-10-31T23:59:59.999+05:00'))).toBeNull();
+  });
+});
+
+// Task 11.47: the journal and the lesson details name the row in force, so
+// they say whether the person acts.
+describe('tutorRowAt', () => {
+  it('gives the acting row while one is set, the Tutor row otherwise, and null with none', () => {
+    const rows = [main, acting];
+    expect(tutorRowAt(rows, at('2026-10-06T09:00:00+05:00'))).toBe(acting);
+    expect(tutorRowAt(rows, at('2026-10-20T09:00:00+05:00'))).toBe(main);
+    expect(tutorRowAt(rows, at('2026-08-20T09:00:00+05:00'))).toBeNull();
+    expect(tutorRowAt([], at('2026-10-20T09:00:00+05:00'))).toBeNull();
   });
 });

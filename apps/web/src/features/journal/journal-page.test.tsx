@@ -275,6 +275,21 @@ const LIST: JournalList = {
 
 const GRID_ROUTE = `GET /api/journal/journals/${JOURNAL}`;
 
+/** Task 11.47: the Tutor of the journal's class, for the line under its title. */
+const CONTACTS = 'GET /api/classes/tutor-contacts';
+const TUTOR_LINE = {
+  classes: [
+    {
+      classId: uid(81),
+      grade: 7,
+      name: 'Oxford',
+      role: 'tutor',
+      acting: false,
+      person: { firstName: 'Aziza', lastName: 'Karimova', phone: '+998901234567' },
+    },
+  ],
+};
+
 function open(
   grid: JournalGrid | null | 'pending',
   path = `/journal/${JOURNAL}`,
@@ -291,6 +306,7 @@ function open(
           ? refusal('journal_scope', 403)
           : json(grid),
     'GET /api/journal/journals': () => json(LIST),
+    [CONTACTS]: () => json(TUTOR_LINE),
   });
   renderApp(path, language);
   return calls;
@@ -586,6 +602,31 @@ describe('a journal', () => {
       });
     },
   );
+
+  // Task 11.47: under the title, the Tutor of now in the grid (asked by the journal), the Tutor at
+  // the lesson shown in lesson mode (asked by the lesson; approval correction 1).
+  it('shows the Tutor and their phone under the title, by the journal in the grid and by the lesson in lesson mode', async () => {
+    const calls = open(GRID);
+    const line = await waitFor(() => {
+      const found = document.querySelector('[data-journal-header] [data-tutor-contact]');
+      expect(found).not.toBeNull();
+      return found;
+    });
+    expect(line?.textContent).toBe('Tutor: Aziza Karimova · +998 90 123 45 67');
+    expect(line?.querySelector('a')?.getAttribute('href')).toBe('tel:+998901234567');
+    expect(calls.filter((one) => one.route === CONTACTS).map((one) => one.query)).toEqual([
+      `?journalId=${JOURNAL}`,
+    ]);
+    cleanup();
+    const inLesson = open(GRID, `/journal/${JOURNAL}?mode=lesson&date=2026-10-19`);
+    await waitFor(() => {
+      expect(document.querySelector('[data-journal-header] [data-tutor-contact]')).not.toBeNull();
+    });
+    // Asked by the lesson shown from the first read, never first by the journal.
+    expect(inLesson.filter((one) => one.route === CONTACTS).map((one) => one.query)).toEqual([
+      `?lessonId=${uid(61)}`,
+    ]);
+  });
 
   it('shows lesson mode for the lesson of the date asked', async () => {
     open(GRID, `/journal/${JOURNAL}?mode=lesson&date=2026-10-19`);

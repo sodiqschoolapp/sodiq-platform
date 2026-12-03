@@ -776,6 +776,7 @@ export const uz: Texts<'one' | 'other'> = {
     timetable_view_scope:
       'Bu sinf, oʻqituvchi yoki xona jadvali rolingizga ochiq emas. Roʻyxatdan tanlang.',
     journal_scope: 'Bu jurnal rolingizga ochiq emas. Jurnallar sahifasidan birini oching.',
+    tutor_contacts_scope: 'Bu sinf tyutori faqat sinf oʻqituvchilariga koʻrinadi.',
     journal_export_scope:
       'Bu eksport rolingizga ochiq emas: oʻqituvchi oʻz jurnallarini eksport qiladi, filial eksporti esa direktor, oʻquv ishlari boʻyicha direktor oʻrinbosari va super admin uchun.',
     journal_month_outside: 'Bu oyda chorakning birorta kuni yoʻq. Chorakdagi oyni tanlang.',
@@ -1705,6 +1706,7 @@ export const uz: Texts<'one' | 'other'> = {
       ClassTransfersController_undo: 'Sinfga oʻtkazishni qaytarish',
       ClassesController_archive: 'Sinfni arxivlash',
       ClassesController_candidates: 'Tyutorlikka nomzodlar',
+      TutorContactsController_read: 'Siz dars beradigan sinf tyutori va uning telefoni',
       ClassesController_create: 'Sinf qoʻshish',
       ClassesController_detail: 'Sinf maʼlumotlari',
       ClassesController_edit: 'Sinfni oʻzgartirish',
@@ -2236,6 +2238,7 @@ export const uz: Texts<'one' | 'other'> = {
       timetable: 'Dars jadvali',
       timetable_load: 'Dars yuklamasi hisoboti',
       timetable_views: 'Dars jadvalini koʻrish',
+      tutor_contacts: 'Tyutor va uning telefoni',
       vacancies: 'Vakansiyalar',
     },
     settings: {
@@ -6151,6 +6154,17 @@ export const uz: Texts<'one' | 'other'> = {
     },
   },
   classes: {
+    // Task 11.47: the Tutor and their phone, for the teachers of the class.
+    tutorContacts: {
+      tutor: 'Tyutor',
+      classTeacher: 'Sinf rahbari',
+      acting_tutor: 'Vaqtincha tyutor',
+      acting_classTeacher: 'Vaqtincha sinf rahbari',
+      none_tutor: 'Tyutor yoʻq',
+      none_classTeacher: 'Sinf rahbari yoʻq',
+      noPhone: 'telefon kiritilmagan',
+      retry: 'Qayta urinish',
+    },
     title: 'Sinflar',
     caption: 'Filial sinflari',
     add: 'Yangi sinf',

@@ -851,9 +851,25 @@ describe('a frozen permission table', () => {
       'timetable',
       'timetable_load',
       'timetable_views',
+      'tutor_contacts',
       'vacancies',
     ]);
     expect(PERMISSIONS.branches.super_admin).toEqual(['view', 'create', 'edit']);
+    // Task 11.47 (owner, 3 December 2026, approved in chat): the roles that open a journal or a
+    // lesson as a teacher of it, and the three readers of staff records; the route decides the
+    // classes. The Head Tutor and the Vice Principal for Spiritual and Moral Education read nothing.
+    expect(
+      Object.entries(PERMISSIONS.tutor_contacts).filter(([, actions]) => actions.length > 0),
+    ).toEqual([
+      ['super_admin', ['view']],
+      ['principal', ['view']],
+      ['academic_vice_principal', ['view']],
+      ['tutor', ['view']],
+      ['class_teacher', ['view']],
+      ['senior_head_teacher', ['view']],
+      ['head_teacher', ['view']],
+      ['teacher', ['view']],
+    ]);
     // Task 11.28: the Super Admin alone, as the owner approved; every other role has nothing.
     expect(
       Object.entries(PERMISSIONS.subscriptions).filter(([, actions]) => actions.length > 0),

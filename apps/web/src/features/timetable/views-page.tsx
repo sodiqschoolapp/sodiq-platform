@@ -439,6 +439,8 @@ function ViewBody({
             viewKind={view.kind}
             // On a phone, and in the strip under the whole school's views, which share the window.
             compact={phone || view.kind === 'branch'}
+            // Task 11.47 (decision 9): on a phone the Tutor line is in the day's dialog only.
+            tutorLine={!phone || (view.kind !== 'branch' && view.span === 'day')}
           />
         ))}
       </div>

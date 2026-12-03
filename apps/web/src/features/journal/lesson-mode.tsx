@@ -175,6 +175,7 @@ export function LessonMode({
   entry,
   works,
   edits,
+  onShown,
 }: {
   grid: JournalGrid;
   lesson: JournalLesson | null;
@@ -182,6 +183,8 @@ export function LessonMode({
   entry: AttendanceEntry;
   works: WorksEntry;
   edits: LessonEdits;
+  /** Task 11.47: the lesson shown, for the Tutor line of its date under the journal's title. */
+  onShown?: (lessonId: string | null) => void;
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
@@ -201,6 +204,10 @@ export function LessonMode({
     homework: 0,
   });
   const lesson = grid.lessons.find((one) => one.id === lessonId) ?? first;
+  const shownId = lesson?.id ?? null;
+  useEffect(() => {
+    onShown?.(shownId);
+  }, [onShown, shownId]);
   if (lesson === null) {
     return (
       <div className={PANEL}>

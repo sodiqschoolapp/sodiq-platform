@@ -237,6 +237,21 @@ const ASSISTANT_OWN_FILE: ScopeLine = {
 };
 
 export const OTHER_SCOPES: RouteScopes = {
+  // Task 11.47 (owner, 3 December 2026, approved in chat): the Tutor and their phone, only for
+  // the classes the person teaches on the year's day or substitutes in today, whatever role.
+  'GET /api/classes/tutor-contacts': [
+    {
+      roles: ['tutor', 'class_teacher', 'senior_head_teacher', 'head_teacher', 'teacher'],
+      scope: 'own_lessons',
+      rule: 'build plan 11.47, Who sees it: "only for the classes they teach (the classes of their journals in the teaching load in force …), and a substitute for the class of their substitution on its date"',
+      refusedIn: [
+        'src/modules/classes/tutor-contacts.test.ts > 2. refuses a class the teacher does not teach, and answers 404 for another branch and an unknown id',
+        'src/modules/classes/tutor-contacts.test.ts > 3. refuses a class taught before a change of the teaching load, its earlier lesson included',
+        'src/modules/classes/tutor-contacts.test.ts > 6. gives a substitute the class of the substitution on its date only, and nothing once the lesson is cancelled',
+        'src/modules/classes/tutor-contacts.test.ts > 9. reads every class for the readers of staff records, for the person whatever role is chosen, and refuses the others',
+      ],
+    },
+  ],
   // --- The assistant (task 11.14) -----------------------------------------------------------
   'GET /api/assistant/status': [ASSISTANT_PANEL],
   'POST /api/assistant/questions': [ASSISTANT_PANEL],

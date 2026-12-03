@@ -5983,38 +5983,64 @@ try {
   // Cambridge) and a second Academic Vice Principal.
   const screensDeskTeacher = await create('Sherzod', 'Aliqulov');
   const screensSchoolVice = await create('Nodira', 'Xolmatova');
-  const [, screensTutorRole] = await transactions.run([screensBranch], async (transaction) => [
-    await assignments.give(transaction, {
-      accountId: screensTeacher.id,
-      role: 'teacher',
-      branchId: screensBranch,
-      givenBy: null,
-    }),
-    await assignments.give(transaction, {
-      accountId: screensTutor.id,
-      role: 'tutor',
-      branchId: screensBranch,
-      givenBy: null,
-    }),
-    await assignments.give(transaction, {
-      accountId: screensVice.id,
-      role: 'academic_vice_principal',
-      branchId: screensBranch,
-      givenBy: null,
-    }),
-    await assignments.give(transaction, {
-      accountId: screensDeskTeacher.id,
-      role: 'teacher',
-      branchId: screensBranch,
-      givenBy: null,
-    }),
-    await assignments.give(transaction, {
-      accountId: screensSchoolVice.id,
-      role: 'academic_vice_principal',
-      branchId: screensBranch,
-      givenBy: null,
-    }),
-  ]);
+  // Task 11.47: a teacher of Singing to 5 Cambridge, whose Tutor (from the year's first day) has a
+  // phone: the Tutor line of the journal and of the lesson details.
+  const contactTeacher = await create('Laylo', 'Nazarova');
+  const contactTutor = await create('Gulchehra', 'Yusupova');
+  const [, screensTutorRole, , , , , contactTutorRole] = await transactions.run(
+    [screensBranch],
+    async (transaction) => [
+      await assignments.give(transaction, {
+        accountId: screensTeacher.id,
+        role: 'teacher',
+        branchId: screensBranch,
+        givenBy: null,
+      }),
+      await assignments.give(transaction, {
+        accountId: screensTutor.id,
+        role: 'tutor',
+        branchId: screensBranch,
+        givenBy: null,
+      }),
+      await assignments.give(transaction, {
+        accountId: screensVice.id,
+        role: 'academic_vice_principal',
+        branchId: screensBranch,
+        givenBy: null,
+      }),
+      await assignments.give(transaction, {
+        accountId: screensDeskTeacher.id,
+        role: 'teacher',
+        branchId: screensBranch,
+        givenBy: null,
+      }),
+      await assignments.give(transaction, {
+        accountId: screensSchoolVice.id,
+        role: 'academic_vice_principal',
+        branchId: screensBranch,
+        givenBy: null,
+      }),
+      await assignments.give(transaction, {
+        accountId: contactTeacher.id,
+        role: 'teacher',
+        branchId: screensBranch,
+        givenBy: null,
+      }),
+      await assignments.give(transaction, {
+        accountId: contactTutor.id,
+        role: 'tutor',
+        branchId: screensBranch,
+        givenBy: null,
+      }),
+    ],
+  );
+  // Task 11.47: the Tutor of 5 Cambridge holds the role from the year's first day, so a lesson of
+  // any day of this week has her as its Tutor.
+  await migrator
+    .updateTable('assignments')
+    .set({ valid_from: yearStart })
+    .where('id', '=', contactTutorRole.id)
+    .execute();
   {
     const plus = (days: number) => isoDate(new Date(tashkentToday.getTime() + days * dayMs));
     const monday = -((tashkentToday.getUTCDay() + 6) % 7);
@@ -6137,6 +6163,23 @@ try {
           grades: [5, 6, 7, 8, 9, 10, 11],
         })
         .execute();
+      // Task 11.47: the teacher of Singing to 5 Cambridge and the Tutor of 5 Cambridge.
+      const contactStaff = await staffOf(
+        contactTeacher.id,
+        'S-271147',
+        'Laylo',
+        'Nazarova',
+        '+998935551147',
+      );
+      await transaction
+        .insertInto('staff_subjects')
+        .values({
+          staff_id: contactStaff,
+          subject_id: subjectsShown[2] ?? '',
+          grades: [5, 6, 7, 8, 9, 10, 11],
+        })
+        .execute();
+      await staffOf(contactTutor.id, 'S-271148', 'Gulchehra', 'Yusupova', '+998935551148');
       const year = await transaction
         .insertInto('academic_years')
         .values({
@@ -6204,6 +6247,18 @@ try {
           given_by: screensTutor.id,
         })
         .execute();
+      await transaction
+        .insertInto('class_tutors')
+        .values({
+          branch_id: screensBranch,
+          class_id: classIds[1] ?? '',
+          assignment_id: contactTutorRole.id,
+          kind: 'tutor',
+          valid_from: yearStart,
+          own_until: null,
+          given_by: contactTutor.id,
+        })
+        .execute();
       const building = await transaction
         .insertInto('buildings')
         .values({ branch_id: screensBranch, name: 'Main building' })
@@ -6256,6 +6311,7 @@ try {
         teacherStaff,
         deskStaff,
         tutorStaff,
+        contactStaff,
       };
     });
     // A unit for each class and subject, each with a teacher of its own but the teacher's Stargazing
@@ -6292,12 +6348,14 @@ try {
             ? placed.deskStaff
             : unit.subjectIndex === 1 && unit.classIndex === 6
               ? placed.tutorStaff
-              : (
-                  await screensKit.load.teacher(screensBranch, {
-                    languages: ['uz'],
-                    subjects: [{ subject: unit.subjectId, grades: [5, 6, 7, 8, 9, 10, 11] }],
-                  })
-                ).staffId;
+              : unit.subjectIndex === 2 && unit.classIndex === 1
+                ? placed.contactStaff
+                : (
+                    await screensKit.load.teacher(screensBranch, {
+                      languages: ['uz'],
+                      subjects: [{ subject: unit.subjectId, grades: [5, 6, 7, 8, 9, 10, 11] }],
+                    })
+                  ).staffId;
       const loadRowId = await screensKit.load.row({
         branch_id: screensBranch,
         version_id: versionId,
@@ -6413,6 +6471,7 @@ try {
     login: screensSchoolVice.login,
     password: screensSchoolVice.firstPassword,
   };
+  seeded.contactTeacher = { login: contactTeacher.login, password: contactTeacher.firstPassword };
 
   // Task 11.41: the bell schedule (`03`, Bell schedule). A branch of its own with no bell schedule
   // yet, whose Academic Vice Principal saves one from tomorrow on the page. All names are invented.

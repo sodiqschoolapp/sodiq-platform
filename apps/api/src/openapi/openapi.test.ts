@@ -89,6 +89,7 @@ describe('OpenAPI document', () => {
         '/api/classes/transfers/{id}/change',
         '/api/classes/transfers/{id}/undo',
         '/api/classes/tutor-candidates',
+        '/api/classes/tutor-contacts',
         '/api/classes/{id}',
         '/api/classes/{id}/archive',
         '/api/classes/{id}/members',
