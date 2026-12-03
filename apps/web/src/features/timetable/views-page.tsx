@@ -500,8 +500,10 @@ function ViewBody({
     // D3 and D4: the clicked lesson below the grid (decision 4).
     return (
       // Task 11.45: the classes scroll inside their own area; the legend (D4) and the clicked
-      // lesson sit below it and never over the grid, whatever the number of classes.
-      <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-1 max-sm:overflow-x-auto">
+      // lesson sit below it and never over the grid, whatever the number of classes. The classes'
+      // area keeps at least 10rem, whatever the clicked lessons below hold (owner, 3 December
+      // 2026: a double lesson's three groups, each with its Tutors, took the whole window).
+      <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(10rem,1fr)_auto_auto] gap-1 max-sm:overflow-x-auto">
         {head}
         {/* The week slides sideways inside its own area, never the page (owner, 3 December 2026). */}
         <div className="min-h-0 min-w-0 max-sm:min-w-[48rem]">
@@ -513,7 +515,11 @@ function ViewBody({
         {details === null ? (
           <span />
         ) : (
-          <div className="border-t pt-1" data-picked-strip="">
+          // At most about a third of the window; more lessons of the soat scroll inside it.
+          <div
+            className="max-h-[35vh] min-h-0 overflow-y-auto overscroll-contain border-t pt-1"
+            data-picked-strip=""
+          >
             {details}
           </div>
         )}

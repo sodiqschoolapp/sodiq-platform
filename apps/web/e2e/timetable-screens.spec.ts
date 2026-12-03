@@ -179,6 +179,25 @@ async function expectWeekSlides(page: Page, area: string) {
   expect(found.timesCut, 'no soat time cut').toEqual([]);
 }
 
+/**
+ * The clicked lessons below the whole school's view never take its place (owner, 3 December 2026:
+ * a double lesson's three groups, each with its Tutors, left no room for the classes): with far
+ * more details than fit, made here by copying the details shown, the classes' area keeps at least
+ * 10rem, the details scroll inside their own box, and the page does not scroll.
+ */
+async function expectDetailsBounded(page: Page, area: string) {
+  const found = await page.evaluate<{ areaHeight: number; stripScrolls: boolean }>(`(() => {
+    const strip = document.querySelector('[data-picked-strip]');
+    const shown = strip.firstElementChild;
+    for (let i = 0; i < 12; i += 1) shown.append(shown.firstElementChild.cloneNode(true));
+    const areaHeight = document.querySelector(${JSON.stringify(area)}).getBoundingClientRect().height;
+    return { areaHeight, stripScrolls: strip.scrollHeight > strip.clientHeight + 1 };
+  })()`);
+  expect(found.areaHeight, 'the classes keep their area').toBeGreaterThanOrEqual(160);
+  expect(found.stripScrolls, 'the details scroll in their box').toBe(true);
+  await expectNoPageScroll(page);
+}
+
 async function openMenu(page: Page) {
   await page.getByRole('button', { name: views.menu, exact: true }).click();
   for (const name of [views.print, views.pdf, views.excel]) {
@@ -300,6 +319,7 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   await expectNothingCut(page, '[data-school-day]');
   await expectAbove(page, '[data-school-day]', '[data-picked-strip]');
   await expectClassesScroll(page, '[data-school-day]', ['[data-picked-strip]']);
+  await expectDetailsBounded(page, '[data-school-day]');
   await page.goto(`/timetable/views?kind=branch&date=${date}&span=week`);
   const schoolWeek = page.locator('[data-school-week]');
   await expect(schoolWeek.locator('[role="row"]')).toHaveCount(30);
@@ -315,6 +335,7 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   await expectAbove(page, '[data-school-week]', '[data-picked-strip]');
   await expectAbove(page, '[data-school-week]', '[data-legend]');
   await expectClassesScroll(page, '[data-school-week]', ['[data-legend]', '[data-picked-strip]']);
+  await expectDetailsBounded(page, '[data-school-week]');
   await expectNothingCut(page, '[data-school-week]');
 
   // The Tutor of 5 Oxford: the journal of another class's lesson is not offered; their own is.

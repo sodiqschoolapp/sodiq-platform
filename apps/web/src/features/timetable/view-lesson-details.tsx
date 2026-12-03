@@ -333,7 +333,13 @@ export function LessonDetails({
       {/* Task 11.47: the Tutor of the lesson's class or classes at its start, and their phone, for
           the teachers of the class; not in the strip under a phone's week, which must still fit one
           screen (06, On a phone; decision 9). */}
-      {tutorLine && item.kind === 'lesson' && <TutorContacts of={{ lessonId: item.lesson.id }} />}
+      {tutorLine && item.kind === 'lesson' && (
+        // The size of the lines above it: small in the strip under the whole school's views.
+        <TutorContacts
+          of={{ lessonId: item.lesson.id }}
+          className={compact ? 'text-xs' : undefined}
+        />
+      )}
       {journal.failure !== null && (
         <p className="text-destructive" data-card-failed="">
           {failureText(t, journal.failure)}
