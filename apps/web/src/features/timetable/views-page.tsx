@@ -85,6 +85,10 @@ function nowOf(view: TimetableView | undefined, receivedAt: number): number | nu
  * 640 px a teacher's, a class's and a room's day and week as a grid with a side panel (D2), the
  * whole school by day as classes by soats (D3) and by week as classes by days of soat strips (D4).
  * Print, PDF and Excel are in the page's "⋯" menu. From 1024 px the page fits the window.
+ *
+ * The owner changed D4 on 3 December 2026 for readability: the whole week no longer has to fit the
+ * window; its soats keep a readable width and the week slides sideways inside its own area
+ * (`SchoolWeek`), the page itself still never scrolls.
  */
 export function ViewsPage(): React.JSX.Element {
   const { t, i18n } = useTranslation();
@@ -495,9 +499,10 @@ function ViewBody({
     return (
       // Task 11.45: the classes scroll inside their own area; the legend (D4) and the clicked
       // lesson sit below it and never over the grid, whatever the number of classes.
-      <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-1 max-sm:overflow-x-auto">
+      <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-1 max-sm:overflow-x-auto">
         {head}
-        <div className="min-h-0 max-sm:min-w-[48rem]">
+        {/* The week slides sideways inside its own area, never the page (owner, 3 December 2026). */}
+        <div className="min-h-0 min-w-0 max-sm:min-w-[48rem]">
           {view.span === 'day' ? <SchoolDay {...props} /> : <SchoolWeek {...props} />}
         </div>
         {view.span === 'week' ? <SchoolLegend view={view} language={language} /> : <span />}
