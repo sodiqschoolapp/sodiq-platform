@@ -10,7 +10,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useRouterState, useSearch } from '@tanstack/react-router';
 import { cn } from 'cn';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Field, SelectField } from '@/components/field';
 import { PageHeader } from '@/components/page-header';
@@ -187,6 +187,17 @@ function JournalLoaded({
   const { t, i18n } = useTranslation();
   const language = i18n.language;
   const navigate = useNavigate();
+  // Task 11.45: the address loses the lesson of "Ask to edit"; one function while the address
+  // stays, so the panel's effect does not run it again before it changes (should-fix 10).
+  const { journalId } = useParams({ from: '/app/journal/$journalId' });
+  const forgetUnlock = useCallback(() => {
+    void navigate({
+      to: '/journal/$journalId',
+      params: { journalId },
+      search: { ...search, unlock: undefined },
+      replace: true,
+    });
+  }, [navigate, journalId, search]);
   const [foldedOpen, setFoldedOpen] = useState(false);
   const [exemptOpen, setExemptOpen] = useState(false);
   // The grid over the whole window (asked for by the owner, 27 October 2026); opened so from the
@@ -653,9 +664,7 @@ function JournalLoaded({
             setCorrecting(null);
           }}
           askFor={search.unlock ?? null}
-          onAsked={() => {
-            go({ unlock: undefined });
-          }}
+          onAsked={forgetUnlock}
         />
         {/* Task 8.7 (`07`, Reminders): the panel of the journal, folded. */}
         {data.reminders.length > 0 && <RemindersPanel reminders={data.reminders} folded />}

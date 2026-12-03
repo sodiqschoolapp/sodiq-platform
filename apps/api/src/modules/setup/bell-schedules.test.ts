@@ -502,9 +502,10 @@ describe('the bell schedule', () => {
           .set(BRANCH_HEADER, s.branch);
         expect(response.status, JSON.stringify(response.body)).toBe(200);
         const home = teachingHomeSchema.parse(response.body);
+        // Task 11.45 (decision 11): the home reads today and tomorrow, so Monday's lesson alone.
         expect(
           home.lessons.filter((one) => one.start === at(14, 0)).map((one) => one.lessonNumber),
-        ).toEqual([7, 7]);
+        ).toEqual([7]);
       } finally {
         t.clock.set(new Date('2026-10-10T23:55:00+05:00'));
       }
@@ -538,10 +539,9 @@ describe('the bell schedule', () => {
       expect(
         home.lessons.map((one) => [one.branch.id, one.date, one.start, one.lessonNumber]),
       ).toEqual([
+        // Task 11.45 (decision 11): today and tomorrow only; Friday is no longer read.
         [second.branch, MONDAY, at(13, 0), 8],
         [first.branch, MONDAY, at(14, 0), 7],
-        [second.branch, FRIDAY, at(13, 0), 8],
-        [first.branch, FRIDAY, at(14, 0), 7],
       ]);
     });
 

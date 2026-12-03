@@ -552,10 +552,12 @@ export function UnfinishedPart({
                       journalId={row.journalId}
                       branchId={row.branch.id}
                       search={{ date: row.date }}
+                      // Below 640 px a tap target of 44 px, as every row (spec review should-fix 7).
                       className={cn(
-                        'font-semibold text-link underline-offset-4 hover:underline',
+                        'inline-flex min-h-11 items-center font-semibold text-link underline-offset-4 hover:underline sm:min-h-0',
                         FOCUS_RING,
                       )}
+                      data-locked-lesson={row.lessonId}
                     >
                       {lessonName(row)}
                     </JournalLink>

@@ -390,6 +390,7 @@ export class TimetableViews {
     const exams: HomeExam[] = [];
     const unfinished: HomeUnfinished[] = [];
     const unlocks: HomeUnlock[] = [];
+    const ratingEnds = new Map<string, string>();
     const elsewhere: { busy: HomeBusy[] | null } = { busy: null };
     for (const branch of full) {
       const named = { id: branch.id, name: branch.name };
@@ -501,7 +502,15 @@ export class TimetableViews {
                 (await mayAskLesson(transaction, branch.id, access.accountId, lesson.id)),
             });
           }
-          for (const one of facts.ratings) {
+          // A rating row sorts by the end of its quarter's last day in branch time (00:00 of the
+          // next day, as a lock moment is), never by that day in UTC (spec review should-fix 9).
+          const ends = await momentsOf(
+            transaction,
+            branch.time_zone,
+            facts.ratings.map((one) => ({ date: one.lastDay, start: 24 * 60, end: 24 * 60 })),
+          );
+          for (const [index, one] of facts.ratings.entries()) {
+            ratingEnds.set(`${branch.id}/${one.journal.id}`, ends[index]?.startsAt ?? '');
             unfinished.push({
               kind: 'rating',
               journalId: one.journal.id,
@@ -547,7 +556,7 @@ export class TimetableViews {
       exams: exams.sort((a, b) => byStart(a, b) || a.id.localeCompare(b.id)),
       busy: (elsewhere.busy ?? []).sort(byStart),
       quarter,
-      unfinished: unfinished.sort(unfinishedOrder),
+      unfinished: unfinished.sort(unfinishedOrder(ratingEnds)),
       unlocks: unlocks.sort(
         (a, b) => b.requestedAt.localeCompare(a.requestedAt) || a.id.localeCompare(b.id),
       ),
@@ -976,9 +985,22 @@ function lockFactsOf(
  * moment, soonest first (a rating exam by the end of its quarter); then the locked rows, most
  * recently locked first; a row with no lock moment last.
  */
-function unfinishedOrder(a: HomeUnfinished, b: HomeUnfinished): number {
+function unfinishedOrder(
+  /** The end of each rating row's quarter in branch time, by branch and journal. */
+  ratingEnds: ReadonlyMap<string, string>,
+): (a: HomeUnfinished, b: HomeUnfinished) => number {
+  return (a, b) => compareUnfinished(ratingEnds, a, b);
+}
+
+function compareUnfinished(
+  ratingEnds: ReadonlyMap<string, string>,
+  a: HomeUnfinished,
+  b: HomeUnfinished,
+): number {
   const rank = (one: HomeUnfinished) => {
-    if (one.kind === 'rating') return { group: 0, at: `${one.quarterEnd}T23:59:59.999Z` };
+    if (one.kind === 'rating') {
+      return { group: 0, at: ratingEnds.get(`${one.branch.id}/${one.journalId}`) ?? '' };
+    }
     if (one.locksAt === null) return { group: 2, at: '' };
     return { group: one.locked ? 1 : 0, at: one.locksAt };
   };

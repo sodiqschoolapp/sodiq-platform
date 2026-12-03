@@ -742,7 +742,9 @@ export async function ownOpenRequests(
       id: row.id,
       target: row.target === 'rating' ? 'rating' : 'lesson',
       lessonId: row.lesson_id,
-      journalId: row.journal_id,
+      // A lesson's request stores no journal (0122): the journal of its lesson, so the home's row
+      // opens it (spec review must-fix 2 of task 11.45).
+      journalId: row.journal_id ?? (await lessonJournalOf(transaction, branchId, row.lesson_id)),
       quarterId: row.quarter_id,
       date: subject.date,
       unit: subject.unit,

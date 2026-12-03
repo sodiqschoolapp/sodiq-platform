@@ -83,13 +83,17 @@ const SHELL_ANSWERS: Record<string, Handler> = {
   'GET /api/timetable/home': () =>
     json({
       today: '2026-10-19',
+      tomorrow: '2026-10-20',
       now: '2026-10-19T03:00:00.000Z',
-      week: { from: '2026-10-19', to: '2026-10-25' },
       branches: [],
+      timeZones: {},
       days: [],
       lessons: [],
       exams: [],
       busy: [],
+      quarter: null,
+      unfinished: [],
+      unlocks: [],
     }),
   'GET /api/journal/exemptions-today': () =>
     json({ date: '2026-10-19', exemptToday: [], backToday: [] }),

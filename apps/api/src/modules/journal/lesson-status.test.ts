@@ -311,12 +311,11 @@ describe('lesson status, reminders and the counts per teacher', () => {
         const unfinished = home.unfinished.find(
           (one) => one.kind === 'lesson' && one.lessonId === s.third,
         );
-        if (third === 'in_progress') {
-          expect(unfinished?.kind === 'lesson' ? unfinished.status : null).toBe(third);
-        } else if (unfinished?.kind === 'lesson') {
-          expect(unfinished.status).toBe('complete');
-          expect(unfinished.missing?.noTopic).toBe(true);
-        }
+        // The third lesson has its topic (no `no_topic` reminder below): complete, it leaves
+        // Unfinished; in progress, it is there with the same status (spec review must-fix 5).
+        expect(
+          unfinished === undefined ? null : unfinished.kind === 'lesson' && unfinished.status,
+        ).toBe(third === 'in_progress' ? 'in_progress' : null);
         const own = remindersSchema.parse(ok(await calls.get('/api/journal/reminders')));
         const expected = [
           ['no_attendance', s.first, 1],
