@@ -92,6 +92,28 @@ describe('the fields of the groups switched off', () => {
         expect(filtered, written).not.toContain(written);
       }
     });
+    // Task 11.47 (plan test 11): the read of the Tutor and their phone keeps the Tutor's name and
+    // the class, and gives the model no phone while the contact group is off.
+    it('removes the Tutor’s phone from the read of the Tutor contacts, keeping the name', () => {
+      const read = {
+        classes: [
+          {
+            classId: '0199a000-0000-7000-8000-000000000101',
+            grade: 7,
+            name: 'Oxford',
+            role: 'tutor',
+            acting: false,
+            person: { firstName: 'Aziza', lastName: 'Karimova', phone: '+998901234567' },
+          },
+        ],
+      };
+      const filtered = JSON.stringify(filterRead(read));
+      expect(filtered).not.toContain('+998901234567');
+      expect(filtered).not.toContain('"phone"');
+      expect(filtered).toContain('Karimova');
+      expect(filtered).toContain('Oxford');
+      expect(JSON.stringify(OPEN_FILTER.read(read))).toContain('+998901234567');
+    });
     it('removes a phone from the person’s own words', () => {
       expect(filterWords('Call +998 90 123 45 67 now')).toBe(`Call ${REMOVED} now`);
       expect(filterWords('Call 90 123 45 67 now')).toBe(`Call ${REMOVED} now`);

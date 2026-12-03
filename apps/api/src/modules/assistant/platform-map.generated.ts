@@ -10972,6 +10972,35 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Shows the subject the group is taught."
   },
   {
+   "id": "features/classes/tutor-contacts.tsx#button:classes.tutorContacts.retry",
+   "kind": "button",
+   "label": {
+    "uz": "Qayta urinish",
+    "ru": "Повторить",
+    "en": "Try again"
+   },
+   "pages": [
+    "/journal/$journalId",
+    "/timetable/views"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Asks again for the Tutor (or Class teacher) of the class and their phone, under the journal's title or in a lesson's details, after the read failed."
+  },
+  {
    "id": "features/feedback/feedback-button.tsx#button:confirm.cancel",
    "kind": "button",
    "label": {

@@ -31,6 +31,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     "Opens the class's record for editing: grade, name, language, main classroom and maximum size.",
   'features/classes/class-panel.tsx#panel':
     "Shows a class's record, its Tutors with their dates and its students, and holds the actions to edit, put students in, give a Tutor, archive or restore it.",
+  'features/classes/tutor-contacts.tsx#button:classes.tutorContacts.retry':
+    "Asks again for the Tutor (or Class teacher) of the class and their phone, under the journal's title or in a lesson's details, after the read failed.",
   'features/classes/class-tutors.tsx#button:classes.endTutor':
     'Opens a date field to end this Tutor (or Class teacher) of the class from a chosen day, then asks for a confirmation.',
   'features/classes/class-tutors.tsx#button:classes.giveTutor':
