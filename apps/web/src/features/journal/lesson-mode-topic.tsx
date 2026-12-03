@@ -150,6 +150,8 @@ function TopicInput({
   const [changed, setChanged] = useState(false);
   // A refusal about the value or the lesson, said under the field; the text stays (finding 1).
   const [refused, setRefused] = useState<unknown>(null);
+  // The value the server refused: sent again only after a change (review of the code, finding 1).
+  const refusedValue = useRef<Base | null>(null);
   const [asking, setAsking] = useState(false);
   const base = useRef<Base>(start.base);
   // The base as drawn: whether the field holds something unsent.
@@ -185,6 +187,8 @@ function TopicInput({
     }
     const now = latest.current;
     if (!unsentOf(now)) return;
+    const shown = refusedValue.current;
+    if (shown !== null && same(shown.topic, now.topic) && shown.code === now.code) return;
     const topic = now.topic.trim();
     const code = now.code.trim();
     if (topic.length > PLAN_TOPIC_MAX_LENGTH) return;
@@ -222,6 +226,7 @@ function TopicInput({
       again.current = false;
       setState('failed');
       if (typeof answer === 'object') {
+        refusedValue.current = { topic, code };
         setRefused(answer.refused);
         return;
       }
@@ -289,6 +294,7 @@ function TopicInput({
     setState(undefined);
     setChanged(false);
     setRefused(null);
+    refusedValue.current = null;
     if (unsentOf(next)) {
       writeDraft(draftKey, {
         ...next,
@@ -543,6 +549,7 @@ function ReadOnlyTopic({
           state: 'failed',
           discard: () => {
             writeDraft(draftKey, null);
+            setDraft(null);
           },
           focus: () => {
             document.querySelector<HTMLElement>('[data-lesson-mode-topic-draft] button')?.focus();

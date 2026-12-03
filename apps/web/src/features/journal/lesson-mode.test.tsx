@@ -1379,8 +1379,18 @@ describe('task 11.44: the topic saved while typing', () => {
       screen.queryByRole('button', { name: en.journal.lessonMode.topicState.retry }),
     ).toBeNull();
     fireEvent.click(field());
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    // Leaving the field and Enter send nothing either while the refused text is shown.
+    fireEvent.blur(field());
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    fireEvent.blur(field());
+    await new Promise((resolve) => setTimeout(resolve, 1000));
     expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(1);
+    // A change is sent again.
+    fireEvent.change(field(), { target: { value: 'Refused, changed' } });
+    fireEvent.blur(field());
+    await waitFor(() => {
+      expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(2);
+    });
   });
 
   it("never puts back another account's draft", async () => {
