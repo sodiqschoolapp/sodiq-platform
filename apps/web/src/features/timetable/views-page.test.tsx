@@ -13,6 +13,7 @@ import { en } from '@/i18n/locales/en';
 import { fakeApi, json, NORTH, refusal, renderApp, sessionOf } from '@/testing/render-app';
 import { OPEN_LOCK } from '@/testing/edit-lock';
 import { setWindowWidth } from '@/testing/window-width';
+import { SOAT_MIN } from './view-layouts';
 
 const uid = (n: number): string => `0199a000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 
@@ -867,6 +868,19 @@ describe('the timetable views on a computer (D2, D3, D4)', () => {
         .querySelector('[data-school-week] [data-soat-numbers] [data-soat]')
         ?.getAttribute('title'),
     ).toBe('08:00–08:45');
+    // The week slides sideways when it does not fit (owner, 3 December 2026): each soat at least
+    // `SOAT_MIN` wide, in the header strips and the cells alike, in an area that scrolls both ways.
+    const week = document.querySelector<HTMLElement>('[data-school-week]');
+    expect(week?.className).toContain('overflow-auto');
+    expect(week?.style.gridTemplateColumns).toBe(
+      `6rem repeat(2, minmax(calc(2 * ${SOAT_MIN} + 1px), 1fr))`,
+    );
+    const strips = [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-school-week] [data-soat-numbers], [data-school-week] [role="cell"]',
+      ),
+    ].map((one) => one.style.gridTemplateColumns);
+    expect(strips).toEqual(Array(4).fill(`repeat(2, minmax(${SOAT_MIN}, 1fr))`));
     click(`[data-school-week] [data-cell="${uid(101)}-lesson-535-${uid(302)}"]`);
     await waitFor(() => {
       expect(document.querySelector('[data-picked-strip] [data-details]')?.textContent).toContain(

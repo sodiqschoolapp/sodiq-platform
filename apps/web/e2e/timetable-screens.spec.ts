@@ -134,6 +134,51 @@ async function expectClassesScroll(page: Page, area: string, below: string[]) {
   for (const top of found.belowTops) expect(top).toBeGreaterThanOrEqual(found.bottom);
 }
 
+/**
+ * The whole school's week slides sideways inside its area when its soats do not fit (owner,
+ * 3 December 2026): the area is wider inside than its box, the page is not; the class names stay at
+ * the left edge and the days' header at the top while it slides; every soat shows its start and end
+ * whole; and the week opened at today's day when today is in it.
+ */
+async function expectWeekSlides(page: Page, area: string) {
+  const found = await page.evaluate<{
+    slides: boolean;
+    openedAtToday: boolean;
+    namesStay: boolean;
+    headerStays: boolean;
+    timesShown: boolean;
+    timesCut: string[];
+  }>(`(() => {
+    const area = document.querySelector(${JSON.stringify(area)});
+    const box = area.getBoundingClientRect();
+    const slides = area.scrollWidth > area.clientWidth + 1;
+    const today = area.querySelector('[data-today="true"]');
+    const names = area.querySelector('[role="columnheader"]').getBoundingClientRect();
+    // Today's day just right of the class names, or the week slid as far as it goes.
+    const openedAtToday = today === null ||
+      Math.abs(today.getBoundingClientRect().left - names.right - 6) < 2 ||
+      area.scrollLeft >= area.scrollWidth - area.clientWidth - 1;
+    area.scrollLeft = area.scrollWidth;
+    area.scrollTop = area.scrollHeight / 2;
+    const name = area.querySelector('[role="rowheader"]').getBoundingClientRect();
+    const head = area.querySelector('[role="columnheader"]').getBoundingClientRect();
+    const namesStay = Math.abs(name.left - box.left) < 1;
+    const headerStays = Math.abs(head.top - box.top) < 1;
+    const times = [...area.querySelectorAll('[data-soat-start], [data-soat-end]')];
+    const timesShown = times.length > 0 && times.every((one) => getComputedStyle(one).display !== 'none');
+    const timesCut = times.filter((one) => one.scrollWidth > one.clientWidth).map((one) => one.textContent);
+    area.scrollLeft = 0;
+    area.scrollTop = 0;
+    return { slides, openedAtToday, namesStay, headerStays, timesShown, timesCut };
+  })()`);
+  expect(found.slides, 'the week slides sideways').toBe(true);
+  expect(found.openedAtToday, 'the week opened at today').toBe(true);
+  expect(found.namesStay, 'the class names stay at the left').toBe(true);
+  expect(found.headerStays, 'the days stay at the top').toBe(true);
+  expect(found.timesShown, 'every soat shows its times').toBe(true);
+  expect(found.timesCut, 'no soat time cut').toEqual([]);
+}
+
 async function openMenu(page: Page) {
   await page.getByRole('button', { name: views.menu, exact: true }).click();
   for (const name of [views.print, views.pdf, views.excel]) {
@@ -259,6 +304,9 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   const schoolWeek = page.locator('[data-school-week]');
   await expect(schoolWeek.locator('[role="row"]')).toHaveCount(30);
   await expect(page.locator('[data-legend] li')).toHaveCount(3);
+  // The seed's soats do not fit 1440 px at a readable width: the week slides inside its area,
+  // opened at today (checked before a click slides it to the clicked lesson).
+  await expectWeekSlides(page, '[data-school-week]');
   const first = schoolWeek.locator('[data-cell]').first();
   await expect(first).toHaveAttribute('title', /^Period \d · (Stargazing|Gardening|Singing)$/u);
   await first.click();
@@ -267,6 +315,7 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   await expectAbove(page, '[data-school-week]', '[data-picked-strip]');
   await expectAbove(page, '[data-school-week]', '[data-legend]');
   await expectClassesScroll(page, '[data-school-week]', ['[data-legend]', '[data-picked-strip]']);
+  await expectNothingCut(page, '[data-school-week]');
 
   // The Tutor of 5 Oxford: the journal of another class's lesson is not offered; their own is.
   const tutorContext = await browser.newContext();
