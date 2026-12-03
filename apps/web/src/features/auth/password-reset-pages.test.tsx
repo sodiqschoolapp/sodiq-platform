@@ -76,6 +76,14 @@ describe('the page of the reset link', () => {
     });
     const shell = renderApp(`/reset-password#token=${TOKEN}`);
     await heading(en.reset.title);
+    // Task 11.46: the password fields left as typed by a phone.
+    const fields = document.querySelectorAll('input[type="password"]');
+    expect(fields).toHaveLength(2);
+    for (const field of fields) {
+      expect(field.getAttribute('autocapitalize')).toBe('none');
+      expect(field.getAttribute('autocorrect')).toBe('off');
+      expect(field.getAttribute('spellcheck')).toBe('false');
+    }
     await waitFor(() => {
       expect(shell.router.state.location.hash).toBe('');
     });

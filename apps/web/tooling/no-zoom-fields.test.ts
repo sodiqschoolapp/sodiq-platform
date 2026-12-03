@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FIELD, FIELD_FRAME } from '../src/components/ui/control';
@@ -84,14 +84,30 @@ describe('no zoom on an iPhone (task 11.46, item 2)', () => {
     expect(outside).not.toMatch(/(input|select|textarea)[^{}]*\{[^}]*font-size/);
   });
 
-  it('gives the fields of the design system 16 px below 640 px and 14 px from it', () => {
-    for (const classes of [FIELD_FRAME, FIELD]) {
-      const list = classes.split(/\s+/);
-      expect(list).toContain('text-base');
-      expect(list).toContain('sm:text-sm');
-      expect(list).not.toContain('text-sm');
-      expect(list.filter((one) => /^(max-sm:)?text-(xs|sm)$/.test(one))).toEqual([]);
+  // The rule overrides every size a field sets (a utility, a library theme, an inline style), so
+  // a field keeps its own size from 640 px (14 px, or the lesson-mode score box's 18 px) and no
+  // field class needs a phone size of its own.
+  it('leaves out only a field marked larger, and every such field is above 16 px', () => {
+    expect(block?.replace(/\s+/g, ' ')).toContain('[data-large-text]');
+    const sources = readdirSync(path.join(import.meta.dirname, '../src'), { recursive: true })
+      .filter((name): name is string => typeof name === 'string' && name.endsWith('.tsx'))
+      .filter((name) => !name.endsWith('.test.tsx'));
+    let marked = 0;
+    for (const name of sources) {
+      const text = readFileSync(path.join(import.meta.dirname, '../src', name), 'utf8');
+      for (const match of text.matchAll(/data-large-text/g)) {
+        marked += 1;
+        // The class list of the same element names a size above 16 px.
+        const after = text.slice(match.index, match.index + 400);
+        expect(after, name).toMatch(/text-(lg|xl|2xl|3xl)/);
+      }
     }
+    expect(marked).toBeGreaterThan(0);
+  });
+
+  it('overrides any size a field sets: the fields of the design system keep 14 px from 640 px', () => {
+    expect(FIELD_FRAME.split(/\s+/)).toContain('text-sm');
+    expect(FIELD.split(/\s+/)).toContain('text-sm');
   });
 
   it('never switches the page zoom off', () => {

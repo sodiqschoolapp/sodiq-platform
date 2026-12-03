@@ -978,6 +978,19 @@ describe('the outcome of a forced change (task 11.46, item 1)', () => {
     expect(await screen.findByText(en.password.notKnown)).toBeDefined();
   });
 
+  it('names the wait of "too many attempts" and does not say NOT changed', async () => {
+    fakeApi({
+      'GET /api/auth/session': () => json(sessionOf({ mustChangePassword: true })),
+      'POST /api/auth/password': () => refusal('too_many_attempts', 429, 30),
+    });
+    renderApp('/password');
+    await heading(en.password.titleForced);
+    fill();
+    expect(await screen.findByText('Try again in 30 seconds.', { exact: false })).toBeDefined();
+    expect(screen.queryByText(en.password.notChanged)).toBeNull();
+    expect(button(en.password.submit).disabled).toBe(true);
+  });
+
   it('keeps its own text for a wrong current password', async () => {
     fakeApi({
       'GET /api/auth/session': () => json(sessionOf({ mustChangePassword: true })),

@@ -43,6 +43,15 @@ describe('the claim page of the mini app', () => {
     const login = await screen.findByLabelText(en.signIn.login);
     expect((login as HTMLInputElement).value).toBe('d.karimova');
     expect((login as HTMLInputElement).readOnly).toBe(true);
+    // Task 11.46: the login beside the new password, so the browser saves it under the account;
+    // the password fields left as typed by a phone.
+    expect(login.getAttribute('autocomplete')).toBe('username');
+    for (const field of document.querySelectorAll('input[type="password"]')) {
+      expect(field.getAttribute('autocapitalize')).toBe('none');
+      expect(field.getAttribute('autocorrect')).toBe('off');
+      expect(field.getAttribute('spellcheck')).toBe('false');
+    }
+    expect(document.querySelectorAll('input[type="password"]')).toHaveLength(2);
     expect(screen.getByText(en.password.rule.replace('{{min}}', '8'))).toBeDefined();
 
     type(en.password.new, 'chosen-pass-1');

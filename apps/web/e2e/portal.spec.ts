@@ -15,7 +15,8 @@ import {
 // at phone width a mother of two children signs in, sees the first child's week, opens the
 // homework, and switches to the other child. Task 11.3, pull request #296: back on the first
 // child, the Grades, the Attendance and the Rating pages. All names are invented.
-test.use({ viewport: { width: 390, height: 844 } });
+// Task 11.46: 375 px, the narrowest phone the task names.
+test.use({ viewport: { width: 375, height: 667 } });
 
 test('a parent opens the timetable and the homework of both children, then the grades and attendance, at phone width', async ({
   page,

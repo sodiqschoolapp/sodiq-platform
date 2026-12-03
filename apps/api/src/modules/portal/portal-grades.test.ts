@@ -838,6 +838,50 @@ describe('the portal grades and attendance', () => {
     });
   });
 
+  it('answers the soat by the branch’s bell schedule where it has one (task 11.46)', async () => {
+    // A bell schedule whose first soat is before the first lesson: maths at 08:00 is the
+    // 2-soat and the other subject at 08:55 the 3-soat, where the day template counts 1 and 2.
+    const version = await t.database.migrator.transaction().execute(async (transaction) => {
+      const made = await transaction
+        .insertInto('bell_schedule_versions')
+        .values({ branch_id: s.branch, valid_from: '2026-09-01' })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      await transaction
+        .insertInto('bell_schedule_soats')
+        .values(
+          [
+            [420, 465],
+            [480, 525],
+            [535, 580],
+          ].map(([start, end], index) => ({
+            version_id: made.id,
+            branch_id: s.branch,
+            number: index + 1,
+            start_minutes: start ?? 0,
+            end_minutes: end ?? 1,
+          })),
+        )
+        .execute();
+      return made.id;
+    });
+    try {
+      const only = await attendanceOf('2026-10-12');
+      expect(only.lessons.map((one) => [one.subject.id, one.start, one.soat])).toEqual([
+        [s.subject, 480, 2],
+        [s.secondSubject, 535, 3],
+      ]);
+    } finally {
+      await t.database.migrator.transaction().execute(async (transaction) => {
+        await transaction
+          .deleteFrom('bell_schedule_soats')
+          .where('version_id', '=', version)
+          .execute();
+        await transaction.deleteFrom('bell_schedule_versions').where('id', '=', version).execute();
+      });
+    }
+  });
+
   it('counts only the lessons held by the clock (task 11.46)', async () => {
     // Monday 19th at 08:30: maths (08:00) has started, the other subject (08:55) has not. The
     // week's lessons are the held ones (`familyLessons`), and the summary checks the start again.
@@ -915,6 +959,10 @@ describe('the portal grades and attendance', () => {
         ['2026-10-12', s.secondSubject, 'skipped', null],
         ['2026-10-13', s.subject, 'late', 1],
       ]);
+      // Task 11.46: a past mark has no soat and is never counted in the summary (`10`, Past
+      // marks: "nothing is calculated from them"): the week's counts are the platform's alone.
+      expect(week.lessons.find((one) => one.lessonNumber === 1)?.soat).toBeNull();
+      expect(week.summary).toEqual({ marked: 2, attended: 1, late: 0, unmarked: 0 });
     } finally {
       await t.database.migrator
         .deleteFrom('past_works')

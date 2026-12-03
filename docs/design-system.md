@@ -115,7 +115,7 @@ The theme follows the device by default; the person can choose light or dark, an
 | Section | 17 / 24 | 700 | Panel and section titles |
 | Body | 15 / 22 | 400 | Text, list rows, first lines of items |
 | Control | 14 / 20 | 600 | Buttons, menu items (500 when not active), selects |
-| Field text | 14 / 20; 16 / 24 below 640 px | 400 | What is typed in a field, select, text area or search box: 16 px at phone width, so iOS Safari does not zoom on focus (task 11.46) |
+| Field text | 14 / 20 (16 below 640 px) | 400 | What is typed in a field, select, text area or search box: 16 px at phone width, so iOS Safari does not zoom on focus (task 11.46) |
 | Table | 13 / 18 | 400 | Dense tables; 14 / 20 in ordinary lists |
 | Caption | 12 or 13 / 16 | 400 | Second lines, legends |
 | Brand title | 40 / 44 (empty page), 56 / 58 (sign-in slogan) | 700–800 | Bitter, brand moments only |

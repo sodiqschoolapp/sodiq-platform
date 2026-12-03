@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { dailyAttendance, type AttendanceCell } from '@sodiq/calc';
+import type { AttendanceCell } from '@sodiq/calc';
 import {
   portalAttendanceWeekSchema,
   portalGradesSchema,
@@ -9,10 +9,11 @@ import {
   type PortalMark,
   type PortalScore,
 } from '@sodiq/shared';
-import { Transactions, transactionMoment, type Transaction } from '../../database/transactions.js';
+import { Transactions, type Transaction } from '../../database/transactions.js';
 import { StudentResultsService } from '../results/student-results.service.js';
-import { journalLowestGrades, lessonTimes } from './portal-grades.query.js';
-import { slotNumbers } from '../journal/journal-grid.query.js';
+import { lessonTimes } from './portal-grades.query.js';
+import { journalRows, slotNumbers } from '../journal/journal-grid.query.js';
+import { attendanceCellOf, attendanceCounts } from './family-attendance.js';
 import {
   pastAttendanceOf,
   pastMarkBranches,
@@ -374,9 +375,16 @@ export class PortalGradesService {
         const times = await lessonTimes(transaction, ids, branch.time_zone);
         const timeOf = new Map(times.map((row) => [row.id, row]));
         // Task 11.46: the soat of each lesson as its journal gives it (`slotNumbers`, task 11.41).
-        const grades = await journalLowestGrades(transaction, [
-          ...new Set(found.map((one) => one.journalId)),
-        ]);
+        // The journal's own grades (`journalRows`), as the journal page gives `slotNumbers`.
+        const grades = new Map(
+          (
+            await journalRows(transaction, span.branchId, {
+              journalIds: [...new Set(found.map((one) => one.journalId))],
+            })
+          ).flatMap((journal) =>
+            journal.grades.length === 0 ? [] : [[journal.id, Math.min(...journal.grades)] as const],
+          ),
+        );
         const soats = new Map<string, number>();
         for (const grade of new Set(grades.values())) {
           const ofGrade = found.flatMap((one) => {
@@ -392,7 +400,6 @@ export class PortalGradesService {
         return {
           times: timeOf,
           soats,
-          moment: await transactionMoment(transaction),
           comments: await parentsComments(transaction, scope.child.id, ids),
         };
       });
@@ -402,12 +409,8 @@ export class PortalGradesService {
       for (const one of found) {
         const time = read.times.get(one.lessonId);
         if (time === undefined) continue;
-        if (time.starts_at.getTime() <= read.moment.getTime()) {
-          const exempt = one.mark === 4 || one.mark === 5;
-          const mark =
-            one.mark === 0 || one.mark === 1 || one.mark === 2 || one.mark === 3 ? one.mark : null;
-          held.push({ mark: exempt ? null : mark, exempt });
-        }
+        // `familyLessons` reads the held lessons only (`10`: "the lessons held").
+        held.push(attendanceCellOf(one.mark));
         lessons.push({
           date: one.date,
           start: time.start_minutes,
@@ -434,17 +437,11 @@ export class PortalGradesService {
         a.subject.names.en.localeCompare(b.subject.names.en, 'en') ||
         (a.lessonNumber ?? 0) - (b.lessonNumber ?? 0),
     );
-    const figure = dailyAttendance(held);
     return portalAttendanceWeekSchema.parse({
       today: scope.today,
       monday: first,
       lessons,
-      summary: {
-        marked: figure.marked,
-        attended: figure.attended,
-        late: held.filter((cell) => !cell.exempt && cell.mark === 2).length,
-        unmarked: figure.unmarked,
-      },
+      summary: attendanceCounts(held),
     });
   }
 }

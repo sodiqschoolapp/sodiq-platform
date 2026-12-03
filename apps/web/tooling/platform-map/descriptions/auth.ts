@@ -24,6 +24,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Removes the trusted device after a confirmation, which signs it out at once.',
   'features/auth/auth-page.tsx#button:theme.toLight':
     'Switches the page between the light and the dark theme.',
+  'features/auth/password-page.tsx#button:password.continue':
+    'After a forced password change that stood ("Password changed"), goes on to the next step of sign-in or the home page.',
   'features/auth/password-page.tsx#button:layout.signOut':
     'Signs out without choosing a new password.',
   'features/auth/password-page.tsx#button:password.submit':

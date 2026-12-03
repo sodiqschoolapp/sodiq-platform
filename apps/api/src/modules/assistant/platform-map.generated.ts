@@ -8391,6 +8391,38 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Signs out without choosing a new password."
   },
   {
+   "id": "features/auth/password-page.tsx#button:password.continue",
+   "kind": "button",
+   "label": {
+    "uz": "Davom etish",
+    "ru": "Продолжить",
+    "en": "Continue"
+   },
+   "pages": [
+    "/account/password"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "After a forced password change that stood (\"Password changed\"), goes on to the next step of sign-in or the home page."
+  },
+  {
    "id": "features/auth/password-page.tsx#button:password.submit",
    "kind": "button",
    "label": {

@@ -190,10 +190,13 @@ describe('the Assistant settings page', () => {
       expect(actions.queryByText(uz.assistant.areas.academic_years), typed).not.toBeNull();
       expect(actions.queryByText(uz.assistant.areas.rooms), typed).toBeNull();
     }
-    // "Xona qoʻshish" typed with h for x ("Binolar va xonalar").
-    fireEvent.change(search, { target: { value: 'hona' } });
-    expect(actions.queryByText(uz.assistant.areas.rooms)).not.toBeNull();
-    expect(actions.queryByText(uz.assistant.areas.academic_years)).toBeNull();
+    // "Xona qoʻshish" typed with h and with kh for x ("Binolar va xonalar"), as "Xafizulloh"
+    // finds "Khafizulloh".
+    for (const typed of ['hona', 'khona', 'Хона']) {
+      fireEvent.change(search, { target: { value: typed } });
+      expect(actions.queryByText(uz.assistant.areas.rooms), typed).not.toBeNull();
+      expect(actions.queryByText(uz.assistant.areas.academic_years), typed).toBeNull();
+    }
   });
 
   it('names the areas and actions in Uzbek and Russian too', async () => {

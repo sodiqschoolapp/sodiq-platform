@@ -996,27 +996,37 @@ describe('the audit log page', () => {
         expect(one(byStaffed)?.actor).toEqual({ id: staffed, name: 'Rasulova Umida' });
       });
 
-      it('names it by its login in the one entry the show route answers', async () => {
-        const response = await t.post(
-          `/api/audit/entries/${byStaffless}/show`,
-          t.north,
-          {},
-          t.admin,
-        );
-        expect(response.status, JSON.stringify(response.body)).toBe(200);
-        expect(auditEntrySchema.parse(response.body).actor).toEqual({
-          id: staffless.id,
-          name: staffless.login,
-        });
-        const parentEntry = await t.post(
-          `/api/audit/entries/${byParent}/show`,
-          t.north,
-          {},
-          t.admin,
-        );
-        expect(parentEntry.status, JSON.stringify(parentEntry.body)).toBe(200);
-        expect(auditEntrySchema.parse(parentEntry.body).actor).toEqual({ id: parent, name: null });
-      });
+      it.each([
+        ['the Principal', () => t.principal],
+        ['the Academic Vice Principal', () => t.vicePrincipal],
+        ['the Super Admin', () => t.admin],
+      ])(
+        'names it by its login in the one entry the show route answers %s',
+        async (_name, cookie) => {
+          const response = await t.post(
+            `/api/audit/entries/${byStaffless}/show`,
+            t.north,
+            {},
+            cookie(),
+          );
+          expect(response.status, JSON.stringify(response.body)).toBe(200);
+          expect(auditEntrySchema.parse(response.body).actor).toEqual({
+            id: staffless.id,
+            name: staffless.login,
+          });
+          const parentEntry = await t.post(
+            `/api/audit/entries/${byParent}/show`,
+            t.north,
+            {},
+            cookie(),
+          );
+          expect(parentEntry.status, JSON.stringify(parentEntry.body)).toBe(200);
+          expect(auditEntrySchema.parse(parentEntry.body).actor).toEqual({
+            id: parent,
+            name: null,
+          });
+        },
+      );
     });
 
     it('answers only first and last names from audit_names', async () => {
