@@ -96,6 +96,11 @@ export const PLANS_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     description:
       'The Tutors and Class teachers of the branch a class can be given: their assignmentId, languages, dates and the classes they hold now or later.',
   },
+  'GET /api/classes/tutor-contacts': {
+    group: 'classes',
+    description:
+      'The Tutor (the Class teacher in grades 0 to 4, an acting one while acting) of the classes of one journal (journalId, the Tutor of now) or one lesson (lessonId, the Tutor at its start): the name and phone only, for the classes the person teaches.',
+  },
   'POST /api/classes/:id/tutors/preview': {
     kind: 'preview',
     group: 'classes',

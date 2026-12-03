@@ -848,6 +848,21 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   'GET /api/classes': { branch: 'request', roles: CLASS_VIEWERS },
   'GET /api/classes/tutor-candidates': { branch: 'request', roles: CLASS_EDITORS },
   'GET /api/classes/seats': { branch: 'request', roles: STUDENT_EDITORS },
+  // Task 11.47 (owner, 3 December 2026, approved in chat): the roles that open a journal or a
+  // lesson as its teacher, and the readers of staff records; the route decides the classes.
+  'GET /api/classes/tutor-contacts': {
+    branch: 'request',
+    roles: [
+      'super_admin',
+      'principal',
+      'academic_vice_principal',
+      'tutor',
+      'class_teacher',
+      'senior_head_teacher',
+      'head_teacher',
+      'teacher',
+    ],
+  },
   'POST /api/classes/export': { branch: 'request', roles: SETUP_VIEWERS },
   'POST /api/classes': { branch: 'request', roles: CLASS_EDITORS },
   'GET /api/classes/:id': { branch: 'request', roles: CLASS_VIEWERS },

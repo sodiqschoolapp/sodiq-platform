@@ -497,6 +497,33 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
     "path": "/api/classes/tutor-candidates",
     "parameters": []
   },
+  "GET /api/classes/tutor-contacts": {
+    "name": "TutorContactsController_read",
+    "method": "GET",
+    "path": "/api/classes/tutor-contacts",
+    "parameters": [
+      {
+        "name": "journalId",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      {
+        "name": "lessonId",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      }
+    ]
+  },
   "GET /api/digest-log": {
     "name": "DigestController_log",
     "method": "GET",

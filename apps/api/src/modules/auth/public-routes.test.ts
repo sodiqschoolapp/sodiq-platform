@@ -80,6 +80,7 @@ describe('the routes that work without sign-in', () => {
       'GET /api/classes/:id/members',
       'GET /api/classes/seats',
       'GET /api/classes/tutor-candidates',
+      'GET /api/classes/tutor-contacts',
       'GET /api/digest-log',
       'GET /api/exemptions',
       'GET /api/exemptions/:id',
