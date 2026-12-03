@@ -27,6 +27,7 @@ import { Audit } from './audit.service.js';
 import { filterWords } from '../assistant/field-filter.js';
 import { assistantStepsOf, viaAssistantOf } from './assistant-steps.js';
 import { integrationKeyNames, viaKeyOf } from './integration-key-names.js';
+import { nameStafflessByLogin } from './staffless-logins.js';
 import { codesOffRecords, withoutCodes } from '../plans/plan-codes.js';
 
 function branchOf(access: Access): string {
@@ -162,6 +163,7 @@ export class AuditEntries {
         page,
         !readsIdentity(access),
         readerOf(access),
+        'login',
       );
       const last = entries.at(-1);
       return {
@@ -205,8 +207,16 @@ export class AuditEntries {
         [row],
         true,
         readerOf(access),
+        'login',
       );
-      const [entry] = await entryAnswers(transaction, branchIds, [row], false, readerOf(access));
+      const [entry] = await entryAnswers(
+        transaction,
+        branchIds,
+        [row],
+        false,
+        readerOf(access),
+        'login',
+      );
       if (entry === undefined || hiddenView === undefined) {
         throw notFound();
       }
@@ -243,6 +253,11 @@ export async function entryAnswers(
   hide: boolean,
   /** Who reads: the conversation of a change made through the assistant is linked for them. */
   reader?: { accountId: string; readsConversations: boolean },
+  /**
+   * `login`: an account with no staff record is named by its login (the Audit log, task 11.46);
+   * `unnamed`: it has no name (the personal data report, decision 2 of pull request #439).
+   */
+  staffless: 'login' | 'unnamed' = 'unnamed',
 ): Promise<AuditEntryAnswer[]> {
   if (rows.length === 0) {
     return [];
@@ -268,6 +283,14 @@ export async function entryAnswers(
     for (const row of found.rows) {
       names.set(row.id, [row.last_name, row.first_name].filter(Boolean).join(' '));
     }
+  }
+  if (staffless === 'login') {
+    const accountIds = rows.flatMap((row) => [row.actor_id, row.person_id]);
+    await nameStafflessByLogin(
+      transaction,
+      accountIds.filter((value): value is string => value !== null),
+      names,
+    );
   }
   const recordIds = (type: string) => [
     ...new Set(

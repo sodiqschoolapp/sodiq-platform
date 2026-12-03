@@ -950,6 +950,30 @@ describe('the forced delete of a dated lesson and its restore', () => {
       expect(await rowOf(lesson.id)).toBeUndefined();
     });
 
+    it('names a deleter with no staff record by its login (task 11.46, item 4)', async () => {
+      const s = await scene();
+      const lesson = await lessonOf(s, '2026-11-30');
+      const store = storeOf(await forceDelete(s.branch, lesson.id));
+      const staffless = await t.kit.newAccount('Sardor', 'Ergashev');
+      const login = (
+        await t.database.migrator
+          .selectFrom('accounts')
+          .select('login')
+          .where('id', '=', staffless.id)
+          .executeTakeFirstOrThrow()
+      ).login;
+      await t.database.migrator
+        .updateTable('forced_deletes')
+        .set({ deleted_by: staffless.id })
+        .where('id', '=', store)
+        .execute();
+      const listed = forcedDeleteListSchema.parse((await list(s.branch)).body);
+      expect(listed.entries.find((one) => one.id === store)?.deletedBy).toEqual({
+        id: staffless.id,
+        name: login,
+      });
+    });
+
     it('is refused when a later version is in force on the date', async () => {
       const s = await scene();
       const lesson = await lessonOf(s, '2026-11-30');

@@ -127,6 +127,7 @@ const WEEK: PortalAttendanceWeek = {
       start: 480,
       end: 525,
       lessonNumber: null,
+      soat: null,
       subject: maths,
       mark: 'exempt',
       comment: null,
@@ -137,12 +138,15 @@ const WEEK: PortalAttendanceWeek = {
       start: 590,
       end: 635,
       lessonNumber: null,
+      soat: 3,
       subject: assembly,
       mark: 'late',
       comment: 'Came after the bell',
       note: 'Bring the atlas',
     },
   ],
+  // The exempt lesson is never counted; the late one is attended.
+  summary: { marked: 1, attended: 1, late: 1, unmarked: 0 },
 };
 
 function portal(language: 'en' | 'ru' = 'en', closed = false, grades = GRADES(closed)) {
@@ -404,11 +408,14 @@ describe('the past marks in the portal', () => {
             start: null,
             end: null,
             lessonNumber,
+            soat: null,
             subject: maths,
             mark: lessonNumber === 1 ? 'present' : 'exempt',
             comment: null,
             note: null,
           })),
+          // Past marks from before go-live are never counted (`10`, Past marks).
+          summary: { marked: 0, attended: 0, late: 0, unmarked: 0 },
         }),
     });
     renderApp(`/portal/${ANVAR}/attendance?date=2026-09-07`);
@@ -416,6 +423,8 @@ describe('the past marks in the portal', () => {
     expect(within(monday).getByText('Lesson 1')).toBeDefined();
     expect(within(monday).getByText('Lesson 2')).toBeDefined();
     expect(within(monday).getByText(en.portal.attendance.marks.exempt)).toBeDefined();
+    // No summary line: nothing is counted from past marks.
+    expect(document.querySelector('[data-attendance-summary]')).toBeNull();
   });
 });
 
@@ -430,6 +439,44 @@ describe('the portal attendance', () => {
     expect(within(monday).getByText('Came after the bell')).toBeDefined();
     expect(within(monday).getByText('Note: Bring the atlas')).toBeDefined();
     expect(within(monday).getByText('08:00–08:45')).toBeDefined();
+    // Task 11.46: the soat beside the time of a lesson that has one.
+    expect(within(monday).getByText('Period 3 · 09:50–10:35')).toBeDefined();
+  });
+
+  it('writes the summary line as the digest does (task 11.46)', async () => {
+    portal();
+    renderApp(`/portal/${ANVAR}/attendance`);
+    const count = await screen.findByRole('region', { name: 'This week: 2 lessons' });
+    expect(count.querySelector('[data-attendance-summary]')?.textContent).toBe(
+      'Attended the lesson, but was late.',
+    );
+    expect(count.querySelector('[data-not-marked]')).toBeNull();
+  });
+
+  it('says "Not marked yet" as a muted line, never as a tile (task 11.46)', async () => {
+    fakeApi({
+      'GET /api/auth/session': () => json(PARENT()),
+      'GET /api/portal/children': () => json(CHILDREN),
+      [`GET /api/portal/children/${ANVAR}/attendance`]: () =>
+        json({
+          ...WEEK,
+          lessons: [
+            ...WEEK.lessons,
+            { ...WEEK.lessons[1], start: 700, end: 745, soat: 5, mark: 'unmarked' },
+            { ...WEEK.lessons[1], start: 760, end: 805, soat: 6, mark: 'unmarked' },
+          ],
+          summary: { marked: 18, attended: 18 - 2, late: 0, unmarked: 2 },
+        }),
+    });
+    renderApp(`/portal/${ANVAR}/attendance`);
+    const count = await screen.findByRole('region', { name: 'This week: 4 lessons' });
+    expect(count.querySelector('[data-count="unmarked"]')).toBeNull();
+    const line = count.querySelector('[data-not-marked]');
+    expect(line?.textContent).toBe('Not marked yet: 2 lessons');
+    expect(line?.className).toContain('text-muted-foreground');
+    expect(count.querySelector('[data-attendance-summary]')?.textContent).toBe(
+      'Attended 16 of 18 lessons.',
+    );
   });
 
   it('counts the week’s marks, the exempt lesson as exempt and none as absent', async () => {
@@ -460,5 +507,9 @@ describe('the portal attendance', () => {
     renderApp(`/portal/${ANVAR}/attendance`, 'ru');
     const monday = await screen.findByRole('region', { name: /Понедельник/ });
     expect(within(monday).getByText(ru.portal.attendance.marks.exempt)).toBeDefined();
+    expect(within(monday).getByText('3-й урок · 09:50–10:35')).toBeDefined();
+    expect(document.querySelector('[data-attendance-summary]')?.textContent).toBe(
+      'Урок посещён, с опозданием.',
+    );
   });
 });

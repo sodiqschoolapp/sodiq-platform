@@ -111,3 +111,15 @@
 | Two children of one grade have the same name | Both are listed with their classes, and the parent picks one. |
 | The family forgot its password | The school resets it; the family may then choose a new password through the bot instead of the slip. |
 | The button is pressed after 15 minutes, twice, or in another Telegram account | The app says the button has expired and to ask the bot again. |
+
+## The Attendance page
+
+<!-- Sources: spec 10 (Portal pages: Attendance; the parents' digest; Past marks from before go-live); task 11.46, plan of pull request #439 -->
+
+**What it is.** The child's marks of one week, by day and lesson.
+
+**How it works**
+
+- At the top, the week's count of each mark (present, late, absent, and any other the week has) and one sentence in words, the same the Telegram digest writes: "Attended 18 of 20 lessons." or "Attended all 20 lessons on time." Exempt lessons are never counted, and marks from before go-live are never counted.
+- Lessons held but not marked yet are one small grey line under the counts ("Not marked yet: 2 lessons"), not a count of their own.
+- Each lesson shows its soat beside its time ("Period 3 · 09:50–10:35"), as staff count lessons. A mark from before go-live shows "Lesson 2" with no time.

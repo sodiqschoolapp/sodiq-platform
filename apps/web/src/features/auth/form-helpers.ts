@@ -25,3 +25,8 @@ export function useWaiting(error: unknown): boolean {
 
   return seconds !== undefined && over !== error;
 }
+
+/** A typed login as it is sent: without the spaces around it, lower case (task 11.46). */
+export function loginOf(typed: string): string {
+  return typed.trim().toLocaleLowerCase('en');
+}

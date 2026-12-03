@@ -1,4 +1,9 @@
-import { DIGEST_TEXTS, type DigestTexts, type Language } from '@sodiq/shared';
+import {
+  attendanceSummaryLine,
+  DIGEST_TEXTS,
+  type DigestTexts,
+  type Language,
+} from '@sodiq/shared';
 import type { SubjectNames } from './digest-read.js';
 
 /**
@@ -98,15 +103,8 @@ const head = (...parts: (string | null)[]): string =>
 
 /** The attendance summary: one plain sentence under the "Attendance" heading. */
 export function summaryLine(texts: DigestTexts, summary: AttendanceSummary): string {
-  const held = summary.marked + summary.unmarked;
-  if (held === 0) return texts.noLessons;
-  if (summary.marked === 0) return texts.notYetEntered(held);
-  if (summary.attended === summary.marked) {
-    return summary.late === 0
-      ? texts.attendedAllOnTime(summary.marked)
-      : texts.attendedAllLate(summary.marked, summary.late);
-  }
-  return texts.attendedSome(summary.attended, summary.marked);
+  // Written in `packages/shared`, where the portal's Attendance page is held to it (task 11.46).
+  return attendanceSummaryLine(texts, summary);
 }
 
 /** A value with its state, already HTML. */

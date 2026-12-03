@@ -115,6 +115,7 @@ describe('the portal schemas of grades and attendance (task 11.3)', () => {
       start: 480,
       end: 525,
       lessonNumber: null,
+      soat: 1,
       subject,
       mark: 'exempt',
       comment: null,
@@ -123,9 +124,19 @@ describe('the portal schemas of grades and attendance (task 11.3)', () => {
     expect(portalAttendanceLessonSchema.safeParse(lesson).success).toBe(true);
     // Task 11.26: a past mark has no time, only the number of its lesson that day.
     expect(
-      portalAttendanceLessonSchema.safeParse({ ...lesson, start: null, end: null, lessonNumber: 2 })
-        .success,
+      portalAttendanceLessonSchema.safeParse({
+        ...lesson,
+        start: null,
+        end: null,
+        lessonNumber: 2,
+        soat: null,
+      }).success,
     ).toBe(true);
+    // Task 11.46: the soat is a number from 1, or none; never left out.
+    expect(portalAttendanceLessonSchema.safeParse({ ...lesson, soat: 0 }).success).toBe(false);
+    const withoutSoat: Record<string, unknown> = { ...lesson };
+    delete withoutSoat.soat;
+    expect(portalAttendanceLessonSchema.safeParse(withoutSoat).success).toBe(false);
     // Exempt has no kind, reason or category (decision 7); no number either.
     expect(portalAttendanceLessonSchema.safeParse({ ...lesson, mark: 4 }).success).toBe(false);
     expect(

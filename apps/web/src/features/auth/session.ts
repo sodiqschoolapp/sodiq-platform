@@ -90,3 +90,11 @@ export const SESSION_CHANGED_CODES = [
   'password_change_required',
   'second_step_set_up_required',
 ] as const;
+
+/**
+ * Task 11.46: set while the forced password change shows "Password changed" and waits for
+ * Continue. The guard of `/password` keeps the page then, though the session owes no step any
+ * more: a re-check of the route (the live connection's end, a refused call) must not take the
+ * confirmation away. Only in this tab's memory; a reload follows the session as before.
+ */
+export const PASSWORD_CHANGED_KEY = ['passwordChangedShown'] as const;

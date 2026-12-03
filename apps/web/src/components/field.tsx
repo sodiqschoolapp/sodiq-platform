@@ -133,8 +133,9 @@ function Labelled({
   error,
   note,
   required,
+  after,
   children,
-}: FieldTexts & { children: (control: Described) => ReactNode }) {
+}: FieldTexts & { after?: ReactNode; children: (control: Described) => ReactNode }) {
   const id = useId();
   const { noteId, errorId, describedBy } = described(id, note, error);
 
@@ -150,6 +151,7 @@ function Labelled({
         ...(required === true ? { 'aria-required': true as const } : {}),
       })}
       <Messages noteId={noteId} errorId={errorId} note={note} error={error} />
+      {after}
     </div>
   );
 }
@@ -203,21 +205,55 @@ export function PasswordField({
   large = false,
   className,
   ...input
-}: Omit<FieldProps, 'type'>) {
+}: Omit<FieldProps, 'type' | 'autoCapitalize' | 'autoCorrect' | 'spellCheck'>) {
   const { t } = useTranslation();
   const [shown, setShown] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
+  const { onKeyDown, onKeyUp, onPointerDown } = input;
+  const value = typeof input.value === 'string' ? input.value : '';
+  const warnings = [
+    ...(hasCyrillic(value) ? [t('password.cyrillic')] : []),
+    ...(capsLock ? [t('password.capsLock')] : []),
+  ];
   return (
     <Labelled
       label={label}
       error={error}
       note={note}
       required={fillable(required, input.disabled, input.readOnly)}
+      after={
+        // Task 11.46: read in the browser only; nothing about the typed password is sent.
+        <div aria-live="polite" className="grid gap-1 empty:hidden" data-password-warnings="">
+          {warnings.map((text) => (
+            <p key={text} className="rounded-md bg-warning-bg px-2 py-1 text-sm text-warning">
+              {text}
+            </p>
+          ))}
+        </div>
+      }
     >
       {(control) => (
         <div className="relative">
           <Input
             {...control}
             {...input}
+            // Task 11.46 (the owner's report of passwords that did not work): a phone neither
+            // capitalises nor corrects a password, whatever the caller passes.
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            onKeyDown={(event) => {
+              setCapsLock(event.getModifierState('CapsLock'));
+              onKeyDown?.(event);
+            }}
+            onKeyUp={(event) => {
+              setCapsLock(event.getModifierState('CapsLock'));
+              onKeyUp?.(event);
+            }}
+            onPointerDown={(event) => {
+              setCapsLock(event.getModifierState('CapsLock'));
+              onPointerDown?.(event);
+            }}
             type={shown ? 'text' : 'password'}
             className={cn('pr-11 max-sm:pr-12', large && 'h-12 max-sm:h-12', className)}
           />
@@ -240,6 +276,11 @@ export function PasswordField({
       )}
     </Labelled>
   );
+}
+
+/** A Cyrillic letter, Uzbek ў, қ, ғ and ҳ included (task 11.46). */
+export function hasCyrillic(text: string): boolean {
+  return /\p{Script=Cyrillic}/u.test(text);
 }
 
 /**

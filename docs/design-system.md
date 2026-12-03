@@ -115,6 +115,7 @@ The theme follows the device by default; the person can choose light or dark, an
 | Section | 17 / 24 | 700 | Panel and section titles |
 | Body | 15 / 22 | 400 | Text, list rows, first lines of items |
 | Control | 14 / 20 | 600 | Buttons, menu items (500 when not active), selects |
+| Field text | 14 / 20 (16 below 640 px) | 400 | What is typed in a field, select, text area or search box: 16 px at phone width, so iOS Safari does not zoom on focus (task 11.46) |
 | Table | 13 / 18 | 400 | Dense tables; 14 / 20 in ordinary lists |
 | Caption | 12 or 13 / 16 | 400 | Second lines, legends |
 | Brand title | 40 / 44 (empty page), 56 / 58 (sign-in slogan) | 700–800 | Bitter, brand moments only |
@@ -160,6 +161,8 @@ Three sizes, four kinds, one shape. Every button is a fill with no border.
 ## Fields and switches
 
 - Fields and selects: 40 high (44 at phone width, 48 on sign-in), white fill, 1 px `--input` border, corner 8; focus is the 2 px ring. An error is a 2 px `--destructive` border and one line under the field in `--destructive`.
+- Below 640 px every field, select, text area and search box (the journal grid's cell editors too) writes at 16 px, so iOS Safari does not zoom the page when one takes the focus; one rule outside the layers of `index.css` holds it, and `tooling/no-zoom-fields.test.ts` holds the rule. The page's zoom is never switched off (task 11.46).
+- A password field (`PasswordField`) never lets a phone capitalise, correct or spell-check what is typed. A warning line under it on the `--warning-bg` tint, below the rule, says when the typed password holds Cyrillic letters or Caps Lock is on; it is read in the browser only (task 11.46).
 - A field that must be filled has a red asterisk after its label (`RequiredMark` of `components/field.tsx`): `--destructive` in both themes, the label's weight and size, outside the `<label>` or inside the `<legend>` and hidden from screen readers, so the field's name stays its label. The control carries `aria-required="true"`; a group (`fieldset`), which may not, is described by the hidden words "Required field" in the person's language. The mark comes from the form's schema (`form.bind(name).required`, `requiredOf`), never typed by hand; a locked field (switched off, read only) has none, and no field says "optional" (`12`, No lost work; task 11.18).
 - A select draws a filled "expand more" icon on the right, never a text caret.
 - A segmented control (two to four choices) is a `--accent` track with 4 px padding; the chosen item is white with navy text, the others muted text, 32 high (44 at phone width, so the track is 52).

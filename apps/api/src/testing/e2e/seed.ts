@@ -49,6 +49,8 @@ const WITHOUT_ROLE = {
   account: ['Gulnoza', 'Mirzayeva'],
   accountSecondStep: ['Otabek', 'Rashidov'],
   notifications: ['Sabina', 'Toshmatova'],
+  // Task 11.46: the sign-in at phone width with a login typed in capitals.
+  phoneSignIn: ['Jasur', 'Xolmatov'],
 } as const;
 
 type Credentials = { login: string; password: string };

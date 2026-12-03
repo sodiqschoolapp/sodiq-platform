@@ -74,6 +74,9 @@ export async function changeFirstPassword(
   await page.getByLabel(t.password.new, { exact: true }).fill(NEW_PASSWORD);
   await page.getByLabel(t.password.repeat, { exact: true }).fill(NEW_PASSWORD);
   await page.getByRole('button', { name: t.password.submit, exact: true }).click();
+  // Task 11.46: "Password changed" stands before the next step.
+  await expect(page.getByText(t.password.changedForced, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: t.password.continue, exact: true }).click();
 }
 
 /**
@@ -141,6 +144,27 @@ interface Measured {
  * With SCREENSHOTS=1 it saves docs/screens/2.7c-2b-2b/<name>-<view>.png. The page
  * is left in light at 1440 x 900.
  */
+/**
+ * The page follows the device's theme (`theme.ts`; `theme.test.tsx` holds the following itself).
+ * Chromium sometimes drops the media query's change event of `emulateMedia` (task 11.46: the
+ * listener never ran while `matchMedia` already said dark; CI and `main` failed the pages walk
+ * on it). Then the device is set to the other scheme and back, which reports the change again;
+ * the page must still draw the scheme within the wait.
+ */
+async function expectDeviceTheme(page: Page, colorScheme: 'light' | 'dark'): Promise<void> {
+  const drawn = colorScheme === 'dark' ? /dark/ : /^(?!.*dark)/;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await expect(page.locator('html')).toHaveClass(drawn, { timeout: 3_000 });
+      return;
+    } catch (error) {
+      if (attempt === 3) throw error;
+      await page.emulateMedia({ colorScheme: colorScheme === 'dark' ? 'light' : 'dark' });
+      await page.emulateMedia({ colorScheme });
+    }
+  }
+}
+
 export async function checkPage(
   page: Page,
   name: string,
@@ -153,9 +177,7 @@ export async function checkPage(
   for (const view of VIEWS) {
     await page.setViewportSize({ width: view.width, height: view.height });
     await page.emulateMedia({ colorScheme: view.colorScheme });
-    await expect(page.locator('html')).toHaveClass(
-      view.colorScheme === 'dark' ? /dark/ : /^(?!.*dark)/,
-    );
+    await expectDeviceTheme(page, view.colorScheme);
     // A string, as the other browser tests: the e2e files have no DOM types.
     const measured = await page.evaluate<Measured>(`(() => {
       const visible = (element) => {

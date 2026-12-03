@@ -1250,6 +1250,7 @@ export const en = {
     signedOut: 'You are signed out.',
     forgot: 'Forgot your password?',
     passwordChanged: 'Your password was changed. Sign in with the new one.',
+    passwordNotChanged: 'Your password was NOT changed. Sign in with your one-time password again.',
   },
   forgot: {
     title: 'Forgot your password?',
@@ -1293,6 +1294,14 @@ export const en = {
     submit: 'Change password',
     changed: 'The password is changed.',
     back: 'Back',
+    cyrillic: 'The password has Cyrillic letters. Check the keyboard language.',
+    capsLock: 'Caps Lock is on.',
+    changedForced: 'Password changed',
+    changedForcedText: 'Use the new password the next time you sign in.',
+    continue: 'Continue',
+    notChanged: 'Your password was NOT changed. Check the connection and try again.',
+    notKnown:
+      'We could not tell whether the password was changed. Try signing in with the new password first.',
   },
   setUp: {
     title: 'Set up the second step',
@@ -3805,6 +3814,26 @@ export const en = {
       day: '{{weekday}}, {{date}}',
       empty: 'No lessons were held for the child this week.',
       note: 'Note: {{text}}',
+      // Task 11.46: the soat beside the time; the summary line as the digest writes it
+      // (held equal to `attendanceSummaryLine` by `portal-attendance-summary.test.ts`).
+      soatTime: 'Period {{soat}} · {{from}}–{{to}}',
+      notMarkedLine_one: 'Not marked yet: {{count}} lesson',
+      notMarkedLine_other: 'Not marked yet: {{count}} lessons',
+      summary: {
+        notEntered_one: '{{count}} lesson held; attendance not entered yet.',
+        notEntered_other: '{{count}} lessons held; attendance not entered yet.',
+        allOnTimeSingle: 'Attended the lesson on time.',
+        allOnTime_one: 'Attended all {{count}} lesson on time.',
+        allOnTime_other: 'Attended all {{count}} lessons on time.',
+        allLateSingle: 'Attended the lesson, but was late.',
+        allLate_one: 'Attended all {{count}} lesson; late for {{late}}.',
+        allLate_other: 'Attended all {{count}} lessons; late for {{late}}.',
+        noneSingle: 'Missed the lesson.',
+        none_one: 'Missed all {{count}} lesson.',
+        none_other: 'Missed all {{count}} lessons.',
+        some_one: 'Attended {{attended}} of {{count}} lesson.',
+        some_other: 'Attended {{attended}} of {{count}} lessons.',
+      },
       marks: {
         present: 'Present',
         late: 'Late',

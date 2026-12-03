@@ -1,3 +1,4 @@
+import { findsEveryWord } from '@/components/list/list-state';
 import {
   ASSISTANT_ROLES,
   type AssistantActions,
@@ -108,24 +109,23 @@ function RoleActions({
     () => actions.roles.find((one) => one.role === role)?.areas ?? [],
     [actions, role],
   );
-  const words = search.trim().toLowerCase();
   const shown = areas
-    .map((area) => ({
-      area,
-      name: t(`assistant.areas.${area.area}`, { defaultValue: area.area }),
-      actions: area.actions.filter((action) => {
-        if (words === '') return true;
-        const label = t(`assistant.actions.${actionLabelKey(action.operation)}`, {
-          defaultValue: action.operation,
-        });
-        return (
-          label.toLowerCase().includes(words) ||
-          t(`assistant.areas.${area.area}`, { defaultValue: area.area })
-            .toLowerCase()
-            .includes(words)
-        );
-      }),
-    }))
+    .map((area) => {
+      const name = t(`assistant.areas.${area.area}`, { defaultValue: area.area });
+      return {
+        area,
+        name,
+        // Task 11.46: folded as every other search (kh, x and h; oʻ and gʻ; Cyrillic).
+        actions: area.actions.filter((action) =>
+          findsEveryWord(search, [
+            t(`assistant.actions.${actionLabelKey(action.operation)}`, {
+              defaultValue: action.operation,
+            }),
+            name,
+          ]),
+        ),
+      };
+    })
     .filter((one) => one.actions.length > 0);
   return (
     <div className="grid gap-4">

@@ -71,6 +71,22 @@ No other role sees the page.
 - In the secret window: "Copy it now: it is shown only this once and can never be read again."
 - Before a revoke: "Revoke English platform?" and "The key stops working at once and cannot be restored."
 
+## Typing a login and a password on a phone
+
+<!-- Sources: edge/people-roles-accounts (Accounts and sign-in); spec 12 (No lost work, Devices); task 11.46, plan of pull request #439 -->
+
+**What it is.** Teachers reported that a password they had just chosen did not work. The usual causes are a phone that capitalised the first letter, a keyboard in Cyrillic, or Caps Lock. The sign-in and password pages now guard against each.
+
+**How it works**
+
+- A login can be typed in any case: `A.Karimov` signs in as `a.karimov`. Spaces around it are dropped.
+- A phone never capitalises, corrects or spell-checks a password field.
+- Under a password field a yellow line says "The password has Cyrillic letters. Check the keyboard language." or "Caps Lock is on." It is worked out on the device; nothing is sent.
+- On the pages that change a password, the browser is told the account's login, so a saved password is saved under the right login.
+- After the first-password change the page says **Password changed** and waits for **Continue**. When the answer was lost, the page asks the server again: it says **Password changed** when the change stood, and "Your password was NOT changed" when it did not. When the session ended meanwhile, the sign-in page says the password was NOT changed and to sign in with the one-time password again.
+- "Too many failed attempts" says how many seconds to wait.
+- On a phone, every field writes at 16 px, so an iPhone does not zoom in when a field is tapped.
+
 ## Parent logins made again
 
 <!-- Sources: edge/people-roles-accounts (the attempt limit: logins made again); spec 10 (Signing in); docs/spec-changes.md, 30 November 2026; docs/proposals/spec-change-family-account-and-bot-sign-up.md (4.5); task 11.31, plan of pull request #419 -->

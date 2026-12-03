@@ -121,6 +121,11 @@ const NOT_FORM_FIELDS: Readonly<Record<string, { count: number; reason: string }
     count: 1,
     reason: 'The "I saved the codes" tick switches Finish on; it is not sent.',
   },
+  'features/auth/password-page.tsx': {
+    count: 1,
+    reason:
+      'The hidden, read-only login beside the new password (task 11.46): for the browser to save the password under the account; nothing is typed or sent.',
+  },
   'features/auth/sign-in-page.tsx': {
     count: 1,
     reason:

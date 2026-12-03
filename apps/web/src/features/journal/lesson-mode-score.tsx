@@ -104,6 +104,8 @@ export function LessonModeScore({
     <span className="flex w-44 shrink-0 items-center gap-2" data-lesson-mode-work={work.id ?? ''}>
       <span className="relative w-18 shrink-0">
         <input
+          // Task 11.46: 18 px, above the 16 px every field takes at phone width.
+          data-large-text=""
           className={cn(
             FIELD,
             'pr-5 text-center text-lg font-semibold tabular-nums',

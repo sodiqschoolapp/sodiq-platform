@@ -18,7 +18,7 @@ import type { Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { dayTemplatesKit, UNKNOWN, type DayTemplatesKit } from '../../testing/day-templates-kit.js';
 import type { Json } from '../../database/types.generated.js';
-import { relativesInput } from '../../testing/relatives-kit.js';
+import { linkRelative, relativesInput } from '../../testing/relatives-kit.js';
 import { cookieOf, errorCode, NEW_PASSWORD } from '../../testing/sign-in-kit.js';
 import { createTestDatabase } from '../../testing/test-database.js';
 import { staffIdOf } from '../people/staff-numbers.js';
@@ -920,6 +920,113 @@ describe('the audit log page', () => {
       expect(found?.assignment).toEqual({ id: t.adminAssignment, role: 'super_admin' });
       expect(found?.record).toMatchObject({ type: 'student', id: created.id });
       expect(found?.record?.name).toContain('Madina');
+    });
+
+    describe('an account with no staff record (task 11.46, item 4)', () => {
+      let staffless: { id: string; login: string };
+      let parent: string;
+      let staffed: string;
+      let record: string;
+      let byStaffless: string;
+      let aboutStaffless: string;
+      let byParent: string;
+      let byStaffed: string;
+
+      beforeAll(async () => {
+        const made = await t.kit.newAccount('Sardor', 'Ergashev');
+        const stored = await t.database.migrator
+          .selectFrom('accounts')
+          .select(['id', 'login'])
+          .where('id', '=', made.id)
+          .executeTakeFirstOrThrow();
+        staffless = stored;
+        // A Parent account: an account linked to a relative (`is_parent_account`, 0158).
+        parent = (await t.kit.newAccount('Gulnora', 'Haydarova')).id;
+        const child = await student();
+        await t.database.migrator.transaction().execute(async (transaction) => {
+          const relative = await linkRelative(
+            transaction,
+            child.id,
+            t.north,
+            new Date('2026-09-01T09:00:00Z'),
+            { fullName: 'Gulnora Haydarova', mainContact: false },
+          );
+          await transaction
+            .updateTable('relative_accounts')
+            .set({ account_id: parent, switched_on_at: new Date('2026-09-01T09:00:00Z') })
+            .where('relative_id', '=', relative)
+            .execute();
+        });
+        staffed = (await t.kit.newAccount('Umida', 'Rasulova')).id;
+        await personOf(staffed, t.north, 'Umida', 'Rasulova');
+        record = await newId();
+        const on = { type: 'room', id: record };
+        byStaffless = await entry({
+          branch: t.north,
+          action: 'room.edit',
+          actor: staffless.id,
+          record: on,
+        });
+        aboutStaffless = await entry({
+          branch: t.north,
+          action: 'room.edit',
+          actor: staffed,
+          person: staffless.id,
+          record: on,
+        });
+        byParent = await entry({ branch: t.north, action: 'room.edit', actor: parent, record: on });
+        byStaffed = await entry({
+          branch: t.north,
+          action: 'room.edit',
+          actor: staffed,
+          record: on,
+        });
+      });
+
+      it.each([
+        ['the Principal', () => t.principal],
+        ['the Academic Vice Principal', () => t.vicePrincipal],
+        ['the Super Admin', () => t.admin],
+      ])('names it by its login for %s, a Parent account by nothing', async (_name, cookie) => {
+        const all = await readAll(ofRecord(record), cookie());
+        const one = (id: string) => all.find((found) => found.id === id);
+        expect(one(byStaffless)?.actor).toEqual({ id: staffless.id, name: staffless.login });
+        expect(one(aboutStaffless)?.person).toEqual({ id: staffless.id, name: staffless.login });
+        expect(one(byParent)?.actor).toEqual({ id: parent, name: null });
+        expect(one(byStaffed)?.actor).toEqual({ id: staffed, name: 'Rasulova Umida' });
+      });
+
+      it.each([
+        ['the Principal', () => t.principal],
+        ['the Academic Vice Principal', () => t.vicePrincipal],
+        ['the Super Admin', () => t.admin],
+      ])(
+        'names it by its login in the one entry the show route answers %s',
+        async (_name, cookie) => {
+          const response = await t.post(
+            `/api/audit/entries/${byStaffless}/show`,
+            t.north,
+            {},
+            cookie(),
+          );
+          expect(response.status, JSON.stringify(response.body)).toBe(200);
+          expect(auditEntrySchema.parse(response.body).actor).toEqual({
+            id: staffless.id,
+            name: staffless.login,
+          });
+          const parentEntry = await t.post(
+            `/api/audit/entries/${byParent}/show`,
+            t.north,
+            {},
+            cookie(),
+          );
+          expect(parentEntry.status, JSON.stringify(parentEntry.body)).toBe(200);
+          expect(auditEntrySchema.parse(parentEntry.body).actor).toEqual({
+            id: parent,
+            name: null,
+          });
+        },
+      );
     });
 
     it('answers only first and last names from audit_names', async () => {

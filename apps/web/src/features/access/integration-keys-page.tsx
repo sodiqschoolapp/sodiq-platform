@@ -14,6 +14,7 @@ import { DateField, Field, listValue, listValues, RequiredGroup } from '@/compon
 import { RecordForm } from '@/components/form/record-form';
 import { useRecordForm, type FieldBinding } from '@/components/form/use-record-form';
 import { ListPage } from '@/components/list/list-page';
+import { findsEveryWord } from '@/components/list/list-state';
 import {
   opensOnCurrent,
   type Column,
@@ -224,13 +225,11 @@ function PeoplePicker({
     }
     return [...byId.values()].sort((a, b) => personName(a).localeCompare(personName(b)));
   }, [kept, choices.data]);
-  const needle = text.trim().toLowerCase();
+  // Task 11.46: folded as every other search ("Xafizulloh" finds "Khafizulloh").
   const shown = everyone.filter(
     (person) =>
-      needle === '' ||
       chosen.includes(person.staffRecordId) ||
-      personName(person).toLowerCase().includes(needle) ||
-      person.staffId.toLowerCase().includes(needle),
+      findsEveryWord(text, [personName(person), person.staffId]),
   );
   return (
     <RequiredGroup

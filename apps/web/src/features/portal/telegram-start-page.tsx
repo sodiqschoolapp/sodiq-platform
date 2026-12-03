@@ -11,7 +11,7 @@ import { requiredOf } from '@/components/form/use-record-form';
 import { LoadingOutline } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { AuthPage } from '@/features/auth/auth-page';
-import { useWaiting } from '@/features/auth/form-helpers';
+import { loginOf, useWaiting } from '@/features/auth/form-helpers';
 import { keepSession, STEP_PATH, stepOf, type Session } from '@/features/auth/session';
 import { loadTelegramScript, telegramLaunchData } from './telegram';
 
@@ -72,7 +72,8 @@ export function TelegramStartPage(): React.JSX.Element {
     return <Navigate to="/sign-in" />;
   }
 
-  const typedLogin = login.trim();
+  // Task 11.46: trimmed and lower case, as on the sign-in page.
+  const typedLogin = loginOf(login);
   const loginError = checked && typedLogin === '' ? t('signIn.loginMissing') : undefined;
   const passwordError = checked && password === '' ? t('signIn.passwordMissing') : undefined;
 

@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { dailyAttendance } from '@sodiq/calc';
+import type { AttendanceCell } from '@sodiq/calc';
+import { attendanceCellOf, attendanceCounts } from '../family-attendance.js';
 import {
   DIGEST_TEXTS,
   DIGEST_TIME_ZONE,
@@ -632,7 +633,7 @@ export class DigestService {
     from: Date,
     until: Date,
   ): Promise<{ held: number; counts: AttendanceSummary }> {
-    const cells: { mark: 0 | 1 | 2 | 3 | null; exempt: boolean }[] = [];
+    const cells: AttendanceCell[] = [];
     for (const span of spans) {
       const lessons = await this.results.familyLessons(
         span.branchId,
@@ -656,25 +657,16 @@ export class DigestService {
       for (const lesson of lessons) {
         const start = startOf.get(lesson.lessonId);
         if (start === undefined || start < from.getTime() || start >= until.getTime()) continue;
-        const exempt = lesson.mark === 4 || lesson.mark === 5;
-        const mark =
-          lesson.mark === 0 || lesson.mark === 1 || lesson.mark === 2 || lesson.mark === 3
-            ? lesson.mark
-            : null;
-        cells.push({ mark: exempt ? null : mark, exempt });
+        cells.push(attendanceCellOf(lesson.mark));
       }
     }
-    const figure = dailyAttendance(cells);
+    // One mapping and one count with the portal's Attendance page (task 11.46).
+    const counts = attendanceCounts(cells);
     return {
       // Exempt lessons are left out: a period of exempt lessons only is nothing new (spec review
       // of the code, should-fix 1).
-      held: figure.marked + figure.unmarked,
-      counts: {
-        marked: figure.marked,
-        attended: figure.attended,
-        late: cells.filter((cell) => !cell.exempt && cell.mark === 2).length,
-        unmarked: figure.unmarked,
-      },
+      held: counts.marked + counts.unmarked,
+      counts,
     };
   }
 }

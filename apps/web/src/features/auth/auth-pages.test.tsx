@@ -83,6 +83,25 @@ describe('the sign-in page', () => {
     expect(screen.getByLabelText(en.signIn.password).getAttribute('type')).toBe('password');
   });
 
+  // Task 11.46: a phone that capitalised the first letter of the login.
+  it('sends a login typed in capitals in lower case', async () => {
+    const calls = fakeApi({
+      'GET /api/auth/session': signedOut,
+      'POST /api/auth/sign-in': () => json(sessionOf({ login: 'a.karimov' })),
+    });
+    renderApp('/sign-in');
+    await heading(en.signIn.title);
+    type(en.signIn.login, ' A.Karimov ');
+    type(en.signIn.password, 'The-Password-1');
+    press(en.signIn.submit);
+    expect(await heading(en.home.title)).toBeDefined();
+    expect(calls.find((call) => call.route === 'POST /api/auth/sign-in')?.body).toEqual({
+      login: 'a.karimov',
+      // The password is sent as typed.
+      password: 'The-Password-1',
+    });
+  });
+
   it('sends login and password without the switch, and opens the home page', async () => {
     const calls = fakeApi({
       'GET /api/auth/session': signedOut,
@@ -345,6 +364,13 @@ describe('the password page', () => {
     fill('the-first-password', 'a-new-password-73');
     press(en.password.submit);
 
+    // Task 11.46: "Password changed" on the forced frame before going on.
+    const done = await screen.findByText(en.password.changedForced);
+    expect(done.closest('[role="status"]')).not.toBeNull();
+    expect(screen.getByRole('heading', { name: en.password.titleForced })).toBeDefined();
+    expect(screen.queryByRole('link', { name: en.account.title })).toBeNull();
+    press(en.password.continue);
+
     expect(await heading(en.setUp.title)).toBeDefined();
     expect(calls.find((call) => call.route === 'POST /api/auth/password')?.body).toEqual({
       currentPassword: 'the-first-password',
@@ -434,6 +460,9 @@ describe('the password page', () => {
 
     fill('the-first-password', 'a-new-password-73');
     press(en.password.submit);
+    // Task 11.46: "Password changed" first.
+    await screen.findByText(en.password.changedForced);
+    press(en.password.continue);
 
     await heading(en.home.title);
     expect(screen.getByText(en.layout.notTrusted)).toBeDefined();
@@ -785,5 +814,264 @@ describe('the sign-in page as a brand moment', () => {
     expect(title.className).toContain('font-brand');
     expect(screen.getByText(en.code.text)).toBeDefined();
     expect(screen.getByText(en.brand.slogan)).toBeDefined();
+  });
+});
+
+describe('the password fields (task 11.46, item 1)', () => {
+  const PASSWORD_PAGES: [string, string, () => Response][] = [
+    ['/sign-in', en.signIn.title, () => signedOut()],
+    ['/password', en.password.titleForced, () => json(sessionOf({ mustChangePassword: true }))],
+    ['/account/password', en.password.titleOwn, () => json(sessionOf())],
+  ];
+
+  it.each(PASSWORD_PAGES)(
+    'on %s: no auto-capitalise, no autocorrect, no spell-check on any password field',
+    async (path, title, session) => {
+      fakeApi({ 'GET /api/auth/session': session });
+      renderApp(path);
+      await heading(title);
+      const fields = [...document.querySelectorAll<HTMLInputElement>('input[type="password"]')];
+      expect(fields.length).toBeGreaterThan(0);
+      for (const field of fields) {
+        expect(field.getAttribute('autocapitalize')).toBe('none');
+        expect(field.getAttribute('autocorrect')).toBe('off');
+        expect(field.getAttribute('spellcheck')).toBe('false');
+      }
+    },
+  );
+
+  it.each([
+    ['/password', en.password.titleForced, true],
+    ['/account/password', en.password.titleOwn, false],
+  ] as const)(
+    'on %s: a hidden login field before the passwords, so the browser saves under the account',
+    async (path, title, forced) => {
+      fakeApi({
+        'GET /api/auth/session': () =>
+          json(sessionOf({ login: 'n.yusupova', mustChangePassword: forced })),
+      });
+      renderApp(path);
+      await heading(title);
+      const form = document.querySelector('form');
+      const login = form?.querySelector<HTMLInputElement>('input[autocomplete="username"]');
+      expect(login?.value).toBe('n.yusupova');
+      expect(login?.hidden).toBe(true);
+      expect(login?.readOnly).toBe(true);
+      const all = [...(form?.querySelectorAll('input') ?? [])];
+      const firstPassword = all.findIndex((one) => one.getAttribute('type') === 'password');
+      expect(all.indexOf(login as HTMLInputElement)).toBeLessThan(firstPassword);
+    },
+  );
+
+  it('warns of Cyrillic letters, Uzbek ones too, beside the rule, and sends nothing', async () => {
+    const calls = fakeApi({
+      'GET /api/auth/session': () => json(sessionOf({ mustChangePassword: true })),
+    });
+    renderApp('/password');
+    await heading(en.password.titleForced);
+    expect(screen.queryByText(en.password.cyrillic)).toBeNull();
+    type(en.password.new, 'пароль12');
+    expect(screen.getByText(en.password.cyrillic)).toBeDefined();
+    // The rule stays under the field with the warning.
+    expect(screen.getByText('At least 8 characters.')).toBeDefined();
+    type(en.password.new, 'ўқиш2026');
+    expect(screen.getByText(en.password.cyrillic)).toBeDefined();
+    type(en.password.new, 'parol2026');
+    expect(screen.queryByText(en.password.cyrillic)).toBeNull();
+    expect(calls.map((call) => call.route)).toEqual(['GET /api/auth/session']);
+  });
+
+  it('warns while Caps Lock is on, from a key and from a click, and sends nothing', async () => {
+    const calls = fakeApi({ 'GET /api/auth/session': signedOut });
+    renderApp('/sign-in');
+    await heading(en.signIn.title);
+    const field = screen.getByLabelText(en.signIn.password);
+    const withCaps = (on: boolean) => ({
+      getModifierState: (key: string) => key === 'CapsLock' && on,
+    });
+    const key = new KeyboardEvent('keydown', { key: 'A', bubbles: true });
+    Object.assign(key, withCaps(true));
+    fireEvent(field, key);
+    expect(screen.getByText(en.password.capsLock)).toBeDefined();
+    const up = new KeyboardEvent('keyup', { key: 'a', bubbles: true });
+    Object.assign(up, withCaps(false));
+    fireEvent(field, up);
+    expect(screen.queryByText(en.password.capsLock)).toBeNull();
+    const click = new MouseEvent('pointerdown', { bubbles: true });
+    Object.assign(click, withCaps(true));
+    fireEvent(field, click);
+    expect(screen.getByText(en.password.capsLock)).toBeDefined();
+    expect(calls.map((call) => call.route)).toEqual(['GET /api/auth/session']);
+  });
+});
+
+describe('the outcome of a forced change (task 11.46, item 1)', () => {
+  const fill = () => {
+    type(en.password.currentOneTime, 'the-first-password');
+    type(en.password.new, 'a-new-password-73');
+    type(en.password.repeat, 'a-new-password-73');
+    press(en.password.submit);
+  };
+
+  it('keeps "Password changed" when the route is checked again before Continue (a parent)', async () => {
+    let session = sessionOf({
+      kind: 'parent',
+      mustChangePassword: true,
+      assignments: [],
+      branches: [],
+    });
+    fakeApi({
+      'GET /api/auth/session': () => json(session),
+      'POST /api/auth/password': () => {
+        session = sessionOf({ kind: 'parent', assignments: [], branches: [] });
+        return nothing();
+      },
+      'GET /api/portal/children': () => json({ children: [] }),
+    });
+    const { router } = renderApp('/password');
+    await heading(en.password.titleForced);
+    fill();
+    await screen.findByText(en.password.changedForced);
+    // The live connection's end or a refused call checks the route again (`shell.tsx`).
+    await router.invalidate();
+    expect(router.state.location.pathname).toBe('/password');
+    expect(screen.getByText(en.password.changedForced)).toBeDefined();
+    press(en.password.continue);
+    await waitFor(() => {
+      expect(router.state.location.pathname).not.toBe('/password');
+    });
+    // Once gone on, the address follows the session again.
+    await router.navigate({ to: '/password' });
+    await waitFor(() => {
+      expect(router.state.location.pathname).not.toBe('/password');
+    });
+  });
+
+  it('says the password was NOT changed when the answer is lost and the change is still owed', async () => {
+    fakeApi({
+      'GET /api/auth/session': () => json(sessionOf({ mustChangePassword: true })),
+      'POST /api/auth/password': () => {
+        throw new TypeError('Failed to fetch');
+      },
+    });
+    renderApp('/password');
+    await heading(en.password.titleForced);
+    fill();
+    const alert = await screen.findByText(en.password.notChanged);
+    expect(alert.closest('[role="alert"]')).not.toBeNull();
+    // The typed values stay.
+    expect(screen.getByLabelText<HTMLInputElement>(en.password.new).value).toBe(
+      'a-new-password-73',
+    );
+  });
+
+  it('says the password was NOT changed after a fault of the server', async () => {
+    fakeApi({
+      'GET /api/auth/session': () => json(sessionOf({ mustChangePassword: true })),
+      'POST /api/auth/password': () => refusal('internal_error', 500),
+    });
+    renderApp('/password');
+    await heading(en.password.titleForced);
+    fill();
+    expect(await screen.findByText(en.password.notChanged)).toBeDefined();
+  });
+
+  it('says "Password changed" when the answer is lost but the change stood', async () => {
+    let session = sessionOf({ mustChangePassword: true });
+    fakeApi({
+      'GET /api/auth/session': () => json(session),
+      'POST /api/auth/password': () => {
+        session = sessionOf();
+        throw new TypeError('Failed to fetch');
+      },
+    });
+    renderApp('/password');
+    await heading(en.password.titleForced);
+    fill();
+    expect(await screen.findByText(en.password.changedForced)).toBeDefined();
+    expect(screen.queryByText(en.password.notChanged)).toBeNull();
+    press(en.password.continue);
+    expect(await heading(en.home.title)).toBeDefined();
+  });
+
+  it('says it cannot tell when the session cannot be read again either', async () => {
+    let lost = false;
+    fakeApi({
+      'GET /api/auth/session': () => {
+        if (lost) throw new TypeError('Failed to fetch');
+        return json(sessionOf({ mustChangePassword: true }));
+      },
+      'POST /api/auth/password': () => {
+        lost = true;
+        throw new TypeError('Failed to fetch');
+      },
+    });
+    renderApp('/password');
+    await heading(en.password.titleForced);
+    fill();
+    expect(await screen.findByText(en.password.notKnown)).toBeDefined();
+  });
+
+  it('names the wait of "too many attempts" and does not say NOT changed', async () => {
+    fakeApi({
+      'GET /api/auth/session': () => json(sessionOf({ mustChangePassword: true })),
+      'POST /api/auth/password': () => refusal('too_many_attempts', 429, 30),
+    });
+    renderApp('/password');
+    await heading(en.password.titleForced);
+    fill();
+    expect(await screen.findByText('Try again in 30 seconds.', { exact: false })).toBeDefined();
+    expect(screen.queryByText(en.password.notChanged)).toBeNull();
+    expect(button(en.password.submit).disabled).toBe(true);
+  });
+
+  it('keeps its own text for a wrong current password', async () => {
+    fakeApi({
+      'GET /api/auth/session': () => json(sessionOf({ mustChangePassword: true })),
+      'POST /api/auth/password': () => refusal('current_password_wrong', 400),
+    });
+    renderApp('/password');
+    await heading(en.password.titleForced);
+    fill();
+    expect(await screen.findByText(en.errors.current_password_wrong)).toBeDefined();
+    expect(screen.queryByText(en.password.notChanged)).toBeNull();
+  });
+
+  it('lands on sign-in saying the password was NOT changed when the session ended', async () => {
+    let signedIn = true;
+    fakeApi({
+      'GET /api/auth/session': () =>
+        signedIn ? json(sessionOf({ mustChangePassword: true })) : signedOut(),
+      'POST /api/auth/password': () => {
+        signedIn = false;
+        return signedOut();
+      },
+    });
+    renderApp('/password');
+    await heading(en.password.titleForced);
+    fill();
+    expect(await heading(en.signIn.title)).toBeDefined();
+    const alert = await screen.findByText(en.signIn.passwordNotChanged);
+    expect(alert.closest('[role="alert"]')).not.toBeNull();
+    expect(screen.queryByText(en.signIn.sessionEnded)).toBeNull();
+  });
+
+  it('still says "session ended" for any other call that finds the session over', async () => {
+    let signedIn = true;
+    fakeApi({
+      'GET /api/auth/session': () => (signedIn ? json(sessionOf()) : signedOut()),
+      'POST /api/auth/password': () => {
+        signedIn = false;
+        return signedOut();
+      },
+    });
+    renderApp('/account/password');
+    await heading(en.password.titleOwn);
+    type(en.password.current, 'the-old-password');
+    type(en.password.new, 'a-new-password-73');
+    type(en.password.repeat, 'a-new-password-73');
+    press(en.password.submit);
+    expect(await screen.findByText(en.signIn.sessionEnded)).toBeDefined();
+    expect(screen.queryByText(en.signIn.passwordNotChanged)).toBeNull();
   });
 });

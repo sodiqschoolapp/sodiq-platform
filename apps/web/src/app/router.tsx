@@ -29,7 +29,13 @@ import { CodePage } from '@/features/auth/code-page';
 import { ForgotPasswordPage } from '@/features/auth/forgot-password-page';
 import { ResetPasswordPage } from '@/features/auth/reset-password-page';
 import { PasswordPage } from '@/features/auth/password-page';
-import { sessionQuery, STEP_PATH, stepOf, type Step } from '@/features/auth/session';
+import {
+  PASSWORD_CHANGED_KEY,
+  sessionQuery,
+  STEP_PATH,
+  stepOf,
+  type Step,
+} from '@/features/auth/session';
 import { SetUpPage } from '@/features/auth/set-up-page';
 import { SampleListPage, sampleSearch } from '@/features/sample/sample-list-page';
 import { BranchPage } from '@/features/setup/branch-page';
@@ -189,13 +195,15 @@ const signInRoute = createRoute({
   path: '/sign-in',
   // `ended`: the session was over when the person tried to go on;
   // `password_changed`: a new password was chosen with a reset link (2.3c-2);
-  // `signed_out`: the person signed out, or removed this trusted device (2.7a).
+  // `signed_out`: the person signed out, or removed this trusted device (2.7a);
+  // `password_not_changed`: the session ended during the forced password change (11.46).
   validateSearch: (
     search: Record<string, unknown>,
-  ): { reason?: 'ended' | 'password_changed' | 'signed_out' } =>
+  ): { reason?: 'ended' | 'password_changed' | 'signed_out' | 'password_not_changed' } =>
     search.reason === 'ended' ||
     search.reason === 'password_changed' ||
-    search.reason === 'signed_out'
+    search.reason === 'signed_out' ||
+    search.reason === 'password_not_changed'
       ? { reason: search.reason }
       : {},
   beforeLoad: only('sign_in'),
@@ -238,6 +246,10 @@ const passwordRoute = createRoute({
   // page is inside the layout (task 0.8d); a bookmark of this address still
   // lands there.
   beforeLoad: async ({ context }): Promise<void> => {
+    // Task 11.46: "Password changed" stays until Continue.
+    if (context.queryClient.getQueryData(PASSWORD_CHANGED_KEY) === true) {
+      return;
+    }
     const step = stepOf(await context.queryClient.fetchQuery(sessionQuery));
     if (step === 'none') {
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router's way to redirect

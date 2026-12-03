@@ -145,6 +145,60 @@ describe('the Assistant settings page', () => {
     });
   });
 
+  // Task 11.46, item 3: the search folds spellings as every other search (kh, x and h; oʻ and gʻ;
+  // Cyrillic).
+  it('finds an action by any spelling of its name or its area', async () => {
+    fakeApi({
+      'GET /api/auth/session': () => json(admin()),
+      'GET /api/assistant/status': () =>
+        json({ available: true, refusal: null, questionsLeftToday: 30, files: false }),
+      'GET /api/setup/school-settings/assistant': () => json(SETTINGS),
+      'GET /api/assistant/actions': () =>
+        json({
+          ...CATALOGUE,
+          roles: [
+            {
+              role: 'super_admin',
+              areas: [
+                ...(CATALOGUE.roles[0]?.areas ?? []),
+                {
+                  area: 'academic_years',
+                  on: true,
+                  actions: [
+                    action(
+                      'POST /api/setup/academic-years',
+                      'AcademicYearsController_create',
+                      true,
+                    ),
+                  ],
+                },
+              ],
+            },
+            ...CATALOGUE.roles.slice(1),
+          ],
+        }),
+    });
+    renderApp('/setup/assistant', 'uz');
+    const actions = within(
+      await screen.findByRole('region', { name: uz.assistant.settingsPage.actions }),
+    );
+    await actions.findByText(uz.assistant.areas.academic_years);
+    const search = actions.getByLabelText(uz.assistant.settingsPage.search);
+    // "Oʻquv yillari" typed with an ASCII apostrophe, without one, and in Cyrillic.
+    for (const typed of ["o'quv", 'oquv yilini', 'Ўқув']) {
+      fireEvent.change(search, { target: { value: typed } });
+      expect(actions.queryByText(uz.assistant.areas.academic_years), typed).not.toBeNull();
+      expect(actions.queryByText(uz.assistant.areas.rooms), typed).toBeNull();
+    }
+    // "Xona qoʻshish" typed with h and with kh for x ("Binolar va xonalar"), as "Xafizulloh"
+    // finds "Khafizulloh".
+    for (const typed of ['hona', 'khona', 'Хона']) {
+      fireEvent.change(search, { target: { value: typed } });
+      expect(actions.queryByText(uz.assistant.areas.rooms), typed).not.toBeNull();
+      expect(actions.queryByText(uz.assistant.areas.academic_years), typed).toBeNull();
+    }
+  });
+
   it('names the areas and actions in Uzbek and Russian too', async () => {
     for (const [language, texts] of [
       ['uz', uz],

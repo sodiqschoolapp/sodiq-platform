@@ -282,6 +282,20 @@ export function searchKey(value: string): string {
 }
 
 /**
+ * Whether every typed word is found in the texts, folded as every list folds them (`searchWords`
+ * and `spellingKey`: kh, x and h; oʻ and gʻ; Cyrillic). True when nothing is typed. For a search
+ * that is not a `ListPage` (the people picker of Integration keys, Assistant settings; task 11.46).
+ */
+export function findsEveryWord(typed: string, texts: readonly string[]): boolean {
+  const words = searchWords(typed);
+  if (words === null) {
+    return true;
+  }
+  const haystack = searchKey(texts.join('\n'));
+  return words.every((word) => haystack.includes(word));
+}
+
+/**
  * The rows of a list that match its search and filters, in its order
  * (docs/spec/12-ux-standards.md, Lists). A filter with nothing chosen applies
  * its `defaultValue`. A filter or a sort column the list does not have, or a

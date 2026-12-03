@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { AttendanceCell } from '@sodiq/calc';
 import {
   portalAttendanceWeekSchema,
   portalGradesSchema,
@@ -11,6 +12,8 @@ import {
 import { Transactions, type Transaction } from '../../database/transactions.js';
 import { StudentResultsService } from '../results/student-results.service.js';
 import { lessonTimes } from './portal-grades.query.js';
+import { journalRows, slotNumbers } from '../journal/journal-grid.query.js';
+import { attendanceCellOf, attendanceCounts } from './family-attendance.js';
 import {
   pastAttendanceOf,
   pastMarkBranches,
@@ -327,6 +330,9 @@ export class PortalGradesService {
     const first = scope.dates[0] ?? scope.today;
     const last = scope.dates[scope.dates.length - 1] ?? scope.today;
     const lessons = [];
+    // Task 11.46: the cells of the week's held platform lessons, counted by `packages/calc` as the
+    // digest counts its period; past marks from before go-live are never counted (`10`).
+    const held: AttendanceCell[] = [];
     // Task 11.26: the past marks of the week, by date, subject and lesson number, with no time.
     const pastBranches = await this.transactions.run([], (transaction) =>
       pastMarkBranches(transaction, accountId, scope.child.id),
@@ -341,6 +347,7 @@ export class PortalGradesService {
           start: null,
           end: null,
           lessonNumber: one.lessonNumber,
+          soat: null,
           subject: {
             id: one.subject.id,
             names: one.subject.names,
@@ -366,8 +373,33 @@ export class PortalGradesService {
           .where('id', '=', span.branchId)
           .executeTakeFirstOrThrow();
         const times = await lessonTimes(transaction, ids, branch.time_zone);
+        const timeOf = new Map(times.map((row) => [row.id, row]));
+        // Task 11.46: the soat of each lesson as its journal gives it (`slotNumbers`, task 11.41).
+        // The journal's own grades (`journalRows`), as the journal page gives `slotNumbers`.
+        const grades = new Map(
+          (
+            await journalRows(transaction, span.branchId, {
+              journalIds: [...new Set(found.map((one) => one.journalId))],
+            })
+          ).flatMap((journal) =>
+            journal.grades.length === 0 ? [] : [[journal.id, Math.min(...journal.grades)] as const],
+          ),
+        );
+        const soats = new Map<string, number>();
+        for (const grade of new Set(grades.values())) {
+          const ofGrade = found.flatMap((one) => {
+            const time = timeOf.get(one.lessonId);
+            return grades.get(one.journalId) === grade && time !== undefined
+              ? [{ id: one.lessonId, date: one.date, start: time.start_minutes }]
+              : [];
+          });
+          for (const [id, soat] of await slotNumbers(transaction, span.branchId, grade, ofGrade)) {
+            soats.set(id, soat);
+          }
+        }
         return {
-          times: new Map(times.map((row) => [row.id, row])),
+          times: timeOf,
+          soats,
           comments: await parentsComments(transaction, scope.child.id, ids),
         };
       });
@@ -377,11 +409,14 @@ export class PortalGradesService {
       for (const one of found) {
         const time = read.times.get(one.lessonId);
         if (time === undefined) continue;
+        // `familyLessons` reads the held lessons only (`10`: "the lessons held").
+        held.push(attendanceCellOf(one.mark));
         lessons.push({
           date: one.date,
           start: time.start_minutes,
           end: time.end_minutes,
           lessonNumber: null,
+          soat: read.soats.get(one.lessonId) ?? null,
           subject: {
             id: one.subject.id,
             names: one.subject.names,
@@ -406,6 +441,7 @@ export class PortalGradesService {
       today: scope.today,
       monday: first,
       lessons,
+      summary: attendanceCounts(held),
     });
   }
 }

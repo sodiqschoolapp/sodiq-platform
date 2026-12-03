@@ -15,7 +15,8 @@ import {
 // at phone width a mother of two children signs in, sees the first child's week, opens the
 // homework, and switches to the other child. Task 11.3, pull request #296: back on the first
 // child, the Grades, the Attendance and the Rating pages. All names are invented.
-test.use({ viewport: { width: 390, height: 844 } });
+// Task 11.46: 375 px, the narrowest phone the task names.
+test.use({ viewport: { width: 375, height: 667 } });
 
 test('a parent opens the timetable and the homework of both children, then the grades and attendance, at phone width', async ({
   page,
@@ -120,6 +121,21 @@ test('a parent opens the timetable and the homework of both children, then the g
   }
   await expect(late.first()).toBeVisible();
   await expect(page.getByText(/Staff only/)).toHaveCount(0);
+  // Task 11.46: the summary line as the digest writes it, and "Not marked yet" a muted line, never
+  // a tile. (The seeded lessons of this branch fall on no soat, so the soat beside the time is
+  // read by `portal-grades-pages.test.tsx` and the API test.)
+  await expect(page.locator('[data-attendance-summary]')).toHaveText(
+    /^(Attended .*lessons?.*\.|Missed .*\.|\d+ lessons? held; attendance not entered yet\.)$/,
+  );
+  await expect(page.locator('[data-count="unmarked"]')).toHaveCount(0);
+  if ((await page.locator('li [data-mark="unmarked"]').count()) > 0) {
+    await expect(page.locator('[data-not-marked]')).toHaveText(/^Not marked yet: \d+ lessons?$/);
+  }
+  expect(
+    await page.evaluate<boolean>(
+      '(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)()',
+    ),
+  ).toBe(false);
 
   // Task 11.6: Kamron's own place in the class and the class average, no other student.
   await openPortalPage(page, 'rating');

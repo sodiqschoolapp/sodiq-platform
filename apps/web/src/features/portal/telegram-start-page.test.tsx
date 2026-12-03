@@ -79,6 +79,57 @@ describe('the start page of the mini app', () => {
     });
   });
 
+  // Task 11.46: a login typed in capitals, a password field a phone leaves as typed, and the wait
+  // of "too many attempts" in its words.
+  it('sends a login typed in capitals in lower case, from a password field left as typed', async () => {
+    let signIns = 0;
+    const calls = fakeApi({
+      'GET /api/auth/session': () => refusal('not_signed_in', 401),
+      'POST /api/auth/sign-in': () => {
+        signIns += 1;
+        return signIns === 1 ? refusal('telegram_sign_in_needed', 401) : json(PARENT);
+      },
+      'GET /api/portal/children': () => json({ children: [] }),
+    });
+    renderApp('/portal/telegram');
+    const login = await screen.findByLabelText(en.signIn.login);
+    const password = screen.getByLabelText(en.signIn.password);
+    expect(password.getAttribute('autocapitalize')).toBe('none');
+    expect(password.getAttribute('autocorrect')).toBe('off');
+    expect(password.getAttribute('spellcheck')).toBe('false');
+    fireEvent.change(login, { target: { value: ' D.Karimova ' } });
+    fireEvent.change(password, { target: { value: 'Invented-password-12' } });
+    fireEvent.click(screen.getByRole('button', { name: en.signIn.submit }));
+    await screen.findByText(en.portal.noChild);
+    expect(calls.filter((call) => call.route === 'POST /api/auth/sign-in').at(-1)?.body).toEqual({
+      login: 'd.karimova',
+      password: 'Invented-password-12',
+      telegramInitData: LAUNCH,
+    });
+  });
+
+  it('names the wait of "too many attempts"', async () => {
+    let signIns = 0;
+    fakeApi({
+      'GET /api/auth/session': () => refusal('not_signed_in', 401),
+      'POST /api/auth/sign-in': () => {
+        signIns += 1;
+        return signIns === 1
+          ? refusal('telegram_sign_in_needed', 401)
+          : refusal('too_many_attempts', 429, 30);
+      },
+    });
+    renderApp('/portal/telegram');
+    fireEvent.change(await screen.findByLabelText(en.signIn.login), {
+      target: { value: 'd.karimova' },
+    });
+    fireEvent.change(screen.getByLabelText(en.signIn.password), {
+      target: { value: 'invented-password-12' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: en.signIn.submit }));
+    expect(await screen.findByText('Try again in 30 seconds.', { exact: false })).toBeDefined();
+  });
+
   it('says so when the chat is linked to another parent account', async () => {
     fakeApi({
       'GET /api/auth/session': () => refusal('not_signed_in', 401),
