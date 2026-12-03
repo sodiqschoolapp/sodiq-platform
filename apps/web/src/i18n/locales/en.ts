@@ -9099,7 +9099,6 @@ export const en = {
         attendance: 'Attendance',
         classwork: 'Classwork',
         homework: 'Homework',
-        numbered: '{{kind}} {{number}}',
         counter: '{{done}}/{{of}}',
       },
       marks: {
@@ -9136,6 +9135,32 @@ export const en = {
         filled_other: '{{count}} marked not graded.',
         skipped_one: '{{count}} left as it was.',
         skipped_other: '{{count}} left as they were.',
+      },
+      // Task 11.44: the topic saved while typing, the works of a kind inside its tab.
+      topicState: {
+        saving: 'Saving…',
+        saved: 'Saved',
+        notSaved: 'Not saved',
+        retry: 'Tap to try again',
+      },
+      topicUnsent: 'Topic of the lesson',
+      topicChanged: {
+        title: 'The topic was changed',
+        saved: 'Saved topic',
+        typed: 'Your topic',
+        saveMine: 'Save mine',
+        keepSaved: 'Keep the saved one',
+      },
+      topicDraft: 'Not saved: {{topic}}',
+      discard: 'Discard',
+      works: {
+        label: 'Works of this kind',
+        choose: 'Work',
+        option: '{{title}} · {{count}}',
+        new: {
+          classwork: 'New classwork',
+          homework: 'New homework',
+        },
       },
       status: {
         allSaved: 'All saved',

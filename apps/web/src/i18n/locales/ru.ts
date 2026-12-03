@@ -9675,7 +9675,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         attendance: 'Посещаемость',
         classwork: 'Классная работа',
         homework: 'Домашняя работа',
-        numbered: '{{kind}} {{number}}',
         counter: '{{done}}/{{of}}',
       },
       marks: {
@@ -9718,6 +9717,32 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         skipped_few: '{{count}} оставлены как были.',
         skipped_many: '{{count}} оставлены как были.',
         skipped_other: '{{count}} оставлены как были.',
+      },
+      // Task 11.44: the topic saved while typing, the works of a kind inside its tab.
+      topicState: {
+        saving: 'Сохраняется…',
+        saved: 'Сохранено',
+        notSaved: 'Не сохранено',
+        retry: 'Нажмите, чтобы повторить',
+      },
+      topicUnsent: 'Тема урока',
+      topicChanged: {
+        title: 'Тема была изменена',
+        saved: 'Сохранённая тема',
+        typed: 'Ваша тема',
+        saveMine: 'Сохранить мою',
+        keepSaved: 'Оставить сохранённую',
+      },
+      topicDraft: 'Не сохранено: {{topic}}',
+      discard: 'Отбросить',
+      works: {
+        label: 'Работы этого вида',
+        choose: 'Работа',
+        option: '{{title}} · {{count}}',
+        new: {
+          classwork: 'Новая классная работа',
+          homework: 'Новая домашняя работа',
+        },
       },
       status: {
         allSaved: 'Всё сохранено',
