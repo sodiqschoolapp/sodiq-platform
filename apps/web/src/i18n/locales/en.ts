@@ -763,6 +763,7 @@ export const en = {
       'The timetable of this class, teacher or room is not among those your role can see. Choose one from the list.',
     journal_scope:
       'This journal is not among those your role can read. Open one from the Journals page.',
+    tutor_contacts_scope: 'The Tutor of this class is shown only to the teachers of the class.',
     journal_export_scope:
       'This export is not among those your role can make: teachers export their own journals, and the branch export is for the Principal, the Academic Vice Principal and the Super Admin.',
     journal_month_outside: 'This month has no day of the quarter. Choose a month of the quarter.',
@@ -1683,6 +1684,7 @@ export const en = {
       ClassTransfersController_undo: 'Undo a class move',
       ClassesController_archive: 'Archive a class',
       ClassesController_candidates: 'Read the Tutor candidates',
+      TutorContactsController_read: 'Read the Tutor and their phone of a class you teach',
       ClassesController_create: 'Add a class',
       ClassesController_detail: 'Read a class',
       ClassesController_edit: 'Change a class',
@@ -6099,6 +6101,17 @@ export const en = {
     },
   },
   classes: {
+    // Task 11.47: the Tutor and their phone, for the teachers of the class.
+    tutorContacts: {
+      tutor: 'Tutor',
+      classTeacher: 'Class teacher',
+      acting_tutor: 'Acting Tutor',
+      acting_classTeacher: 'Acting Class teacher',
+      none_tutor: 'No Tutor',
+      none_classTeacher: 'No Class teacher',
+      noPhone: 'phone not on record',
+      retry: 'Try again',
+    },
     title: 'Classes',
     caption: 'Classes of the branch',
     add: 'New class',

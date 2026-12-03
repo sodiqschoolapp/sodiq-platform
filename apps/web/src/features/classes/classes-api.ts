@@ -6,6 +6,7 @@ import {
   classPlacementResultSchema,
   classTutorPreviewSchema,
   tutorCandidateListSchema,
+  tutorContactsSchema,
   type ClassCreate,
   type ClassEdit,
   type ClassPlacement,
@@ -179,3 +180,27 @@ export const endTutor = (id: string, tutorId: string, end: ClassTutorEnd) =>
       body: end,
     }),
   ).then((answer) => classDetailSchema.parse(answer));
+
+/**
+ * The Tutor and their phone of the classes of a journal or of a lesson (task 11.47): the line
+ * under the journal's title and in a lesson's details. The server decides the classes the person
+ * teaches; a refusal shows nothing.
+ */
+export const tutorContactsQuery = (
+  branchId: string | null,
+  of: { journalId: string } | { lessonId: string },
+  enabled: boolean,
+) =>
+  queryOptions({
+    queryKey: [...classesKey(branchId), 'tutor-contacts', of],
+    queryFn: async () =>
+      tutorContactsSchema.parse(
+        await answerOf(
+          api.GET('/api/classes/tutor-contacts', {
+            params: { header: branchHeader(), query: of },
+          }),
+        ),
+      ),
+    enabled: enabled && branchId !== null,
+    retry: false,
+  });

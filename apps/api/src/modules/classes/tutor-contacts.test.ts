@@ -435,12 +435,27 @@ describe('the Tutor and their phone for the teachers of the class', () => {
       expect(refused.status, role).toBe(403);
       expect(codeOf(refused)).toBe('permission_denied');
     }
-    // A Head Teacher of the subject who teaches nothing: let in by the guard, refused by the route.
-    const head = await account();
-    await give(head, { role: 'head_teacher', branchId: x.branch, subjectIds: [x.subject] });
-    const refused = await readAs(head, x.branch, `journalId=${x.journal}`);
-    expect(refused.status).toBe(403);
-    expect(codeOf(refused)).toBe('tutor_contacts_scope');
+    // A Head Teacher and a Senior Head Teacher of the subject who teach nothing: let in by the
+    // guard, refused by the route; their subjects give nothing.
+    for (const role of ['head_teacher', 'senior_head_teacher'] as const) {
+      const head = await account();
+      await give(head, {
+        role,
+        ...(role === 'head_teacher' ? { branchId: x.branch } : {}),
+        subjectIds: [x.subject],
+      });
+      const refused = await readAs(head, x.branch, `journalId=${x.journal}`);
+      expect(refused.status, role).toBe(403);
+      expect(codeOf(refused)).toBe('tutor_contacts_scope');
+    }
+    // The Class teacher of a class of grade 3, who teaches nothing: refused the same way.
+    const small = await load.classes.schoolClass(x.branch, x.year, { grade: 3 });
+    const classTeacher = await account();
+    await load.teacher(x.branch, { accountId: classTeacher.account.id });
+    await load.tutorOf(x.branch, small, classTeacher.account.id);
+    const refusedClassTeacher = await readAs(classTeacher, x.branch, `lessonId=${x.lesson}`);
+    expect(refusedClassTeacher.status).toBe(403);
+    expect(codeOf(refusedClassTeacher)).toBe('tutor_contacts_scope');
   });
 
   it('9. gives a Tutor with no Teacher role who teaches the class, and a Class teacher who also teaches, the Tutor', async () => {

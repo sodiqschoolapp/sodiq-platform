@@ -756,6 +756,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     timetable_view_scope:
       'Расписание этого класса, учителя или кабинета недоступно вашей роли. Выберите из списка.',
     journal_scope: 'Этот журнал недоступен вашей роли. Откройте журнал со страницы «Журналы».',
+    tutor_contacts_scope: 'Тьютор этого класса виден только учителям класса.',
     journal_export_scope:
       'Этот экспорт недоступен вашей роли: учитель экспортирует свои журналы, а экспорт филиала доступен директору, заместителю директора по учебной работе и суперадминистратору.',
     journal_month_outside: 'В этом месяце нет ни одного дня четверти. Выберите месяц четверти.',
@@ -1684,6 +1685,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       ClassTransfersController_undo: 'Вернуть перевод в класс',
       ClassesController_archive: 'Архивировать класс',
       ClassesController_candidates: 'Кандидаты в тьюторы',
+      TutorContactsController_read: 'Тьютор и его телефон для класса, где вы преподаёте',
       ClassesController_create: 'Добавить класс',
       ClassesController_detail: 'Карточка класса',
       ClassesController_edit: 'Изменить класс',
@@ -6442,6 +6444,17 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     },
   },
   classes: {
+    // Task 11.47: the Tutor and their phone, for the teachers of the class.
+    tutorContacts: {
+      tutor: 'Тьютор',
+      classTeacher: 'Классный руководитель',
+      acting_tutor: 'Исполняющий обязанности тьютора',
+      acting_classTeacher: 'Исполняющий обязанности классного руководителя',
+      none_tutor: 'Тьютор не назначен',
+      none_classTeacher: 'Классный руководитель не назначен',
+      noPhone: 'телефон не указан',
+      retry: 'Повторить',
+    },
     title: 'Классы',
     caption: 'Классы филиала',
     add: 'Новый класс',

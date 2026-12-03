@@ -10,6 +10,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { SECTION_TITLE } from '@/components/ui/control';
 import { useView } from '@/features/access/use-view';
 import { journalGridQuery, lessonCardQuery } from '@/features/journal/journal-api';
+import { TutorContacts } from '@/features/classes/tutor-contacts';
 import { SubjectSwatch, subjectTint } from '@/features/setup/subject-colour';
 import { schoolDateText, weekdayName } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -322,6 +323,9 @@ export function LessonDetails({
           </Line>
         )}
       </dl>
+      {/* Task 11.47: the Tutor of the lesson's class or classes at its start, and their phone, for
+          the teachers of the class. */}
+      {item.kind === 'lesson' && <TutorContacts of={{ lessonId: item.lesson.id }} />}
       {journal.failure !== null && (
         <p className="text-destructive" data-card-failed="">
           {failureText(t, journal.failure)}

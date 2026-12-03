@@ -78,7 +78,15 @@ const branch = (
 
 const SEEN = 'body:journalEntries.seen[].id';
 
+// Task 11.47: the journal or the lesson whose classes' Tutors are read.
+const TC = 'src/modules/classes/tutor-contacts.test.ts';
+const TUTOR_CONTACTS = `${TC} > 2. refuses a class the teacher does not teach, and answers 404 for another branch and an unknown id`;
+
 export const CLASSES_IDS: RouteIds = {
+  'GET /api/classes/tutor-contacts': [
+    branch('query:journalId', 'journal', QUERY, [TUTOR_CONTACTS]),
+    branch('query:lessonId', 'lesson', QUERY, [TUTOR_CONTACTS]),
+  ],
   'POST /api/classes': [
     branch('body:mainRoomId', 'room', BODY, [CLASS_CREATE]),
     branch('body:academicYearId', 'academic year', BODY, [CLASS_CREATE]),
