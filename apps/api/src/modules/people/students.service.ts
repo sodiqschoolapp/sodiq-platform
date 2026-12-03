@@ -359,12 +359,18 @@ export class Students {
     });
   }
 
-  /** The list's rows of the branch as the list answers them, by surname, first name and UID. */
+  /**
+   * The list's rows of the branch as the list answers them, by surname, first name and UID.
+   * `everyRow`: every student of the branch, opened or not, for the export, which leaves out
+   * and counts the rows outside the exporter's scope itself (task 3.1c, decision 5 of pull
+   * request #90; task 11.48: the list no longer holds them for a Tutor).
+   */
   async listItems(
     transaction: Transaction,
     access: Access,
     branchId: string,
     today: SchoolDate,
+    everyRow = false,
   ): Promise<StudentListItem[]> {
     const readsFinancial = readerOf(access, 'student_financial') !== undefined;
     const rows = await transaction
@@ -397,8 +403,9 @@ export class Students {
     const scope = await studentPlaces(transaction, today, null);
     const merged = await this.mergedUidsByStudent(transaction);
     // A Teacher alone lists the students taught and no other (task 3.6a, L48,
-    // decision 12 of pull request #118).
-    const listsBranch = listsBranchStudents(access);
+    // decision 12 of pull request #118); a Tutor or Class teacher the students of
+    // own classes and those taught (task 11.48).
+    const listsBranch = everyRow || listsBranchStudents(access);
     return rows.flatMap((row) => {
       const places = scope.get(row.id) ?? NO_PLACES;
       const opens = readerOf(access, 'students', places) !== undefined;

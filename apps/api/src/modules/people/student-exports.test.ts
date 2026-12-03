@@ -212,7 +212,9 @@ describe('the student export, the consent list and the "No class" counter', () =
         const row = (await list(cookie)).students.find((item) => item.id === without.id);
         expect(row?.consentMissing, cookie).toBe(true);
       }
-      for (const cookie of [spiritual, tutor, headTeacher, seniorHeadTeacher]) {
+      // Task 11.48: the Tutor here holds no class and lists nobody; the rows of a Tutor are
+      // held by people/who-sees-what.test.ts.
+      for (const cookie of [spiritual, headTeacher, seniorHeadTeacher]) {
         const answer = await list(cookie);
         const row = answer.students.find((item) => item.id === without.id);
         expect(row?.consentMissing, cookie).toBeNull();

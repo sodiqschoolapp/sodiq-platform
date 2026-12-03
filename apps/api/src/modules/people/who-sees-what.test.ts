@@ -1,10 +1,16 @@
-import { studentDetailSchema, studentListSchema, studentSearchSchema } from '@sodiq/shared';
-import type { Response } from 'supertest';
+import {
+  BRANCH_HEADER,
+  studentDetailSchema,
+  studentListSchema,
+  studentSearchSchema,
+} from '@sodiq/shared';
+import request, { type Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { dayTemplatesKit, type DayTemplatesKit } from '../../testing/day-templates-kit.js';
 import { LoadKit } from '../../testing/load-kit.js';
 import { MembersKit } from '../../testing/members-kit.js';
 import { errorCode } from '../../testing/sign-in-kit.js';
+import { binary, fileOf } from '../../testing/xlsx-kit.js';
 
 const refusedWith = (response: Response, status: number, code: string) => {
   expect(response.status, JSON.stringify(response.body)).toBe(status);
@@ -68,6 +74,9 @@ describe('who sees what: the students a Teacher teaches', () => {
     const oxford = await load.classes.schoolClass(t.north, year, { name: 'Oxford' });
     const yale = await load.classes.schoolClass(t.north, year, { name: 'Yale' });
     harvard = await load.classes.schoolClass(t.north, year, { name: 'Harvard' });
+    yearId = year;
+    oxfordId = oxford;
+    yaleId = yale;
     const nextOxford = await load.classes.schoolClass(t.north, planned, { name: 'Oxford' });
     const maths = await load.classes.subject({ grades: [7] });
     const english = await load.classes.subject({ grades: [7] });
@@ -204,6 +213,9 @@ describe('who sees what: the students a Teacher teaches', () => {
   });
 
   let olderTeacher: string;
+  let yearId: string;
+  let oxfordId: string;
+  let yaleId: string;
   let tieTeacher: string;
   let tutorTeacher: string;
   let classTeacher: string;
@@ -356,9 +368,9 @@ describe('who sees what: the students a Teacher teaches', () => {
     it('reads a taught student of another class Basic only, and own class with Contact and the score', async () => {
       const list = await listed(tutorTeacher);
       expect(list.listScope).toBe('own_classes');
-      expect(list.students.map((one) => one.id)).toEqual(
-        expect.arrayContaining([classmate, taughtByBoth]),
-      );
+      // Task 11.48 (spec change of 3 December 2026, 02 Tutor): own class 7 Harvard and the
+      // student taught in 7 Princeton, no other student of the branch (was the whole branch).
+      expect(list.students.map((one) => one.id).sort()).toEqual([elsewhere, taughtByBoth].sort());
       // The row of a taught student of another class: Basic only.
       expect(list.students.find((one) => one.id === taughtByBoth)).toMatchObject({
         tutor: null,
@@ -408,6 +420,177 @@ describe('who sees what: the students a Teacher teaches', () => {
       // Neither taught nor of her class: refused.
       const refused = await get(`/api/people/students/${classmate}`, classTeacher);
       expect(refused.status, JSON.stringify(refused.body)).toBe(403);
+      // Task 11.48: her list is own class and the students she teaches, nobody else.
+      expect(await listedIds(classTeacher)).toEqual([inLondon, taughtByBoth].sort());
+    });
+  });
+
+  /** An export as the Export button sends it, the UIDs of its rows. */
+  const exportedUids = async (cookie: string, body: object): Promise<string[]> => {
+    const response = await request(t.kit.server)
+      .post('/api/people/students/export')
+      .set('Cookie', cookie)
+      .set(BRANCH_HEADER, t.north)
+      .send({ columns: ['uid'], search: '', filters: {}, ...body })
+      .buffer(true)
+      .parse(binary);
+    expect(response.status).toBe(200);
+    return (await fileOf(response)).sheet.rows.map((row) => String(row[0])).sort();
+  };
+  const uidsOf = async (ids: readonly string[]): Promise<string[]> =>
+    (
+      await t.database.migrator
+        .selectFrom('students')
+        .select('uid')
+        .where('id', 'in', [...ids])
+        .execute()
+    )
+      .map((row) => row.uid)
+      .sort();
+
+  // Task 11.48, review corrections 2 and 4: a Tutor who also teaches exports own class only,
+  // never the students taught; the photo (a Basic field) of a taught student is open.
+  describe('a Tutor who also teaches: the export and the photo', () => {
+    it('exports own class only, all rows or ticked, never a taught student', async () => {
+      expect(
+        await exportedUids(tutorTeacher, {
+          ids: [inClass, inGroup, classmate, elsewhere, taughtByBoth],
+          selection: 'matching',
+        }),
+      ).toEqual(await uidsOf([elsewhere]));
+      expect(
+        await exportedUids(tutorTeacher, {
+          ids: [elsewhere, taughtByBoth, classmate],
+          selection: 'ticked',
+        }),
+      ).toEqual(await uidsOf([elsewhere]));
+    });
+
+    it('opens the photo of own class and of a taught student, refuses any other', async () => {
+      // No photo stored: past the scope, 404.
+      for (const id of [elsewhere, taughtByBoth]) {
+        refusedWith(await get(`/api/people/students/${id}/photo`, tutorTeacher), 404, 'not_found');
+      }
+      refusedWith(
+        await get(`/api/people/students/${classmate}/photo`, tutorTeacher),
+        403,
+        'permission_denied',
+      );
+    });
+  });
+
+  // Task 11.48 (spec change of 3 December 2026; 02 Tutor: "Views the student list of own class
+  // or classes (view only; an acting Tutor also the acting class for that period) ... no other
+  // student of the branch"; Class teacher: "Own class"). Own classes are the Tutor and acting
+  // rows in force at the request (decision 4); the clock stands on 10 October 2026.
+  describe('a Tutor and a Class teacher who teach nothing: own classes only', () => {
+    let tutorAlone: string;
+    let former: string;
+    let actingNow: string;
+    let actingEnded: string;
+    let actingLater: string;
+    let classTeacherAlone: string;
+    let inParis: string;
+    let inSouth: string;
+    const from = new Date('2026-09-01T00:00:00+05:00');
+
+    /** A signed-in account with a staff record and the role, from 1 September. */
+    const holder = async (first: string, last: string, role: 'tutor' | 'class_teacher') => {
+      const browser = await t.kit.completeSession(first, last);
+      await load.teacher(t.north, { accountId: browser.account.id });
+      const given = await t.kit.giveRole(browser.account.id, {
+        role,
+        branchId: t.north,
+        validFrom: from,
+      });
+      return { cookie: browser.cookie, assignmentId: given.id };
+    };
+
+    beforeAll(async () => {
+      const own = await holder('Shoira', 'Nematova', 'tutor');
+      await load.classes.tutorRow(t.north, oxfordId, own.assignmentId, { from });
+      tutorAlone = own.cookie;
+      // 7 Yale: a Tutor whose row ended on 5 October, then acting Tutors before, now and later.
+      const ended = await holder('Bekzod', 'Hakimov', 'tutor');
+      await load.classes.tutorRow(t.north, yaleId, ended.assignmentId, {
+        from,
+        until: new Date('2026-10-05T00:00:00+05:00'),
+      });
+      former = ended.cookie;
+      const acting = async (first: string, last: string, start: string, until: string) => {
+        const one = await holder(first, last, 'tutor');
+        await load.classes.tutorRow(t.north, yaleId, one.assignmentId, {
+          kind: 'acting',
+          from: new Date(`${start}T00:00:00+05:00`),
+          until: new Date(`${until}T00:00:00+05:00`),
+        });
+        return one.cookie;
+      };
+      actingEnded = await acting('Dildora', 'Qahhorova', '2026-09-01', '2026-10-05');
+      actingNow = await acting('Javlon', 'Murodov', '2026-10-05', '2026-12-31');
+      actingLater = await acting('Kumush', 'Olimova', '2027-01-04', '2027-02-01');
+      // A Class teacher of 1 Paris who teaches nothing.
+      const paris = await load.classes.schoolClass(t.north, yearId, { grade: 1, name: 'Paris' });
+      inParis = await members.student(t.north, { grade: 1 });
+      await members.member({
+        branch: t.north,
+        classId: paris,
+        studentId: inParis,
+        from: '2026-09-01',
+      });
+      const teacherOfParis = await holder('Mohira', 'Azizova', 'class_teacher');
+      await load.classes.tutorRow(t.north, paris, teacherOfParis.assignmentId, { from });
+      classTeacherAlone = teacherOfParis.cookie;
+      inSouth = await members.student(t.south);
+    });
+
+    it('lists own class only: no other class of the branch, no other branch, nothing for an ended row', async () => {
+      const list = await listed(tutorAlone);
+      expect(list.listScope).toBe('own_classes');
+      expect(list.students.map((one) => one.id)).toEqual([inClass]);
+      expect(list.students[0]?.opens).toBe(true);
+      expect(await listedIds(tutorAlone)).not.toContain(inSouth);
+      // The row ended on 5 October: 7 Yale is not own any more.
+      expect(await listedIds(former)).toEqual([]);
+    });
+
+    it('lists the acting class only while acting', async () => {
+      expect(await listedIds(actingNow)).toEqual([inGroup, classmate, movingIn].sort());
+      expect(await listedIds(actingEnded)).toEqual([]);
+      expect(await listedIds(actingLater)).toEqual([]);
+    });
+
+    it('lists a Class teacher own class only', async () => {
+      const list = await listed(classTeacherAlone);
+      expect(list.listScope).toBe('own_classes');
+      expect(list.students.map((one) => one.id)).toEqual([inParis]);
+    });
+
+    it('refuses the counter of the branch and the photo of another class', async () => {
+      for (const cookie of [tutorAlone, classTeacherAlone]) {
+        refusedWith(await get('/api/people/students/no-class', cookie), 403, 'permission_denied');
+      }
+      refusedWith(await get(`/api/people/students/${inClass}/photo`, tutorAlone), 404, 'not_found');
+      refusedWith(
+        await get(`/api/people/students/${classmate}/photo`, tutorAlone),
+        403,
+        'permission_denied',
+      );
+    });
+
+    it('exports own class only, all rows or ticked', async () => {
+      expect(
+        await exportedUids(tutorAlone, {
+          ids: [inClass, inGroup, classmate, elsewhere, taughtByBoth],
+          selection: 'matching',
+        }),
+      ).toEqual(await uidsOf([inClass]));
+      expect(
+        await exportedUids(tutorAlone, {
+          ids: [inClass, classmate, elsewhere],
+          selection: 'ticked',
+        }),
+      ).toEqual(await uidsOf([inClass]));
     });
   });
 });

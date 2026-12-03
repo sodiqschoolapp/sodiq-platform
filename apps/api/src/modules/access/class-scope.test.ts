@@ -6,6 +6,7 @@ import {
   classesInScope,
   inClassScope,
   listsBranchStudents,
+  studentListScope,
   NO_PLACES,
   readsAsTeacherOnly,
   studentReaderOf,
@@ -182,16 +183,33 @@ describe('class scope', () => {
       expect(studentReaderOf(access, 'student_diagnostic', taught)).toBeUndefined();
       // The Tutor's own class is read as the Tutor.
       expect(readsAsTeacherOnly(access, { classIds: [HARVARD], groupIds: [] })).toBe(false);
-      expect(listsBranchStudents(access)).toBe(true);
+      // Task 11.48 (spec change of 3 December 2026, 02 Tutor: "no other student of the
+      // branch, except the students the Tutor teaches"): was the whole branch.
+      expect(listsBranchStudents(access)).toBe(false);
+      expect(studentListScope(access)).toBe('own_classes');
     });
 
-    it('lists the branch for every other reader of students', () => {
+    // Task 11.48: was "every reader but the Teacher lists the branch"; the Tutor and the Class
+    // teacher (own classes) join the Teacher (students taught).
+    it('lists the branch for every class-wide reader of students, own classes for the Tutor and Class teacher', () => {
       for (const role of ROLES) {
         const access = accessOf(held(role));
         const reads = PERMISSIONS.students[role].includes('view');
-        expect(listsBranchStudents(access), role).toBe(reads && role !== 'teacher');
+        const classWide = !['teacher', 'tutor', 'class_teacher'].includes(role);
+        expect(listsBranchStudents(access), role).toBe(reads && classWide);
         expect(readsAsTeacherOnly(access, NO_PLACES), role).toBe(false);
+        if (reads) {
+          expect(studentListScope(access), role).toBe(
+            classWide ? 'branch' : role === 'teacher' ? 'taught' : 'own_classes',
+          );
+        }
       }
+    });
+
+    it('lists the branch for a Tutor who is also a Head Teacher', () => {
+      const access = accessOf(held('tutor', [HARVARD]), held('head_teacher'));
+      expect(listsBranchStudents(access)).toBe(true);
+      expect(studentListScope(access)).toBe('branch');
     });
   });
 
