@@ -2238,6 +2238,7 @@ export const uz: Texts<'one' | 'other'> = {
       timetable: 'Dars jadvali',
       timetable_load: 'Dars yuklamasi hisoboti',
       timetable_views: 'Dars jadvalini koʻrish',
+      tutor_contacts: 'Tyutor va uning telefoni',
       vacancies: 'Vakansiyalar',
     },
     settings: {

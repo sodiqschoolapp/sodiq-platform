@@ -2215,6 +2215,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       timetable: 'Расписание',
       timetable_load: 'Отчёт о нагрузке',
       timetable_views: 'Просмотр расписания',
+      tutor_contacts: 'Тьютор и его телефон',
       vacancies: 'Вакансии',
     },
     settings: {

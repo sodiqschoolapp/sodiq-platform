@@ -2214,6 +2214,7 @@ export const en = {
       timetable: 'Timetable',
       timetable_load: 'Teaching load report',
       timetable_views: 'Timetable views',
+      tutor_contacts: 'Tutor and their phone',
       vacancies: 'Vacancies',
     },
     settings: {
