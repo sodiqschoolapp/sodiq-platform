@@ -437,6 +437,23 @@ describe('the personal data report', () => {
       );
     });
 
+    it('keeps "No name" for an account with no staff record (task 11.46, decision 2)', async () => {
+      // The Audit log names such an account by its login; the report, which leaves the school,
+      // does not.
+      const staffless = (await t.kit.newAccount('Sardor', 'Ergashev')).id;
+      const written = await entry({
+        branch: t.north,
+        action: 'student.edit',
+        actor: staffless,
+        record: { type: 'student', id: studentId },
+      });
+      const again = studentReportSchema.parse(ok(await report('students', studentId)));
+      expect(again.entries.find((one) => one.id === written)?.actor).toEqual({
+        id: staffless,
+        name: null,
+      });
+    });
+
     it('writes one export entry in the log of the branch of the request', async () => {
       const before = await t.entries('student.personal_data_report', studentId);
       ok(await report('students', studentId));

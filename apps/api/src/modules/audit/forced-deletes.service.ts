@@ -13,6 +13,7 @@ import { sql } from 'kysely';
 import { ApiException } from '../../http/api-exception.js';
 import { RequestKeys } from '../../database/request-keys.js';
 import { Transactions, transactionMoment, type Transaction } from '../../database/transactions.js';
+import { nameStafflessByLogin } from './staffless-logins.js';
 import type { Json } from '../../database/types.generated.js';
 import type { Access } from '../access/permission.guard.js';
 import { branchOf } from '../classes/classes.service.js';
@@ -144,6 +145,8 @@ export class ForcedDeleteStore {
           listName({ firstName: one.first_name ?? '', lastName: one.last_name ?? '' }),
         );
       }
+      // Task 11.46: a deleter with no staff record (a Super Admin account) by its login.
+      await nameStafflessByLogin(transaction, accounts, names);
     }
     const described = new Map<string, StoreDescription>();
     const byType = new Map<string, StoreRow[]>();
