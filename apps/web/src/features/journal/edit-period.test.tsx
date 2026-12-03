@@ -124,7 +124,11 @@ const gridOf = (old: EditLock, students = [student(1, 'Zokirov')]): JournalGrid 
   },
 });
 
-function open(grid: JournalGrid, role: 'teacher' | 'academic_vice_principal') {
+function open(
+  grid: JournalGrid,
+  role: 'teacher' | 'academic_vice_principal',
+  path = `/journal/${JOURNAL}`,
+) {
   const calls = fakeApi({
     'GET /api/auth/session': () => json(sessionOf({ assignments: [{ role, branchId: NORTH.id }] })),
     [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid),
@@ -138,8 +142,8 @@ function open(grid: JournalGrid, role: 'teacher' | 'academic_vice_principal') {
       });
     },
   });
-  renderApp(`/journal/${JOURNAL}`, 'en');
-  return calls;
+  const shell = renderApp(path, 'en');
+  return Object.assign(calls, { shell });
 }
 
 const posts = (calls: ReturnType<typeof fakeApi>, route: string) =>
@@ -309,5 +313,38 @@ describe('the edit period on the journal page', () => {
     expect(document.querySelector('[data-marker="correction"]')?.getAttribute('aria-label')).toBe(
       'Corrected by Ismoilova Shahlo',
     );
+  });
+});
+
+// Task 11.45: "Ask to edit" of the teacher home opens the journal at the locked lesson with
+// `?unlock=<lesson>`; the page opens that lesson's request dialog once, where its panel offers the
+// request, and the address loses the lesson either way.
+describe('"Ask to edit" from the teacher home (task 11.45)', () => {
+  it('opens the request dialog of the named lesson once, and the address loses it after', async () => {
+    const calls = open(gridOf(LOCKED), 'teacher', `/journal/${JOURNAL}?unlock=${OLD}`);
+    const dialog = await screen.findByRole('form', { name: /^Request unlock:/ });
+    expect(calls.shell.router.state.location.search).toEqual({ unlock: OLD });
+    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.locks.back }));
+    await waitFor(() => {
+      expect(screen.queryByRole('form', { name: /^Request unlock:/ })).toBeNull();
+    });
+    await waitFor(() => {
+      expect(calls.shell.router.state.location.search).toEqual({});
+    });
+    // Once: closed, it does not open again, and nothing was sent.
+    expect(screen.queryByRole('form', { name: /^Request unlock:/ })).toBeNull();
+    expect(posts(calls, `POST /api/journal/lessons/${OLD}/unlocks`)).toHaveLength(0);
+  });
+
+  it('opens nothing for a lesson whose panel offers no request, and the address loses it', async () => {
+    const calls = open(
+      gridOf({ ...LOCKED, canRequest: false }),
+      'teacher',
+      `/journal/${JOURNAL}?unlock=${OLD}`,
+    );
+    await waitFor(() => {
+      expect(calls.shell.router.state.location.search).toEqual({});
+    });
+    expect(screen.queryByRole('form', { name: /^Request unlock:/ })).toBeNull();
   });
 });

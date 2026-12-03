@@ -1,4 +1,12 @@
-import type { HomeBusy, HomeExam, HomeLesson, Role, TeachingHome } from '@sodiq/shared';
+import type {
+  HomeBusy,
+  HomeExam,
+  HomeLesson,
+  HomeUnfinished,
+  HomeUnlock,
+  Role,
+  TeachingHome,
+} from '@sodiq/shared';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { en } from '@/i18n/locales/en';
@@ -7,12 +15,18 @@ import { setWindowWidth } from '@/testing/window-width';
 
 const uid = (n: number): string => `0199a000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 
-// All names are invented. Task 5.9b, pull request #198: the home page of a
-// person who teaches (06, Teachers who work in several branches: "Today's
-// lessons from all branches appear together in time order, each labelled with
-// its branch"; Views and outputs: "Teacher home page: today's lessons as a
-// list ... and the week as a table").
+// All names are invented. Task 5.9b, pull request #198, and task 11.45 (design D of the owner's
+// canvas "Teacher home options", Round 2, and its note "D: when each part shows"): the home page
+// of a person who teaches. `06`, Teachers who work in several branches: "Today's lessons from all
+// branches appear together in time order, each labelled with its branch".
 const TODAY = '2026-10-19';
+const TOMORROW = '2026-10-20';
+
+const SUBJECT = {
+  id: uid(200),
+  names: { uz: 'Matematika', ru: 'Математика', en: 'Mathematics' },
+  colour: 'blue' as const,
+};
 
 const lesson = (n: number, fields: Partial<HomeLesson> = {}): HomeLesson => ({
   id: uid(300 + n),
@@ -20,11 +34,7 @@ const lesson = (n: number, fields: Partial<HomeLesson> = {}): HomeLesson => ({
   start: 480,
   end: 525,
   unit: { kind: 'class', id: uid(101), name: '7 Oxford' },
-  subject: {
-    id: uid(200),
-    names: { uz: 'Matematika', ru: 'Математика', en: 'Mathematics' },
-    colour: 'blue',
-  },
+  subject: SUBJECT,
   teacher: { id: uid(600), kind: 'person', name: 'Karimova Aziza' },
   room: { id: uid(400), name: 'Room 12' },
   cancelCause: null,
@@ -43,6 +53,9 @@ const lesson = (n: number, fields: Partial<HomeLesson> = {}): HomeLesson => ({
   startsAt: '2026-10-19T03:00:00.000Z',
   endsAt: '2026-10-19T03:45:00.000Z',
   today: true,
+  missing: null,
+  locksAt: null,
+  aboutToLock: false,
   ...fields,
 });
 
@@ -72,22 +85,64 @@ const busy: HomeBusy = {
   today: true,
 };
 
+type UnfinishedLesson = Extract<HomeUnfinished, { kind: 'lesson' }>;
+
+const unfinished = (n: number, fields: Partial<UnfinishedLesson> = {}): UnfinishedLesson => ({
+  kind: 'lesson',
+  lessonId: uid(500 + n),
+  journalId: uid(900),
+  branch: NORTH,
+  date: '2026-10-15',
+  start: 480,
+  unit: { kind: 'class', id: uid(101), name: '7 Oxford' },
+  subject: SUBJECT,
+  status: 'in_progress',
+  locked: false,
+  missing: { unmarked: 3, worksMissing: 0, noTopic: false },
+  locksAt: '2026-10-23T19:00:00.000Z',
+  aboutToLock: false,
+  unlock: null,
+  canAsk: false,
+  ...fields,
+});
+
+const unlockOf = (n: number, fields: Partial<HomeUnlock> = {}): HomeUnlock => ({
+  id: uid(800 + n),
+  target: 'lesson',
+  lessonId: uid(500 + n),
+  journalId: uid(900),
+  quarterId: null,
+  branch: NORTH,
+  date: '2026-10-05',
+  unit: { kind: 'class', id: uid(101), name: '7 Oxford' },
+  subject: SUBJECT,
+  status: 'sent',
+  openUntil: null,
+  requestedAt: '2026-10-18T05:00:00.000Z',
+  ...fields,
+});
+
 const homeOf = (fields: Partial<TeachingHome> = {}): TeachingHome => ({
   today: TODAY,
+  tomorrow: TOMORROW,
   // 07:00 in Tashkent, before every lesson of the tests (task 10.7).
   now: '2026-10-19T02:00:00.000Z',
-  week: { from: TODAY, to: '2026-10-25' },
   branches: [NORTH],
+  timeZones: { [NORTH.id]: 'Asia/Tashkent', [SOUTH.id]: 'Asia/Tashkent' },
   days: [{ date: TODAY, dayOff: null, version: null, fromPattern: false, branch: NORTH }],
   lessons: [],
   exams: [],
   busy: [],
+  quarter: { number: 1, endDate: '2026-10-30', schoolDaysLeft: 10 },
+  unfinished: [],
+  unlocks: [],
   ...fields,
 });
 
-const rowsOf = (section: string): string[][] =>
-  [...document.querySelectorAll(`[${section}] tbody tr`)].map((one) =>
-    [...one.querySelectorAll('td')].map((cell) => cell.textContent ?? ''),
+/** The rows of today's list, each as its text. */
+const todayRows = (): HTMLElement[] =>
+  [...document.querySelectorAll<HTMLElement>('[data-home-today-list] > li > *')].filter(
+    (one) => one.tagName !== 'LI',
   );
 
 function openHome(answer: () => Response | Promise<Response>, role: Role = 'teacher') {
@@ -109,9 +164,16 @@ function openHome(answer: () => Response | Promise<Response>, role: Role = 'teac
   return Object.assign(calls, { shell });
 }
 
-describe('the teaching home page', () => {
-  it('lists today’s lessons of both branches in time order, each with its branch', async () => {
-    // The server's lists are each in order; the page merges them by start moment.
+/** Waits for today's part to be drawn from the answer. */
+const drawn = () =>
+  waitFor(() => {
+    const found = document.querySelector('[data-home-today]');
+    expect(found).not.toBeNull();
+    return found as HTMLElement;
+  });
+
+describe('the teaching home page (design D)', () => {
+  it('lists today’s lessons of both branches in time order, each labelled with its branch, each a link to its journal', async () => {
     openHome(() =>
       json(
         homeOf({
@@ -125,10 +187,11 @@ describe('the teaching home page', () => {
               startsAt: '2026-10-19T01:00:00.000Z',
               endsAt: '2026-10-19T01:45:00.000Z',
               changed: true,
+              journalId: uid(901),
             }),
-            lesson(2),
+            lesson(2, { journalId: uid(900) }),
             lesson(3, {
-              date: '2026-10-20',
+              date: TOMORROW,
               today: false,
               startsAt: '2026-10-20T03:00:00.000Z',
               endsAt: '2026-10-20T03:45:00.000Z',
@@ -139,59 +202,57 @@ describe('the teaching home page', () => {
         }),
       ),
     );
-    await screen.findByRole('heading', { name: /^Today, / });
+    await drawn();
     await waitFor(() => {
-      expect(rowsOf('data-home-today')).toEqual([
-        [
-          '2',
-          '06:00–06:45',
-          '7 Oxford',
-          'Mathematics',
-          'Room 12',
-          'South',
-          en.timetable.day.changed,
-          '',
-        ],
-        [
-          '1',
-          '08:00–08:45',
-          '7 Oxford',
-          'Mathematics',
-          'Room 12',
-          'North',
-          en.timetable.day.asPlanned,
-          '',
-        ],
-        ['', '10:00–10:45', 'Busy in East', 'East', '', ''],
-        ['', '11:00–11:45', '8 Yale', 'Quarter exam', 'Hall', 'North', en.timetable.day.exam, ''],
-      ]);
+      expect(todayRows()).toHaveLength(4);
     });
-    expect(document.querySelector('[data-home-today] thead')?.textContent).toContain(
-      en.home.lessons.branch,
-    );
-    // The week: days as columns, Tuesday's lesson in its column.
-    const week = document.querySelector('[data-home-week] table');
-    expect(week?.querySelectorAll('thead th')).toHaveLength(3);
-    expect(rowsOf('data-home-week').find((row) => row[0] === '08:00–08:45')).toEqual([
-      '08:00–08:45',
-      'Mathematics · 7 Oxford · Room 12 · North',
-      'Mathematics · 7 Oxford · Room 12 · North',
-    ]);
+    const rows = todayRows();
+    expect(
+      rows.map((one) => one.getAttribute('data-lesson') ?? one.dataset.exam ?? 'busy'),
+    ).toEqual([uid(301), uid(302), 'busy', exam.id]);
+    expect(rows[0]?.textContent).toContain('2 06:00');
+    expect(rows[0]?.textContent).toContain('7 Oxford · Mathematics · Room 12 · South');
+    // A change in words, as a second line inside the row.
+    expect(rows[0]?.querySelector('[data-change]')?.textContent).toBe(en.timetable.day.changed);
+    expect(rows[1]?.textContent).toContain('7 Oxford · Mathematics · Room 12 · North');
+    // Each lesson with a journal is one link to it, at its date, with the grid over the window.
+    expect(rows[0]?.tagName).toBe('A');
+    expect(rows[0]?.getAttribute('href')).toBe(`/journal/${uid(901)}?date=${TODAY}&view=full`);
+    expect(rows[1]?.getAttribute('href')).toBe(`/journal/${uid(900)}?date=${TODAY}&view=full`);
+    expect(rows[2]?.textContent).toBe('10:00Busy at East until 10:45');
+    expect(rows[2]?.className).toContain('text-muted-foreground');
+    expect(rows[3]?.textContent).toContain(`${en.timetable.day.exam} · Quarter exam`);
+    // Tomorrow's lesson is not today's.
+    expect(document.querySelector(`[data-home-today] [data-lesson="${uid(303)}"]`)).toBeNull();
   });
 
-  it('names no branch when every item is of one branch', async () => {
-    openHome(() => json(homeOf({ lessons: [lesson(1)] })));
-    await waitFor(() => {
-      expect(rowsOf('data-home-today')).toEqual([
-        ['1', '08:00–08:45', '7 Oxford', 'Mathematics', 'Room 12', en.timetable.day.asPlanned, ''],
-      ]);
-    });
-    expect(document.querySelector('[data-home-today] thead')?.textContent).not.toContain(
-      en.home.lessons.branch,
+  it('names no branch when every item is of one branch, and draws no button in the lists and no link inside a link', async () => {
+    openHome(() =>
+      json(
+        homeOf({
+          lessons: [lesson(1, { journalId: uid(900) })],
+          unfinished: [
+            unfinished(1),
+            unfinished(2, { locked: true, status: 'locked_incomplete', canAsk: true }),
+          ],
+          unlocks: [unlockOf(3)],
+        }),
+      ),
     );
+    await drawn();
+    await waitFor(() => {
+      expect(document.querySelector('[data-home-unfinished]')).not.toBeNull();
+    });
+    expect(todayRows()[0]?.textContent).not.toContain('North');
+    for (const part of ['today', 'unfinished', 'requests']) {
+      expect(document.querySelectorAll(`[data-home-${part}] button`)).toHaveLength(0);
+    }
+    expect(document.querySelectorAll('a a')).toHaveLength(0);
+    // One page title.
+    expect(document.querySelectorAll('h1')).toHaveLength(1);
   });
 
-  it("opens the journal of today's lesson at its date, in the lesson's own branch (task 6.2, From 5.9b)", async () => {
+  it("opens the journal of a lesson of another branch in that branch, switching the tab's branch first (task 6.2, From 5.9b)", async () => {
     const calls = openHome(() =>
       json(
         homeOf({
@@ -210,10 +271,13 @@ describe('the teaching home page', () => {
         }),
       ),
     );
-    const buttons = await screen.findAllByRole('button', { name: en.journal.open });
-    expect(buttons).toHaveLength(2);
-    // The lesson of the other branch: the tab switches to it first, so the journal is read there.
-    fireEvent.click(buttons[1] as HTMLElement);
+    await drawn();
+    const link = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>(`a[data-lesson="${uid(302)}"]`);
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    fireEvent.click(link);
     await waitFor(() => {
       expect(calls.shell.router.state.location.pathname).toBe(`/journal/${uid(901)}`);
     });
@@ -225,7 +289,7 @@ describe('the teaching home page', () => {
     });
   });
 
-  it('marks a cancelled lesson and one replaced away', async () => {
+  it('marks a cancelled lesson and one replaced away in words, with no state', async () => {
     openHome(() =>
       json(
         homeOf({
@@ -246,15 +310,38 @@ describe('the teaching home page', () => {
         }),
       ),
     );
+    await drawn();
     await waitFor(() => {
-      expect(rowsOf('data-home-today').map((row) => row[row.length - 2])).toEqual([
-        'Cancelled: School trip',
-        'Replaced by Nurova Lola',
-      ]);
+      expect(
+        todayRows().map((row) => row.querySelector('[data-change]')?.textContent ?? ''),
+      ).toEqual(['Cancelled: School trip', 'Replaced by Nurova Lola']);
     });
   });
 
-  it('shows the loading outline while the week is asked for', async () => {
+  it('writes a substitution as a line inside its row', async () => {
+    openHome(() =>
+      json(
+        homeOf({
+          lessons: [
+            lesson(1, {
+              substitution: {
+                id: uid(800),
+                replaced: { id: uid(601), kind: 'person', name: 'Nurova Lola' },
+              },
+            }),
+          ],
+        }),
+      ),
+    );
+    await drawn();
+    await waitFor(() => {
+      expect(todayRows()[0]?.querySelector('[data-change]')?.textContent).toBe(
+        'substitute for Nurova Lola',
+      );
+    });
+  });
+
+  it('shows the loading outline while the day is asked for', async () => {
     let release: () => void = () => undefined;
     openHome(
       () =>
@@ -270,35 +357,12 @@ describe('the teaching home page', () => {
     expect(document.querySelector('[data-home-today]')).toBeNull();
     release();
     await waitFor(() => {
-      expect(rowsOf('data-home-today')).toHaveLength(1);
+      expect(todayRows()).toHaveLength(1);
     });
     expect(document.querySelector('[role="status"][aria-busy="true"]')).toBeNull();
   });
 
-  it('marks a lesson the person substitutes, and draws a busy block in the quiet text colour', async () => {
-    openHome(() =>
-      json(
-        homeOf({
-          lessons: [
-            lesson(1, {
-              substitution: {
-                id: uid(800),
-                replaced: { id: uid(601), kind: 'person', name: 'Nurova Lola' },
-              },
-            }),
-          ],
-          busy: [busy],
-        }),
-      ),
-    );
-    await waitFor(() => {
-      expect(rowsOf('data-home-today')[0]?.at(-2)).toBe('substitute for Nurova Lola');
-    });
-    const block = document.querySelector('[data-home-week] [data-busy]');
-    expect(block?.className).toBe('text-muted-foreground');
-  });
-
-  it('says so when there is nothing today or this week, with a day off named', async () => {
+  it('says "No lessons today" with the day off named, and shows no other part', async () => {
     openHome(() =>
       json(
         homeOf({
@@ -315,13 +379,42 @@ describe('the teaching home page', () => {
       ),
     );
     expect(await screen.findByText(en.home.lessons.noToday)).toBeDefined();
-    expect(screen.getByText(en.home.lessons.noWeek)).toBeDefined();
-    expect(document.querySelector('[data-day-off]')?.textContent).toBe(
-      '19 October, North: day off, Teachers’ Day',
-    );
+    expect(document.querySelector('[data-day-off]')?.textContent).toBe('Day off: Teachers’ Day');
+    for (const part of ['unfinished', 'tomorrow', 'requests']) {
+      expect(document.querySelector(`[data-home-${part}]`)).toBeNull();
+    }
   });
 
-  it('shows a failure with a retry, and the Tutor gets the same part', async () => {
+  it('writes the date and the quarter’s end with the school days left beside the title, and "Holidays" outside a quarter', async () => {
+    let quarter: TeachingHome['quarter'] = {
+      number: 2,
+      endDate: '2026-12-26',
+      schoolDaysLeft: 17,
+    };
+    const calls = openHome(() => json(homeOf({ quarter })));
+    const fact = await waitFor(() => {
+      const found = document.querySelector('[data-page-fact]');
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    expect(fact.textContent).toBe(
+      'Monday, 19 October · Quarter 2 ends on 26 December · 17 school days left',
+    );
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(en.home.title);
+    expect(document.querySelectorAll('h1')).toHaveLength(1);
+    // "My timetable" among the related pages: the week is on the views page.
+    const related = screen.getByRole('link', { name: en.home.teachingDay.myTimetable });
+    expect(related.getAttribute('href')).toBe('/timetable/views');
+    quarter = null;
+    await calls.shell.queryClient.invalidateQueries();
+    await waitFor(() => {
+      expect(document.querySelector('[data-page-fact]')?.textContent).toBe(
+        `Monday, 19 October · ${en.home.teachingDay.holidays}`,
+      );
+    });
+  });
+
+  it('shows a failure with a retry, and the Tutor gets the same part with the exempt students', async () => {
     let failing = true;
     const calls = openHome(
       () => (failing ? refusal('internal_error', 500) : json(homeOf({ lessons: [lesson(1)] }))),
@@ -331,11 +424,24 @@ describe('the teaching home page', () => {
     failing = false;
     retry.click();
     await waitFor(() => {
-      expect(rowsOf('data-home-today')).toHaveLength(1);
+      expect(todayRows()).toHaveLength(1);
     });
     expect(calls.filter((call) => call.route === 'GET /api/timetable/home').length).toBeGreaterThan(
       1,
     );
+    // `edge/exemptions`: "The Tutor's home page shows 'exempt today'".
+    await waitFor(() => {
+      expect(calls.some((call) => call.route === 'GET /api/journal/exemptions-today')).toBe(true);
+    });
+  });
+
+  it('asks for no exempt students on a teacher’s home (design D)', async () => {
+    const calls = openHome(() => json(homeOf({ lessons: [lesson(1)] })));
+    await drawn();
+    await waitFor(() => {
+      expect(todayRows()).toHaveLength(1);
+    });
+    expect(calls.some((call) => call.route === 'GET /api/journal/exemptions-today')).toBe(false);
   });
 
   it('is not asked for on the Academic Vice Principal’s home', async () => {
@@ -358,79 +464,262 @@ describe('the teaching home page', () => {
     expect(calls.some((call) => call.route === 'GET /api/timetable/home')).toBe(false);
   });
 
-  it('sums up today’s held lessons by their status and lists the reminders (task 8.7, 07: "3 of 5 lessons complete")', async () => {
-    fakeApi({
-      'GET /api/auth/session': () =>
-        json(
-          sessionOf({
-            assignments: [{ role: 'teacher', branchId: NORTH.id }],
-            branches: [NORTH],
-            language: 'en',
-          }),
+  it('sums up today’s held lessons by their status and writes what each lacks (07: "3 of 5 lessons complete")', async () => {
+    openHome(() =>
+      json(
+        homeOf({
+          now: '2026-10-19T06:00:00.000Z',
+          lessons: [
+            lesson(1, { state: 'held', status: 'complete', journalId: uid(900) }),
+            lesson(2, {
+              state: 'held',
+              status: 'in_progress',
+              start: 535,
+              end: 580,
+              startsAt: '2026-10-19T03:55:00.000Z',
+              endsAt: '2026-10-19T04:40:00.000Z',
+              journalId: uid(900),
+              missing: { unmarked: 2, worksMissing: 4, noTopic: true },
+            }),
+            lesson(3, {
+              start: 900,
+              end: 945,
+              startsAt: '2026-10-19T10:00:00.000Z',
+              endsAt: '2026-10-19T10:45:00.000Z',
+              journalId: uid(900),
+            }),
+          ],
+        }),
+      ),
+    );
+    const summary = await screen.findByText('1 of 2 lessons complete');
+    expect(summary.closest('[data-home-today]')).not.toBeNull();
+    await waitFor(() => {
+      expect(
+        [...document.querySelectorAll('[data-home-today] [data-status]')].map(
+          (one) => one.textContent,
         ),
-      'GET /api/timetable/home': () =>
+      ).toEqual(['Complete', 'Attendance of 2 students, 4 numbers, Topic']);
+    });
+    // A lesson not started yet: "Later", no status.
+    expect(document.querySelector(`[data-lesson="${uid(303)}"]`)?.textContent).toContain(
+      en.home.teachingDay.later,
+    );
+  });
+
+  describe('Unfinished lessons, Tomorrow and Your edit requests, each only in its condition', () => {
+    it('shows none of the three parts when nothing waits, tomorrow is empty and no request is open', async () => {
+      openHome(() => json(homeOf({ lessons: [lesson(1)] })));
+      await drawn();
+      await waitFor(() => {
+        expect(todayRows()).toHaveLength(1);
+      });
+      expect(document.querySelector('[data-home-unfinished]')).toBeNull();
+      expect(document.querySelector('[data-home-tomorrow]')).toBeNull();
+      expect(document.querySelector('[data-home-requests]')).toBeNull();
+    });
+
+    it('lists the unfinished lessons in the order of the answer, each a link, with what is missing and when it locks', async () => {
+      openHome(() =>
         json(
           homeOf({
-            lessons: [
-              lesson(1, { state: 'held', status: 'complete' }),
-              lesson(2, {
-                state: 'held',
-                status: 'in_progress',
-                start: 535,
-                end: 580,
-                startsAt: '2026-10-19T03:55:00.000Z',
-                endsAt: '2026-10-19T04:40:00.000Z',
+            unfinished: [
+              unfinished(1, {
+                aboutToLock: true,
+                locksAt: '2026-10-20T19:00:00.000Z',
+                missing: { unmarked: 0, worksMissing: 4, noTopic: false },
               }),
-              lesson(3, {
-                start: 900,
-                end: 945,
-                startsAt: '2026-10-19T10:00:00.000Z',
-                endsAt: '2026-10-19T10:45:00.000Z',
+              unfinished(2, {
+                date: '2026-10-16',
+                locksAt: '2026-10-24T19:00:00.000Z',
+                missing: { unmarked: 0, worksMissing: 0, noTopic: true },
+                status: 'complete',
+              }),
+              {
+                kind: 'rating',
+                journalId: uid(901),
+                branch: NORTH,
+                unit: { kind: 'class', id: uid(101), name: '7 Oxford' },
+                subject: SUBJECT,
+                quarterId: uid(950),
+                quarterEnd: '2026-10-30',
+                count: 5,
+              },
+            ],
+          }),
+        ),
+      );
+      const part = await waitFor(() => {
+        const found = document.querySelector('[data-home-unfinished]');
+        expect(found).not.toBeNull();
+        return found as HTMLElement;
+      });
+      const rows = [...part.querySelectorAll<HTMLElement>('[data-unfinished]')];
+      expect(rows.map((one) => one.dataset.unfinished)).toEqual([uid(501), uid(502), 'rating']);
+      expect(rows.every((one) => one.tagName === 'A')).toBe(true);
+      expect(rows[0]?.getAttribute('href')).toBe(`/journal/${uid(900)}?date=2026-10-15&view=full`);
+      expect(rows[0]?.textContent).toContain('15 October · 7 Oxford · Mathematics');
+      expect(rows[0]?.textContent).toContain('4 numbers');
+      // The red lock time follows the server's "about to lock", never the browser's clock.
+      expect(rows[0]?.querySelector('[data-about-to-lock]')?.textContent).toBe(
+        'Locks 20 Oct 2026, 23:59',
+      );
+      expect(rows[1]?.querySelector('[data-about-to-lock]')).toBeNull();
+      expect(rows[1]?.textContent).toContain('Topic');
+      expect(rows[1]?.textContent).toContain('24 Oct 2026, 23:59');
+      // The rating exam's scores open the journal at its quarter.
+      expect(rows[2]?.getAttribute('href')).toBe(
+        `/journal/${uid(901)}?quarter=${uid(950)}&view=full`,
+      );
+      expect(rows[2]?.textContent).toContain('Rating exam scores of 5 students');
+      expect(document.querySelector('[data-locked-note]')).toBeNull();
+      expect(document.querySelector('[data-ask-to-edit]')).toBeNull();
+    });
+
+    it('gives a locked lesson "Ask to edit" only where the server says the request is taken, and the note only then', async () => {
+      openHome(() =>
+        json(
+          homeOf({
+            unfinished: [
+              unfinished(1, { locked: true, status: 'locked_incomplete', canAsk: true }),
+              unfinished(2, { locked: true, status: 'locked_incomplete', canAsk: false }),
+              unfinished(3, {
+                locked: true,
+                status: 'locked_incomplete',
+                unlock: { status: 'sent', openUntil: null },
+              }),
+              unfinished(4, {
+                locked: true,
+                status: 'locked_incomplete',
+                unlock: { status: 'approved', openUntil: '2026-10-21T19:00:00.000Z' },
               }),
             ],
           }),
         ),
-      'GET /api/journal/reminders': () =>
-        json({
-          today: TODAY,
-          reminders: [
-            {
-              kind: 'no_attendance',
-              lesson: {
-                id: uid(302),
-                journalId: uid(900),
-                date: TODAY,
-                start: 535,
-                unit: { kind: 'class', id: uid(101), name: '7 Oxford' },
-                subject: {
-                  id: uid(200),
-                  names: { uz: 'Matematika', ru: 'Математика', en: 'Mathematics' },
-                  colour: 'blue',
-                },
-                status: 'in_progress',
-              },
-              count: 2,
-              locksAt: null,
-            },
-          ],
-        }),
-    });
-    renderApp('/', 'en');
-    const summary = await screen.findByText('1 of 2 lessons complete');
-    expect(summary.closest('[data-home-today]')).not.toBeNull();
-    await waitFor(() => {
-      const statuses = [...document.querySelectorAll('[data-home-today] [data-status]')].map(
-        (one) => one.textContent,
       );
-      expect(statuses).toEqual(['Complete', 'In progress']);
+      const part = await waitFor(() => {
+        const found = document.querySelector('[data-home-unfinished]');
+        expect(found).not.toBeNull();
+        return found as HTMLElement;
+      });
+      const rows = [...part.querySelectorAll<HTMLElement>('[data-unfinished]')];
+      // A locked row is not one link: its lesson and "Ask to edit" are two links.
+      expect(rows.map((one) => one.tagName)).toEqual(['DIV', 'DIV', 'DIV', 'DIV']);
+      expect(rows[0]?.querySelector('a')?.getAttribute('href')).toBe(
+        `/journal/${uid(900)}?date=2026-10-15&view=full`,
+      );
+      const ask = part.querySelectorAll('[data-ask-to-edit]');
+      expect(ask).toHaveLength(1);
+      expect(ask[0]?.textContent).toBe(en.home.teachingDay.askToEdit);
+      expect(ask[0]?.getAttribute('href')).toBe(
+        `/journal/${uid(900)}?date=2026-10-15&unlock=${uid(501)}&view=full`,
+      );
+      expect(rows[1]?.querySelector('[data-ask-to-edit]')).toBeNull();
+      expect(rows[2]?.textContent).toContain(en.home.teachingDay.requestSent);
+      expect(rows[3]?.textContent).toContain('You can edit until');
+      expect(document.querySelector('[data-locked-note]')?.textContent).toBe(
+        en.home.teachingDay.lockedNote,
+      );
     });
-    const item = await waitFor(() => {
-      const found = document.querySelector('[data-reminders] [data-reminder="no_attendance"]');
-      expect(found).not.toBeNull();
-      return found;
+
+    it('lists tomorrow’s lessons alone, with no status and no links, leaving out a cancelled one', async () => {
+      openHome(() =>
+        json(
+          homeOf({
+            lessons: [
+              lesson(1, {
+                date: TOMORROW,
+                today: false,
+                startsAt: '2026-10-20T03:00:00.000Z',
+                endsAt: '2026-10-20T03:45:00.000Z',
+                journalId: uid(900),
+              }),
+              lesson(2, {
+                date: TOMORROW,
+                today: false,
+                start: 540,
+                startsAt: '2026-10-20T04:00:00.000Z',
+                endsAt: '2026-10-20T04:45:00.000Z',
+                cancelCause: 'reason',
+                cancelReason: 'Trip',
+              }),
+            ],
+          }),
+        ),
+      );
+      const part = await waitFor(() => {
+        const found = document.querySelector('[data-home-tomorrow]');
+        expect(found).not.toBeNull();
+        return found as HTMLElement;
+      });
+      expect(part.querySelector('h2')?.textContent).toBe('Tomorrow, Tuesday');
+      const rows = [...part.querySelectorAll('[data-lesson]')];
+      expect(rows.map((one) => one.getAttribute('data-lesson'))).toEqual([uid(301)]);
+      expect(rows[0]?.textContent).toBe('1 08:007 Oxford · Mathematics · Room 12');
+      expect(part.querySelectorAll('a')).toHaveLength(0);
+      // Today has none: "No lessons today".
+      expect(screen.getByText(en.home.lessons.noToday)).toBeDefined();
     });
-    expect(item?.textContent).toContain('2 students without attendance');
-    expect(item?.querySelector('a')?.getAttribute('href')).toContain(uid(900));
+
+    it('lists a waiting and an approved request; a rating request opens the journal at its quarter', async () => {
+      openHome(() =>
+        json(
+          homeOf({
+            unlocks: [
+              unlockOf(1, {
+                status: 'approved',
+                openUntil: '2026-10-21T19:00:00.000Z',
+              }),
+              unlockOf(2),
+              unlockOf(3, {
+                target: 'rating',
+                lessonId: null,
+                journalId: uid(901),
+                quarterId: uid(950),
+                date: null,
+              }),
+            ],
+          }),
+        ),
+      );
+      const part = await waitFor(() => {
+        const found = document.querySelector('[data-home-requests]');
+        expect(found).not.toBeNull();
+        return found as HTMLElement;
+      });
+      const rows = [...part.querySelectorAll<HTMLElement>('[data-request]')];
+      expect(rows.map((one) => one.dataset.request)).toEqual([uid(801), uid(802), uid(803)]);
+      expect(rows[0]?.textContent).toContain('Approved · you can edit until 21 Oct 2026, 23:59');
+      expect(rows[0]?.getAttribute('href')).toBe(`/journal/${uid(900)}?date=2026-10-05&view=full`);
+      expect(rows[1]?.textContent).toContain('Waiting for an answer · sent 18 Oct 2026, 10:00');
+      expect(rows[2]?.textContent).toContain(en.home.teachingDay.ratingExam);
+      expect(rows[2]?.getAttribute('href')).toBe(
+        `/journal/${uid(901)}?quarter=${uid(950)}&view=full`,
+      );
+    });
+
+    it('opens an unfinished lesson of another branch in that branch', async () => {
+      const calls = openHome(() =>
+        json(
+          homeOf({
+            lessons: [lesson(1)],
+            unfinished: [unfinished(1, { branch: SOUTH, journalId: uid(901) })],
+          }),
+        ),
+      );
+      const row = await waitFor(() => {
+        const found = document.querySelector<HTMLElement>(`a[data-unfinished="${uid(501)}"]`);
+        expect(found).not.toBeNull();
+        return found as HTMLElement;
+      });
+      // Named with its branch: the page holds two branches.
+      expect(row.textContent).toContain('South');
+      fireEvent.click(row);
+      await waitFor(() => {
+        expect(calls.shell.router.state.location.pathname).toBe(`/journal/${uid(901)}`);
+      });
+      expect(calls.shell.view.snapshot().branchId).toBe(SOUTH.id);
+    });
   });
 
   describe('the lesson happening now (12, Home page; task 10.7)', () => {
@@ -438,7 +727,7 @@ describe('the teaching home page', () => {
       vi.useRealTimers();
     });
 
-    // 08:00, 09:00 and two at 10:00 in Tashkent (UTC+5); the exam at 11:00.
+    // 08:00, 09:00 and two at 10:00 in Tashkent (UTC+5); the exam at 10:00.
     const DAY = [
       lesson(1, { journalId: uid(900) }),
       lesson(2, {
@@ -476,15 +765,15 @@ describe('the teaching home page', () => {
       endsAt: '2026-10-19T05:45:00.000Z',
     };
     const marked = () =>
-      [...document.querySelectorAll('[data-home-today] tr[data-now]')].map((row) =>
+      [...document.querySelectorAll('[data-home-today] [data-now]')].map((row) =>
         row.getAttribute('data-lesson'),
       );
     const pulsing = () =>
-      [...document.querySelectorAll('[data-home-today] tr')]
-        .filter((row) => row.querySelector('button[class*="animate-"]') !== null)
+      [...document.querySelectorAll('[data-home-today] [data-lesson]')]
+        .filter((row) => row.querySelector('[data-pulse]') !== null)
         .map((row) => row.getAttribute('data-lesson'));
 
-    it("highlights only the row of the lesson happening now by the server's time, and only its button pulses, motion-safe only", async () => {
+    it('tints only the row of the lesson happening now by the server\'s time, its "Open journal" always shown and pulsing, motion-safe only', async () => {
       // The browser's own clock is weeks away from 19 October: the server's moment decides.
       openHome(() =>
         json(homeOf({ now: '2026-10-19T04:10:00.000Z', lessons: DAY, exams: [EXAM] })),
@@ -495,19 +784,19 @@ describe('the teaching home page', () => {
       const row = document.querySelector(`[data-lesson="${uid(302)}"]`);
       expect(row?.getAttribute('aria-current')).toBe('time');
       expect(row?.className).toContain('bg-today');
-      expect(row?.className).toContain('font-semibold');
-      // No badge or extra text: the same cells and words as the row before it.
-      const before = document.querySelector(`[data-lesson="${uid(301)}"]`);
-      expect(row?.querySelectorAll('td').length).toBe(before?.querySelectorAll('td').length);
-      expect(row?.querySelector('td:nth-child(6)')?.textContent).toBe(
-        before?.querySelector('td:nth-child(6)')?.textContent,
-      );
+      expect(row?.textContent).toContain('Now · until 09:45');
       expect(pulsing()).toEqual([uid(302)]);
-      const button = row?.querySelector('button');
+      // "Open journal" of the lesson now is always shown; on another row only on hover or focus.
+      const cue = row?.querySelector('[data-pulse]');
+      expect(cue?.textContent).toBe(en.home.teachingDay.openJournal);
+      expect(cue?.className.split(/\s+/)).not.toContain('opacity-0');
+      const other = document.querySelector(`[data-lesson="${uid(301)}"] [data-open-cue] span`);
+      expect(other?.className.split(/\s+/)).toEqual(
+        expect.arrayContaining(['opacity-0', 'group-hover:opacity-100']),
+      );
       // Under prefers-reduced-motion nothing runs: the animation is the motion-safe variant only.
-      const classes = (button?.className ?? '').split(/\s+/);
+      const classes = (cue?.className ?? '').split(/\s+/);
       expect(classes).toContain('motion-safe:animate-now-pulse');
-      expect(classes.filter((one) => one.startsWith('animate-'))).toEqual([]);
       expect(
         [...document.querySelectorAll('[class]')].flatMap((one) =>
           [...one.classList].filter((name) => name.startsWith('animate-')),
@@ -516,7 +805,6 @@ describe('the teaching home page', () => {
     });
 
     it("follows the server's time, not a browser clock an hour off", async () => {
-      // The browser thinks it is 08:10 in Tashkent (the first lesson); the server says 09:10.
       vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
       vi.setSystemTime(new Date('2026-10-19T03:10:00.000Z'));
       openHome(() =>
@@ -532,7 +820,10 @@ describe('the teaching home page', () => {
       openHome(() =>
         json(homeOf({ now: '2026-10-19T03:50:00.000Z', lessons: DAY, exams: [EXAM] })),
       );
-      await screen.findAllByRole('button', { name: en.journal.open });
+      await drawn();
+      await waitFor(() => {
+        expect(todayRows()).toHaveLength(5);
+      });
       expect(marked()).toEqual([]);
       expect(pulsing()).toEqual([]);
     });
@@ -541,8 +832,10 @@ describe('the teaching home page', () => {
       openHome(() =>
         json(homeOf({ now: '2026-10-19T05:10:00.000Z', lessons: DAY, exams: [EXAM] })),
       );
-      await screen.findAllByRole('button', { name: en.journal.open });
-      expect(document.querySelector(`[data-exam="${EXAM.id}"]`)).not.toBeNull();
+      await drawn();
+      await waitFor(() => {
+        expect(document.querySelector(`[data-exam="${EXAM.id}"]`)).not.toBeNull();
+      });
       expect(marked()).toEqual([]);
       expect(pulsing()).toEqual([]);
       expect(document.querySelector('[aria-current="time"]')).toBeNull();
@@ -556,7 +849,10 @@ describe('the teaching home page', () => {
       const calls = openHome(() =>
         json(homeOf({ now: '2026-10-19T03:59:45.000Z', lessons: DAY, exams: [EXAM] })),
       );
-      await screen.findAllByRole('button', { name: en.journal.open });
+      await drawn();
+      await waitFor(() => {
+        expect(todayRows()).toHaveLength(5);
+      });
       expect(marked()).toEqual([]);
       const asked = calls.filter((call) => call.route === 'GET /api/timetable/home').length;
       vi.advanceTimersByTime(30_000);
@@ -568,79 +864,46 @@ describe('the teaching home page', () => {
   });
 });
 
-// Owner, 20 November 2026: on a phone the table of today scrolled sideways to its journal button,
-// "an exact copy of the laptop version". A card a lesson, and the week as a list by day.
+// Owner, 20 November 2026: on a phone the table scrolled sideways to its journal button. Design D:
+// the same parts, each row a tap target.
 describe('the teaching home page on a phone', () => {
-  const PHONE_DAY = [
-    lesson(1, { journalId: uid(900), lessonNumber: 1 }),
-    lesson(2, {
-      start: 540,
-      end: 585,
-      startsAt: '2026-10-19T04:00:00.000Z',
-      endsAt: '2026-10-19T04:45:00.000Z',
-      journalId: uid(901),
-      lessonNumber: 2,
-      unit: { kind: 'class', id: uid(102), name: '8 Yale' },
-    }),
-    lesson(3, {
-      date: '2026-10-20',
-      today: false,
-      startsAt: '2026-10-20T03:00:00.000Z',
-      endsAt: '2026-10-20T03:45:00.000Z',
-    }),
-  ];
-
-  it('lists today as cards with a full-width journal button, the lesson happening now marked', async () => {
+  it('lists today as rows that each open the journal, the lesson happening now tinted, no table', async () => {
     setWindowWidth(390);
     const calls = openHome(() =>
-      json(homeOf({ now: '2026-10-19T04:10:00.000Z', lessons: PHONE_DAY, busy: [busy] })),
+      json(
+        homeOf({
+          now: '2026-10-19T04:10:00.000Z',
+          lessons: [
+            lesson(1, { journalId: uid(900) }),
+            lesson(2, {
+              start: 540,
+              end: 585,
+              startsAt: '2026-10-19T04:00:00.000Z',
+              endsAt: '2026-10-19T04:45:00.000Z',
+              journalId: uid(901),
+              lessonNumber: 2,
+              unit: { kind: 'class', id: uid(102), name: '8 Yale' },
+            }),
+          ],
+          busy: [busy],
+        }),
+      ),
     );
-    const list = await waitFor(() => {
-      const found = document.querySelector('[data-home-today-list]');
-      expect(found).not.toBeNull();
-      return found as HTMLElement;
+    await drawn();
+    await waitFor(() => {
+      expect(todayRows()).toHaveLength(3);
     });
     expect(document.querySelector('[data-home-today] table')).toBeNull();
-    const cards = [...list.querySelectorAll<HTMLElement>('[data-lesson]')];
-    expect(cards.map((one) => one.getAttribute('data-lesson'))).toEqual([uid(301), uid(302)]);
-    expect(cards[0]?.textContent).toContain('period 1 · 08:00–08:45');
-    expect(cards[0]?.textContent).toContain('7 Oxford · Mathematics');
-    expect(cards[0]?.textContent).toContain(`${en.timetable.day.room} Room 12`);
-    // Nothing changed: 'As planned', as on the row of a computer.
-    expect(cards[0]?.textContent).toContain(en.timetable.day.asPlanned);
-    expect(list.querySelector('[data-busy]')?.textContent).toContain('Busy in East');
-    // The lesson happening now: the today fill, named the current time, its button pulsing.
-    expect(cards[1]?.getAttribute('aria-current')).toBe('time');
-    expect(cards[1]?.className).toContain('bg-today');
-    expect(cards[0]?.getAttribute('aria-current')).toBeNull();
-    const nowButton = cards[1]?.querySelector('button');
-    expect(nowButton?.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(['w-full', 'motion-safe:animate-now-pulse']),
-    );
-    expect(cards[0]?.querySelector('button')?.className).not.toContain('animate-now-pulse');
-    fireEvent.click(cards[0]?.querySelector('button') as HTMLButtonElement);
+    const rows = todayRows();
+    expect(rows[0]?.tagName).toBe('A');
+    expect(rows[0]?.className).toContain('min-h-11');
+    expect(rows[1]?.getAttribute('aria-current')).toBe('time');
+    expect(rows[1]?.className).toContain('bg-today');
+    fireEvent.click(rows[0] as HTMLElement);
     await waitFor(() => {
       expect(calls.some((call) => call.route === `GET /api/journal/journals/${uid(900)}`)).toBe(
         true,
       );
     });
-  });
-
-  it('lists the week by day, without a table', async () => {
-    setWindowWidth(390);
-    openHome(() => json(homeOf({ lessons: PHONE_DAY })));
-    const week = await waitFor(() => {
-      const found = document.querySelector('[data-home-week-list]');
-      expect(found).not.toBeNull();
-      return found as HTMLElement;
-    });
-    expect(document.querySelector('[data-home-week] table')).toBeNull();
-    expect([...week.querySelectorAll('h3')].map((one) => one.textContent)).toEqual([
-      'Monday, 19 October',
-      'Tuesday, 20 October',
-    ]);
-    expect(week.querySelectorAll('li')[0]?.textContent).toBe(
-      '08:00–08:45Mathematics · 7 Oxford · Room 12',
-    );
   });
 });

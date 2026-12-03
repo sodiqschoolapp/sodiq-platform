@@ -139,6 +139,16 @@ function pairsOf(theme: ':root' | '.dark'): Pair[] {
       text(state, 'background', background),
       text(state, `${state}-bg`, fill(`${state}-bg`)),
     ]),
+    // Task 11.45, the teacher home (design D): each row is a link, `--accent` under the pointer,
+    // its state in words in the state colours, a change in `--info` as a second line; the row of
+    // the lesson now on `--today`, with its change line; "Ask to edit" and the lesson of a locked
+    // row are links on the card (held above).
+    ...(['success', 'warning', 'destructive', 'info'] as const).map((state) =>
+      text(state, 'accent (a hovered row of the teacher home)', fill('accent')),
+    ),
+    text('foreground', 'accent (a hovered row of the teacher home)', fill('accent')),
+    text('info', 'today (a change line in the row of the lesson now)', fill('today')),
+    text('link', 'today (a link in the row of the lesson now)', fill('today')),
     // Task 11.38: the four words of lesson mode on a phone (`07`, Attendance in words;
     // `docs/design-system.md`, Status labels) draw only pairs already held here: the chosen word
     // in success, warning or destructive on its own tint (the state colours on their tints above
