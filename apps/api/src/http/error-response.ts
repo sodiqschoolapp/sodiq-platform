@@ -537,6 +537,7 @@ const MESSAGE: Record<ErrorCode, string> = {
     'The timetable of this class, teacher or room is outside what the role may see.',
   pdf_unavailable: 'A PDF cannot be made on this server now.',
   journal_scope: 'This journal is outside what the role may read.',
+  tutor_contacts_scope: 'The person teaches none of these classes today.',
   journal_no_quarter: 'The year has no quarter with dates.',
   journal_export_scope: 'This export is outside what the role may export.',
   journal_month_outside: 'The month holds no day of the quarter.',

@@ -23,13 +23,22 @@ const inForce = (row: TutorRow, moment: Date) =>
   (row.validUntil === null || moment.getTime() < row.validUntil.getTime());
 
 /**
+ * The row in force at the moment: the acting Tutor's, else the Tutor's, else
+ * `null` (task 11.47: the journal and the lesson details name whether the
+ * person acts). The database allows one row of each kind at a moment.
+ */
+export function tutorRowAt(rows: readonly TutorRow[], moment: Date): TutorRow | null {
+  return (
+    rows.find((row) => row.kind === 'acting' && inForce(row, moment)) ??
+    rows.find((row) => row.kind === 'tutor' && inForce(row, moment)) ??
+    null
+  );
+}
+
+/**
  * The staff record of the acting Tutor in force at the moment, else of the
  * Tutor, else `null`. The database allows one row of each kind at a moment.
  */
 export function tutorAt(rows: readonly TutorRow[], moment: Date): string | null {
-  const acting = rows.find((row) => row.kind === 'acting' && inForce(row, moment));
-  if (acting !== undefined) {
-    return acting.staffId;
-  }
-  return rows.find((row) => row.kind === 'tutor' && inForce(row, moment))?.staffId ?? null;
+  return tutorRowAt(rows, moment)?.staffId ?? null;
 }

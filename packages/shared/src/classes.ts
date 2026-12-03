@@ -459,3 +459,42 @@ export const classNotRestoredSchema = z.object({
 });
 
 export type ClassNotRestored = z.infer<typeof classNotRestoredSchema>;
+
+/**
+ * The Tutor of a class and their phone, for the teachers of the class (task
+ * 11.47, owner, 3 December 2026): the classes of one journal or of one lesson.
+ * Exactly one of the two ids; a misspelled field is refused (`strictObject`).
+ */
+export const tutorContactsQuerySchema = z
+  .strictObject({ journalId: z.uuid().optional(), lessonId: z.uuid().optional() })
+  .refine((query) => (query.journalId === undefined) !== (query.lessonId === undefined), {
+    message: 'Name either a journal or a lesson.',
+  });
+
+export type TutorContactsQuery = z.infer<typeof tutorContactsQuerySchema>;
+
+/** The Tutor in force: a name and a phone, nothing else of the staff record (`phone` null: not on record). */
+export const tutorContactPersonSchema = z.strictObject({
+  firstName: z.string(),
+  lastName: z.string(),
+  phone: z.string().nullable(),
+});
+
+/**
+ * One class with its Tutor in force (the Class teacher in grades 0–4, `role`;
+ * an acting one in their place while acting, `acting`); `person` null: none.
+ */
+export const tutorContactSchema = z.strictObject({
+  classId: z.uuid(),
+  grade: classGradeSchema,
+  name: z.string(),
+  role: z.enum(['tutor', 'class_teacher']),
+  acting: z.boolean(),
+  person: tutorContactPersonSchema.nullable(),
+});
+
+export type TutorContact = z.infer<typeof tutorContactSchema>;
+
+export const tutorContactsSchema = z.strictObject({ classes: z.array(tutorContactSchema) });
+
+export type TutorContacts = z.infer<typeof tutorContactsSchema>;

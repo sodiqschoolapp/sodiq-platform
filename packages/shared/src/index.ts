@@ -1087,6 +1087,12 @@ export {
   type SchoolClass,
   type TutorCandidate,
   type TutorCandidateList,
+  tutorContactSchema,
+  tutorContactsQuerySchema,
+  tutorContactsSchema,
+  type TutorContact,
+  type TutorContacts,
+  type TutorContactsQuery,
 } from './classes.js';
 export {
   GROUP_KINDS,
