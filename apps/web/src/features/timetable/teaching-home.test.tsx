@@ -414,6 +414,18 @@ describe('the teaching home page (design D)', () => {
     });
   });
 
+  it('leaves "My timetable" out at phone width, where the tab bar’s Timetable opens the same page', async () => {
+    setWindowWidth(390);
+    openHome(() => json(homeOf({ quarter: null })));
+    await waitFor(() => {
+      expect(document.querySelector('[data-page-fact]')).not.toBeNull();
+    });
+    expect(screen.queryByRole('link', { name: en.home.teachingDay.myTimetable })).toBeNull();
+    // The announcements stay in the header's one row.
+    const row = document.querySelector('[data-related-pages]');
+    expect(row?.textContent).toContain(en.announcements.title);
+  });
+
   it('shows a failure with a retry, and the Tutor gets the same part with the exempt students', async () => {
     let failing = true;
     const calls = openHome(

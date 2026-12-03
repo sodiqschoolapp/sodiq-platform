@@ -1,10 +1,10 @@
 import { HOME_KIND, PERMISSIONS, permits } from '@sodiq/shared';
-import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { CampaignIcon } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
+import { PageLink } from '@/components/page-links';
 import { EmptyState } from '@/components/states';
-import { buttonVariants } from '@/components/ui/button';
 import { relativeNoValidPhoneQuery, studentNoClassQuery } from '@/features/people/people-api';
 import { ExemptionCards } from '@/features/journal/exemption-cards';
 import { TeachingHome, TeachingHomeHeader } from '@/features/timetable/teaching-home';
@@ -39,18 +39,23 @@ export function HomePage() {
   // Task 11.7: the announcements addressed to the person. The menu holds at most ten items
   // (`12`), so the page opens from the home page of every staff role.
   const reads = role !== null && permits(PERMISSIONS, role, 'announcements_feed', 'view');
+  // A link to another page is a `PageLink` among the page's related pages, not a button among its
+  // actions (`.claude/rules/web.md`; owner, 3 December 2026: the two kinds side by side on a phone).
   const announcements = reads ? (
-    <Link to="/announcements" className={buttonVariants({ variant: 'secondary' })}>
+    <PageLink to="/announcements" icon={CampaignIcon}>
       {t('announcements.title')}
-    </Link>
+    </PageLink>
   ) : undefined;
   return (
     <section>
       {kind === 'teaching' || kind === 'tutor' ? (
         // Task 11.45: one header, its title today's date and the quarter's line (design D).
-        <TeachingHomeHeader actions={announcements} />
+        <TeachingHomeHeader related={announcements} />
       ) : (
-        <PageHeader title={t('home.title')} actions={announcements} />
+        <PageHeader
+          title={t('home.title')}
+          {...(announcements === undefined ? {} : { related: announcements })}
+        />
       )}
       {kind === 'academic_vice_principal' ? (
         <ViceHome />

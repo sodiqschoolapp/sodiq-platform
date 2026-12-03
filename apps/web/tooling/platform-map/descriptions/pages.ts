@@ -1,7 +1,7 @@
 /** Task 11.19: the descriptions of the map of the platform, pages. */
 export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'page:/':
-    "The first screen after signing in, filled for the active role: today's lessons, own journals, early warnings, requests waiting, lessons that need a teacher or a room, or the branch summary. A button opens the announcements and events.",
+    "The first screen after signing in, filled for the active role: today's lessons, own journals, early warnings, requests waiting, lessons that need a teacher or a room, or the branch summary. A link opens the announcements and events.",
   'page:/account':
     "The person's own account: photo, language, password, the open sessions with sign out everywhere, the sign-in history, the trusted devices and the second step at sign-in.",
   'page:/account/password':
