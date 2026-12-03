@@ -1062688,12 +1062688,37 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "own": {
+                      "type": "object",
+                      "properties": {
+                        "teacherId": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "classIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "teacherId",
+                        "classIds"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "years",
                     "yearId",
-                    "journals"
+                    "journals",
+                    "own"
                   ],
                   "additionalProperties": false
                 }

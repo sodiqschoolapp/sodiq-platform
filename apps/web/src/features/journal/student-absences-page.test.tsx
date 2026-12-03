@@ -84,7 +84,8 @@ function open(
         changedBy: { accountId: uid(91), login: 'tutor', name: 'Tutor Name' },
         changedAt: '2026-10-27T06:00:00.000Z',
       }),
-    'GET /api/journal/journals': () => json({ years: [], yearId: null, journals: [] }),
+    'GET /api/journal/journals': () =>
+      json({ own: { teacherId: null, classIds: [] }, years: [], yearId: null, journals: [] }),
   });
   renderApp(path, language);
   return calls;
