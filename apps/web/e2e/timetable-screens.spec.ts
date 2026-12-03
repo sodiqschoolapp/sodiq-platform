@@ -179,23 +179,64 @@ async function expectWeekSlides(page: Page, area: string) {
   expect(found.timesCut, 'no soat time cut').toEqual([]);
 }
 
+/** The height of a part of the page, in pixels. */
+async function heightOf(page: Page, selector: string): Promise<number> {
+  return page.evaluate<number>(
+    `document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect().height`,
+  );
+}
+
 /**
- * The clicked lessons below the whole school's view never take its place (owner, 3 December 2026:
- * a double lesson's three groups, each with its Tutors, left no room for the classes): with far
- * more details than fit, made here by copying the details shown, the classes' area keeps at least
- * 10rem, the details scroll inside their own box, and the page does not scroll.
+ * The clicked lessons of the whole school's view appear below it and never take its place (owner,
+ * 3 December 2026: "it should just appear below … everyone can just easily scroll down"): the
+ * classes' area keeps the height it had before the click, the lessons begin under the window-high
+ * view, the page scrolls to show the top of them, and with far more lessons than fit (made here by
+ * copying the ones shown) the area still keeps its height, the lessons do not scroll in a box of
+ * their own and the page grows to hold them.
  */
-async function expectDetailsBounded(page: Page, area: string) {
-  const found = await page.evaluate<{ areaHeight: number; stripScrolls: boolean }>(`(() => {
+async function expectDetailsBelow(page: Page, area: string, before: number) {
+  await expect
+    .poll(
+      () =>
+        page.evaluate<number>(
+          `document.querySelector('[data-picked-strip] [data-details-head]').getBoundingClientRect().bottom - window.innerHeight`,
+        ),
+      { message: 'the top of the lessons scrolled into view' },
+    )
+    .toBeLessThanOrEqual(0);
+  const found = await page.evaluate<{
+    area: number;
+    below: boolean;
+    many: number;
+    stripScrolls: boolean;
+    pageGrows: boolean;
+    pageWidth: number;
+  }>(`(() => {
+    const area = () => document.querySelector(${JSON.stringify(area)}).getBoundingClientRect().height;
     const strip = document.querySelector('[data-picked-strip]');
+    const view = document.querySelector('[data-views-page]').getBoundingClientRect();
+    const first = area();
+    const below = strip.getBoundingClientRect().top >= view.bottom;
     const shown = strip.firstElementChild;
     for (let i = 0; i < 12; i += 1) shown.append(shown.firstElementChild.cloneNode(true));
-    const areaHeight = document.querySelector(${JSON.stringify(area)}).getBoundingClientRect().height;
-    return { areaHeight, stripScrolls: strip.scrollHeight > strip.clientHeight + 1 };
+    return {
+      area: first,
+      below,
+      many: area(),
+      stripScrolls: strip.scrollHeight > strip.clientHeight + 1,
+      pageGrows: document.scrollingElement.scrollHeight > window.innerHeight,
+      pageWidth: document.scrollingElement.scrollWidth - window.innerWidth,
+    };
   })()`);
-  expect(found.areaHeight, 'the classes keep their area').toBeGreaterThanOrEqual(160);
-  expect(found.stripScrolls, 'the details scroll in their box').toBe(true);
-  await expectNoPageScroll(page);
+  expect(Math.abs(found.area - before), 'the classes keep their height').toBeLessThanOrEqual(1);
+  expect(found.below, 'the lessons begin under the view').toBe(true);
+  expect(
+    Math.abs(found.many - before),
+    'the classes keep it with many lessons',
+  ).toBeLessThanOrEqual(1);
+  expect(found.stripScrolls, 'no box of its own scrolls').toBe(false);
+  expect(found.pageGrows, 'the page scrolls to the lessons').toBe(true);
+  expect(found.pageWidth, 'the page is no wider than the window').toBeLessThanOrEqual(0);
 }
 
 async function openMenu(page: Page) {
@@ -313,13 +354,14 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   await page.goto(`/timetable/views?kind=branch&date=${date}&span=day`);
   const schoolDay = page.locator(`[data-school-day="${date}"]`);
   await expect(schoolDay.locator('[role="row"]')).toHaveCount(30);
+  await expectNoPageScroll(page);
+  const dayHeight = await heightOf(page, '[data-school-day]');
   await schoolDay.locator('[data-cell]').first().click();
   await expect(page.locator('[data-picked-strip] [data-details]')).toBeVisible();
-  await expectNoPageScroll(page);
   await expectNothingCut(page, '[data-school-day]');
   await expectAbove(page, '[data-school-day]', '[data-picked-strip]');
   await expectClassesScroll(page, '[data-school-day]', ['[data-picked-strip]']);
-  await expectDetailsBounded(page, '[data-school-day]');
+  await expectDetailsBelow(page, '[data-school-day]', dayHeight);
   await page.goto(`/timetable/views?kind=branch&date=${date}&span=week`);
   const schoolWeek = page.locator('[data-school-week]');
   await expect(schoolWeek.locator('[role="row"]')).toHaveCount(30);
@@ -327,15 +369,16 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   // The seed's soats do not fit 1440 px at a readable width: the week slides inside its area,
   // opened at today (checked before a click slides it to the clicked lesson).
   await expectWeekSlides(page, '[data-school-week]');
+  await expectNoPageScroll(page);
+  const weekHeight = await heightOf(page, '[data-school-week]');
   const first = schoolWeek.locator('[data-cell]').first();
   await expect(first).toHaveAttribute('title', /^Period \d · (Stargazing|Gardening|Singing)$/u);
   await first.click();
   await expect(page.locator('[data-picked-strip] [data-details]')).toBeVisible();
-  await expectNoPageScroll(page);
   await expectAbove(page, '[data-school-week]', '[data-picked-strip]');
   await expectAbove(page, '[data-school-week]', '[data-legend]');
   await expectClassesScroll(page, '[data-school-week]', ['[data-legend]', '[data-picked-strip]']);
-  await expectDetailsBounded(page, '[data-school-week]');
+  await expectDetailsBelow(page, '[data-school-week]', weekHeight);
   await expectNothingCut(page, '[data-school-week]');
 
   // The Tutor of 5 Oxford: the journal of another class's lesson is not offered; their own is.
@@ -367,7 +410,8 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
     .click();
   const own = strip.getByRole('link', { name: views.openJournal });
   await expect(own).toBeVisible();
-  await expectNoPageScroll(tutor);
+  // The lessons below the view: the page scrolls to them (owner, 3 December 2026).
+  await expect(own).toBeInViewport();
   await own.click();
   await expect(tutor).toHaveURL(/\/journal\/[0-9a-f-]{36}\?date=/u);
 
