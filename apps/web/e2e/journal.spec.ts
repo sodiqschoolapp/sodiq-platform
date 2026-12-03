@@ -21,7 +21,8 @@ test('a teacher opens the journal from today’s lesson on the home page and rea
   await expect(heading(page, en.home.title)).toBeVisible();
 
   const today = page.locator('[data-home-today]');
-  const open = today.getByRole('button', { name: en.journal.open, exact: true });
+  // Task 11.45, design D: the row of the lesson is the link to its journal.
+  const open = today.locator('a[data-row-link]').first();
   await expect(open).toBeVisible();
   const started = Date.now();
   await open.click();
@@ -207,7 +208,7 @@ test('a teacher opens the journal from today’s lesson on the home page and rea
   await expect(workCell(ids[0] ?? '')).toContainText('38%');
 
   // On a phone (owner, 20 November 2026): lesson mode with the selectors folded, today's lessons
-  // as cards on the home page, and neither page scrolls sideways.
+  // as rows that each open the journal on the home page, and neither page scrolls sideways.
   const sideways = 'document.documentElement.scrollWidth - document.documentElement.clientWidth';
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('[data-lesson-mode] [data-student]')).toHaveCount(3);
@@ -216,7 +217,7 @@ test('a teacher opens the journal from today’s lesson on the home page and rea
   expect(await page.evaluate<number>(sideways)).toBe(0);
   await page.goto('/');
   const cards = page.locator('[data-home-today-list]');
-  await expect(cards.getByRole('button', { name: en.journal.open, exact: true })).toBeVisible();
+  await expect(cards.locator('a[data-row-link]').first()).toBeVisible();
   await expect(page.locator('[data-home-today] table')).toHaveCount(0);
   expect(await page.evaluate<number>(sideways)).toBe(0);
 });
