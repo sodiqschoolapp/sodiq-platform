@@ -7196,7 +7196,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       topic: 'Тема',
       openJournal: 'Открыть журнал',
       chosenLesson: 'Урок',
-      pickLesson: 'Нажмите на урок, чтобы увидеть его здесь.',
       todayLessons: 'Уроки сегодня',
       legend: 'Краткие названия предметов',
       examShort: 'Экз',

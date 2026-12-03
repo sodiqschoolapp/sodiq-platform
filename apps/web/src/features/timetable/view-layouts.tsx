@@ -15,7 +15,22 @@ import {
   type ViewRow,
 } from './view-rows';
 import { shortNames } from './subject-short';
-import { useLessonMarks } from './view-lesson-details';
+import { useJournalPeek, useLessonMarks } from './view-lesson-details';
+
+/** The early start of a lesson's journal reads while the pointer rests on it (owner, 3 December 2026). */
+type Peek = ReturnType<typeof useJournalPeek>;
+
+/** The handlers of a lesson's cell that start its journal reads before a click. */
+const peekOn = (peek: Peek, item: Item) => ({
+  onPointerEnter: () => {
+    peek.enter(item);
+  },
+  onPointerLeave: peek.leave,
+  onFocus: () => {
+    peek.enter(item);
+  },
+  onBlur: peek.leave,
+});
 
 export type Language = 'uz' | 'ru' | 'en';
 
@@ -355,6 +370,7 @@ function Tile({
   onClick,
   cellKey,
   title,
+  peek,
 }: {
   /** The whole text of a cell whose line is cut (D3). */
   title?: string;
@@ -364,6 +380,7 @@ function Tile({
   now: boolean;
   onClick: () => void;
   cellKey: string;
+  peek: Peek;
 }) {
   return (
     <button
@@ -378,6 +395,7 @@ function Tile({
       data-cell={cellKey}
       data-now={now ? 'true' : undefined}
       {...(title === undefined ? {} : { title })}
+      {...peekOn(peek, item)}
       onClick={onClick}
     >
       {lines}
@@ -393,6 +411,7 @@ function Tile({
  */
 export function ViewGrid({ view, language, now, picked, onPick }: LayoutProps) {
   const { t } = useTranslation();
+  const peek = useJournalPeek();
   const label = useRowLabel();
   const { rows, clock } = viewRows(view);
   const days = view.span === 'day' ? view.days : weekColumns(view);
@@ -464,6 +483,7 @@ export function ViewGrid({ view, language, now, picked, onPick }: LayoutProps) {
                       item={item}
                       picked={picked?.key === key}
                       now={isNow(item, day.date, view, now)}
+                      peek={peek}
                       onClick={() => {
                         onPick({ date: day.date, key });
                       }}
@@ -526,6 +546,7 @@ const ofClass = (view: TimetableView, date: string, classId: string): Item[] =>
  */
 export function SchoolDay({ view, language, now, picked, onPick }: LayoutProps) {
   const { t } = useTranslation();
+  const peek = useJournalPeek();
   const marks = useLessonMarks();
   /** A change in words (`06`, On a computer), after the room. */
   const marksOf = (item: Item): string[] => (item.kind === 'lesson' ? marks(item.lesson) : []);
@@ -600,6 +621,7 @@ export function SchoolDay({ view, language, now, picked, onPick }: LayoutProps) 
                       item={first}
                       picked={picked?.key === itemKey(first)}
                       now={isNow(first, day.date, view, now)}
+                      peek={peek}
                       onClick={() => {
                         onPick({ date: day.date, key: itemKey(first), classId: one.id });
                       }}
@@ -650,6 +672,7 @@ export function SchoolDay({ view, language, now, picked, onPick }: LayoutProps) 
  */
 export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
   const { t } = useTranslation();
+  const peek = useJournalPeek();
   const marks = useLessonMarks();
   const shortDay = useShortDay();
   const label = useRowLabel();
@@ -678,12 +701,30 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
             role="columnheader"
             className={cn(
               STICKY_TOP,
-              'truncate rounded-sm px-1 text-center font-semibold',
+              'grid min-w-0 rounded-sm px-1 text-center font-semibold',
               day.date === view.today && TODAY,
             )}
             data-today={day.date === view.today ? 'true' : undefined}
           >
-            {shortDay(day.date)} {schoolDateText(day.date, language, false)}
+            <span className="block truncate">
+              {shortDay(day.date)} {schoolDateText(day.date, language, false)}
+            </span>
+            {/* The soats of the day's strip, each over its column (owner, 3 December 2026: "we
+                should have period numbers at top"); the cells name their soat to a screen reader. */}
+            <span
+              aria-hidden="true"
+              className="grid gap-px font-normal text-muted-foreground tabular-nums"
+              style={{
+                gridTemplateColumns: `repeat(${String(Math.max(rows.length, 1))}, minmax(0, 1fr))`,
+              }}
+              data-soat-numbers=""
+            >
+              {rows.map((row) => (
+                <span key={row.key} className="truncate" title={rowTime(row) ?? ''}>
+                  {row.number ?? (row.start === null ? '' : timeText(row.start))}
+                </span>
+              ))}
+            </span>
           </span>
         ))}
         {view.classes.map((one) => (
@@ -740,6 +781,7 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
                           picked?.key === key && 'outline-2 -outline-offset-1 outline-ring',
                         )}
                         data-cell={`${one.id}-${key}`}
+                        {...peekOn(peek, first)}
                         onClick={() => {
                           onPick({ date: day.date, key, classId: one.id });
                         }}

@@ -6851,7 +6851,6 @@ export const uz: Texts<'one' | 'other'> = {
       topic: 'Mavzu',
       openJournal: 'Jurnalni ochish',
       chosenLesson: 'Dars',
-      pickLesson: 'Darsni shu yerda koʻrish uchun ustiga bosing.',
       todayLessons: 'Bugungi darslar',
       legend: 'Fanlarning qisqa nomlari',
       examShort: 'Imt',

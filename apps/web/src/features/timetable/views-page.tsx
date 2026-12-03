@@ -501,11 +501,15 @@ function ViewBody({
           {view.span === 'day' ? <SchoolDay {...props} /> : <SchoolWeek {...props} />}
         </div>
         {view.span === 'week' ? <SchoolLegend view={view} language={language} /> : <span />}
-        <div className="min-h-12 border-t pt-1" data-picked-strip="">
-          {details ?? (
-            <p className="text-sm text-muted-foreground">{t('timetable.views.pickLesson')}</p>
-          )}
-        </div>
+        {/* The clicked lesson; nothing until one is clicked (owner, 3 December 2026: no
+            "click a lesson to see it here" note). */}
+        {details === null ? (
+          <span />
+        ) : (
+          <div className="border-t pt-1" data-picked-strip="">
+            {details}
+          </div>
+        )}
       </div>
     );
   }
@@ -518,12 +522,12 @@ function ViewBody({
         <ViewGrid {...props} />
       </div>
       <aside className="grid min-h-0 content-start gap-3 overflow-hidden" data-side-panel="">
-        <div className="grid gap-1">
-          <PanelTitle>{t('timetable.views.chosenLesson')}</PanelTitle>
-          {details ?? (
-            <p className="text-sm text-muted-foreground">{t('timetable.views.pickLesson')}</p>
-          )}
-        </div>
+        {details !== null && (
+          <div className="grid gap-1">
+            <PanelTitle>{t('timetable.views.chosenLesson')}</PanelTitle>
+            {details}
+          </div>
+        )}
         <TodayList view={view} id={id} language={language} now={now} onPick={setPicked} />
       </aside>
     </div>

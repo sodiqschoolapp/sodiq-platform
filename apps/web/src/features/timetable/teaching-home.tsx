@@ -1,3 +1,4 @@
+import { PERMISSIONS, permits } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +9,7 @@ import { ErrorState, LoadingOutline } from '@/components/states';
 import { PANEL } from '@/components/ui/control';
 import { useView } from '@/features/access/use-view';
 import { schoolDateText, weekdayName } from '@/lib/dates';
+import { SM, useMinWidth } from '@/lib/use-min-width';
 import {
   itemsOf,
   RequestsPart,
@@ -49,12 +51,17 @@ function useServerNow(now: string | undefined, receivedAt: number): number | nul
 /**
  * The one header of the teaching and Tutor homes (task 11.45, design D; review finding 5 of the
  * plan): the home's title with today's date, the quarter's end and the school days left as its
- * short fact, the page's own actions, and "My timetable" among the related pages (the week is on
- * the views page). Before the answer, and on its failure, no fact.
+ * short fact, and "My timetable" among the related pages (the week is on the views page), then the
+ * home's other related pages (the announcements). Before the answer, and on its failure, no fact.
  */
-export function TeachingHomeHeader({ actions }: { actions?: ReactNode }) {
+export function TeachingHomeHeader({ related }: { related?: ReactNode }) {
   const { t, i18n } = useTranslation();
-  const { branchId } = useView();
+  const { branchId, role } = useView();
+  // At phone width "My timetable" is left out where the tab bar's Timetable opens the same views
+  // page (a role that reads no draft, `use-menu.ts`): the row then holds the announcements whole
+  // (owner, 3 December 2026).
+  const phone = !useMinWidth(SM);
+  const tabOpensViews = role !== null && !permits(PERMISSIONS, role, 'timetable', 'view');
   const language = languageOf(i18n.language);
   const home = useQuery(teachingHomeQuery(branchId));
   const data = home.data;
@@ -77,11 +84,15 @@ export function TeachingHomeHeader({ actions }: { actions?: ReactNode }) {
     <PageHeader
       title={t('home.title')}
       {...(fact === undefined ? {} : { fact })}
-      actions={actions}
       related={
-        <PageLink to="/timetable/views" icon={CalendarMonthIcon}>
-          {t('home.teachingDay.myTimetable')}
-        </PageLink>
+        <>
+          {!(phone && tabOpensViews) && (
+            <PageLink to="/timetable/views" icon={CalendarMonthIcon}>
+              {t('home.teachingDay.myTimetable')}
+            </PageLink>
+          )}
+          {related}
+        </>
       }
     />
   );

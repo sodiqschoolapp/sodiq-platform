@@ -213,7 +213,7 @@ async function openPage(
     choices?: ViewChoices;
     address?: string;
     role?: 'tutor' | 'teacher';
-    handlers?: Record<string, () => Response>;
+    handlers?: Record<string, () => Response | Promise<Response>>;
   } = {},
 ) {
   const calls = fakeApi({
@@ -323,6 +323,78 @@ describe('the timetable views on a computer (D2, D3, D4)', () => {
     const free = document.querySelectorAll('[data-view-grid] [data-free="true"]');
     expect(free).toHaveLength(1);
     expect(free[0]?.className).toContain('border-dashed');
+  });
+
+  it('holds the place of "Open the journal" while its reads are on their way, and shows no note before a click', async () => {
+    let answerCard: () => void = () => undefined;
+    await openPage(viewOf({ lessons: [lesson(1, { journalId: uid(900) })] }), {
+      role: 'teacher',
+      handlers: {
+        [`GET /api/journal/lessons/${uid(301)}/card`]: () =>
+          new Promise<Response>((resolve) => {
+            answerCard = () => {
+              resolve(json(CARD));
+            };
+          }),
+        [`GET /api/journal/journals/${uid(900)}`]: () => json(gridOf([uid(301)])),
+      },
+    });
+    await waitFor(() => {
+      expect(
+        document.querySelector(`[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`),
+      ).not.toBeNull();
+    });
+    // Owner, 3 December 2026: no "click a lesson to see it here" note, no empty panel title.
+    expect(document.querySelector('[data-side-panel]')?.textContent).not.toContain(
+      en.timetable.views.chosenLesson,
+    );
+    click(`[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`);
+    const held = await waitFor(() => {
+      const found = document.querySelector('[data-open-journal-pending]');
+      expect(found).not.toBeNull();
+      return found;
+    });
+    expect(held?.getAttribute('aria-hidden')).toBe('true');
+    expect(held?.tagName).toBe('SPAN');
+    expect(screen.queryByRole('link', { name: en.timetable.views.openJournal })).toBeNull();
+    answerCard();
+    await screen.findByRole('link', { name: en.timetable.views.openJournal });
+    expect(document.querySelector('[data-open-journal-pending]')).toBeNull();
+  });
+
+  it('starts the journal reads when the pointer rests on a lesson, before the click', async () => {
+    const calls = await openPage(viewOf({ lessons: [lesson(1, { journalId: uid(900) })] }), {
+      role: 'teacher',
+      handlers: {
+        [`GET /api/journal/lessons/${uid(301)}/card`]: () => json(CARD),
+        [`GET /api/journal/journals/${uid(900)}`]: () => json(gridOf([uid(301)])),
+      },
+    });
+    await waitFor(() => {
+      expect(
+        document.querySelector(`[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`),
+      ).not.toBeNull();
+    });
+    const cell = document.querySelector<HTMLElement>(
+      `[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`,
+    );
+    if (cell === null) throw new Error('No cell.');
+    // Crossing a cell asks nothing; resting on it asks the card, then the journal of its quarter.
+    fireEvent.pointerEnter(cell);
+    fireEvent.pointerLeave(cell);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(calls.filter((one) => one.route.endsWith('/card'))).toHaveLength(0);
+    fireEvent.pointerEnter(cell);
+    await waitFor(() => {
+      expect(
+        calls.filter((one) => one.route === `GET /api/journal/journals/${uid(900)}`),
+      ).toHaveLength(1);
+    });
+    expect(calls.filter((one) => one.route.endsWith('/card'))).toHaveLength(1);
+    // The click finds both answers there: the link with the details, no held place.
+    click(`[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`);
+    await screen.findByRole('link', { name: en.timetable.views.openJournal });
+    expect(document.querySelector('[data-open-journal-pending]')).toBeNull();
   });
 
   it('shows the clicked lesson in the side panel with its topic and "Open the journal" (decision 2)', async () => {
@@ -774,6 +846,14 @@ describe('the timetable views on a computer (D2, D3, D4)', () => {
     expect(legend).toEqual(['MatMathematics', 'PhyPhysics']);
     // Each day is a strip of the two soats: Monday's second is free.
     expect(document.querySelectorAll('[data-school-week] [data-free="true"]')).toHaveLength(2);
+    // The soat numbers over each day's strip (owner, 3 December 2026), one per column.
+    const numbers = [...document.querySelectorAll('[data-school-week] [data-soat-numbers]')].map(
+      (one) => [...one.children].map((child) => child.textContent),
+    );
+    expect(numbers).toEqual([
+      ['1', '2'],
+      ['1', '2'],
+    ]);
     click(`[data-school-week] [data-cell="${uid(101)}-lesson-535-${uid(302)}"]`);
     await waitFor(() => {
       expect(document.querySelector('[data-picked-strip] [data-details]')?.textContent).toContain(

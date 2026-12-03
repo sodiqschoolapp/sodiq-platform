@@ -29,7 +29,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "params": {},
    "search": {},
    "operations": [],
-   "description": "The first screen after signing in, filled for the active role: today's lessons, own journals, early warnings, requests waiting, lessons that need a teacher or a room, or the branch summary. A button opens the announcements and events."
+   "description": "The first screen after signing in, filled for the active role: today's lessons, own journals, early warnings, requests waiting, lessons that need a teacher or a room, or the branch summary. A link opens the announcements and events."
   },
   {
    "id": "page:/account",

@@ -6785,7 +6785,6 @@ export const en = {
       topic: 'Topic',
       openJournal: 'Open the journal',
       chosenLesson: 'Lesson',
-      pickLesson: 'Click a lesson to see it here.',
       todayLessons: 'Today’s lessons',
       legend: 'Short names of the subjects',
       examShort: 'Ex',

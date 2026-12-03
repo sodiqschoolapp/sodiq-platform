@@ -3,6 +3,7 @@ import { ChevronRightIcon } from '@/components/icons';
 import { RelatedPages } from '@/components/page-links';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SM, useMinWidth } from '@/lib/use-min-width';
 
 export interface Breadcrumb {
   label: string;
@@ -45,6 +46,11 @@ export function PageHeader({
   related,
 }: PageHeaderProps) {
   const { t } = useTranslation();
+  // At phone width a page's buttons and its related pages share one row under the title (owner,
+  // 3 December 2026: an action alone at the right of its own line and the links on another were
+  // "very bad"); from 640 px the buttons stay at the right of the title.
+  const phone = !useMinWidth(SM);
+  const oneRow = phone && actions !== undefined && related !== undefined;
   return (
     <header className="mb-6 grid gap-1">
       {breadcrumbs.length > 0 && (
@@ -75,9 +81,18 @@ export function PageHeader({
             {fact}
           </p>
         )}
-        {actions !== undefined && <div className="ml-auto flex items-center gap-2">{actions}</div>}
+        {actions !== undefined && !oneRow && (
+          <div className="ml-auto flex items-center gap-2" data-page-actions="">
+            {actions}
+          </div>
+        )}
       </div>
-      {related !== undefined && <RelatedPages>{related}</RelatedPages>}
+      {related !== undefined && (
+        <RelatedPages>
+          {related}
+          {oneRow ? actions : null}
+        </RelatedPages>
+      )}
     </header>
   );
 }

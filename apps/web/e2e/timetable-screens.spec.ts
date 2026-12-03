@@ -184,6 +184,8 @@ test('a teacher’s day and week on a phone fit one screen, with the tapped less
   await week.locator('[data-cell]').first().click();
   const details = page.locator('[data-details]');
   await expect(details).toContainText('Stargazing');
+  // Measured with the link there, not only before its reads come back (owner, 3 December 2026).
+  await expect(page.locator('[data-open-journal]')).toBeVisible();
   await expectNoPageScroll(page);
   await openMenu(page);
 });
@@ -203,6 +205,8 @@ test('a class’s and a room’s week on a phone fit one screen the same way', a
     }
     await page.locator('[data-phone-week] [data-cell]').first().click();
     await expect(page.locator('[data-details]')).toBeVisible();
+    // Measured with the link there, not only before its reads come back (owner, 3 December 2026).
+    await expect(page.locator('[data-details] [data-open-journal]')).toBeVisible();
     await expectNoPageScroll(page);
   }
   // A class's week cell writes the subject and the room (decision 6, approval correction 3).
