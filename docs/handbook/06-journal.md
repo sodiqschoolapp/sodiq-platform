@@ -19,6 +19,20 @@ The exported and printed journal uses the same labels, under the heading **Sinf 
 
 There is no lesson score column (Oʻrt / Ср. / Avg) and a subject has no daily distribution: a lesson's attendance and works count only in the quarter averages and the quarter result, on screen, in the exported and printed journal and in the support view (owner, 24 November 2026).
 
+## The Tutor of the class and their phone
+
+<!-- Sources: build plan 11.47 (owner, 3 December 2026, in chat: "when there is a problem with a class, teachers may call their tutors"); spec 02 (Tutor; Class teacher; Teacher), edge-cases/00-definitions (Tutor of a class); task 11.47, decisions 1 to 8 as the plan review confirmed them -->
+
+**What it is.** Under the journal's title a teacher of the class sees its Tutor and the Tutor's phone: "Tutor: Aziza Karimova · +998 90 123 45 67". In grades 0–4 it is the Class teacher; while an acting Tutor or Class teacher is set, that person is named, as "Acting Tutor". A group journal whose students come from several classes has one line per class, each starting with the class. On a phone the number is a link: a tap starts a call.
+
+**Who can see it.** A teacher of the class: whoever teaches the class a subject in the timetable in force (the acting teacher of a vacancy too), and a substitute on the day of the substitution. A Tutor, a Class teacher or a Head Teacher sees it for the classes they teach, whatever role they have chosen. The Super Admin, the Principal and the Academic Vice Principal, who already read every staff phone, see it for every class. Nobody else sees it, and it shows no other detail of the Tutor's record.
+
+**Rules.**
+
+- In the grid the line names the Tutor of today, whatever quarter or month is shown; in lesson mode, the Tutor on the date of the lesson shown.
+- A class with no Tutor says "No Tutor" ("No Class teacher" in grades 0–4); a Tutor with no phone on record shows the name and "phone not on record".
+- A teacher who no longer teaches the class (the timetable gave it to someone else) no longer sees the line, also on their earlier lessons.
+
 ## The Journals page: subject, teacher and class
 
 <!-- Sources: spec 07 (Opening a journal: "From the Journals page: tabs Classes and Groups, then the subject"); the owner's request of 28 November 2026 -->
