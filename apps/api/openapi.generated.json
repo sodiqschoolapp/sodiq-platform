@@ -502205,6 +502205,12 @@
                         "additionalProperties": false
                       }
                     },
+                    "timeZones": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
                     "days": {
                       "type": "array",
                       "items": {
@@ -503465,6 +503471,7 @@
                     "tomorrow",
                     "now",
                     "branches",
+                    "timeZones",
                     "days",
                     "lessons",
                     "exams",

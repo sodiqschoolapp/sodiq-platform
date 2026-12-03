@@ -92310,6 +92310,9 @@ export interface operations {
                             id: string;
                             name: string;
                         }[];
+                        timeZones: {
+                            [key: string]: string;
+                        };
                         days: {
                             /** Format: date */
                             date: string;
