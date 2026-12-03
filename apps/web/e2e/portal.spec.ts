@@ -120,6 +120,20 @@ test('a parent opens the timetable and the homework of both children, then the g
   }
   await expect(late.first()).toBeVisible();
   await expect(page.getByText(/Staff only/)).toHaveCount(0);
+  // Task 11.46: the summary line as the digest writes it, the soat beside each lesson's time,
+  // and "Not marked yet" never a tile.
+  await expect(page.locator('[data-attendance-summary]')).toHaveText(
+    /^(Attended .*lessons?.*\.|Missed .*\.|\d+ lessons? held; attendance not entered yet\.)$/,
+  );
+  await expect(page.locator('li').filter({ has: late.first() }).first()).toContainText(
+    /Period \d+ · \d\d:\d\d–\d\d:\d\d/,
+  );
+  await expect(page.locator('[data-count="unmarked"]')).toHaveCount(0);
+  expect(
+    await page.evaluate<boolean>(
+      '(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)()',
+    ),
+  ).toBe(false);
 
   // Task 11.6: Kamron's own place in the class and the class average, no other student.
   await openPortalPage(page, 'rating');

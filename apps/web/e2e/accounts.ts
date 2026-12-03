@@ -34,6 +34,7 @@ export type AccountKey =
   | 'account'
   | 'accountSecondStep'
   | 'notifications'
+  | 'phoneSignIn'
   | 'emailReset'
   | 'students'
   | 'leaving'

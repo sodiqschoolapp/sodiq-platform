@@ -2,6 +2,17 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 3 December 2026: sign-in, search and small fixes (task 11.46)
+
+- Built: every `PasswordField` without auto-capitalise, autocorrect and spell-check, with a Cyrillic and a Caps Lock warning worked out in the browser; a hidden `autocomplete="username"` field on the own and forced change; the login trimmed and lower-cased on sign-in and in the mini app; the forced change says "Password changed" with Continue, reads the session again after a lost answer before saying "NOT changed", and an ended session lands on `/sign-in?reason=password_not_changed` (`meta.passwordChange` in `shell.tsx`). Every field 16 px below 640 px (one unlayered rule in `index.css`). The Integration keys picker and Assistant settings search fold with `findsEveryWord`. The Audit log, its one-entry reader and the forced deletes list name a staff-less account by its login (`staffless-logins.ts`); a Parent account and the personal data report keep "No name". The portal's attendance week carries `soat` (`slotNumbers`) and `summary` (`dailyAttendance`); the page writes the digest's sentence, a muted "Not marked yet" line and the soat. Handbook `01` and `10`.
+- Tests: `auth-pages.test.tsx`, `telegram-start-page.test.tsx`, `tooling/no-zoom-fields.test.ts`, `integration-keys-page.test.tsx`, `assistant-switches.test.tsx`, `portal-attendance-summary.test.ts`, `portal-grades-pages.test.tsx`; API `audit-entries.test.ts`, `forced-deletes.test.ts`, `personal-data.test.ts`, `portal-grades.test.ts`; browser `phone-fields.spec.ts` and `portal.spec.ts` at phone width.
+- Left out: a count-down of the attempt wait; the login lower-cased on the server (decision 3); a hidden login field on the email reset page (decision 7).
+
+The next sessions must know:
+
+- A forced password change stops on "Password changed" until Continue: a browser test that changes a first password uses `changeFirstPassword` of `e2e/steps.ts`, which clicks it.
+- The choice of the attendance sentence is `attendanceSummaryKind` of `packages/shared/src/digest.ts`; the portal's keys are held equal to `attendanceSummaryLine` by `portal-attendance-summary.test.ts`, so a change to a digest text changes the portal key too.
+
 ## 3 December 2026: the teacher's day, the timetable views and the home page (task 11.45)
 
 - Built: the teacher's home as the owner's design D: Today's lessons as row links ("Open journal ›" on hover, always on the lesson now with its pulse), Unfinished lessons (what is missing, when it locks, "Ask to edit" where the request route would take it), Tomorrow, Your edit requests, each only in its condition; the date and the quarter's school days left in the header; "My timetable" to the views. The home answer reads today and tomorrow, the reminders' own reading (`ownUnfinished`), the caller's open requests (`ownOpenRequests`) and `canAsk` (`mayAskLesson`); the journal opens its request dialog from `?unlock=`. Views: the whole school's classes scroll in their own area with the legend below, the lesson's details redesigned, the phone day's details in a dialog, no selector with one choice. Handbook `05-teaching-load-and-timetable.md`.

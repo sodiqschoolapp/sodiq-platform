@@ -74,6 +74,9 @@ export async function changeFirstPassword(
   await page.getByLabel(t.password.new, { exact: true }).fill(NEW_PASSWORD);
   await page.getByLabel(t.password.repeat, { exact: true }).fill(NEW_PASSWORD);
   await page.getByRole('button', { name: t.password.submit, exact: true }).click();
+  // Task 11.46: "Password changed" stands before the next step.
+  await expect(page.getByText(t.password.changedForced, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: t.password.continue, exact: true }).click();
 }
 
 /**
