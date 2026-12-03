@@ -5965,8 +5965,9 @@ try {
   };
 
   // Task 11.42: the timetable on a phone and on a computer (`06`, Views and outputs, On a
-  // computer and On a phone). A branch of its own with a bell schedule of 8 soats from 09:00, 14
-  // classes of grades 5 to 11, three subjects of three colours, a room for each class, and a
+  // computer and On a phone). A branch of its own with a bell schedule of 8 soats from 09:00, 30
+  // classes of grades 5 to 11 (task 11.45: more classes than the window holds, so the whole
+  // school's views scroll them), three subjects of three colours, a room for each class, and a
   // published week with lessons every school day of this week: each class has a lesson in soats 1
   // to 6 but one, the 7th and 8th soats free. The teacher Kamol Usmonov gives Stargazing to the
   // first three classes (5 Oxford, 5 Cambridge, 6 Oxford); the Tutor Dilfuza Rahimova, no
@@ -6163,22 +6164,31 @@ try {
         .returning('id')
         .execute();
       const classIds: string[] = [];
-      for (const grade of [5, 6, 7, 8, 9, 10, 11]) {
-        for (const name of ['Oxford', 'Cambridge']) {
-          const row = await transaction
-            .insertInto('classes')
-            .values({
-              branch_id: screensBranch,
-              academic_year_id: year.id,
-              grade,
-              name,
-              language: 'uz',
-              max_size: 24,
-            })
-            .returning('id')
-            .executeTakeFirstOrThrow();
-          classIds.push(row.id);
-        }
+      // The first 14 as before (the tests name them by place); then 16 more (task 11.45).
+      const classNames: [number, string][] = [
+        ...[5, 6, 7, 8, 9, 10, 11].flatMap((grade) =>
+          ['Oxford', 'Cambridge'].map((name): [number, string] => [grade, name]),
+        ),
+        ...[5, 6, 7, 8, 9, 10, 11].flatMap((grade) =>
+          ['Harvard', 'Yale'].map((name): [number, string] => [grade, name]),
+        ),
+        [10, 'Stanford'],
+        [11, 'Stanford'],
+      ];
+      for (const [grade, name] of classNames) {
+        const row = await transaction
+          .insertInto('classes')
+          .values({
+            branch_id: screensBranch,
+            academic_year_id: year.id,
+            grade,
+            name,
+            language: 'uz',
+            max_size: 24,
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        classIds.push(row.id);
       }
       await transaction
         .insertInto('class_tutors')
