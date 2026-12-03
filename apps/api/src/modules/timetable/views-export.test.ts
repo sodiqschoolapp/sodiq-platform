@@ -171,9 +171,18 @@ describe('the timetable files', () => {
       }
     });
 
-    it('lets the Tutor print the school and own class, nothing else', async () => {
+    // Task 11.48 (spec change of 3 December 2026, 06: "Tutors and Class teachers see the
+    // timetable of their own class, not the whole school"): was "the school and own class".
+    it('lets the Tutor print own class only, never the school, writing nothing for a refusal', async () => {
       const cookie = cookies.tutor ?? '';
-      ok(await send({ kind: 'branch' }, cookie));
+      const before = await t.auditCount();
+      refused(await send({ kind: 'branch' }, cookie), 403, 'timetable_view_scope');
+      refused(
+        await send({ kind: 'branch', span: 'week', format: 'xlsx' }, cookie),
+        403,
+        'timetable_view_scope',
+      );
+      expect(await t.auditCount()).toBe(before);
       ok(await send({ kind: 'class', classId: s.classId }, cookie));
       refused(
         await send({ kind: 'class', classId: s.otherClass }, cookie),
@@ -190,7 +199,7 @@ describe('the timetable files', () => {
 
     // Task 9.4e (edge/00-definitions, Tutor of a class): the Class teacher of a class of grade 1;
     // a refused print writes no entry.
-    it('lets a Class teacher print the school and own class, nothing else, writing nothing for a refusal', async () => {
+    it('lets a Class teacher print own class only, never the school, writing nothing for a refusal', async () => {
       const p = await publishedScene(t, load, { grade: 1 });
       const given = await person('Oysha', 'Rustamova', { role: 'class_teacher' }, p.branch);
       await load.teacher(p.branch, { accountId: given.accountId });
@@ -201,9 +210,9 @@ describe('the timetable files', () => {
         .executeTakeFirstOrThrow();
       await load.classes.tutorRow(p.branch, p.classId, assignment.id);
       const cookie = given.cookie;
-      ok(await send({ kind: 'branch' }, cookie, p.branch));
       ok(await send({ kind: 'class', classId: p.classId }, cookie, p.branch));
       const before = await t.auditCount();
+      refused(await send({ kind: 'branch' }, cookie, p.branch), 403, 'timetable_view_scope');
       refused(
         await send({ kind: 'class', classId: p.otherClass }, cookie, p.branch),
         403,
