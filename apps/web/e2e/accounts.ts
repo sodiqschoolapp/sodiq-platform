@@ -109,6 +109,7 @@ export type AccountKey =
   | 'homeTeacher'
   | 'homePhoneTeacher'
   | 'homeQuietTeacher'
+  | 'homeTwoBranchTeacher'
   | 'deliveryTeacher'
   | 'cardPlanTeacher'
   | 'exportsPrincipal'
