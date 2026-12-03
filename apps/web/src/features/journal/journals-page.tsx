@@ -165,6 +165,53 @@ export function JournalsPage(): React.JSX.Element {
   const keepFilters = search.f === undefined ? {} : { f: search.f };
   // The tab chosen for a teacher of groups only is written into the address, so that another
   // filter chosen next does not move the list back to Classes.
+  // Owner, 3 December 2026: "My journals" and "My class" in one tap, for a person who is a
+  // teacher and a Tutor or Class teacher at once (their rights add up, so the list holds both).
+  // They set the list's own Teacher or Class filter; any other choice of those filters is "All".
+  const own = list.data?.own;
+  const mine =
+    own?.teacherId != null &&
+    (journals ?? []).some((row) => own.teacherId !== null && teachesIn(row, own.teacherId))
+      ? own.teacherId
+      : null;
+  const classNames = new Map(
+    (journals ?? []).flatMap((row) => row.unit.classes.map((one) => [one.id, one.name])),
+  );
+  const myClasses = (own?.classIds ?? []).filter((id) => classNames.has(id));
+  const showOptions = [
+    { value: 'all', label: t('journal.page.allJournals') },
+    ...(mine === null ? [] : [{ value: 'mine', label: t('journal.page.myJournals') }]),
+    ...myClasses.slice(0, 2).map((id) => ({
+      value: `class:${id}`,
+      label:
+        myClasses.length === 1
+          ? t('journal.page.myClass')
+          : t('journal.page.myClassNamed', { name: classNames.get(id) ?? '' }),
+    })),
+  ];
+  const chosenTeacher = search.f?.teacher;
+  const chosenClass = search.f?.class;
+  const shown =
+    mine !== null && chosenTeacher === mine && chosenClass === undefined
+      ? 'mine'
+      : chosenClass !== undefined &&
+          chosenTeacher === undefined &&
+          myClasses.slice(0, 2).includes(chosenClass)
+        ? `class:${chosenClass}`
+        : 'all';
+  const show = (value: string): void => {
+    const rest = { ...search.f };
+    delete rest.teacher;
+    delete rest.class;
+    const f =
+      value === 'mine' && mine !== null
+        ? { ...rest, teacher: mine }
+        : value.startsWith('class:')
+          ? { ...rest, class: value.slice('class:'.length) }
+          : rest;
+    go({ ...keep, ...(Object.keys(f).length === 0 ? {} : { f }) });
+  };
+
   useEffect(() => {
     if (groupsOnly)
       void navigate({ to: '/journal', search: { ...search, tab: 'group' }, replace: true });
@@ -233,6 +280,14 @@ export function JournalsPage(): React.JSX.Element {
               go({ ...keep, ...keepFilters, tab: value });
             }}
           />
+          {showOptions.length > 1 && (
+            <Segmented
+              label={t('journal.page.show')}
+              options={showOptions}
+              value={shown}
+              onChange={show}
+            />
+          )}
           {list.data !== undefined && list.data.years.length > 1 && (
             <div className="w-48">
               <SelectField

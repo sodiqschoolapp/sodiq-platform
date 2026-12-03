@@ -14,8 +14,9 @@ import {
   type StaffListItem,
   type StaffRecord,
 } from '@sodiq/shared';
+import { UploadFileIcon } from '@/components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, branchHeader } from '@/api/client';
@@ -32,9 +33,10 @@ import {
   type ListSearch,
 } from '@/components/list/list-state';
 import { PageHeader } from '@/components/page-header';
+import { PageLink } from '@/components/page-links';
 import { initialsOf, PersonPhoto } from '@/components/person-photo';
 import { ErrorState } from '@/components/states';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { useView } from '@/features/access/use-view';
 import { divisionsQuery, nameOf } from '@/features/setup/setup-api';
 import { schoolDateText } from '@/lib/dates';
@@ -389,9 +391,9 @@ export function StaffPage() {
   const addButton = canCreate && newRecord.value === null && (
     <div className="flex flex-wrap gap-2">
       {/* Task 9.4h: the import from the system's template, for the Super Admin, who creates staff. */}
-      <Link to="/people/staff/import" className={buttonVariants({ variant: 'secondary' })}>
+      <PageLink to="/people/staff/import" icon={UploadFileIcon}>
         {t('people.staffImport.open')}
-      </Link>
+      </PageLink>
       <Button
         id={newRecord.buttonId}
         disabled={divisions.data === undefined}

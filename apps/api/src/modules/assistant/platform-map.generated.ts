@@ -10729,60 +10729,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Closes the new group form without saving."
   },
   {
-   "id": "features/classes/groups-page.tsx#button:groups.set.allGroups",
-   "kind": "button",
-   "label": {
-    "uz": "Barcha guruhlar",
-    "ru": "Все группы",
-    "en": "All groups"
-   },
-   "pages": [
-    "/groups"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Shows the list of every group."
-  },
-  {
-   "id": "features/classes/groups-page.tsx#button:groups.set.bySet",
-   "kind": "button",
-   "label": {
-    "uz": "Toʻplamlar boʻyicha",
-    "ru": "По наборам",
-    "en": "By set"
-   },
-   "pages": [
-    "/groups"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Shows the groups by set."
-  },
-  {
    "id": "features/classes/groups-page.tsx#column:groups.columns.classes",
    "kind": "column",
    "label": {
@@ -10970,6 +10916,33 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Shows the subject the group is taught."
+  },
+  {
+   "id": "features/classes/groups-page.tsx#tab:groups.set.views",
+   "kind": "tab",
+   "label": {
+    "uz": "Koʻrsatish",
+    "ru": "Показать",
+    "en": "Show"
+   },
+   "pages": [
+    "/groups"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Switches the page between the groups by set and the list of every group."
   },
   {
    "id": "features/classes/tutor-contacts.tsx#button:classes.tutorContacts.retry",
@@ -14167,6 +14140,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Chooses the academic year whose journals are listed."
+  },
+  {
+   "id": "features/journal/journals-page.tsx#tab:journal.page.show",
+   "kind": "tab",
+   "label": {
+    "uz": "Koʻrsatish",
+    "ru": "Показать",
+    "en": "Show"
+   },
+   "pages": [
+    "/journal"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows all journals, only the reader's own journals, or only the journals of the class they are Tutor or Class teacher of."
   },
   {
    "id": "features/journal/journals-page.tsx#tab:journal.page.tabs",

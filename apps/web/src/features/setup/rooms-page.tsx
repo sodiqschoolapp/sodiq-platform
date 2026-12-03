@@ -7,8 +7,9 @@ import {
   type RoomRecord,
   type RoomStatus,
 } from '@sodiq/shared';
+import { LocationCityIcon } from '@/components/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, branchHeader } from '@/api/client';
@@ -24,7 +25,8 @@ import {
   type ListSearch,
 } from '@/components/list/list-state';
 import { PageHeader } from '@/components/page-header';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { PageLink } from '@/components/page-links';
+import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/segmented';
 import { ErrorState, LoadingOutline } from '@/components/states';
 import { useView } from '@/features/access/use-view';
@@ -367,9 +369,9 @@ export function RoomsPage() {
   );
 
   const emptyAction = noFloor ? (
-    <Link to="/setup/buildings" className={buttonVariants({ variant: 'secondary' })}>
+    <PageLink to="/setup/buildings" icon={LocationCityIcon}>
       {t('setup.rooms.goToBuildings')}
-    </Link>
+    </PageLink>
   ) : addButton === false ? undefined : (
     addButton
   );

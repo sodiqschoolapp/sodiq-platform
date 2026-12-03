@@ -808,6 +808,10 @@ Answer `200`:
       name: string;
     }[];
   }[];
+  own: {
+    teacherId: uuid | null;
+    classIds: uuid[];
+  };
 }
 ```
 

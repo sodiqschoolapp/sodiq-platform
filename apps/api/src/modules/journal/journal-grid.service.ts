@@ -93,6 +93,7 @@ import {
   type StudentSubjectQuarter,
 } from './subject-quarter-lessons.js';
 import { tutorSubjectIds } from '../access/key-tutor-work.js';
+import { tutorClassesAt } from '../access/class-scope.js';
 import { journalTeachers, unitClasses } from './journal-list.query.js';
 
 /**
@@ -231,9 +232,27 @@ export class JournalGridReader {
           : journalTeachers(transaction, branchId, journals, year),
         unitClasses(transaction, journals),
       ]);
+      // Owner, 3 December 2026: the "My journals" and "My class" buttons. Through an integration
+      // key no Tutor work is listed, so no own class either.
+      const ownStaff = await transaction
+        .selectFrom('staff')
+        .select('id')
+        .where('account_id', '=', access.accountId)
+        .executeTakeFirst();
+      const tutorRows =
+        access.integrationKeyId === undefined
+          ? await tutorClassesAt(
+              transaction,
+              access.permitting.filter((one) => isOwnClassRole(one.role)).map((one) => one.id),
+            )
+          : new Map<string, string[]>();
       return journalListSchema.parse({
         years,
         yearId,
+        own: {
+          teacherId: ownStaff?.id ?? null,
+          classIds: [...new Set([...tutorRows.values()].flat())].sort(),
+        },
         journals: journals.map((journal) => {
           const shown = listed(journal);
           return {

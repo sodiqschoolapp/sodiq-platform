@@ -10,7 +10,7 @@ import {
   type RelativeListItem,
 } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ListPage } from '@/components/list/list-page';
@@ -18,8 +18,8 @@ import { type Column, type Filter, type ListSearch } from '@/components/list/lis
 import { useExport } from '@/components/list/use-export';
 import { PageHeader } from '@/components/page-header';
 import { PageLink } from '@/components/page-links';
-import { GroupIcon } from '@/components/icons';
-import { buttonVariants } from '@/components/ui/button';
+import { GroupIcon, SendIcon } from '@/components/icons';
+
 import { useView } from '@/features/access/use-view';
 import { ParentLoginsButton } from './parent-logins-dialog';
 import { ParentPanel } from './parent-panel';
@@ -218,9 +218,9 @@ export function ParentsPage() {
               <ParentLoginsButton enabled={canRemakeLogins} />
               {/* Task 11.5: the send log of the parents' digest, for the Super Admin. */}
               {canReadDigestLog ? (
-                <Link to="/people/digest-log" className={buttonVariants({ variant: 'secondary' })}>
+                <PageLink to="/people/digest-log" icon={SendIcon}>
                   {t('digest.log.title')}
-                </Link>
+                </PageLink>
               ) : null}
             </>
           ) : undefined

@@ -173,6 +173,7 @@ function open(grid: JournalGrid) {
     [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid),
     'GET /api/journal/journals': () =>
       json({
+        own: { teacherId: null, classIds: [] },
         years: [YEAR],
         yearId: YEAR.id,
         journals: [LISTED],

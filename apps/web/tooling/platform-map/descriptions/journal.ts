@@ -209,6 +209,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     "Shows the teachers of the journal in the year: whoever its lessons count for, a substitute included; the Teacher filter keeps one teacher's journals.",
   'features/journal/journals-page.tsx#field:journal.page.year':
     'Chooses the academic year whose journals are listed.',
+  'features/journal/journals-page.tsx#tab:journal.page.show':
+    "Shows all journals, only the reader's own journals, or only the journals of the class they are Tutor or Class teacher of.",
   'features/journal/journals-page.tsx#tab:journal.page.tabs':
     'Switches the list between the journals of classes and those of groups.',
   'features/journal/lesson-mode.tsx#button:journal.lessonMode.previousLesson':

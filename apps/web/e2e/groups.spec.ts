@@ -54,7 +54,7 @@ test('an Academic Vice Principal creates a group of one language and a confirmed
 
   const texts = en.groups;
   // Task 11.29: the page opens by set; the list of every group is one click away.
-  await page.getByRole('button', { name: texts.set.allGroups, exact: true }).click();
+  await page.getByRole('radio', { name: texts.set.allGroups, exact: true }).check({ force: true });
   await page.getByRole('button', { name: texts.add, exact: true }).first().click();
   let create = page.getByRole('form', { name: texts.newTitle });
   await create.getByLabel(texts.subject, { exact: true }).selectOption({ label: 'Geometry' });

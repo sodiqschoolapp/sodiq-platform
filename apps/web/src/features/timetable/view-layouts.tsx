@@ -1,5 +1,6 @@
 import { timeText, type TimetableView, type ViewDay, type ViewKind } from '@sodiq/shared';
 import type { TFunction } from 'i18next';
+import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { schoolDateText, weekdayName } from '@/lib/dates';
@@ -16,6 +17,28 @@ import {
 } from './view-rows';
 import { shortNames } from './subject-short';
 import { useJournalPeek, useLessonMarks } from './view-lesson-details';
+
+/** A clock time without its leading zero ("9:00", "10:30"): the narrow soat columns of D4. */
+const clockText = (minutes: number): string => timeText(minutes).replace(/^0/u, '');
+
+/** "09:00–09:40": a soat's whole time, on hover. */
+const rangeText = (time: { start: number; end: number }): string =>
+  [timeText(time.start), timeText(time.end)].join('–');
+
+/**
+ * The time of a soat on a day (D4's header): the time of a lesson of that day the soat holds, so a
+ * day with times of its own (a short Friday) shows them, else the row's own time from the slots;
+ * `null` when neither says.
+ */
+function soatTime(
+  view: TimetableView,
+  day: ViewDay,
+  row: ViewRow,
+): { start: number; end: number } | null {
+  const held = itemsOf(view, day.date).find((item) => row.holds(item, day));
+  if (held !== undefined) return { start: held.start, end: held.end };
+  return row.start === null || row.end === null ? null : { start: row.start, end: row.end };
+}
 
 /** The early start of a lesson's journal reads while the pointer rests on it (owner, 3 December 2026). */
 type Peek = ReturnType<typeof useJournalPeek>;
@@ -597,7 +620,7 @@ export function SchoolDay({ view, language, now, picked, onPick }: LayoutProps) 
           <div key={one.id} role="row" className="contents" data-class={one.id}>
             <span
               role="rowheader"
-              className="sticky left-0 grid content-center truncate bg-card px-1 font-semibold"
+              className="sticky left-0 z-[5] grid content-center truncate bg-card px-1 font-semibold"
             >
               {one.name}
             </span>
@@ -666,9 +689,24 @@ export function SchoolDay({ view, language, now, picked, onPick }: LayoutProps) 
 }
 
 /**
+ * The least width of a soat's column in D4: its start and end ("10:45") and a short subject name
+ * with a "+1" whole; the browser test finds no time cut at this width.
+ */
+export const SOAT_MIN = '2.25rem';
+
+/** The gap between D4's columns, `gap-x-1.5` in pixels. */
+const GAP_X = 6;
+
+/**
  * D4 (`06`, On a computer, the whole school by week): classes as rows and days as columns, each
  * day a strip of the soats, each cell a short subject name on the subject's light colour, its soat
  * and full name on hover and its lesson on a click, with a legend of the short names.
+ *
+ * Task 11.42 fitted the whole week into the window; the owner changed that on 3 December 2026 for
+ * readability ("make it slide horizontally so more text is visible", like the school's own
+ * dashboard): each soat's column is at least `SOAT_MIN` wide, so a week wider than its area slides
+ * sideways inside it, the class names fixed on the left and the days and soats fixed at the top.
+ * Where the window holds the whole week, nothing slides. A week that slides opens at today's day.
  */
 export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
   const { t } = useTranslation();
@@ -679,13 +717,45 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
   const { rows } = viewRows(view);
   const days = weekColumns(view);
   const { short } = weekSubjects(view, language);
+  const soats = Math.max(rows.length, 1);
+  const strip = `repeat(${String(soats)}, minmax(${SOAT_MIN}, 1fr))`;
+  const area = useRef<HTMLDivElement>(null);
+  const firstDay = days[0]?.date;
+  // A week wider than its area opens at today's day, just right of the class names: once for each
+  // week and each set of soats, when the area first has its width (it can settle after the first
+  // draw), never again while the person slides it.
+  const weekKey = `${view.today}|${firstDay ?? ''}|${String(days.length)}|${String(soats)}`;
+  useLayoutEffect(() => {
+    const box = area.current;
+    if (box === null) return;
+    let done = false;
+    const toToday = () => {
+      const today = box.querySelector<HTMLElement>('[data-today="true"]');
+      const names = box.querySelector<HTMLElement>('[role="columnheader"]');
+      if (done || today === null || names === null) return;
+      if (box.scrollWidth <= box.clientWidth) return;
+      done = true;
+      box.scrollLeft +=
+        today.getBoundingClientRect().left - names.getBoundingClientRect().right - GAP_X;
+    };
+    toToday();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(toToday);
+    observer.observe(box);
+    return () => {
+      observer.disconnect();
+    };
+  }, [weekKey]);
   return (
     <div className="h-full min-h-0">
       <div
-        // Task 11.45: the classes scroll inside this area, the days stay in view above them.
-        className="grid h-full min-h-0 gap-x-1.5 gap-y-px overflow-y-auto text-[0.6875rem]/[0.875rem]"
+        ref={area}
+        // Task 11.45: the classes scroll inside this area, the days stay in view above them; the
+        // days slide sideways in it when they do not fit (owner, 3 December 2026).
+        className="grid h-full min-h-0 gap-x-1.5 gap-y-px overflow-auto text-[0.6875rem]/[0.875rem]"
         style={{
-          gridTemplateColumns: `6rem repeat(${String(days.length)}, minmax(0, 1fr))`,
+          // A day is at least its soats wide, with the 1 px gaps between them.
+          gridTemplateColumns: `6rem repeat(${String(days.length)}, minmax(calc(${String(soats)} * ${SOAT_MIN} + ${String(soats - 1)}px), 1fr))`,
           gridTemplateRows: `auto repeat(${String(Math.max(view.classes.length, 1))}, minmax(1.5rem, 1fr))`,
         }}
         data-school-week=""
@@ -701,12 +771,12 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
             role="columnheader"
             className={cn(
               STICKY_TOP,
-              'grid min-w-0 rounded-sm px-1 text-center font-semibold',
+              'grid min-w-0 rounded-sm text-center font-semibold',
               day.date === view.today && TODAY,
             )}
             data-today={day.date === view.today ? 'true' : undefined}
           >
-            <span className="block truncate">
+            <span className="block truncate px-1">
               {shortDay(day.date)} {schoolDateText(day.date, language, false)}
             </span>
             {/* The soats of the day's strip, each over its column (owner, 3 December 2026: "we
@@ -714,16 +784,37 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
             <span
               aria-hidden="true"
               className="grid gap-px font-normal text-muted-foreground tabular-nums"
-              style={{
-                gridTemplateColumns: `repeat(${String(Math.max(rows.length, 1))}, minmax(0, 1fr))`,
-              }}
+              style={{ gridTemplateColumns: strip }}
               data-soat-numbers=""
             >
-              {rows.map((row) => (
-                <span key={row.key} className="truncate" title={rowTime(row) ?? ''}>
-                  {row.number ?? (row.start === null ? '' : timeText(row.start))}
-                </span>
-              ))}
+              {/* Each soat's start and end under its number (owner, 3 December 2026: "below
+                  period numbers we should have period hour"), one above the other, as a column
+                  of the strip is narrow; a column is at least `SOAT_MIN` wide, and the container
+                  query still hides a time rather than cut it; the whole time on hover always. */}
+              {rows.map((row) => {
+                const time = soatTime(view, day, row);
+                return (
+                  <span
+                    key={row.key}
+                    className="@container grid min-w-0 text-[0.5625rem]/[0.6875rem]"
+                    title={time === null ? '' : rangeText(time)}
+                    data-soat=""
+                  >
+                    <span
+                      className="truncate text-[0.6875rem]/[0.875rem] font-semibold text-foreground"
+                      data-soat-number=""
+                    >
+                      {row.number ?? ''}
+                    </span>
+                    <span className="hidden truncate @min-[1.5rem]:block" data-soat-start="">
+                      {time === null ? '' : clockText(time.start)}
+                    </span>
+                    <span className="hidden truncate @min-[1.5rem]:block" data-soat-end="">
+                      {time === null ? '' : clockText(time.end)}
+                    </span>
+                  </span>
+                );
+              })}
             </span>
           </span>
         ))}
@@ -742,9 +833,7 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
                   key={day.date}
                   role="cell"
                   className={cn('grid min-w-0 gap-px rounded-sm', day.date === view.today && TODAY)}
-                  style={{
-                    gridTemplateColumns: `repeat(${String(Math.max(rows.length, 1))}, minmax(0, 1fr))`,
-                  }}
+                  style={{ gridTemplateColumns: strip }}
                 >
                   {rows.map((row) => {
                     const held = own.filter((item) => row.holds(item, day));

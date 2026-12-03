@@ -134,6 +134,111 @@ async function expectClassesScroll(page: Page, area: string, below: string[]) {
   for (const top of found.belowTops) expect(top).toBeGreaterThanOrEqual(found.bottom);
 }
 
+/**
+ * The whole school's week slides sideways inside its area when its soats do not fit (owner,
+ * 3 December 2026): the area is wider inside than its box, the page is not; the class names stay at
+ * the left edge and the days' header at the top while it slides; every soat shows its start and end
+ * whole; and the week opened at today's day when today is in it.
+ */
+async function expectWeekSlides(page: Page, area: string) {
+  const found = await page.evaluate<{
+    slides: boolean;
+    openedAtToday: boolean;
+    namesStay: boolean;
+    headerStays: boolean;
+    timesShown: boolean;
+    timesCut: string[];
+  }>(`(() => {
+    const area = document.querySelector(${JSON.stringify(area)});
+    const box = area.getBoundingClientRect();
+    const slides = area.scrollWidth > area.clientWidth + 1;
+    const today = area.querySelector('[data-today="true"]');
+    const names = area.querySelector('[role="columnheader"]').getBoundingClientRect();
+    // Today's day just right of the class names, or the week slid as far as it goes.
+    const openedAtToday = today === null ||
+      Math.abs(today.getBoundingClientRect().left - names.right - 6) < 2 ||
+      area.scrollLeft >= area.scrollWidth - area.clientWidth - 1;
+    area.scrollLeft = area.scrollWidth;
+    area.scrollTop = area.scrollHeight / 2;
+    const name = area.querySelector('[role="rowheader"]').getBoundingClientRect();
+    const head = area.querySelector('[role="columnheader"]').getBoundingClientRect();
+    const namesStay = Math.abs(name.left - box.left) < 1;
+    const headerStays = Math.abs(head.top - box.top) < 1;
+    const times = [...area.querySelectorAll('[data-soat-start], [data-soat-end]')];
+    const timesShown = times.length > 0 && times.every((one) => getComputedStyle(one).display !== 'none');
+    const timesCut = times.filter((one) => one.scrollWidth > one.clientWidth).map((one) => one.textContent);
+    area.scrollLeft = 0;
+    area.scrollTop = 0;
+    return { slides, openedAtToday, namesStay, headerStays, timesShown, timesCut };
+  })()`);
+  expect(found.slides, 'the week slides sideways').toBe(true);
+  expect(found.openedAtToday, 'the week opened at today').toBe(true);
+  expect(found.namesStay, 'the class names stay at the left').toBe(true);
+  expect(found.headerStays, 'the days stay at the top').toBe(true);
+  expect(found.timesShown, 'every soat shows its times').toBe(true);
+  expect(found.timesCut, 'no soat time cut').toEqual([]);
+}
+
+/** The height of a part of the page, in pixels. */
+async function heightOf(page: Page, selector: string): Promise<number> {
+  return page.evaluate<number>(
+    `document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect().height`,
+  );
+}
+
+/**
+ * The clicked lessons of the whole school's view appear below it and never take its place (owner,
+ * 3 December 2026: "it should just appear below … everyone can just easily scroll down"): the
+ * classes' area keeps the height it had before the click, the lessons begin under the window-high
+ * view, the page scrolls to show the top of them, and with far more lessons than fit (made here by
+ * copying the ones shown) the area still keeps its height, the lessons do not scroll in a box of
+ * their own and the page grows to hold them.
+ */
+async function expectDetailsBelow(page: Page, area: string, before: number) {
+  await expect
+    .poll(
+      () =>
+        page.evaluate<number>(
+          `document.querySelector('[data-picked-strip] [data-details-head]').getBoundingClientRect().bottom - window.innerHeight`,
+        ),
+      { message: 'the top of the lessons scrolled into view' },
+    )
+    .toBeLessThanOrEqual(0);
+  const found = await page.evaluate<{
+    area: number;
+    below: boolean;
+    many: number;
+    stripScrolls: boolean;
+    pageGrows: boolean;
+    pageWidth: number;
+  }>(`(() => {
+    const area = () => document.querySelector(${JSON.stringify(area)}).getBoundingClientRect().height;
+    const strip = document.querySelector('[data-picked-strip]');
+    const view = document.querySelector('[data-views-page]').getBoundingClientRect();
+    const first = area();
+    const below = strip.getBoundingClientRect().top >= view.bottom;
+    const shown = strip.firstElementChild;
+    for (let i = 0; i < 12; i += 1) shown.append(shown.firstElementChild.cloneNode(true));
+    return {
+      area: first,
+      below,
+      many: area(),
+      stripScrolls: strip.scrollHeight > strip.clientHeight + 1,
+      pageGrows: document.scrollingElement.scrollHeight > window.innerHeight,
+      pageWidth: document.scrollingElement.scrollWidth - window.innerWidth,
+    };
+  })()`);
+  expect(Math.abs(found.area - before), 'the classes keep their height').toBeLessThanOrEqual(1);
+  expect(found.below, 'the lessons begin under the view').toBe(true);
+  expect(
+    Math.abs(found.many - before),
+    'the classes keep it with many lessons',
+  ).toBeLessThanOrEqual(1);
+  expect(found.stripScrolls, 'no box of its own scrolls').toBe(false);
+  expect(found.pageGrows, 'the page scrolls to the lessons').toBe(true);
+  expect(found.pageWidth, 'the page is no wider than the window').toBeLessThanOrEqual(0);
+}
+
 async function openMenu(page: Page) {
   await page.getByRole('button', { name: views.menu, exact: true }).click();
   for (const name of [views.print, views.pdf, views.excel]) {
@@ -249,24 +354,32 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   await page.goto(`/timetable/views?kind=branch&date=${date}&span=day`);
   const schoolDay = page.locator(`[data-school-day="${date}"]`);
   await expect(schoolDay.locator('[role="row"]')).toHaveCount(30);
+  await expectNoPageScroll(page);
+  const dayHeight = await heightOf(page, '[data-school-day]');
   await schoolDay.locator('[data-cell]').first().click();
   await expect(page.locator('[data-picked-strip] [data-details]')).toBeVisible();
-  await expectNoPageScroll(page);
   await expectNothingCut(page, '[data-school-day]');
   await expectAbove(page, '[data-school-day]', '[data-picked-strip]');
   await expectClassesScroll(page, '[data-school-day]', ['[data-picked-strip]']);
+  await expectDetailsBelow(page, '[data-school-day]', dayHeight);
   await page.goto(`/timetable/views?kind=branch&date=${date}&span=week`);
   const schoolWeek = page.locator('[data-school-week]');
   await expect(schoolWeek.locator('[role="row"]')).toHaveCount(30);
   await expect(page.locator('[data-legend] li')).toHaveCount(3);
+  // The seed's soats do not fit 1440 px at a readable width: the week slides inside its area,
+  // opened at today (checked before a click slides it to the clicked lesson).
+  await expectWeekSlides(page, '[data-school-week]');
+  await expectNoPageScroll(page);
+  const weekHeight = await heightOf(page, '[data-school-week]');
   const first = schoolWeek.locator('[data-cell]').first();
   await expect(first).toHaveAttribute('title', /^Period \d · (Stargazing|Gardening|Singing)$/u);
   await first.click();
   await expect(page.locator('[data-picked-strip] [data-details]')).toBeVisible();
-  await expectNoPageScroll(page);
   await expectAbove(page, '[data-school-week]', '[data-picked-strip]');
   await expectAbove(page, '[data-school-week]', '[data-legend]');
   await expectClassesScroll(page, '[data-school-week]', ['[data-legend]', '[data-picked-strip]']);
+  await expectDetailsBelow(page, '[data-school-week]', weekHeight);
+  await expectNothingCut(page, '[data-school-week]');
 
   // The Tutor of 5 Oxford: the journal of another class's lesson is not offered; their own is.
   const tutorContext = await browser.newContext();
@@ -297,7 +410,8 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
     .click();
   const own = strip.getByRole('link', { name: views.openJournal });
   await expect(own).toBeVisible();
-  await expectNoPageScroll(tutor);
+  // The lessons below the view: the page scrolls to them (owner, 3 December 2026).
+  await expect(own).toBeInViewport();
   await own.click();
   await expect(tutor).toHaveURL(/\/journal\/[0-9a-f-]{36}\?date=/u);
 

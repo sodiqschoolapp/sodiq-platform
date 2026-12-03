@@ -220,8 +220,11 @@ export function LessonDetails({
   const words = lesson === null ? [] : marks(lesson);
   // In the small details (a phone, the strip under the whole school) the link sits at the end of
   // the head, so the lesson and its link fit above the tab bar (`06`, On a phone: one screen).
+  // It is the small button of docs/design-system.md, Buttons (32 high, 44 at phone width), never
+  // smaller (owner, 3 December 2026: the buttons are to be sized and placed professionally); on a
+  // phone the head loses its own padding around it, so the details grow by the button alone.
   const linkSize = compact
-    ? 'ml-auto h-6 min-h-6 shrink-0 gap-1 px-2 py-0 text-xs max-sm:h-6 max-sm:min-h-6 max-sm:py-0 max-sm:whitespace-nowrap'
+    ? 'ml-auto h-8 shrink-0 px-3 text-[0.8125rem] max-sm:h-11 max-sm:py-0 max-sm:text-sm max-sm:whitespace-nowrap'
     : undefined;
   const journalLink =
     journal.opens && journal.journalId !== null && lesson !== null ? (
@@ -254,7 +257,7 @@ export function LessonDetails({
     ) : null;
   return (
     <section
-      className={cn('grid gap-2 text-sm', compact && 'gap-0.5 text-xs', className)}
+      className={cn('grid gap-2 text-sm', compact && 'gap-0.5 text-xs max-sm:gap-0', className)}
       data-details=""
       aria-live="polite"
     >
@@ -262,7 +265,8 @@ export function LessonDetails({
         className={cn(
           'flex min-w-0 items-center gap-2 rounded-md px-2 py-1',
           lesson === null ? 'bg-muted' : subjectTint(lesson.subject.colour),
-          compact && 'px-1.5 py-0.5',
+          compact &&
+            'px-1.5 py-0.5 has-[[data-open-journal]]:max-sm:py-0 has-[[data-open-journal-pending]]:max-sm:py-0',
         )}
         data-details-head=""
         data-subject-colour={lesson?.subject.colour}
@@ -329,7 +333,13 @@ export function LessonDetails({
       {/* Task 11.47: the Tutor of the lesson's class or classes at its start, and their phone, for
           the teachers of the class; not in the strip under a phone's week, which must still fit one
           screen (06, On a phone; decision 9). */}
-      {tutorLine && item.kind === 'lesson' && <TutorContacts of={{ lessonId: item.lesson.id }} />}
+      {tutorLine && item.kind === 'lesson' && (
+        // The size of the lines above it: small in the strip under the whole school's views.
+        <TutorContacts
+          of={{ lessonId: item.lesson.id }}
+          className={compact ? 'text-xs' : undefined}
+        />
+      )}
       {journal.failure !== null && (
         <p className="text-destructive" data-card-failed="">
           {failureText(t, journal.failure)}

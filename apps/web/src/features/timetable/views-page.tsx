@@ -10,7 +10,8 @@ import {
 } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { FailureAlert } from '@/components/failure-alert';
 import { ChevronLeftIcon, ChevronRightIcon } from '@/components/icons';
@@ -85,6 +86,10 @@ function nowOf(view: TimetableView | undefined, receivedAt: number): number | nu
  * 640 px a teacher's, a class's and a room's day and week as a grid with a side panel (D2), the
  * whole school by day as classes by soats (D3) and by week as classes by days of soat strips (D4).
  * Print, PDF and Excel are in the page's "⋯" menu. From 1024 px the page fits the window.
+ *
+ * The owner changed D4 on 3 December 2026 for readability: the whole week no longer has to fit the
+ * window; its soats keep a readable width and the week slides sideways inside its own area
+ * (`SchoolWeek`), the page itself still never scrolls.
  */
 export function ViewsPage(): React.JSX.Element {
   const { t, i18n } = useTranslation();
@@ -94,6 +99,9 @@ export function ViewsPage(): React.JSX.Element {
   const language = languageOf(i18n.language);
   const phone = !useMinWidth(SM);
   const fits = useMinWidth(LG);
+  // Below the window-high view: the clicked lessons of the whole school's views (owner,
+  // 3 December 2026: they appear under the timetable and never shrink it; the page scrolls to them).
+  const [below, setBelow] = useState<HTMLElement | null>(null);
   const drafts = role !== null && permits(PERMISSIONS, role, 'timetable', 'view');
   // Task 5.9c-1: the server decides again for every file.
   const files = role !== null && permits(PERMISSIONS, role, 'timetable_views', 'export');
@@ -210,153 +218,159 @@ export function ViewsPage(): React.JSX.Element {
   const today = choices.data?.today ?? view.data?.today ?? null;
 
   return (
-    // From 1024 px the page is the window less the top bar (64 and its border) and the main area's padding (`06`, On a
-    // computer: "fits the window without scrolling the page at 1440 × 900").
-    <div
-      className={cn(
-        // On a phone the main area keeps 96 px under the page for the tab bar of 64: 32 of them are
-        // the page's (`06`, On a phone: one screen without scrolling).
-        'grid content-start max-sm:-mb-8',
-        fits && 'h-[calc(100dvh-8rem-1px)] grid-rows-[auto_auto_minmax(0,1fr)]',
-      )}
-      data-views-page=""
-    >
-      <div className="[&>header]:mb-2 max-sm:[&_h1]:text-xl">{header}</div>
-      {/* `06`: "the view, the person or class or room, the week or day with 'Today', and Day or
+    <>
+      {/* From 1024 px the page is the window less the top bar (64 and its border) and the main area's padding (`06`, On a
+    // computer: "fits the window without scrolling the page at 1440 × 900"). */}
+      <div
+        className={cn(
+          // On a phone the main area keeps 96 px under the page for the tab bar of 64: 32 of them are
+          // the page's (`06`, On a phone: one screen without scrolling).
+          'grid content-start max-sm:-mb-8',
+          fits && 'h-[calc(100dvh-8rem-1px)] grid-rows-[auto_auto_minmax(0,1fr)]',
+        )}
+        data-views-page=""
+      >
+        <div className="[&>header]:mb-2 max-sm:[&_h1]:text-xl">{header}</div>
+        {/* `06`: "the view, the person or class or room, the week or day with 'Today', and Day or
           Week on two lines above the grid". */}
-      <div className="mb-2 grid gap-2" data-view-controls="">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          {kinds.length > 1 &&
-            (phone ? (
+        <div className="mb-2 grid gap-2" data-view-controls="">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {kinds.length > 1 &&
+              (phone ? (
+                <Select
+                  aria-label={t('timetable.views.kind')}
+                  className="w-28 shrink-0"
+                  value={kind}
+                  onChange={(event) => {
+                    const value = kinds.find((one) => one === event.target.value);
+                    if (value !== undefined) go({ kind: value, id: undefined });
+                  }}
+                >
+                  {kinds.map((one) => (
+                    <option key={one} value={one}>
+                      {kindLabel[one]}
+                    </option>
+                  ))}
+                </Select>
+              ) : (
+                <Segmented
+                  label={t('timetable.views.kind')}
+                  options={kinds.map((one) => ({ value: one, label: kindLabel[one] }))}
+                  value={kind}
+                  onChange={(value) => {
+                    go({ kind: value, id: undefined });
+                  }}
+                />
+              ))}
+            {kind !== 'branch' && id !== null && subjects.length === 1 && (
+              // One choice (a teacher who sees only their own timetable; task 11.45): its name, no
+              // select that offers nothing.
+              <span className="min-w-0 truncate font-semibold" data-view-subject="">
+                {subjects[0]?.name}
+              </span>
+            )}
+            {kind !== 'branch' && id !== null && subjects.length > 1 && (
               <Select
-                aria-label={t('timetable.views.kind')}
-                className="w-28 shrink-0"
-                value={kind}
+                aria-label={kindLabel[kind]}
+                className="min-w-0 flex-1 sm:max-w-xs"
+                value={id}
                 onChange={(event) => {
-                  const value = kinds.find((one) => one === event.target.value);
-                  if (value !== undefined) go({ kind: value, id: undefined });
+                  go({ id: event.target.value });
                 }}
               >
-                {kinds.map((one) => (
-                  <option key={one} value={one}>
-                    {kindLabel[one]}
+                {subjects.map((one) => (
+                  <option key={one.id} value={one.id}>
+                    {one.name}
                   </option>
                 ))}
               </Select>
-            ) : (
-              <Segmented
-                label={t('timetable.views.kind')}
-                options={kinds.map((one) => ({ value: one, label: kindLabel[one] }))}
-                value={kind}
-                onChange={(value) => {
-                  go({ kind: value, id: undefined });
-                }}
-              />
-            ))}
-          {kind !== 'branch' && id !== null && subjects.length === 1 && (
-            // One choice (a teacher who sees only their own timetable; task 11.45): its name, no
-            // select that offers nothing.
-            <span className="min-w-0 truncate font-semibold" data-view-subject="">
-              {subjects[0]?.name}
-            </span>
-          )}
-          {kind !== 'branch' && id !== null && subjects.length > 1 && (
-            <Select
-              aria-label={kindLabel[kind]}
-              className="min-w-0 flex-1 sm:max-w-xs"
-              value={id}
-              onChange={(event) => {
-                go({ id: event.target.value });
+            )}
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label={
+                span === 'week'
+                  ? t('timetable.views.previousWeek')
+                  : t('timetable.views.previousDay')
+              }
+              onClick={() => {
+                go({ date: plusDays(date, -step) });
               }}
             >
-              {subjects.map((one) => (
-                <option key={one.id} value={one.id}>
-                  {one.name}
-                </option>
-              ))}
-            </Select>
+              <ChevronLeftIcon aria-hidden="true" />
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={today === null || date === today}
+              onClick={() => {
+                if (today !== null) go({ date: today });
+              }}
+            >
+              {t('timetable.views.today')}
+            </Button>
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label={
+                span === 'week' ? t('timetable.views.nextWeek') : t('timetable.views.nextDay')
+              }
+              onClick={() => {
+                go({ date: plusDays(date, step) });
+              }}
+            >
+              <ChevronRightIcon aria-hidden="true" />
+            </Button>
+            <input
+              type="date"
+              aria-label={t('timetable.views.date')}
+              // On a phone the strip of days, the arrows and Today choose the date (decision 11).
+              className={cn(FIELD, 'w-auto min-w-0 max-sm:hidden')}
+              value={date}
+              onChange={(event) => {
+                if (event.target.value !== '') go({ date: event.target.value });
+              }}
+            />
+            <Segmented
+              label={t('timetable.views.span')}
+              options={[
+                { value: 'day', label: t('timetable.views.span_day') },
+                { value: 'week', label: t('timetable.views.span_week') },
+              ]}
+              value={span}
+              onChange={(value) => {
+                go({ span: value });
+              }}
+            />
+          </div>
+          <FailureAlert error={file.error} />
+        </div>
+        <div className={cn('min-h-0', !phone && `${PANEL} p-3`)}>
+          {view.isError ? (
+            <ErrorState error={view.error} onRetry={() => void view.refetch()} />
+          ) : view.data === undefined ? (
+            <LoadingOutline />
+          ) : (
+            <ViewBody
+              // A new view starts with nothing picked.
+              key={`${kind}-${id ?? ''}-${date}-${span}`}
+              view={view.data}
+              language={language}
+              now={nowOf(view.data, view.dataUpdatedAt)}
+              phone={phone}
+              id={id}
+              date={date}
+              onDate={(next) => {
+                go({ date: next });
+              }}
+              below={below}
+            />
           )}
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            size="icon"
-            aria-label={
-              span === 'week' ? t('timetable.views.previousWeek') : t('timetable.views.previousDay')
-            }
-            onClick={() => {
-              go({ date: plusDays(date, -step) });
-            }}
-          >
-            <ChevronLeftIcon aria-hidden="true" />
-          </Button>
-          <Button
-            variant="secondary"
-            disabled={today === null || date === today}
-            onClick={() => {
-              if (today !== null) go({ date: today });
-            }}
-          >
-            {t('timetable.views.today')}
-          </Button>
-          <Button
-            variant="secondary"
-            size="icon"
-            aria-label={
-              span === 'week' ? t('timetable.views.nextWeek') : t('timetable.views.nextDay')
-            }
-            onClick={() => {
-              go({ date: plusDays(date, step) });
-            }}
-          >
-            <ChevronRightIcon aria-hidden="true" />
-          </Button>
-          <input
-            type="date"
-            aria-label={t('timetable.views.date')}
-            // On a phone the strip of days, the arrows and Today choose the date (decision 11).
-            className={cn(FIELD, 'w-auto min-w-0 max-sm:hidden')}
-            value={date}
-            onChange={(event) => {
-              if (event.target.value !== '') go({ date: event.target.value });
-            }}
-          />
-          <Segmented
-            label={t('timetable.views.span')}
-            options={[
-              { value: 'day', label: t('timetable.views.span_day') },
-              { value: 'week', label: t('timetable.views.span_week') },
-            ]}
-            value={span}
-            onChange={(value) => {
-              go({ span: value });
-            }}
-          />
-        </div>
-        <FailureAlert error={file.error} />
       </div>
-      <div className={cn('min-h-0', !phone && `${PANEL} p-3`)}>
-        {view.isError ? (
-          <ErrorState error={view.error} onRetry={() => void view.refetch()} />
-        ) : view.data === undefined ? (
-          <LoadingOutline />
-        ) : (
-          <ViewBody
-            // A new view starts with nothing picked.
-            key={`${kind}-${id ?? ''}-${date}-${span}`}
-            view={view.data}
-            language={language}
-            now={nowOf(view.data, view.dataUpdatedAt)}
-            phone={phone}
-            id={id}
-            date={date}
-            onDate={(next) => {
-              go({ date: next });
-            }}
-          />
-        )}
-      </div>
-    </div>
+      <div ref={setBelow} data-below-view="" />
+    </>
   );
 }
 
@@ -384,6 +398,7 @@ function ViewBody({
   id,
   date,
   onDate,
+  below,
 }: {
   view: TimetableView;
   language: Language;
@@ -392,10 +407,24 @@ function ViewBody({
   id: string | null;
   date: string;
   onDate: (date: string) => void;
+  /** Where the whole school's clicked lessons are drawn: under the window-high view. */
+  below: HTMLElement | null;
 }) {
   const { t } = useTranslation();
   const notes = useDayNotes(language);
   const [picked, setPicked] = useState<Picked | null>(null);
+  const chosen = pickedItems(view, picked);
+  // A click on the whole school's view shows the top of its lessons below the view, scrolling
+  // the page no further than that (the view itself keeps its place and size).
+  const shownBelow = view.kind === 'branch' && chosen.length > 0;
+  const firstKey = chosen[0] === undefined ? null : itemKey(chosen[0]);
+  useEffect(() => {
+    if (!shownBelow || firstKey === null) return;
+    const top = document.querySelector('[data-picked-strip] [data-details-head]');
+    if (!(top instanceof HTMLElement) || typeof top.scrollIntoView !== 'function') return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    top.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+  }, [shownBelow, firstKey, picked]);
   if (view.days.length === 0) {
     return <EmptyState text={t('timetable.views.empty')} />;
   }
@@ -408,7 +437,6 @@ function ViewBody({
   ];
   const dayNotes = view.days.flatMap(notes);
   const props: LayoutProps = { view, language, now, picked, onPick: setPicked };
-  const chosen = pickedItems(view, picked);
   const head = (
     <div className="grid gap-0.5 text-xs text-muted-foreground">
       <p data-version-line="true">
@@ -448,7 +476,7 @@ function ViewBody({
 
   if (phone && view.kind !== 'branch') {
     return (
-      <div className="grid gap-1">
+      <div className={cn('grid gap-1', view.span === 'week' && details !== null && 'gap-0.5')}>
         {view.span === 'day' ? (
           // A: the list fills the screen; a tapped lesson opens its details in a dialog (task
           // 11.45, plan decision 6).
@@ -484,7 +512,7 @@ function ViewBody({
             {details === null ? (
               head
             ) : (
-              <div className="rounded-lg bg-card px-2 py-1">{details}</div>
+              <div className="rounded-lg bg-card px-2 py-1 max-sm:p-0">{details}</div>
             )}
           </>
         )}
@@ -493,26 +521,31 @@ function ViewBody({
   }
 
   if (view.kind === 'branch') {
-    // D3 and D4: the clicked lesson below the grid (decision 4).
-    return (
-      // Task 11.45: the classes scroll inside their own area; the legend (D4) and the clicked
-      // lesson sit below it and never over the grid, whatever the number of classes.
-      <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-1 max-sm:overflow-x-auto">
-        {head}
-        <div className="min-h-0 max-sm:min-w-[48rem]">
-          {view.span === 'day' ? <SchoolDay {...props} /> : <SchoolWeek {...props} />}
+    // D3 and D4: the clicked lessons below the view (decision 4), drawn under the window-high
+    // part of the page (owner, 3 December 2026: "it should just appear below … everyone can just
+    // easily scroll down"): the classes' area keeps its size whatever they hold.
+    const strip =
+      details === null ? null : (
+        <div className={cn(!phone && `${PANEL} p-3`, 'mt-3')} data-picked-strip="">
+          {details}
         </div>
-        {view.span === 'week' ? <SchoolLegend view={view} language={language} /> : <span />}
-        {/* The clicked lesson; nothing until one is clicked (owner, 3 December 2026: no
-            "click a lesson to see it here" note). */}
-        {details === null ? (
-          <span />
-        ) : (
-          <div className="border-t pt-1" data-picked-strip="">
-            {details}
+      );
+    return (
+      // Task 11.45: the classes scroll inside their own area; the legend (D4) sits below it and
+      // never over the grid, whatever the number of classes.
+      <>
+        <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-1 max-sm:overflow-x-auto">
+          {head}
+          {/* The week slides sideways inside its own area, never the page (owner, 3 December 2026). */}
+          <div className="min-h-0 min-w-0 max-sm:min-w-[48rem]">
+            {view.span === 'day' ? <SchoolDay {...props} /> : <SchoolWeek {...props} />}
           </div>
-        )}
-      </div>
+          {view.span === 'week' ? <SchoolLegend view={view} language={language} /> : <span />}
+        </div>
+        {/* The clicked lessons; nothing until one is clicked (owner, 3 December 2026: no
+            "click a lesson to see it here" note). */}
+        {strip !== null && (below === null ? strip : createPortal(strip, below))}
+      </>
     );
   }
 
