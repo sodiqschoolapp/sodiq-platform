@@ -1,10 +1,12 @@
 import { PERMISSIONS, permits, timeText, type ViewKind, type ViewLesson } from '@sodiq/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { ApiFailure } from '@/api/failure';
 import { failureText } from '@/api/failure-text';
 import { useTranslation } from 'react-i18next';
-import { MenuBookIcon } from '@/components/icons';
+import { ChevronRightIcon, MenuBookIcon } from '@/components/icons';
 import { PageLink } from '@/components/page-links';
+import { buttonVariants } from '@/components/ui/button';
 import { SECTION_TITLE } from '@/components/ui/control';
 import { useView } from '@/features/access/use-view';
 import { journalGridQuery, lessonCardQuery } from '@/features/journal/journal-api';
@@ -83,8 +85,60 @@ function useJournalPart(lesson: ViewLesson | null) {
     topic: may ? (card.data?.topic ?? null) : null,
     opens:
       may && lesson !== null && grid.data?.lessons.some((one) => one.id === lesson.id) === true,
+    // Either read still on its way: the link's place is held, so it never moves the box when it
+    // comes (owner, 3 December 2026: the button "appearing slightly after" was disturbing).
+    pending: may && (card.isPending || (card.data !== undefined && grid.isPending)),
     failure: may && card.isError && !refused ? card.error : null,
   };
+}
+
+/** How long the pointer rests on a lesson before its reads start: crossing the grid asks nothing. */
+const PEEK_DELAY_MS = 150;
+
+/**
+ * Starts the two reads of "Open the journal" (the lesson card, then the journal of its quarter)
+ * when the pointer rests on a lesson or a lesson takes the focus, so that the link is there when
+ * the lesson is clicked (owner, 3 December 2026). The same queries as `useJournalPart`, fresh for
+ * half a minute; nothing for a role that reads no journal or a lesson with none. A request only
+ * follows the person's own pointer or keyboard, never a timer of its own.
+ */
+export function useJournalPeek(): { enter: (item: Item) => void; leave: () => void } {
+  const queryClient = useQueryClient();
+  const { role, branchId } = useView();
+  const timer = useRef<number | null>(null);
+  const leave = () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+  };
+  useEffect(() => leave, []);
+  const enter = (item: Item) => {
+    leave();
+    if (item.kind !== 'lesson') return;
+    const { lesson } = item;
+    const journalId = lesson.journalId;
+    if (
+      journalId === null ||
+      branchId === null ||
+      role === null ||
+      !permits(PERMISSIONS, role, 'journal', 'view')
+    ) {
+      return;
+    }
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      void queryClient
+        .fetchQuery({ ...lessonCardQuery(branchId, lesson.id), retry: false, staleTime: 30_000 })
+        .then((card) =>
+          queryClient.prefetchQuery({
+            ...journalGridQuery(branchId, journalId, card.plan.quarterId),
+            retry: false,
+            staleTime: 30_000,
+          }),
+        )
+        .catch(() => undefined);
+    }, PEEK_DELAY_MS);
+  };
+  return { enter, leave };
 }
 
 /** A line of the details: its label and its value (`06`: day, soat and time, room, topic). */
@@ -160,9 +214,43 @@ export function LessonDetails({
         ].filter((one) => one !== '')
       : [];
   const words = lesson === null ? [] : marks(lesson);
+  // In the small details (a phone, the strip under the whole school) the link sits at the end of
+  // the head, so the lesson and its link fit above the tab bar (`06`, On a phone: one screen).
+  const linkSize = compact
+    ? 'ml-auto h-6 min-h-6 shrink-0 gap-1 px-2 py-0 text-xs max-sm:h-6 max-sm:min-h-6 max-sm:py-0 max-sm:whitespace-nowrap'
+    : undefined;
+  const journalLink =
+    journal.opens && journal.journalId !== null && lesson !== null ? (
+      <PageLink
+        to="/journal/$journalId"
+        params={{ journalId: journal.journalId }}
+        search={{ date: lesson.date }}
+        icon={MenuBookIcon}
+        className={linkSize}
+        data-open-journal=""
+      >
+        {t('timetable.views.openJournal')}
+      </PageLink>
+    ) : journal.pending ? (
+      // The link's place while its reads are on their way (owner, 3 December 2026): the same size
+      // and words, quiet and not a link, so the link never moves the details when it comes.
+      <span
+        aria-hidden="true"
+        className={cn(
+          buttonVariants({ variant: 'secondary' }),
+          'pointer-events-none max-w-full justify-self-start opacity-50 max-sm:min-h-11',
+          linkSize,
+        )}
+        data-open-journal-pending=""
+      >
+        <MenuBookIcon />
+        {t('timetable.views.openJournal')}
+        <ChevronRightIcon className="-mr-1 ml-auto text-muted-foreground" />
+      </span>
+    ) : null;
   return (
     <section
-      className={cn('grid gap-2 text-sm', compact && 'gap-1 text-xs', className)}
+      className={cn('grid gap-2 text-sm', compact && 'gap-0.5 text-xs', className)}
       data-details=""
       aria-live="polite"
     >
@@ -190,6 +278,7 @@ export function LessonDetails({
           </span>
           {head.map((one) => ` · ${one}`).join('')}
         </span>
+        {compact && journalLink}
       </p>
       <dl
         className={cn(
@@ -238,19 +327,7 @@ export function LessonDetails({
           {failureText(t, journal.failure)}
         </p>
       )}
-      {journal.opens && journal.journalId !== null && lesson !== null && (
-        <PageLink
-          to="/journal/$journalId"
-          params={{ journalId: journal.journalId }}
-          search={{ date: lesson.date }}
-          icon={MenuBookIcon}
-          // On a phone's week a lower link, so the lesson and its link fit above the tab bar.
-          className={cn(compact && 'max-sm:h-8 max-sm:min-h-8 max-sm:py-1')}
-          data-open-journal=""
-        >
-          {t('timetable.views.openJournal')}
-        </PageLink>
-      )}
+      {!compact && journalLink}
     </section>
   );
 }
