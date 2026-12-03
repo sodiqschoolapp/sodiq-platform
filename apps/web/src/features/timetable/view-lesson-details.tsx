@@ -175,6 +175,7 @@ export function LessonDetails({
   number,
   className,
   compact = false,
+  tutorLine = true,
   viewKind,
 }: {
   item: Item;
@@ -184,6 +185,8 @@ export function LessonDetails({
   className?: string;
   /** On a phone and under the whole school's views: small type, the lines side by side. */
   compact?: boolean;
+  /** Task 11.47: the Tutor line under the details; off in the strip under a phone's week (decision 9). */
+  tutorLine?: boolean;
   /** The view it was picked in: a teacher's own view leaves the teacher out of the head. */
   viewKind?: ViewKind;
 }) {
@@ -324,8 +327,9 @@ export function LessonDetails({
         )}
       </dl>
       {/* Task 11.47: the Tutor of the lesson's class or classes at its start, and their phone, for
-          the teachers of the class. */}
-      {item.kind === 'lesson' && <TutorContacts of={{ lessonId: item.lesson.id }} />}
+          the teachers of the class; not in the strip under a phone's week, which must still fit one
+          screen (06, On a phone; decision 9). */}
+      {tutorLine && item.kind === 'lesson' && <TutorContacts of={{ lessonId: item.lesson.id }} />}
       {journal.failure !== null && (
         <p className="text-destructive" data-card-failed="">
           {failureText(t, journal.failure)}

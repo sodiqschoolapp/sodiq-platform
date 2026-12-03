@@ -218,8 +218,7 @@ export class TutorContactsReader {
           const person = row === null ? undefined : personOf.get(lower(row.staffId));
           return {
             classId: one.id,
-            // The checks of `classes` keep the grade within the schema's (0–11).
-            grade: one.grade as TutorContact['grade'],
+            grade: one.grade,
             name: one.name,
             role: one.grade <= 4 ? ('class_teacher' as const) : ('tutor' as const),
             acting: row?.kind === 'acting',

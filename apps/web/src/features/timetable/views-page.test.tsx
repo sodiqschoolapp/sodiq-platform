@@ -1284,6 +1284,37 @@ describe('the Tutor line in the lesson details', () => {
     expect(calls.filter((one) => one.route === CONTACTS)).toHaveLength(0);
   });
 
+  it('leaves the line out of the strip under the week of a phone, which must fit one screen (decision 9)', async () => {
+    setWindowWidth(375);
+    const calls = await openPage(
+      viewOf({
+        span: 'week',
+        days: [
+          day('2026-10-12', {
+            slots: [{ lessonNumber: 1, start: 540, end: 580 }],
+            soats: true,
+          }),
+        ],
+        lessons: [lesson(1, { start: 540, end: 580 })],
+      }),
+      {
+        role: 'teacher',
+        address: '/timetable/views?kind=teacher&span=week',
+        handlers: { [CONTACTS]: () => json({ classes: [contact()] }) },
+      },
+    );
+    const selector = `[data-phone-week] [data-cell="lesson-540-${uid(301)}"]`;
+    await waitFor(() => {
+      expect(document.querySelector(selector)).not.toBeNull();
+    });
+    click(selector);
+    await waitFor(() => {
+      expect(details()?.textContent).toContain('Mathematics · 7 Oxford');
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(calls.filter((one) => one.route === CONTACTS)).toHaveLength(0);
+  });
+
   it('asks under the Class teacher role chosen too, and writes Russian', async () => {
     const calls = fakeApi({
       'GET /api/auth/session': () =>

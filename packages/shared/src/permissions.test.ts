@@ -861,14 +861,14 @@ describe('a frozen permission table', () => {
     expect(
       Object.entries(PERMISSIONS.tutor_contacts).filter(([, actions]) => actions.length > 0),
     ).toEqual([
-      ["super_admin", ["view"]],
-      ["principal", ["view"]],
-      ["academic_vice_principal", ["view"]],
-      ["tutor", ["view"]],
-      ["class_teacher", ["view"]],
-      ["senior_head_teacher", ["view"]],
-      ["head_teacher", ["view"]],
-      ["teacher", ["view"]],
+      ['super_admin', ['view']],
+      ['principal', ['view']],
+      ['academic_vice_principal', ['view']],
+      ['tutor', ['view']],
+      ['class_teacher', ['view']],
+      ['senior_head_teacher', ['view']],
+      ['head_teacher', ['view']],
+      ['teacher', ['view']],
     ]);
     // Task 11.28: the Super Admin alone, as the owner approved; every other role has nothing.
     expect(

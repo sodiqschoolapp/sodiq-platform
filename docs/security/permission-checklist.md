@@ -141,8 +141,8 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 - Routes of the application: 592, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
 - Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 552.
 - Open to integration keys: 108 (tasks 10.10 and 10.11).
-- Routes with a limit inside the route: 176.
-- Routes that take an id: 451, with 956 ids (branch 794, school 107, own 22, none 33).
+- Routes with a limit inside the route: 177.
+- Routes that take an id: 452, with 958 ids (branch 796, school 107, own 22, none 33).
 - Areas of the permission table: 74.
 
 ## Routes without a role
@@ -356,6 +356,7 @@ For every route that lets in a role for less than its whole branch, the limit of
 | `GET /api/classes/:id` | head_teacher, senior_head_teacher | branch | 02, Head Teacher: "Full student list across classes and groups": every class of the branch (CLASS_WIDE_ROLES, decision 11 of #90) | — |
 | `GET /api/classes/:id/members` | tutor, class_teacher | class | 02, Tutor: "Own class or classes" (task 3.1c, decisions 1 and 9) | `src/modules/classes/tutor-scope.test.ts > refuses another class 403 and another branch's or an unknown one 404` |
 | `GET /api/classes/:id/members` | head_teacher, senior_head_teacher | branch | 02, Head Teacher: "Full student list across classes and groups": every class of the branch (CLASS_WIDE_ROLES, decision 11 of #90) | — |
+| `GET /api/classes/tutor-contacts` | tutor, class_teacher, senior_head_teacher, head_teacher, teacher | own_lessons | build plan 11.47, Who sees it: "only for the classes they teach (the classes of their journals in the teaching load in force …), and a substitute for the class of their substitution on its date" | `src/modules/classes/tutor-contacts.test.ts > 2. refuses a class the teacher does not teach, and answers 404 for another branch and an unknown id`<br>`src/modules/classes/tutor-contacts.test.ts > 3. refuses a class taught before a change of the teaching load, its earlier lesson included`<br>`src/modules/classes/tutor-contacts.test.ts > 5. gives a substitute the class of the substitution on its date only`<br>`src/modules/classes/tutor-contacts.test.ts > 8. reads every class for the readers of staff records, for the person whatever role is chosen, and refuses the others` |
 | `GET /api/groups` | tutor, class_teacher | class | Task 3.2a, decision 11 (Look first): the groups that draw from own classes | `src/modules/classes/groups.test.ts > lets the readers of 02 read every group, the Head Teachers own subjects, the Tutor own classes`<br>`src/modules/classes/groups.test.ts > lets a Class teacher read the groups of own class only` |
 | `GET /api/groups` | head_teacher, senior_head_teacher | subjects | 02, Scope: "For own subjects in own branch: ... groups" | `src/modules/classes/groups.test.ts > lets the readers of 02 read every group, the Head Teachers own subjects, the Tutor own classes` |
 | `GET /api/groups/:id` | tutor, class_teacher | class | Task 3.2a, decision 11 (Look first): the groups that draw from own classes | `src/modules/classes/groups.test.ts > lets the readers of 02 read every group, the Head Teachers own subjects, the Tutor own classes`<br>`src/modules/classes/groups.test.ts > lets a Class teacher read the groups of own class only` |
@@ -761,6 +762,8 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `GET /api/audit/entries` | `query:recordId` | any record an entry names | branch | `src/modules/audit/audit-entries.test.ts > shows %s the entries of the branch and none of another`<br>`src/modules/audit/audit-entries.test.ts > does not show a relative linked only in another branch` |
 | `GET /api/classes/:id` | `path:id` | class | branch | `src/modules/classes/classes.test.ts > answers 404 for another branch's class and an unknown one, with nothing changed` |
 | `GET /api/classes/:id/members` | `path:id` | class | branch | `src/modules/classes/class-members.test.ts > answers 404 for a class or a student of another branch or unknown, changing nothing` |
+| `GET /api/classes/tutor-contacts` | `query:journalId` | journal | branch | `src/modules/classes/tutor-contacts.test.ts > 2. refuses a class the teacher does not teach, and answers 404 for another branch and an unknown id` |
+| `GET /api/classes/tutor-contacts` | `query:lessonId` | lesson | branch | `src/modules/classes/tutor-contacts.test.ts > 2. refuses a class the teacher does not teach, and answers 404 for another branch and an unknown id` |
 | `GET /api/exemptions` | `query:classId` | class | branch | `src/modules/journal/exemptions-other-branch-ids.test.ts > answers no exemption of another branch to the filters of GET /api/exemptions` |
 | `GET /api/exemptions` | `query:subjectId` | subject | school | `src/modules/journal/exemptions-other-branch-ids.test.ts > answers no exemption of another branch to the filters of GET /api/exemptions` |
 | `GET /api/exemptions` | `query:studentId` | student | branch | `src/modules/journal/exemptions-other-branch-ids.test.ts > answers no exemption of another branch to the filters of GET /api/exemptions` |
