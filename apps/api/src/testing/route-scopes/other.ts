@@ -56,12 +56,19 @@ const ASSISTANT_OWN: ScopeLine = {
   ],
 };
 
-/** `02`, Tutor: "Views the full student list of the branch (view only)". */
+/**
+ * `02`, Tutor: "Views the student list of own class or classes" (task 11.48, spec change of
+ * 3 December 2026; was "the full student list of the branch").
+ */
 const TUTOR_STUDENT_LIST: ScopeLine = {
   roles: ['tutor', 'class_teacher'],
-  scope: 'branch',
-  rule: '02, Tutor: "Views the full student list of the branch (view only)"',
-  refusedIn: [],
+  scope: 'class',
+  rule: '02, Tutor: "Views the student list of own class or classes ... no other student of the branch" (task 11.48)',
+  refusedIn: [
+    `${WHO} > lists own class only: no other class of the branch, no other branch, nothing for an ended row`,
+    `${WHO} > lists the acting class only while acting`,
+    `${WHO} > lists a Class teacher own class only`,
+  ],
 };
 
 /** `02`, Head Teacher (and the Senior Head Teacher, "everything a Head Teacher can do"). */
@@ -171,9 +178,12 @@ const ratingLines = (tests: {
 ];
 
 // The timetable views (task 5.9a, decisions 3 and 4; `06`, Views and outputs).
-const VIEWS_TUTOR = `${VIEWS} > gives the Tutor the school and own class only, no room`;
+const VIEWS_TUTOR = `${VIEWS} > gives the Tutor own class only, not the school by day or by week, no room`;
 // Task 9.4e: the same as a Class teacher of a class of grade 1.
-const VIEWS_CLASS_TEACHER = `${VIEWS} > gives a Class teacher the school and own class only, no room, and lists them as her choices`;
+const VIEWS_CLASS_TEACHER = `${VIEWS} > gives a Class teacher own class only, not the school, no room, and lists them as her choices`;
+// Task 11.48: a Tutor who is also a Head Teacher is refused the school by the route's own check.
+const VIEWS_TUTOR_HEAD = `${VIEWS} > refuses the school to a Tutor who is also a Head Teacher, and gives it to one who is also Head Tutor`;
+const VIEWS_ACTING = `${VIEWS} > gives an acting Tutor the acting class only while acting`;
 const VIEWS_HEAD = `${VIEWS} > gives a Head Teacher the teachers of own subjects, in those subjects only`;
 const VIEWS_SENIOR = `${VIEWS} > gives a Senior Head Teacher the teachers of own subjects in every branch, nothing else`;
 const VIEWS_TEACHER = `${VIEWS} > gives a teacher their own timetable and nobody else’s`;
@@ -281,7 +291,11 @@ export const OTHER_SCOPES: RouteScopes = {
     ),
   ],
   'GET /api/people/students/no-class': [
-    { ...TUTOR_STUDENT_LIST, rule: `${TUTOR_STUDENT_LIST.rule}: the counter of that list` },
+    {
+      ...TUTOR_STUDENT_LIST,
+      rule: `${TUTOR_STUDENT_LIST.rule}: the counter of the whole branch is not theirs`,
+      refusedIn: [`${WHO} > refuses the counter of the branch and the photo of another class`],
+    },
     HEADS_STUDENT_LIST,
     TEACHER_TAUGHT(
       `${WHO} > refuses the History and Relatives tabs, the export, the counter and the show`,
@@ -296,7 +310,13 @@ export const OTHER_SCOPES: RouteScopes = {
     TEACHER_TAUGHT(`${WHO} > refuses another student on the record, the photo and Ctrl+K`),
   ],
   'GET /api/people/students/:id/photo': [
-    BASIC_OF_BRANCH(['tutor', 'class_teacher', 'head_teacher', 'senior_head_teacher']),
+    BASIC_OF_BRANCH(['head_teacher', 'senior_head_teacher']),
+    // Task 11.48: the photo (a Basic field) of own classes and of the students taught only.
+    TUTOR_OWN_CLASS(
+      '02, Tutor: "no other student of the branch, except the students the Tutor teaches" (task 11.48)',
+      `${WHO} > refuses the counter of the branch and the photo of another class`,
+      `${WHO} > opens the photo of own class and of a taught student, refuses any other`,
+    ),
     TEACHER_TAUGHT(`${WHO} > refuses another student on the record, the photo and Ctrl+K`),
   ],
   // The show is for the Principal alone; every scoped role is refused it, in its scope too.
@@ -629,7 +649,7 @@ export const OTHER_SCOPES: RouteScopes = {
     {
       roles: ['tutor', 'class_teacher'],
       scope: 'class',
-      rule: '02, Tutor: "Sees the school timetable and the timetable of own class" (5.9a decision 3)',
+      rule: '02, Tutor: "Sees the timetable of own class, not the whole school\'s" (task 11.48)',
       refusedIn: [`${VIEWS} > lists what each role may open`, VIEWS_CLASS_TEACHER],
     },
     {
@@ -647,22 +667,26 @@ export const OTHER_SCOPES: RouteScopes = {
       refusedIn: [`${VIEWS} > lists what each role may open`, VIEWS_CLASS_TEACHER],
     },
   ],
-  'GET /api/timetable/views/branch': headViewLines({
-    roles: ['tutor', 'class_teacher'],
-    scope: 'branch',
-    rule: '02, Tutor: "Sees the school timetable"',
-    refusedIn: [],
-  }),
+  'GET /api/timetable/views/branch': headViewLines(
+    TUTOR_OWN_CLASS(
+      '06: "Tutors and Class teachers see the timetable of their own class, not the whole school" (task 11.48)',
+      VIEWS_TUTOR,
+      VIEWS_CLASS_TEACHER,
+      VIEWS_TUTOR_HEAD,
+      VIEWS_ACTING,
+    ),
+  ),
   'GET /api/timetable/views/class': headViewLines(
     TUTOR_OWN_CLASS(
       '02, Tutor: "the timetable of own class" (5.9a decision 3)',
       VIEWS_TUTOR,
       VIEWS_CLASS_TEACHER,
+      VIEWS_ACTING,
     ),
   ),
   'GET /api/timetable/views/room': headViewLines(
     TUTOR_OWN_CLASS(
-      '06, Views and outputs: the Tutor the school and own class, no room (5.9a decision 3)',
+      '06, Views and outputs: the Tutor own class, no room (5.9a decision 3; task 11.48)',
       VIEWS_TUTOR,
       VIEWS_CLASS_TEACHER,
     ),
@@ -675,9 +699,9 @@ export const OTHER_SCOPES: RouteScopes = {
   }),
   'POST /api/timetable/views/export': [
     TUTOR_OWN_CLASS(
-      '06, Views and outputs, with the 5.9a scope: the Tutor prints the school and own class',
-      `${VIEWS_EXPORT} > lets the Tutor print the school and own class, nothing else`,
-      `${VIEWS_EXPORT} > lets a Class teacher print the school and own class, nothing else, writing nothing for a refusal`,
+      '06, Views and outputs, with the 5.9a scope: the Tutor prints own class, never the school (task 11.48)',
+      `${VIEWS_EXPORT} > lets the Tutor print own class only, never the school, writing nothing for a refusal`,
+      `${VIEWS_EXPORT} > lets a Class teacher print own class only, never the school, writing nothing for a refusal`,
       `${VIEWS_EXPORT} > writes none for a refusal or a PDF that could not be made, and sends no file`,
     ),
     {
