@@ -1154,3 +1154,163 @@ describe('the timetable files', () => {
     }
   });
 });
+
+// Task 11.47: the Tutor of the lesson's class or classes, and their phone, in the lesson's
+// details, for the teachers of the class (the server decides; a refusal shows nothing).
+describe('the Tutor line in the lesson details', () => {
+  const CONTACTS = `GET /api/classes/tutor-contacts`;
+  const contact = (fields: Record<string, unknown> = {}) => ({
+    classId: uid(101),
+    grade: 7,
+    name: 'Oxford',
+    role: 'tutor',
+    acting: false,
+    person: { firstName: 'Aziza', lastName: 'Karimova', phone: '+998901234567' },
+    ...fields,
+  });
+
+  const openLesson = async (answer: () => Response, role: 'teacher' | 'tutor' = 'teacher') => {
+    const calls = await openPage(viewOf({ lessons: [lesson(1)] }), {
+      role,
+      handlers: { [CONTACTS]: answer },
+    });
+    await waitFor(() => {
+      expect(gridRows()).toHaveLength(2);
+    });
+    click(`[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`);
+    return calls;
+  };
+
+  const lines = () =>
+    [...document.querySelectorAll('[data-details] [data-tutor-contact]')].map(
+      (one) => one.textContent,
+    );
+
+  it('names the Tutor with the phone as a tel: link, asked by the lesson', async () => {
+    const calls = await openLesson(() => json({ classes: [contact()] }));
+    await waitFor(() => {
+      expect(lines()).toEqual(['Tutor: Aziza Karimova · +998 90 123 45 67']);
+    });
+    const phone = document.querySelector('[data-details] [data-tutor-phone]');
+    expect(phone?.getAttribute('href')).toBe('tel:+998901234567');
+    expect(calls.filter((one) => one.route === CONTACTS).map((one) => one.query)).toEqual([
+      `?lessonId=${uid(301)}`,
+    ]);
+  });
+
+  it('writes a Class teacher, an acting one, no Tutor, no phone, and a group’s classes by name', async () => {
+    await openLesson(() =>
+      json({
+        classes: [
+          contact({ classId: uid(102), grade: 3, name: 'Kembrij', role: 'class_teacher' }),
+          contact({ acting: true }),
+          contact({ classId: uid(103), name: 'Cambridge', person: null }),
+          contact({
+            classId: uid(104),
+            name: 'Harvard',
+            person: { firstName: 'Malika', lastName: 'Tursunova', phone: null },
+          }),
+        ],
+      }),
+    );
+    await waitFor(() => {
+      expect(lines()).toEqual([
+        '3 Kembrij — Class teacher: Aziza Karimova · +998 90 123 45 67',
+        '7 Oxford — Acting Tutor: Aziza Karimova · +998 90 123 45 67',
+        '7 Cambridge — No Tutor',
+        '7 Harvard — Tutor: Malika Tursunova · phone not on record',
+      ]);
+    });
+  });
+
+  it('shows nothing where the server refuses the class', async () => {
+    const calls = await openLesson(() => refusal('tutor_contacts_scope', 403));
+    await waitFor(() => {
+      expect(calls.filter((one) => one.route === CONTACTS)).toHaveLength(1);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(document.querySelector('[data-details] [data-tutor-contacts]')).toBeNull();
+  });
+
+  it('says a failure in one line with a retry that asks again', async () => {
+    let first = true;
+    const calls = await openLesson(() => {
+      if (first) {
+        first = false;
+        return refusal('internal_error', 500);
+      }
+      return json({ classes: [contact()] });
+    });
+    const failed = await waitFor(() => {
+      const found = document.querySelector('[data-details] [data-tutor-contacts="failed"]');
+      expect(found).not.toBeNull();
+      return found;
+    });
+    const retry = failed?.querySelector('button');
+    if (retry === null || retry === undefined) throw new Error('No retry.');
+    fireEvent.click(retry);
+    await waitFor(() => {
+      expect(lines()).toEqual(['Tutor: Aziza Karimova · +998 90 123 45 67']);
+    });
+    expect(calls.filter((one) => one.route === CONTACTS)).toHaveLength(2);
+  });
+
+  it('asks nothing for a role without the area (the Head Tutor chosen)', async () => {
+    const calls = fakeApi({
+      'GET /api/auth/session': () =>
+        json(
+          sessionOf({
+            assignments: [{ role: 'head_tutor', branchId: NORTH.id }],
+            branches: [NORTH],
+            language: 'en',
+          }),
+        ),
+      'GET /api/timetable/views/choices': () => json(CHOICES),
+      'GET /api/timetable/views/branch': () => json(viewOf({ lessons: [lesson(1)] })),
+      'GET /api/timetable/views/class': () => json(viewOf({ lessons: [lesson(1)] })),
+      'GET /api/timetable/views/teacher': () => json(viewOf({ lessons: [lesson(1)] })),
+      [CONTACTS]: () => json({ classes: [contact()] }),
+    });
+    renderApp(`/timetable/views?kind=class&id=${uid(101)}`, 'en');
+    await screen.findByRole('heading', { name: en.timetable.views.title });
+    await waitFor(() => {
+      expect(gridRows()).toHaveLength(2);
+    });
+    click(`[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`);
+    await waitFor(() => {
+      expect(details()?.textContent).toContain('Mathematics');
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(calls.filter((one) => one.route === CONTACTS)).toHaveLength(0);
+  });
+
+  it('asks under the Class teacher role chosen too, and writes Russian', async () => {
+    const calls = fakeApi({
+      'GET /api/auth/session': () =>
+        json(
+          sessionOf({
+            assignments: [{ role: 'class_teacher', branchId: NORTH.id }],
+            branches: [NORTH],
+            language: 'ru',
+          }),
+        ),
+      'GET /api/timetable/views/choices': () => json(CHOICES),
+      'GET /api/timetable/views/branch': () => json(viewOf({ lessons: [lesson(1)] })),
+      'GET /api/timetable/views/class': () => json(viewOf({ lessons: [lesson(1)] })),
+      'GET /api/timetable/views/teacher': () => json(viewOf({ lessons: [lesson(1)] })),
+      [CONTACTS]: () =>
+        json({
+          classes: [contact({ person: { firstName: 'Aziza', lastName: 'Karimova', phone: null } })],
+        }),
+    });
+    renderApp(`/timetable/views?kind=class&id=${uid(101)}`, 'ru');
+    await waitFor(() => {
+      expect(gridRows()).toHaveLength(2);
+    });
+    click(`[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`);
+    await waitFor(() => {
+      expect(lines()).toEqual(['Тьютор: Aziza Karimova · телефон не указан']);
+    });
+    expect(calls.filter((one) => one.route === CONTACTS)).toHaveLength(1);
+  });
+});
