@@ -158,6 +158,8 @@ interface Options {
   photos?: number[];
   /** Task 11.44: the stored topic of the lesson of 27 October. */
   topic?: string;
+  /** Task 11.44: the subject's codes are on. */
+  codesOn?: boolean;
   /** Task 11.44: someone else saves this topic just before the first topic save, refused as changed. */
   staleTopic?: string;
 }
@@ -184,7 +186,7 @@ const gridOf = (options: Options = {}): JournalGrid => {
   const seats = options.seats ?? SEATS;
   return {
     journal: {
-      codesOn: false,
+      codesOn: options.codesOn ?? false,
       id: JOURNAL,
       unit: UNIT,
       subject: SUBJECT,
@@ -1391,6 +1393,28 @@ describe('task 11.44: the topic saved while typing', () => {
     await waitFor(() => {
       expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(2);
     });
+  });
+
+  it('does not send a refused topic code again, a space typed after it included', async () => {
+    window.sessionStorage.clear();
+    const calls = open(
+      { codesOn: true },
+      { [`PUT ${R}/topic`]: () => refusal('plan_closed', 409) },
+    );
+    await section();
+    const code = screen.getByRole('textbox', { name: en.plans.codes.topicCode });
+    fireEvent.change(code, { target: { value: 'A1 ' } });
+    fireEvent.blur(code);
+    await waitFor(() => {
+      expect(document.querySelector('[data-lesson-mode-topic-refusal]')).not.toBeNull();
+    });
+    expect(posts(calls, `PUT ${R}/topic`)[0]?.body).toMatchObject({ topicCode: 'A1' });
+    fireEvent.blur(code);
+    fireEvent.keyDown(code, { key: 'Enter' });
+    fireEvent.blur(field());
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    expect(posts(calls, `PUT ${R}/topic`)).toHaveLength(1);
   });
 
   it("never puts back another account's draft", async () => {

@@ -134,7 +134,7 @@ function TopicInput({
   const stored: Base = { topic: lesson.topic ?? '', code: lesson.topicCode ?? '' };
   const [start] = useState(() => {
     const draft = readDraft(draftKey);
-    if (draft !== null && (!same(draft.topic, stored.topic) || draft.code !== stored.code)) {
+    if (draft !== null && (!same(draft.topic, stored.topic) || !same(draft.code, stored.code))) {
       return {
         typed: { topic: draft.topic, code: draft.code },
         base: { topic: draft.baseTopic, code: draft.baseCode },
@@ -188,7 +188,7 @@ function TopicInput({
     const now = latest.current;
     if (!unsentOf(now)) return;
     const shown = refusedValue.current;
-    if (shown !== null && same(shown.topic, now.topic) && shown.code === now.code) return;
+    if (shown !== null && same(shown.topic, now.topic) && same(shown.code, now.code)) return;
     const topic = now.topic.trim();
     const code = now.code.trim();
     if (topic.length > PLAN_TOPIC_MAX_LENGTH) return;
@@ -537,7 +537,7 @@ function ReadOnlyTopic({
   const storedCode = lesson.topicCode ?? '';
   const [draft, setDraft] = useState(() => {
     const found = readDraft(draftKey);
-    return found !== null && (!same(found.topic, stored) || found.code !== storedCode)
+    return found !== null && (!same(found.topic, stored) || !same(found.code, storedCode))
       ? found
       : null;
   });
