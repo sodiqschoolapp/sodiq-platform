@@ -134,7 +134,8 @@ describe('the portal schemas of grades and attendance (task 11.3)', () => {
     ).toBe(true);
     // Task 11.46: the soat is a number from 1, or none; never left out.
     expect(portalAttendanceLessonSchema.safeParse({ ...lesson, soat: 0 }).success).toBe(false);
-    const { soat: _left, ...withoutSoat } = lesson;
+    const withoutSoat: Record<string, unknown> = { ...lesson };
+    delete withoutSoat.soat;
     expect(portalAttendanceLessonSchema.safeParse(withoutSoat).success).toBe(false);
     // Exempt has no kind, reason or category (decision 7); no number either.
     expect(portalAttendanceLessonSchema.safeParse({ ...lesson, mark: 4 }).success).toBe(false);
