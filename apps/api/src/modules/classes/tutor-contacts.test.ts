@@ -250,6 +250,10 @@ describe('the Tutor and their phone for the teachers of the class', () => {
       const missing = await readAs(x.owner, x.branch, query);
       expect(missing.status, query).toBe(404);
       expect(codeOf(missing)).toBe('not_found');
+      // The Super Admin too: the request's branch decides, never every branch.
+      const missingAdmin = await read(t.admin, x.branch, query);
+      expect(missingAdmin.status, query).toBe(404);
+      expect(codeOf(missingAdmin)).toBe('not_found');
     }
   });
 
@@ -308,15 +312,13 @@ describe('the Tutor and their phone for the teachers of the class', () => {
       .set({ class_id: null, group_id: group, teacher_id: x.spareTeacher.staffId })
       .where('id', '=', x.otherLesson)
       .execute();
-    for (const cookie of [t.admin]) {
-      const body = checked(ok(await read(cookie, x.branch, `lessonId=${x.otherLesson}`)));
-      expect(body.classes.map((one) => [one.classId, one.person?.lastName]).sort()).toEqual(
-        [
-          [x.classId, 'Karimova'],
-          [x.otherClass, 'Tursunova'],
-        ].sort(),
-      );
-    }
+    const read1 = checked(ok(await read(t.admin, x.branch, `lessonId=${x.otherLesson}`)));
+    expect(read1.classes.map((one) => [one.classId, one.person?.lastName]).sort()).toEqual(
+      [
+        [x.classId, 'Karimova'],
+        [x.otherClass, 'Tursunova'],
+      ].sort(),
+    );
     const body = checked(ok(await readAs(x.spare, x.branch, `lessonId=${x.otherLesson}`)));
     expect(body.classes.map((one) => one.person?.lastName).sort()).toEqual([
       'Karimova',
@@ -324,13 +326,85 @@ describe('the Tutor and their phone for the teachers of the class', () => {
     ]);
   });
 
-  it('5. gives a substitute the class of the substitution on its date only', async () => {
+  it('5. lists each class of a group journal for the owner of the group journal; a teacher of one of its classes reads that class alone', async () => {
     const x = await scene();
-    await t.database.migrator
-      .updateTable('lessons')
-      .set({ teacher_id: x.spareTeacher.staffId })
-      .where('id', '=', x.lesson)
-      .execute();
+    // A group subject the spare teacher teaches to a group of both classes, in a version from 19
+    // October, Monday in the third slot.
+    const groupSubject = await load.classes.subject({
+      grades: [7],
+      journalType: 'attendance_only',
+    });
+    await load.profile(x.spareTeacher.staffId, [{ subject: groupSubject, grades: [7] }]);
+    const group = await load.classes.group(x.branch, x.year, groupSubject, [
+      x.classId,
+      x.otherClass,
+    ]);
+    const draft = (
+      ok(
+        await t.post('/api/timetable/versions', x.branch, {
+          academicYearId: x.year,
+          startsOn: '2026-10-19',
+          copyFrom: x.version,
+        }),
+        201,
+      ) as { id: string }
+    ).id;
+    const row = await load.row({
+      branch_id: x.branch,
+      version_id: draft,
+      class_id: null,
+      group_id: group,
+      subject_id: groupSubject,
+      teacher_id: x.spareTeacher.staffId,
+      lessons_per_week: 1,
+    });
+    ok(
+      await t.post(`/api/timetable/versions/${draft}/pattern`, x.branch, {
+        loadRowId: row,
+        weekday: 1,
+        slotPosition: 3,
+      }),
+      201,
+    );
+    ok(await t.post(`/api/timetable/versions/${draft}/templates/confirm`, x.branch));
+    await load.freeEditLock(draft);
+    ok(await publishOf(t)(x.branch, draft, '2026-10-19'));
+    const groupJournal = (
+      await t.database.migrator
+        .selectFrom('journals')
+        .select('id')
+        .where('group_id', '=', group)
+        .executeTakeFirstOrThrow()
+    ).id;
+    const whole = checked(ok(await readAs(x.spare, x.branch, `journalId=${groupJournal}`)));
+    expect(whole.classes.map((one) => [one.classId, one.person?.lastName]).sort()).toEqual(
+      [
+        [x.classId, 'Karimova'],
+        [x.otherClass, 'Tursunova'],
+      ].sort(),
+    );
+    // The teacher of the first class's maths owns no part of the group journal: the first class
+    // alone, the class they teach.
+    const part = checked(ok(await readAs(x.owner, x.branch, `journalId=${groupJournal}`)));
+    expect(part.classes.map((one) => [one.classId, one.person?.lastName])).toEqual([
+      [x.classId, 'Karimova'],
+    ]);
+  });
+
+  it('6. gives a substitute the class of the substitution on its date only, and nothing once the lesson is cancelled', async () => {
+    const x = await scene();
+    // The substitution through its own route (5.7b-1).
+    const substituted = await request(t.kit.server)
+      .post(`/api/timetable/lessons/${x.lesson}/substitute`)
+      .set('Cookie', t.admin)
+      .set(BRANCH_HEADER, x.branch)
+      .set(REQUEST_KEY_HEADER, randomUUID())
+      .send({
+        teacherId: x.spareTeacher.staffId,
+        reason: 'The teacher is ill',
+        confirm: true,
+      });
+    expect([200, 201], JSON.stringify(substituted.body)).toContain(substituted.status);
     for (const query of [`lessonId=${x.lesson}`, `journalId=${x.journal}`]) {
       expect(only(checked(ok(await readAs(x.spare, x.branch, query)))).person?.lastName).toBe(
         'Karimova',
@@ -341,9 +415,21 @@ describe('the Tutor and their phone for the teachers of the class', () => {
         expect(codeOf(refused)).toBe('tutor_contacts_scope');
       }
     }
+    // The substituted lesson cancelled: on its date the substitute teaches the class nothing.
+    ok(
+      await request(t.kit.server)
+        .post(`/api/timetable/lessons/${x.lesson}/cancel`)
+        .set('Cookie', t.admin)
+        .set(BRANCH_HEADER, x.branch)
+        .set(REQUEST_KEY_HEADER, randomUUID())
+        .send({ reason: 'Trip' }),
+    );
+    const cancelled = await readAs(x.spare, x.branch, `journalId=${x.journal}`);
+    expect(cancelled.status).toBe(403);
+    expect(codeOf(cancelled)).toBe('tutor_contacts_scope');
   });
 
-  it("6. shows an acting Tutor in place of the Tutor while acting, and the Tutor of the lesson's date for a lesson", async () => {
+  it("7. shows an acting Tutor in place of the Tutor while acting, and the Tutor of the lesson's date for a lesson", async () => {
     const x = await scene();
     await tutor(x.branch, x.classId, {
       first: 'Nodira',
@@ -373,7 +459,7 @@ describe('the Tutor and their phone for the teachers of the class', () => {
     ).toMatchObject({ acting: false, person: { lastName: 'Karimova' } });
   });
 
-  it('7. names the Class teacher in grades 0–4, no Tutor, and a Tutor with no phone', async () => {
+  it('8. names the Class teacher in grades 0–4, no Tutor, and a Tutor with no phone', async () => {
     const x = await scene({ grade: 3 });
     expect(
       only(checked(ok(await readAs(x.owner, x.branch, `journalId=${x.journal}`)))),
@@ -405,7 +491,7 @@ describe('the Tutor and their phone for the teachers of the class', () => {
     });
   });
 
-  it('8. reads every class for the readers of staff records, for the person whatever role is chosen, and refuses the others', async () => {
+  it('9. reads every class for the readers of staff records, for the person whatever role is chosen, and refuses the others', async () => {
     const x = await scene();
     for (const role of ['principal', 'academic_vice_principal'] as const) {
       const reader = await account();
@@ -418,7 +504,7 @@ describe('the Tutor and their phone for the teachers of the class', () => {
       only(checked(ok(await read(t.admin, x.branch, `lessonId=${x.otherLesson}`)))).classId,
     ).toBe(x.otherClass);
     // A Tutor of a third class, who teaches nothing: let in by the guard, refused by the route;
-    // their own class gives nothing.
+    // their own class gives them nothing here.
     const third = await load.classes.schoolClass(x.branch, x.year, { grade: 7 });
     const tutorOfThird = await account();
     await load.teacher(x.branch, { accountId: tutorOfThird.account.id });
@@ -458,7 +544,20 @@ describe('the Tutor and their phone for the teachers of the class', () => {
     expect(codeOf(refusedClassTeacher)).toBe('tutor_contacts_scope');
   });
 
-  it('9. gives a Tutor with no Teacher role who teaches the class, and a Class teacher who also teaches, the Tutor', async () => {
+  it('10. gives a Tutor, a Class teacher, a Head Teacher or a Senior Head Teacher with no Teacher role who teaches the class, and a Class teacher who also teaches, the Tutor', async () => {
+    for (const role of ['head_teacher', 'senior_head_teacher', 'class_teacher'] as const) {
+      const alone = await scene({ role: null });
+      await give(alone.owner, {
+        role,
+        ...(role === 'senior_head_teacher' ? {} : { branchId: alone.branch }),
+        ...(role === 'class_teacher' ? {} : { subjectIds: [alone.subject] }),
+      });
+      expect(
+        only(checked(ok(await readAs(alone.owner, alone.branch, `lessonId=${alone.lesson}`))))
+          .person?.lastName,
+        role,
+      ).toBe('Karimova');
+    }
     const tutorOnly = await scene({ role: 'tutor' });
     expect(
       only(
@@ -477,7 +576,7 @@ describe('the Tutor and their phone for the teachers of the class', () => {
     ).toBe('Karimova');
   });
 
-  it('10. reads the classes taught in each branch with that branch, never across', async () => {
+  it('11. reads the classes taught in each branch with that branch, never across', async () => {
     const x = await scene();
     // The same teacher takes the lessons of the first class of a second branch, in the afternoon
     // there: the lessons carry the teacher's one staff record, linked to that branch.
@@ -500,7 +599,7 @@ describe('the Tutor and their phone for the teachers of the class', () => {
     expect((await readAs(x.owner, y.branch, `journalId=${x.journal}`)).status).toBe(404);
   });
 
-  it('11. reads the class of a journal before the year begins, on its first day (the load in force)', async () => {
+  it('12. reads the class of a journal before the year begins, on its first day (the load in force)', async () => {
     // The year (and its first quarter) begins on Monday 12 October with its first version; it
     // is Saturday 10 October, before the year: the year's first day decides.
     const before = '2026-10-10T12:00:00+05:00';
@@ -524,7 +623,7 @@ describe('the Tutor and their phone for the teachers of the class', () => {
     expect(refused.status).toBe(403);
   });
 
-  it('12. refuses neither id, both ids, a bad id and an unknown field', async () => {
+  it('13. refuses neither id, both ids, a bad id and an unknown field', async () => {
     const x = await scene();
     for (const query of [
       '',

@@ -247,8 +247,8 @@ export const OTHER_SCOPES: RouteScopes = {
       refusedIn: [
         'src/modules/classes/tutor-contacts.test.ts > 2. refuses a class the teacher does not teach, and answers 404 for another branch and an unknown id',
         'src/modules/classes/tutor-contacts.test.ts > 3. refuses a class taught before a change of the teaching load, its earlier lesson included',
-        'src/modules/classes/tutor-contacts.test.ts > 5. gives a substitute the class of the substitution on its date only',
-        'src/modules/classes/tutor-contacts.test.ts > 8. reads every class for the readers of staff records, for the person whatever role is chosen, and refuses the others',
+        'src/modules/classes/tutor-contacts.test.ts > 6. gives a substitute the class of the substitution on its date only, and nothing once the lesson is cancelled',
+        'src/modules/classes/tutor-contacts.test.ts > 9. reads every class for the readers of staff records, for the person whatever role is chosen, and refuses the others',
       ],
     },
   ],

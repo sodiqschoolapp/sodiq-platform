@@ -1206,6 +1206,20 @@ describe('the Tutor line in the lesson details', () => {
           contact({ acting: true }),
           contact({ classId: uid(103), name: 'Cambridge', person: null }),
           contact({
+            classId: uid(105),
+            grade: 2,
+            name: 'Yale',
+            role: 'class_teacher',
+            acting: true,
+          }),
+          contact({
+            classId: uid(106),
+            grade: 1,
+            name: 'Stanford',
+            role: 'class_teacher',
+            person: null,
+          }),
+          contact({
             classId: uid(104),
             name: 'Harvard',
             person: { firstName: 'Malika', lastName: 'Tursunova', phone: null },
@@ -1218,6 +1232,8 @@ describe('the Tutor line in the lesson details', () => {
         '3 Kembrij — Class teacher: Aziza Karimova · +998 90 123 45 67',
         '7 Oxford — Acting Tutor: Aziza Karimova · +998 90 123 45 67',
         '7 Cambridge — No Tutor',
+        '2 Yale — Acting Class teacher: Aziza Karimova · +998 90 123 45 67',
+        '1 Stanford — No Class teacher',
         '7 Harvard — Tutor: Malika Tursunova · phone not on record',
       ]);
     });

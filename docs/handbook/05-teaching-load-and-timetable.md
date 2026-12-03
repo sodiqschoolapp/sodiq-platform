@@ -563,7 +563,7 @@ A new timetable version normally starts tomorrow at the earliest. It may start *
 
 **A lesson's details** (phone and computer): at the top the subject on its colour with the class or group (and the teacher in a class's or a room's view); then the day, the soat and time, the room, the status with any change in words, the topic, and "Open the journal".
 
-**The Tutor of the class** (task 11.47): a teacher of the lesson's class sees, under the details, the class's Tutor (the Class teacher in grades 0–4, an acting one while acting) on the lesson's date and the Tutor's phone, a link that starts a call on a phone; a lesson of a group has one line per class. The same people see it as in the journal (Journal, "The Tutor of the class and their phone"); for anyone else nothing shows.
+**The Tutor of the class** (task 11.47): a teacher of the lesson's class sees, under the details, the class's Tutor (the Class teacher in grades 0–4, an acting one while acting) on the lesson's date and the Tutor's phone, a link that starts a call on a phone; a lesson of a group has one line per class. On a phone it is in the window of a tapped lesson of the day, not in the short lines under the week, which must still fit one screen. The same people see it as in the journal (Journal, "The Tutor of the class and their phone"); for anyone else nothing shows.
 
 **The choice of teacher, class or room** is shown only when there is more than one: a teacher who sees only their own timetable sees their name, not a list.
 

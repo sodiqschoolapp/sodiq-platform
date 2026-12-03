@@ -309,6 +309,13 @@ function JournalLoaded({
   }, [hasGrid, routing, data.journal.id]);
   const scrollDate = search.date ?? data.today;
   const nearest = lessonNearest(data.lessons, scrollDate);
+  // Task 11.47 (approval correction 1): in lesson mode the line names the Tutor at the lesson
+  // shown, from the first read: the lesson mode starts at `nearest`, then follows its arrows.
+  const tutorLesson = !lessonMode
+    ? null
+    : shownLesson !== null && data.lessons.some((one) => one.id === shownLesson)
+      ? shownLesson
+      : (nearest?.id ?? null);
 
   const undoButton: ReactNode = data.lessons.some((one) => one.canEnter) && (
     <Button
@@ -537,11 +544,7 @@ function JournalLoaded({
             {/* Task 11.47: the Tutor of the class and their phone, for the teachers of the class;
                 in lesson mode the Tutor at the lesson shown, in the grid the Tutor of now. */}
             <TutorContacts
-              of={
-                lessonMode && shownLesson !== null
-                  ? { lessonId: shownLesson }
-                  : { journalId: data.journal.id }
-              }
+              of={tutorLesson === null ? { journalId: data.journal.id } : { lessonId: tutorLesson }}
             />
           </div>
           {/* On a phone the selectors fold away, so the lesson is near the top (owner, 20 November

@@ -620,13 +620,12 @@ describe('a journal', () => {
     cleanup();
     const inLesson = open(GRID, `/journal/${JOURNAL}?mode=lesson&date=2026-10-19`);
     await waitFor(() => {
-      expect(inLesson.filter((one) => one.route === CONTACTS).map((one) => one.query)).toContain(
-        `?lessonId=${uid(61)}`,
-      );
-    });
-    await waitFor(() => {
       expect(document.querySelector('[data-journal-header] [data-tutor-contact]')).not.toBeNull();
     });
+    // Asked by the lesson shown from the first read, never first by the journal.
+    expect(inLesson.filter((one) => one.route === CONTACTS).map((one) => one.query)).toEqual([
+      `?lessonId=${uid(61)}`,
+    ]);
   });
 
   it('shows lesson mode for the lesson of the date asked', async () => {
