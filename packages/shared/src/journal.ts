@@ -59,6 +59,13 @@ export const journalListSchema = z.object({
       teachers: z.array(z.object({ id: z.uuid(), name: z.string() })),
     }),
   ),
+  /**
+   * The reader themself (owner, 3 December 2026: the "My journals" and "My class" buttons of
+   * the Journals page): their own staff record, as the journals' teachers name it, or `null`,
+   * and the classes of the branch they are Tutor or Class teacher of now, an acting one included
+   * (`tutorClassesAt`). Facts about the reader only; the journals listed are the same.
+   */
+  own: z.object({ teacherId: z.uuid().nullable(), classIds: z.array(z.uuid()) }),
 });
 
 export type JournalList = z.infer<typeof journalListSchema>;

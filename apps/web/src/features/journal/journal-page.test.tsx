@@ -244,6 +244,7 @@ const GRID: JournalGrid = {
 };
 
 const LIST: JournalList = {
+  own: { teacherId: null, classIds: [] },
   years: [
     { id: uid(40), startDate: '2026-09-01', endDate: '2027-05-31', closed: false },
     { id: uid(41), startDate: '2025-09-01', endDate: '2026-05-31', closed: true },
@@ -1204,6 +1205,49 @@ describe('the Journals page by teacher and class', () => {
       });
     });
     expect(drawn()).toEqual(['8-E-1 · Mathematics · Nazarova Dildora']);
+  });
+
+  it('shows My journals and My class in one tap for a teacher who is a Tutor (owner, 3 December 2026)', async () => {
+    const { router } = openList('/journal', {
+      ...BY_TEACHER,
+      own: { teacherId: USMONOV.id, classIds: [OXFORD.id] },
+    });
+    const show = await screen.findByRole('radiogroup', { name: en.journal.page.show });
+    const choice = (name: string) => within(show).getByRole<HTMLInputElement>('radio', { name });
+    expect(
+      within(show)
+        .getAllByRole('radio')
+        .map((one) => one.closest('label')?.textContent),
+    ).toEqual([en.journal.page.allJournals, en.journal.page.myJournals, en.journal.page.myClass]);
+    expect(choice(en.journal.page.allJournals).checked).toBe(true);
+    fireEvent.click(choice(en.journal.page.myJournals));
+    await waitFor(() => {
+      expect(drawn()).toEqual([
+        '7 Cambridge · Mathematics · Usmonov Jamshid',
+        '7 Cambridge · Physics · Karimova Aziza, Usmonov Jamshid',
+      ]);
+    });
+    expect(router.state.location.search).toEqual({ f: { teacher: USMONOV.id } });
+    // My class takes the teacher away: every journal of the class, whoever teaches it.
+    fireEvent.click(choice(en.journal.page.myClass));
+    await waitFor(() => {
+      expect(drawn()).toEqual(['7 Oxford · Mathematics · Karimova Aziza']);
+    });
+    expect(router.state.location.search).toEqual({ f: { class: OXFORD.id } });
+    expect(filter(en.journal.page.class).value).toBe(OXFORD.id);
+    fireEvent.click(choice(en.journal.page.allJournals));
+    await waitFor(() => {
+      expect(drawn()).toHaveLength(3);
+    });
+    expect(router.state.location.search).toEqual({});
+  });
+
+  it('offers no My journals or My class to a reader with neither', async () => {
+    openList('/journal');
+    await waitFor(() => {
+      expect(drawn()).toHaveLength(3);
+    });
+    expect(screen.queryByRole('radiogroup', { name: en.journal.page.show })).toBeNull();
   });
 
   it('filters the Classes tab by a class listed there', async () => {

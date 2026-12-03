@@ -358,6 +358,7 @@ describe('the support view', () => {
       'GET /api/auth/session': as('academic_vice_principal'),
       'GET /api/journal/journals': () =>
         json({
+          own: { teacherId: null, classIds: [] },
           years: [],
           yearId: null,
           journals: [LISTED],
@@ -377,6 +378,7 @@ describe('the support view', () => {
       'GET /api/auth/session': as('academic_vice_principal'),
       'GET /api/journal/journals': () =>
         json({
+          own: { teacherId: null, classIds: [] },
           years: [],
           yearId: null,
           journals: [LISTED],
@@ -415,6 +417,7 @@ describe('the support view', () => {
           ),
         'GET /api/journal/journals': () =>
           json({
+            own: { teacherId: null, classIds: [] },
             years: [],
             yearId: null,
             journals: [LISTED],
@@ -444,6 +447,7 @@ describe('the support view', () => {
       'GET /api/auth/session': as('academic_vice_principal'),
       'GET /api/journal/journals': () =>
         json({
+          own: { teacherId: null, classIds: [] },
           years: [],
           yearId: null,
           journals: [LISTED],

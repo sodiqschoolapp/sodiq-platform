@@ -849,6 +849,8 @@ describe('the journal grid', () => {
         expect(list.journals.map((one) => one.id).sort(), held.role).toEqual(
           [s.journal, other].sort(),
         );
+        // No class of their own and no staff record: nothing for "My journals" or "My class".
+        expect(list.own, held.role).toEqual({ teacherId: null, classIds: [] });
         // Another branch's journal is 404 here, also for the Super Admin.
         expect(
           (await get(s.scene.branch, `/api/journal/journals/${away.journal}`)).status,
@@ -891,7 +893,9 @@ describe('the journal grid', () => {
       const s = await gradedScene({}, grade);
       const other = await journalOf(s.scene.otherClass);
       const tutor = await account();
-      await load.classes.person(s.scene.branch, ['uz'], { accountId: tutor.account.id });
+      const person = await load.classes.person(s.scene.branch, ['uz'], {
+        accountId: tutor.account.id,
+      });
       await load.tutorOf(s.scene.branch, s.scene.classId, tutor.account.id);
       await as(tutor, [], async (get) => {
         const grid = gridOf(await get(s.scene.branch, `/api/journal/journals/${s.journal}`));
@@ -903,6 +907,11 @@ describe('the journal grid', () => {
           (await get(s.scene.branch, '/api/journal/journals')).body,
         );
         expect(list.journals.map((one) => one.id)).toEqual([s.journal]);
+        // Owner, 3 December 2026: the "My journals" and "My class" of the page.
+        expect(list.own).toEqual({
+          teacherId: person.staffId,
+          classIds: [s.scene.classId.toLowerCase()],
+        });
       });
     },
   );

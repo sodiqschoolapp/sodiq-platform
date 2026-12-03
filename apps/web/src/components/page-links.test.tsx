@@ -12,7 +12,8 @@ import { fakeApi, json, NORTH, renderApp, sessionOf } from '@/testing/render-app
 function open(role: 'super_admin' | 'teacher', path: string) {
   fakeApi({
     'GET /api/auth/session': () => json(sessionOf({ assignments: [{ role, branchId: NORTH.id }] })),
-    'GET /api/journal/journals': () => json({ years: [], yearId: null, journals: [] }),
+    'GET /api/journal/journals': () =>
+      json({ own: { teacherId: null, classIds: [] }, years: [], yearId: null, journals: [] }),
     'GET /api/journal/exports': () =>
       json({ canExportBranch: role === 'super_admin', quarters: [], exports: [] }),
   });

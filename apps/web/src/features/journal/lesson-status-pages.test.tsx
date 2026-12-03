@@ -87,6 +87,7 @@ describe('the counts per teacher', () => {
       'GET /api/journal/discipline': () => json(COUNTS),
       'GET /api/journal/journals': () =>
         json({
+          own: { teacherId: null, classIds: [] },
           years: [{ id: uid(35), startDate: '2026-09-01', endDate: '2027-05-31', closed: false }],
           yearId: uid(35),
           journals: [

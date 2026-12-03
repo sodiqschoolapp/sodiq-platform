@@ -186583,6 +186583,11 @@ export interface operations {
                                 name: string;
                             }[];
                         }[];
+                        own: {
+                            /** Format: uuid */
+                            teacherId: string | null;
+                            classIds: string[];
+                        };
                     };
                 };
             };
