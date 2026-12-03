@@ -6263,6 +6263,7 @@ export const en = {
       notPlaced: 'Not placed yet',
     },
     set: {
+      views: 'Show',
       bySet: 'By set',
       allGroups: 'All groups',
       title: 'Group set',

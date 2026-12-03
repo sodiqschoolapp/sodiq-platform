@@ -6620,6 +6620,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       notPlaced: 'Пока не распределять',
     },
     set: {
+      views: 'Показать',
       bySet: 'По наборам',
       allGroups: 'Все группы',
       title: 'Набор групп',

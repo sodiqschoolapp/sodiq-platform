@@ -131,7 +131,10 @@ export function AppLayout() {
             <CurrentPeriod />
           </div>
           <UnsentBanner />
-          <div className="ml-auto flex min-w-0 items-center gap-2 lg:shrink-0">
+          {/* At phone width the tools share the logo's line (owner, 3 December 2026): from no
+              width of their own (basis 0), so the line never breaks before them; the role name
+              shortens with an ellipsis instead. */}
+          <div className="ml-auto flex min-w-0 items-center gap-2 max-sm:flex-1 max-sm:basis-0 max-sm:justify-end lg:shrink-0">
             <CommandSearch />
             {/* Task 11.12: the assistant's chat panel, for the roles it is given to. */}
             <AssistantButton />

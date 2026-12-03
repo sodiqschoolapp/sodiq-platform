@@ -12,7 +12,7 @@ import {
   type GoLiveRecord,
 } from '@sodiq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+
 import { useTranslation } from 'react-i18next';
 import { api, branchHeader } from '@/api/client';
 import { answerOf, ApiFailure } from '@/api/failure';
@@ -28,7 +28,7 @@ import { RecordForm } from '@/components/form/record-form';
 import { useRecordForm } from '@/components/form/use-record-form';
 import { PageHeader } from '@/components/page-header';
 import { EmptyState, ErrorState, LoadingOutline } from '@/components/states';
-import { buttonVariants } from '@/components/ui/button';
+
 import { useView } from '@/features/access/use-view';
 import { invalidateBranchesWithoutVice } from '@/features/access/vice-principal-banner';
 import { refreshSession } from '@/features/auth/session';
@@ -36,7 +36,7 @@ import { branchQuery, invalidateYears, yearsQuery } from './setup-api';
 import { cn } from 'cn';
 import { PANEL, SECTION_TITLE } from '@/components/ui/control';
 import { schoolDateText, weekdayName } from '@/lib/dates';
-import { UploadFileIcon } from '@/components/icons';
+import { UploadFileIcon, ApartmentIcon } from '@/components/icons';
 import { PageLink } from '@/components/page-links';
 
 interface BranchFormProps {
@@ -267,9 +267,9 @@ export function BranchPage() {
         text={t('setup.branch.none')}
         action={
           canList ? (
-            <Link to="/setup/branches" className={buttonVariants({ variant: 'secondary' })}>
+            <PageLink to="/setup/branches" icon={ApartmentIcon}>
               {t('setup.branch.goToList')}
-            </Link>
+            </PageLink>
           ) : undefined
         }
       />

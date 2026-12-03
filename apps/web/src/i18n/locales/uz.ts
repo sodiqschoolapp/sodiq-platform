@@ -6317,6 +6317,7 @@ export const uz: Texts<'one' | 'other'> = {
       notPlaced: 'Hali joylashtirilmasin',
     },
     set: {
+      views: 'Koʻrsatish',
       bySet: 'Toʻplamlar boʻyicha',
       allGroups: 'Barcha guruhlar',
       title: 'Guruhlar toʻplami',
