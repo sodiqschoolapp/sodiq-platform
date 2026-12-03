@@ -23,8 +23,10 @@ test('a teacher completes today’s lesson with a "-" for not graded, and the jo
   const today = page.locator('[data-home-today]');
   await expect(today.locator('[data-home-summary]')).toHaveText('0 of 1 lesson complete');
   // The seeded total of the classwork is data on the lesson (edge/00-definitions): in progress.
-  await expect(today.locator('[data-status]')).toHaveText(en.journal.lessonStatus.in_progress);
-  await today.getByRole('button', { name: en.journal.open, exact: true }).click();
+  // Task 11.45: the row writes what the lesson lacks; its status is the one the server read.
+  await expect(today.locator('[data-status]')).toHaveAttribute('data-status', 'in_progress');
+  // Task 11.45, design D: the row of the lesson is the link to its journal.
+  await today.locator('a[data-row-link]').first().click();
   await expect(currentPage(page)).toHaveText(en.journal.sheet);
 
   // Both present, and a number for Alimov only.
@@ -68,7 +70,8 @@ test('a teacher completes today’s lesson with a "-" for not graded, and the jo
   await expect(page.locator('[data-home-today] [data-home-summary]')).toHaveText(
     '1 of 1 lesson complete',
   );
-  await expect(page.locator('[data-home-today] [data-status]')).toHaveText(
-    en.journal.lessonStatus.complete,
+  await expect(page.locator('[data-home-today] [data-status]')).toHaveAttribute(
+    'data-status',
+    'complete',
   );
 });

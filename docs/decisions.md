@@ -65,6 +65,17 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 3 December 2026: the teacher's day, the timetable views and the home page (task 11.45)
+
+Pull request #438, plan approved at 48094ce. The decisions confirmed by the review, in short (the full list is in the pull request and on issue #42):
+
+- **Look first.** The teacher's home follows the owner's design D where `06` and `12` say otherwise: each row is the link (no button), the week table leaves the home ("My timetable" opens the views page), the lesson now keeps the gentle pulse on its "Open journal ›" (motion-safe). `/spec-change` wording in the pull request.
+- **Look first.** The reminders panel leaves the teacher's home: its five kinds are the Missing and Locks of Unfinished lessons (the rating row and the red lock time included); the panel stays on the journal page.
+- The home answer (`GET /api/timetable/home`, unchanged guard) reads today and tomorrow as two day reads (no week), and fills its journal parts only where a role reads the journal, the requests only where it reads requests, "Ask to edit" (`canAsk`) only where it sends them, by the same checks as the request route (`lessonRequestCheck`, run in a savepoint rolled back by `mayAskLesson`). Unfinished lessons come from the reminders' own reading (`ownUnfinished`, `journal/own-lessons.ts`), per branch in that branch's transaction.
+- Unfinished order: not locked by lock moment (a rating row by its quarter's end), then locked, most recently locked first, a row without a lock moment last. No cap.
+- During the build: the page title stays "Home", with the date and the quarter's line as its short fact on the same line (`docs/design-system.md`, Page), not the date as the title; the answer carries the branches' time zones (`timeZones`) so lock moments are written in branch time.
+- The selector of a view is hidden for any kind with one choice; the phone day's details open in a dialog; `ExemptionCards` moved to the Tutor's home.
+
 ## 2 December 2026: journal rules, classwork on absent students, homework for all, Delete, titles of 100 (task 11.43)
 
 | Decision | Reason |

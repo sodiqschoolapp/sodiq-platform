@@ -542,7 +542,7 @@ A new timetable version normally starts tomorrow at the earliest. It may start *
 
 ## Timetable views on a phone and on a computer
 
-<!-- Sources: spec 06 (Views and outputs: "On a computer", "On a phone"), spec 12 (Devices), the owner's choices of 2 December 2026 (A and C on a phone; D2, D3 and D4 on a computer); task 11.42, decisions 1 to 12 and the plan review's corrections 1 to 3 -->
+<!-- Sources: spec 06 (Views and outputs: "On a computer", "On a phone"), spec 12 (Devices), the owner's choices of 2 December 2026 (A and C on a phone; D2, D3 and D4 on a computer); task 11.42, decisions 1 to 12 and the plan review's corrections 1 to 3; task 11.45 (the classes scroll, the details, the choice), decisions 6 and 9 -->
 
 **What it is.** Timetable views show a teacher's, a class's or a room's day or week, and the whole school's day or week. Each view fits one screen with no scrolling: a phone of 375 × 667 and a computer of 1440 × 900. The lessons are numbered by the soats of the bell schedule.
 
@@ -552,13 +552,18 @@ A new timetable version normally starts tomorrow at the earliest. It may start *
 
 - *Day:* a strip of the week's days at the top, then one row per soat with its number, start and end, the class or group, the subject and the room. A free soat is a thin row, a lunch is greyed, the lesson on now is lightly highlighted and says "Now", and a change is written in words.
 - *Week:* soats down, days across. Each cell shows the grade, the class or group name (cut with "…" when it does not fit) and the room; in a class's week the subject and the room. Today's column is lightly highlighted. Tap a lesson to see it in full below the grid.
+- Tap a lesson of the day: its details open in a window, with Close.
 - The date is chosen with the strip, the arrows and "Today".
 
 **On a computer.**
 
 - *A teacher, a class or a room:* the grid of soats and days, with a side panel. Click a lesson: the panel shows its day, soat and time, teacher and room, its topic and "Open the journal", and below it today's lessons. A free soat is dashed and lunch is greyed.
-- *The whole school by day:* classes down, soats across; each cell the subject, the teacher and the room. The soat on now is highlighted.
-- *The whole school by week:* classes down, days across; each day is a strip of its soats with a short subject name on the subject's colour. Point at a cell for its soat and full name, click it for the lesson below the grid. A legend lists the short names.
+- *The whole school by day:* classes down, soats across; each cell the subject, the teacher and the room. The soat on now is highlighted. With many classes the classes scroll inside their own area; the soats stay at the top and the class names at the left, and "Click a lesson to see it here" stays below.
+- *The whole school by week:* classes down, days across; each day is a strip of its soats with a short subject name on the subject's colour. Point at a cell for its soat and full name, click it for the lesson below the grid. A legend below the classes lists the short names; the classes scroll above it.
+
+**A lesson's details** (phone and computer): at the top the subject on its colour with the class or group (and the teacher in a class's or a room's view); then the day, the soat and time, the room, the status with any change in words, the topic, and "Open the journal".
+
+**The choice of teacher, class or room** is shown only when there is more than one: a teacher who sees only their own timetable sees their name, not a list.
 
 **Print, PDF and Excel** are in the page's "⋯" menu, on both.
 
@@ -568,3 +573,28 @@ A new timetable version normally starts tomorrow at the earliest. It may start *
 - The short subject names are made from the names in the language shown: three letters, or four where three are shared, or a letter of the next word or a digit where four are shared too.
 - A soat with two lessons shows the first and "+1 more"; the click shows both.
 - A branch with no bell schedule numbers the lessons as before; a week whose days have other soats keeps the clock time as its rows.
+
+## The teacher's home page
+
+<!-- Sources: spec 06 (Views and outputs; Teachers who work in several branches), spec 07 (Reminders, Lesson status, Editing rules and locks), spec 12 (Home page); the owner's design D of 2 December 2026 ("Teacher home options", Round 2) and its note "D: when each part shows"; task 11.45, decisions 1 to 12 and the plan review's corrections 1 to 3 -->
+
+**What it is.** The first page of a teacher, a Head Teacher, a Senior Head Teacher, a Tutor and a Class teacher: what to do today, and one click to the journal where it is done. Each part shows only when it has something.
+
+**Who sees it.** Every person who teaches, for their own lessons only, from every branch where they work.
+
+**The parts.**
+
+- *The header:* "Home", then today's date, the quarter's last day and the school days left in it ("Holidays" between quarters), and "My timetable", which opens the week on the timetable page.
+- *Today's lessons* (always; "No lessons today" when there are none): one row per lesson in time order, with the soat, the time, the class or group, the subject, the room, the branch when the teacher works in several, and its state: "Complete", what is missing ("Attendance of 3 students", "4 numbers", "Topic"), "Locked", "Later" for a lesson still to come. A room change or a substitution is a second line inside the row. The whole row opens the lesson's journal; "Open journal" appears under the pointer. The lesson happening now is tinted, says "Now · until 11:05", and its "Open journal" is always there and pulses gently (not for people who asked their device for less motion). Time at another branch is a grey row "Busy at … until …". The count "2 of 5 lessons complete" is at the top.
+- *Unfinished lessons* (only when there is one): every held lesson of the year that is not complete or has no topic, with what is missing and when it locks, the soonest to lock first; one that locks within 48 hours in red. Locked ones come after, the most recently locked first, with "Ask to edit", which opens the journal with the request ready to fill in. "Ask to edit" shows only where the request would be accepted (not in a closed quarter, not twice); a request sent says "Request sent", an approved one "You can edit until …". A note about locked lessons shows only when a locked one is listed. The rating exam scores missing in the last two weeks of the quarter are a row too.
+- *Tomorrow* (only when tomorrow has lessons): the lessons only.
+- *Your edit requests* (only while one waits for an answer, or an approved edit is still open): each opens the journal at the lesson's date, a rating exam's at its quarter.
+
+**On a phone** the same parts, one under another; each row is the size of a finger.
+
+**Rules.**
+
+- Lock moments and the end of an edit are written in the branch's time.
+- The page reads only the teacher's own lessons and requests; the journal parts only where the person may read the journal, the requests only where they may read requests.
+- Students exempt today and back from exemption show on the Tutor's home page, not on a teacher's.
+

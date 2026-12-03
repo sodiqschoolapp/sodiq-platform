@@ -3,6 +3,7 @@ import { lessonStatusSchema } from './lesson-status.js';
 import { schoolDateSchema, type SchoolDate } from './academic-year.js';
 import { dayLessonSchema, daySlotSchema } from './day-changes.js';
 import { subjectColourSchema } from './subjects.js';
+import { journalSubjectSchema, journalUnitSchema } from './journal-units.js';
 
 /**
  * The timetable views (task 5.9a, pull request #197; `06`, Views and outputs:
@@ -245,7 +246,29 @@ const homeAt = {
   today: z.boolean(),
 };
 
-export const homeLessonSchema = viewLessonSchema.extend(homeAt);
+/**
+ * What a held lesson still lacks (task 11.45, design D): the facts of the one status reader
+ * (`lessonStatuses`): students without attendance, numbers missing over the works it waits for,
+ * and no topic (graded subjects only). `null` when nothing is missing.
+ */
+export const homeMissingSchema = z.object({
+  unmarked: z.int().min(0),
+  worksMissing: z.int().min(0),
+  noTopic: z.boolean(),
+});
+
+export type HomeMissing = z.infer<typeof homeMissingSchema>;
+
+/** The lock facts of a held lesson that counts for the reader (task 11.45). */
+const homeLockFacts = {
+  missing: homeMissingSchema.nullable(),
+  /** The lesson's lock moment (`edge/00-definitions`, Lock moment); `null` without one. */
+  locksAt: z.iso.datetime().nullable(),
+  /** The reminders' rule (`07`, Reminders: "lessons about to lock"), decided on the server. */
+  aboutToLock: z.boolean(),
+};
+
+export const homeLessonSchema = viewLessonSchema.extend(homeAt).extend(homeLockFacts);
 
 export type HomeLesson = z.infer<typeof homeLessonSchema>;
 
@@ -261,30 +284,114 @@ export const homeBusySchema = viewBusySchema.extend(homeAt);
 
 export type HomeBusy = z.infer<typeof homeBusySchema>;
 
-/** A day of the week of one branch read in full. */
+/** Today or tomorrow of one branch read in full. */
 export const homeDaySchema = viewDaySchema
   .pick({ date: true, dayOff: true, version: true, fromPattern: true })
   .extend({ branch: named });
 
 export type HomeDay = z.infer<typeof homeDaySchema>;
 
+/** An unlock request of the reader's own on a lesson (task 11.45). */
+export const homeLessonUnlockSchema = z.object({
+  status: z.enum(['sent', 'approved']),
+  openUntil: z.iso.datetime().nullable(),
+});
+
+/**
+ * A row of Unfinished lessons (task 11.45, design D): a held lesson that counts for the reader
+ * and is not complete or has no topic, or the rating exam of a journal the reader owns whose
+ * scores are missing in the last two weeks of its quarter (`07`, Reminders).
+ */
+export const homeUnfinishedSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('lesson'),
+    lessonId: z.uuid(),
+    journalId: z.uuid().nullable(),
+    branch: named,
+    date: schoolDateSchema,
+    start: z.int().min(0),
+    unit: journalUnitSchema.nullable(),
+    subject: journalSubjectSchema,
+    status: lessonStatusSchema,
+    /** The lock moment has passed. */
+    locked: z.boolean(),
+    ...homeLockFacts,
+    /** The reader's newest request on it that waits or is open; `null` otherwise. */
+    unlock: homeLessonUnlockSchema.nullable(),
+    /** The request route would take a request of the reader on it now. */
+    canAsk: z.boolean(),
+  }),
+  z.object({
+    kind: z.literal('rating'),
+    journalId: z.uuid(),
+    branch: named,
+    unit: journalUnitSchema,
+    subject: journalSubjectSchema,
+    quarterId: z.uuid(),
+    /** The last day of the quarter. */
+    quarterEnd: schoolDateSchema,
+    /** Students without a score. */
+    count: z.int().min(1),
+  }),
+]);
+
+export type HomeUnfinished = z.infer<typeof homeUnfinishedSchema>;
+
+/** A request of the reader's own that waits or whose approved edit is still open (task 11.45). */
+export const homeUnlockSchema = z.object({
+  id: z.uuid(),
+  target: z.enum(['lesson', 'rating']),
+  lessonId: z.uuid().nullable(),
+  journalId: z.uuid().nullable(),
+  quarterId: z.uuid().nullable(),
+  branch: named,
+  /** The lesson's date, or the rating exam's date in force. */
+  date: schoolDateSchema.nullable(),
+  unit: journalUnitSchema,
+  subject: journalSubjectSchema,
+  status: z.enum(['sent', 'approved']),
+  openUntil: z.iso.datetime().nullable(),
+  requestedAt: z.iso.datetime(),
+});
+
+export type HomeUnlock = z.infer<typeof homeUnlockSchema>;
+
+/** The quarter of today in the branch of the request (task 11.45). */
+export const homeQuarterSchema = z.object({
+  number: z.int().min(1),
+  endDate: schoolDateSchema,
+  /** School days from today (counted when it is one) to the quarter's last day. */
+  schoolDaysLeft: z.int().min(0),
+});
+
 export const teachingHomeSchema = z.object({
   /** Today in the branch of the request. */
   today: schoolDateSchema,
+  /** The day after `today`. */
+  tomorrow: schoolDateSchema,
   /**
    * Task 10.7: the moment of the request by the server's clock (the demo clock where it is on),
    * from which the page marks the lesson happening now.
    */
   now: z.iso.datetime(),
-  /** Monday and Sunday of the week of `today`. */
-  week: z.object({ from: schoolDateSchema, to: schoolDateSchema }),
   /** The branches read in full, by name. */
   branches: z.array(named),
+  /**
+   * Task 11.45: the time zone of each branch read in full, by id, in which the page writes a
+   * lesson's lock moment and an edit's end (`edge/00-definitions`, Branch time).
+   */
+  timeZones: z.record(z.uuid(), z.string()),
+  /** Today and tomorrow of each branch read in full. */
   days: z.array(homeDaySchema),
-  /** Every item in order of its start moment. */
+  /** Every item of today and tomorrow in order of its start moment (`today` tells them apart). */
   lessons: z.array(homeLessonSchema),
   exams: z.array(homeExamSchema),
   busy: z.array(homeBusySchema),
+  /** `null` outside every quarter. */
+  quarter: homeQuarterSchema.nullable(),
+  /** Not locked first by lock moment, then locked, most recently locked first. */
+  unfinished: z.array(homeUnfinishedSchema),
+  unlocks: z.array(homeUnlockSchema),
 });
 
 export type TeachingHome = z.infer<typeof teachingHomeSchema>;

@@ -1,4 +1,9 @@
-import { lessonStatuses } from '../journal/lesson-status.query.js';
+import { lessonStatuses, type LessonStatusRow } from '../journal/lesson-status.query.js';
+import { ownUnfinished, type OwnLesson } from '../journal/own-lessons.js';
+import { lessonReminders } from '../journal/reminders.js';
+import { mayAskLesson, ownOpenRequests } from '../journal/unlocks.service.js';
+import { schoolDaysBetween } from '../plans/plan-window.js';
+import { calendarOf } from '../plans/plan-request-read.js';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   classDisplayName,
@@ -17,6 +22,8 @@ import {
   type HomeDay,
   type HomeExam,
   type HomeLesson,
+  type HomeUnfinished,
+  type HomeUnlock,
   type PermissionTable,
   type Role,
   type RoomViewQuery,
@@ -36,7 +43,7 @@ import {
   subjectColourSchema,
   type SubjectColour,
 } from '@sodiq/shared';
-import { dayOn, soatAt, weekdayOf } from '@sodiq/timetable-rules';
+import { addDays, dayOn, isSchoolDay, soatAt, weekdayOf } from '@sodiq/timetable-rules';
 import { sql } from 'kysely';
 import { Transactions, transactionMoment, type Transaction } from '../../database/transactions.js';
 import { ApiException } from '../../http/api-exception.js';
@@ -332,51 +339,67 @@ export class TimetableViews {
   }
 
   /**
-   * The home page of a person who teaches (task 5.9b, pull request #198): the
-   * caller's own lessons and exams of the week of today from every branch a
-   * current assignment of the session permits `timetable_views` in, decided
-   * by the guard's own rule `permitting` (decision 1, correction 1). Each such
-   * branch is read in a transaction of its own with that branch's filter
-   * only, by the code of the teacher view and with no busy block, so no
-   * lesson comes twice (spec review must-fix 4). The caller's lessons and
-   * exams in any other branch come as busy blocks with their time and branch
-   * only (decision 2), read from a branch the staff record is linked to.
+   * The home page of a person who teaches (task 5.9b, pull request #198; task 11.45, design D):
+   * the caller's own lessons and exams of today and tomorrow from every branch a current
+   * assignment of the session permits `timetable_views` in, decided by the guard's own rule
+   * `permitting` (decision 1, correction 1). Each such branch is read in a transaction of its
+   * own with that branch's filter only, by the code of the teacher view and with no busy block,
+   * so no lesson comes twice (spec review must-fix 4). The caller's lessons and exams in any
+   * other branch come as busy blocks with their time and branch only (decision 2), read from a
+   * branch the staff record is linked to.
+   *
+   * Task 11.45: in each branch where a role of the session also reads the journal, the
+   * caller's unfinished lessons and rating exams (the set of the reminders, `ownUnfinished`),
+   * and today's lessons' missing facts and lock moments; where it reads unlock requests, the
+   * caller's own that wait or are open (`ownOpenRequests`); "Ask to edit" only where the
+   * request route would take a request (`mayAskLesson`). The quarter of the request's branch.
    */
   async home(access: Access): Promise<TeachingHome> {
     const requestBranch = branchOf(access);
-    const { branches, today, now } = await this.transactions.run(
+    const { branches, today, now, quarter } = await this.transactions.run(
       access.branchIds,
-      async (transaction) => ({
-        branches: await transaction
-          .selectFrom('branches')
-          .select(['id', 'name', 'time_zone', 'purpose'])
-          .orderBy('name')
-          .orderBy('id')
-          .execute(),
-        today: await todayOf(transaction, requestBranch),
-        // Task 10.7: the moment of the clock (the demo clock where it is on) beside `today`,
-        // from which the page marks the lesson happening now.
-        now: (await transactionMoment(transaction)).toISOString(),
-      }),
+      async (transaction) => {
+        const day = await todayOf(transaction, requestBranch);
+        return {
+          branches: await transaction
+            .selectFrom('branches')
+            .select(['id', 'name', 'time_zone', 'purpose'])
+            .orderBy('name')
+            .orderBy('id')
+            .execute(),
+          today: day,
+          // Task 10.7: the moment of the clock (the demo clock where it is on) beside `today`,
+          // from which the page marks the lesson happening now.
+          now: (await transactionMoment(transaction)).toISOString(),
+          quarter: await quarterLeft(transaction, requestBranch, day),
+        };
+      },
     );
-    const week = viewDates(today, 'week');
-    const full = branches.filter(
-      (branch) =>
-        permitting(
-          HOME_REQUIREMENT,
-          reachingBranch(access.assignments, branch.purpose === 'monitoring'),
-          branch.id,
-          this.table,
-        ).length > 0,
-    );
+    const reaches = (branch: (typeof branches)[number], requirement: Requirement) =>
+      permitting(
+        requirement,
+        reachingBranch(access.assignments, branch.purpose === 'monitoring'),
+        branch.id,
+        this.table,
+      ).length > 0;
+    const full = branches.filter((branch) => reaches(branch, HOME_REQUIREMENT));
     const fullIds = new Set(full.map((one) => one.id));
 
     const days: HomeDay[] = [];
     const lessons: HomeLesson[] = [];
     const exams: HomeExam[] = [];
+    const unfinished: HomeUnfinished[] = [];
+    const unlocks: HomeUnlock[] = [];
+    const ratingEnds = new Map<string, string>();
     const elsewhere: { busy: HomeBusy[] | null } = { busy: null };
     for (const branch of full) {
       const named = { id: branch.id, name: branch.name };
+      // Today every role of `timetable_views` also views the journal, so this is false only
+      // for a role the permission table may give the views alone later: a guard kept on purpose
+      // (permission review should-fix 2 of task 11.45).
+      const readsJournal = reaches(branch, JOURNAL_REQUIREMENT);
+      const readsUnlocks = reaches(branch, UNLOCKS_REQUIREMENT);
+      const asks = reaches(branch, ASK_REQUIREMENT);
       await this.transactions.run([branch.id], async (transaction) => {
         // Read through this branch's filter: a record not linked to the branch is not found.
         const own = await transaction
@@ -386,46 +409,119 @@ export class TimetableViews {
           .executeTakeFirst();
         if (own === undefined) return;
         const moment = await transactionMoment(transaction);
-        // Each branch reads its own today and week (decision 3).
+        // Each branch reads its own today and tomorrow (decision 3; task 11.45, decision 8).
         const branchToday = schoolDateOf(moment, branch.time_zone);
-        const view = await this.viewOf(
-          transaction,
-          access.accountId,
-          branch.id,
-          'teacher',
-          branchToday,
-          'week',
-          {
-            subject: { id: own.id, name: '' },
-            busyOf: null,
-            replacedOf: own.id,
-            quietOutside: true,
-            pick: () => ({
-              lesson: (lesson) => lesson.teacher?.id === own.id || lesson.replacedHere,
-              examRooms: (exam) =>
-                exam.rooms.filter((room) => room.invigilatorIds.includes(own.id)),
+        const branchTomorrow = addDays(branchToday, 1);
+        const facts = readsJournal
+          ? await ownUnfinished(transaction, branch.id, access.accountId)
+          : null;
+        const factsOf = new Map((facts?.lessons ?? []).map((one) => [one.lesson.id, one]));
+        const requests = readsUnlocks
+          ? await ownOpenRequests(transaction, branch.id, access.accountId)
+          : [];
+        for (const one of requests) unlocks.push({ ...one, branch: named });
+        for (const date of [branchToday, branchTomorrow]) {
+          const view = await this.viewOf(
+            transaction,
+            access.accountId,
+            branch.id,
+            'teacher',
+            date,
+            'day',
+            {
+              subject: { id: own.id, name: '' },
+              busyOf: null,
+              replacedOf: own.id,
+              quietOutside: true,
+              pick: () => ({
+                lesson: (lesson) => lesson.teacher?.id === own.id || lesson.replacedHere,
+                examRooms: (exam) =>
+                  exam.rooms.filter((room) => room.invigilatorIds.includes(own.id)),
+              }),
+            },
+          );
+          const at = await momentsOf(transaction, branch.time_zone, [
+            ...view.lessons,
+            ...view.exams,
+          ]);
+          const placed = (index: number, on: string) => {
+            const found = at[index];
+            if (found === undefined) throw new Error('Every item has its moments.');
+            return { branch: named, ...found, today: on === branchToday };
+          };
+          view.lessons.forEach((one, index) =>
+            lessons.push({
+              ...one,
+              ...placed(index, one.date),
+              ...lockFactsOf(factsOf.get(one.id), moment),
             }),
-          },
-        );
-        const at = await momentsOf(transaction, branch.time_zone, [...view.lessons, ...view.exams]);
-        const placed = (index: number, date: string) => {
-          const found = at[index];
-          if (found === undefined) throw new Error('Every item has its moments.');
-          return { branch: named, ...found, today: date === branchToday };
-        };
-        view.lessons.forEach((one, index) => lessons.push({ ...one, ...placed(index, one.date) }));
-        view.exams.forEach((one, index) =>
-          exams.push({ ...one, ...placed(view.lessons.length + index, one.date) }),
-        );
-        for (const day of view.days) {
-          if (day.outsideYear) continue;
-          days.push({
-            date: day.date,
-            dayOff: day.dayOff,
-            version: day.version,
-            fromPattern: day.fromPattern,
-            branch: named,
-          });
+          );
+          view.exams.forEach((one, index) =>
+            exams.push({ ...one, ...placed(view.lessons.length + index, one.date) }),
+          );
+          for (const day of view.days) {
+            if (day.outsideYear) continue;
+            days.push({
+              date: day.date,
+              dayOff: day.dayOff,
+              version: day.version,
+              fromPattern: day.fromPattern,
+              branch: named,
+            });
+          }
+        }
+        if (facts !== null) {
+          for (const { lesson, row } of facts.lessons) {
+            const answer = row.answer;
+            if (answer === null || (answer.status === 'complete' && !row.noTopic)) continue;
+            const locked = row.locksAt !== null && row.locksAt.getTime() <= moment.getTime();
+            const request = requests.find(
+              (one) => one.target === 'lesson' && one.lessonId === lesson.id,
+            );
+            unfinished.push({
+              kind: 'lesson',
+              lessonId: lesson.id,
+              journalId: lesson.journalId,
+              branch: named,
+              date: lesson.date,
+              start: lesson.start,
+              unit: lesson.unit,
+              // The colour is a stored key; the answer's schema checks it at the end.
+              subject: lesson.subject as HomeUnfinished['subject'],
+              status: answer.status,
+              locked,
+              ...lockFactsOf({ lesson, row }, moment),
+              unlock:
+                request === undefined
+                  ? null
+                  : { status: request.status, openUntil: request.openUntil },
+              canAsk:
+                locked &&
+                asks &&
+                request === undefined &&
+                (await mayAskLesson(transaction, branch.id, access.accountId, lesson.id)),
+            });
+          }
+          // A rating row sorts by the end of its quarter's last day in branch time (00:00 of the
+          // next day, as a lock moment is), never by that day in UTC (spec review should-fix 9).
+          const ends = await momentsOf(
+            transaction,
+            branch.time_zone,
+            facts.ratings.map((one) => ({ date: one.lastDay, start: 24 * 60, end: 24 * 60 })),
+          );
+          for (const [index, one] of facts.ratings.entries()) {
+            ratingEnds.set(`${branch.id}/${one.journal.id}`, ends[index]?.startsAt ?? '');
+            unfinished.push({
+              kind: 'rating',
+              journalId: one.journal.id,
+              branch: named,
+              unit: one.journal.unit,
+              subject: one.journal.subject as HomeUnfinished['subject'],
+              quarterId: one.quarterId,
+              quarterEnd: one.lastDay,
+              count: one.count,
+            });
+          }
         }
         // Decision 2: from the first branch read where the record is linked
         // (`teacher_claims_elsewhere` refuses any other), the claims of the
@@ -436,7 +532,7 @@ export class TimetableViews {
             branch.id,
             branch.time_zone,
             own.id,
-            viewDates(branchToday, 'week'),
+            [branchToday, branchTomorrow],
             moment,
           )
         ).filter((one) => !fullIds.has(one.branch.id));
@@ -447,17 +543,23 @@ export class TimetableViews {
       a.startsAt.localeCompare(b.startsAt) || a.branch.name.localeCompare(b.branch.name);
     return teachingHomeSchema.parse({
       today,
+      tomorrow: addDays(today, 1),
       now,
-      week: { from: week[0], to: week[week.length - 1] },
       branches: full
         .filter((branch) => days.some((day) => day.branch.id === branch.id))
         .map((branch) => ({ id: branch.id, name: branch.name })),
+      timeZones: Object.fromEntries(full.map((branch) => [branch.id, branch.time_zone])),
       days: days.sort(
         (a, b) => a.date.localeCompare(b.date) || a.branch.name.localeCompare(b.branch.name),
       ),
       lessons: lessons.sort((a, b) => byStart(a, b) || a.id.localeCompare(b.id)),
       exams: exams.sort((a, b) => byStart(a, b) || a.id.localeCompare(b.id)),
       busy: (elsewhere.busy ?? []).sort(byStart),
+      quarter,
+      unfinished: unfinished.sort(unfinishedOrder(ratingEnds)),
+      unlocks: unlocks.sort(
+        (a, b) => b.requestedAt.localeCompare(a.requestedAt) || a.id.localeCompare(b.id),
+      ),
     });
   }
 
@@ -831,6 +933,121 @@ export const HOME_REQUIREMENT = {
   action: 'view',
   branch: 'request',
 } as const satisfies Requirement;
+
+/** Task 11.45: the journal parts of the home are filled where the role reads the reminders. */
+const JOURNAL_REQUIREMENT = {
+  area: 'journal',
+  action: 'view',
+  branch: 'request',
+} as const satisfies Requirement;
+
+/** Task 11.45: the reader's requests where the role reads them (`GET journal/unlocks`). */
+const UNLOCKS_REQUIREMENT = {
+  area: 'journal_unlocks',
+  action: 'view',
+  branch: 'request',
+} as const satisfies Requirement;
+
+/** Task 11.45: "Ask to edit" where the role sends requests (`POST journal/lessons/:id/unlocks`). */
+const ASK_REQUIREMENT = {
+  area: 'journal_unlocks',
+  action: 'create',
+  branch: 'request',
+} as const satisfies Requirement;
+
+/**
+ * The missing facts, lock moment and "about to lock" of a held lesson that counts for the
+ * reader (task 11.45), from its status row and the reminders' own rule (`lessonReminders`);
+ * nothing for any other lesson.
+ */
+function lockFactsOf(
+  facts: { readonly lesson: OwnLesson; readonly row: LessonStatusRow } | undefined,
+  now: Date,
+): { missing: HomeLesson['missing']; locksAt: string | null; aboutToLock: boolean } {
+  const answer = facts?.row.answer ?? null;
+  if (facts === undefined || answer === null) {
+    return { missing: null, locksAt: null, aboutToLock: false };
+  }
+  const { row } = facts;
+  const missing =
+    answer.unmarked > 0 || answer.worksMissing > 0 || row.noTopic
+      ? { unmarked: answer.unmarked, worksMissing: answer.worksMissing, noTopic: row.noTopic }
+      : null;
+  return {
+    missing,
+    locksAt: row.locksAt === null ? null : row.locksAt.toISOString(),
+    aboutToLock: lessonReminders([facts], now).some((one) => one.kind === 'about_to_lock'),
+  };
+}
+
+/**
+ * The order of Unfinished lessons (task 11.45, decision 4): rows not locked by their lock
+ * moment, soonest first (a rating exam by the end of its quarter); then the locked rows, most
+ * recently locked first; a row with no lock moment last.
+ */
+function unfinishedOrder(
+  /** The end of each rating row's quarter in branch time, by branch and journal. */
+  ratingEnds: ReadonlyMap<string, string>,
+): (a: HomeUnfinished, b: HomeUnfinished) => number {
+  return (a, b) => compareUnfinished(ratingEnds, a, b);
+}
+
+function compareUnfinished(
+  ratingEnds: ReadonlyMap<string, string>,
+  a: HomeUnfinished,
+  b: HomeUnfinished,
+): number {
+  const rank = (one: HomeUnfinished) => {
+    if (one.kind === 'rating') {
+      return { group: 0, at: ratingEnds.get(`${one.branch.id}/${one.journalId}`) ?? '' };
+    }
+    if (one.locksAt === null) return { group: 2, at: '' };
+    return { group: one.locked ? 1 : 0, at: one.locksAt };
+  };
+  const left = rank(a);
+  const right = rank(b);
+  if (left.group !== right.group) return left.group - right.group;
+  const byMoment =
+    left.group === 1 ? right.at.localeCompare(left.at) : left.at.localeCompare(right.at);
+  const key = (one: HomeUnfinished) =>
+    one.kind === 'rating'
+      ? `r${one.journalId}`
+      : `${one.date}${String(one.start).padStart(4, '0')}${one.lessonId}`;
+  return byMoment || key(a).localeCompare(key(b));
+}
+
+/**
+ * The quarter of `today` in the branch and the school days left in it (task 11.45, decision
+ * 7): today counted when it is a school day (the counter of plan windows leaves its first date
+ * out, so it starts from the day before), with the branch's calendar. `null` outside every
+ * quarter.
+ */
+async function quarterLeft(
+  transaction: Transaction,
+  branchId: string,
+  today: string,
+): Promise<{ number: number; endDate: string; schoolDaysLeft: number } | null> {
+  const quarter = await transaction
+    .selectFrom('quarters')
+    .select(['number', sql<string>`end_date::text`.as('end_date')])
+    .where('branch_id', '=', branchId)
+    .where('start_date', '<=', today)
+    .where('end_date', '>=', today)
+    .orderBy('start_date')
+    .executeTakeFirst();
+  if (quarter === undefined) return null;
+  const settings = await calendarOf(transaction, branchId);
+  return {
+    number: quarter.number,
+    endDate: quarter.end_date,
+    schoolDaysLeft: schoolDaysBetween(
+      addDays(today, -1),
+      quarter.end_date,
+      (date) => isSchoolDay(date, settings),
+      (date) => addDays(date, 1),
+    ),
+  };
+}
 
 /** The moments of items given by a date and clock minutes in the branch's time zone. */
 async function momentsOf(

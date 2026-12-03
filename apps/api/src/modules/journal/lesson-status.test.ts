@@ -306,7 +306,16 @@ describe('lesson status, reminders and the counts per teacher', () => {
         expect(statusIn(grid, s.second)).toBe('complete');
         expect(statusIn(grid, s.third)).toBe(third);
         const home = teachingHomeSchema.parse(ok(await calls.get('/api/timetable/home')));
-        expect(home.lessons.find((one) => one.id === s.third)?.status).toBe(third);
+        // Task 11.45: the home reads today and tomorrow; an earlier lesson's status is in its
+        // Unfinished lessons, the same reader's, while the lesson lacks something.
+        const unfinished = home.unfinished.find(
+          (one) => one.kind === 'lesson' && one.lessonId === s.third,
+        );
+        // The third lesson has its topic (no `no_topic` reminder below): complete, it leaves
+        // Unfinished; in progress, it is there with the same status (spec review must-fix 5).
+        expect(
+          unfinished === undefined ? null : unfinished.kind === 'lesson' && unfinished.status,
+        ).toBe(third === 'in_progress' ? 'in_progress' : null);
         const own = remindersSchema.parse(ok(await calls.get('/api/journal/reminders')));
         const expected = [
           ['no_attendance', s.first, 1],

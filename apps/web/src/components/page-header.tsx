@@ -18,6 +18,11 @@ interface PageHeaderProps {
    * "5 Oxford · Ingliz tili", breadcrumb "Sinf jurnali", `07`, Opening a journal). The title by default.
    */
   current?: string;
+  /**
+   * A short fact after the title on the same line, in muted text (`docs/design-system.md`, Page:
+   * "Monday, 12 October"; the teaching home's quarter line, task 11.45).
+   */
+  fact?: string;
   /** The buttons of the page, for example "Add". */
   actions?: ReactNode;
   /**
@@ -35,6 +40,7 @@ export function PageHeader({
   title,
   breadcrumbs = [],
   current,
+  fact,
   actions,
   related,
 }: PageHeaderProps) {
@@ -64,6 +70,11 @@ export function PageHeader({
       <div className="flex flex-wrap items-center gap-3">
         {/* Page title 28 / 34, 700, -0.01em (docs/design-system.md, Type). */}
         <h1 className="text-[1.75rem]/[2.125rem] font-bold tracking-[-0.01em]">{title}</h1>
+        {fact !== undefined && (
+          <p className="text-muted-foreground" data-page-fact="true">
+            {fact}
+          </p>
+        )}
         {actions !== undefined && <div className="ml-auto flex items-center gap-2">{actions}</div>}
       </div>
       {related !== undefined && <RelatedPages>{related}</RelatedPages>}

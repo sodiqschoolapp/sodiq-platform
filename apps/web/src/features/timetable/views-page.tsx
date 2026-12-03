@@ -17,6 +17,14 @@ import { ChevronLeftIcon, ChevronRightIcon } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { EmptyState, ErrorState, LoadingOutline } from '@/components/states';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { FIELD, PANEL } from '@/components/ui/control';
 import { Segmented } from '@/components/ui/segmented';
 import { Select } from '@/components/ui/select';
@@ -32,6 +40,7 @@ import {
   PhoneDay,
   PhoneWeek,
   SchoolDay,
+  SchoolLegend,
   SchoolWeek,
   ViewGrid,
   weekdayOf,
@@ -244,7 +253,14 @@ export function ViewsPage(): React.JSX.Element {
                 }}
               />
             ))}
-          {kind !== 'branch' && id !== null && (
+          {kind !== 'branch' && id !== null && subjects.length === 1 && (
+            // One choice (a teacher who sees only their own timetable; task 11.45): its name, no
+            // select that offers nothing.
+            <span className="min-w-0 truncate font-semibold" data-view-subject="">
+              {subjects[0]?.name}
+            </span>
+          )}
+          {kind !== 'branch' && id !== null && subjects.length > 1 && (
             <Select
               aria-label={kindLabel[kind]}
               className="min-w-0 flex-1 sm:max-w-xs"
@@ -420,6 +436,7 @@ function ViewBody({
             item={item}
             language={language}
             number={item.kind === 'lesson' ? item.lesson.lessonNumber : null}
+            viewKind={view.kind}
             // On a phone, and in the strip under the whole school's views, which share the window.
             compact={phone || view.kind === 'branch'}
           />
@@ -431,11 +448,32 @@ function ViewBody({
     return (
       <div className="grid gap-1">
         {view.span === 'day' ? (
-          // A: the rows hold every detail of a lesson; nothing is shown below them.
+          // A: the list fills the screen; a tapped lesson opens its details in a dialog (task
+          // 11.45, plan decision 6).
           <>
             {head}
             <DayStrip date={date} today={view.today} language={language} onDate={onDate} />
             <PhoneDay {...props} />
+            {details !== null && chosen[0] !== undefined && (
+              <Dialog
+                open
+                onOpenChange={(open) => {
+                  if (!open) setPicked(null);
+                }}
+              >
+                <DialogContent data-details-dialog="">
+                  <DialogHeader>
+                    <DialogTitle>{t('timetable.views.chosenLesson')}</DialogTitle>
+                  </DialogHeader>
+                  {details}
+                  <DialogFooter>
+                    <DialogClose render={<Button variant="secondary" />}>
+                      {t('app.close')}
+                    </DialogClose>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            )}
           </>
         ) : (
           // C: the tapped lesson below the grid, in the place of the version line.
@@ -455,11 +493,14 @@ function ViewBody({
   if (view.kind === 'branch') {
     // D3 and D4: the clicked lesson below the grid (decision 4).
     return (
-      <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-1 max-sm:overflow-x-auto">
+      // Task 11.45: the classes scroll inside their own area; the legend (D4) and the clicked
+      // lesson sit below it and never over the grid, whatever the number of classes.
+      <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-1 max-sm:overflow-x-auto">
         {head}
         <div className="min-h-0 max-sm:min-w-[48rem]">
           {view.span === 'day' ? <SchoolDay {...props} /> : <SchoolWeek {...props} />}
         </div>
+        {view.span === 'week' ? <SchoolLegend view={view} language={language} /> : <span />}
         <div className="min-h-12 border-t pt-1" data-picked-strip="">
           {details ?? (
             <p className="text-sm text-muted-foreground">{t('timetable.views.pickLesson')}</p>

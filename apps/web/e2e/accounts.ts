@@ -105,6 +105,11 @@ export type AccountKey =
   | 'screensDeskTeacher'
   | 'screensSchoolVice'
   | 'statusTeacher'
+  // Task 11.45: the teachers of the teacher home as design D.
+  | 'homeTeacher'
+  | 'homePhoneTeacher'
+  | 'homeQuietTeacher'
+  | 'homeTwoBranchTeacher'
   | 'deliveryTeacher'
   | 'cardPlanTeacher'
   | 'exportsPrincipal'

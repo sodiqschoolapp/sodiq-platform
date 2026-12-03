@@ -19,8 +19,9 @@ test('the teacher writes the topic and gives a homework in the lesson editor and
   await expect(heading(page, en.home.title)).toBeVisible();
 
   await page
-    .locator('[data-home-today]')
-    .getByRole('button', { name: en.journal.open, exact: true })
+    // Task 11.45, design D: the row of the lesson is the link to its journal.
+    .locator('[data-home-today] a[data-row-link]')
+    .first()
     .click();
   await expect(currentPage(page)).toHaveText(en.journal.sheet);
   const journalId = /\/journal\/([0-9a-f-]+)/.exec(page.url())?.[1] ?? '';

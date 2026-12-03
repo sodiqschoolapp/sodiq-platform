@@ -1735,7 +1735,7 @@ The owner's review of the live platform on 2 December 2026 (in chat). Four tasks
   - Done when: browser tests at 375 px show the numbers and photos (a tap opens the photo), the three tabs with counters under their names and no horizontal scroll of the tab row (its scroll width equals its width), and a topic typed and the page reloaded without leaving the field: the topic is there after the reload; a failed save shows "Not saved" and keeps the text.
   - No route, permission or migration change.
 
-- [ ] **11.45 The teacher's day: the timetable views and the home page** (owner, 2 December 2026, in chat; after 11.44)
+- [x] **11.45 The teacher's day: the timetable views and the home page** (owner, 2 December 2026, in chat; after 11.44)
   - Read: `06` (Views and outputs), `07` (Lesson status, Reminders), `12`, `docs/design-system.md`; the views page (`views-page.tsx`, `view-layouts.tsx`, `view-lesson-details.tsx`), the teacher home (`teaching-home.tsx`, `reminders-panel.tsx`, the home answer), the unlock requests; the design canvas "Teacher home options" (https://claude.ai/artifact/AUpLSviwUghytpCmF61k5E), page Round 2, design **D** (laptop at 1440 × 900 and phone) and its sticky note "D: when each part shows".
   - Build:
     1. **The whole school's views (D3, D4):** the legend and the line "Click a lesson to see it here" never overlap the grid: the classes scroll inside their own area, the legend and the clicked lesson below it.

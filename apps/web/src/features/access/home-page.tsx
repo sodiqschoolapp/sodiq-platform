@@ -6,7 +6,8 @@ import { PageHeader } from '@/components/page-header';
 import { EmptyState } from '@/components/states';
 import { buttonVariants } from '@/components/ui/button';
 import { relativeNoValidPhoneQuery, studentNoClassQuery } from '@/features/people/people-api';
-import { TeachingHome } from '@/features/timetable/teaching-home';
+import { ExemptionCards } from '@/features/journal/exemption-cards';
+import { TeachingHome, TeachingHomeHeader } from '@/features/timetable/teaching-home';
 import { attentionQuery } from '@/features/timetable/timetable-api';
 import { AttentionTiles } from './attention-tiles';
 import {
@@ -38,26 +39,29 @@ export function HomePage() {
   // Task 11.7: the announcements addressed to the person. The menu holds at most ten items
   // (`12`), so the page opens from the home page of every staff role.
   const reads = role !== null && permits(PERMISSIONS, role, 'announcements_feed', 'view');
+  const announcements = reads ? (
+    <Link to="/announcements" className={buttonVariants({ variant: 'secondary' })}>
+      {t('announcements.title')}
+    </Link>
+  ) : undefined;
   return (
     <section>
-      <PageHeader
-        title={t('home.title')}
-        actions={
-          reads ? (
-            <Link to="/announcements" className={buttonVariants({ variant: 'secondary' })}>
-              {t('announcements.title')}
-            </Link>
-          ) : undefined
-        }
-      />
+      {kind === 'teaching' || kind === 'tutor' ? (
+        // Task 11.45: one header, its title today's date and the quarter's line (design D).
+        <TeachingHomeHeader actions={announcements} />
+      ) : (
+        <PageHeader title={t('home.title')} actions={announcements} />
+      )}
       {kind === 'academic_vice_principal' ? (
         <ViceHome />
       ) : kind === 'teaching' ? (
         <TeachingFirst />
       ) : kind === 'tutor' ? (
-        // Task 9.4b: the own classes, then the Tutor's own lessons (5.9b).
+        // Task 9.4b: the own classes, then the Tutor's own lessons (5.9b). Task 11.45: exempt
+        // today and back from exemption on the Tutor's home (`edge/exemptions`), not the teacher's.
         <div className="grid gap-6">
           <TutorClasses />
+          <ExemptionCards />
           <TeachingHome />
         </div>
       ) : kind === 'attendance_overview' ? (

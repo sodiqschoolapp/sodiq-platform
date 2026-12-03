@@ -19,9 +19,11 @@ describe('the one thing that moves on its own', () => {
   });
 
   it('is used only as the motion-safe variant, only on the teacher home page', () => {
-    const home = source('features/timetable/teaching-home.tsx');
-    expect(home).toContain("'motion-safe:animate-now-pulse'");
+    // Task 11.45: the parts of the home draw it on the lesson now's "Open journal".
+    const home = source('features/timetable/teaching-home-parts.tsx');
+    expect(home).toMatch(/'[^']*\bmotion-safe:animate-now-pulse\b[^']*'/);
     // A plain class would run under prefers-reduced-motion as well.
     expect(home.replaceAll('motion-safe:animate-now-pulse', '')).not.toMatch(/animate-now-pulse/);
+    expect(source('features/timetable/teaching-home.tsx')).not.toMatch(/animate-now-pulse/);
   });
 });

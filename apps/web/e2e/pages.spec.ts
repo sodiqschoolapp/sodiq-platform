@@ -351,9 +351,9 @@ test('every page of Phases 0 to 2 is drawn with the design system in light, dark
   await page.goto('/');
   await page.getByRole('button', { name: new RegExp(`^${en.switcher.menuTitle}:`) }).click();
   await page.getByRole('menuitemradio', { name: en.roles.teacher }).click();
-  // Since task 5.9b the Teacher's home lists the own lessons under "Today".
+  // Since task 5.9b the Teacher's home lists the own lessons; task 11.45: under "Today's lessons".
   await expect(
-    page.getByRole('heading', { name: new RegExp(`^${en.home.lessons.today}, `) }),
+    page.getByRole('heading', { name: en.home.teachingDay.today, exact: true }),
   ).toBeVisible();
   await checkPage(page, 'home-teacher');
   await open(page, '/account', en.account.title);

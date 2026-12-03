@@ -123,6 +123,8 @@ export const SEARCH_KINDS: Readonly<Record<string, ValueKind>> = {
   create: { kind: 'text' },
   by: { kind: 'text' },
   archived: { kind: 'text' },
+  // Task 11.45: "Ask to edit" of the teacher home names the locked lesson of the journal.
+  unlock: { kind: 'id' },
 };
 
 /**

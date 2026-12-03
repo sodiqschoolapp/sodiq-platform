@@ -7,7 +7,7 @@ import { codeNow } from './totp';
 
 // Task 11.42: the timetable on a phone and on a computer (`06`, Views and outputs, On a computer
 // and On a phone; the owner's choices of 2 December 2026). The "Timetable screens browser test
-// branch" has 8 soats from 09:00, 14 classes of grades 5 to 11 with a lesson in five of the
+// branch" has 8 soats from 09:00, 30 classes of grades 5 to 11 (task 11.45: more than the window holds) with a lesson in five of the
 // soats 1 to 6 every school day of this week, three subjects and a room per class. Kamol Usmonov
 // teaches Stargazing to 5 Oxford, 5 Cambridge and 6 Oxford, Sherzod Aliqulov to 6 Cambridge, 7
 // Oxford and 7 Cambridge; Dilfuza Rahimova is the Tutor of 5 Oxford and teaches Gardening to 8
@@ -99,6 +99,41 @@ async function expectAbove(page: Page, upper: string, lower: string) {
   expect(bottom).toBeLessThanOrEqual(top);
 }
 
+/**
+ * The classes of the whole school's view scroll inside their own area (task 11.45): the area is
+ * higher inside than its box, its last class is reached by scrolling it, every row stays inside the
+ * area's box, and the parts below it (the legend, the clicked lesson) begin under it.
+ */
+async function expectClassesScroll(page: Page, area: string, below: string[]) {
+  const found = await page.evaluate<{
+    scrolls: boolean;
+    lastInside: boolean;
+    rowsInside: boolean;
+    belowTops: number[];
+    bottom: number;
+  }>(`(() => {
+    const area = document.querySelector(${JSON.stringify(area)});
+    const box = area.getBoundingClientRect();
+    const scrolls = area.scrollHeight > area.clientHeight + 1;
+    area.scrollTop = area.scrollHeight;
+    const heads = [...area.querySelectorAll('[role="rowheader"]')];
+    const last = heads[heads.length - 1].getBoundingClientRect();
+    const lastInside = last.top >= box.top - 1 && last.bottom <= box.bottom + 1;
+    // A row drawn outside the area's box would lie over the legend or the clicked lesson: every
+    // row the area shows is clipped by it (its overflow), so the box holds what is seen.
+    const rowsInside = getComputedStyle(area).overflowY === 'auto';
+    const belowTops = ${JSON.stringify(below)}.map(
+      (one) => document.querySelector(one).getBoundingClientRect().top,
+    );
+    area.scrollTop = 0;
+    return { scrolls, lastInside, rowsInside, belowTops, bottom: box.bottom };
+  })()`);
+  expect(found.scrolls, 'the classes scroll in their area').toBe(true);
+  expect(found.lastInside, 'the last class reached by scrolling').toBe(true);
+  expect(found.rowsInside, 'the area clips its rows').toBe(true);
+  for (const top of found.belowTops) expect(top).toBeGreaterThanOrEqual(found.bottom);
+}
+
 async function openMenu(page: Page) {
   await page.getByRole('button', { name: views.menu, exact: true }).click();
   for (const name of [views.print, views.pdf, views.excel]) {
@@ -124,6 +159,19 @@ test('a teacher’s day and week on a phone fit one screen, with the tapped less
   await expect(page.locator(`[data-strip-day="${date}"]`)).toHaveAttribute('aria-pressed', 'true');
   await expectNoPageScroll(page);
   await expectNothingCut(page, '[data-phone-day]');
+  // Task 11.45: a teacher who sees only their own timetable has no selector, only the name.
+  await expect(page.locator('[data-view-subject]')).toBeVisible();
+  await expect(page.getByRole('combobox', { name: views.kind_teacher, exact: true })).toHaveCount(
+    0,
+  );
+  // Task 11.45: a tap on a lesson of the day opens its details in a dialog.
+  await day.locator('[data-lesson-row]').first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('[data-details]')).toContainText('Stargazing');
+  await expect(dialog.locator('[data-detail="time"]')).toBeVisible();
+  await expect(dialog.locator('[data-detail="room"]')).toBeVisible();
+  await dialog.getByRole('button', { name: en.app.close, exact: true }).last().click();
+  await expect(dialog).toHaveCount(0);
   await openMenu(page);
 
   // Option C: the week as a grid of soats by days.
@@ -196,15 +244,16 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   await page.setViewportSize(COMPUTER);
   await page.goto(`/timetable/views?kind=branch&date=${date}&span=day`);
   const schoolDay = page.locator(`[data-school-day="${date}"]`);
-  await expect(schoolDay.locator('[role="row"]')).toHaveCount(14);
+  await expect(schoolDay.locator('[role="row"]')).toHaveCount(30);
   await schoolDay.locator('[data-cell]').first().click();
   await expect(page.locator('[data-picked-strip] [data-details]')).toBeVisible();
   await expectNoPageScroll(page);
   await expectNothingCut(page, '[data-school-day]');
   await expectAbove(page, '[data-school-day]', '[data-picked-strip]');
+  await expectClassesScroll(page, '[data-school-day]', ['[data-picked-strip]']);
   await page.goto(`/timetable/views?kind=branch&date=${date}&span=week`);
   const schoolWeek = page.locator('[data-school-week]');
-  await expect(schoolWeek.locator('[role="row"]')).toHaveCount(14);
+  await expect(schoolWeek.locator('[role="row"]')).toHaveCount(30);
   await expect(page.locator('[data-legend] li')).toHaveCount(3);
   const first = schoolWeek.locator('[data-cell]').first();
   await expect(first).toHaveAttribute('title', /^Period \d · (Stargazing|Gardening|Singing)$/u);
@@ -212,6 +261,8 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   await expect(page.locator('[data-picked-strip] [data-details]')).toBeVisible();
   await expectNoPageScroll(page);
   await expectAbove(page, '[data-school-week]', '[data-picked-strip]');
+  await expectAbove(page, '[data-school-week]', '[data-legend]');
+  await expectClassesScroll(page, '[data-school-week]', ['[data-legend]', '[data-picked-strip]']);
 
   // The Tutor of 5 Oxford: the journal of another class's lesson is not offered; their own is.
   const tutorContext = await browser.newContext();
@@ -220,7 +271,7 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   await tutor.setViewportSize(COMPUTER);
   await tutor.goto(`/timetable/views?kind=branch&date=${date}&span=week`);
   const week = tutor.locator('[data-school-week]');
-  await expect(week.locator('[role="row"]')).toHaveCount(14);
+  await expect(week.locator('[role="row"]')).toHaveCount(30);
   const refused = tutor.waitForResponse(
     (response) => response.url().includes('/card') && response.status() === 403,
   );

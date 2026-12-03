@@ -5,7 +5,8 @@ import { changeFirstPassword, heading, languageChooser, signIn } from './steps';
 
 // Task 5.9b: the Tutor's and the Teacher's home show the own lessons under "Today".
 const todayOf = (page: Parameters<typeof heading>[0]) =>
-  page.getByRole('heading', { name: new RegExp(`^${en.home.lessons.today}, `) });
+  // Task 11.45, design D: the part of today's lessons.
+  page.getByRole('heading', { name: en.home.teachingDay.today, exact: true });
 
 const roleButton = (role: 'tutor' | 'teacher') =>
   en.switcher.roleButton.replace('{{role}}', en.roles[role]);

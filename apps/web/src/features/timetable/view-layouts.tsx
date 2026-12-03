@@ -47,6 +47,9 @@ export interface LayoutProps {
 /** "Today lightly highlighted" and "the lesson now" (`06`): the today tint (`--today`, docs/design-system.md), with words beside it. */
 const TODAY = 'bg-today';
 
+/** A header row of the whole school's views that stays in view while the classes scroll (task 11.45). */
+const STICKY_TOP = 'sticky top-0 z-10 bg-card';
+
 /** A lesson that is on now: today, not cancelled, its start passed and its end not. */
 export const isNow = (item: Item, date: string, view: TimetableView, now: number | null) =>
   now !== null &&
@@ -541,7 +544,8 @@ export function SchoolDay({ view, language, now, picked, onPick }: LayoutProps) 
       : undefined;
   return (
     <div
-      className="grid h-full min-h-0 gap-px text-xs"
+      // Task 11.45: the classes scroll inside this area, the soats stay in view above them.
+      className="grid h-full min-h-0 gap-px overflow-y-auto text-xs"
       style={{
         gridTemplateColumns: `7rem repeat(${String(rows.length)}, minmax(0, 1fr))`,
         gridTemplateRows: `auto repeat(${String(Math.max(view.classes.length, 1))}, minmax(1.375rem, 1fr))`,
@@ -550,14 +554,14 @@ export function SchoolDay({ view, language, now, picked, onPick }: LayoutProps) 
       role="table"
       aria-label={t('timetable.views.title')}
     >
-      <span role="columnheader" className="px-1 py-1 font-semibold">
+      <span role="columnheader" className={cn(STICKY_TOP, 'left-0 z-20 px-1 py-1 font-semibold')}>
         {t('timetable.views.kind_class')}
       </span>
       {rows.map((row) => (
         <span
           key={row.key}
           role="columnheader"
-          className={cn('grid rounded-sm px-1.5 py-1', row === nowRow && TODAY)}
+          className={cn(STICKY_TOP, 'grid rounded-sm px-1.5 py-1', row === nowRow && TODAY)}
           data-now={row === nowRow ? 'true' : undefined}
         >
           <span className="truncate font-semibold">{label(row)}</span>
@@ -570,7 +574,10 @@ export function SchoolDay({ view, language, now, picked, onPick }: LayoutProps) 
         const own = ofClass(view, day.date, one.id);
         return (
           <div key={one.id} role="row" className="contents" data-class={one.id}>
-            <span role="rowheader" className="grid content-center truncate px-1 font-semibold">
+            <span
+              role="rowheader"
+              className="sticky left-0 grid content-center truncate bg-card px-1 font-semibold"
+            >
               {one.name}
             </span>
             {rows.map((row) => {
@@ -606,7 +613,7 @@ export function SchoolDay({ view, language, now, picked, onPick }: LayoutProps) 
                       ]
                         .filter((x) => x !== '')
                         .join(' · ')}
-                      // One line for 14 classes in the window (`06`, On a computer, D3): the
+                      // One line per class, the classes scrolling in their area (`06`, On a computer, D3): the
                       // subject, the teacher and the room, cut with an ellipsis, whole on hover.
                       lines={
                         <Line>
@@ -648,14 +655,12 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
   const label = useRowLabel();
   const { rows } = viewRows(view);
   const days = weekColumns(view);
-  const subjects = [
-    ...new Map(view.lessons.map((one) => [one.subject.id, one.subject])).values(),
-  ].sort((a, b) => a.names[language].localeCompare(b.names[language]));
-  const short = shortNames(subjects.map((one) => ({ id: one.id, name: one.names[language] })));
+  const { short } = weekSubjects(view, language);
   return (
-    <div className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-2">
+    <div className="h-full min-h-0">
       <div
-        className="grid min-h-0 gap-x-1.5 gap-y-px text-[0.6875rem]/[0.875rem]"
+        // Task 11.45: the classes scroll inside this area, the days stay in view above them.
+        className="grid h-full min-h-0 gap-x-1.5 gap-y-px overflow-y-auto text-[0.6875rem]/[0.875rem]"
         style={{
           gridTemplateColumns: `6rem repeat(${String(days.length)}, minmax(0, 1fr))`,
           gridTemplateRows: `auto repeat(${String(Math.max(view.classes.length, 1))}, minmax(1.5rem, 1fr))`,
@@ -664,7 +669,7 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
         role="table"
         aria-label={t('timetable.views.title')}
       >
-        <span role="columnheader" className="px-1 font-semibold">
+        <span role="columnheader" className={cn(STICKY_TOP, 'left-0 z-20 px-1 font-semibold')}>
           {t('timetable.views.kind_class')}
         </span>
         {days.map((day) => (
@@ -672,6 +677,7 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
             key={day.date}
             role="columnheader"
             className={cn(
+              STICKY_TOP,
               'truncate rounded-sm px-1 text-center font-semibold',
               day.date === view.today && TODAY,
             )}
@@ -682,7 +688,10 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
         ))}
         {view.classes.map((one) => (
           <div key={one.id} role="row" className="contents" data-class={one.id}>
-            <span role="rowheader" className="grid content-center truncate px-1 font-semibold">
+            <span
+              role="rowheader"
+              className="sticky left-0 grid content-center truncate bg-card px-1 font-semibold"
+            >
               {one.name}
             </span>
             {days.map((day) => {
@@ -751,22 +760,42 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
           </div>
         ))}
       </div>
-      <ul
-        className="flex flex-wrap gap-x-3 gap-y-1 text-xs"
-        aria-label={t('timetable.views.legend')}
-        data-legend=""
-      >
-        {subjects.map((one) => (
-          <li key={one.id} className="flex items-center gap-1">
-            <span className={cn('rounded-[2px] px-1 font-semibold', subjectTint(one.colour))}>
-              {short.get(one.id)}
-            </span>
-            <SubjectSwatch colour={one.colour} />
-            {one.names[language]}
-          </li>
-        ))}
-      </ul>
     </div>
+  );
+}
+
+/** The subjects of a whole school's week, sorted by name, with their short names. */
+function weekSubjects(view: TimetableView, language: Language) {
+  const subjects = [
+    ...new Map(view.lessons.map((one) => [one.subject.id, one.subject])).values(),
+  ].sort((a, b) => a.names[language].localeCompare(b.names[language]));
+  const short = shortNames(subjects.map((one) => ({ id: one.id, name: one.names[language] })));
+  return { subjects, short };
+}
+
+/**
+ * The legend of D4 (`06`: "with a legend of the short names"): below the classes' area, never
+ * over it (task 11.45).
+ */
+export function SchoolLegend({ view, language }: { view: TimetableView; language: Language }) {
+  const { t } = useTranslation();
+  const { subjects, short } = weekSubjects(view, language);
+  return (
+    <ul
+      className="flex flex-wrap gap-x-3 gap-y-1 text-xs"
+      aria-label={t('timetable.views.legend')}
+      data-legend=""
+    >
+      {subjects.map((one) => (
+        <li key={one.id} className="flex items-center gap-1">
+          <span className={cn('rounded-[2px] px-1 font-semibold', subjectTint(one.colour))}>
+            {short.get(one.id)}
+          </span>
+          <SubjectSwatch colour={one.colour} />
+          {one.names[language]}
+        </li>
+      ))}
+    </ul>
   );
 }
 
