@@ -17,6 +17,28 @@ import {
 import { shortNames } from './subject-short';
 import { useJournalPeek, useLessonMarks } from './view-lesson-details';
 
+/** A clock time without its leading zero ("9:00", "10:30"): the narrow soat columns of D4. */
+const clockText = (minutes: number): string => timeText(minutes).replace(/^0/u, '');
+
+/** "09:00–09:40": a soat's whole time, on hover. */
+const rangeText = (time: { start: number; end: number }): string =>
+  [timeText(time.start), timeText(time.end)].join('–');
+
+/**
+ * The time of a soat on a day (D4's header): the time of a lesson of that day the soat holds, so a
+ * day with times of its own (a short Friday) shows them, else the row's own time from the slots;
+ * `null` when neither says.
+ */
+function soatTime(
+  view: TimetableView,
+  day: ViewDay,
+  row: ViewRow,
+): { start: number; end: number } | null {
+  const held = itemsOf(view, day.date).find((item) => row.holds(item, day));
+  if (held !== undefined) return { start: held.start, end: held.end };
+  return row.start === null || row.end === null ? null : { start: row.start, end: row.end };
+}
+
 /** The early start of a lesson's journal reads while the pointer rests on it (owner, 3 December 2026). */
 type Peek = ReturnType<typeof useJournalPeek>;
 
@@ -719,11 +741,34 @@ export function SchoolWeek({ view, language, picked, onPick }: LayoutProps) {
               }}
               data-soat-numbers=""
             >
-              {rows.map((row) => (
-                <span key={row.key} className="truncate" title={rowTime(row) ?? ''}>
-                  {row.number ?? (row.start === null ? '' : timeText(row.start))}
-                </span>
-              ))}
+              {/* Each soat's start and end under its number (owner, 3 December 2026: "below
+                  period numbers we should have period hour"), one above the other, as a column
+                  of the strip is narrow; shown where the column is at least 24 px wide (6 soats
+                  at 1440 px; not 8, about 18 px), never cut; the whole time on hover always. */}
+              {rows.map((row) => {
+                const time = soatTime(view, day, row);
+                return (
+                  <span
+                    key={row.key}
+                    className="@container grid min-w-0 text-[0.5625rem]/[0.6875rem]"
+                    title={time === null ? '' : rangeText(time)}
+                    data-soat=""
+                  >
+                    <span
+                      className="truncate text-[0.6875rem]/[0.875rem] font-semibold text-foreground"
+                      data-soat-number=""
+                    >
+                      {row.number ?? ''}
+                    </span>
+                    <span className="hidden truncate @min-[1.5rem]:block" data-soat-start="">
+                      {time === null ? '' : clockText(time.start)}
+                    </span>
+                    <span className="hidden truncate @min-[1.5rem]:block" data-soat-end="">
+                      {time === null ? '' : clockText(time.end)}
+                    </span>
+                  </span>
+                );
+              })}
             </span>
           </span>
         ))}
