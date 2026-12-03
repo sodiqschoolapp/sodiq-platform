@@ -401,8 +401,9 @@ describe('a frozen permission table', () => {
   });
 
   // Task 5.9a, decisions 2 and 3 of pull request #197: 06, Views and outputs,
-  // "Tutors see the school timetable and their class; Head Tutors the school
-  // timetable and every class of the branch; Head Teachers and Senior Head
+  // "Tutors and Class teachers see the timetable of their own class, not the whole school
+  // (spec change of 3 December 2026, task 11.48); Head Tutors the school timetable and every
+  // class of the branch; Head Teachers and Senior Head
   // Teachers the teachers of their subjects; Principal and Vice Principals the
   // whole branch"; 02, Teacher: "Own timetable". The scope inside is the route's.
   it('gives the timetable views to the nine roles that see lessons, to view and export', () => {

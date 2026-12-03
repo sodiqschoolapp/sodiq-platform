@@ -37,8 +37,9 @@ const refused = (response: Response, status: number, code: string) => {
 // All names are invented. Task 5.9a, pull request #197: the read-only
 // timetable views (docs/spec/06-timetable.md, Views and outputs: "Views by
 // class, by teacher, by room and the whole school; by day and by week.
-// Tutors see the school timetable and their class; Head Tutors the school
-// timetable and every class of the branch; Head Teachers and Senior Head
+// Tutors and Class teachers see the timetable of their own class, not the whole school
+// (spec change of 3 December 2026, task 11.48); Head Tutors the school timetable and every
+// class of the branch; Head Teachers and Senior Head
 // Teachers the teachers of their subjects; Principal and Vice Principals the
 // whole branch"; 02, Teacher: "Own timetable"). The clock stands at 23:55 on
 // Saturday 10 October 2026 in Tashkent; the scene's version runs from Monday
@@ -195,9 +196,12 @@ describe('the timetable views', () => {
       refused(await view('room', { roomId: s.room }, cookie), 403, 'timetable_view_scope');
     });
 
-    it('gives the Tutor the school and own class only, no room', async () => {
+    // Task 11.48 (spec change of 3 December 2026, 06: "Tutors and Class teachers see the
+    // timetable of their own class, not the whole school"): was "the school and own class".
+    it('gives the Tutor own class only, not the school by day or by week, no room', async () => {
       const cookie = cookies.tutor ?? '';
-      viewOf(await view('branch', {}, cookie));
+      refused(await view('branch', {}, cookie), 403, 'timetable_view_scope');
+      refused(await view('branch', { span: 'week' }, cookie), 403, 'timetable_view_scope');
       const own = viewOf(await view('class', { classId: s.classId }, cookie));
       expect(own.lessons.map((one) => one.unit.id)).toEqual([s.classId]);
       refused(await view('class', { classId: s.otherClass }, cookie), 403, 'timetable_view_scope');
@@ -210,13 +214,18 @@ describe('the timetable views', () => {
     });
 
     // Task 9.4e (edge/00-definitions, Tutor of a class): the Class teacher of a class of grade 1.
-    it('gives a Class teacher the school and own class only, no room, and lists them as her choices', async () => {
+    it('gives a Class teacher own class only, not the school, no room, and lists them as her choices', async () => {
       const p = await publishedScene(t, load, { grade: 1 });
       const given = await person('Oysha', 'Rustamova', { role: 'class_teacher' }, p.branch);
       await load.teacher(p.branch, { accountId: given.accountId });
       await load.classes.tutorRow(p.branch, p.classId, given.assignmentId);
       const cookie = given.cookie;
-      viewOf(await view('branch', {}, cookie, p.branch));
+      refused(await view('branch', {}, cookie, p.branch), 403, 'timetable_view_scope');
+      refused(
+        await view('branch', { span: 'week' }, cookie, p.branch),
+        403,
+        'timetable_view_scope',
+      );
       const own = viewOf(await view('class', { classId: p.classId }, cookie, p.branch));
       expect(own.lessons.map((one) => one.unit.id)).toEqual([p.classId]);
       refused(
@@ -243,8 +252,92 @@ describe('the timetable views', () => {
           )
         ).body,
       );
+      expect(choices.branch).toBe(false);
       expect(choices.classes.map((one) => one.id)).toEqual([p.classId]);
       expect(choices.rooms).toEqual([]);
+    });
+
+    // Task 11.48, review correction 3: the guard lets a Tutor who is also a Head Teacher in
+    // through the Head Teacher row; the route refuses the school (06: the Head Teachers see
+    // "the teachers of their subjects"), with its own code.
+    it('refuses the school to a Tutor who is also a Head Teacher, and gives it to one who is also Head Tutor', async () => {
+      const both = await person('Bahrom', 'Saidov', { role: 'tutor' });
+      await load.teacher(s.branch, { accountId: both.accountId });
+      // Acting beside the class's Tutor: one Tutor row per class at a time.
+      await load.classes.tutorRow(s.branch, s.classId, both.assignmentId, {
+        kind: 'acting',
+        until: new Date('2026-12-31T00:00:00+05:00'),
+      });
+      await t.kit.giveRole(both.accountId, {
+        // Another subject (the kit makes one): one Head Teacher per subject.
+        role: 'head_teacher',
+        branchId: s.branch,
+        validFrom: new Date('2026-09-01T00:00:00+05:00'),
+      });
+      refused(await view('branch', {}, both.cookie), 403, 'timetable_view_scope');
+      viewOf(await view('class', { classId: s.classId }, both.cookie));
+      const bothChoices = viewChoicesSchema.parse(
+        (
+          await t.get(
+            query('/api/timetable/views/choices', { date: NEXT_MONDAY }),
+            s.branch,
+            both.cookie,
+          )
+        ).body,
+      );
+      expect(bothChoices.branch).toBe(false);
+      const headTutor = await person('Zarina', 'Olimova', { role: 'tutor' });
+      await t.kit.giveRole(headTutor.accountId, {
+        role: 'head_tutor',
+        branchId: s.branch,
+        validFrom: new Date('2026-09-01T00:00:00+05:00'),
+      });
+      viewOf(await view('branch', {}, headTutor.cookie));
+      viewOf(await view('branch', { span: 'week' }, headTutor.cookie));
+      const headTutorChoices = viewChoicesSchema.parse(
+        (
+          await t.get(
+            query('/api/timetable/views/choices', { date: NEXT_MONDAY }),
+            s.branch,
+            headTutor.cookie,
+          )
+        ).body,
+      );
+      expect(headTutorChoices.branch).toBe(true);
+    });
+
+    // Task 11.48 (02, Tutor: "an acting Tutor also the acting class for that period"): the
+    // acting class is open while the acting row is in force now, never before or after it.
+    it('gives an acting Tutor the acting class only while acting', async () => {
+      const acting = await person('Lola', 'Karimova', { role: 'tutor' });
+      const ended = await person('Malika', 'Sobirova', { role: 'tutor' });
+      const later = await person('Nilufar', 'Toshpulatova', { role: 'tutor' });
+      for (const one of [acting, ended, later]) {
+        await load.teacher(s.branch, { accountId: one.accountId });
+      }
+      await load.classes.tutorRow(s.branch, s.otherClass, acting.assignmentId, {
+        kind: 'acting',
+        from: new Date('2026-10-05T00:00:00+05:00'),
+        until: new Date('2026-12-31T00:00:00+05:00'),
+      });
+      await load.classes.tutorRow(s.branch, s.otherClass, ended.assignmentId, {
+        kind: 'acting',
+        until: new Date('2026-10-05T00:00:00+05:00'),
+      });
+      await load.classes.tutorRow(s.branch, s.otherClass, later.assignmentId, {
+        kind: 'acting',
+        from: new Date('2027-01-04T00:00:00+05:00'),
+        until: new Date('2027-02-01T00:00:00+05:00'),
+      });
+      viewOf(await view('class', { classId: s.otherClass }, acting.cookie));
+      refused(await view('branch', {}, acting.cookie), 403, 'timetable_view_scope');
+      for (const cookie of [ended.cookie, later.cookie]) {
+        refused(
+          await view('class', { classId: s.otherClass }, cookie),
+          403,
+          'timetable_view_scope',
+        );
+      }
     });
 
     it('reads the Tutor rows in force now, whatever the date viewed (decision 12)', async () => {
@@ -361,7 +454,7 @@ describe('the timetable views', () => {
           )
         ).body,
       );
-      expect(tutor.branch).toBe(true);
+      expect(tutor.branch).toBe(false);
       expect(tutor.classes.map((one) => one.id)).toEqual([s.classId]);
       expect(tutor.rooms).toEqual([]);
       const own = viewChoicesSchema.parse(

@@ -2,6 +2,17 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 3 December 2026: Tutors and Class teachers, own class and not the whole school (task 11.48)
+
+- Built: the whole school's timetable views (day, week, Print, PDF, Excel) only for the whole-branch roles and the Head Tutor (`scopeOf` of `views.service.ts`); a Tutor or Class teacher keeps own class and own teacher view, and "School" is not offered. `listsBranchStudents` is now the class-wide roles only: a Tutor or Class teacher lists the students of own classes (acting class while acting) and, when they also teach, the students taught with the Basic fields; the no-class counter and other classes' photos are refused. The list answers `listScope` (`branch`, `own_classes`, `taught`) in place of `taughtOnly`; the empty text for a Tutor. Handbook `03` and `05`.
+- Tests: `views.test.ts`, `views-export.test.ts`, `class-scope.test.ts`, `students.test.ts`, `who-sees-what.test.ts`, `student-photos.test.ts`, `student-exports.test.ts`, `students-page.test.tsx`, `views-page.test.tsx`, route scopes; browser `classes.spec.ts` (1440 and 375) and `timetable-screens.spec.ts`.
+- Left out: nothing of the task. The edge row "Basic: all staff of the branch" waits for a `/spec-change` (Look first on issue #42).
+
+The next sessions must know:
+
+- The export reads `listItems(..., everyRow = true)`: every row of the branch, so a ticked student outside the Tutor's scope is left out and counted (`inScope`), never 404.
+- `listScope` is optional in the schema only for older recorded answers; the server always sends it.
+
 ## 3 December 2026: the Tutor and their phone for the teachers of the class (task 11.47)
 
 - Built: `GET /api/classes/tutor-contacts?journalId=|lessonId=` (area `tutor_contacts`) answers the Tutor (Class teacher in grades 0–4, acting one first) with name and phone of the classes the person teaches on the year's day or substitutes in today; the Super Admin, Principal and Academic Vice Principal read every class. `TutorContacts` draws "Tutor: name · phone" (a `tel:` link) under the journal's title (grid: now; lesson mode: the lesson shown) and in a lesson's details (not in the strip under a phone's week). Handbook `05` and `06`.

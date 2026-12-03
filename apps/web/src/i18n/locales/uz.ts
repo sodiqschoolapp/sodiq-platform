@@ -4087,6 +4087,8 @@ export const uz: Texts<'one' | 'other'> = {
       cancel: 'Bekor qilish',
       emptyTitle: 'Hali oʻquvchilar yoʻq',
       empty: 'Filialning birinchi oʻquvchisini qoʻshing.',
+      emptyOwnClassesTitle: 'Sinfingizda hali oʻquvchilar yoʻq',
+      emptyOwnClasses: 'Oʻquvchilar sinfingizga qoʻshilgach, shu yerda koʻrinadi.',
       emptyTaughtTitle: 'Hali oʻquvchilar yoʻq',
       emptyTaught:
         'Bu yerda eʼlon qilingan dars jadvali boʻyicha siz dars beradigan sinf va guruhlar oʻquvchilari koʻrinadi. Hozircha ular yoʻq.',

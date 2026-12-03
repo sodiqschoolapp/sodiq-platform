@@ -546,7 +546,7 @@ A new timetable version normally starts tomorrow at the earliest. It may start *
 
 **What it is.** Timetable views show a teacher's, a class's or a room's day or week, and the whole school's day or week. Each view fits one screen with no scrolling: a phone of 375 × 667 and a computer of 1440 × 900. The lessons are numbered by the soats of the bell schedule.
 
-**Who can see it.** The same people as before: the Principal and the Vice Principals the whole branch; Head Tutors and Tutors the school and their classes; Head Teachers the teachers of their subjects; a teacher their own week.
+**Who can see it.** The Principal and the Vice Principals the whole branch; Head Tutors the whole school and every class; Tutors and Class teachers their own class (an acting one also the acting class while acting) and their own week, not the whole school: "School" is not offered to them, and neither are its Print, PDF and Excel; Head Teachers the teachers of their subjects; a teacher their own week. <!-- task 11.48, spec change of 3 December 2026 -->
 
 **On a phone.**
 

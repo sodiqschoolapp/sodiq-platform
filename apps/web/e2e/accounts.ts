@@ -102,6 +102,7 @@ export type AccountKey =
   // Task 11.42: the teacher, the Tutor and the Academic Vice Principal of the timetable screens.
   | 'screensTeacher'
   | 'screensTutor'
+  | 'screensHeadTutor'
   | 'screensVice'
   | 'screensDeskTeacher'
   | 'screensSchoolVice'

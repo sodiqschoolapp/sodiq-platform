@@ -131128,7 +131128,8 @@ export interface operations {
                         }[];
                         canArchive: boolean;
                         exportGroups: ("basic" | "contact" | "identity" | "financial" | "diagnostic")[];
-                        taughtOnly?: boolean;
+                        /** @enum {string} */
+                        listScope?: "branch" | "own_classes" | "taught";
                         readsFinancial: boolean;
                         /** Format: date */
                         today: string;

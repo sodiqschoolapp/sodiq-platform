@@ -5987,6 +5987,8 @@ try {
   // phone: the Tutor line of the journal and of the lesson details.
   const contactTeacher = await create('Laylo', 'Nazarova');
   const contactTutor = await create('Gulchehra', 'Yusupova');
+  // Task 11.48: a Head Tutor, who reads the whole school's week (a Tutor no longer does).
+  const screensHeadTutor = await create('Ozoda', 'Tillayeva');
   const [, screensTutorRole, , , , , contactTutorRole] = await transactions.run(
     [screensBranch],
     async (transaction) => [
@@ -6029,6 +6031,12 @@ try {
       await assignments.give(transaction, {
         accountId: contactTutor.id,
         role: 'tutor',
+        branchId: screensBranch,
+        givenBy: null,
+      }),
+      await assignments.give(transaction, {
+        accountId: screensHeadTutor.id,
+        role: 'head_tutor',
         branchId: screensBranch,
         givenBy: null,
       }),
@@ -6462,6 +6470,10 @@ try {
   }
   seeded.screensTeacher = { login: screensTeacher.login, password: screensTeacher.firstPassword };
   seeded.screensTutor = { login: screensTutor.login, password: screensTutor.firstPassword };
+  seeded.screensHeadTutor = {
+    login: screensHeadTutor.login,
+    password: screensHeadTutor.firstPassword,
+  };
   seeded.screensVice = { login: screensVice.login, password: screensVice.firstPassword };
   seeded.screensDeskTeacher = {
     login: screensDeskTeacher.login,

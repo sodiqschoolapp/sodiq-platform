@@ -212,7 +212,9 @@ describe('the student export, the consent list and the "No class" counter', () =
         const row = (await list(cookie)).students.find((item) => item.id === without.id);
         expect(row?.consentMissing, cookie).toBe(true);
       }
-      for (const cookie of [spiritual, tutor, headTeacher, seniorHeadTeacher]) {
+      // Task 11.48: the Tutor here holds no class and lists nobody; the rows of a Tutor are
+      // held by people/who-sees-what.test.ts.
+      for (const cookie of [spiritual, headTeacher, seniorHeadTeacher]) {
         const answer = await list(cookie);
         const row = answer.students.find((item) => item.id === without.id);
         expect(row?.consentMissing, cookie).toBeNull();
@@ -328,6 +330,14 @@ describe('the student export, the consent list and the "No class" counter', () =
         expect(await count()).toBe(before + 2);
       } finally {
         t.clock.set(new Date('2026-10-10T23:55:00+05:00'));
+      }
+    });
+
+    // Task 11.48: the counter of the whole branch stays with its readers; the Head Tutor among them.
+    it('is open to the Head Tutor and the Academic Vice Principal', async () => {
+      for (const cookie of [headTutor, t.vicePrincipal]) {
+        const response = await t.get('/api/people/students/no-class', t.north, cookie);
+        expect(response.status, JSON.stringify(response.body)).toBe(200);
       }
     });
 

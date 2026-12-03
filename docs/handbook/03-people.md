@@ -30,6 +30,24 @@ Staff, vacancies and working hours, students, relatives and parents, Head Teache
 - A password the person set through "Forgot password" by email is their own, not a slip: it does not change the Last slip.
 - The record's **Sign-in access** part still says when an account was never used.
 
+## The Students list: who sees whom
+
+<!-- Sources: spec 02 (Tutor, Class teacher, Head Tutor, Teacher), spec 04 (Student record: Who reads what), edge/people-roles-accounts (Personal data); task 3.6a; task 11.48, docs/spec-changes.md, 3 December 2026 -->
+
+**What it is.** **People → Students** shows each person the students their work needs, and no others.
+
+| Role | The students the list shows |
+| --- | --- |
+| Super Admin, Principal, both Vice Principals, Head Tutor, Head Teacher, Senior Head Teacher | Every student of the branch |
+| Tutor, Class teacher | The students of their own class or classes; an acting Tutor or Class teacher also the acting class, for that period. One who also teaches sees the students they teach too, with the Basic fields only |
+| Teacher | The students they teach in the published timetable, with the Basic fields only |
+
+**Rules.**
+
+- The search, the filters, the photos and the export follow the same rule.
+- A Tutor exports the students of their own class only, never the students they only teach.
+- A Tutor whose class has no students yet sees "No students in your class yet".
+
 ## Relatives
 
 <!-- Sources: spec 04 (Close relatives: Main phone, Adding a relative, Main contact, Change responsible); edge/close-relatives (the branch row, the shared phone, the main contact unlinked, brothers and sisters, the responsible relative changes); docs/spec-changes.md, 30 November 2026; task 11.32, plan of pull request #420 -->

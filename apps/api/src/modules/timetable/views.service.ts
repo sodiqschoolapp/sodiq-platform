@@ -39,7 +39,6 @@ import {
   type ViewLesson,
   type ViewSpan,
   isOwnClassRole,
-  OWN_CLASS_ROLES,
   subjectColourSchema,
   type SubjectColour,
 } from '@sodiq/shared';
@@ -108,9 +107,13 @@ export async function staffOfBranch(
  * | --- | --- | --- | --- | --- |
  * | Super Admin, Principal, both Vice Principals | yes | every | every | every |
  * | Head Tutor | yes | every | own | no |
- * | Tutor | yes | own (rows in force now) | own | no |
+ * | Tutor, Class teacher | no | own (rows in force now) | own | no |
  * | Head Teachers | no | no | own; teachers of own subjects, in them | no |
  * | Teacher | no | no | own | no |
+ *
+ * Task 11.48 (spec change of 3 December 2026, `06`: "Tutors and Class teachers see the
+ * timetable of their own class, not the whole school"): the Tutor and the Class teacher
+ * no longer give the school; only a whole-branch role or the Head Tutor does.
  *
  * The teacher and room scopes come from this table by role, never from
  * `classesInScope` or `subjectsInScope`, which answer "all" for the Head Tutor.
@@ -1139,8 +1142,7 @@ async function todayOf(transaction: Transaction, branchId: string): Promise<stri
 async function scopeOf(transaction: Transaction, access: Access): Promise<Scope> {
   const roles = new Set(access.permitting.map((one) => one.role));
   const whole = WHOLE_BRANCH.some((role) => roles.has(role));
-  const school =
-    whole || roles.has('head_tutor') || OWN_CLASS_ROLES.some((role) => roles.has(role));
+  const school = whole || roles.has('head_tutor');
   let classes: 'all' | ReadonlySet<string>;
   if (whole || roles.has('head_tutor')) {
     classes = 'all';

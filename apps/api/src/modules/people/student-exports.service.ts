@@ -100,7 +100,7 @@ export class StudentExports {
     }
     return this.transactions.run(access.branchIds, async (transaction) => {
       const today = await this.students.todayIn(transaction, branchId);
-      const items = await this.students.listItems(transaction, access, branchId, today);
+      const items = await this.students.listItems(transaction, access, branchId, today, true);
       // "Tutors export their own class" (edge/people-roles-accounts; task 3.1c,
       // decision 5 of pull request #90): a row is written when an assignment
       // that exports in the branch fits the student's classes; a class-wide

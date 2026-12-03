@@ -77,6 +77,8 @@ describe('student photos', () => {
   let t: DayTemplatesKit;
   const store = new SwitchedPhotoStore();
   let viewers: string[];
+  /** A Tutor of no class: reads no student of the branch (task 11.48). */
+  let tutorOfNoClass: string;
   let nurse: string;
   let count = 0;
 
@@ -197,11 +199,11 @@ describe('student photos', () => {
     viewers = [
       await signedIn('Gulnora', 'Tosheva', 'spiritual_vice_principal', t.north),
       await signedIn('Malika', 'Yusupova', 'head_tutor', t.north),
-      await signedIn('Sardor', 'Rahimov', 'tutor', t.north),
       await signedIn('Feruza', 'Nazarova', 'head_teacher', t.north),
       await signedIn('Nodir', 'Usmonov', 'senior_head_teacher', null),
     ];
     nurse = await signedIn('Shahlo', 'Qodirova', 'nurse', t.north);
+    tutorOfNoClass = await signedIn('Sardor', 'Rahimov', 'tutor', t.north);
   });
 
   afterEach(() => {
@@ -344,11 +346,13 @@ describe('student photos', () => {
       const { id } = await student();
       await upload(id, JPEG);
       const before = await snapshot();
-      for (const cookie of [t.principal, ...viewers, t.teacher, nurse]) {
+      for (const cookie of [t.principal, ...viewers, tutorOfNoClass, t.teacher, nurse]) {
         refusedWith(await upload(id, PNG, { type: 'image/png', cookie }), 403, 'permission_denied');
         refusedWith(await remove(id, { cookie }), 403, 'permission_denied');
       }
-      for (const cookie of [t.teacher, nurse]) {
+      // Task 11.48 (spec change of 3 December 2026, 02 Tutor: "no other student of the
+      // branch"): a Tutor reads the photos of own classes only, here none (was every student).
+      for (const cookie of [t.teacher, nurse, tutorOfNoClass]) {
         refusedWith(await photoOf(id, { cookie }), 403, 'permission_denied');
       }
       expect(await snapshot()).toEqual(before);

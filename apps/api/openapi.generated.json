@@ -732460,8 +732460,13 @@
                         ]
                       }
                     },
-                    "taughtOnly": {
-                      "type": "boolean"
+                    "listScope": {
+                      "type": "string",
+                      "enum": [
+                        "branch",
+                        "own_classes",
+                        "taught"
+                      ]
                     },
                     "readsFinancial": {
                       "type": "boolean"

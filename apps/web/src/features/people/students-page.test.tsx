@@ -695,7 +695,7 @@ describe('the profile of a student', () => {
           students: [],
           canArchive: false,
           exportGroups: [],
-          taughtOnly: true,
+          listScope: 'taught',
           readsFinancial: false,
           today: '2026-10-10',
         }),
@@ -704,6 +704,28 @@ describe('the profile of a student', () => {
     expect(await screen.findByText(en.people.students.emptyTaughtTitle)).toBeDefined();
     expect(screen.getByText(en.people.students.emptyTaught)).toBeDefined();
     expect(screen.queryByRole('button', { name: en.people.students.add })).toBeNull();
+    expect(screen.queryByText(en.people.students.emptyTitle)).toBeNull();
+  });
+
+  // Task 11.48 (02 Tutor: "the student list of own class or classes"): a Tutor of an empty
+  // class is told so, as the server says, never the Teacher's or the Add text.
+  it('says to a Tutor with no student in own class why the list is empty, with no Add', async () => {
+    openList('tutor', {
+      'GET /api/people/students': () =>
+        json({
+          students: [],
+          canArchive: false,
+          exportGroups: ['basic', 'contact', 'diagnostic'],
+          listScope: 'own_classes',
+          readsFinancial: false,
+          today: '2026-10-10',
+        }),
+    });
+    renderApp(PATH);
+    expect(await screen.findByText(en.people.students.emptyOwnClassesTitle)).toBeDefined();
+    expect(screen.getByText(en.people.students.emptyOwnClasses)).toBeDefined();
+    expect(screen.queryByRole('button', { name: en.people.students.add })).toBeNull();
+    expect(screen.queryByText(en.people.students.emptyTaughtTitle)).toBeNull();
     expect(screen.queryByText(en.people.students.emptyTitle)).toBeNull();
   });
 });

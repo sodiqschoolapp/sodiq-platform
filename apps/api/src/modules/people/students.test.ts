@@ -970,7 +970,6 @@ describe('student records', () => {
         t.vicePrincipal,
         spiritual,
         headTutor,
-        tutor,
         headTeacher,
         seniorHeadTeacher,
       ]) {
@@ -978,6 +977,7 @@ describe('student records', () => {
         expect(response.status, JSON.stringify(response.body)).toBe(200);
         const list = studentListSchema.parse(response.body);
         expect(list.today).toBe('2026-10-10');
+        expect(list.listScope).toBe('branch');
         const row = list.students.find((item) => item.id === student.id);
         expect(row).toEqual({
           id: student.id,
@@ -1012,11 +1012,18 @@ describe('student records', () => {
           // Task 3.2b: the groups of the student, none here.
           groups: [],
           version: 2,
-          // Task 3.1c: the Tutor here holds no class, so the row does not open.
-          opens: cookie !== tutor,
+          opens: true,
         });
         expect(JSON.stringify(response.body)).not.toContain('+99890');
       }
+      // Task 11.48 (spec change of 3 December 2026, 02 Tutor: "no other student of the
+      // branch"): was the branch's row with `opens: false`; a Tutor of no class lists nobody.
+      const response = await t.get('/api/people/students', t.north, tutor);
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      expect(studentListSchema.parse(response.body)).toMatchObject({
+        students: [],
+        listScope: 'own_classes',
+      });
     });
 
     it('shows each branch its own students; a Senior Head Teacher reads both', async () => {

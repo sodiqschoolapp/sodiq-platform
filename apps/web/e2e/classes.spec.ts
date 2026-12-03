@@ -206,11 +206,14 @@ test('a Tutor reads the own class and nothing of another class', async ({ page }
 
   await page.goto('/people/students');
   await expect(heading(page, en.people.students.title)).toBeVisible();
-  // The whole list of the branch, and only the own class's student opens.
-  const yale = page.locator('tbody tr').filter({ hasText: 'Aliyev Sherzod' });
-  await expect(yale).toContainText('7 Yale');
-  await expect(yale.getByRole('button', { name: 'Aliyev Sherzod' })).toHaveCount(0);
+  // Task 11.48 (02 Tutor: "the student list of own class or classes ... no other student of
+  // the branch"; was the whole list with only the own class's rows opening): own class only.
   const oxford = page.locator('tbody tr').filter({ hasText: 'Tojiyeva Nilufar' });
+  await expect(oxford).toContainText('7 Oxford');
+  await expect(page.locator('tbody tr').filter({ hasText: 'Aliyev Sherzod' })).toHaveCount(0);
+  for (const row of await page.locator('tbody tr').all()) {
+    await expect(row).toContainText('7 Oxford');
+  }
   await oxford.getByRole('button', { name: 'Tojiyeva Nilufar' }).click();
   const profile = page.getByRole('complementary', { name: 'Nilufar Tojiyeva' });
   await expect(profile).toBeVisible();
@@ -218,4 +221,17 @@ test('a Tutor reads the own class and nothing of another class', async ({ page }
   await expect(profile.getByText('Dilnoza Tojiyeva')).toBeVisible();
   await expect(profile.getByText('+998 90 555 02 61')).toBeVisible();
   await scopeScreenshot(page, 'tutor-student');
+
+  // Task 11.48 on a phone: the same list, and the timetable views offer no school.
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/people/students');
+  await expect(heading(page, en.people.students.title)).toBeVisible();
+  await expect(page.getByText('Tojiyeva Nilufar').first()).toBeVisible();
+  await expect(page.getByText('Aliyev Sherzod')).toHaveCount(0);
+  await page.goto('/timetable/views?kind=branch');
+  await expect(heading(page, en.timetable.views.title)).toBeVisible();
+  await expect(page.locator('[data-views-page]')).toBeVisible();
+  await expect(page.locator('option', { hasText: en.timetable.views.kind_branch })).toHaveCount(0);
+  await expect(page.locator('[data-school-week], [data-school-day]')).toHaveCount(0);
+  await scopeScreenshot(page, 'tutor-phone-views');
 });
