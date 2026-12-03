@@ -163,7 +163,7 @@ describe('the teaching home page', () => {
           // Task 10.7: the moment of the injected clock, from which the page marks the lesson
           // happening now (build plan 10.7 (3): "by the time the server reports").
           expect(read.now).toBe(new Date(MOMENT).toISOString());
-          expect(read.week).toEqual({ from: DATE, to: '2026-10-25' });
+          expect(read.tomorrow).toBe('2026-10-20');
           // Another teacher's lesson of the same slot is never listed.
           expect(
             read.lessons.map((one) => [one.id, one.branch, one.lessonNumber, one.today]),

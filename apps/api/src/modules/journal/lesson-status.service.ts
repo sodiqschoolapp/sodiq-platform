@@ -12,7 +12,6 @@ import {
   orphanAssignmentSchema,
   orphanLessonsSchema,
   remindersSchema,
-  schoolDateOf,
   type Discipline,
   type DisciplineColumn,
   type DisciplineExport,
@@ -30,7 +29,7 @@ import {
 } from '@sodiq/shared';
 import { addDays } from '@sodiq/timetable-rules';
 import { sql } from 'kysely';
-import { Transactions, transactionMoment, type Transaction } from '../../database/transactions.js';
+import { Transactions, type Transaction } from '../../database/transactions.js';
 import { ApiException } from '../../http/api-exception.js';
 import { writeWorkbook, XlsxFile, type Sheet } from '../../http/xlsx.js';
 import { momentText } from '../timetable/views-export.service.js';
@@ -39,14 +38,21 @@ import type { Access } from '../access/permission.guard.js';
 import { Audit } from '../audit/audit.service.js';
 import { branchOf } from '../classes/classes.service.js';
 import { notFound, refusingConstraints } from '../setup/setup-refusals.js';
-import { journalKeysOf, ownerFactsOf, ownerOn } from '../timetable/journal-owners.js';
 import { ownStaffOf } from './attendance-entry.js';
 import { journalRows, staffNames, type JournalRow } from './journal-grid.query.js';
 import { subjectOf, unitOf } from './journal-grid.service.js';
-import { Freshness, preparedLessonStatuses } from '../results/prepared/read.js';
-import { lessonsCounted } from './lesson-counted.js';
-import { lessonStatuses, type LessonStatusRow } from './lesson-status.query.js';
-import { lessonReminders, ratingReminder } from './reminders.js';
+import { Freshness } from '../results/prepared/read.js';
+import { type LessonStatusRow } from './lesson-status.query.js';
+import { lessonReminders } from './reminders.js';
+import {
+  clockOf,
+  describer,
+  openYearOn,
+  startedLessons,
+  statusesOf,
+  ownUnfinished,
+  type CandidateRow,
+} from './own-lessons.js';
 
 /**
  * The reminders of the teaching home, the counts per teacher and the orphan
@@ -56,83 +62,10 @@ import { lessonReminders, ratingReminder } from './reminders.js';
  * for (`lessonsCounted`), worked out on read with the injected clock.
  */
 
-/** A held candidate lesson of the branch, with what its line shows. */
-interface CandidateRow {
-  readonly id: string;
-  readonly subject_id: string;
-  readonly lesson_date: string;
-  readonly start_minutes: number;
-  readonly teacher_id: string | null;
-}
-
 /** Roles that read the counts of every lesson of the branch. */
 const WHOLE_ROLES: readonly Role[] = ['super_admin', 'principal', 'academic_vice_principal'];
 
 const SUBJECT_ROLES: readonly Role[] = ['head_teacher', 'senior_head_teacher'];
-
-/** The clock of a request in a branch: the moment, the time zone and today. */
-async function clockOf(
-  transaction: Transaction,
-  branchId: string,
-): Promise<{ now: Date; timeZone: string; today: string }> {
-  const branch = await transaction
-    .selectFrom('branches')
-    .select('time_zone')
-    .where('id', '=', branchId)
-    .executeTakeFirstOrThrow();
-  const now = await transactionMoment(transaction);
-  return { now, timeZone: branch.time_zone, today: schoolDateOf(now, branch.time_zone) };
-}
-
-/** The academic year of the branch holding `day`, not closed; `null` when none. */
-async function openYearOn(
-  transaction: Transaction,
-  branchId: string,
-  day: string,
-  closedToo = false,
-): Promise<{ id: string; startDate: string; endDate: string } | null> {
-  const year = await transaction
-    .selectFrom('academic_years')
-    .select([
-      'id',
-      sql<string>`start_date::text`.as('start_date'),
-      sql<string>`end_date::text`.as('end_date'),
-      'status',
-    ])
-    .where('branch_id', '=', branchId)
-    .where('start_date', '<=', day)
-    .where('end_date', '>=', day)
-    .executeTakeFirst();
-  if (year === undefined || (year.status === 'closed' && !closedToo)) return null;
-  return { id: year.id, startDate: year.start_date, endDate: year.end_date };
-}
-
-/** The lessons of the branch from `from` to `to` that have started and are not cancelled. */
-function startedLessons(
-  transaction: Transaction,
-  branchId: string,
-  from: string,
-  to: string,
-  now: Date,
-  timeZone: string,
-) {
-  return transaction
-    .selectFrom('lessons')
-    .select([
-      'lessons.id',
-      'lessons.subject_id',
-      sql<string>`lessons.lesson_date::text`.as('lesson_date'),
-      sql<number>`(extract(epoch from (lessons.starts_at at time zone ${timeZone})::time) / 60)::int`.as(
-        'start_minutes',
-      ),
-      'lessons.teacher_id',
-    ])
-    .where('lessons.branch_id', '=', branchId)
-    .where('lessons.lesson_date', '>=', from)
-    .where('lessons.lesson_date', '<=', to)
-    .where('lessons.starts_at', '<=', now)
-    .where('lessons.cancel_cause', 'is', null);
-}
 
 /**
  * The subjects of the counts the reader may read (decision 6): `null` for the branch (the Super
@@ -262,87 +195,6 @@ export class LessonStatusService {
     @Inject(Audit) private readonly audit: Audit,
   ) {}
 
-  /** The statuses, who each lesson counts for, and the journals of candidate lessons. */
-  private async statusesOf(
-    transaction: Transaction,
-    branchId: string,
-    rows: readonly CandidateRow[],
-    now: Date,
-    /** Task 9.3b-1: the reports read the prepared lesson facts and say how fresh they are. */
-    freshness?: Freshness,
-  ): Promise<{
-    statuses: Map<string, LessonStatusRow>;
-    counted: Map<string, string | null>;
-    journals: Map<string, JournalRow>;
-  }> {
-    const ids = rows.map((row) => row.id);
-    const statuses =
-      freshness === undefined
-        ? await lessonStatuses(transaction, branchId, ids, now)
-        : await preparedLessonStatuses({ transaction, branchId, now }, ids, freshness);
-    const counted = await lessonsCounted(
-      transaction,
-      branchId,
-      rows.map((row) => ({
-        id: row.id,
-        journalId: statuses.get(row.id)?.journalId ?? null,
-        date: row.lesson_date,
-        teacherId: row.teacher_id,
-      })),
-    );
-    const journalIds = [
-      ...new Set(
-        [...statuses.values()].flatMap((one) => (one.journalId === null ? [] : [one.journalId])),
-      ),
-    ];
-    const journals = new Map(
-      (await journalRows(transaction, branchId, { journalIds })).map((one) => [one.id, one]),
-    );
-    return { statuses, counted, journals };
-  }
-
-  /** A lesson as a line names it (`statusLessonSchema`), with the subject of a lesson outside every journal. */
-  private async describer(
-    transaction: Transaction,
-    rows: readonly CandidateRow[],
-    statuses: ReadonlyMap<string, LessonStatusRow>,
-    journals: ReadonlyMap<string, JournalRow>,
-  ): Promise<(row: CandidateRow) => Record<string, unknown>> {
-    const loose = rows.filter((row) => !journals.has(statuses.get(row.id)?.journalId ?? ''));
-    const subjects =
-      loose.length === 0
-        ? []
-        : await transaction
-            .selectFrom('subjects')
-            .select(['id', 'name_uz', 'name_ru', 'name_en', 'colour'])
-            .where('id', 'in', [...new Set(loose.map((row) => row.subject_id))])
-            .execute();
-    const subjectById = new Map(subjects.map((one) => [one.id, one]));
-    return (row) => {
-      const journal = journals.get(statuses.get(row.id)?.journalId ?? '');
-      const subject = subjectById.get(row.subject_id);
-      return {
-        id: row.id,
-        journalId: journal?.id ?? null,
-        date: row.lesson_date,
-        start: row.start_minutes,
-        unit: journal === undefined ? null : unitOf(journal),
-        subject:
-          journal !== undefined
-            ? subjectOf(journal)
-            : {
-                id: row.subject_id,
-                names: {
-                  uz: subject?.name_uz ?? '',
-                  ru: subject?.name_ru ?? '',
-                  en: subject?.name_en ?? '',
-                },
-                colour: subject?.colour ?? '',
-              },
-      };
-    };
-  }
-
   /**
    * The caller's own reminders in the branch of the request (decisions 12 and 13): the held
    * lessons of the open year up to now that count for the caller, or that are assigned to
@@ -351,106 +203,13 @@ export class LessonStatusService {
   ownReminders(access: Access): Promise<Reminders> {
     const branchId = branchOf(access);
     return this.transactions.run(access.branchIds, async (transaction) => {
-      const { now, timeZone, today } = await clockOf(transaction, branchId);
-      const staffId = await ownStaffOf(transaction, access.accountId);
-      const year = await openYearOn(transaction, branchId, today);
-      if (staffId === null || year === null) return remindersSchema.parse({ today, reminders: [] });
-      const acting = await transaction
-        .selectFrom('journal_acting_teachers')
-        .innerJoin('journals', 'journals.id', 'journal_acting_teachers.journal_id')
-        .select(['journals.subject_id', 'journals.class_id', 'journals.group_id'])
-        .where('journal_acting_teachers.person_id', '=', staffId)
-        .where('journals.academic_year_id', '=', year.id)
-        .execute();
-      const assigned = (
-        await transaction
-          .selectFrom('journal_orphan_assignments')
-          .select('lesson_id')
-          .where('staff_id', '=', staffId)
-          .where('withdrawn_at', 'is', null)
-          .where('assigned_at', '<=', now)
-          .where('open_until', '>', now)
-          .execute()
-      ).map((row) => row.lesson_id);
-      const rows: CandidateRow[] = await startedLessons(
-        transaction,
-        branchId,
-        year.startDate,
-        today,
-        now,
-        timeZone,
-      )
-        .where((eb) =>
-          eb.or([
-            eb('lessons.teacher_id', '=', staffId),
-            ...(assigned.length === 0 ? [] : [eb('lessons.id', 'in', assigned)]),
-            ...acting.map((one) =>
-              eb.and([
-                eb('lessons.subject_id', '=', one.subject_id),
-                one.class_id === null
-                  ? eb('lessons.group_id', '=', one.group_id)
-                  : eb('lessons.class_id', '=', one.class_id),
-              ]),
-            ),
-          ]),
-        )
-        .execute();
-      const { statuses, counted, journals } = await this.statusesOf(
-        transaction,
-        branchId,
-        rows,
-        now,
-      );
-      const assignedSet = new Set(assigned);
-      const own = rows.filter((row) => counted.get(row.id) === staffId || assignedSet.has(row.id));
-      const describe = await this.describer(transaction, own, statuses, journals);
-      const reminders: unknown[] = lessonReminders(
-        own.flatMap((row) => {
-          const status = statuses.get(row.id);
-          return status === undefined
-            ? []
-            : [
-                {
-                  lesson: describe(row) as { id: string; date: string; start: number },
-                  row: status,
-                },
-              ];
-        }),
-        now,
-      );
-      // The rating exams of the journals the caller owns today (`07`: the teacher enters them).
-      const ownedJournals = [
-        ...new Set(own.flatMap((row) => statuses.get(row.id)?.journalId ?? [])),
-      ];
-      const facts = await ownerFactsOf(
-        transaction,
-        branchId,
-        await journalKeysOf(transaction, branchId, ownedJournals),
-      );
-      for (const journalId of ownedJournals) {
-        const owner = ownerOn(
-          facts.runs.get(journalId) ?? [],
-          facts.periods.get(journalId) ?? [],
-          facts.out,
-          today,
-        );
-        const journal = journals.get(journalId);
-        if (
-          journal === undefined ||
-          owner === null ||
-          owner.kind === 'none' ||
-          owner.staffId !== staffId
-        ) {
-          continue;
-        }
-        const rated = await ratingReminder(transaction, journal, today, (one) => ({
-          id: one.id,
-          unit: unitOf(one),
-          subject: subjectOf(one),
-        }));
-        if (rated !== null) reminders.push(rated);
+      const own = await ownUnfinished(transaction, branchId, access.accountId);
+      if (own === null) {
+        const { today } = await clockOf(transaction, branchId);
+        return remindersSchema.parse({ today, reminders: [] });
       }
-      return remindersSchema.parse({ today, reminders });
+      const reminders: unknown[] = [...lessonReminders(own.lessons, own.now), ...own.ratings];
+      return remindersSchema.parse({ today: own.today, reminders });
     });
   }
 
@@ -491,14 +250,14 @@ export class LessonStatusService {
         .where('cancel_cause', 'is', null);
       if (subjects !== null) later = later.where('subject_id', 'in', subjects);
       const ahead = Number((await later.executeTakeFirstOrThrow()).count);
-      const { statuses, counted, journals } = await this.statusesOf(
+      const { statuses, counted, journals } = await statusesOf(
         transaction,
         branchId,
         rows,
         now,
         freshness,
       );
-      const describe = await this.describer(transaction, rows, statuses, journals);
+      const describe = await describer(transaction, rows, statuses, journals);
       const counts = { held: 0, notStarted: 0, inProgress: 0, complete: 0 };
       const incomplete: { row: CandidateRow; staffId: string | null; status: string }[] = [];
       for (const row of rows) {
@@ -558,12 +317,7 @@ export class LessonStatusService {
       const teacherId = query.teacherId.toLowerCase();
       const counts = countsOf(facts).teachers.find((one) => one.teacher.id === teacherId);
       if (counts === undefined) throw notFound();
-      const describe = await this.describer(
-        transaction,
-        facts.rows,
-        facts.statuses,
-        facts.journals,
-      );
+      const describe = await describer(transaction, facts.rows, facts.statuses, facts.journals);
       const items: unknown[] = [];
       const lessonItem = (row: CandidateRow, kind: string, count: number) => {
         const shown = describe(row);
@@ -733,7 +487,7 @@ export class LessonStatusService {
             .where('lessons.subject_id', 'in', chosen)
             .execute();
     const freshness = new Freshness();
-    const { statuses, counted, journals } = await this.statusesOf(
+    const { statuses, counted, journals } = await statusesOf(
       transaction,
       branchId,
       rows,
@@ -932,7 +686,7 @@ export class LessonStatusService {
     );
     if (lessonId !== undefined) query = query.where('lessons.id', '=', lessonId);
     const candidates: CandidateRow[] = await query.execute();
-    const { statuses, counted, journals } = await this.statusesOf(
+    const { statuses, counted, journals } = await statusesOf(
       transaction,
       branchId,
       candidates,
@@ -1026,7 +780,7 @@ export class LessonStatusService {
         branchId,
         clock,
       );
-      const describe = await this.describer(transaction, rows, statuses, journals);
+      const describe = await describer(transaction, rows, statuses, journals);
       const assignments = await this.assignmentsOf(
         transaction,
         rows.map((row) => row.id),

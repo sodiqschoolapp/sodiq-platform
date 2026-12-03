@@ -245,34 +245,12 @@ export class UnlocksService {
   ): Promise<JournalUnlock> {
     const branchId = branchOf(access);
     return this.transactions.run(access.branchIds, async (transaction) => {
-      // Task 9.2b: the lesson's quarter before the lesson's lock; refused after the scope.
-      const quarterId = await lessonQuarterOf(transaction, branchId, lessonId);
-      await holdQuarter(transaction, quarterId);
-      const lesson = await lockedLesson(transaction, branchId, lessonId);
-      const now = await transactionMoment(transaction);
-      const today = schoolDateOf(now, await zoneOf(transaction, branchId));
-      const staffId = await ownStaffOf(transaction, access.accountId);
-      const facts = await journalFactsOf(transaction, branchId, lesson.journalId);
-      if (
-        staffId === null ||
-        // An unlock is for a lesson the person teaches or owns on its own date (From 5.7a-3c:
-        // the acting teacher's unlock path is for the lessons of the period); the owner today
-        // enters the lessons still open only.
-        !teachesOrOwns(lesson, facts, staffId, lesson.date) ||
-        (await outToday(transaction, branchId, staffId, today))
-      ) {
-        throw new ApiException('journal_entry_scope', 403);
-      }
-      refuseState(await entryStateOf(transaction, lesson, now));
-      // Task 9.2b (From 8.4): no unlock request in a closed quarter; 9.2c: a reopened journal
-      // takes one until its end.
-      if (quarterId !== null) {
-        await lockOpenLessonQuarter(
-          transaction,
-          quarterId,
-          lesson.journalId ?? (await lessonJournalOf(transaction, branchId, lesson.id)),
-        );
-      }
+      const { lesson, staffId } = await lessonRequestCheck(
+        transaction,
+        branchId,
+        access.accountId,
+        lessonId,
+      );
       return this.send(transaction, access, branchId, {
         target: { kind: 'lesson', lessonId: lesson.id },
         staffId,
@@ -629,6 +607,159 @@ export class UnlocksService {
  * before the first row lock, so the close (the quarter `for update` first) never waits on a
  * writer that waits on it; the refusal (`lockOpenQuarter`) comes after the reading checks.
  */
+/**
+ * The checks of a request on a locked lesson (decision 8), in the order the route makes them:
+ * the lesson's quarter held, the lesson locked for share, then the person's scope (a lesson the
+ * person teaches or owns on its date, not out today), its state, a quarter still open (task
+ * 9.2b), the edit window locked, and no request of the person waiting on it. Used by the route
+ * and, inside a savepoint rolled back, by the teaching home's "Ask to edit" (task 11.45), so the
+ * link is shown only where the route takes the request.
+ */
+export async function lessonRequestCheck(
+  transaction: Transaction,
+  branchId: string,
+  accountId: string,
+  lessonId: string,
+): Promise<{ lesson: Awaited<ReturnType<typeof lockedLesson>>; staffId: string }> {
+  // Task 9.2b: the lesson's quarter before the lesson's lock; refused after the scope.
+  const quarterId = await lessonQuarterOf(transaction, branchId, lessonId);
+  await holdQuarter(transaction, quarterId);
+  const lesson = await lockedLesson(transaction, branchId, lessonId);
+  const now = await transactionMoment(transaction);
+  const today = schoolDateOf(now, await zoneOf(transaction, branchId));
+  const staffId = await ownStaffOf(transaction, accountId);
+  const facts = await journalFactsOf(transaction, branchId, lesson.journalId);
+  if (
+    staffId === null ||
+    // An unlock is for a lesson the person teaches or owns on its own date (From 5.7a-3c:
+    // the acting teacher's unlock path is for the lessons of the period); the owner today
+    // enters the lessons still open only.
+    !teachesOrOwns(lesson, facts, staffId, lesson.date) ||
+    (await outToday(transaction, branchId, staffId, today))
+  ) {
+    throw new ApiException('journal_entry_scope', 403);
+  }
+  refuseState(await entryStateOf(transaction, lesson, now));
+  // Task 9.2b (From 8.4): no unlock request in a closed quarter; 9.2c: a reopened journal
+  // takes one until its end.
+  if (quarterId !== null) {
+    await lockOpenLessonQuarter(
+      transaction,
+      quarterId,
+      lesson.journalId ?? (await lessonJournalOf(transaction, branchId, lesson.id)),
+    );
+  }
+  const target = { kind: 'lesson', lessonId: lesson.id } as const;
+  const window = editWindowOf(
+    await lockOf(transaction, target),
+    await openUnlocksOf(transaction, target, staffId, now),
+    staffId,
+    now,
+  );
+  if (window.kind !== 'locked') throw new ApiException('journal_not_locked', 409);
+  const waiting = await transaction
+    .selectFrom('journal_unlocks')
+    .select('id')
+    .where('lesson_id', '=', lesson.id)
+    .where('staff_id', '=', staffId)
+    .where('status', '=', 'sent')
+    .executeTakeFirst();
+  if (waiting !== undefined) throw new ApiException('journal_unlock_waiting', 409);
+  return { lesson, staffId };
+}
+
+/**
+ * Whether a request on the lesson would be taken now (task 11.45, "Ask to edit"): the checks of
+ * `lessonRequestCheck` inside a savepoint that is rolled back, so the locks they take go with it.
+ * A refusal of the route is `false`; any other failure is thrown.
+ */
+export async function mayAskLesson(
+  transaction: Transaction,
+  branchId: string,
+  accountId: string,
+  lessonId: string,
+): Promise<boolean> {
+  await sql`savepoint ask_to_edit`.execute(transaction);
+  try {
+    await lessonRequestCheck(transaction, branchId, accountId, lessonId);
+    return true;
+  } catch (error) {
+    if (error instanceof ApiException) return false;
+    throw error;
+  } finally {
+    await sql`rollback to savepoint ask_to_edit`.execute(transaction);
+  }
+}
+
+/** A request of the reader's own that waits or whose approved edit is still open (task 11.45). */
+export interface OwnOpenRequest {
+  readonly id: string;
+  readonly target: 'lesson' | 'rating';
+  readonly lessonId: string | null;
+  readonly journalId: string | null;
+  readonly quarterId: string | null;
+  readonly date: string | null;
+  readonly unit: JournalUnlock['unit'];
+  readonly subject: JournalUnlock['subject'];
+  readonly status: 'sent' | 'approved';
+  readonly openUntil: string | null;
+  readonly requestedAt: string;
+}
+
+/**
+ * The reader's own requests of the branch (`requested_by`, the read of `view=own`) that wait for
+ * an answer or are approved and still open now, by the rules of the list's answer: a waiting
+ * request of a person out today is cancelled, and an approved one is open while `open_until` is
+ * after now and the person is not out (`answersOf`). Newest first.
+ */
+export async function ownOpenRequests(
+  transaction: Transaction,
+  branchId: string,
+  accountId: string,
+): Promise<OwnOpenRequest[]> {
+  const now = await transactionMoment(transaction);
+  const today = schoolDateOf(now, await zoneOf(transaction, branchId));
+  const rows = await transaction
+    .selectFrom('journal_unlocks')
+    .select(UNLOCK_COLUMNS)
+    .where('branch_id', '=', branchId)
+    .where('requested_by', '=', accountId)
+    .where((eb) =>
+      eb.or([
+        eb('status', '=', 'sent'),
+        eb.and([eb('status', '=', 'approved'), eb('open_until', '>', now)]),
+      ]),
+    )
+    .orderBy('requested_at', 'desc')
+    .orderBy('id')
+    .execute();
+  if (rows.length === 0) return [];
+  const out = await personOutOf(
+    transaction,
+    branchId,
+    rows.map((row) => row.staff_id),
+  );
+  const found: OwnOpenRequest[] = [];
+  for (const row of rows) {
+    if (out(row.staff_id, today)) continue;
+    const subject = await subjectOf(transaction, branchId, row);
+    found.push({
+      id: row.id,
+      target: row.target === 'rating' ? 'rating' : 'lesson',
+      lessonId: row.lesson_id,
+      journalId: row.journal_id,
+      quarterId: row.quarter_id,
+      date: subject.date,
+      unit: subject.unit,
+      subject: subject.subject,
+      status: row.status === 'approved' ? 'approved' : 'sent',
+      openUntil: row.open_until === null ? null : new Date(row.open_until).toISOString(),
+      requestedAt: new Date(row.requested_at).toISOString(),
+    });
+  }
+  return found;
+}
+
 async function holdQuarter(transaction: Transaction, quarterId: string | null): Promise<void> {
   if (quarterId === null) return;
   await transaction
