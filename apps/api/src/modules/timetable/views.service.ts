@@ -536,6 +536,7 @@ export class TimetableViews {
       branches: full
         .filter((branch) => days.some((day) => day.branch.id === branch.id))
         .map((branch) => ({ id: branch.id, name: branch.name })),
+      timeZones: Object.fromEntries(full.map((branch) => [branch.id, branch.time_zone])),
       days: days.sort(
         (a, b) => a.date.localeCompare(b.date) || a.branch.name.localeCompare(b.branch.name),
       ),

@@ -652,6 +652,10 @@ function JournalLoaded({
           onStopCorrecting={() => {
             setCorrecting(null);
           }}
+          askFor={search.unlock ?? null}
+          onAsked={() => {
+            go({ unlock: undefined });
+          }}
         />
         {/* Task 8.7 (`07`, Reminders): the panel of the journal, folded. */}
         {data.reminders.length > 0 && <RemindersPanel reminders={data.reminders} folded />}

@@ -10,7 +10,7 @@ import {
   type UnlockDecision,
 } from '@sodiq/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FailureAlert } from '@/components/failure-alert';
 import { SelectField, TextAreaField } from '@/components/field';
@@ -344,16 +344,23 @@ export function EditPeriodPanel({
   correcting,
   onCorrect,
   onStopCorrecting,
+  askFor = null,
+  onAsked,
 }: {
   grid: JournalGrid;
   correcting: Correcting | null;
   onCorrect: (correcting: Correcting) => void;
   onStopCorrecting: () => void;
+  /** Task 11.45: the lesson whose request dialog opens once ("Ask to edit" of the teacher home). */
+  askFor?: string | null;
+  /** Called once the asked lesson was looked for, whether its dialog opened or not. */
+  onAsked?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const language = i18n.language;
   const [asking, setAsking] = useState<LockRow | null>(null);
+  const [askHandled, setAskHandled] = useState<string | null>(null);
   const [correctingOf, setCorrectingOf] = useState<LockRow | null>(null);
   const [showAll, setShowAll] = useState(false);
   const drafts = useDrafts();
@@ -398,6 +405,17 @@ export function EditPeriodPanel({
   // A long quarter locks dozens of lessons: only the ones that need the reader stay in view;
   // the plain locked ones, newest first, wait behind one button so the grid is not pushed
   // down (owner, 27 October 2026: "why do we need this big panel always open").
+  // Task 11.45: "Ask to edit" of the teacher home opens the lesson's request dialog once, where
+  // the panel offers the request; otherwise nothing opens. The address loses the lesson once the
+  // dialog closes, or at once when the panel offers no request for it.
+  const pendingAsk =
+    askFor !== null && askHandled !== askFor
+      ? (rows.find((one) => one.lessonId === askFor && one.lock.canRequest) ?? null)
+      : null;
+  const dialogRow = asking ?? pendingAsk;
+  useEffect(() => {
+    if (askFor !== null && pendingAsk === null) onAsked?.();
+  }, [askFor, pendingAsk, onAsked]);
   const urgent = rows.filter((row) => row.urgent);
   const plain = rows.filter((row) => !row.urgent).reverse();
   const listed = showAll ? [...urgent, ...plain] : urgent;
@@ -487,25 +505,26 @@ export function EditPeriodPanel({
         </ul>
       )}
       <FailureAlert error={withdraw.error} />
-      {asking !== null && (
+      {dialogRow !== null && (
         <ReasonDialog
-          title={t('journal.locks.requestTitle', { what: asking.label })}
+          title={t('journal.locks.requestTitle', { what: dialogRow.label })}
           label={t('journal.locks.reason')}
           action={t('journal.locks.send')}
           schema={unlockCreateSchema}
-          draft={drafts.draftOf(`request:${asking.key}`)}
+          draft={drafts.draftOf(`request:${dialogRow.key}`)}
           onTyped={(text) => {
-            drafts.keep(`request:${asking.key}`, text);
+            drafts.keep(`request:${dialogRow.key}`, text);
           }}
           send={async (reason) => {
-            await asking.request(reason);
+            await dialogRow.request(reason);
             await invalidateUnlocks(queryClient);
           }}
           onSent={() => {
-            drafts.drop(`request:${asking.key}`);
+            drafts.drop(`request:${dialogRow.key}`);
           }}
           onClose={() => {
             setAsking(null);
+            if (pendingAsk !== null) setAskHandled(askFor);
           }}
         />
       )}

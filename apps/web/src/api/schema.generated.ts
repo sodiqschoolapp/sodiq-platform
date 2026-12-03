@@ -92301,14 +92301,10 @@ export interface operations {
                     "application/json": {
                         /** Format: date */
                         today: string;
+                        /** Format: date */
+                        tomorrow: string;
                         /** Format: date-time */
                         now: string;
-                        week: {
-                            /** Format: date */
-                            from: string;
-                            /** Format: date */
-                            to: string;
-                        };
                         branches: {
                             /** Format: uuid */
                             id: string;
@@ -92405,6 +92401,14 @@ export interface operations {
                             /** Format: date-time */
                             endsAt: string;
                             today: boolean;
+                            missing: {
+                                unmarked: number;
+                                worksMissing: number;
+                                noTopic: boolean;
+                            } | null;
+                            /** Format: date-time */
+                            locksAt: string | null;
+                            aboutToLock: boolean;
                         }[];
                         exams: {
                             /** Format: uuid */
@@ -92461,6 +92465,140 @@ export interface operations {
                             /** Format: date-time */
                             endsAt: string;
                             today: boolean;
+                        }[];
+                        quarter: {
+                            number: number;
+                            /** Format: date */
+                            endDate: string;
+                            schoolDaysLeft: number;
+                        } | null;
+                        unfinished: ({
+                            /** @enum {string} */
+                            kind: "lesson";
+                            /** Format: uuid */
+                            lessonId: string;
+                            /** Format: uuid */
+                            journalId: string | null;
+                            branch: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            /** Format: date */
+                            date: string;
+                            start: number;
+                            unit: {
+                                /** @enum {string} */
+                                kind: "class" | "group";
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            subject: {
+                                /** Format: uuid */
+                                id: string;
+                                names: {
+                                    uz: string;
+                                    ru: string;
+                                    en: string;
+                                };
+                                /** @enum {string} */
+                                colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
+                            };
+                            /** @enum {string} */
+                            status: "not_started" | "in_progress" | "complete" | "locked_incomplete";
+                            locked: boolean;
+                            missing: {
+                                unmarked: number;
+                                worksMissing: number;
+                                noTopic: boolean;
+                            } | null;
+                            /** Format: date-time */
+                            locksAt: string | null;
+                            aboutToLock: boolean;
+                            unlock: {
+                                /** @enum {string} */
+                                status: "sent" | "approved";
+                                /** Format: date-time */
+                                openUntil: string | null;
+                            } | null;
+                            canAsk: boolean;
+                        } | {
+                            /** @enum {string} */
+                            kind: "rating";
+                            /** Format: uuid */
+                            journalId: string;
+                            branch: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            unit: {
+                                /** @enum {string} */
+                                kind: "class" | "group";
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            subject: {
+                                /** Format: uuid */
+                                id: string;
+                                names: {
+                                    uz: string;
+                                    ru: string;
+                                    en: string;
+                                };
+                                /** @enum {string} */
+                                colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
+                            };
+                            /** Format: uuid */
+                            quarterId: string;
+                            /** Format: date */
+                            quarterEnd: string;
+                            count: number;
+                        })[];
+                        unlocks: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            target: "lesson" | "rating";
+                            /** Format: uuid */
+                            lessonId: string | null;
+                            /** Format: uuid */
+                            journalId: string | null;
+                            /** Format: uuid */
+                            quarterId: string | null;
+                            branch: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            /** Format: date */
+                            date: string | null;
+                            unit: {
+                                /** @enum {string} */
+                                kind: "class" | "group";
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            subject: {
+                                /** Format: uuid */
+                                id: string;
+                                names: {
+                                    uz: string;
+                                    ru: string;
+                                    en: string;
+                                };
+                                /** @enum {string} */
+                                colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
+                            };
+                            /** @enum {string} */
+                            status: "sent" | "approved";
+                            /** Format: date-time */
+                            openUntil: string | null;
+                            /** Format: date-time */
+                            requestedAt: string;
                         }[];
                     };
                 };

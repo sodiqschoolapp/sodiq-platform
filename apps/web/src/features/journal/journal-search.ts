@@ -41,9 +41,15 @@ export interface JournalSearch {
   filter?: JournalFilter;
   mode?: 'lesson';
   view?: 'full';
+  /**
+   * Task 11.45: "Ask to edit" of the teacher home names the locked lesson; the page opens the
+   * request dialog of that lesson once, where its edit period panel offers one.
+   */
+  unlock?: string;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MONTH = /^\d{4}-\d{2}$/;
 
 /** `validateSearch` of a journal: each part only when it is well formed. */
@@ -61,5 +67,6 @@ export function journalSearch(search: Record<string, unknown>): JournalSearch {
   }
   if (search.mode === 'lesson') result.mode = 'lesson';
   if (search.view === 'full') result.view = 'full';
+  if (typeof search.unlock === 'string' && UUID.test(search.unlock)) result.unlock = search.unlock;
   return result;
 }

@@ -376,6 +376,11 @@ export const teachingHomeSchema = z.object({
   now: z.iso.datetime(),
   /** The branches read in full, by name. */
   branches: z.array(named),
+  /**
+   * Task 11.45: the time zone of each branch read in full, by id, in which the page writes a
+   * lesson's lock moment and an edit's end (`edge/00-definitions`, Branch time).
+   */
+  timeZones: z.record(z.uuid(), z.string()),
   /** Today and tomorrow of each branch read in full. */
   days: z.array(homeDaySchema),
   /** Every item of today and tomorrow in order of its start moment (`today` tells them apart). */
