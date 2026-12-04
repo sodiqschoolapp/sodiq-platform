@@ -1,6 +1,13 @@
 import type { ErrorEvent } from '@sentry/browser';
 import { describe, expect, it, vi } from 'vitest';
-import { pageOf, REPORTED_KEYS, reportedEvent, rootOptions } from './reporting';
+import type { BrowserClient } from '@sentry/browser';
+import {
+  pageOf,
+  REPORTED_KEYS,
+  reportedEvent,
+  reportingIntegrations,
+  rootOptions,
+} from './reporting';
 
 const INVENTED_PERSON = 'Nodira Rasulova';
 
@@ -116,5 +123,46 @@ describe("React's root", () => {
     expect(report.mock.calls).toEqual([[uncaught], [caught]]);
     expect(printed.mock.calls).toEqual([[uncaught], [caught]]);
     printed.mockRestore();
+  });
+});
+
+// Sentry, 1 to 3 December 2026: about 245 "Script error." events of Telegram's browser on the
+// parents' pages, which the SDK's own filters drop and `defaultIntegrations: false` had
+// switched off.
+describe('the integrations of the reports', () => {
+  const filters = () => {
+    const found = reportingIntegrations().find((one) => one.name === 'EventFilters');
+    if (found?.processEvent === undefined) throw new Error('No event filters.');
+    return found.processEvent.bind(found);
+  };
+  // The filters read only the client's options; this client has none.
+  const client = { getOptions: () => ({}) } as unknown as BrowserClient;
+  const errorOf = (type: string, value: string): ErrorEvent => ({
+    type: undefined,
+    exception: { values: [{ type, value, mechanism: { type: 'onerror', handled: false } }] },
+  });
+
+  it('are the global handlers, the repeat filter and the event filters, nothing else', () => {
+    expect(reportingIntegrations().map((one) => one.name)).toEqual([
+      'GlobalHandlers',
+      'Dedupe',
+      'EventFilters',
+    ]);
+  });
+
+  it('drop an error the browser hides and the ResizeObserver notice', () => {
+    expect(filters()(errorOf('Error', 'Script error.'), {}, client)).toBeNull();
+    expect(
+      filters()(
+        errorOf('Error', 'ResizeObserver loop completed with undelivered notifications.'),
+        {},
+        client,
+      ),
+    ).toBeNull();
+  });
+
+  it('keep a fault of the app', () => {
+    const fault = errorOf('NotFoundError', "Failed to execute 'removeChild' on 'Node'");
+    expect(filters()(fault, {}, client)).toBe(fault);
   });
 });
