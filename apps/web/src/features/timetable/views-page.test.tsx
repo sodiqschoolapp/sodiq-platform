@@ -597,6 +597,14 @@ describe('the timetable views on a computer (D2, D3, D4)', () => {
     expect(
       document.querySelector(`[data-cell="lesson-480-${uid(301)}"]`)?.getAttribute('data-now'),
     ).toBe('true');
+    // A window too short for them (owner, 4 December 2026): the soat rows and the side panel each
+    // scroll in their own area, nothing cut off; the list keeps its whole height in the panel.
+    expect(document.querySelector('[data-grid-scroll]')?.className).toContain('overflow-y-auto');
+    expect(document.querySelector('[data-grid-scroll] [data-view-grid]')).not.toBeNull();
+    const side = document.querySelector('[data-side-panel]')?.className ?? '';
+    expect(side).toContain('overflow-y-auto');
+    expect(side).not.toContain('overflow-hidden');
+    expect(document.querySelector('[data-today-list]')?.className).not.toContain('min-h-0');
   });
 
   it('reads today’s lessons from today’s day view when the week shown is another', async () => {

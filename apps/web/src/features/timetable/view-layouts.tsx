@@ -442,7 +442,8 @@ export function ViewGrid({ view, language, now, picked, onPick }: LayoutProps) {
     item.kind === 'lesson' ? item.lesson.subject.names[language] : unitText(item, language, t);
   return (
     <div
-      className="grid h-full min-h-0 gap-px text-xs"
+      // At least the height of its scrolling area, its rows sharing it; taller when they need more.
+      className="grid min-h-full gap-px text-xs"
       style={{
         gridTemplateColumns: `6.5rem repeat(${String(days.length)}, minmax(0, 1fr))`,
         gridTemplateRows: `auto repeat(${String(Math.max(rows.length, 1))}, minmax(2.75rem, 1fr))`,

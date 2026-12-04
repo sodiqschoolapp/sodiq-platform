@@ -552,9 +552,18 @@ function ViewBody({
     <div className="grid h-full min-h-0 gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] max-lg:overflow-x-auto">
         {head}
-        <ViewGrid {...props} />
+        {/* A window too short for every soat row at its least height: the rows scroll inside the
+            panel, never past its edge (owner, 4 December 2026). */}
+        <div className="min-h-0 lg:overflow-y-auto" data-grid-scroll="">
+          <ViewGrid {...props} />
+        </div>
       </div>
-      <aside className="grid min-h-0 content-start gap-3 overflow-hidden" data-side-panel="">
+      {/* The clicked lesson and today's lessons scroll inside the panel when they do not fit, never
+          cut off at its bottom (owner, 4 December 2026). */}
+      <aside
+        className="grid min-h-0 content-start gap-3 lg:overflow-y-auto lg:overscroll-contain"
+        data-side-panel=""
+      >
         {details !== null && (
           <div className="grid gap-1">
             <PanelTitle>{t('timetable.views.chosenLesson')}</PanelTitle>
@@ -640,7 +649,7 @@ function TodayList({
   const source = inView ? view : other.data;
   const items: Item[] = source === undefined ? [] : itemsOf(source, view.today);
   return (
-    <div className="grid min-h-0 gap-1" data-today-list="">
+    <div className="grid gap-1" data-today-list="">
       <PanelTitle>{t('timetable.views.todayLessons')}</PanelTitle>
       {!inView && other.isError ? (
         <ErrorState error={other.error} onRetry={() => void other.refetch()} />
