@@ -309,7 +309,7 @@ export const JOURNAL_LINES: Readonly<Record<string, AssistantRouteLine>> = {
   'GET /api/journal/student-absences': {
     group: 'journal',
     description:
-      'The absences of the students of one class by day (at most 31 days; this week when no dates are given): the lessons missed and the reason recorded. Give classId; without it the first class the caller may choose is shown.',
+      'The absences of the students by day, each with the student’s class that day (at most 31 days; this week when no dates are given): the lessons missed and the reason recorded. Give classId for one class; without it every class the caller may read is listed (a Tutor or Class teacher of one class gets that class).',
   },
   'PUT /api/journal/student-absences/:studentId/:date': {
     kind: 'change',

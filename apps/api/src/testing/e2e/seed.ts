@@ -6678,6 +6678,16 @@ try {
       givenBy: null,
     }),
   );
+  // Task 11.49: the Head Tutor of the branch reads the absences of All classes.
+  const attendanceHeadTutor = await create('Gulnoza', 'Qosimova');
+  await transactions.run([attendanceBranch], (transaction) =>
+    assignments.give(transaction, {
+      accountId: attendanceHeadTutor.id,
+      role: 'head_tutor',
+      branchId: attendanceBranch,
+      givenBy: null,
+    }),
+  );
   {
     const yesterday = isoDate(new Date(tashkentToday.getTime() - dayMs));
     const lessonsKit = await LessonsKit.create(migrator);
@@ -6888,6 +6898,10 @@ try {
   seeded.attendanceTutor = {
     login: attendanceTutor.login,
     password: attendanceTutor.firstPassword,
+  };
+  seeded.attendanceHeadTutor = {
+    login: attendanceHeadTutor.login,
+    password: attendanceHeadTutor.firstPassword,
   };
 
   // Task 8.7: a branch of its own for the lesson status: a class of two students, a teacher

@@ -242,6 +242,35 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 - A new assignment of the same lesson replaces the open one.
 - The assigned teacher gets no other right: only that lesson, only until the end of the assignment.
 
+## Student absences
+
+<!-- Sources: edge/journal ("A Tutor records why a student was absent"; "Mark 0 ... is typed for a student who was present earlier that day"), 02 (who reads attendance), 07 (Attendance); task 6.3, decisions 6 to 9 and 13; task 11.49 (owner, 4 December 2026: "I should be able to see the absences by all classes") -->
+
+**What it is.** One list of the students who were absent (0) or at school but missed a lesson (3), day by day, with the lessons missed and the reason recorded. It opens on all the classes you may read at once; you can also choose one class.
+
+**Who can use it.**
+
+| Role | What the role may do | Where |
+| --- | --- | --- |
+| Super Admin, Academic Vice Principal | See every class; set, change and clear a reason, attach a file | Own branch (the Super Admin every branch) |
+| Principal, Vice Principal for Spiritual and Moral Education, Head Tutor | See every class | Own branch |
+| Tutor, Class teacher | See own classes; set, change and clear a reason, attach a file | Own classes (an acting Tutor's class while acting) |
+
+**How it works.**
+
+1. Journal → **Student absences** (**Oʻquvchilarning dars qoldirishlari**). The page opens on **All classes** (**Barcha sinflar**) for this week.
+2. Under All classes each row shows its **Class** (**Sinf**). Sort by the Class column, or use the **Class** filter of the list to keep one class.
+3. **Classes** (**Sinflar**) chooses one class instead; **From** and **To** choose the days (at most 31).
+4. Open a row to see the day; press **Set the reason** (**Sababni koʻrsatish**) to choose a reason and write a note.
+
+**Rules.**
+
+- A Tutor or Class teacher of several classes sees them all together, never another class. With one class, the page shows that class.
+- A day belongs to the class the student was in on that date: a student who moved between classes in the dates chosen shows each day under its own class.
+- A long list shows its first 100 rows; **Show more** adds the rest.
+- The reason never changes a mark or a figure. Teachers see only its category, in the journal.
+- A date in a closed quarter cannot be changed.
+
 ## Editing a lesson
 
 <!-- Sources: spec 09 (In the journal), spec 07 (Entering data); the owner, 20 November 2026 ("make lesson editing inside the journal very simple") -->

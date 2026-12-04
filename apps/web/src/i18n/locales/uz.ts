@@ -9456,6 +9456,8 @@ export const uz: Texts<'one' | 'other'> = {
       emptyTitle: 'Bu kunlarda dars qoldirish yoʻq',
       empty: '0 yoki 3 belgisi yoki sababi bor kun shu yerda koʻrinadi.',
       noClass: 'Koʻrsatish uchun sinf yoʻq.',
+      allClasses: 'Barcha sinflar',
+      classes: 'Sinflar',
       cancel: 'Bekor qilish',
     },
     marks: {

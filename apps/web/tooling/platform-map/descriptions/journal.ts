@@ -281,6 +281,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     "Opens the form to set or change the reason of the student's absence that day.",
   'features/journal/student-absences-page.tsx#column:journal.absences.atSchoolEarlier':
     'Shows whether the student was marked at school at an earlier lesson that day.',
+  'features/journal/student-absences-page.tsx#column:journal.absences.class':
+    'Shows the class of the student on that day; shown under All classes.',
   'features/journal/student-absences-page.tsx#column:journal.absences.category':
     'Shows the reason category given for the absence, or none.',
   'features/journal/student-absences-page.tsx#column:journal.absences.date':
@@ -293,8 +295,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Shows the absent student; pressing the row opens the day with its reason.',
   'features/journal/student-absences-page.tsx#field:journal.absences.category':
     'Chooses the reason category of the absence.',
-  'features/journal/student-absences-page.tsx#field:journal.absences.class':
-    'Chooses the class whose absences are listed.',
+  'features/journal/student-absences-page.tsx#field:journal.absences.classes':
+    'Chooses All classes (every class the person may read, the default) or one class whose absences are listed.',
   'features/journal/student-absences-page.tsx#field:journal.absences.from':
     'Sets the first day of the range listed (at most 31 days).',
   'features/journal/student-absences-page.tsx#field:journal.absences.note':

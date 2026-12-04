@@ -24,8 +24,9 @@ import { StudentAbsences } from './student-absences.service.js';
 
 /**
  * The reasons of a student's absence (task 6.3, pull request #211, decision
- * 6, Look first): the area `absence_reasons`. The route decides the class
- * for every request: every class of the branch for the Super Admin, the
+ * 6, Look first): the area `absence_reasons`. The list reads one class, or without
+ * `classId` every class the reader may read in one list (task 11.49, All classes). The
+ * route decides the classes for every request: every class of the branch for the Super Admin, the
  * Principal, the Academic Vice Principal, the Vice Principal for Spiritual
  * and Moral Education and the Head Tutor (view) and the first two of those
  * who write; the Tutor's own classes (rows in force now) otherwise, 403

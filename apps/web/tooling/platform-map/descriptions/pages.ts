@@ -41,7 +41,7 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'page:/journal/orphans':
     'Lists incomplete lessons of teachers who have left the school. Here one assigns another teacher to complete a lesson for some days with a reason, or withdraws that assignment.',
   'page:/journal/student-absences':
-    'Lists, by student and day, the absences of a class in a date range. Here one sets or clears the reason of an absence, adds a note and attaches or removes a supporting file.',
+    'Lists, by student and day, the absences of every class the person may read (All classes, with a Class column and filter) or of one class, in a date range. Here one sets or clears the reason of an absence, adds a note and attaches or removes a supporting file.',
   'page:/journal/support':
     "Shows, for one journal, date and student, every save, refusal and exemption event of the student's cells in order, with how the result was calculated. Used to answer questions such as a mark that disappeared.",
   'page:/journal/unlocks':

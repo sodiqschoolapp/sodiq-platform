@@ -2,6 +2,16 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 4 December 2026: Student absences of every class at once (task 11.49)
+
+- Built: `GET /api/journal/student-absences` without `classId` reads every class the reader may read in one read (whole readers: every class of the branch whose memberships meet the dates; a Tutor or Class teacher: own classes in force now; one own class: that class, as before). Each day carries the class of that date's membership (`class: { id, name, grade }`), and `canEdit` is decided per day. The page opens on **All classes** (field **Classes**), with a Class column and a Class filter under All classes. Handbook `06`, Student absences.
+- Tests: `student-absences.test.ts` (All classes, each role of `absence_reasons`), `student-absences-page.test.tsx`; browser `attendance.spec.ts` as the seeded Head Tutor of the attendance branch at 1440 and 375.
+- Left out: nothing of the task.
+
+The next sessions must know:
+
+- No `classId` now means All classes (before: the first class); the page's class field label is `journal.absences.classes`, the column and filter `journal.absences.class`.
+
 ## 4 December 2026: three faults of production found in Sentry (owner's report, not a build-plan task)
 
 - Built: the portal's Grades page answers a quarter "not placed, no lessons" and a year waiting for its decision (`portalOutcomeOf`, `portalYearOf` in `portal/portal-outcomes.ts`; `portalOutcomeSchema`, `portalYearSchema`), in the staff page's words; it answered 500 for every child in no group of a subject. Families also get the "not placed from … to …" dates (`notPlaced` of the figures), which task 11.29 gave the staff page only. The page is never handed to a browser's own translation (`translate="no"`). Every portal page inside the mini app loads Telegram's script (`PortalFrame`).

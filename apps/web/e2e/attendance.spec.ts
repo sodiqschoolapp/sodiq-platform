@@ -3,7 +3,10 @@ import { en } from '../src/i18n/locales/en';
 import { accountOf, NEW_PASSWORD } from './accounts';
 import { currentPage, changeFirstPassword, heading, languageChooser, signIn } from './steps';
 
-async function signedIn(page: Page, key: 'attendanceTeacher' | 'attendanceTutor') {
+async function signedIn(
+  page: Page,
+  key: 'attendanceTeacher' | 'attendanceTutor' | 'attendanceHeadTutor',
+) {
   const account = accountOf(key);
   await page.goto('/sign-in');
   await languageChooser(page).selectOption('en');
@@ -24,7 +27,7 @@ test('a teacher marks all present and an absence, and the Tutor records its reas
 }) => {
   // Three sign-ins (the teacher, the same teacher on a second device, the Tutor) pass the
   // default 30 s on CI, as in the other tests with several sessions.
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   await signedIn(page, 'attendanceTeacher');
   await page.goto('/journal');
   await page
@@ -79,7 +82,44 @@ test('a teacher marks all present and an absence, and the Tutor records its reas
   await form.getByRole('button', { name: en.form.save, exact: true }).click();
   await expect(row).toContainText(en.journal.absences.categories.illness);
   await expect(row).toContainText('Fever');
+  // A Tutor of one class gets that class, as before task 11.49: no All classes.
+  await expect(
+    tutor
+      .getByRole('combobox', { name: en.journal.absences.classes, exact: true })
+      .locator('option'),
+  ).toHaveText(['7 Cambridge']);
   await context.close();
+
+  // Task 11.49: the Head Tutor opens on All classes, with the class of each row, at 1440 and 375.
+  const headContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const head = await headContext.newPage();
+  await signedIn(head, 'attendanceHeadTutor');
+  await head.goto(`/journal/student-absences?from=${day(-1)}&to=${day(0)}`);
+  await expect(heading(head, en.journal.absences.title)).toBeVisible();
+  const classes = head.getByRole('combobox', { name: en.journal.absences.classes, exact: true });
+  await expect(classes).toHaveValue('');
+  await expect(classes.locator('option:checked')).toHaveText(en.journal.absences.allClasses);
+  const headRow = head.locator('tbody tr').filter({ hasText: 'Toshmatov' });
+  await expect(headRow).toHaveCount(1);
+  await expect(headRow).toContainText('7 Cambridge');
+  await expect(headRow).toContainText(en.journal.absences.categories.illness);
+  await expect(head.getByRole('columnheader', { name: en.journal.absences.class })).toBeVisible();
+  // The Class filter of the list keeps the class's rows.
+  await head
+    .getByRole('combobox', { name: en.journal.absences.class, exact: true })
+    .selectOption({ label: '7 Cambridge' });
+  await expect(head).toHaveURL(/f=/);
+  await expect(head.locator('tbody tr').filter({ hasText: 'Toshmatov' })).toHaveCount(1);
+  await head.setViewportSize({ width: 375, height: 667 });
+  await expect(head.locator('tbody tr').filter({ hasText: 'Toshmatov' })).toContainText(
+    '7 Cambridge',
+  );
+  // No sideways scroll of the page at 375 px.
+  const wide = await head.evaluate<boolean>(
+    '(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)()',
+  );
+  expect(wide).toBe(false);
+  await headContext.close();
 
   // The teacher sees the category on the 0, never the note.
   await page.reload();

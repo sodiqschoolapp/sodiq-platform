@@ -55,11 +55,17 @@ const rowIdOf = (row: StudentAbsenceDay) => `${row.student.id}/${row.date}`;
 const studentName = (row: StudentAbsenceDay) =>
   listName({ firstName: row.student.firstName, lastName: row.student.lastName });
 
+/** Sorts classes by grade, then name: 5 before 10 (task 11.49). */
+const classOrder = (row: StudentAbsenceDay) =>
+  `${String(row.class.grade).padStart(2, '0')} ${row.class.name}`;
+
 /**
  * Student absences (task 6.3, pull request #211; `edge/journal`, "A Tutor
  * records why a student was absent": "The reason is its own record per
  * student and date: a category ..., a text"; decisions 6 to 9 and 13): the
- * days of a class with a 0 or 3, or a reason, over at most 31 days, and in
+ * days of a class with a 0 or 3, or a reason, over at most 31 days (task
+ * 11.49: of every class the reader may read at once, All classes, with the
+ * class of each day), and in
  * the side panel the reason, set or cleared by the class Tutor, the
  * Academic Vice Principal and the Super Admin. The server decides what each
  * row may change (`canEdit`).
@@ -78,6 +84,10 @@ export function StudentAbsencesPage(): React.JSX.Element {
   };
   const list = useQuery(studentAbsencesQuery(branchId, query));
   const data = list.data;
+  // All classes (task 11.49): the answer names no class. A reader the server gave its one
+  // class (a Tutor of one class, no class asked) is not offered All classes.
+  const all = data !== undefined && data.classId === null && data.classes.length > 0;
+  const offerAll = !(search.class === undefined && data?.classId != null);
 
   const go = (next: StudentAbsencesSearch, how: 'push' | 'replace' = 'replace') => {
     void navigate({ to: '/journal/student-absences', search: next, replace: how === 'replace' });
@@ -107,6 +117,17 @@ export function StudentAbsencesPage(): React.JSX.Element {
         opens: true,
         fixed: true,
       },
+      ...(all
+        ? [
+            {
+              key: 'class',
+              header: t('journal.absences.class'),
+              cell: (row: StudentAbsenceDay) => row.class.name,
+              sortValue: classOrder,
+              searchText: (row: StudentAbsenceDay) => row.class.name,
+            },
+          ]
+        : []),
       {
         key: 'lessons',
         header: t('journal.absences.lessons'),
@@ -146,10 +167,26 @@ export function StudentAbsencesPage(): React.JSX.Element {
         searchText: (row) => row.reason?.note ?? '',
       },
     ];
-  }, [t, language]);
+  }, [t, language, all]);
 
-  const filters = useMemo(
-    (): Filter<StudentAbsenceDay>[] => [
+  const filters = useMemo((): Filter<StudentAbsenceDay>[] => {
+    // The classes of the rows, by grade and name (task 11.49), under All classes only.
+    const classes = new Map<string, StudentAbsenceDay>();
+    for (const row of data?.days ?? []) classes.set(row.class.id, row);
+    const byClass: Filter<StudentAbsenceDay>[] = all
+      ? [
+          {
+            key: 'class',
+            label: t('journal.absences.class'),
+            options: [...classes.values()]
+              .sort((one, other) => classOrder(one).localeCompare(classOrder(other)))
+              .map((row) => ({ value: row.class.id, label: row.class.name })),
+            matches: (row, value) => row.class.id === value,
+          },
+        ]
+      : [];
+    return [
+      ...byClass,
       {
         key: 'category',
         label: t('journal.absences.category'),
@@ -162,9 +199,8 @@ export function StudentAbsencesPage(): React.JSX.Element {
         ],
         matches: (row, value) => (row.reason?.category ?? 'none') === value,
       },
-    ],
-    [t],
-  );
+    ];
+  }, [t, all, data?.days]);
 
   return (
     <>
@@ -180,11 +216,17 @@ export function StudentAbsencesPage(): React.JSX.Element {
           <div className="flex flex-wrap items-end gap-4">
             <div className="w-48">
               <SelectField
-                label={t('journal.absences.class')}
+                label={t('journal.absences.classes')}
                 value={data.classId ?? ''}
-                options={data.classes.map((one) => ({ value: one.id, label: one.name }))}
+                options={[
+                  ...(offerAll ? [{ value: '', label: t('journal.absences.allClasses') }] : []),
+                  ...data.classes.map((one) => ({ value: one.id, label: one.name })),
+                ]}
                 onChange={(event) => {
-                  go({ ...keep, class: event.target.value }, 'push');
+                  const chosen = event.target.value;
+                  const rest = { ...keep };
+                  delete rest.class;
+                  go(chosen === '' ? rest : { ...rest, class: chosen }, 'push');
                 }}
               />
             </div>
@@ -229,7 +271,7 @@ export function StudentAbsencesPage(): React.JSX.Element {
             go({ ...keep, ...next }, how);
           }}
           empty={
-            data?.classId === null
+            data !== undefined && data.classId === null && data.classes.length === 0
               ? { title: t('journal.absences.noClass'), text: t('journal.absences.empty') }
               : { title: t('journal.absences.emptyTitle'), text: t('journal.absences.empty') }
           }

@@ -482,4 +482,313 @@ describe('the reasons of absence', () => {
       },
     );
   });
+  // Task 11.49 (owner, 4 December 2026): All classes. No `classId` reads every class the
+  // reader may read, in one list with each day's class; nobody reads a class they could not.
+  describe('All classes (task 11.49)', () => {
+    const ALL = '/api/journal/student-absences?from=2026-10-01&to=2026-10-31';
+
+    /**
+     * The cases of several own classes: a Tutor only, as a Class teacher holds one class
+     * (`class_tutors_one_class`, 0152); the Class teacher's All classes is the one-class case.
+     */
+    const SEVERAL_CLASSES_CASES = OWN_CLASS_CASES.filter(([who]) => who === 'Tutor');
+
+    /**
+     * A 0 of Ahmedov on the class's first lesson; a reason in the other class; a 0 and a reason in
+     * another branch (code review, should-fix 6: the marks read never lists another branch's 0).
+     */
+    async function marked(
+      s: Awaited<ReturnType<typeof scene>>,
+      elsewhere: Awaited<ReturnType<typeof scene>>,
+    ) {
+      const [first] = s.lessons;
+      await as(s.branch, s.owner, [{ role: 'teacher', branchId: s.branch }], async ({ post }) => {
+        const saved = await post(`/api/journal/lessons/${first ?? ''}/attendance`, {
+          saves: [{ studentId: s.ahmedov, mark: 0, version: null }],
+        });
+        expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+      });
+      const [elsewhereFirst] = elsewhere.lessons;
+      await as(
+        elsewhere.branch,
+        elsewhere.owner,
+        [{ role: 'teacher', branchId: elsewhere.branch }],
+        async ({ post }) => {
+          const saved = await post(`/api/journal/lessons/${elsewhereFirst ?? ''}/attendance`, {
+            saves: [{ studentId: elsewhere.ahmedov, mark: 0, version: null }],
+          });
+          expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+        },
+      );
+      const admin = await account();
+      for (const [branch, studentId] of [
+        [s.branch, s.other],
+        [elsewhere.branch, elsewhere.ahmedov],
+      ] as const) {
+        await as(
+          branch,
+          admin,
+          branch === s.branch ? [{ role: 'super_admin' }] : [],
+          async ({ put }) => {
+            const set = await put(`/api/journal/student-absences/${studentId}/2026-10-13`, {
+              category: 'illness',
+              note: '',
+            });
+            expect(set.status, JSON.stringify(set.body)).toBe(200);
+          },
+        );
+      }
+    }
+
+    const rowsOf = (body: unknown) =>
+      studentAbsencesSchema
+        .parse(body)
+        .days.map((day) => [day.student.id, day.class.id, day.date, day.canEdit]);
+
+    it.each([
+      ['super_admin', true],
+      ['principal', false],
+      ['academic_vice_principal', true],
+      ['spiritual_vice_principal', false],
+      ['head_tutor', false],
+    ] as const)(
+      'gives a %s every class of the branch in one list, by the same rights',
+      async (role, edits) => {
+        const s = await scene();
+        const elsewhere = await scene();
+        await marked(s, elsewhere);
+        const reader = await account();
+        await as(
+          s.branch,
+          reader,
+          [role === 'super_admin' ? { role } : { role, branchId: s.branch }],
+          async ({ get }) => {
+            const answer = await get(ALL);
+            expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+            const list = studentAbsencesSchema.parse(answer.body);
+            expect(list.classId).toBeNull();
+            expect(list.classes.map((one) => one.id).sort()).toEqual(
+              [s.classId, s.otherClass].sort(),
+            );
+            // Newest date first; another branch's class is left out.
+            expect(rowsOf(answer.body)).toEqual([
+              [s.other, s.otherClass, '2026-10-13', edits],
+              [s.ahmedov, s.classId, '2026-10-12', edits],
+            ]);
+          },
+        );
+      },
+    );
+
+    it('gives a whole reader All classes over the dates chosen, an earlier year and a field of one class included', async () => {
+      // A branch of its own: a closed year with a class, then the current year with one class.
+      const branch = await t.newBranch();
+      const earlier = await load.classes.year(branch, 'current', '2025-09-01', '2026-05-31');
+      const oldClass = await load.classes.schoolClass(branch, earlier, { grade: 6 });
+      const members = new MembersKit(t.database.migrator, await load.classes.account());
+      const pupil = await members.student(branch, { startsOn: '2025-09-01', grade: 6 });
+      await members.member({
+        branch,
+        classId: oldClass,
+        studentId: pupil,
+        from: '2025-09-01',
+        until: '2026-06-01',
+        ownUntil: '2026-06-01',
+      });
+      await load.classes.setYear(earlier, 'closed');
+      const current = await load.classes.year(branch);
+      const newClass = await load.classes.schoolClass(branch, current, { grade: 7 });
+      const vice = await account();
+      await as(
+        branch,
+        vice,
+        [{ role: 'academic_vice_principal', branchId: branch }],
+        async ({ get, put }) => {
+          const set = await put(`/api/journal/student-absences/${pupil}/2026-03-10`, {
+            category: 'family',
+            note: '',
+          });
+          expect(set.status, JSON.stringify(set.body)).toBe(200);
+          const answer = await get('/api/journal/student-absences?from=2026-03-01&to=2026-03-31');
+          expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+          const list = studentAbsencesSchema.parse(answer.body);
+          // The field keeps the year of today, one class here; a whole reader still gets All
+          // classes (plan review, correction 1), and the list reads the dates chosen.
+          expect(list.classes.map((one) => one.id)).toEqual([newClass]);
+          expect(list.classId).toBeNull();
+          expect(rowsOf(answer.body)).toEqual([[pupil, oldClass, '2026-03-10', true]]);
+        },
+      );
+    });
+
+    it.each(SEVERAL_CLASSES_CASES)(
+      'gives a %s of two classes both, and never another class, another branch, an ended row or an archived class',
+      async (_who, grade) => {
+        const s = await scene(grade);
+        const elsewhere = await scene();
+        await marked(s, elsewhere);
+        const tutor = await tutorOf(s.branch, s.classId);
+        const held = await t.database.migrator
+          .selectFrom('class_tutors')
+          .select('assignment_id')
+          .where('class_id', '=', s.classId)
+          .executeTakeFirstOrThrow();
+        // A second own class, with a reason in the range.
+        const second = await load.classes.schoolClass(s.branch, s.year, { grade });
+        await load.classes.tutorRow(s.branch, second, held.assignment_id);
+        const secondPupil = await student(s.branch, second, 'Valiyev');
+        // A class tutored until 5 October: members in force over the dates, and a reason in them;
+        // only the row's end keeps it out (plan review, correction 2).
+        const former = await load.classes.schoolClass(s.branch, s.year, { grade });
+        await load.classes.tutorRow(s.branch, former, held.assignment_id, {
+          until: new Date('2026-10-05T00:00:00+05:00'),
+        });
+        const formerPupil = await student(s.branch, former, 'Qodirov');
+        // An own class archived after its reason: left out of the field and of the list alike
+        // (permission review of the code, should-fix 2).
+        const archived = await load.classes.schoolClass(s.branch, s.year, { grade });
+        await load.classes.tutorRow(s.branch, archived, held.assignment_id);
+        // Its member left on 16 October, so the class can be archived (`classes_has_members`).
+        const members = new MembersKit(t.database.migrator, await load.classes.account());
+        const archivedPupil = await members.student(s.branch, { startsOn: '2026-09-01', grade });
+        await members.member({
+          branch: s.branch,
+          classId: archived,
+          studentId: archivedPupil,
+          from: '2026-09-01',
+          until: '2026-10-16',
+          ownUntil: '2026-10-16',
+        });
+        const admin = await account();
+        await as(s.branch, admin, [{ role: 'super_admin' }], async ({ put }) => {
+          for (const pupil of [secondPupil, formerPupil, archivedPupil]) {
+            const set = await put(`/api/journal/student-absences/${pupil}/2026-10-14`, {
+              category: 'unknown',
+              note: '',
+            });
+            expect(set.status, JSON.stringify(set.body)).toBe(200);
+          }
+        });
+        await t.database.migrator
+          .updateTable('classes')
+          .set({ archived_at: new Date('2026-10-20T00:00:00+05:00') })
+          .where('id', '=', archived)
+          .execute();
+        await as(s.branch, tutor, [], async ({ get }) => {
+          const answer = await get(ALL);
+          expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+          const list = studentAbsencesSchema.parse(answer.body);
+          expect(list.classId).toBeNull();
+          expect(list.classes.map((one) => one.id).sort()).toEqual([s.classId, second].sort());
+          expect(rowsOf(answer.body)).toEqual([
+            [secondPupil, second, '2026-10-14', true],
+            [s.ahmedov, s.classId, '2026-10-12', true],
+          ]);
+          // A misspelled field is refused, never dropped (`strictObject`).
+          expect((await get(`${ALL}&classid=${s.otherClass}`)).status).toBe(400);
+          // 31 days at most under All classes too.
+          expect(
+            (await get('/api/journal/student-absences?from=2026-10-01&to=2026-11-01')).status,
+          ).toBe(400);
+          const refused = await get(`/api/journal/student-absences?classId=${former}`);
+          expect(refused.status).toBe(403);
+          expect(codeOf(refused)).toBe('absence_scope');
+        });
+      },
+    );
+
+    it.each(OWN_CLASS_CASES)(
+      'gives a %s of one class that class, as before',
+      async (_who, grade) => {
+        const s = await scene(grade);
+        const elsewhere = await scene();
+        await marked(s, elsewhere);
+        const tutor = await tutorOf(s.branch, s.classId);
+        await as(s.branch, tutor, [], async ({ get }) => {
+          const answer = await get(ALL);
+          const list = studentAbsencesSchema.parse(answer.body);
+          expect(list.classId).toBe(s.classId);
+          expect(rowsOf(answer.body)).toEqual([[s.ahmedov, s.classId, '2026-10-12', true]]);
+        });
+      },
+    );
+
+    it.each(SEVERAL_CLASSES_CASES)(
+      'puts each day under the class of that date, and leaves out a day in a class the %s does not tutor',
+      async (_who, grade) => {
+        const s = await scene(grade);
+        const tutor = await tutorOf(s.branch, s.classId);
+        const held = await t.database.migrator
+          .selectFrom('class_tutors')
+          .select('assignment_id')
+          .where('class_id', '=', s.classId)
+          .executeTakeFirstOrThrow();
+        const second = await load.classes.schoolClass(s.branch, s.year, { grade: s.grade });
+        await load.classes.tutorRow(s.branch, second, held.assignment_id);
+        const members = new MembersKit(t.database.migrator, await load.classes.account());
+        /** A student of `from` until 15 October, of `to` from that day. */
+        const moved = async (last: string, from: string, to: string) => {
+          const id = await members.student(s.branch, { startsOn: '2026-09-01', grade: s.grade });
+          await t.database.migrator
+            .updateTable('students')
+            .set({ first_name: 'Olim', last_name: last })
+            .where('id', '=', id)
+            .execute();
+          await members.member({
+            branch: s.branch,
+            classId: from,
+            studentId: id,
+            from: '2026-09-01',
+            until: '2026-10-15',
+            ownUntil: '2026-10-15',
+          });
+          await members.member({
+            branch: s.branch,
+            classId: to,
+            studentId: id,
+            from: '2026-10-15',
+          });
+          return id;
+        };
+        // Ahmedova moves into the second own class, Boboyeva into the other class (not tutored).
+        const ahmedova = await moved('Ahmedova', s.classId, second);
+        const boboyeva = await moved('Boboyeva', s.classId, s.otherClass);
+        const admin = await account();
+        await as(s.branch, admin, [{ role: 'super_admin' }], async ({ put }) => {
+          for (const pupil of [ahmedova, boboyeva]) {
+            for (const date of ['2026-10-14', '2026-10-16']) {
+              const set = await put(`/api/journal/student-absences/${pupil}/${date}`, {
+                category: 'family',
+                note: '',
+              });
+              expect(set.status, JSON.stringify(set.body)).toBe(200);
+            }
+          }
+        });
+        await as(s.branch, tutor, [], async ({ get }) => {
+          // Boboyeva's day in the other class, and the reason set on it, are left out.
+          expect(rowsOf((await get(ALL)).body)).toEqual([
+            [ahmedova, second, '2026-10-16', true],
+            [ahmedova, s.classId, '2026-10-14', true],
+            [boboyeva, s.classId, '2026-10-14', true],
+          ]);
+        });
+        await as(s.branch, tutor, [{ role: 'head_tutor', branchId: s.branch }], async ({ get }) => {
+          // Also Head Tutor: every class read, own classes' days written only.
+          const rows = rowsOf((await get(ALL)).body);
+          expect(rows).toHaveLength(4);
+          expect(rows.slice(2)).toEqual([
+            [ahmedova, s.classId, '2026-10-14', true],
+            [boboyeva, s.classId, '2026-10-14', true],
+          ]);
+          expect(rows.slice(0, 2)).toEqual(
+            expect.arrayContaining([
+              [ahmedova, second, '2026-10-16', true],
+              [boboyeva, s.otherClass, '2026-10-16', false],
+            ]),
+          );
+        });
+      },
+    );
+  });
 });

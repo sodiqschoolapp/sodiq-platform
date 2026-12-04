@@ -126,6 +126,8 @@ export type AccountKey =
   | 'reopenVice'
   | 'attendanceTeacher'
   | 'attendanceTutor'
+  // Task 11.49: the Head Tutor of the attendance branch (All classes).
+  | 'attendanceHeadTutor'
   | 'plansTeacher'
   | 'outcomesTeacher'
   | 'mastersTeacher'

@@ -28,6 +28,7 @@ const ANSWER: StudentAbsences = {
         lastName: 'Zokirov',
         paternalName: null,
       },
+      class: { id: OXFORD, name: '7 Oxford', grade: 7 },
       date: '2026-10-27',
       lessons: [
         {
@@ -55,6 +56,7 @@ const ANSWER: StudentAbsences = {
         lastName: 'Bakirova',
         paternalName: null,
       },
+      class: { id: OXFORD, name: '7 Oxford', grade: 7 },
       date: '2026-10-26',
       lessons: [],
       presentEarlier: false,
@@ -98,6 +100,57 @@ function open(
 }
 
 const rows = () => [...document.querySelectorAll('tbody tr')];
+
+const PARIS = uid(22);
+const LONDON = uid(23);
+
+/** A day of `classId` for the All classes answer (task 11.49). */
+const dayIn = (
+  n: number,
+  schoolClass: { id: string; name: string; grade: number },
+  last: string,
+): StudentAbsences['days'][number] => ({
+  student: {
+    id: uid(n),
+    uid: String(n).padStart(7, '0'),
+    firstName: 'Olim',
+    lastName: last,
+    paternalName: null,
+  },
+  class: schoolClass,
+  date: '2026-10-27',
+  lessons: [
+    {
+      id: uid(n + 1000),
+      start: 480,
+      subject: { uz: 'Matematika', ru: 'Математика', en: 'Mathematics' },
+      mark: 0,
+    },
+  ],
+  presentEarlier: false,
+  reason: null,
+  canEdit: true,
+});
+
+/** All classes: no class named, the days of three classes (task 11.49). */
+const ALL: StudentAbsences = {
+  classId: null,
+  from: '2026-10-26',
+  to: '2026-10-27',
+  classes: [
+    { id: PARIS, name: '5 Paris' },
+    { id: OXFORD, name: '7 Oxford' },
+    { id: LONDON, name: '10 London' },
+  ],
+  days: [
+    dayIn(201, { id: LONDON, name: '10 London', grade: 10 }, 'Aliyev'),
+    dayIn(202, { id: OXFORD, name: '7 Oxford', grade: 7 }, 'Bekov'),
+    dayIn(203, { id: PARIS, name: '5 Paris', grade: 5 }, 'Davronov'),
+  ],
+};
+
+const absencesCalls = (calls: ReturnType<typeof open>) =>
+  calls.filter((call) => call.route === 'GET /api/journal/student-absences');
 
 // docs/spec/edge-cases/journal.md, "A Tutor records why a student was absent"; task 6.3.
 describe('Student absences', () => {
@@ -162,7 +215,7 @@ describe('Student absences', () => {
       days: ANSWER.days.map((day) => ({ ...day, canEdit: false })),
     });
     await screen.findByRole('heading', { name: ru.journal.absences.title });
-    fireEvent.change(await screen.findByRole('combobox', { name: ru.journal.absences.class }), {
+    fireEvent.change(await screen.findByRole('combobox', { name: ru.journal.absences.classes }), {
       target: { value: CAMBRIDGE },
     });
     await waitFor(() => {
@@ -198,5 +251,172 @@ describe('Student absences', () => {
     open('teacher', 'en', ANSWER, '/journal');
     await screen.findByRole('heading', { name: en.journal.page.title });
     expect(screen.queryByRole('link', { name: en.journal.absences.title })).toBeNull();
+  });
+
+  // Task 11.49 (owner, 4 December 2026): "I should be able to see the absences by all classes".
+  describe('All classes', () => {
+    it('opens on All classes, sends no class, and shows the class of each row', async () => {
+      const calls = open('head_tutor', 'en', ALL);
+      await waitFor(() => {
+        expect(rows()).toHaveLength(3);
+      });
+      expect(absencesCalls(calls)[0]?.query ?? '').toBe('');
+      const field = screen.getByRole('combobox', { name: en.journal.absences.classes });
+      expect((field as HTMLSelectElement).value).toBe('');
+      expect(
+        within(field)
+          .getAllByRole('option')
+          .map((one) => one.textContent),
+      ).toEqual([en.journal.absences.allClasses, '5 Paris', '7 Oxford', '10 London']);
+      expect(
+        screen.getByRole('columnheader', { name: new RegExp(en.journal.absences.class) }),
+      ).toBeDefined();
+      expect(rows().map((row) => row.textContent)).toEqual([
+        expect.stringContaining('10 London'),
+        expect.stringContaining('7 Oxford'),
+        expect.stringContaining('5 Paris'),
+      ]);
+    });
+
+    it('sorts the Class column by grade: 5 before 10', async () => {
+      open('head_tutor', 'en', ALL, '/journal/student-absences?sort=class');
+      await waitFor(() => {
+        expect(rows().map((row) => row.textContent)).toEqual([
+          expect.stringContaining('5 Paris'),
+          expect.stringContaining('7 Oxford'),
+          expect.stringContaining('10 London'),
+        ]);
+      });
+    });
+
+    it('filters the list by class', async () => {
+      open(
+        'head_tutor',
+        'en',
+        ALL,
+        `/journal/student-absences?f=${encodeURIComponent(JSON.stringify({ class: OXFORD }))}`,
+      );
+      await waitFor(() => {
+        expect(rows()).toHaveLength(1);
+      });
+      expect(rows()[0]?.textContent).toContain('Bekov');
+    });
+
+    it('sends the class chosen', async () => {
+      const calls = open('head_tutor', 'en', ALL);
+      await waitFor(() => {
+        expect(rows()).toHaveLength(3);
+      });
+      fireEvent.change(screen.getByRole('combobox', { name: en.journal.absences.classes }), {
+        target: { value: LONDON },
+      });
+      await waitFor(() => {
+        expect(absencesCalls(calls).some((call) => call.query === `?classId=${LONDON}`)).toBe(true);
+      });
+    });
+
+    it('goes back to All classes: the class leaves the address and no classId is sent', async () => {
+      const calls = open(
+        'head_tutor',
+        'en',
+        { ...ALL, classId: LONDON },
+        `/journal/student-absences?class=${LONDON}`,
+      );
+      await waitFor(() => {
+        expect(absencesCalls(calls)[0]?.query).toBe(`?classId=${LONDON}`);
+      });
+      fireEvent.change(screen.getByRole('combobox', { name: en.journal.absences.classes }), {
+        target: { value: '' },
+      });
+      await waitFor(() => {
+        expect(absencesCalls(calls).some((call) => (call.query ?? '') === '')).toBe(true);
+      });
+      expect(window.location.search).not.toContain('class=');
+    });
+
+    it('shows no Class column for one class chosen, and still offers All classes', async () => {
+      open(
+        'head_tutor',
+        'en',
+        {
+          ...ALL,
+          classId: LONDON,
+          days: [dayIn(201, { id: LONDON, name: '10 London', grade: 10 }, 'Aliyev')],
+        },
+        `/journal/student-absences?class=${LONDON}`,
+      );
+      await waitFor(() => {
+        expect(rows()).toHaveLength(1);
+      });
+      expect(
+        screen.queryByRole('columnheader', { name: new RegExp(`^${en.journal.absences.class}`) }),
+      ).toBeNull();
+      const field = screen.getByRole('combobox', { name: en.journal.absences.classes });
+      expect(within(field).getAllByRole('option')[0]?.textContent).toBe(
+        en.journal.absences.allClasses,
+      );
+    });
+
+    it('lists the rows of both classes of a Tutor of two', async () => {
+      open('tutor', 'en', {
+        ...ALL,
+        classes: [
+          { id: PARIS, name: '5 Paris' },
+          { id: OXFORD, name: '7 Oxford' },
+        ],
+        days: ALL.days.slice(1),
+      });
+      await waitFor(() => {
+        expect(rows()).toHaveLength(2);
+      });
+      expect(rows()[0]?.textContent).toContain('7 Oxford');
+      expect(rows()[1]?.textContent).toContain('5 Paris');
+      const field = screen.getByRole('combobox', { name: en.journal.absences.classes });
+      expect(
+        within(field)
+          .getAllByRole('option')
+          .map((one) => one.textContent),
+      ).toEqual([en.journal.absences.allClasses, '5 Paris', '7 Oxford']);
+    });
+
+    it('gives a Tutor of one class that class, with no All classes', async () => {
+      open('tutor', 'en', { ...ANSWER, classes: [{ id: OXFORD, name: '7 Oxford' }] });
+      await waitFor(() => {
+        expect(rows()).toHaveLength(2);
+      });
+      const field = screen.getByRole('combobox', { name: en.journal.absences.classes });
+      expect(
+        within(field)
+          .getAllByRole('option')
+          .map((one) => one.textContent),
+      ).toEqual(['7 Oxford']);
+    });
+
+    it('opens a row of All classes by its student cell', async () => {
+      open('head_tutor', 'en', ALL);
+      await waitFor(() => {
+        expect(rows()).toHaveLength(3);
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Bekov/ }));
+      await screen.findByText(en.journal.absences.lessons, { selector: 'dt' });
+    });
+
+    it('draws a long list in parts, with Show more', async () => {
+      const many = Array.from({ length: 130 }, (_, n) =>
+        dayIn(
+          300 + n,
+          { id: OXFORD, name: '7 Oxford', grade: 7 },
+          `Olimov${String(n).padStart(3, '0')}`,
+        ),
+      );
+      open('head_tutor', 'en', { ...ALL, days: many });
+      await waitFor(() => {
+        expect(rows()).toHaveLength(100);
+      });
+      fireEvent.click(screen.getByRole('button', { name: en.list.showMore }));
+      await waitFor(() => {
+        expect(rows()).toHaveLength(130);
+      });
+    });
   });
 });

@@ -56,6 +56,9 @@ function mondayOf(date: string): string {
 
 const lower = (id: string) => id.toLowerCase();
 
+/** The classes a list reads: named ones, or every class of the branch (a whole reader's All classes). */
+type ClassesRead = readonly string[] | 'branch';
+
 /** The classes a Tutor assignment that permits the route holds now (6.2 correction 4). */
 const tutorClassesOf = (access: Access): Set<string> =>
   new Set(
@@ -126,23 +129,31 @@ export class StudentAbsences {
       const whole = isWhole(access, WHOLE_READERS);
       const own = tutorClassesOf(access);
       const classes = await this.classesOf(transaction, whole, own, today);
-      let classId: string | null = query.classId ?? null;
-      if (classId !== null) {
+      // Task 11.49: no class means every class the reader may read (All classes); an own-class
+      // reader with one class gets that class, as before (plan review, correction 1).
+      let classId: string | null = null;
+      let read: ClassesRead;
+      if (query.classId !== undefined) {
         const found = await transaction
           .selectFrom('classes')
           .select('id')
-          .where('id', '=', classId)
+          .where('id', '=', query.classId)
           .executeTakeFirst();
         if (found === undefined) throw notFound();
         if (!whole && !own.has(lower(found.id))) throw new ApiException('absence_scope', 403);
         classId = found.id;
+        read = [found.id];
+      } else if (whole) {
+        read = 'branch';
+      } else if (classes.length === 1 && classes[0] !== undefined) {
+        classId = classes[0].id;
+        read = [classId];
       } else {
-        classId = classes[0]?.id ?? null;
+        // The own classes the field lists (archived ones left out), so that the list and the
+        // field hold the same classes whatever their number (permission review of the code, 2).
+        read = classes.map((one) => one.id);
       }
-      const days =
-        classId === null
-          ? []
-          : await this.daysOf(transaction, access, classId, from, to, own.has(lower(classId)));
+      const days = await this.daysOf(transaction, access, branchId, read, from, to, own);
       return { classId, from, to, classes, days };
     });
   }
@@ -183,42 +194,50 @@ export class StudentAbsences {
   }
 
   /**
-   * The students and dates of the class from `from` to `to` with a 0 or 3 in
-   * a lesson of the branch that started and is not cancelled, or with a
-   * reason (decision 13), on the dates they were members of the class.
+   * The students and dates of the classes read from `from` to `to` with a 0
+   * or 3 in a lesson of the branch that started and is not cancelled, or with
+   * a reason (decision 13), on the dates they were members of one of those
+   * classes; each day carries the class of that date (task 11.49, decision 4).
+   * One read for every class: no query per class.
    */
   private async daysOf(
     transaction: Transaction,
     access: Access,
-    classId: string,
+    branchId: string,
+    read: ClassesRead,
     from: string,
     to: string,
-    ownClass: boolean,
+    own: ReadonlySet<string>,
   ): Promise<StudentAbsenceDay[]> {
-    const memberships = await transaction
+    // Nothing to read: an empty `in` list is no SQL (500 on the test site, 5 November 2026).
+    if (read !== 'branch' && read.length === 0) return [];
+    let membershipsQuery = transaction
       .selectFrom('class_memberships')
       .select([
+        'class_id',
         'student_id',
         sql<string>`valid_from::text`.as('valid_from'),
         sql<string>`valid_until::text`.as('valid_until'),
       ])
-      .where('class_id', '=', classId)
+      .where('branch_id', '=', branchId)
       .whereRef('valid_from', '<', 'valid_until')
       .where('valid_from', '<=', to)
-      .where('valid_until', '>', from)
-      .execute();
+      .where('valid_until', '>', from);
+    if (read !== 'branch') membershipsQuery = membershipsQuery.where('class_id', 'in', read);
+    const memberships = await membershipsQuery.execute();
     if (memberships.length === 0) return [];
-    const memberOn = (studentId: string, date: string) =>
-      memberships.some(
+    // Memberships of one student never overlap (developer rules), so a date has one class.
+    const classOn = (studentId: string, date: string): string | undefined =>
+      memberships.find(
         (row) => row.student_id === studentId && row.valid_from <= date && date < row.valid_until,
-      );
+      )?.class_id;
     const studentIds = [...new Set(memberships.map((row) => row.student_id))];
     const now = await transactionMoment(transaction);
+    // The branch of the request, never a class (spec review of the plan, should-fix 7).
     const branch = await transaction
-      .selectFrom('classes')
-      .innerJoin('branches', 'branches.id', 'classes.branch_id')
-      .select('branches.time_zone')
-      .where('classes.id', '=', classId)
+      .selectFrom('branches')
+      .select('time_zone')
+      .where('id', '=', branchId)
       .executeTakeFirstOrThrow();
     const marks = await transaction
       .selectFrom('journal_cells')
@@ -310,6 +329,7 @@ export class StudentAbsences {
       string,
       {
         studentId: string;
+        classId: string;
         date: string;
         lessons: StudentAbsenceDay['lessons'];
         presentEarlier: boolean;
@@ -317,12 +337,13 @@ export class StudentAbsences {
         reason: AbsenceReason | null;
       }
     >();
-    const dayOf = (studentId: string, date: string) => {
+    const dayOf = (studentId: string, classId: string, date: string) => {
       const key = keyOf(studentId, date);
       let found = days.get(key);
       if (found === undefined) {
         found = {
           studentId,
+          classId,
           date,
           lessons: [],
           presentEarlier: false,
@@ -335,8 +356,9 @@ export class StudentAbsences {
     };
     // In the order of the lessons' starts: a 0 after a 1, 2 or 3 is "at school earlier" (decision 9).
     for (const row of marks) {
-      if (!held.has(row.lesson_id) || !memberOn(row.student_id, row.date)) continue;
-      const day = dayOf(row.student_id, row.date);
+      const classId = classOn(row.student_id, row.date);
+      if (!held.has(row.lesson_id) || classId === undefined) continue;
+      const day = dayOf(row.student_id, classId, row.date);
       if (row.mark === 0 || row.mark === 3) {
         day.lessons.push({
           id: row.lesson_id,
@@ -349,8 +371,9 @@ export class StudentAbsences {
       if (row.mark !== 0) day.atSchool = true;
     }
     for (const row of reasons) {
-      if (!memberOn(row.student_id, row.date)) continue;
-      dayOf(row.student_id, row.date).reason = {
+      const classId = classOn(row.student_id, row.date);
+      if (classId === undefined) continue;
+      dayOf(row.student_id, classId, row.date).reason = {
         studentId: row.student_id,
         date: row.date,
         category: row.category === null ? null : absenceCategorySchema.parse(row.category),
@@ -390,26 +413,45 @@ export class StudentAbsences {
         },
       ]),
     );
-    const canEdit = isWholeWriter(access) || (ownClass && entersReasons(access, OWN_CLASS_ROLES));
+    const classRows = await transaction
+      .selectFrom('classes')
+      .select(['id', 'grade', 'name'])
+      .where('id', 'in', [...new Set(listed.map((day) => day.classId))])
+      .execute();
+    const classOf = new Map(
+      classRows.map((row) => [
+        row.id,
+        { id: row.id, name: classDisplayName(row.grade, row.name), grade: row.grade },
+      ]),
+    );
+    const plainOf = new Map(classRows.map((row) => [row.id, row.name]));
+    // Decided per day from the class of that day, by the same rights as before (task 11.49).
+    const wholeWriter = isWholeWriter(access);
+    const ownWriter = entersReasons(access, OWN_CLASS_ROLES);
     return listed
       .flatMap((day) => {
         const student = studentOf.get(day.studentId);
-        return student === undefined
+        const schoolClass = classOf.get(day.classId);
+        return student === undefined || schoolClass === undefined
           ? []
           : [
               {
                 student,
+                class: schoolClass,
                 date: day.date,
                 lessons: day.lessons,
                 presentEarlier: day.presentEarlier,
                 reason: day.reason,
-                canEdit,
+                canEdit: wholeWriter || (own.has(lower(day.classId)) && ownWriter),
               },
             ];
       })
       .sort(
         (one, other) =>
-          other.date.localeCompare(one.date) || compareStudentNames(one.student, other.student),
+          other.date.localeCompare(one.date) ||
+          one.class.grade - other.class.grade ||
+          (plainOf.get(one.class.id) ?? '').localeCompare(plainOf.get(other.class.id) ?? '') ||
+          compareStudentNames(one.student, other.student),
       );
   }
 

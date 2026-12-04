@@ -189739,6 +189739,12 @@ export interface operations {
                                 lastName: string;
                                 paternalName: string | null;
                             };
+                            class: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                grade: number;
+                            };
                             /** Format: date */
                             date: string;
                             lessons: {
