@@ -238,8 +238,16 @@ export function LessonMode({
   // students who are expected in the lesson"): a student who left, moved or joined later has a
   // closed cell here and no row, as the grid folds them away (owner, 4 December 2026: every
   // student who left showed "Closed" on a phone). An exempt student keeps their row with the kind
-  // (`07`, Lesson mode), and so does a closed cell that holds an entry.
-  const students = all.filter((one) => expectedAt(one, index));
+  // (`07`, Lesson mode), and so does a closed cell that holds an entry, stored or still on the
+  // device (being sent or not saved): its row keeps it in the status line and its retry
+  // (`.claude/rules/journal.md`: unsent entries are never dropped silently).
+  const unsent = (state: string | undefined) => state !== undefined && state !== 'saved';
+  const students = all.filter(
+    (one) =>
+      expectedAt(one, index) ||
+      unsent(entry.stateOf(lesson.id, one.id)) ||
+      lesson.works.some((work) => unsent(works.stateOf(lesson.id, one.id, work))),
+  );
   const before = grid.lessons[index - 1];
   const after = grid.lessons[index + 1];
   const moveTo = (other: JournalLesson) => {
