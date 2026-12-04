@@ -14422,6 +14422,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Adds a tab for another classwork or homework of this lesson; the work is made once its title is typed."
   },
   {
+   "id": "features/journal/lesson-mode.tsx#button:journal.lessonMode.comment",
+   "kind": "button",
+   "label": {
+    "uz": "Izoh: …",
+    "ru": "Комментарий: …",
+    "en": "Comment: …"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Opens the comment of a student's attendance mark (with the lesson's note) or of their number in the work shown, on a phone."
+  },
+  {
    "id": "features/journal/lesson-mode.tsx#button:journal.lessonMode.deleteWork",
    "kind": "button",
    "label": {

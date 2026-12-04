@@ -312,7 +312,8 @@ describe('attendance entry in lesson mode', () => {
       expect(found).not.toBeNull();
       return found as HTMLElement;
     });
-    const buttons = within(row).getAllByRole('button');
+    // The four words of the row; the comment's button sits beside them (owner, 4 December 2026).
+    const buttons = within(within(row).getByRole('group')).getAllByRole('button');
     const words = ru.journal.lessonMode.marks;
     expect(buttons.map((one) => one.textContent)).toEqual([
       words.present,
@@ -367,14 +368,14 @@ describe('attendance entry in lesson mode while a mark is saved', () => {
     );
     await waitFor(() => {
       expect(
-        within(first)
+        within(within(first).getByRole('group'))
           .getAllByRole('button')
           .every((one) => (one as HTMLButtonElement).disabled),
       ).toBe(true);
     });
     const second = await rowOf(uid(102));
     expect(
-      within(second)
+      within(within(second).getByRole('group'))
         .getAllByRole('button')
         .every((one) => !(one as HTMLButtonElement).disabled),
     ).toBe(true);
@@ -427,7 +428,7 @@ describe('attendance entry in lesson mode while a mark is saved', () => {
     });
     // Saved, but the page still holds the old version: a second tap would be refused as stale.
     expect(
-      within(first)
+      within(within(first).getByRole('group'))
         .getAllByRole('button')
         .every((one) => (one as HTMLButtonElement).disabled),
     ).toBe(true);
@@ -497,7 +498,12 @@ describe('attendance entry in lesson mode while a mark is saved', () => {
     renderApp(`/journal/${JOURNAL}?mode=lesson&date=2026-10-27`);
     fireEvent.click(await screen.findByRole('button', { name: en.journal.entry.allPresent }));
     await waitFor(() => {
-      const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-student] button')];
+      // The words of every row; a row's comment stays free, as it saves no mark (owner, 4 December 2026).
+      const buttons = [
+        ...document.querySelectorAll<HTMLButtonElement>(
+          '[data-student] [data-lesson-mode-marks] button',
+        ),
+      ];
       expect(buttons.length).toBe(8);
       expect(buttons.every((one) => one.disabled)).toBe(true);
     });

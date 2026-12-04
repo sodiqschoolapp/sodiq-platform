@@ -13,12 +13,15 @@ import {
   type JournalWork,
 } from '@sodiq/shared';
 import { cn } from 'cn';
+import type { CommentCell, CommentsInput } from './comment-dialog';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RequiredMark } from '@/components/field';
 import { requiredOf } from '@/components/form/use-record-form';
 import {
+  AddCommentIcon,
   AddIcon,
+  ChatIcon,
   CheckCircleIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -175,6 +178,7 @@ export function LessonMode({
   entry,
   works,
   edits,
+  comments,
   onShown,
 }: {
   grid: JournalGrid;
@@ -183,6 +187,8 @@ export function LessonMode({
   entry: AttendanceEntry;
   works: WorksEntry;
   edits: LessonEdits;
+  /** The comments of the journal and their window (owner, 4 December 2026: comments on a phone). */
+  comments?: CommentsInput;
   /** Task 11.47: the lesson shown, for the Tutor line of its date under the journal's title. */
   onShown?: (lessonId: string | null) => void;
 }) {
@@ -419,6 +425,7 @@ export function LessonMode({
             students={students}
             works={works}
             edits={edits}
+            comments={comments}
             chooser={
               worksOf(tab.kind).length > 1 ? (
                 <WorkChooser
@@ -457,7 +464,13 @@ export function LessonMode({
             }}
           />
         ) : (
-          <AttendanceTab lesson={lesson} index={index} students={students} entry={entry} />
+          <AttendanceTab
+            lesson={lesson}
+            index={index}
+            students={students}
+            entry={entry}
+            comments={comments}
+          />
         )}
       </div>
     </section>
@@ -550,7 +563,27 @@ function WorkChooser({
  * shows it), their photo, which opens large as in the grid, and their name on up to two lines,
  * never broken inside a word (`07`, Names).
  */
-function StudentLead({ student }: { student: JournalStudent }) {
+function StudentLead({
+  student,
+  comment,
+}: {
+  student: JournalStudent;
+  /**
+   * The comment of this row's cell, how to open its window, and whether the reader may write it
+   * (whoever may enter the mark or number, as the server decides): a row the reader may not enter
+   * offers only a comment already written, to read. `also`: the other cells its window shows (the
+   * lesson's note beside the mark's comment), which count as written too, as in the grid.
+   */
+  comment?:
+    | { cell: CommentCell; also?: CommentCell[]; comments: CommentsInput; writes: boolean }
+    | undefined;
+}) {
+  const { t } = useTranslation();
+  const has =
+    comment !== undefined &&
+    [comment.cell, ...(comment.also ?? [])].some(
+      (one) => (comment.comments.commentOn(one)?.body ?? null) !== null,
+    );
   return (
     <span className="flex min-w-0 items-center gap-2">
       <span
@@ -563,6 +596,28 @@ function StudentLead({ student }: { student: JournalStudent }) {
       <span className="line-clamp-2 min-w-0 font-medium break-normal" data-student-name="true">
         {student.lastName} {student.firstName}
       </span>
+      {comment !== undefined && (has || comment.writes) && (
+        // The comment of the row's mark or number, at the end of the name's line on every tab:
+        // quiet, a muted icon on no fill, so the names and marks lead (owner, 4 December 2026: "a
+        // bit eye catching"); a row with a comment shows its icon in the text colour.
+        <Button
+          variant="ghost"
+          size="icon"
+          className={cn(
+            'ml-auto shrink-0 [&_svg]:size-5',
+            has ? 'text-foreground' : 'text-muted-foreground',
+          )}
+          aria-label={t('journal.lessonMode.comment', {
+            name: `${student.lastName} ${student.firstName}`,
+          })}
+          data-lesson-mode-comment={has ? 'written' : 'none'}
+          onClick={() => {
+            comment.comments.open(comment.cell);
+          }}
+        >
+          {has ? <ChatIcon /> : <AddCommentIcon />}
+        </Button>
+      )}
     </span>
   );
 }
@@ -634,11 +689,13 @@ function AttendanceTab({
   index,
   students,
   entry,
+  comments,
 }: {
   lesson: JournalLesson;
   index: number;
   students: readonly JournalStudent[];
   entry: AttendanceEntry;
+  comments: CommentsInput | undefined;
 }) {
   const { t } = useTranslation();
   const ahead = !lesson.held && lesson.cancelled === null;
@@ -676,7 +733,23 @@ function AttendanceTab({
               className="grid gap-2 border-b py-3 last:border-b-0"
               data-student={student.id}
             >
-              <StudentLead student={student} />
+              <StudentLead
+                student={student}
+                comment={
+                  // An exempt student has no buttons on the row (`07`, Lesson mode), a comment's included.
+                  comments === undefined || exempt !== null
+                    ? undefined
+                    : {
+                        // The attendance mark's comment; its window also shows the lesson's note.
+                        cell: { target: 'mark', lessonId: lesson.id, studentId: student.id },
+                        // The window shows the lesson's note too: a note alone is a comment written
+                        // (the review of pull request #447, finding 1; the grid's mark, task 8.2).
+                        also: [{ target: 'note', lessonId: lesson.id, studentId: student.id }],
+                        comments,
+                        writes: marks,
+                      }
+                }
+              />
               {exempt !== null ? (
                 // `07`: "An exempt student shows the kind of exemption and no buttons."
                 <p className="text-sm text-muted-foreground" data-lesson-mode-exempt={exempt}>
@@ -791,6 +864,7 @@ function WorkTab({
   students,
   works,
   edits,
+  comments,
   chooser,
   canAdd,
   onAdd,
@@ -804,6 +878,7 @@ function WorkTab({
   students: readonly JournalStudent[];
   works: WorksEntry;
   edits: LessonEdits;
+  comments: CommentsInput | undefined;
   /** The works of the kind, when it has several (task 11.44). */
   chooser: ReactNode;
   canAdd: boolean;
@@ -950,7 +1025,24 @@ function WorkTab({
               className="grid gap-2 border-b py-2 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-3"
               data-student={student.id}
             >
-              <StudentLead student={student} />
+              <StudentLead
+                student={student}
+                comment={
+                  comments === undefined || work.id === null || (cell?.exempt ?? null) !== null
+                    ? undefined
+                    : {
+                        // The number's comment; a work not stored yet has none (as in the grid).
+                        cell: {
+                          target: 'work',
+                          lessonId: lesson.id,
+                          workId: work.id,
+                          studentId: student.id,
+                        },
+                        comments,
+                        writes: enters,
+                      }
+                }
+              />
               <span className="flex max-sm:pl-18" data-lesson-mode-box="true">
                 {closedFor && cell !== undefined ? (
                   <span

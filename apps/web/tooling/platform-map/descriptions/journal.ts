@@ -213,6 +213,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     "Shows all journals, only the reader's own journals, or only the journals of the class they are Tutor or Class teacher of.",
   'features/journal/journals-page.tsx#tab:journal.page.tabs':
     'Switches the list between the journals of classes and those of groups.',
+  'features/journal/lesson-mode.tsx#button:journal.lessonMode.comment':
+    "Opens the comment of a student's attendance mark (with the lesson's note) or of their number in the work shown, on a phone.",
   'features/journal/lesson-mode.tsx#button:journal.lessonMode.previousLesson':
     'Moves lesson mode to the lesson before.',
   'features/journal/lesson-mode.tsx#button:journal.lessonMode.nextLesson':
