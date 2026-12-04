@@ -2,6 +2,7 @@ import type { DigestLog, Role } from '@sodiq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
+import { listFilter } from '@/testing/list-filters';
 import { fakeApi, json, NORTH, renderApp, sessionOf } from '@/testing/render-app';
 
 const uid = (n: number): string => `0199e000-0000-7000-8000-${String(n).padStart(12, '0')}`;
@@ -80,7 +81,7 @@ describe('the digest send log', () => {
       expect(rows()).toHaveLength(2);
     });
     expect(screen.getByTestId('digest-log-range').textContent).toBe('1–500 of 1200');
-    fireEvent.change(screen.getByRole('combobox', { name: en.digest.log.status }), {
+    fireEvent.change(listFilter(en.digest.log.status), {
       target: { value: 'failed' },
     });
     await waitFor(() => {

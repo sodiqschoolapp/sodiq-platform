@@ -22,6 +22,8 @@ interface GroupSetsListProps {
   /** "Archived groups appear under a switch, as before" (`05`, Group sets). */
   archived: boolean;
   toolbar?: React.ReactNode;
+  /** The archived switch, behind the list's Filters button (owner, 4 December 2026). */
+  pageFilters?: { content: React.ReactNode; inUse: number };
 }
 
 /**
@@ -30,7 +32,13 @@ interface GroupSetsListProps {
  * today; the row opens to its groups and to the set's page. Filters: subject, grade, teacher and
  * "with students not placed". The sets the reader sees are the server's (its scope).
  */
-export function GroupSetsList({ search, onSearchChange, archived, toolbar }: GroupSetsListProps) {
+export function GroupSetsList({
+  search,
+  onSearchChange,
+  archived,
+  toolbar,
+  pageFilters,
+}: GroupSetsListProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
   const { branchId } = useView();
@@ -138,6 +146,7 @@ export function GroupSetsList({ search, onSearchChange, archived, toolbar }: Gro
       {toolbar}
       <ListPage
         listId="group-sets"
+        pageFilters={pageFilters}
         caption={t('groups.set.caption')}
         rows={sets.data?.sets}
         error={sets.error ?? undefined}

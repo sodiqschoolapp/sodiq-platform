@@ -228,6 +228,12 @@ interface ListPageProps<Row> {
    * box and the filters of the list work on the rows loaded.
    */
   more?: { onMore: () => void; loading: boolean } | undefined;
+  /**
+   * Filter fields the page draws itself (a filter the server answers, a choice with no address of
+   * the list): drawn with the list's own filters behind the Filters button, and counted in its
+   * number (owner, 4 December 2026: "filters should be inside Filters", on every page).
+   */
+  pageFilters?: { content: ReactNode; inUse: number } | undefined;
 }
 
 /** The form of a new record, handed what it may do. */
@@ -330,6 +336,7 @@ export function ListPage<Row>({
   creating,
   view,
   more,
+  pageFilters,
 }: ListPageProps<Row>) {
   const { t, i18n } = useTranslation();
   const searchId = useId();
@@ -400,7 +407,7 @@ export function ListPage<Row>({
   // The filters fold behind one button with the number in use, at every width (the owner,
   // 4 December 2026: "filters should be inside Filters", on every page); search, Reset and the
   // columns stay. The open state is a view setting, not kept in the address.
-  const folds = filters.length > 0;
+  const folds = filters.length > 0 || pageFilters !== undefined;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersId = useId();
   const canHide = hideable(columns);
@@ -709,10 +716,11 @@ export function ListPage<Row>({
 
   const filtered = current.q !== undefined || current.f !== undefined;
   // A filter at its default is not counted: the person has changed nothing.
-  const filtersInUse = filters.filter((filter) => {
-    const value = current.f?.[filter.key];
-    return value !== undefined && value !== filter.defaultValue;
-  }).length;
+  const filtersInUse =
+    filters.filter((filter) => {
+      const value = current.f?.[filter.key];
+      return value !== undefined && value !== filter.defaultValue;
+    }).length + (pageFilters?.inUse ?? 0);
   /** A filter set to `value` in the address, through the one rule of its select. */
   const chooseFilter = (key: string, value: string | undefined): void => {
     const others = Object.fromEntries(
@@ -774,6 +782,7 @@ export function ListPage<Row>({
             hidden={folds && !filtersOpen}
             className={folds ? 'order-last flex basis-full flex-wrap items-end gap-2' : 'contents'}
           >
+            {pageFilters?.content}
             {filters.map((filter) => (
               <label key={filter.key} className="grid gap-0.5 text-xs text-muted-foreground">
                 {filter.label}

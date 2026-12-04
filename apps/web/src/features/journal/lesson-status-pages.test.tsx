@@ -2,6 +2,7 @@ import type { Discipline, OrphanLessons } from '@sodiq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
+import { listFilter } from '@/testing/list-filters';
 import { fakeApi, json, NORTH, renderApp, sessionOf } from '@/testing/render-app';
 
 const uid = (n: number): string => `0199e700-0000-7000-8000-${String(n).padStart(12, '0')}`;
@@ -77,6 +78,10 @@ describe('the counts per teacher', () => {
     const query = calls.find((call) => call.route === 'GET /api/journal/discipline')?.query ?? '';
     expect(new URLSearchParams(query).get('from')).toBe('2026-10-12');
     expect(new URLSearchParams(query).get('departmentId')).toBe(uid(30));
+    // Owner, 4 December 2026: the department sits behind the list's Filters button, counted on it.
+    expect(screen.queryByRole('combobox', { name: en.journal.discipline.department })).toBeNull();
+    screen.getByRole('button', { name: en.list.filtersInUse.replace('{{n}}', '1') });
+    expect(listFilter(en.journal.discipline.department).value).toBe(uid(30));
   });
 
   // Owner, 28 November 2026: "the teacher names should be clickable; when I click on one I

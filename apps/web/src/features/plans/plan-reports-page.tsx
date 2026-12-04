@@ -359,6 +359,38 @@ export function PlanReportsPage(): React.JSX.Element {
       error: shown.isError ? shown.error : undefined,
       onRetry: () => void shown.refetch(),
       empty: { title: t('plans.reports.title'), text: t('plans.reports.empty') },
+      // The department is a filter the server answers: behind the list's Filters button (owner,
+      // 4 December 2026).
+      pageFilters:
+        departments.length > 0
+          ? {
+              inUse: search.department === undefined ? 0 : 1,
+              content: (
+                <div className="w-56">
+                  <SelectField
+                    label={t('plans.reports.department')}
+                    value={search.department ?? ''}
+                    options={[
+                      { value: '', label: t('plans.reports.allDepartments') },
+                      ...departments.map((one) => ({
+                        value: one.id,
+                        label: nameOf(one.names, language),
+                      })),
+                    ]}
+                    onChange={(event) => {
+                      const { department: _dropped, ...rest } = keep;
+                      void _dropped;
+                      go(
+                        event.target.value === ''
+                          ? rest
+                          : { ...rest, department: event.target.value },
+                      );
+                    }}
+                  />
+                </div>
+              ),
+            }
+          : undefined,
     };
     if (report === 'completeness') {
       return part === 'teachers' ? (
@@ -490,28 +522,6 @@ export function PlanReportsPage(): React.JSX.Element {
                 }))}
                 onChange={(event) => {
                   go({ ...keep, quarter: event.target.value });
-                }}
-              />
-            </div>
-          )}
-          {departments.length > 0 && (
-            <div className="w-56">
-              <SelectField
-                label={t('plans.reports.department')}
-                value={search.department ?? ''}
-                options={[
-                  { value: '', label: t('plans.reports.allDepartments') },
-                  ...departments.map((one) => ({
-                    value: one.id,
-                    label: nameOf(one.names, language),
-                  })),
-                ]}
-                onChange={(event) => {
-                  const { department: _dropped, ...rest } = keep;
-                  void _dropped;
-                  go(
-                    event.target.value === '' ? rest : { ...rest, department: event.target.value },
-                  );
                 }}
               />
             </div>

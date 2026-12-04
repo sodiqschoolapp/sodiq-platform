@@ -172,6 +172,70 @@ export function SubjectMasteryPage(): React.JSX.Element {
     content = (
       <ListPage
         listId="results-mastery"
+        // The grade, class and teacher narrow the report the server answers: behind the list's
+        // Filters button (owner, 4 December 2026). The quarter and the subject stay above it.
+        pageFilters={
+          data === undefined
+            ? undefined
+            : {
+                inUse:
+                  (searchGrade === undefined ? 0 : 1) +
+                  (search.class === undefined ? 0 : 1) +
+                  (search.teacher === undefined ? 0 : 1),
+                content: (
+                  <>
+                    <div className="w-40">
+                      <SelectField
+                        label={t('results.reports.mastery.grade')}
+                        value={searchGrade === undefined ? '' : String(searchGrade)}
+                        options={[
+                          { value: '', label: t('results.reports.mastery.allGrades') },
+                          ...data.choices.grades.map((one) => ({
+                            value: String(one),
+                            label: String(one),
+                          })),
+                        ]}
+                        onChange={(event) => {
+                          choose('grade', event.target.value);
+                        }}
+                      />
+                    </div>
+                    <div className="w-44">
+                      <SelectField
+                        label={t('results.reports.mastery.class')}
+                        value={search.class ?? ''}
+                        options={[
+                          { value: '', label: t('results.reports.mastery.allClasses') },
+                          ...data.choices.classes.map((one) => ({
+                            value: one.id,
+                            label: one.name,
+                          })),
+                        ]}
+                        onChange={(event) => {
+                          choose('class', event.target.value);
+                        }}
+                      />
+                    </div>
+                    <div className="w-56">
+                      <SelectField
+                        label={t('results.reports.mastery.teacher')}
+                        value={search.teacher ?? ''}
+                        options={[
+                          { value: '', label: t('results.reports.mastery.allTeachers') },
+                          ...data.choices.teachers.map((one) => ({
+                            value: one.id,
+                            label: one.name,
+                          })),
+                        ]}
+                        onChange={(event) => {
+                          choose('teacher', event.target.value);
+                        }}
+                      />
+                    </div>
+                  </>
+                ),
+              }
+        }
         caption={t('results.reports.links.mastery')}
         rows={lines}
         error={mastery.isError ? mastery.error : undefined}
@@ -244,52 +308,6 @@ export function SubjectMasteryPage(): React.JSX.Element {
                 }}
               />
             </div>
-            {data !== undefined && (
-              <>
-                <div className="w-40">
-                  <SelectField
-                    label={t('results.reports.mastery.grade')}
-                    value={searchGrade === undefined ? '' : String(searchGrade)}
-                    options={[
-                      { value: '', label: t('results.reports.mastery.allGrades') },
-                      ...data.choices.grades.map((one) => ({
-                        value: String(one),
-                        label: String(one),
-                      })),
-                    ]}
-                    onChange={(event) => {
-                      choose('grade', event.target.value);
-                    }}
-                  />
-                </div>
-                <div className="w-44">
-                  <SelectField
-                    label={t('results.reports.mastery.class')}
-                    value={search.class ?? ''}
-                    options={[
-                      { value: '', label: t('results.reports.mastery.allClasses') },
-                      ...data.choices.classes.map((one) => ({ value: one.id, label: one.name })),
-                    ]}
-                    onChange={(event) => {
-                      choose('class', event.target.value);
-                    }}
-                  />
-                </div>
-                <div className="w-56">
-                  <SelectField
-                    label={t('results.reports.mastery.teacher')}
-                    value={search.teacher ?? ''}
-                    options={[
-                      { value: '', label: t('results.reports.mastery.allTeachers') },
-                      ...data.choices.teachers.map((one) => ({ value: one.id, label: one.name })),
-                    ]}
-                    onChange={(event) => {
-                      choose('teacher', event.target.value);
-                    }}
-                  />
-                </div>
-              </>
-            )}
           </div>
         )}
         {content}

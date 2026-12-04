@@ -10,6 +10,7 @@ import type {
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
+import { listFilter } from '@/testing/list-filters';
 import { fakeApi, json, NORTH, renderApp, sessionOf } from '@/testing/render-app';
 
 const uid = (n: number): string => `0199ea00-0000-7000-8000-${String(n).padStart(12, '0')}`;
@@ -225,6 +226,13 @@ describe('the reports of 08 (task 9.3b-2)', () => {
         [en.results.reports.mastery.noResult, en.results.reports.mastery.beside, '0', '—'],
       ]);
     });
+    // Owner, 4 December 2026: the grade, class and teacher sit behind the list's Filters button;
+    // the quarter and the subject stay above it.
+    expect(screen.getByRole('combobox', { name: en.results.reports.quarter })).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: en.results.reports.mastery.grade })).toBeNull();
+    screen.getByRole('button', { name: en.list.filtersInUse.replace('{{n}}', '1') });
+    expect(listFilter(en.results.reports.mastery.grade).value).toBe('7');
+    expect(listFilter(en.results.reports.mastery.teacher).value).toBe('');
     fireEvent.click(screen.getByRole('button', { name: en.results.reports.excel }));
     await waitFor(() => {
       expect(

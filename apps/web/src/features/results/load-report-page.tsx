@@ -187,28 +187,6 @@ export function LoadReportPage(): React.JSX.Element {
               }}
             />
           </div>
-          {data !== undefined && data.departments.length > 0 && (
-            <div className="w-56">
-              <SelectField
-                label={k('department')}
-                value={search.department ?? ''}
-                options={[
-                  { value: '', label: k('allDepartments') },
-                  ...data.departments.map((one) => ({
-                    value: one.id,
-                    label: nameOf(one.names, i18n.language),
-                  })),
-                ]}
-                onChange={(event) => {
-                  const rest = { ...keep };
-                  Reflect.deleteProperty(rest, 'department');
-                  go(
-                    event.target.value === '' ? rest : { ...rest, department: event.target.value },
-                  );
-                }}
-              />
-            </div>
-          )}
           <Segmented
             label={t('results.reports.links.load')}
             options={VIEWS.map((one) => ({ value: one, label: k(one) }))}
@@ -222,6 +200,42 @@ export function LoadReportPage(): React.JSX.Element {
         </div>
         <ListPage
           key={view}
+          // The department is a filter the server answers: behind the list's Filters button (owner, 4 December 2026).
+          pageFilters={
+            data !== undefined && data.departments.length > 0
+              ? {
+                  inUse: search.department === undefined ? 0 : 1,
+                  content: (
+                    <>
+                      {data !== undefined && data.departments.length > 0 && (
+                        <div className="w-56">
+                          <SelectField
+                            label={k('department')}
+                            value={search.department ?? ''}
+                            options={[
+                              { value: '', label: k('allDepartments') },
+                              ...data.departments.map((one) => ({
+                                value: one.id,
+                                label: nameOf(one.names, i18n.language),
+                              })),
+                            ]}
+                            onChange={(event) => {
+                              const rest = { ...keep };
+                              Reflect.deleteProperty(rest, 'department');
+                              go(
+                                event.target.value === ''
+                                  ? rest
+                                  : { ...rest, department: event.target.value },
+                              );
+                            }}
+                          />
+                        </div>
+                      )}
+                    </>
+                  ),
+                }
+              : undefined
+          }
           listId={`results-load-${view}`}
           caption={k(view)}
           rows={shape.lines}

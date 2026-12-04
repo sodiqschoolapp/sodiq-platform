@@ -214,22 +214,6 @@ export function StudentAbsencesPage(): React.JSX.Element {
       <div className="grid gap-4">
         {data !== undefined && (
           <div className="flex flex-wrap items-end gap-4">
-            <div className="w-48">
-              <SelectField
-                label={t('journal.absences.classes')}
-                value={data.classId ?? ''}
-                options={[
-                  ...(offerAll ? [{ value: '', label: t('journal.absences.allClasses') }] : []),
-                  ...data.classes.map((one) => ({ value: one.id, label: one.name })),
-                ]}
-                onChange={(event) => {
-                  const chosen = event.target.value;
-                  const rest = { ...keep };
-                  delete rest.class;
-                  go(chosen === '' ? rest : { ...rest, class: chosen }, 'push');
-                }}
-              />
-            </div>
             <div className="w-44">
               <DateField
                 label={t('journal.absences.from')}
@@ -255,6 +239,36 @@ export function StudentAbsencesPage(): React.JSX.Element {
           </div>
         )}
         <ListPage
+          // The classes are a filter the server answers: behind the list's Filters button (owner, 4 December 2026).
+          pageFilters={
+            data !== undefined
+              ? {
+                  inUse: search.class === undefined ? 0 : 1,
+                  content: (
+                    <>
+                      <div className="w-48">
+                        <SelectField
+                          label={t('journal.absences.classes')}
+                          value={data.classId ?? ''}
+                          options={[
+                            ...(offerAll
+                              ? [{ value: '', label: t('journal.absences.allClasses') }]
+                              : []),
+                            ...data.classes.map((one) => ({ value: one.id, label: one.name })),
+                          ]}
+                          onChange={(event) => {
+                            const chosen = event.target.value;
+                            const rest = { ...keep };
+                            delete rest.class;
+                            go(chosen === '' ? rest : { ...rest, class: chosen }, 'push');
+                          }}
+                        />
+                      </div>
+                    </>
+                  ),
+                }
+              : undefined
+          }
           listId="student-absences"
           caption={t('journal.absences.caption')}
           rows={data?.days}

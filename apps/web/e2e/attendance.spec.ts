@@ -89,7 +89,9 @@ test('a teacher marks all present and an absence, and the Tutor records its reas
   await form.getByRole('button', { name: en.form.save, exact: true }).click();
   await expect(row).toContainText(en.journal.absences.categories.illness);
   await expect(row).toContainText('Fever');
-  // A Tutor of one class gets that class, as before task 11.49: no All classes.
+  // A Tutor of one class gets that class, as before task 11.49: no All classes. The classes
+  // choice sits behind the list's Filters button (owner, 4 December 2026).
+  await openListFilters(tutor);
   await expect(
     tutor
       .getByRole('combobox', { name: en.journal.absences.classes, exact: true })
@@ -103,6 +105,7 @@ test('a teacher marks all present and an absence, and the Tutor records its reas
   await signedIn(head, 'attendanceHeadTutor');
   await head.goto(`/journal/student-absences?from=${day(-1)}&to=${day(0)}`);
   await expect(heading(head, en.journal.absences.title)).toBeVisible();
+  await openListFilters(head);
   const classes = head.getByRole('combobox', { name: en.journal.absences.classes, exact: true });
   await expect(classes).toHaveValue('');
   await expect(classes.locator('option:checked')).toHaveText(en.journal.absences.allClasses);

@@ -176,24 +176,12 @@ export function AuditPage() {
   const recordFilter =
     search.recordType === undefined ? null : recordTypeName(t, search.recordType);
 
-  return (
-    <>
-      <PageHeader title={t('audit.title')} breadcrumbs={[{ label: t('home.title'), to: '/' }]} />
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <DateField
-          label={t('audit.from')}
-          value={search.from ?? first?.from ?? ''}
-          onChange={(event) => {
-            setFilters({ from: event.target.value || undefined });
-          }}
-        />
-        <DateField
-          label={t('audit.to')}
-          value={search.to ?? first?.to ?? ''}
-          onChange={(event) => {
-            setFilters({ to: event.target.value || undefined });
-          }}
-        />
+  // What was done and by whom narrow the log the server answers: behind the list's Filters button
+  // (owner, 4 December 2026). The dates and the scope say which log is read and stay above it.
+  const pageFilters = {
+    inUse: (search.group === undefined ? 0 : 1) + (kind === undefined ? 0 : 1),
+    content: (
+      <>
         <SelectField
           label={t('audit.group')}
           value={search.group ?? ''}
@@ -206,20 +194,6 @@ export function AuditPage() {
             setFilters({ group });
           }}
         />
-        {superAdmin && (
-          <SelectField
-            label={t('audit.scope')}
-            value={search.scope ?? 'branch'}
-            options={AUDIT_SCOPES.map((scope) => ({
-              value: scope,
-              label: t(`audit.scopes.${scope}`),
-            }))}
-            onChange={(event) => {
-              const scope = AUDIT_SCOPES.find((one) => one === event.target.value);
-              setFilters({ scope: scope === 'branch' ? undefined : scope });
-            }}
-          />
-        )}
         <SelectField
           label={t('audit.personKind')}
           value={kind ?? ''}
@@ -264,6 +238,42 @@ export function AuditPage() {
           />
         )}
         {people.error !== null && <ErrorState error={people.error} onRetry={people.retry} />}
+      </>
+    ),
+  };
+
+  return (
+    <>
+      <PageHeader title={t('audit.title')} breadcrumbs={[{ label: t('home.title'), to: '/' }]} />
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <DateField
+          label={t('audit.from')}
+          value={search.from ?? first?.from ?? ''}
+          onChange={(event) => {
+            setFilters({ from: event.target.value || undefined });
+          }}
+        />
+        <DateField
+          label={t('audit.to')}
+          value={search.to ?? first?.to ?? ''}
+          onChange={(event) => {
+            setFilters({ to: event.target.value || undefined });
+          }}
+        />
+        {superAdmin && (
+          <SelectField
+            label={t('audit.scope')}
+            value={search.scope ?? 'branch'}
+            options={AUDIT_SCOPES.map((scope) => ({
+              value: scope,
+              label: t(`audit.scopes.${scope}`),
+            }))}
+            onChange={(event) => {
+              const scope = AUDIT_SCOPES.find((one) => one === event.target.value);
+              setFilters({ scope: scope === 'branch' ? undefined : scope });
+            }}
+          />
+        )}
         {recordFilter !== null && (
           <div className="flex items-center gap-2 text-sm">
             <span>{t('audit.onlyRecordOf', { name: recordFilter })}</span>
@@ -280,6 +290,7 @@ export function AuditPage() {
       </div>
       <ListPage
         listId="audit"
+        pageFilters={pageFilters}
         caption={t('audit.caption')}
         rows={rows}
         error={entries.error ?? undefined}

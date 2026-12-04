@@ -130,25 +130,6 @@ export function DigestLogPage(): React.JSX.Element {
             }}
           />
         </div>
-        <div className="w-56">
-          <SelectField
-            label={t('digest.log.status')}
-            name="digest-status"
-            value={status ?? ''}
-            options={[
-              { value: '', label: t('digest.log.allStatuses') },
-              ...DIGEST_STATUSES.map((one) => ({
-                value: one,
-                label: t(`digest.log.statuses.${one}`),
-              })),
-            ]}
-            onChange={(event) => {
-              const chosen = digestStatusSchema.safeParse(event.target.value);
-              setStatus(chosen.success ? chosen.data : null);
-              setPage(1);
-            }}
-          />
-        </div>
         <p className="text-sm" data-testid="digest-log-range">
           {t('digest.log.range', { first, last, total })}
         </p>
@@ -175,6 +156,32 @@ export function DigestLogPage(): React.JSX.Element {
       </div>
       <ListPage
         listId="digest-log"
+        // The status is a filter the server answers: behind the list's Filters button (owner,
+        // 4 December 2026). The date says which day's log is read and stays above it.
+        pageFilters={{
+          inUse: status === null ? 0 : 1,
+          content: (
+            <div className="w-56">
+              <SelectField
+                label={t('digest.log.status')}
+                name="digest-status"
+                value={status ?? ''}
+                options={[
+                  { value: '', label: t('digest.log.allStatuses') },
+                  ...DIGEST_STATUSES.map((one) => ({
+                    value: one,
+                    label: t(`digest.log.statuses.${one}`),
+                  })),
+                ]}
+                onChange={(event) => {
+                  const chosen = digestStatusSchema.safeParse(event.target.value);
+                  setStatus(chosen.success ? chosen.data : null);
+                  setPage(1);
+                }}
+              />
+            </div>
+          ),
+        }}
         caption={t('digest.log.caption')}
         rows={log.data?.rows}
         error={log.error ?? undefined}
