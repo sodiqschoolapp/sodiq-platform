@@ -2479,6 +2479,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     range: '{{from}}–{{to}} из {{total}}',
     rangeMatching: '{{from}}–{{to}} из {{matching}} найденных · в списке {{total}}',
     pageSize: 'Строк на странице',
+    allRows: 'Все',
     pages: 'Страницы',
     page: 'Страница {{n}}',
     previousPage: 'Предыдущая страница',

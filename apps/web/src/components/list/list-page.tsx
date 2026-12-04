@@ -508,10 +508,12 @@ export function ListPage<Row>({
       : []),
   ].join(' ');
   // The page shown, within the pages the rows fill now (a row archived on the last page).
-  const pages = Math.max(1, Math.ceil(matching.length / pageSize));
+  // "All" is one page of every row that matches.
+  const perPage = pageSize === 'all' ? Math.max(1, matching.length) : pageSize;
+  const pages = Math.max(1, Math.ceil(matching.length / perPage));
   const page = Math.min(paged.key === windowKey ? paged.page : 1, pages);
-  const first = Math.min((page - 1) * pageSize + 1, matching.length);
-  const last = Math.min(page * pageSize, matching.length);
+  const first = Math.min((page - 1) * perPage + 1, matching.length);
+  const last = Math.min(page * perPage, matching.length);
 
   // Ticked rows in the order shown, then those the search and filters hide now.
   const shownIds = new Set(matchingIds);
@@ -1060,7 +1062,7 @@ export function ListPage<Row>({
             <DataTable
               caption={caption}
               columns={shownColumns}
-              rows={matching.slice((page - 1) * pageSize, page * pageSize)}
+              rows={matching.slice((page - 1) * perPage, page * perPage)}
               rowId={rowId}
               rowName={rowName}
               sort={sortOf(current)}

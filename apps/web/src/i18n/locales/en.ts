@@ -2451,6 +2451,7 @@ export const en = {
     range: '{{from}}–{{to}} of {{total}}',
     rangeMatching: '{{from}}–{{to}} of {{matching}} found · {{total}} in the list',
     pageSize: 'Rows per page',
+    allRows: 'All',
     pages: 'Pages',
     page: 'Page {{n}}',
     previousPage: 'Previous page',

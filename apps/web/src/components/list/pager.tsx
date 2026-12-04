@@ -6,20 +6,20 @@ import { Select } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 
 /**
- * The page sizes a person may choose. A list starts on the largest: its first page holds the rows
- * the list drew before pages came (owner, 4 December 2026).
+ * The page sizes a person may choose. A list starts on 100: its first page holds the rows the list
+ * drew before pages came; "All" puts every row on one page (owner, 4 December 2026).
  */
-export const PAGE_SIZES = [25, 50, 100] as const;
+export const PAGE_SIZES = [25, 50, 100, 'all'] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
-export const DEFAULT_PAGE_SIZE: PageSize = 100;
+export const DEFAULT_PAGE_SIZE = 100 satisfies PageSize;
 
 const pageSizeKey = (listId: string): string => `sodiq.list.${listId}.pageSize`;
 
 /** The page size chosen for a list, kept in the browser like its columns. */
 export function readPageSize(listId: string): PageSize {
   try {
-    const stored = Number(window.localStorage.getItem(pageSizeKey(listId)));
-    return PAGE_SIZES.find((size) => size === stored) ?? DEFAULT_PAGE_SIZE;
+    const stored = window.localStorage.getItem(pageSizeKey(listId));
+    return PAGE_SIZES.find((size) => String(size) === stored) ?? DEFAULT_PAGE_SIZE;
   } catch {
     return DEFAULT_PAGE_SIZE;
   }
@@ -94,7 +94,7 @@ export function Pager({
           >
             {PAGE_SIZES.map((one) => (
               <option key={one} value={one}>
-                {number.format(one)}
+                {one === 'all' ? t('list.allRows') : number.format(one)}
               </option>
             ))}
           </Select>

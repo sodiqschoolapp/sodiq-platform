@@ -777,6 +777,39 @@ describe('the pages of a list', () => {
     );
   });
 
+  // Owner, 4 December 2026: "what if I want to see all 1000+ items at once?" (option A).
+  it('draws every row on one page for All, keeps the choice, and follows the search', () => {
+    const first = show({ rows: many });
+    const size = screen.getByRole<HTMLSelectElement>('combobox', { name: en.list.pageSize });
+    expect(
+      within(size)
+        .getAllByRole('option')
+        .map((one) => one.textContent),
+    ).toEqual(['25', '50', '100', en.list.allRows]);
+    fireEvent.click(pageButton(2));
+    fireEvent.change(size, { target: { value: 'all' } });
+    expect(names()).toHaveLength(220);
+    expect(names()[0]).toBe('Room 000');
+    expect(screen.getByText('1–220 of 220')).toBeDefined();
+    expect(screen.queryByRole('navigation', { name: en.list.pages })).toBeNull();
+    first.unmount();
+    show({ rows: many });
+    expect(names()).toHaveLength(220);
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: en.list.pageSize }).value).toBe(
+      'all',
+    );
+    fireEvent.change(screen.getByRole('searchbox', { name: en.list.search }), {
+      target: { value: 'Room 1' },
+    });
+    const found = names().length;
+    expect(found).toBeGreaterThan(100);
+    expect(found).toBeLessThan(220);
+    expect(
+      screen.getByText(`1–${String(found)} of ${String(found)} found · 220 in the list`),
+    ).toBeDefined();
+    expect(screen.queryByRole('navigation', { name: en.list.pages })).toBeNull();
+  });
+
   it('draws no page numbers for a list of one page', () => {
     show({ rows: ROOMS });
     expect(screen.queryByRole('navigation', { name: en.list.pages })).toBeNull();

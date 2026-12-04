@@ -2481,6 +2481,7 @@ export const uz: Texts<'one' | 'other'> = {
     range: '{{from}}–{{to}}, jami {{total}}',
     rangeMatching: '{{from}}–{{to}}, topilgan {{matching}} · roʻyxatda {{total}}',
     pageSize: 'Har sahifada',
+    allRows: 'Hammasi',
     pages: 'Sahifalar',
     page: '{{n}}-sahifa',
     previousPage: 'Oldingi sahifa',
