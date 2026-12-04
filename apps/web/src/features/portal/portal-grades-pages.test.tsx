@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
 import { fakeApi, json, renderApp, sessionOf } from '@/testing/render-app';
+import { captureTelegramLaunch, forgetTelegramLaunch, TELEGRAM_SCRIPT } from './telegram';
 
 // Task 11.3, pull request #296: the Grades and Attendance pages of the parent portal (`10`, What
 // parents see). All names are invented.
@@ -535,5 +536,38 @@ describe('the portal attendance', () => {
     expect(document.querySelector('[data-attendance-summary]')?.textContent).toBe(
       'Урок посещён, с опозданием.',
     );
+  });
+});
+
+// Telegram's script on every portal page inside the mini app, never in a browser (Sentry
+// SODIQ-PRODUCTION-WEB-W: a reload inside the mini app opened a page without it). In this order:
+// the script is loaded once for the whole tab.
+describe('Telegram’s script on a portal page', () => {
+  const scripts = () => document.head.querySelectorAll(`script[src="${TELEGRAM_SCRIPT}"]`).length;
+
+  it('is not loaded in a browser', async () => {
+    portal();
+    renderApp(`/portal/${ANVAR}/grades?view=quarter`);
+    await screen.findByText(en.portal.grades.provisional);
+    expect(scripts()).toBe(0);
+  });
+
+  it('is loaded once on a page opened inside the mini app, not only on the start page', async () => {
+    captureTelegramLaunch('#tgWebAppData=query_id%3DAAE&tgWebAppVersion=8.0');
+    try {
+      portal();
+      renderApp(`/portal/${ANVAR}/grades?view=quarter`);
+      await screen.findByText(en.portal.grades.provisional);
+      expect(scripts()).toBe(1);
+      cleanup();
+      portal();
+      renderApp(`/portal/${ANVAR}/attendance`);
+      await waitFor(() => {
+        expect(document.querySelector('[data-attendance-summary]')).not.toBeNull();
+      });
+      expect(scripts()).toBe(1);
+    } finally {
+      forgetTelegramLaunch();
+    }
   });
 });
