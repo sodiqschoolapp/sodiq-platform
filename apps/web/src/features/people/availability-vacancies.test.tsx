@@ -23,6 +23,7 @@ import {
 } from '@/testing/panel';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
+import { listFilter } from '@/testing/list-filters';
 import {
   fakeApi,
   json,
@@ -406,7 +407,7 @@ describe('the vacancies', () => {
     await waitFor(() => {
       expect(rowsDrawn()).toHaveLength(1);
     });
-    fireEvent.change(screen.getByRole('combobox', { name: en.people.vacancies.statusTitle }), {
+    fireEvent.change(listFilter(en.people.vacancies.statusTitle), {
       target: { value: '' },
     });
     await waitFor(() => {

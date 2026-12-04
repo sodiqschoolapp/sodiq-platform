@@ -12,6 +12,7 @@ import {
   savedInPanel,
 } from '@/testing/panel';
 import { countButton, countsDrawn, countText } from '@/testing/list-counts';
+import { listFilter } from '@/testing/list-filters';
 import { fakeApi, json, NORTH, refusal, renderApp, sessionOf } from '@/testing/render-app';
 import { savedRecordPanel } from '@/testing/new-record';
 
@@ -162,9 +163,7 @@ describe('the room list', () => {
     await waitFor(() => {
       expect(rowsDrawn().map((row) => row[1])).toEqual(['101', '102']);
     });
-    const status = screen.getByRole<HTMLSelectElement>('combobox', {
-      name: en.setup.rooms.status,
-    });
+    const status = listFilter(en.setup.rooms.status);
     expect(status.value).toBe('not_closed');
     expect(status.selectedOptions[0]?.textContent).toBe(en.list.inUse.notClosed);
     expect(countsDrawn()).toBe(`${countText('notClosed', 2)}·${countText('closed', 1)}`);
@@ -213,17 +212,17 @@ describe('the room list', () => {
       expect(rowsDrawn()).toHaveLength(3);
     });
 
-    fireEvent.change(screen.getByRole('combobox', { name: en.setup.rooms.status }), {
+    fireEvent.change(listFilter(en.setup.rooms.status), {
       target: { value: 'closed' },
     });
     await waitFor(() => {
       expect(rowsDrawn().map((row) => row[1])).toEqual(['Sports hall']);
     });
 
-    fireEvent.change(screen.getByRole('combobox', { name: en.setup.rooms.status }), {
+    fireEvent.change(listFilter(en.setup.rooms.status), {
       target: { value: '' },
     });
-    fireEvent.change(screen.getByRole('combobox', { name: en.setup.rooms.floor }), {
+    fireEvent.change(listFilter(en.setup.rooms.floor), {
       target: { value: uid(12) },
     });
     await waitFor(() => {
@@ -742,13 +741,14 @@ describe('the By floor view', () => {
     await screen.findByRole('tablist');
     const toolbarFilter = (label: string) =>
       screen
-        .queryAllByRole('combobox', { name: label })
+        // By label: the folded filters are hidden, and a hidden select has no role.
+        .queryAllByLabelText(label, { selector: 'select' })
         .filter((one) => !nav().contains(one) && one.closest('[role="tabpanel"]') === null);
-    expect(screen.queryByRole('combobox', { name: en.setup.rooms.floor })).toBeNull();
+    expect(screen.queryByLabelText(en.setup.rooms.floor, { selector: 'select' })).toBeNull();
     // The one "Buildings" select is the view's own, for phone width.
     expect(toolbarFilter(en.setup.rooms.building)).toEqual([]);
 
-    fireEvent.change(screen.getByRole('combobox', { name: en.setup.rooms.type }), {
+    fireEvent.change(listFilter(en.setup.rooms.type), {
       target: { value: 'sports_hall' },
     });
     await waitFor(() => {
@@ -757,16 +757,16 @@ describe('the By floor view', () => {
     expect(buildingButton('Main').getAttribute('aria-label')).toBe('Main, 1 room shown');
 
     // The status filter and the search narrow the cards the same way.
-    fireEvent.change(screen.getByRole('combobox', { name: en.setup.rooms.type }), {
+    fireEvent.change(listFilter(en.setup.rooms.type), {
       target: { value: '' },
     });
-    fireEvent.change(screen.getByRole('combobox', { name: en.setup.rooms.status }), {
+    fireEvent.change(listFilter(en.setup.rooms.status), {
       target: { value: 'in_use' },
     });
     await waitFor(() => {
       expect(cards()).toEqual(['101']);
     });
-    fireEvent.change(screen.getByRole('combobox', { name: en.setup.rooms.status }), {
+    fireEvent.change(listFilter(en.setup.rooms.status), {
       target: { value: '' },
     });
     fireEvent.change(screen.getByRole('searchbox', { name: en.list.search }), {
@@ -775,7 +775,7 @@ describe('the By floor view', () => {
     await waitFor(() => {
       expect(cards()).toEqual(['Sports hall']);
     });
-    fireEvent.change(screen.getByRole('combobox', { name: en.setup.rooms.type }), {
+    fireEvent.change(listFilter(en.setup.rooms.type), {
       target: { value: 'hall' },
     });
     await waitFor(() => {

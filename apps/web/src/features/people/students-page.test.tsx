@@ -15,6 +15,7 @@ import { ru } from '@/i18n/locales/ru';
 import { uz } from '@/i18n/locales/uz';
 import { countButton, countsDrawn, countText } from '@/testing/list-counts';
 import { savedRecordPanel } from '@/testing/new-record';
+import { listFilter } from '@/testing/list-filters';
 import {
   fakeApi,
   json,
@@ -360,9 +361,7 @@ describe('the student list', () => {
     await waitFor(() => {
       expect(names()).toEqual(['Rahimov Oʻtkir', 'Saidova Zarina']);
     });
-    const status = screen.getByRole<HTMLSelectElement>('combobox', {
-      name: en.people.students.status,
-    });
+    const status = listFilter(en.people.students.status);
     expect(status.value).toBe('current');
     expect(countsDrawn()).toBe(
       `${countText('current', 2)}·${countText('inactive', 1)}·${countText('graduated', 1)}`,
@@ -2934,13 +2933,13 @@ describe('the consent list', () => {
     await waitFor(() => {
       expect(rowsDrawn().map((row) => row[2])).toEqual(['Rahimov Oʻtkir']);
     });
-    expect(screen.getByRole('combobox', { name: en.people.students.consent })).toBeTruthy();
+    expect(listFilter(en.people.students.consent)).toBeTruthy();
   });
 
   it('offers the filter in Russian, also on an empty list', async () => {
     openConsent(true, [], 'ru');
     renderApp(PATH, 'ru');
-    const filter = await screen.findByRole('combobox', { name: ru.people.students.consent });
+    const filter = await waitFor(() => listFilter(ru.people.students.consent));
     expect(
       within(filter).getByRole('option', { name: ru.people.students.activeNoConsent }),
     ).toBeTruthy();
@@ -2953,7 +2952,7 @@ describe('the consent list', () => {
     await waitFor(() => {
       expect(calls.some((call) => call.route === 'GET /api/people/students')).toBe(true);
     });
-    expect(screen.queryByRole('combobox', { name: en.people.students.consent })).toBeNull();
+    expect(screen.queryByLabelText(en.people.students.consent, { selector: 'select' })).toBeNull();
     expect(calls.some((call) => (call.query ?? '').includes('consent'))).toBe(false);
   });
 });

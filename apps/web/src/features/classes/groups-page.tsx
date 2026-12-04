@@ -149,24 +149,30 @@ export function GroupsPage() {
           void navigate({ to: '/groups', search: value === 'groups' ? { by: 'groups' } : {} });
         }}
       />
-      {bySet && (
-        <label className={`${CHECKBOX_TARGET} text-sm`}>
-          <input
-            type="checkbox"
-            className={CHECKBOX}
-            checked={search.archived === 'true'}
-            onChange={(event) => {
-              void navigate({
-                to: '/groups',
-                search: event.target.checked ? { archived: 'true' } : {},
-              });
-            }}
-          />
-          {t('groups.set.archived')}
-        </label>
-      )}
     </div>
   );
+
+  // "Archived groups appear under a switch" (`05`, Group sets): a filter of the list, so behind
+  // its Filters button with the others (owner, 4 December 2026).
+  const archivedFilter = {
+    inUse: search.archived === 'true' ? 1 : 0,
+    content: (
+      <label className={`${CHECKBOX_TARGET} text-sm`}>
+        <input
+          type="checkbox"
+          className={CHECKBOX}
+          checked={search.archived === 'true'}
+          onChange={(event) => {
+            void navigate({
+              to: '/groups',
+              search: event.target.checked ? { archived: 'true' } : {},
+            });
+          }}
+        />
+        {t('groups.set.archived')}
+      </label>
+    ),
+  };
 
   const columns = useMemo(
     (): Column<SchoolGroup>[] => [
@@ -315,6 +321,7 @@ export function GroupsPage() {
           onSearchChange={open}
           archived={search.archived === 'true'}
           toolbar={views}
+          pageFilters={archivedFilter}
         />
       ) : (
         <>

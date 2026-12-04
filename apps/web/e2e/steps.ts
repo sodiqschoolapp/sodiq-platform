@@ -40,6 +40,7 @@ export const everyRow = (path: string, filter = 'status'): string =>
 
 /** "All" chosen in the filter of a list that opens on the records in use (`everyRow`). */
 export async function showEveryRow(page: Page, filterLabel: string): Promise<void> {
+  await openListFilters(page.getByRole('main'));
   await page
     .getByRole('main')
     .getByRole('combobox', { name: filterLabel, exact: true })
@@ -423,4 +424,13 @@ export function portalChild(page: Page, first: string, last: string): Locator {
     name: en.portal.switchChild.replace('{{first}}', first).replace('{{last}}', last),
     exact: true,
   });
+}
+
+/**
+ * Opens the filters of a list, folded behind its Filters button at every width (owner,
+ * 4 December 2026: "filters should be inside Filters"); nothing when they are open already.
+ */
+export async function openListFilters(scope: Page | Locator): Promise<void> {
+  const button = scope.getByRole('button', { name: new RegExp(`^${en.list.filters}`, 'u') });
+  if ((await button.getAttribute('aria-expanded')) === 'false') await button.click();
 }

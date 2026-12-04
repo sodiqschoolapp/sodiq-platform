@@ -15,6 +15,7 @@ export const SHARED_PARTS: readonly string[] = [
   'components/list/data-table.tsx',
   'components/list/panel-actions.tsx',
   'components/list/archived-rows.tsx',
+  'components/list/pager.tsx',
   'components/side-panel.tsx',
   'components/form/record-form.tsx',
   'components/forced-delete-dialog.tsx',

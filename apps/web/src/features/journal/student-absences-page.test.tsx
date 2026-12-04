@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
+import { listFilter } from '@/testing/list-filters';
 import { fakeApi, json, NORTH, renderApp, sessionOf } from '@/testing/render-app';
 
 const uid = (n: number): string => `0199e000-0000-7000-8000-${String(n).padStart(12, '0')}`;
@@ -215,7 +216,7 @@ describe('Student absences', () => {
       days: ANSWER.days.map((day) => ({ ...day, canEdit: false })),
     });
     await screen.findByRole('heading', { name: ru.journal.absences.title });
-    fireEvent.change(await screen.findByRole('combobox', { name: ru.journal.absences.classes }), {
+    fireEvent.change(await waitFor(() => listFilter(ru.journal.absences.classes)), {
       target: { value: CAMBRIDGE },
     });
     await waitFor(() => {
@@ -261,8 +262,8 @@ describe('Student absences', () => {
         expect(rows()).toHaveLength(3);
       });
       expect(absencesCalls(calls)[0]?.query ?? '').toBe('');
-      const field = screen.getByRole('combobox', { name: en.journal.absences.classes });
-      expect((field as HTMLSelectElement).value).toBe('');
+      const field = listFilter(en.journal.absences.classes);
+      expect(field.value).toBe('');
       expect(
         within(field)
           .getAllByRole('option')
@@ -307,7 +308,7 @@ describe('Student absences', () => {
       await waitFor(() => {
         expect(rows()).toHaveLength(3);
       });
-      fireEvent.change(screen.getByRole('combobox', { name: en.journal.absences.classes }), {
+      fireEvent.change(listFilter(en.journal.absences.classes), {
         target: { value: LONDON },
       });
       await waitFor(() => {
@@ -325,7 +326,7 @@ describe('Student absences', () => {
       await waitFor(() => {
         expect(absencesCalls(calls)[0]?.query).toBe(`?classId=${LONDON}`);
       });
-      fireEvent.change(screen.getByRole('combobox', { name: en.journal.absences.classes }), {
+      fireEvent.change(listFilter(en.journal.absences.classes), {
         target: { value: '' },
       });
       await waitFor(() => {
@@ -351,7 +352,7 @@ describe('Student absences', () => {
       expect(
         screen.queryByRole('columnheader', { name: new RegExp(`^${en.journal.absences.class}`) }),
       ).toBeNull();
-      const field = screen.getByRole('combobox', { name: en.journal.absences.classes });
+      const field = listFilter(en.journal.absences.classes);
       expect(within(field).getAllByRole('option')[0]?.textContent).toBe(
         en.journal.absences.allClasses,
       );
@@ -371,7 +372,7 @@ describe('Student absences', () => {
       });
       expect(rows()[0]?.textContent).toContain('7 Oxford');
       expect(rows()[1]?.textContent).toContain('5 Paris');
-      const field = screen.getByRole('combobox', { name: en.journal.absences.classes });
+      const field = listFilter(en.journal.absences.classes);
       expect(
         within(field)
           .getAllByRole('option')
@@ -384,7 +385,7 @@ describe('Student absences', () => {
       await waitFor(() => {
         expect(rows()).toHaveLength(2);
       });
-      const field = screen.getByRole('combobox', { name: en.journal.absences.classes });
+      const field = listFilter(en.journal.absences.classes);
       expect(
         within(field)
           .getAllByRole('option')
@@ -401,7 +402,8 @@ describe('Student absences', () => {
       await screen.findByText(en.journal.absences.lessons, { selector: 'dt' });
     });
 
-    it('draws a long list in parts, with Show more', async () => {
+    // Owner, 4 December 2026: pages in place of "Show more".
+    it('draws a long list a page at a time', async () => {
       const many = Array.from({ length: 130 }, (_, n) =>
         dayIn(
           300 + n,
@@ -413,9 +415,12 @@ describe('Student absences', () => {
       await waitFor(() => {
         expect(rows()).toHaveLength(100);
       });
-      fireEvent.click(screen.getByRole('button', { name: en.list.showMore }));
+      const pages = screen.getByRole('navigation', { name: en.list.pages });
+      fireEvent.click(
+        within(pages).getByRole('button', { name: en.list.page.replace('{{n}}', '2') }),
+      );
       await waitFor(() => {
-        expect(rows()).toHaveLength(130);
+        expect(rows()).toHaveLength(30);
       });
     });
   });

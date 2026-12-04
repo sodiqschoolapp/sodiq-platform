@@ -302,10 +302,61 @@ export function RatingPage(): React.JSX.Element {
     go({ ...next, ...keep }, how);
   };
   const empty = { title: t('results.ratingList.title'), text: t('results.ratingList.empty') };
+  // The grade and the language narrow the rating the server answers: behind the list's Filters
+  // button (owner, 4 December 2026). The kind, year, quarter, journal and class choose what the
+  // rating is of and stay above it.
+  const pageFilters = {
+    inUse:
+      (kind === 'classes' && searchGrade !== undefined ? 1 : 0) +
+      (search.language === undefined ? 0 : 1),
+    content: (
+      <>
+        {kind === 'classes' && (
+          <div className="w-40">
+            <SelectField
+              label={t('results.ratingList.grade')}
+              value={searchGrade === undefined ? '' : String(searchGrade)}
+              options={[
+                { value: '', label: t('results.ratingList.allGrades') },
+                ...GRADES.map((grade) => ({ value: String(grade), label: String(grade) })),
+              ]}
+              onChange={(event) => {
+                go(
+                  event.target.value === ''
+                    ? without('grade')
+                    : { ...keep, grade: Number(event.target.value) },
+                );
+              }}
+            />
+          </div>
+        )}
+        <div className="w-40">
+          <SelectField
+            label={t('results.ratingList.language')}
+            value={search.language ?? ''}
+            options={[
+              { value: '', label: t('results.ratingList.allLanguages') },
+              { value: 'uz', label: t('results.ratingList.languages.uz') },
+              { value: 'ru', label: t('results.ratingList.languages.ru') },
+            ]}
+            onChange={(event) => {
+              const value = event.target.value;
+              go(
+                value === 'uz' || value === 'ru'
+                  ? { ...keep, language: value }
+                  : without('language'),
+              );
+            }}
+          />
+        </div>
+      </>
+    ),
+  };
   const list =
     kind === 'subject' ? (
       <ListPage
         listId="results-rating-subject"
+        pageFilters={pageFilters}
         caption={t('results.ratingList.kinds.subject')}
         rows={subject.data?.rows}
         error={subject.isError ? subject.error : undefined}
@@ -320,6 +371,7 @@ export function RatingPage(): React.JSX.Element {
     ) : kind === 'class' ? (
       <ListPage
         listId="results-rating-class"
+        pageFilters={pageFilters}
         caption={t('results.ratingList.kinds.class')}
         rows={classList.data?.rows}
         error={classList.isError ? classList.error : undefined}
@@ -334,6 +386,7 @@ export function RatingPage(): React.JSX.Element {
     ) : (
       <ListPage
         listId="results-rating-classes"
+        pageFilters={pageFilters}
         caption={t('results.ratingList.kinds.classes')}
         rows={classesList.data?.rows}
         error={classesList.isError ? classesList.error : undefined}
@@ -505,46 +558,6 @@ export function RatingPage(): React.JSX.Element {
                 />
               </div>
             )}
-            {kind === 'classes' && (
-              <>
-                <div className="w-40">
-                  <SelectField
-                    label={t('results.ratingList.grade')}
-                    value={searchGrade === undefined ? '' : String(searchGrade)}
-                    options={[
-                      { value: '', label: t('results.ratingList.allGrades') },
-                      ...GRADES.map((grade) => ({ value: String(grade), label: String(grade) })),
-                    ]}
-                    onChange={(event) => {
-                      go(
-                        event.target.value === ''
-                          ? without('grade')
-                          : { ...keep, grade: Number(event.target.value) },
-                      );
-                    }}
-                  />
-                </div>
-              </>
-            )}
-            <div className="w-40">
-              <SelectField
-                label={t('results.ratingList.language')}
-                value={search.language ?? ''}
-                options={[
-                  { value: '', label: t('results.ratingList.allLanguages') },
-                  { value: 'uz', label: t('results.ratingList.languages.uz') },
-                  { value: 'ru', label: t('results.ratingList.languages.ru') },
-                ]}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  go(
-                    value === 'uz' || value === 'ru'
-                      ? { ...keep, language: value }
-                      : without('language'),
-                  );
-                }}
-              />
-            </div>
           </div>
         )}
         {content}

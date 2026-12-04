@@ -13,6 +13,7 @@ import {
   panelActions,
   savedInPanel,
 } from '@/testing/panel';
+import { listFilter } from '@/testing/list-filters';
 import { fakeApi, json, NORTH, refusal, renderApp, sessionOf, SOUTH } from '@/testing/render-app';
 import { savedRecordPanel } from '@/testing/new-record';
 import { divisionsKey, invalidateDivisions } from './setup-api';
@@ -533,7 +534,7 @@ describe('the divisions page', () => {
   it('filters by status', async () => {
     await openList();
 
-    fireEvent.change(screen.getByRole('combobox', { name: en.setup.divisions.status }), {
+    fireEvent.change(listFilter(en.setup.divisions.status), {
       target: { value: 'archived' },
     });
 

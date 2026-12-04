@@ -8,6 +8,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { describe, expect, it, vi } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
+import { listFilter } from '@/testing/list-filters';
 import { fakeApi, json, NORTH, renderApp, sessionOf, SOUTH } from '@/testing/render-app';
 import {
   actionsInHeader,
@@ -1026,7 +1027,7 @@ describe('the family accounts on the Parents list', () => {
         en.people.relatives.telegramNotLinked,
       ],
     ]);
-    fireEvent.change(screen.getByRole('combobox', { name: en.people.relatives.account }), {
+    fireEvent.change(listFilter(en.people.relatives.account), {
       target: { value: 'waiting' },
     });
     await waitFor(() => {
@@ -1039,7 +1040,7 @@ describe('the family accounts on the Parents list', () => {
     await waitFor(() => {
       expect(rowsDrawn().map((row) => row[0])).toEqual(['Dilfuza Rahimova']);
     });
-    fireEvent.change(screen.getByRole('combobox', { name: en.people.relatives.telegram }), {
+    fireEvent.change(listFilter(en.people.relatives.telegram), {
       target: { value: 'linked' },
     });
     await waitFor(() => {
@@ -1060,8 +1061,10 @@ describe('the family accounts on the Parents list', () => {
       expect(rowsDrawn()).toHaveLength(2);
     });
     expect(rowsDrawn()[0]).toHaveLength(4);
-    expect(screen.queryByRole('combobox', { name: en.people.relatives.account })).toBeNull();
-    expect(screen.queryByRole('combobox', { name: en.people.relatives.telegram })).toBeNull();
+    expect(screen.queryByLabelText(en.people.relatives.account, { selector: 'select' })).toBeNull();
+    expect(
+      screen.queryByLabelText(en.people.relatives.telegram, { selector: 'select' }),
+    ).toBeNull();
     expect(screen.queryByRole('button', { name: en.list.export })).toBeNull();
     // An address with the filter sends nothing of it for a reader who may not.
     expect(

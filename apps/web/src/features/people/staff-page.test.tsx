@@ -4,6 +4,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { describe, expect, it, vi } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
+import { listFilter } from '@/testing/list-filters';
 import { fakeApi, json, NORTH, refusal, renderApp, sessionOf, SOUTH } from '@/testing/render-app';
 import { countButton, countsDrawn, countText } from '@/testing/list-counts';
 import { savedRecordPanel } from '@/testing/new-record';
@@ -245,7 +246,7 @@ describe('the staff page', () => {
         `${en.roles.super_admin}, ${en.roles.principal}, ${en.roles.senior_head_teacher}`,
       ]);
     });
-    const filter = screen.getByRole('combobox', { name: en.people.staff.categories });
+    const filter = listFilter(en.people.staff.categories);
     expect([...filter.querySelectorAll('option')].map((option) => option.textContent)).toEqual([
       en.list.all,
       en.roles.super_admin,
@@ -308,9 +309,7 @@ describe('the staff page', () => {
     await waitFor(() => {
       expect(names()).toEqual(['Karimov Akmal', 'Aliyeva Nodira', 'Yusupova Iroda']);
     });
-    const status = screen.getByRole<HTMLSelectElement>('combobox', {
-      name: en.people.staff.statusColumn,
-    });
+    const status = listFilter(en.people.staff.statusColumn);
     expect(status.value).toBe('current');
     expect(status.selectedOptions[0]?.textContent).toBe(en.list.inUse.current);
     expect(countsDrawn()).toBe(`${countText('current', 3)}·${countText('left', 1)}`);
@@ -1370,7 +1369,7 @@ describe('the account on the staff list', () => {
       });
       // The day the server gave (the branch's), never the moment read in the device's zone.
       expect(rowsDrawn().map((row) => row.at(-1))).toEqual(['9 October 2026', '1 September 2026']);
-      const filter = screen.getByRole('combobox', { name: en.people.staff.account });
+      const filter = listFilter(en.people.staff.account);
       expect(
         within(filter)
           .getAllByRole('option')

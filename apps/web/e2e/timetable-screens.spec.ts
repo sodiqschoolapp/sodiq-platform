@@ -264,8 +264,9 @@ test('a teacher’s day and week on a phone fit one screen, with the tapped less
   await expect(page.locator(`[data-strip-day="${date}"]`)).toHaveAttribute('aria-pressed', 'true');
   await expectNoPageScroll(page);
   await expectNothingCut(page, '[data-phone-day]');
-  // Task 11.45: a teacher who sees only their own timetable has no selector, only the name.
-  await expect(page.locator('[data-view-subject]')).toBeVisible();
+  // Task 11.45: a teacher who sees only their own timetable has no selector, and no name (owner,
+  // 4 December 2026).
+  await expect(page.locator('[data-view-subject]')).toHaveCount(0);
   await expect(page.getByRole('combobox', { name: views.kind_teacher, exact: true })).toHaveCount(
     0,
   );
@@ -335,7 +336,8 @@ test('a teacher’s week on a computer: the clicked lesson in the panel opens it
   await grid.locator('[data-cell]').first().click();
   const panel = page.locator('[data-side-panel]');
   await expect(panel.locator('[data-details]')).toContainText('Stargazing');
-  await expect(panel.locator('[data-today-list]')).toBeVisible();
+  // Owner, 4 December 2026: no list of today's lessons beside the grid.
+  await expect(panel.locator('[data-today-list]')).toHaveCount(0);
   const open = panel.getByRole('link', { name: views.openJournal });
   await expect(open).toBeVisible();
   await expectNoPageScroll(page);
@@ -439,7 +441,9 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   await grid.locator('[data-cell]').first().click();
   await card;
   const panel = tutor.locator('[data-side-panel]');
-  await expect(panel.locator('[data-details]').first()).toContainText('Gardening · 8 Oxford');
+  // The subject heads the panel, the class on the line under it (owner, 4 December 2026).
+  await expect(panel.locator('[data-details]').first()).toContainText('Gardening');
+  await expect(panel.locator('[data-details-unit]').first()).toHaveText('8 Oxford');
   await expect(panel.getByRole('link', { name: views.openJournal })).toHaveCount(0);
   await tutorContext.close();
 });

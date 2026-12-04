@@ -532,8 +532,6 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Goes to the day or the week after the one shown.',
   'features/timetable/views-page.tsx#button:dates.weekdaysShort.1':
     'A day of the strip of the week’s days on a phone; tapping it shows that day.',
-  'features/timetable/views-page.tsx#button:timetable.day.exam':
-    'A lesson or exam of today in the side panel; clicking it shows it in full above.',
   'features/timetable/views-page.tsx#tab:timetable.views.kind':
     'Switches the timetable shown between the whole school, a class, a teacher and a room.',
   'features/timetable/views-page.tsx#tab:timetable.views.span':

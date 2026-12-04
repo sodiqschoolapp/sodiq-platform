@@ -27,13 +27,16 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'components/list/list-page.tsx#button:list.exporting':
     'Exports the list to a file, either the ticked rows or every row matching the search and filters. The file holds only what the role may see, and the export is logged.',
   'components/list/list-page.tsx#button:list.filters':
-    'Shows or hides the filters of the list on a narrow screen; it shows how many filters are in use.',
-  'components/list/list-page.tsx#button:list.showMore':
-    'Shows the next rows of the list that are already loaded.',
+    'Shows or hides the filters of the list; it shows how many filters are in use.',
   'components/list/list-page.tsx#panel:app.loading':
     'The side panel of a list that opens when a row is chosen, showing the record with its actions and forms.',
   'components/list/panel-actions.tsx#button:list.moreActions':
     'Opens the menu of the further actions of the record in the side panel.',
+  'components/list/pager.tsx#button:list.nextPage': 'Shows the next page of the rows of the list.',
+  'components/list/pager.tsx#button:list.page':
+    'Shows that page of the rows of the list; the page shown is marked.',
+  'components/list/pager.tsx#button:list.previousPage':
+    'Shows the page of the rows of the list before the one shown.',
   'components/prepared-stamp.tsx#button:prepared.refresh':
     'Asks again for the prepared totals of the report while they are being updated; the figures shown meanwhile are already worked out from the journal.',
   'components/search/command-search.tsx#button:layout.dismiss': 'Closes the search dialog.',

@@ -2476,8 +2476,14 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     selectedNotShown_many: 'Из них {{n}} не показаны при текущем поиске и фильтрах.',
     selectedNotShown_other: 'Из них {{n}} не показаны при текущем поиске и фильтрах.',
     clearSelection: 'Снять выбор',
-    count: 'Показано: {{shown}}, подходит: {{matching}}, всего в списке: {{total}}.',
-    countAll: 'Показано: {{shown}}, всего {{total}}',
+    range: '{{from}}–{{to}} из {{total}}',
+    rangeMatching: '{{from}}–{{to}} из {{matching}} найденных · в списке {{total}}',
+    pageSize: 'Строк на странице',
+    allRows: 'Все',
+    pages: 'Страницы',
+    page: 'Страница {{n}}',
+    previousPage: 'Предыдущая страница',
+    nextPage: 'Следующая страница',
     // A list opens on its records in use; the others are a click away, each with its number
     // (owner, 28 November 2026). The words follow the kind of the records: `CountKind`.
     counts: {
@@ -2578,7 +2584,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     hideArchived_many: 'Скрыть архивные ({{n}})',
     hideArchived_other: 'Скрыть архивные ({{n}})',
     noneActive: 'Активных нет.',
-    showMore: 'Показать ещё',
     loadMore: 'Загрузить ещё',
     noMatch: 'Под поиск и фильтры ничего не подходит. Измените или сбросьте их.',
     clearSearch: 'Сбросить поиск и фильтры',
@@ -8742,11 +8747,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     page: {
       title: 'Планы уроков',
       caption: 'Планы уроков',
-      tabs: 'Классы или группы',
-      classes: 'Классы',
-      groups: 'Группы',
-      class: 'Класс',
-      group: 'Группа',
+      unit: 'Класс или группа',
       subject: 'Предмет',
       year: 'Учебный год',
       quarter: '{{number}} четверть',

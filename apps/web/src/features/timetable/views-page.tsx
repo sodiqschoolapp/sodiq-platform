@@ -1,7 +1,6 @@
 import {
   PERMISSIONS,
   permits,
-  timeText,
   viewDates,
   type TimetableView,
   type ViewDay,
@@ -10,11 +9,11 @@ import {
 } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { FailureAlert } from '@/components/failure-alert';
-import { ChevronLeftIcon, ChevronRightIcon } from '@/components/icons';
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { EmptyState, ErrorState, LoadingOutline } from '@/components/states';
 import { Button } from '@/components/ui/button';
@@ -36,7 +35,6 @@ import { cn } from '@/lib/utils';
 import { timetableViewQuery, viewChoicesQuery } from './timetable-api';
 import { useViewFile, ViewFilesMenu, type ShownView } from './view-files';
 import {
-  isNow,
   pickedItems,
   PhoneDay,
   PhoneWeek,
@@ -49,7 +47,7 @@ import {
   type Picked,
 } from './view-layouts';
 import { LessonDetails, PanelTitle } from './view-lesson-details';
-import { itemKey, itemsOf, type Item } from './view-rows';
+import { itemKey } from './view-rows';
 import type { ViewsSearch } from './views-search';
 
 export { useLessonMarks } from './view-lesson-details';
@@ -261,9 +259,10 @@ export function ViewsPage(): React.JSX.Element {
                   }}
                 />
               ))}
-            {kind !== 'branch' && id !== null && subjects.length === 1 && (
-              // One choice (a teacher who sees only their own timetable; task 11.45): its name, no
-              // select that offers nothing.
+            {kind !== 'branch' && kind !== 'teacher' && id !== null && subjects.length === 1 && (
+              // One choice (a Tutor who sees only their class; task 11.45): its name, no select that
+              // offers nothing. A teacher sees only their own timetable, and no name either (owner,
+              // 4 December 2026: "no need for the name of the teacher").
               <span className="min-w-0 truncate font-semibold" data-view-subject="">
                 {subjects[0]?.name}
               </span>
@@ -358,7 +357,6 @@ export function ViewsPage(): React.JSX.Element {
               language={language}
               now={nowOf(view.data, view.dataUpdatedAt)}
               phone={phone}
-              id={id}
               date={date}
               onDate={(next) => {
                 go({ date: next });
@@ -394,7 +392,6 @@ function ViewBody({
   language,
   now,
   phone,
-  id,
   date,
   onDate,
   below,
@@ -403,7 +400,6 @@ function ViewBody({
   language: Language;
   now: number | null;
   phone: boolean;
-  id: string | null;
   date: string;
   onDate: (date: string) => void;
   /** Where the whole school's clicked lessons are drawn: under the window-high view. */
@@ -412,6 +408,7 @@ function ViewBody({
   const { t } = useTranslation();
   const notes = useDayNotes(language);
   const [picked, setPicked] = useState<Picked | null>(null);
+  const gridArea = useRef<HTMLDivElement>(null);
   const chosen = pickedItems(view, picked);
   // A click on the whole school's view shows the top of its lessons below the view, scrolling
   // the page no further than that (the view itself keeps its place and size).
@@ -547,22 +544,57 @@ function ViewBody({
     );
   }
 
-  // D2: the grid with a side panel of the clicked lesson and today's lessons.
+  // D2: the grid, and the clicked lesson in a panel beside it (owner, 4 December 2026: no list of
+  // today's lessons, which the grid already shows). As a list's side panel: the grid takes the whole
+  // width until a lesson is clicked, and makes room for it.
   return (
-    <div className="grid h-full min-h-0 gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
+    <div
+      className={cn(
+        'grid h-full min-h-0 gap-4',
+        details !== null && 'lg:grid-cols-[minmax(0,1fr)_20rem]',
+      )}
+    >
       <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] max-lg:overflow-x-auto">
         {head}
-        <ViewGrid {...props} />
+        {/* A window too short for every soat row at its least height: the rows scroll inside the
+            panel, never past its edge (owner, 4 December 2026). */}
+        <div ref={gridArea} className="min-h-0 lg:overflow-y-auto" data-grid-scroll="">
+          <ViewGrid {...props} />
+        </div>
       </div>
-      <aside className="grid min-h-0 content-start gap-3 overflow-hidden" data-side-panel="">
-        {details !== null && (
-          <div className="grid gap-1">
+      {details !== null && (
+        // The clicked lesson scrolls inside the panel when it does not fit, never cut off at its
+        // bottom (owner, 4 December 2026).
+        <aside
+          className="grid min-h-0 content-start gap-3 border-l pl-4 max-lg:border-t max-lg:border-l-0 max-lg:pt-3 max-lg:pl-0 lg:overflow-y-auto lg:overscroll-contain"
+          aria-label={t('timetable.views.chosenLesson')}
+          data-side-panel=""
+        >
+          <div className="flex items-center justify-between gap-2">
             <PanelTitle>{t('timetable.views.chosenLesson')}</PanelTitle>
-            {details}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t('app.close')}
+              onClick={() => {
+                // Closed by the person: the focus goes back to the lesson it came from, which stays
+                // in the grid (.claude/rules/web.md).
+                const from =
+                  picked === null
+                    ? null
+                    : gridArea.current?.querySelector<HTMLElement>(
+                        `[data-cell="${CSS.escape(picked.key)}"]`,
+                      );
+                setPicked(null);
+                from?.focus();
+              }}
+            >
+              <CloseIcon />
+            </Button>
           </div>
-        )}
-        <TodayList view={view} id={id} language={language} now={now} onPick={setPicked} />
-      </aside>
+          {details}
+        </aside>
+      )}
     </div>
   );
 }
@@ -608,80 +640,6 @@ function DayStrip({
         </button>
       ))}
       <span className="sr-only">{schoolDateText(date, language)}</span>
-    </div>
-  );
-}
-
-/**
- * Today's lessons in D2's side panel (`06`: "and today's lessons below"; decision 4): from the
- * view where today is among its days, else from today's day view of the same teacher, class or
- * room.
- */
-function TodayList({
-  view,
-  id,
-  language,
-  now,
-  onPick,
-}: {
-  view: TimetableView;
-  id: string | null;
-  language: Language;
-  now: number | null;
-  onPick: (picked: Picked) => void;
-}) {
-  const { t } = useTranslation();
-  const { branchId } = useView();
-  const inView = view.days.some((day) => day.date === view.today);
-  const other = useQuery({
-    ...timetableViewQuery(branchId, { kind: view.kind, id, date: view.today, span: 'day' }),
-    enabled: !inView && branchId !== null,
-  });
-  const source = inView ? view : other.data;
-  const items: Item[] = source === undefined ? [] : itemsOf(source, view.today);
-  return (
-    <div className="grid min-h-0 gap-1" data-today-list="">
-      <PanelTitle>{t('timetable.views.todayLessons')}</PanelTitle>
-      {!inView && other.isError ? (
-        <ErrorState error={other.error} onRetry={() => void other.refetch()} />
-      ) : source === undefined ? (
-        <LoadingOutline />
-      ) : items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('timetable.views.noLessons')}</p>
-      ) : (
-        <ul className="grid gap-0.5 overflow-hidden text-sm">
-          {items.map((item) => {
-            const on = isNow(item, view.today, source, now);
-            const text =
-              item.kind === 'lesson'
-                ? `${item.lesson.unit.name} · ${item.lesson.subject.names[language]}${item.lesson.room === null ? '' : ` · ${item.lesson.room.name}`}`
-                : item.kind === 'exam'
-                  ? `${t('timetable.day.exam')} · ${item.exam.title}`
-                  : t('timetable.views.busyIn', { branch: item.busy.branch.name });
-            const time = `${timeText(item.start)}–${timeText(item.end)}`;
-            return (
-              <li key={itemKey(item)} className={cn('truncate rounded-sm px-1', on && 'bg-today')}>
-                {inView ? (
-                  <button
-                    type="button"
-                    className="w-full truncate text-left"
-                    onClick={() => {
-                      onPick({ date: view.today, key: itemKey(item) });
-                    }}
-                  >
-                    <span className="font-semibold">{time}</span> {text}
-                  </button>
-                ) : (
-                  <>
-                    <span className="font-semibold">{time}</span> {text}
-                  </>
-                )}
-                {on && <span className="sr-only"> {t('timetable.views.now')}</span>}
-              </li>
-            );
-          })}
-        </ul>
-      )}
     </div>
   );
 }

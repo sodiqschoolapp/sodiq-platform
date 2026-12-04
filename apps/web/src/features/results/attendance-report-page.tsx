@@ -228,78 +228,6 @@ export function AttendanceReportPage(): React.JSX.Element {
               }}
             />
           </div>
-          {choices !== undefined && (
-            <>
-              <div className="w-40">
-                <SelectField
-                  label={t('results.reports.attendance.grade')}
-                  value={searchGrade === undefined ? '' : String(searchGrade)}
-                  options={[
-                    { value: '', label: t('results.reports.attendance.allGrades') },
-                    ...choices.grades.map((one) => ({ value: String(one), label: String(one) })),
-                  ]}
-                  onChange={(event) => {
-                    choose('grade', event.target.value);
-                  }}
-                />
-              </div>
-              <div className="w-44">
-                <SelectField
-                  label={t('results.reports.attendance.class')}
-                  value={search.class ?? ''}
-                  options={[
-                    { value: '', label: t('results.reports.attendance.allClasses') },
-                    ...choices.classes.map((one) => ({ value: one.id, label: one.name })),
-                  ]}
-                  onChange={(event) => {
-                    choose('class', event.target.value);
-                  }}
-                />
-              </div>
-              <div className="w-56">
-                <SelectField
-                  label={t('results.reports.attendance.subject')}
-                  value={search.subject ?? ''}
-                  options={[
-                    { value: '', label: t('results.reports.attendance.allSubjects') },
-                    ...choices.subjects.map((one) => ({
-                      value: one.id,
-                      label: nameOf(one.names, language),
-                    })),
-                  ]}
-                  onChange={(event) => {
-                    choose('subject', event.target.value);
-                  }}
-                />
-              </div>
-              <div className="w-56">
-                <SelectField
-                  label={t('results.reports.attendance.teacher')}
-                  value={search.teacher ?? ''}
-                  options={[
-                    { value: '', label: t('results.reports.attendance.allTeachers') },
-                    ...choices.teachers.map((one) => ({ value: one.id, label: one.name })),
-                  ]}
-                  onChange={(event) => {
-                    choose('teacher', event.target.value);
-                  }}
-                />
-              </div>
-              <div className="w-36">
-                <SelectField
-                  label={t('results.reports.attendance.period')}
-                  value={search.start === undefined ? '' : String(search.start)}
-                  options={[
-                    { value: '', label: t('results.reports.attendance.allPeriods') },
-                    ...choices.starts.map((one) => ({ value: String(one), label: clockText(one) })),
-                  ]}
-                  onChange={(event) => {
-                    choose('start', event.target.value);
-                  }}
-                />
-              </div>
-            </>
-          )}
           {!byDay && (
             <Segmented
               label={t('results.reports.attendance.groupBy')}
@@ -325,6 +253,98 @@ export function AttendanceReportPage(): React.JSX.Element {
         )}
         <ListPage
           listId="results-attendance"
+          // The grade, class, subject, teacher and period narrow the report the server answers: behind
+          // the list's Filters button (owner, 4 December 2026). The dates and the grouping stay above it.
+          pageFilters={
+            choices !== undefined
+              ? {
+                  inUse:
+                    (searchGrade === undefined ? 0 : 1) +
+                    (search.class === undefined ? 0 : 1) +
+                    (search.subject === undefined ? 0 : 1) +
+                    (search.teacher === undefined ? 0 : 1) +
+                    (search.start === undefined ? 0 : 1),
+                  content: (
+                    <>
+                      <div className="w-40">
+                        <SelectField
+                          label={t('results.reports.attendance.grade')}
+                          value={searchGrade === undefined ? '' : String(searchGrade)}
+                          options={[
+                            { value: '', label: t('results.reports.attendance.allGrades') },
+                            ...choices.grades.map((one) => ({
+                              value: String(one),
+                              label: String(one),
+                            })),
+                          ]}
+                          onChange={(event) => {
+                            choose('grade', event.target.value);
+                          }}
+                        />
+                      </div>
+                      <div className="w-44">
+                        <SelectField
+                          label={t('results.reports.attendance.class')}
+                          value={search.class ?? ''}
+                          options={[
+                            { value: '', label: t('results.reports.attendance.allClasses') },
+                            ...choices.classes.map((one) => ({ value: one.id, label: one.name })),
+                          ]}
+                          onChange={(event) => {
+                            choose('class', event.target.value);
+                          }}
+                        />
+                      </div>
+                      <div className="w-56">
+                        <SelectField
+                          label={t('results.reports.attendance.subject')}
+                          value={search.subject ?? ''}
+                          options={[
+                            { value: '', label: t('results.reports.attendance.allSubjects') },
+                            ...choices.subjects.map((one) => ({
+                              value: one.id,
+                              label: nameOf(one.names, language),
+                            })),
+                          ]}
+                          onChange={(event) => {
+                            choose('subject', event.target.value);
+                          }}
+                        />
+                      </div>
+                      <div className="w-56">
+                        <SelectField
+                          label={t('results.reports.attendance.teacher')}
+                          value={search.teacher ?? ''}
+                          options={[
+                            { value: '', label: t('results.reports.attendance.allTeachers') },
+                            ...choices.teachers.map((one) => ({ value: one.id, label: one.name })),
+                          ]}
+                          onChange={(event) => {
+                            choose('teacher', event.target.value);
+                          }}
+                        />
+                      </div>
+                      <div className="w-36">
+                        <SelectField
+                          label={t('results.reports.attendance.period')}
+                          value={search.start === undefined ? '' : String(search.start)}
+                          options={[
+                            { value: '', label: t('results.reports.attendance.allPeriods') },
+                            ...choices.starts.map((one) => ({
+                              value: String(one),
+                              label: clockText(one),
+                            })),
+                          ]}
+                          onChange={(event) => {
+                            choose('start', event.target.value);
+                          }}
+                        />
+                      </div>
+                    </>
+                  ),
+                }
+              : undefined
+          }
           caption={t('results.reports.links.attendance')}
           rows={lines}
           error={report.isError ? report.error : undefined}

@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
+import { listFilter } from '@/testing/list-filters';
 import { fakeApi, json, NORTH, renderApp, sessionOf, SOUTH } from '@/testing/render-app';
 
 const uid = (n: number): string => `0199f000-0000-7000-8000-${String(n).padStart(12, '0')}`;
@@ -193,7 +194,7 @@ describe('the audit log page', () => {
     await waitFor(() => {
       expect(rowsDrawn()).toHaveLength(2);
     });
-    fireEvent.change(screen.getByLabelText(en.audit.personKind), { target: { value: 'relative' } });
+    fireEvent.change(listFilter(en.audit.personKind), { target: { value: 'relative' } });
     const person = await screen.findByLabelText<HTMLSelectElement>(en.audit.person);
     await within(person).findByRole('option', { name: 'Dilfuza Rahimova' });
     fireEvent.change(person, { target: { value: uid(51) } });

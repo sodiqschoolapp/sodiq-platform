@@ -188,31 +188,42 @@ export function DisciplinePage(): React.JSX.Element {
               }}
             />
           </div>
-          {counts.data !== undefined && counts.data.departments.length > 0 && (
-            <div className="w-56">
-              <SelectField
-                label={t('journal.discipline.department')}
-                value={search.department ?? ''}
-                options={[
-                  { value: '', label: t('journal.discipline.allDepartments') },
-                  ...counts.data.departments.map((one) => ({
-                    value: one.id,
-                    label: nameOf(one.names, i18n.language),
-                  })),
-                ]}
-                onChange={(event) => {
-                  const { department: _dropped, ...rest } = keep;
-                  void _dropped;
-                  go(
-                    event.target.value === '' ? rest : { ...rest, department: event.target.value },
-                  );
-                }}
-              />
-            </div>
-          )}
         </div>
         <ListPage
           listId="journal-discipline"
+          // The department is a filter the server answers: behind the list's Filters button (owner,
+          // 4 December 2026).
+          pageFilters={
+            counts.data !== undefined && counts.data.departments.length > 0
+              ? {
+                  inUse: search.department === undefined ? 0 : 1,
+                  content: (
+                    <div className="w-56">
+                      <SelectField
+                        label={t('journal.discipline.department')}
+                        value={search.department ?? ''}
+                        options={[
+                          { value: '', label: t('journal.discipline.allDepartments') },
+                          ...counts.data.departments.map((one) => ({
+                            value: one.id,
+                            label: nameOf(one.names, i18n.language),
+                          })),
+                        ]}
+                        onChange={(event) => {
+                          const { department: _dropped, ...rest } = keep;
+                          void _dropped;
+                          go(
+                            event.target.value === ''
+                              ? rest
+                              : { ...rest, department: event.target.value },
+                          );
+                        }}
+                      />
+                    </div>
+                  ),
+                }
+              : undefined
+          }
           caption={t('journal.discipline.title')}
           rows={counts.data?.teachers}
           error={counts.isError ? counts.error : undefined}

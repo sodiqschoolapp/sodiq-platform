@@ -9,6 +9,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
+import { listFilter } from '@/testing/list-filters';
 import { fakeApi, json, NORTH, renderApp, sessionOf } from '@/testing/render-app';
 
 const uid = (n: number): string => `0199e800-0000-7000-8000-${String(n).padStart(12, '0')}`;
@@ -290,7 +291,11 @@ describe('the rating page', () => {
       'en',
       '/results/rating?kind=classes&grade=0',
     );
-    const picker = await screen.findByLabelText(en.results.ratingList.grade);
+    // Owner, 4 December 2026: the grade and the language sit behind the list's Filters button.
+    await screen.findByRole('button', { name: en.list.filtersInUse.replace('{{n}}', '1') });
+    expect(screen.queryByRole('combobox', { name: en.results.ratingList.grade })).toBeNull();
+    const picker = listFilter(en.results.ratingList.grade);
+    expect(listFilter(en.results.ratingList.language).value).toBe('');
     expect([...picker.querySelectorAll('option')].map((one) => one.getAttribute('value'))).toEqual([
       '',
       ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(String),
@@ -302,7 +307,7 @@ describe('the rating page', () => {
           .map((call) => new URLSearchParams(call.query).get('grade')),
       ).toContain('0');
     });
-    expect((picker as HTMLSelectElement).value).toBe('0');
+    expect(picker.value).toBe('0');
   });
 
   // 05, Reports: "Language is a filter in ... rating": it narrows the pickers too (decision 8).

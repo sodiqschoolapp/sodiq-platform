@@ -17,6 +17,7 @@ Not written yet for most of the plans: plans and their items, shared plans, the 
 - No plan is "overdue", and none shows "window not opened".
 - No reminder of a window ending or missing is sent.
 - The **Plan windows** page says the windows are off, with a link to Settings.
+- The **Lesson plans** page (**Dars rejalari**) lists the plans of classes and groups together, with no tabs; the first column is **Sinf yoki guruh** (Class or group), as on the Journals page (owner, 4 December 2026).
 - For now a Teacher is not offered the **Reja oynalari** (Plan windows) and **Master-rejalar** (Master plans) buttons on the Lesson plans page (owner, 4 December 2026: they distract teachers while the windows are off and master plans are not in use); the other roles keep them, and both pages still open at their addresses.
 - When lessons move (a day off, a cancellation), items still move along by themselves and the teacher is told, but no request is prepared.
 

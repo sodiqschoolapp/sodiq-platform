@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { countButton, countsDrawn, countText } from '@/testing/list-counts';
+import { listFilter } from '@/testing/list-filters';
 import { fakeApi, json, NORTH, renderApp, sessionOf } from '@/testing/render-app';
 
 const uid = (n: number): string => `0199e000-0000-7000-8000-${String(n).padStart(12, '0')}`;
@@ -198,7 +199,7 @@ describe('the Exemptions page', () => {
       expect(names()).toHaveLength(3);
     });
     const choose = (label: string, value: string) => {
-      fireEvent.change(screen.getByRole('combobox', { name: label }), { target: { value } });
+      fireEvent.change(listFilter(label), { target: { value } });
     };
     choose(en.journal.exemptions.class, '7 Kent');
     await waitFor(() => {

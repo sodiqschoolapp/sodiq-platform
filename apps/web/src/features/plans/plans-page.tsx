@@ -15,7 +15,6 @@ import {
 } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { PageLink } from '@/components/page-links';
-import { Segmented } from '@/components/ui/segmented';
 import { useMayView, useView } from '@/features/access/use-view';
 import { yearText } from '@/features/journal/journals-page';
 import { nameOf } from '@/features/setup/setup-api';
@@ -36,9 +35,10 @@ const PARALLEL_ROLES: readonly Role[] = [
 
 /**
  * The Lesson plans page (task 7.1a, pull request #212; `09`): the plans of
- * the year the role may read, tabs Classes and Groups, with the state of
- * each quarter's plan (`09`: "A plan is complete when every lesson of the
- * quarter has a topic"); a row opens its plan.
+ * the year the role may read, with the state of each quarter's plan (`09`: "A plan is complete
+ * when every lesson of the quarter has a topic"); a row opens its plan. One list of classes and
+ * groups together, as on the Journals page (owner, 4 December 2026: the tabs Classes and Groups
+ * went from both pages).
  */
 export function PlansPage(): React.JSX.Element {
   const { t, i18n } = useTranslation();
@@ -57,7 +57,6 @@ export function PlansPage(): React.JSX.Element {
   const mayMasters = useMayView('plan_masters') && !teacher;
   const parallel = role !== null && PARALLEL_ROLES.includes(role);
   const language = i18n.language;
-  const tab = search.tab ?? 'class';
   const quarters = useMemo(() => list.data?.quarters ?? [], [list.data]);
 
   const subjectName = useMemo(() => (row: Row) => nameOf(row.subject.names, language), [language]);
@@ -66,7 +65,7 @@ export function PlansPage(): React.JSX.Element {
     (): Column<Row>[] => [
       {
         key: 'unit',
-        header: tab === 'class' ? t('plans.page.class') : t('plans.page.group'),
+        header: t('plans.page.unit'),
         cell: (row) => row.unit.name,
         sortValue: (row) => row.unit.name,
         searchText: (row) => `${row.unit.name} ${subjectName(row)}`,
@@ -98,10 +97,10 @@ export function PlansPage(): React.JSX.Element {
         },
       })),
     ],
-    [t, tab, subjectName, quarters],
+    [t, subjectName, quarters],
   );
 
-  const rows = list.data?.plans.filter((row) => row.unit.kind === tab);
+  const rows = list.data?.plans;
 
   const filters = useMemo(
     (): Filter<Row>[] => [
@@ -124,10 +123,7 @@ export function PlansPage(): React.JSX.Element {
   const go = (next: PlansSearch, how: 'push' | 'replace' = 'push'): void => {
     void navigate({ to: '/plans', search: next, replace: how === 'replace' });
   };
-  const keep = {
-    ...(search.tab === undefined ? {} : { tab: search.tab }),
-    ...(search.year === undefined ? {} : { year: search.year }),
-  };
+  const keep = search.year === undefined ? {} : { year: search.year };
 
   return (
     <>
@@ -168,17 +164,6 @@ export function PlansPage(): React.JSX.Element {
       />
       <div className="grid gap-4">
         <div className="flex flex-wrap items-end gap-4">
-          <Segmented
-            label={t('plans.page.tabs')}
-            options={[
-              { value: 'class', label: t('plans.page.classes') },
-              { value: 'group', label: t('plans.page.groups') },
-            ]}
-            value={tab}
-            onChange={(value) => {
-              go({ ...keep, tab: value });
-            }}
-          />
           {list.data !== undefined && list.data.years.length > 1 && (
             <div className="w-48">
               <SelectField
@@ -186,7 +171,7 @@ export function PlansPage(): React.JSX.Element {
                 value={list.data.yearId ?? ''}
                 options={list.data.years.map((year) => ({ value: year.id, label: yearText(year) }))}
                 onChange={(event) => {
-                  go({ tab, year: event.target.value });
+                  go({ year: event.target.value });
                 }}
               />
             </div>

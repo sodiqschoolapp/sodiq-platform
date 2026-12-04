@@ -148,8 +148,9 @@ test('an Academic Vice Principal downloads the timetable as PDF and Excel in Rus
   await speak(page, ru, 'uz', uz);
   const views = uz.timetable.views;
   await page.getByRole('radio', { name: views.kind_teacher, exact: true }).check({ force: true });
-  // The branch has one teacher: their name, no select of one choice (task 11.45, decision 9).
-  await expect(page.locator('[data-view-subject]')).toBeVisible();
+  // The branch has one teacher: no select of one choice (task 11.45, decision 9), and no name
+  // (owner, 4 December 2026).
+  await expect(page.locator('[data-view-subject]')).toHaveCount(0);
   await expect(page.getByRole('combobox', { name: views.kind_teacher, exact: true })).toHaveCount(
     0,
   );

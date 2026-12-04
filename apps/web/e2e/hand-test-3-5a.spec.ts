@@ -111,8 +111,9 @@ async function walk(page: Page, t: PageTexts, language: 'uz' | 'ru'): Promise<vo
       // H15: the People tabs scroll inside their row, the cut edge marked.
       await expect(tabs).toHaveAttribute('data-cut', /end|both/);
     } else {
-      await expect(page.getByRole('button', { name: t.list.filters, exact: true })).toHaveCount(0);
-      await expect(page.locator('main select').first()).toBeVisible();
+      // The filters fold behind the same button on a computer too (owner, 4 December 2026).
+      await expect(page.getByRole('button', { name: t.list.filters, exact: true })).toBeVisible();
+      await expect(page.locator('main select').first()).toBeHidden();
       // H15: the six tabs fit, no scrollbar, nothing cut.
       expect(await cut(page, `nav[aria-label="${t.people.sections}"]`)).toEqual([false]);
       await expect(tabs).not.toHaveAttribute('data-cut', /.+/);

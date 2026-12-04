@@ -203,16 +203,22 @@ const rows = () => [...document.querySelectorAll('tbody tr')];
 
 // Task 7.1a, pull request #212: 09, What a plan contains; edge/lesson-plans.
 describe('Lesson plans', () => {
-  it('lists the plans of the tab with the state of each quarter', async () => {
+  // Owner, 4 December 2026: classes and groups in one list, with no tabs.
+  it('lists the plans of classes and groups together with the state of each quarter', async () => {
     open();
     await screen.findByRole('heading', { name: en.plans.page.title });
     await waitFor(() => {
-      expect(rows()).toHaveLength(1);
+      expect(rows()).toHaveLength(2);
     });
-    const [row] = rows();
+    const [row, group] = rows();
     expect(row?.textContent).toContain('7 Oxford');
     expect(row?.textContent).toContain('2 rows without a topic');
     expect(row?.textContent).toContain(en.plans.state.not_started);
+    expect(group?.textContent).toContain('English A');
+    expect(
+      screen.getByRole('columnheader', { name: new RegExp(en.plans.page.unit) }),
+    ).toBeDefined();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
   });
 
   // Owner, 4 December 2026: the plan windows and the masters are not offered to a teacher for
@@ -232,7 +238,7 @@ describe('Lesson plans', () => {
     cleanup();
     open();
     await waitFor(() => {
-      expect(rows()).toHaveLength(1);
+      expect(rows()).toHaveLength(2);
     });
     expect(links()).not.toContain(en.plans.windows.title);
     expect(links()).not.toContain(en.plans.masters.title);
@@ -242,7 +248,7 @@ describe('Lesson plans', () => {
     open({ language: 'ru' });
     await screen.findByRole('heading', { name: ru.plans.page.title });
     await waitFor(() => {
-      expect(rows()).toHaveLength(1);
+      expect(rows()).toHaveLength(2);
     });
     expect(rows()[0]?.textContent).toContain('2 строки без темы');
   });

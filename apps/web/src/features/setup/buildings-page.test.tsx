@@ -11,6 +11,7 @@ import {
   panelActionNames,
   panelActions,
 } from '@/testing/panel';
+import { listFilter } from '@/testing/list-filters';
 import { fakeApi, json, NORTH, refusal, renderApp, sessionOf } from '@/testing/render-app';
 
 const PATH = '/setup/buildings';
@@ -152,9 +153,7 @@ describe('the buildings page', () => {
   it('opens on the active buildings, with the archived one a click away', async () => {
     const { router } = await openList();
     expect(rowsDrawn().map((row) => row[1])).toEqual(['Main']);
-    expect(
-      screen.getByRole<HTMLSelectElement>('combobox', { name: en.setup.buildings.status }).value,
-    ).toBe('active');
+    expect(listFilter(en.setup.buildings.status).value).toBe('active');
     const counts = document.querySelector<HTMLElement>('[data-slot="archive-counts"]');
     expect(counts?.textContent).toBe(
       `${en.list.counts.active_one.replace('{{n}}', '1')}·${en.list.counts.archived_one.replace('{{n}}', '1')}`,
@@ -170,7 +169,7 @@ describe('the buildings page', () => {
     });
     expect(rowsDrawn().map((row) => row[1])).toEqual(['Annex']);
 
-    fireEvent.change(screen.getByRole('combobox', { name: en.setup.buildings.status }), {
+    fireEvent.change(listFilter(en.setup.buildings.status), {
       target: { value: '' },
     });
     await waitFor(() => {
@@ -508,7 +507,7 @@ describe('the buildings page', () => {
   it('filters by status', async () => {
     await openList();
 
-    fireEvent.change(screen.getByRole('combobox', { name: en.setup.buildings.status }), {
+    fireEvent.change(listFilter(en.setup.buildings.status), {
       target: { value: 'archived' },
     });
 
