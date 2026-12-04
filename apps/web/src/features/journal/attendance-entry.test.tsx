@@ -27,6 +27,7 @@ const QUARTER = {
 
 const cell = (mark: number | null, version: number | null = mark === null ? null : 1) => ({
   closed: false,
+  expected: true,
   open: false,
   exempt: null,
   mark,

@@ -1083,6 +1083,7 @@ Answer `200`:
     }[];
     cells: {
       closed: boolean;
+      expected: boolean;
       exempt: "temporary" | "full";
       mark: integer | null;  // min 0, max 3
       version: integer | null;  // min 1

@@ -188,6 +188,7 @@ const SUPPORT: JournalSupport = {
       },
       cell: {
         closed: false,
+        expected: false,
         open: false,
         exempt: 'temporary',
         mark: null,

@@ -814,6 +814,7 @@ export class JournalGridReader {
         const mark = exempt === null ? (marks.get(lesson.id) ?? null) : null;
         return {
           closed: !isExpected || lesson.startsAt.getTime() > now.getTime(),
+          expected: isExpected,
           exempt,
           mark,
           version: attendanceCells.get(lesson.id)?.version ?? null,
