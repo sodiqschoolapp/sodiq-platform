@@ -454,6 +454,17 @@ describe('the journal grid', () => {
       ]);
       const oktamov = grid.students.find((one) => one.id === s.oktamov);
       expect(oktamov?.exemptions.map((one) => one.kind)).toEqual(['full']);
+      // `expected` follows the membership on each lesson's date and the exemption, not the clock
+      // (`edge/00-definitions`, Expected student): a student who moved is not expected after the
+      // move, one who joined is not before it, and one exempt is not.
+      const expectedOf = (id: string) =>
+        grid.students.find((one) => one.id === id)?.cells.map((cell) => cell.expected);
+      const LESSON_DATES = grid.lessons.map((one) => one.date);
+      expect(LESSON_DATES).toEqual(['2026-10-12', '2026-10-19', '2026-10-26']);
+      expect(expectedOf(ergashev)).toEqual(LESSON_DATES.map((date) => date < '2026-10-20'));
+      expect(expectedOf(aliyeva)).toEqual(LESSON_DATES.map((date) => date >= '2026-10-21'));
+      expect(expectedOf(s.oktamov)).toEqual(LESSON_DATES.map((date) => date < '2026-10-01'));
+      expect(expectedOf(s.zokirov)).toEqual(LESSON_DATES.map(() => true));
       // Every held lesson of October is exempt for Oʻktamov: the page's "Exempt" section.
       expect(
         grid.lessons.every(
@@ -520,6 +531,9 @@ describe('the journal grid', () => {
         expect(grid.referenceDate).toBe('2026-10-19');
         const zokirov = grid.students.find((one) => one.id === s.zokirov);
         expect(zokirov?.cells.map((cell) => cell.closed)).toEqual([false, true, true]);
+        // Closed until it starts, yet the student is expected in it: lesson mode lists them, read
+        // only (a lesson opened before 08:00 showed no students when it read `closed` alone).
+        expect(zokirov?.cells.map((cell) => cell.expected)).toEqual([true, true, true]);
         // The lesson not yet started enters no figure: only the 12th counts.
         expect(grid.lessons.map((one) => one.held)).toEqual([true, false, false]);
         expect(zokirov?.quarter).toEqual({

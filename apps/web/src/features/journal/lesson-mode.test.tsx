@@ -73,10 +73,14 @@ interface Seat {
   onAbsent?: boolean;
   /** Outside the student's membership at the lesson (left, moved, or joined later), not exempt. */
   closed?: boolean;
+  /** The lesson has not started: the cell is closed and the student still expected. */
+  ahead?: boolean;
 }
 
 const cellOf = (seat: Seat, works: number) => ({
-  closed: seat.exempt !== undefined || seat.closed === true,
+  closed: seat.exempt !== undefined || seat.closed === true || seat.ahead === true,
+  // `edge/00-definitions`, Expected student: a member at the lesson, not exempt for it.
+  expected: seat.exempt === undefined && seat.closed !== true,
   open: false,
   exempt: seat.exempt ?? null,
   mark: seat.exempt === undefined ? seat.mark : null,
@@ -164,6 +168,8 @@ interface Options {
   codesOn?: boolean;
   /** Task 11.44: someone else saves this topic just before the first topic save, refused as changed. */
   staleTopic?: string;
+  /** The lesson of 27 October starts after now: not held, every cell of it closed. */
+  ahead?: boolean;
 }
 
 const NAMES: [string, string][] = [
@@ -185,7 +191,9 @@ const SEATS: Seat[] = [
 
 const gridOf = (options: Options = {}): JournalGrid => {
   const works = options.works ?? [classwork(10)];
-  const seats = options.seats ?? SEATS;
+  const seats = (options.seats ?? SEATS).map((seat) =>
+    options.ahead === true ? { ...seat, ahead: true } : seat,
+  );
   return {
     journal: {
       codesOn: options.codesOn ?? false,
@@ -212,6 +220,7 @@ const gridOf = (options: Options = {}): JournalGrid => {
         ...lesson(LESSON, '2026-10-27', options.enters ?? true, works, options.lock),
         addedInJournal: options.addedInJournal ?? [],
         topic: options.topic ?? 'Fractions',
+        held: options.ahead !== true,
       },
     ],
     students: seats.map((seat, at) => {
@@ -611,6 +620,40 @@ describe('attendance in words', () => {
     expect(countOf('attendance')).toBe('1/1');
     fireEvent.click(tab(/^Classwork/));
     expect(rows()).toEqual([uid(101), uid(105), uid(103)]);
+  });
+
+  // A lesson opened before it starts (before 08:00): the server closes every cell until the start
+  // (`closed`), yet the students expected in it keep their rows, read only, and a student who left
+  // still has none. Before, lesson mode read `closed` alone and showed no one, "Attendance 0/0".
+  it('lists the expected students of a lesson that has not started, read only, without one who left', async () => {
+    open({
+      ahead: true,
+      seats: [
+        { mark: null },
+        { mark: null },
+        { mark: null, closed: true },
+        { mark: null, exempt: 'temporary' },
+      ],
+      numbers: [1, 2, null, 3],
+    });
+    const part = await section();
+    const rows = () =>
+      [...part.querySelectorAll<HTMLElement>('[data-student]')].map((one) => one.dataset.student);
+    expect(rows()).toEqual([uid(101), uid(102), uid(104)]);
+    for (const n of [1, 2]) {
+      const row = rowOf(n);
+      expect(
+        within(row).queryByRole('button', { name: markName(en.journal.lessonMode.marks.present) }),
+      ).toBeNull();
+      expect(
+        within(row).getByLabelText(en.journal.grid.attendance, { exact: true }).textContent,
+      ).toBe('—');
+    }
+    expect(rowOf(4).textContent).toContain(en.journal.lessonMode.exempt.temporary);
+    // The two expected students not exempt are the ones to mark once the lesson starts.
+    expect(countOf('attendance')).toBe('0/2');
+    fireEvent.click(tab(/^Classwork/));
+    expect(rows()).toEqual([uid(101), uid(102), uid(104)]);
   });
 
   // Review of pull request #450, finding 1: a student whose cell is read as closed after their

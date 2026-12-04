@@ -103,22 +103,29 @@ type Tab =
   | { key: string; kind: Kind; work: JournalWork; at: number; number: number }
   | { key: string; kind: Kind; work: null; number: number };
 
-/** Whether a student has a row in lesson mode at the lesson: an open cell, an exemption, or an entry. */
+/**
+ * Whether a student has a row in lesson mode at the lesson: expected in it, exempt, or with an
+ * entry. Expected, not an open cell: before the lesson starts every cell is closed, and the
+ * expected students keep their rows, read only (a lesson opened before 08:00 showed no one).
+ */
 const expectedAt = (student: JournalStudent, index: number) => {
   const cell = student.cells[index];
   if (cell === undefined) return false;
   return (
-    !cell.closed ||
+    cell.expected ||
     cell.exempt !== null ||
     cell.mark !== null ||
     cell.works.some((one) => one.score !== null || one.notGraded)
   );
 };
 
-/** The students the counters count: an open cell, not exempt (`07`: "exempt students are not counted"). */
+/**
+ * The students the counters count: expected in the lesson, not exempt (`07`: "exempt students are
+ * not counted"). Before the lesson starts they are the rows shown, so the counter reads 0/22, not 0/0.
+ */
 const toMark = (student: JournalStudent, index: number) => {
   const cell = student.cells[index];
-  return cell !== undefined && !cell.closed && cell.exempt === null;
+  return cell !== undefined && cell.expected && cell.exempt === null;
 };
 
 /** A number or "not graded" in a work's cell. */
@@ -235,8 +242,9 @@ export function LessonMode({
   }
   const index = grid.lessons.indexOf(lesson);
   // Only the students expected in the lesson (`07`, Exemptions: "the teacher works only with the
-  // students who are expected in the lesson"): a student who left, moved or joined later has a
-  // closed cell here and no row, as the grid folds them away (owner, 4 December 2026: every
+  // students who are expected in the lesson"): a student who left, moved or joined later is not
+  // expected here (`expected` of the cell, not `closed`, which every cell is until the lesson
+  // starts) and has no row, as the grid folds them away (owner, 4 December 2026: every
   // student who left showed "Closed" on a phone). An exempt student keeps their row with the kind
   // (`07`, Lesson mode), and so does a closed cell that holds an entry, stored or still on the
   // device (being sent or not saved): its row keeps it in the status line and its retry

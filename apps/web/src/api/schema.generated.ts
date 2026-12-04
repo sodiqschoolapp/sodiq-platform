@@ -187568,6 +187568,7 @@ export interface operations {
                             }[];
                             cells: {
                                 closed: boolean;
+                                expected: boolean;
                                 /** @enum {string|null} */
                                 exempt: "temporary" | "full" | null;
                                 mark: number | null;
@@ -201643,6 +201644,7 @@ export interface operations {
                             };
                             cell: {
                                 closed: boolean;
+                                expected: boolean;
                                 /** @enum {string|null} */
                                 exempt: "temporary" | "full" | null;
                                 mark: number | null;

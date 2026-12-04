@@ -34,6 +34,7 @@ const LOCKED: EditLock = {
 
 const cell = (mark: number | null, marker: JournalStudent['cells'][number]['marker'] = null) => ({
   closed: false,
+  expected: true,
   open: false,
   exempt: null,
   mark,
