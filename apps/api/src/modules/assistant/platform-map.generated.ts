@@ -723,13 +723,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "params": {},
    "search": {
-    "tab": {
-     "kind": "enum",
-     "values": [
-      "class",
-      "group"
-     ]
-    },
     "year": {
      "kind": "id"
     },
@@ -14030,34 +14023,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Switches between the grid of all lessons and lesson mode, which shows one lesson and one column at a time."
   },
   {
-   "id": "features/journal/journals-page.tsx#column:journal.page.class",
-   "kind": "column",
-   "label": {
-    "uz": "Sinf",
-    "ru": "Класс",
-    "en": "Class"
-   },
-   "pages": [
-    "/journal"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Shows the class or group of the journal; pressing the row opens the journal."
-  },
-  {
    "id": "features/journal/journals-page.tsx#column:journal.page.subject",
    "kind": "column",
    "label": {
@@ -14114,6 +14079,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Shows the teachers of the journal in the year: whoever its lessons count for, a substitute included; the Teacher filter keeps one teacher's journals."
   },
   {
+   "id": "features/journal/journals-page.tsx#column:journal.page.unit",
+   "kind": "column",
+   "label": {
+    "uz": "Sinf yoki guruh",
+    "ru": "Класс или группа",
+    "en": "Class or group"
+   },
+   "pages": [
+    "/journal"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the class or group of the journal (classes and groups are one list); pressing the row opens the journal."
+  },
+  {
    "id": "features/journal/journals-page.tsx#field:journal.page.year",
    "kind": "field",
    "label": {
@@ -14167,35 +14160,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": "Shows all journals, only the reader's own journals, or only the journals of the class they are Tutor or Class teacher of."
-  },
-  {
-   "id": "features/journal/journals-page.tsx#tab:journal.page.tabs",
-   "kind": "tab",
-   "label": {
-    "uz": "Sinflar yoki guruhlar",
-    "ru": "Классы или группы",
-    "en": "Classes or groups"
-   },
-   "pages": [
-    "/journal"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Switches the list between the journals of classes and those of groups."
+   "description": "Shows all journals, only the reader's own journals, or only the journals of the class they are Tutor or Class teacher of; offered only when the list holds journals that are not the reader's own."
   },
   {
    "id": "features/journal/lesson-mode-topic.tsx#button:journal.card.askToEdit",
