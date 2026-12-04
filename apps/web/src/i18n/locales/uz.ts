@@ -9259,6 +9259,8 @@ export const uz: Texts<'one' | 'other'> = {
       line: '{{text}} · {{who}} · {{when}}',
     },
     lessonMode: {
+      // The comment button of a student's row (owner, 4 December 2026: comments on a phone).
+      comment: 'Izoh: {{name}}',
       previousLesson: 'Oldingi dars',
       nextLesson: 'Keyingi dars',
       // The selectors of the journal, folded on a phone.

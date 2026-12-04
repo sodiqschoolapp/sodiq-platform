@@ -390,6 +390,7 @@ function JournalLoaded({
         entry={entry}
         works={works}
         edits={edits}
+        comments={comments}
         onShown={setShownLesson}
       />
     ) : (

@@ -9181,6 +9181,8 @@ export const en = {
       line: '{{text}} · {{who}} · {{when}}',
     },
     lessonMode: {
+      // The comment button of a student's row (owner, 4 December 2026: comments on a phone).
+      comment: 'Comment: {{name}}',
       previousLesson: 'Previous lesson',
       nextLesson: 'Next lesson',
       // The selectors of the journal, folded on a phone.
