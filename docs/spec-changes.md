@@ -2,6 +2,13 @@
 
 The spec in `docs/spec/` was taken from the full spec document on 3 October 2026 (revision 88). Every later change to a spec file is listed here, newest first, with the date, what changed, why, and the files touched. Changes are made only with the `/spec-change` skill and the owner's approval.
 
+## 4 December 2026: no legend under the whole school's week
+
+- What changed: the whole school by week no longer has a legend of the short subject names below it. A cell still names its subject in full on hover and to a screen reader.
+- Why: the owner, 4 December 2026, in chat, from the live site: "no need for these"; the spec change approved in chat the same day. With 33 subjects the legend took three lines under the view.
+- Not changed: the short names in the cells; Print, PDF and Excel, which had no legend.
+- Files: `docs/spec/06-timetable.md` (Views and outputs: On a computer).
+
 ## 3 December 2026: Tutors and Class teachers see their own class; the whole school's views
 
 - What changed:
