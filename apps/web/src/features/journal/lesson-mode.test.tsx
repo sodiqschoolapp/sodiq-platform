@@ -707,8 +707,13 @@ describe('the numbers of a work', () => {
         saves: [{ studentId: uid(101), column: { workId: WORK }, score: 7.5 }],
       });
     });
-    // No extra buttons on the rows (`07`, The keyboard).
-    expect(within(rowOf(1)).queryAllByRole('button')).toHaveLength(0);
+    // No extra buttons on the rows (`07`, The keyboard): the number has its box only; the row's
+    // comment button, at the end of the name's line, is the one other (owner, 4 December 2026).
+    expect(
+      within(rowOf(1))
+        .queryAllByRole('button')
+        .filter((one) => !one.hasAttribute('data-lesson-mode-comment')),
+    ).toHaveLength(0);
   });
 
   it('keeps a number over the total in its box, marked, with its reason in the status line', async () => {
@@ -1499,5 +1504,142 @@ describe('task 11.44: the topic saved while typing', () => {
         .disabled,
     ).toBe(false);
     release();
+  });
+});
+
+describe('comments on a phone (owner, 4 December 2026)', () => {
+  const commentButton = (n: number) => {
+    const [last, first] = NAMES[n - 1] ?? ['', ''];
+    return within(rowOf(n)).queryByRole('button', {
+      name: en.journal.lessonMode.comment.replace('{{name}}', `${last} ${first}`),
+    });
+  };
+  const saved = (body: unknown) => {
+    const save = body as { on: Record<string, string>; body: string; visibility: string };
+    return json({
+      id: uid(90),
+      ...save.on,
+      lessonId: save.on.lessonId ?? null,
+      workId: save.on.workId ?? null,
+      body: save.body,
+      visibility: save.visibility,
+      version: 1,
+      changedBy: 'Karimova Aziza',
+      changedAt: '2026-10-27T09:00:00.000Z',
+    });
+  };
+
+  it("offers a comment on each row of the attendance tab but the exempt student's", async () => {
+    open();
+    await section();
+    for (const n of [1, 2, 3, 4]) expect(commentButton(n)).not.toBeNull();
+    expect(commentButton(5)).toBeNull();
+    expect(
+      document.querySelectorAll('[data-lesson-mode-comment="written"]'),
+      'no comment written yet',
+    ).toHaveLength(0);
+  });
+
+  it("opens the mark's comment with the lesson's note, and sends the mark's comment", async () => {
+    const calls = open({}, { 'PUT /api/journal/comments': saved });
+    await section();
+    fireEvent.click(commentButton(1) as HTMLElement);
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getByRole('region', { name: en.journal.comments.targets.mark }),
+    ).toBeTruthy();
+    expect(
+      within(dialog).getByRole('region', { name: en.journal.comments.targets.note }),
+    ).toBeTruthy();
+    const mark = within(dialog).getByRole('region', { name: en.journal.comments.targets.mark });
+    fireEvent.change(within(mark).getByRole('textbox'), { target: { value: 'Worked well.' } });
+    fireEvent.click(within(mark).getByRole('button', { name: en.journal.comments.save }));
+    await waitFor(() => {
+      expect(posts(calls, 'PUT /api/journal/comments')).toHaveLength(1);
+    });
+    expect(posts(calls, 'PUT /api/journal/comments')[0]?.body).toMatchObject({
+      on: { target: 'mark', lessonId: LESSON, studentId: uid(101) },
+      body: 'Worked well.',
+    });
+  });
+
+  it("opens a number's comment from the classwork tab, and sends it on the work", async () => {
+    const calls = open({}, { 'PUT /api/journal/comments': saved });
+    await section();
+    fireEvent.click(tab(/^Classwork/u));
+    await waitFor(() => {
+      expect(commentButton(1)).not.toBeNull();
+    });
+    expect(commentButton(5), 'none for the exempt student').toBeNull();
+    fireEvent.click(commentButton(1) as HTMLElement);
+    const dialog = await screen.findByRole('dialog');
+    const work = within(dialog).getByRole('region', { name: en.journal.comments.targets.work });
+    fireEvent.change(within(work).getByRole('textbox'), { target: { value: 'Neat work.' } });
+    fireEvent.click(within(work).getByRole('button', { name: en.journal.comments.save }));
+    await waitFor(() => {
+      expect(posts(calls, 'PUT /api/journal/comments')).toHaveLength(1);
+    });
+    expect(posts(calls, 'PUT /api/journal/comments')[0]?.body).toMatchObject({
+      on: { target: 'work', lessonId: LESSON, workId: WORK, studentId: uid(101) },
+      body: 'Neat work.',
+    });
+  });
+
+  it('offers no comment to write on a lesson the reader may not enter, only one written, to read', async () => {
+    const grid = gridOf({ enters: false });
+    const second = grid.students[1];
+    if (second !== undefined) {
+      Object.assign(second, {
+        comments: [
+          {
+            id: uid(91),
+            target: 'mark',
+            studentId: second.id,
+            lessonId: LESSON,
+            workId: null,
+            body: 'Came late from the doctor.',
+            visibility: 'staff',
+            version: 1,
+            changedBy: 'Karimova Aziza',
+            changedAt: '2026-10-27T09:00:00.000Z',
+          },
+        ],
+      });
+    }
+    open({ enters: false }, { [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid) });
+    await section();
+    await waitFor(() => {
+      expect(commentButton(2)?.getAttribute('data-lesson-mode-comment')).toBe('written');
+    });
+    for (const n of [1, 3, 4, 5]) expect(commentButton(n)).toBeNull();
+  });
+
+  it('shows a row with a written comment apart from the others', async () => {
+    const grid = gridOf();
+    const second = grid.students[1];
+    if (second !== undefined) {
+      Object.assign(second, {
+        comments: [
+          {
+            id: uid(91),
+            target: 'mark',
+            studentId: second.id,
+            lessonId: LESSON,
+            workId: null,
+            body: 'Came late from the doctor.',
+            visibility: 'staff',
+            version: 1,
+            changedBy: 'Karimova Aziza',
+            changedAt: '2026-10-27T09:00:00.000Z',
+          },
+        ],
+      });
+    }
+    open({}, { [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid) });
+    await section();
+    await waitFor(() => {
+      expect(commentButton(2)?.getAttribute('data-lesson-mode-comment')).toBe('written');
+    });
+    expect(commentButton(1)?.getAttribute('data-lesson-mode-comment')).toBe('none');
   });
 });

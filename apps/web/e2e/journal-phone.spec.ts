@@ -171,6 +171,26 @@ test('a teacher enters a lesson on a phone: tabs, words, works and saves that mo
     await expect(word(page, name, text)).toHaveAttribute('aria-pressed', 'true');
   }
 
+  // Comments on a phone (owner, 4 December 2026): a quiet button at the end of each name's line,
+  // a finger's size; it opens the comment window of the mark, and a written comment shows dark.
+  // The exempt student has none (her row has no buttons at all, above).
+  const comment = row(page, 'Ergasheva').locator('[data-lesson-mode-comment]');
+  await expect(comment).toHaveAttribute('data-lesson-mode-comment', 'none');
+  expect((await comment.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await comment.click();
+  const commentDialog = page.getByRole('dialog');
+  const onMark = commentDialog.getByRole('region', { name: en.journal.comments.targets.mark });
+  await onMark.getByRole('textbox').fill('Was ill; the parents called.');
+  await onMark.getByRole('button', { name: en.journal.comments.save }).click();
+  await expect(comment).toHaveAttribute('data-lesson-mode-comment', 'written');
+  await commentDialog.getByRole('button', { name: en.app.close }).last().click();
+  await expect(commentDialog).toHaveCount(0);
+  await page.reload();
+  await expect(row(page, 'Ergasheva').locator('[data-lesson-mode-comment]')).toHaveAttribute(
+    'data-lesson-mode-comment',
+    'written',
+  );
+
   // An untouched tab makes no work.
   await page.getByRole('tab', { name: /^Homework/ }).click();
   await page.getByRole('tab', { name: /^Classwork/ }).click();

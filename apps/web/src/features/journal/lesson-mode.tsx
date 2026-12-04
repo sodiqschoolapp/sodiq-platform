@@ -568,8 +568,12 @@ function StudentLead({
   comment,
 }: {
   student: JournalStudent;
-  /** The comment of this row's cell, and how to open its window; none where comments are not offered. */
-  comment?: { cell: CommentCell; comments: CommentsInput } | undefined;
+  /**
+   * The comment of this row's cell, how to open its window, and whether the reader may write it
+   * (whoever may enter the mark or number, as the server decides): a row the reader may not enter
+   * offers only a comment already written, to read.
+   */
+  comment?: { cell: CommentCell; comments: CommentsInput; writes: boolean } | undefined;
 }) {
   const { t } = useTranslation();
   const has =
@@ -586,7 +590,7 @@ function StudentLead({
       <span className="line-clamp-2 min-w-0 font-medium break-normal" data-student-name="true">
         {student.lastName} {student.firstName}
       </span>
-      {comment !== undefined && (
+      {comment !== undefined && (has || comment.writes) && (
         // The comment of the row's mark or number, at the end of the name's line on every tab:
         // quiet, a muted icon on no fill, so the names and marks lead (owner, 4 December 2026: "a
         // bit eye catching"); a row with a comment shows its icon in the text colour.
@@ -726,12 +730,14 @@ function AttendanceTab({
               <StudentLead
                 student={student}
                 comment={
-                  comments === undefined
+                  // An exempt student has no buttons on the row (`07`, Lesson mode), a comment's included.
+                  comments === undefined || exempt !== null
                     ? undefined
                     : {
                         // The attendance mark's comment; its window also shows the lesson's note.
                         cell: { target: 'mark', lessonId: lesson.id, studentId: student.id },
                         comments,
+                        writes: marks,
                       }
                 }
               />
@@ -1013,7 +1019,7 @@ function WorkTab({
               <StudentLead
                 student={student}
                 comment={
-                  comments === undefined || work.id === null
+                  comments === undefined || work.id === null || (cell?.exempt ?? null) !== null
                     ? undefined
                     : {
                         // The number's comment; a work not stored yet has none (as in the grid).
@@ -1024,6 +1030,7 @@ function WorkTab({
                           studentId: student.id,
                         },
                         comments,
+                        writes: enters,
                       }
                 }
               />
