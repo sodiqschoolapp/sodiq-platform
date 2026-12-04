@@ -1377,8 +1377,10 @@ describe('task 11.44: the topic saved while typing', () => {
     });
     expect((field() as HTMLInputElement).value).toBe('Percent');
     expect(window.sessionStorage.getItem(KEY)).not.toBeNull();
-    // The banner of the top bar says a save failed (the warning before leaving follows it).
-    expect(screen.getByRole('button', { name: en.unsent.failed })).toBeTruthy();
+    // The banner of the top bar says a save failed (the warning before leaving follows it). It is
+    // drawn a render after the field: the field's state reaches the unsent store in an effect
+    // (CI of pull request #452 read it before that render).
+    expect(await screen.findByRole('button', { name: en.unsent.failed })).toBeTruthy();
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: en.journal.lessonMode.topicState.retry }));
     await waitFor(() => {
