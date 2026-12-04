@@ -177,7 +177,14 @@ export const portalOutcomeSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('exempt') }),
   z.strictObject({ kind: z.literal('not_assessed') }),
   z.strictObject({ kind: z.literal('no_result') }),
+  /**
+   * Task 11.29: "not placed, no lessons" (`07`, Exemptions). Whether the Academic Vice Principal
+   * still has to decide it (`undecided`) is a step of closing, not sent to families.
+   */
+  z.strictObject({ kind: z.literal('not_placed') }),
 ]);
+
+export type PortalOutcome = z.infer<typeof portalOutcomeSchema>;
 
 /** The figures of one subject in the quarter shown, as the staff Results tab answers them. */
 export const portalFiguresSchema = z.strictObject({
@@ -206,7 +213,14 @@ export const portalYearSchema = z.discriminatedUnion('kind', [
     basedOn: z.int().min(1).max(4),
   }),
   z.strictObject({ kind: z.literal('no_result') }),
+  /**
+   * Task 11.29: no year number while a quarter "not placed, no lessons" is undecided. Which
+   * quarters wait is a step of closing, not sent to families.
+   */
+  z.strictObject({ kind: z.literal('decision_missing') }),
 ]);
+
+export type PortalYear = z.infer<typeof portalYearSchema>;
 
 export const PORTAL_WORK_KINDS = ['classwork', 'homework'] as const;
 

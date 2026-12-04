@@ -303,6 +303,30 @@ describe('the daily view of the grades', () => {
 });
 
 describe('the row of a subject', () => {
+  // Task 11.29 (`07`, Exemptions): a quarter "not placed, no lessons" and the year waiting for
+  // its decision, in the staff page's own words (Sentry SODIQ-PRODUCTION-6).
+  it('says "Not placed, no lessons" for a child in no group, and no year number while it waits', async () => {
+    const open = GRADES(false);
+    portal('en', false, {
+      ...open,
+      subjects: open.subjects.map((one) =>
+        one.figures === null
+          ? one
+          : {
+              ...one,
+              figures: { ...one.figures, outcome: { kind: 'not_placed' } },
+              year: { kind: 'decision_missing' },
+            },
+      ),
+    });
+    renderApp(`/portal/${ANVAR}/grades?view=quarter`);
+    await screen.findByText(en.portal.grades.provisional);
+    const row = document.querySelector(`[data-subject-row="${maths.id}"]`);
+    expect(row?.querySelector('[data-result]')?.textContent).toBe(en.results.notPlacedNoLessons);
+    const card = await openRow(maths.id);
+    expect(within(card).getByText(en.portal.grades.yearNone)).toBeDefined();
+  });
+
   it('says when a result comes from attendance alone, and says nothing for a final result', async () => {
     const open = GRADES(false);
     portal('en', false, {

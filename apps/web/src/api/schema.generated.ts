@@ -216008,6 +216008,9 @@ export interface operations {
                                 } | {
                                     /** @enum {string} */
                                     kind: "no_result";
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "not_placed";
                                 };
                                 basedOn: {
                                     expected: number;
@@ -216030,6 +216033,9 @@ export interface operations {
                             } | {
                                 /** @enum {string} */
                                 kind: "no_result";
+                            } | {
+                                /** @enum {string} */
+                                kind: "decision_missing";
                             }) | null;
                             scores: {
                                 /** Format: date */
