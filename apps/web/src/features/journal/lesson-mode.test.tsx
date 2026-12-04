@@ -1614,6 +1614,47 @@ describe('comments on a phone (owner, 4 December 2026)', () => {
     for (const n of [1, 3, 4, 5]) expect(commentButton(n)).toBeNull();
   });
 
+  it.each([
+    ['an enterable lesson', true],
+    ['a lesson the reader may not enter', false],
+  ])(
+    "counts the lesson's note alone as a comment written, on %s (review of #447, finding 1)",
+    async (_name, enters) => {
+      const grid = gridOf({ enters });
+      const second = grid.students[1];
+      if (second !== undefined) {
+        Object.assign(second, {
+          comments: [
+            {
+              id: uid(92),
+              target: 'note',
+              studentId: second.id,
+              lessonId: LESSON,
+              workId: null,
+              body: 'Brought a letter from home.',
+              visibility: 'staff',
+              version: 1,
+              changedBy: 'Karimova Aziza',
+              changedAt: '2026-10-27T09:00:00.000Z',
+            },
+          ],
+        });
+      }
+      open({ enters }, { [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid) });
+      await section();
+      await waitFor(() => {
+        expect(commentButton(2)?.getAttribute('data-lesson-mode-comment')).toBe('written');
+      });
+      fireEvent.click(commentButton(2) as HTMLElement);
+      const dialog = await screen.findByRole('dialog');
+      const note = within(dialog).getByRole('region', { name: en.journal.comments.targets.note });
+      expect(within(note).getByRole('textbox')).toHaveProperty(
+        'value',
+        'Brought a letter from home.',
+      );
+    },
+  );
+
   it('shows a row with a written comment apart from the others', async () => {
     const grid = gridOf();
     const second = grid.students[1];

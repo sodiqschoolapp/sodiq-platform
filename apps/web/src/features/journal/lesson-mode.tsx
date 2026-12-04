@@ -571,13 +571,19 @@ function StudentLead({
   /**
    * The comment of this row's cell, how to open its window, and whether the reader may write it
    * (whoever may enter the mark or number, as the server decides): a row the reader may not enter
-   * offers only a comment already written, to read.
+   * offers only a comment already written, to read. `also`: the other cells its window shows (the
+   * lesson's note beside the mark's comment), which count as written too, as in the grid.
    */
-  comment?: { cell: CommentCell; comments: CommentsInput; writes: boolean } | undefined;
+  comment?:
+    | { cell: CommentCell; also?: CommentCell[]; comments: CommentsInput; writes: boolean }
+    | undefined;
 }) {
   const { t } = useTranslation();
   const has =
-    comment !== undefined && (comment.comments.commentOn(comment.cell)?.body ?? null) !== null;
+    comment !== undefined &&
+    [comment.cell, ...(comment.also ?? [])].some(
+      (one) => (comment.comments.commentOn(one)?.body ?? null) !== null,
+    );
   return (
     <span className="flex min-w-0 items-center gap-2">
       <span
@@ -736,6 +742,9 @@ function AttendanceTab({
                     : {
                         // The attendance mark's comment; its window also shows the lesson's note.
                         cell: { target: 'mark', lessonId: lesson.id, studentId: student.id },
+                        // The window shows the lesson's note too: a note alone is a comment written
+                        // (the review of pull request #447, finding 1; the grid's mark, task 8.2).
+                        also: [{ target: 'note', lessonId: lesson.id, studentId: student.id }],
                         comments,
                         writes: marks,
                       }
