@@ -5173,6 +5173,20 @@ export const en = {
     },
     // The teaching home as design D (task 11.45).
     teachingDay: {
+      // Design D on both sizes (owner, 4 December 2026).
+      nowShort: 'Now',
+      notStartedShort: 'Not started',
+      myWeek: 'My timetable for the week',
+      todayAt: 'Today {{time}}',
+      tomorrowAt: 'Tomorrow {{time}}',
+      unfinishedNote_one: '{{count}} lesson · soonest to lock first',
+      unfinishedNote_other: '{{count}} lessons · soonest to lock first',
+      moreLater_one: '+ {{count}} more · locks after {{date}}',
+      moreLater_other: '+ {{count}} more · lock after {{date}}',
+      lockedRowNote: 'Changes only after an approved request',
+      tomorrowLine_one: '{{count}} lesson · {{from}}–{{to}}',
+      tomorrowLine_other: '{{count}} lessons · {{from}}–{{to}}',
+      tomorrowShort: 'Tomorrow',
       quarterLeft_one: 'Quarter {{number}} ends on {{date}} · {{count}} school day left',
       quarterLeft_other: 'Quarter {{number}} ends on {{date}} · {{count}} school days left',
       holidays: 'Holidays',

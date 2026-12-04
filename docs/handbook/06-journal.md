@@ -82,7 +82,7 @@ There is no lesson score column (Oʻrt / Ср. / Avg) and a subject has no daily
 9. A lesson the person may only read shows the same tabs with the marks and numbers as text.
 10. **Comments** (owner, 4 December 2026). At the end of each student's name line is a small grey comment button. Tap it to write a comment, as on a computer: in **Davomat** it opens the comment on the student's mark (**Davomat belgisiga izoh**; the mark must be entered first) and the general note for the lesson (**Dars uchun qayd**); in **Sinf ishi** or **Uy ishi** it opens the comment on the student's number in the work shown. Each comment is **Faqat xodimlar** (staff only) or **Ota-onalarga koʻrinadi** (visible to parents). A student who has a comment (in **Davomat**: on the mark, or a note for the lesson) shows the button dark, as a speech bubble. An exempt student has no button; on a lesson the person may only read, only a comment already written shows, to read it.
 
-**The teaching home on a phone.** Today's lessons are a list of cards: the lesson of the day and the time, the class or group and the subject, the room, the status, and **Jurnalni ochish** across the card. The lesson happening now has the light "today" colour, and its button is orange and pulses gently. The week is a list by day.
+**The teaching home on a phone.** Today's lessons are rows, as design D (4 December 2026): the soat over its time, the class or group, the subject and the room, a short state at the right with "›", and what is missing in a small line under the lesson; the lesson happening now has the light "today" colour. A tap on a row opens its journal at the lesson. The whole home on a phone is in `05-teaching-load-and-timetable.md`, The teacher's home page.
 
 ## Lesson status
 

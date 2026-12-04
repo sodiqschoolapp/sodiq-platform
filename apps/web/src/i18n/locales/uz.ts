@@ -5223,6 +5223,20 @@ export const uz: Texts<'one' | 'other'> = {
     },
     // Oʻqituvchining bosh sahifasi, D varianti (11.45-vazifa).
     teachingDay: {
+      // Design D on both sizes (owner, 4 December 2026).
+      nowShort: 'Hozir',
+      notStartedShort: 'Kiritilmagan',
+      myWeek: 'Haftalik dars jadvalim',
+      todayAt: 'Bugun {{time}}',
+      tomorrowAt: 'Ertaga {{time}}',
+      unfinishedNote_one: '{{count}} ta dars · avval yopiladigani birinchi',
+      unfinishedNote_other: '{{count}} ta dars · avval yopiladigani birinchi',
+      moreLater_one: '+ yana {{count}} ta · {{date}} dan keyin yopiladi',
+      moreLater_other: '+ yana {{count}} ta · {{date}} dan keyin yopiladi',
+      lockedRowNote: 'Faqat tasdiqlangan soʻrovdan keyin oʻzgartiriladi',
+      tomorrowLine_one: '{{count}} ta dars · {{from}}–{{to}}',
+      tomorrowLine_other: '{{count}} ta dars · {{from}}–{{to}}',
+      tomorrowShort: 'Ertaga',
       quarterLeft_one: '{{number}}-chorak {{date}} kuni tugaydi · {{count}} oʻquv kuni qoldi',
       quarterLeft_other: '{{number}}-chorak {{date}} kuni tugaydi · {{count}} oʻquv kuni qoldi',
       holidays: 'Taʼtil',

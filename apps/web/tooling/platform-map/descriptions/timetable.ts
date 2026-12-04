@@ -1,5 +1,7 @@
 /** Task 11.19: the descriptions of the map of the platform, timetable. */
 export const DESCRIPTIONS: Readonly<Record<string, string>> = {
+  'features/timetable/teaching-home-parts.tsx#button:home.teachingDay.moreLater':
+    'On a phone, shows the unfinished lessons that neither lock soon nor are locked, folded into one row.',
   'features/timetable/absence-form.tsx#field:timetable.absences.firstDay':
     'Holds the first day of the absence; it starts as today.',
   'features/timetable/absence-form.tsx#field:timetable.absences.firstDay:2':

@@ -385,31 +385,32 @@ describe('the teaching home page (design D)', () => {
     }
   });
 
-  it('writes the date and the quarter’s end with the school days left beside the title, and "Holidays" outside a quarter', async () => {
+  it('titles the page with the date, the quarter’s end with the school days left under it, and "Holidays" outside a quarter (design D)', async () => {
     let quarter: TeachingHome['quarter'] = {
       number: 2,
       endDate: '2026-12-26',
       schoolDaysLeft: 17,
     };
     const calls = openHome(() => json(homeOf({ quarter })));
-    const fact = await waitFor(() => {
-      const found = document.querySelector('[data-page-fact]');
+    const under = await waitFor(() => {
+      const found = document.querySelector('[data-page-under]');
       expect(found).not.toBeNull();
       return found as HTMLElement;
     });
-    expect(fact.textContent).toBe(
-      'Monday, 19 October · Quarter 2 ends on 26 December · 17 school days left',
-    );
+    expect(under.textContent).toBe('Quarter 2 ends on 26 December · 17 school days left');
+    // The date shown as the title; the heading stays the page's name for a screen reader.
+    expect(document.querySelector('[data-page-shown]')?.textContent).toBe('Monday, 19 October');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(en.home.title);
     expect(document.querySelectorAll('h1')).toHaveLength(1);
-    // "My timetable" among the related pages: the week is on the views page.
-    const related = screen.getByRole('link', { name: en.home.teachingDay.myTimetable });
-    expect(related.getAttribute('href')).toBe('/timetable/views');
+    // "My timetable for the week" and the announcements, quiet links at the right (design D).
+    const week = screen.getByRole('link', { name: en.home.teachingDay.myWeek });
+    expect(week.getAttribute('href')).toBe('/timetable/views');
+    expect(week.closest('[data-home-links]')?.textContent).toContain(en.announcements.title);
     quarter = null;
     await calls.shell.queryClient.invalidateQueries();
     await waitFor(() => {
-      expect(document.querySelector('[data-page-fact]')?.textContent).toBe(
-        `Monday, 19 October · ${en.home.teachingDay.holidays}`,
+      expect(document.querySelector('[data-page-under]')?.textContent).toBe(
+        en.home.teachingDay.holidays,
       );
     });
   });
@@ -418,12 +419,11 @@ describe('the teaching home page (design D)', () => {
     setWindowWidth(390);
     openHome(() => json(homeOf({ quarter: null })));
     await waitFor(() => {
-      expect(document.querySelector('[data-page-fact]')).not.toBeNull();
+      expect(document.querySelector('[data-page-under]')).not.toBeNull();
     });
-    expect(screen.queryByRole('link', { name: en.home.teachingDay.myTimetable })).toBeNull();
-    // The announcements stay in the header's one row.
-    const row = document.querySelector('[data-related-pages]');
-    expect(row?.textContent).toContain(en.announcements.title);
+    expect(screen.queryByRole('link', { name: en.home.teachingDay.myWeek })).toBeNull();
+    // The announcements stay among the header's links.
+    expect(document.querySelector('[data-home-links]')?.textContent).toBe(en.announcements.title);
   });
 
   it('shows a failure with a retry, and the Tutor gets the same part with the exempt students', async () => {
@@ -508,11 +508,20 @@ describe('the teaching home page (design D)', () => {
     expect(summary.closest('[data-home-today]')).not.toBeNull();
     await waitFor(() => {
       expect(
-        [...document.querySelectorAll('[data-home-today] [data-status]')].map(
+        [...document.querySelectorAll('[data-home-today] [data-status] > span:first-child')].map(
           (one) => one.textContent,
         ),
       ).toEqual(['Complete', 'Attendance of 2 students, 4 numbers, Topic']);
     });
+    // On a phone (design D): a short word at the right, what is missing under the lesson.
+    expect(
+      [...document.querySelectorAll('[data-home-today] [data-state-short]')].map(
+        (one) => one.textContent,
+      ),
+    ).toEqual(['Complete', en.journal.lessonStatus.in_progress, en.home.teachingDay.later]);
+    expect(document.querySelector('[data-home-today] [data-missing]')?.textContent).toBe(
+      'Attendance of 2 students, 4 numbers, Topic',
+    );
     // A lesson not started yet: "Later", no status.
     expect(document.querySelector(`[data-lesson="${uid(303)}"]`)?.textContent).toContain(
       en.home.teachingDay.later,
@@ -573,12 +582,16 @@ describe('the teaching home page (design D)', () => {
       expect(rows[0]?.textContent).toContain('15 October · 7 Oxford · Mathematics');
       expect(rows[0]?.textContent).toContain('4 numbers');
       // The red lock time follows the server's "about to lock", never the browser's clock.
-      expect(rows[0]?.querySelector('[data-about-to-lock]')?.textContent).toBe(
-        'Locks 20 Oct 2026, 23:59',
-      );
+      // Short, as design D: "Tomorrow 23:59", a weekday and date; the whole moment on hover.
+      const soon = rows[0]?.querySelector('[data-about-to-lock]');
+      expect(soon?.textContent).toBe('Tomorrow 23:59');
+      expect(soon?.getAttribute('title')).toBe('20 Oct 2026, 23:59');
       expect(rows[1]?.querySelector('[data-about-to-lock]')).toBeNull();
       expect(rows[1]?.textContent).toContain('Topic');
-      expect(rows[1]?.textContent).toContain('24 Oct 2026, 23:59');
+      expect(rows[1]?.textContent).toContain('Sat 24 October');
+      expect(part.querySelector('[data-home-unfinished-note]')?.textContent).toBe(
+        '3 lessons · soonest to lock first',
+      );
       // The rating exam's scores open the journal at its quarter.
       expect(rows[2]?.getAttribute('href')).toBe(
         `/journal/${uid(901)}?quarter=${uid(950)}&view=full`,
@@ -586,6 +599,52 @@ describe('the teaching home page (design D)', () => {
       expect(rows[2]?.textContent).toContain('Rating exam scores of 5 students');
       expect(document.querySelector('[data-locked-note]')).toBeNull();
       expect(document.querySelector('[data-ask-to-edit]')).toBeNull();
+    });
+
+    it('folds on a phone the lessons that neither lock soon nor are locked into one row, which opens them (design D)', async () => {
+      openHome(() =>
+        json(
+          homeOf({
+            unfinished: [
+              unfinished(1, { aboutToLock: true, locksAt: '2026-10-20T19:00:00.000Z' }),
+              unfinished(2),
+              unfinished(3),
+              unfinished(4),
+              unfinished(5, {
+                locked: true,
+                status: 'locked_incomplete',
+                locksAt: null,
+                canAsk: true,
+              }),
+            ],
+          }),
+        ),
+      );
+      const more = await screen.findByRole('button', { name: /^\+ 3 more · lock after / });
+      expect(more.textContent).toContain('23 October');
+      // Phone only: on a computer the table lists every lesson.
+      expect(more.closest('li')?.className).toContain('sm:hidden');
+      const rows = [...document.querySelectorAll<HTMLElement>('[data-home-unfinished] li')];
+      const hidden = rows.filter((one) => one.className.includes('max-sm:hidden'));
+      expect(
+        hidden.map((one) =>
+          one.querySelector('[data-unfinished]')?.getAttribute('data-unfinished'),
+        ),
+      ).toEqual([uid(502), uid(503), uid(504)]);
+      // The locked lesson says why in a line of its own on a phone.
+      expect(
+        document.querySelector(`[data-unfinished="${uid(505)}"] [data-locked-row-note]`)
+          ?.textContent,
+      ).toBe(en.home.teachingDay.lockedRowNote);
+      fireEvent.click(more);
+      await waitFor(() => {
+        expect(document.querySelector('[data-unfinished-more]')).toBeNull();
+      });
+      expect(
+        [...document.querySelectorAll('[data-home-unfinished] li')].some((one) =>
+          one.className.includes('max-sm:hidden'),
+        ),
+      ).toBe(false);
     });
 
     it('gives a locked lesson "Ask to edit" only where the server says the request is taken, and the note only then', async () => {
@@ -668,7 +727,11 @@ describe('the teaching home page (design D)', () => {
       const rows = [...part.querySelectorAll('[data-lesson]')];
       expect(rows.map((one) => one.getAttribute('data-lesson'))).toEqual([uid(301)]);
       expect(rows[0]?.textContent).toBe('1 08:007 Oxford · Mathematics · Room 12');
-      expect(part.querySelectorAll('a')).toHaveLength(0);
+      // The lessons link nowhere; on a phone one line opens the timetable at tomorrow (design D).
+      const links = [...part.querySelectorAll('a')];
+      expect(links.map((one) => one.getAttribute('data-home-tomorrow-line'))).toEqual(['true']);
+      expect(links[0]?.getAttribute('href')).toBe(`/timetable/views?date=${TOMORROW}`);
+      expect(links[0]?.textContent).toBe('Tomorrow · 1 lesson · 08:00–08:45');
       // Today has none: "No lessons today".
       expect(screen.getByText(en.home.lessons.noToday)).toBeDefined();
     });
