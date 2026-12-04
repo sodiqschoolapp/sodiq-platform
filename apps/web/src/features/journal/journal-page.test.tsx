@@ -1064,17 +1064,65 @@ describe('a journal', () => {
 });
 
 describe('the Journals page', () => {
-  it('lists the journals of the tab and opens one', async () => {
+  // Owner, 4 December 2026: classes and groups in one list, no tabs ("It is confusing the teachers").
+  it('lists the journals of classes and groups together, with no tabs', async () => {
     open(GRID, '/journal');
     await screen.findByRole('heading', { name: en.journal.page.title });
     await waitFor(() => {
-      expect(document.querySelectorAll('tbody tr')).toHaveLength(1);
+      expect(document.querySelectorAll('tbody tr')).toHaveLength(2);
     });
-    expect(document.querySelector('tbody tr')?.textContent).toContain('7 Oxford');
-    fireEvent.click(screen.getByRole('radio', { name: en.journal.page.groups }));
+    const units = [...document.querySelectorAll('tbody tr')].map(
+      (row) => row.querySelector('td')?.textContent,
+    );
+    expect(units).toEqual(['7 Oxford', '7-E-1']);
+    expect(screen.queryByRole('radiogroup', { name: en.journal.page.show })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Groups' })).toBeNull();
+    expect(
+      screen.getByRole('columnheader', { name: new RegExp(en.journal.page.unit) }),
+    ).toBeTruthy();
+  });
+
+  // Owner, 4 December 2026: "Filters should be hidden by default".
+  it('keeps the filters folded behind the Filters button until it is pressed', async () => {
+    open(GRID, '/journal');
     await waitFor(() => {
-      expect(document.querySelector('tbody tr')?.textContent).toContain('7-E-1');
+      expect(document.querySelectorAll('tbody tr')).toHaveLength(2);
     });
+    expect(screen.queryByRole('combobox', { name: en.journal.page.subject })).toBeNull();
+    const button = screen.getByRole('button', { name: en.list.filters });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(button);
+    expect(screen.getByRole('combobox', { name: en.journal.page.subject })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: en.journal.page.teacherFilter })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: en.journal.page.class })).toBeTruthy();
+  });
+
+  // Owner, 4 December 2026: a teacher is not offered the unlock requests for now.
+  it('offers the unlock requests to an Academic Vice Principal, not to a teacher', async () => {
+    const related = () =>
+      within(screen.getByRole('navigation', { name: en.layout.relatedPages }))
+        .getAllByRole('link')
+        .map((link) => link.textContent);
+    fakeApi({
+      'GET /api/auth/session': () =>
+        json(sessionOf({ assignments: [{ role: 'academic_vice_principal', branchId: NORTH.id }] })),
+      'GET /api/journal/journals': () => json(LIST),
+    });
+    renderApp('/journal', 'en');
+    await waitFor(() => {
+      expect(related()).toContain(en.journal.unlocks.title);
+    });
+    cleanup();
+    fakeApi({
+      'GET /api/auth/session': () =>
+        json(sessionOf({ assignments: [{ role: 'teacher', branchId: NORTH.id }] })),
+      'GET /api/journal/journals': () => json(LIST),
+    });
+    renderApp('/journal', 'en');
+    await waitFor(() => {
+      expect(document.querySelectorAll('tbody tr')).toHaveLength(2);
+    });
+    expect(screen.queryByRole('link', { name: en.journal.unlocks.title })).toBeNull();
   });
 });
 
@@ -1104,7 +1152,7 @@ describe('the Journals page filters', () => {
   it('lists the journals of another year', async () => {
     const calls = open(GRID, '/journal');
     await waitFor(() => {
-      expect(document.querySelectorAll('tbody tr')).toHaveLength(1);
+      expect(document.querySelectorAll('tbody tr')).toHaveLength(2);
     });
     fireEvent.change(screen.getByRole('combobox', { name: en.journal.page.year }), {
       target: { value: uid(41) },
@@ -1181,16 +1229,29 @@ describe('the Journals page by teacher and class', () => {
     within(screen.getByRole('main')).getByRole<HTMLSelectElement>('combobox', { name });
   const optionsOf = (name: string) => [...filter(name).options].map((one) => one.text);
   const address = (f: Record<string, string>) => encodeURIComponent(JSON.stringify(f));
+  /** The filters are folded behind their button (owner, 4 December 2026): open them. */
+  const openFilters = () => {
+    const button = within(screen.getByRole('main')).getByRole('button', {
+      name: new RegExp(`^${en.list.filters}`),
+    });
+    if (button.getAttribute('aria-expanded') !== 'true') fireEvent.click(button);
+  };
+  /** Every journal of `BY_TEACHER`, classes and groups in one list. */
+  const ALL = [
+    '7 Oxford · Mathematics · Karimova Aziza',
+    '7 Cambridge · Mathematics · Usmonov Jamshid',
+    '7 Cambridge · Physics · Karimova Aziza, Usmonov Jamshid',
+    '7-E-1 · Mathematics · Usmonov Jamshid',
+    '7-E-2 · Mathematics · Karimova Aziza',
+    '8-E-1 · Mathematics · Nazarova Dildora',
+  ];
 
-  it('names the teachers of each journal and filters by a teacher of either tab', async () => {
+  it('names the teachers of each journal and filters by a teacher of a class or a group', async () => {
     const { router } = openList('/journal');
     await waitFor(() => {
-      expect(drawn()).toEqual([
-        '7 Oxford · Mathematics · Karimova Aziza',
-        '7 Cambridge · Mathematics · Usmonov Jamshid',
-        '7 Cambridge · Physics · Karimova Aziza, Usmonov Jamshid',
-      ]);
+      expect(drawn()).toEqual(ALL);
     });
+    openFilters();
     // Every teacher of the year, those of the groups included.
     expect(optionsOf(en.journal.page.teacherFilter)).toEqual([
       en.list.all,
@@ -1203,49 +1264,28 @@ describe('the Journals page by teacher and class', () => {
       expect(drawn()).toEqual([
         '7 Oxford · Mathematics · Karimova Aziza',
         '7 Cambridge · Physics · Karimova Aziza, Usmonov Jamshid',
+        '7-E-2 · Mathematics · Karimova Aziza',
       ]);
     });
-    expect(router.state.location.search).toMatchObject({ f: { teacher: KARIMOVA.id } });
-    // The teacher stays chosen on the Groups tab.
-    fireEvent.click(screen.getByRole('radio', { name: en.journal.page.groups }));
-    await waitFor(() => {
-      expect(drawn()).toEqual(['7-E-2 · Mathematics · Karimova Aziza']);
-    });
-    expect(router.state.location.search).toMatchObject({
-      tab: 'group',
-      f: { teacher: KARIMOVA.id },
-    });
+    expect(router.state.location.search).toEqual({ f: { teacher: KARIMOVA.id } });
   });
 
-  it('reads the teacher from the address, and opens on Groups for a teacher of groups only', async () => {
-    openList(`/journal?f=${address({ teacher: USMONOV.id })}`);
-    await waitFor(() => {
-      expect(drawn()).toEqual([
-        '7 Cambridge · Mathematics · Usmonov Jamshid',
-        '7 Cambridge · Physics · Karimova Aziza, Usmonov Jamshid',
-      ]);
-    });
-    expect(filter(en.journal.page.teacherFilter).value).toBe(USMONOV.id);
-    cleanup();
-    const { router } = openList(`/journal?f=${address({ teacher: NAZAROVA.id })}`);
+  it('reads the teacher from the address, and an old address with a tab opens the one list', async () => {
+    openList(`/journal?f=${address({ teacher: NAZAROVA.id })}`);
     await waitFor(() => {
       expect(drawn()).toEqual(['8-E-1 · Mathematics · Nazarova Dildora']);
     });
+    // The filter in use is counted on the folded button.
     expect(
-      screen.getByRole<HTMLInputElement>('radio', { name: en.journal.page.groups }).checked,
-    ).toBe(true);
-    // The tab is written into the address: a class chosen next keeps the list on Groups.
+      screen.getByRole('button', { name: en.list.filtersInUse.replace('{{n}}', '1') }),
+    ).toBeTruthy();
+    openFilters();
+    expect(filter(en.journal.page.teacherFilter).value).toBe(NAZAROVA.id);
+    cleanup();
+    openList('/journal?tab=group');
     await waitFor(() => {
-      expect(router.state.location.search).toMatchObject({ tab: 'group' });
+      expect(drawn()).toEqual(ALL);
     });
-    fireEvent.change(filter(en.journal.page.class), { target: { value: LOTUS.id } });
-    await waitFor(() => {
-      expect(router.state.location.search).toEqual({
-        tab: 'group',
-        f: { teacher: NAZAROVA.id, class: LOTUS.id },
-      });
-    });
-    expect(drawn()).toEqual(['8-E-1 · Mathematics · Nazarova Dildora']);
   });
 
   it('shows My journals and My class in one tap for a teacher who is a Tutor (owner, 3 December 2026)', async () => {
@@ -1266,19 +1306,26 @@ describe('the Journals page by teacher and class', () => {
       expect(drawn()).toEqual([
         '7 Cambridge · Mathematics · Usmonov Jamshid',
         '7 Cambridge · Physics · Karimova Aziza, Usmonov Jamshid',
+        '7-E-1 · Mathematics · Usmonov Jamshid',
       ]);
     });
     expect(router.state.location.search).toEqual({ f: { teacher: USMONOV.id } });
-    // My class takes the teacher away: every journal of the class, whoever teaches it.
+    // My class takes the teacher away: every journal of the class, whoever teaches it, the
+    // groups that draw from it included.
     fireEvent.click(choice(en.journal.page.myClass));
     await waitFor(() => {
-      expect(drawn()).toEqual(['7 Oxford · Mathematics · Karimova Aziza']);
+      expect(drawn()).toEqual([
+        '7 Oxford · Mathematics · Karimova Aziza',
+        '7-E-1 · Mathematics · Usmonov Jamshid',
+        '7-E-2 · Mathematics · Karimova Aziza',
+      ]);
     });
     expect(router.state.location.search).toEqual({ f: { class: OXFORD.id } });
+    openFilters();
     expect(filter(en.journal.page.class).value).toBe(OXFORD.id);
     fireEvent.click(choice(en.journal.page.allJournals));
     await waitFor(() => {
-      expect(drawn()).toHaveLength(3);
+      expect(drawn()).toHaveLength(6);
     });
     expect(router.state.location.search).toEqual({});
   });
@@ -1286,46 +1333,49 @@ describe('the Journals page by teacher and class', () => {
   it('offers no My journals or My class to a reader with neither', async () => {
     openList('/journal');
     await waitFor(() => {
+      expect(drawn()).toHaveLength(6);
+    });
+    expect(screen.queryByRole('radiogroup', { name: en.journal.page.show })).toBeNull();
+  });
+
+  // Owner, 4 December 2026: "Barcha jurnallar should appear only when there are journals of
+  // other teachers"; a teacher who sees only their own journals needs no choice.
+  it('offers no All journals or My journals to a teacher whose list holds only their own', async () => {
+    openList('/journal', {
+      ...BY_TEACHER,
+      own: { teacherId: KARIMOVA.id, classIds: [] },
+      journals: BY_TEACHER.journals.filter((row) =>
+        row.teachers.some((one) => one.id === KARIMOVA.id),
+      ),
+    });
+    await waitFor(() => {
       expect(drawn()).toHaveLength(3);
     });
     expect(screen.queryByRole('radiogroup', { name: en.journal.page.show })).toBeNull();
   });
 
-  it('filters the Classes tab by a class listed there', async () => {
+  it('filters by a class: its journals and those of the groups that draw from it', async () => {
     const { router } = openList('/journal');
     await waitFor(() => {
-      expect(drawn()).toHaveLength(3);
+      expect(drawn()).toHaveLength(6);
     });
-    expect(optionsOf(en.journal.page.class)).toEqual([en.list.all, '7 Cambridge', '7 Oxford']);
-    fireEvent.change(filter(en.journal.page.class), { target: { value: CAMBRIDGE.id } });
-    await waitFor(() => {
-      expect(drawn()).toEqual([
-        '7 Cambridge · Mathematics · Usmonov Jamshid',
-        '7 Cambridge · Physics · Karimova Aziza, Usmonov Jamshid',
-      ]);
-    });
-    expect(router.state.location.search).toMatchObject({ f: { class: CAMBRIDGE.id } });
-  });
-
-  it('keeps on the Groups tab the groups that draw students from the class', async () => {
-    openList(`/journal?tab=group&f=${address({ class: OXFORD.id })}`);
-    await waitFor(() => {
-      expect(drawn()).toEqual([
-        '7-E-1 · Mathematics · Usmonov Jamshid',
-        '7-E-2 · Mathematics · Karimova Aziza',
-      ]);
-    });
-    // The classes the groups draw from.
+    openFilters();
+    // The classes of the classes' journals and those the groups draw from.
     expect(optionsOf(en.journal.page.class)).toEqual([
       en.list.all,
       '7 Cambridge',
       '7 Oxford',
       '8 Lotus',
     ]);
-    fireEvent.change(filter(en.journal.page.class), { target: { value: LOTUS.id } });
+    fireEvent.change(filter(en.journal.page.class), { target: { value: CAMBRIDGE.id } });
     await waitFor(() => {
-      expect(drawn()).toEqual(['8-E-1 · Mathematics · Nazarova Dildora']);
+      expect(drawn()).toEqual([
+        '7 Cambridge · Mathematics · Usmonov Jamshid',
+        '7 Cambridge · Physics · Karimova Aziza, Usmonov Jamshid',
+        '7-E-1 · Mathematics · Usmonov Jamshid',
+      ]);
     });
+    expect(router.state.location.search).toMatchObject({ f: { class: CAMBRIDGE.id } });
   });
 
   it("links the teacher's name in a journal's header to their journals of the journal's year", async () => {
@@ -1344,10 +1394,11 @@ describe('the Journals page by teacher and class', () => {
       expect(router.state.location.pathname).toBe('/journal');
     });
     expect(router.state.location.search).toEqual(search);
-    // The journals of the teacher only: 7-E-1 on the Groups tab is another teacher's.
+    // The journals of the teacher only: the group 7-E-1 is another teacher's.
     await waitFor(() => {
       expect(drawn()).toEqual(['7 Oxford · Mathematics · Karimova Aziza']);
     });
+    openFilters();
     expect(filter(en.journal.page.teacherFilter).value).toBe(KARIMOVA.id);
   });
 });

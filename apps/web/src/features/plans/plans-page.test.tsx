@@ -1,5 +1,5 @@
 import type { Plan, PlanItem, PlanList, PlanRequest, PlanWindows } from '@sodiq/shared';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
@@ -213,6 +213,29 @@ describe('Lesson plans', () => {
     expect(row?.textContent).toContain('7 Oxford');
     expect(row?.textContent).toContain('2 rows without a topic');
     expect(row?.textContent).toContain(en.plans.state.not_started);
+  });
+
+  // Owner, 4 December 2026: the plan windows and the masters are not offered to a teacher for
+  // now ("it distracts them"); a Head Teacher keeps both links.
+  it('offers the plan windows and the masters to a Head Teacher, not to a teacher', async () => {
+    const related = () => screen.queryByRole('navigation', { name: en.layout.relatedPages });
+    const links = () =>
+      within(related() ?? document.createElement('nav'))
+        .queryAllByRole('link')
+        .map((link) => link.textContent);
+    open({ role: 'head_teacher' });
+    await waitFor(() => {
+      expect(links()).toEqual(
+        expect.arrayContaining([en.plans.windows.title, en.plans.masters.title]),
+      );
+    });
+    cleanup();
+    open();
+    await waitFor(() => {
+      expect(rows()).toHaveLength(1);
+    });
+    expect(links()).not.toContain(en.plans.windows.title);
+    expect(links()).not.toContain(en.plans.masters.title);
   });
 
   it('shows the states in Russian', async () => {

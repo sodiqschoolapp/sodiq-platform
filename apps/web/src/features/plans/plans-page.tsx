@@ -44,15 +44,17 @@ export function PlansPage(): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const search: PlansSearch = useSearch({ from: '/app/plans' });
-  const { branchId } = useView();
+  const { branchId, role } = useView();
+  // Owner, 4 December 2026: the plan windows and the masters are not offered to a teacher for
+  // now ("it distracts them"); the other roles keep the links, and the pages their addresses.
+  const teacher = role === 'teacher';
   const list = useQuery(plansQuery(branchId, search.year ?? null));
-  const mayWindows = useMayView('plan_windows');
+  const mayWindows = useMayView('plan_windows') && !teacher;
   const mayDecide = useMayView('plan_requests', 'edit');
   // Task 8.8: the plan reports (decision 1).
   const mayReports = useMayView('plan_reports');
   // Task 7.3: the masters for every reader of them; the parallel classes for the roles that oversee a subject.
-  const mayMasters = useMayView('plan_masters');
-  const { role } = useView();
+  const mayMasters = useMayView('plan_masters') && !teacher;
   const parallel = role !== null && PARALLEL_ROLES.includes(role);
   const language = i18n.language;
   const tab = search.tab ?? 'class';
