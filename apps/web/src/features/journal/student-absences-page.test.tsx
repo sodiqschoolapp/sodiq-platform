@@ -36,6 +36,12 @@ const ANSWER: StudentAbsences = {
           subject: { uz: 'Matematika', ru: 'Математика', en: 'Mathematics' },
           mark: 0,
         },
+        {
+          id: uid(61),
+          start: 535,
+          subject: { uz: 'Fizika', ru: 'Физика', en: 'Physics' },
+          mark: 3,
+        },
       ],
       presentEarlier: true,
       reason: null,
@@ -103,7 +109,12 @@ describe('Student absences', () => {
     });
     const [first, second] = rows();
     expect(first?.textContent).toContain('Zokirov');
-    expect(first?.textContent).toContain('08:00 Mathematics (0)');
+    // The mark's word, not its code (owner, 4 December 2026).
+    expect(first?.textContent).toContain(
+      `08:00 Mathematics (${en.journal.lessonMode.marks.absent})`,
+    );
+    expect(first?.textContent).toContain(`08:55 Physics (${en.journal.lessonMode.marks.skipped})`);
+    expect(first?.textContent).not.toContain('(0)');
     expect(first?.textContent).toContain(en.journal.absences.atSchoolEarlier);
     expect(first?.textContent).toContain(en.journal.absences.none);
     expect(second?.textContent).toContain(en.journal.absences.categories.family);

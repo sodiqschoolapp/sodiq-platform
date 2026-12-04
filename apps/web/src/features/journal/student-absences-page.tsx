@@ -112,7 +112,16 @@ export function StudentAbsencesPage(): React.JSX.Element {
         header: t('journal.absences.lessons'),
         cell: (row) =>
           row.lessons
-            .map((one) => `${timeText(one.start)} ${subject(one.subject)} (${String(one.mark)})`)
+            // The mark's word, not its code: Kelmadi (0) or Kirmadi (3) (owner, 4 December 2026:
+            // "how can I know what type of absence are these?").
+            .map(
+              (one) =>
+                `${timeText(one.start)} ${subject(one.subject)} (${t(
+                  one.mark === 0
+                    ? 'journal.lessonMode.marks.absent'
+                    : 'journal.lessonMode.marks.skipped',
+                )})`,
+            )
             .join(', '),
       },
       {
