@@ -2,6 +2,17 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 4 December 2026: three faults of production found in Sentry (owner's report, not a build-plan task)
+
+- Built: the portal's Grades page answers a quarter "not placed, no lessons" and a year waiting for its decision (`portalOutcomeOf`, `portalYearOf` in `portal/portal-outcomes.ts`; `portalOutcomeSchema`, `portalYearSchema`); it answered 500 for every child in no group of a subject. The page is never handed to a browser's own translation (`translate="no"`). Every portal page inside the mini app loads Telegram's script (`PortalFrame`).
+- Tests: `portal-grades.test.ts` (a child in no group of a subject, through the route: 500 before the fix), `portal-outcomes.test.ts`, `portal-grades-pages.test.tsx` (the row and the year; Telegram's script in and outside the mini app), `tooling/no-page-translation.test.ts`.
+- Left out: the "Script error." issues are filtered in Sentry by the owner, not in code. The `TelegramGameProxy` error of Telegram's in-app browser (not the mini app) may stay.
+
+The next sessions must know:
+
+- A new kind of the staff results (`quarterOutcomeShownSchema`, the year) fails the type-check of `portal-outcomes.ts` until the portal answers it; give families the staff page's words without the steps of closing.
+- Sentry and Grafana can be read from a cloud session of this environment with the owner's read-only tokens (hosts `abbos-mavlonov.sentry.io` and the Grafana stack); the web app's reports carry no browser and no breadcrumbs by design (`reporting.ts`).
+
 ## 3 December 2026: Tutors and Class teachers, own class and not the whole school (task 11.48)
 
 - Built: the whole school's timetable views (day, week, Print, PDF, Excel) only for the whole-branch roles and the Head Tutor (`scopeOf` of `views.service.ts`); a Tutor or Class teacher keeps own class and own teacher view, and "School" is not offered. `listsBranchStudents` is now the class-wide roles only: a Tutor or Class teacher lists the students of own classes (acting class while acting) and, when they also teach, the students taught with the Basic fields; the no-class counter and other classes' photos are refused. The list answers `listScope` (`branch`, `own_classes`, `taught`) in place of `taughtOnly`; the empty text for a Tutor. Handbook `03` and `05`.
