@@ -587,12 +587,16 @@ function StudentLead({
         {student.lastName} {student.firstName}
       </span>
       {comment !== undefined && (
-        // The comment of the row's mark or number, at the end of the name's line on every tab;
-        // a comment written shows as a filled mark (owner, 4 December 2026).
+        // The comment of the row's mark or number, at the end of the name's line on every tab:
+        // quiet, a muted icon on no fill, so the names and marks lead (owner, 4 December 2026: "a
+        // bit eye catching"); a row with a comment shows its icon in the text colour.
         <Button
-          variant={has ? 'secondary' : 'ghost'}
+          variant="ghost"
           size="icon"
-          className="ml-auto shrink-0"
+          className={cn(
+            'ml-auto shrink-0 [&_svg]:size-5',
+            has ? 'text-foreground' : 'text-muted-foreground',
+          )}
           aria-label={t('journal.lessonMode.comment', {
             name: `${student.lastName} ${student.firstName}`,
           })}
