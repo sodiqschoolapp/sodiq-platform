@@ -449,6 +449,15 @@ export const JOURNAL_SCOPES: RouteScopes = {
           ABSENCES,
           'lists the days with a 0 or 3 or a reason, marks a 0 after being at school, and limits a %s to own classes',
         ),
+        // Task 11.49: All classes, a Tutor's own classes only.
+        at(
+          ABSENCES,
+          'gives a Tutor of two classes both, and never another class, another branch or an ended row',
+        ),
+        at(
+          ABSENCES,
+          'puts each day under the class of that date, and leaves out a day in a class the Tutor does not tutor',
+        ),
       ],
     },
   ],

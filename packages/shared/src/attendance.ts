@@ -161,8 +161,10 @@ export const STUDENT_ABSENCES_MAX_DAYS = 31;
 const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86_400_000;
 
 /**
- * Without a class: the first the reader may choose; without dates: Monday of
- * this week to today (decision 13). The dates come together or not at all.
+ * Without a class: every class the reader may read (task 11.49, All classes),
+ * or the one class of a Tutor or Class teacher of one class; without dates:
+ * Monday of this week to today (decision 13). The dates come together or not
+ * at all. A `strictObject`: a misspelled field is refused, never dropped.
  */
 export const studentAbsencesQuerySchema = z
   .strictObject({
@@ -249,6 +251,8 @@ export const studentAbsenceDaySchema = z.object({
     lastName: z.string(),
     paternalName: z.string().nullable(),
   }),
+  /** Task 11.49: the class of the student's membership on the date; the grade sorts it. */
+  class: z.object({ id: z.uuid(), name: z.string(), grade: z.int().min(0) }),
   date: schoolDateSchema,
   /** The held lessons of the day marked 0 or 3, in their order. */
   lessons: z.array(
@@ -270,7 +274,7 @@ export const studentAbsenceDaySchema = z.object({
 export type StudentAbsenceDay = z.infer<typeof studentAbsenceDaySchema>;
 
 export const studentAbsencesSchema = z.object({
-  /** The class shown, `null` when the reader has none to choose. */
+  /** The class shown; `null`: All classes (task 11.49), or none when `classes` is empty. */
   classId: z.uuid().nullable(),
   from: schoolDateSchema,
   to: schoolDateSchema,
