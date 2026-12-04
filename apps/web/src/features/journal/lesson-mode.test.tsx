@@ -71,10 +71,12 @@ interface Seat {
   notGraded?: boolean;
   /** Task 11.43: a classwork number stored beside a 0 or 3 before 2 December 2026. */
   onAbsent?: boolean;
+  /** Outside the student's membership at the lesson (left, moved, or joined later), not exempt. */
+  closed?: boolean;
 }
 
 const cellOf = (seat: Seat, works: number) => ({
-  closed: seat.exempt !== undefined,
+  closed: seat.exempt !== undefined || seat.closed === true,
   open: false,
   exempt: seat.exempt ?? null,
   mark: seat.exempt === undefined ? seat.mark : null,
@@ -583,6 +585,32 @@ describe('attendance in words', () => {
     const row = rowOf(5);
     expect(within(row).queryAllByRole('button')).toHaveLength(0);
     expect(row.textContent).toContain(en.journal.lessonMode.exempt.temporary);
+  });
+
+  // Owner, 4 December 2026: on a phone every student who left showed "Closed" under their name;
+  // `07`, Exemptions: "the teacher works only with the students who are expected in the lesson".
+  it('leaves out a student with a closed cell, in every tab, and keeps one whose closed cell holds an entry', async () => {
+    open({
+      seats: [
+        { mark: 1 },
+        { mark: null, closed: true },
+        { mark: 1, closed: true },
+        { mark: null, closed: true },
+        { mark: null, exempt: 'temporary' },
+      ],
+      numbers: [1, null, null, 2, 3],
+    });
+    const part = await section();
+    const rows = () =>
+      [...part.querySelectorAll<HTMLElement>('[data-student]')].map((one) => one.dataset.student);
+    // The members, then the exempt, then those folded as left or moved, as the page orders them.
+    expect(rows()).toEqual([uid(101), uid(105), uid(103)]);
+    // "Closed" stays only on the kept row whose closed cell holds a mark.
+    expect(rowOf(1).textContent).not.toContain(en.journal.grid.closed);
+    expect(rowOf(5).textContent).not.toContain(en.journal.grid.closed);
+    expect(countOf('attendance')).toBe('1/1');
+    fireEvent.click(tab(/^Classwork/));
+    expect(rows()).toEqual([uid(101), uid(105), uid(103)]);
   });
 
   it('sends a mark that was not saved again on a tap, instead of clearing it', async () => {

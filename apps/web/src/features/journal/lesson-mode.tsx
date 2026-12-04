@@ -103,6 +103,18 @@ type Tab =
   | { key: string; kind: Kind; work: JournalWork; at: number; number: number }
   | { key: string; kind: Kind; work: null; number: number };
 
+/** Whether a student has a row in lesson mode at the lesson: an open cell, an exemption, or an entry. */
+const expectedAt = (student: JournalStudent, index: number) => {
+  const cell = student.cells[index];
+  if (cell === undefined) return false;
+  return (
+    !cell.closed ||
+    cell.exempt !== null ||
+    cell.mark !== null ||
+    cell.works.some((one) => one.score !== null || one.notGraded)
+  );
+};
+
 /** The students the counters count: an open cell, not exempt (`07`: "exempt students are not counted"). */
 const toMark = (student: JournalStudent, index: number) => {
   const cell = student.cells[index];
@@ -174,7 +186,7 @@ export function kindCount(
 export function LessonMode({
   grid,
   lesson: first,
-  students,
+  students: all,
   entry,
   works,
   edits,
@@ -222,6 +234,12 @@ export function LessonMode({
     );
   }
   const index = grid.lessons.indexOf(lesson);
+  // Only the students expected in the lesson (`07`, Exemptions: "the teacher works only with the
+  // students who are expected in the lesson"): a student who left, moved or joined later has a
+  // closed cell here and no row, as the grid folds them away (owner, 4 December 2026: every
+  // student who left showed "Closed" on a phone). An exempt student keeps their row with the kind
+  // (`07`, Lesson mode), and so does a closed cell that holds an entry.
+  const students = all.filter((one) => expectedAt(one, index));
   const before = grid.lessons[index - 1];
   const after = grid.lessons[index + 1];
   const moveTo = (other: JournalLesson) => {
