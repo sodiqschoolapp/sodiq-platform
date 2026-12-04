@@ -1,15 +1,16 @@
 import { listSearch, type ListSearch } from '@/components/list/list-state';
 
-/** The address of the Journals page (task 6.2): the list state, the tab and the year. */
+/**
+ * The address of the Journals page (task 6.2): the list state and the year. The tab of classes
+ * or groups went on 4 December 2026 (owner); an old address with `tab` opens the one list.
+ */
 export interface JournalsSearch extends ListSearch {
-  tab?: 'class' | 'group';
   year?: string;
 }
 
 /** `validateSearch` of the Journals page: each part only when it is well formed. */
 export function journalsSearch(search: Record<string, unknown>): JournalsSearch {
   const result: JournalsSearch = listSearch(search);
-  if (search.tab === 'class' || search.tab === 'group') result.tab = search.tab;
   if (typeof search.year === 'string' && search.year !== '') result.year = search.year;
   return result;
 }

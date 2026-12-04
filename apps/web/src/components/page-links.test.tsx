@@ -9,7 +9,7 @@ import { fakeApi, json, NORTH, renderApp, sessionOf } from '@/testing/render-app
 // secondary button, a fill, with the icon of the page and a chevron (docs/design-system.md,
 // This app, Links to other pages).
 
-function open(role: 'super_admin' | 'teacher', path: string) {
+function open(role: 'super_admin' | 'head_teacher' | 'teacher', path: string) {
   fakeApi({
     'GET /api/auth/session': () => json(sessionOf({ assignments: [{ role, branchId: NORTH.id }] })),
     'GET /api/journal/journals': () =>
@@ -72,14 +72,25 @@ describe('the related pages under a page title', () => {
   });
 
   it('leave out the pages the role does not see, with no empty place', async () => {
-    open('teacher', '/journal');
+    open('head_teacher', '/journal');
     const nav = await screen.findByRole('navigation', { name: en.layout.relatedPages });
     expect(
       within(nav)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual([en.journal.unlocks.title]);
-    expect(within(nav).getAllByRole('listitem')).toHaveLength(1);
+    ).toEqual([en.journal.unlocks.title, en.journal.discipline.title]);
+    expect(within(nav).getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  // Owner, 4 December 2026: the unlock requests are not offered to a teacher for now, which
+  // leaves a teacher no related page of the Journals page, and no empty region.
+  it('draw no region for a teacher on the Journals page', async () => {
+    open('teacher', '/journal');
+    await screen.findByRole('heading', { name: en.journal.page.title });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: en.list.filters })).toBeTruthy();
+    });
+    expect(screen.queryByRole('navigation', { name: en.layout.relatedPages })).toBeNull();
   });
 
   it('draw nothing when the role sees none of the pages', () => {

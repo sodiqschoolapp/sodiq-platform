@@ -154,6 +154,11 @@ interface ListPageProps<Row> {
   columns: readonly Column<Row>[];
   /** As `columns`: the same array between renders. */
   filters?: readonly Filter<Row>[];
+  /**
+   * The filters fold behind the Filters button at every width, not only on a phone (the owner,
+   * 4 December 2026, of the Journals page: "Filters should be hidden by default").
+   */
+  foldFilters?: boolean;
   /** The list state of the address (`validateSearch: listSearch` on the route). */
   search: ListSearch;
   /** Writes the list state into the address: a new entry of the history, or in place. */
@@ -318,6 +323,7 @@ export function ListPage<Row>({
   panelName = rowName,
   columns,
   filters = NO_FILTERS,
+  foldFilters = false,
   search,
   onSearchChange,
   empty,
@@ -402,7 +408,8 @@ export function ListPage<Row>({
   // Issue #105, H17: below 640 px two or more filters fold behind one
   // button with the number in use; search, Reset and the columns stay. The
   // open state is a view setting, not kept in the address.
-  const folds = !useMinWidth(SM) && filters.length >= 2;
+  const narrow = !useMinWidth(SM);
+  const folds = filters.length > 0 && (foldFilters || (narrow && filters.length >= 2));
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersId = useId();
   const canHide = hideable(columns);

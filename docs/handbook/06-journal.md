@@ -35,19 +35,20 @@ There is no lesson score column (Oʻrt / Ср. / Avg) and a subject has no daily
 
 ## The Journals page: subject, teacher and class
 
-<!-- Sources: spec 07 (Opening a journal: "From the Journals page: tabs Classes and Groups, then the subject"); the owner's request of 28 November 2026 -->
+<!-- Sources: spec 07 (Opening a journal); the owner's requests of 28 November 2026 and of 4 December 2026 (no tabs, folded filters, "All journals" only beside other teachers' journals, no unlock requests link for a teacher) -->
 
-**What it is.** The Journals page (**Jurnallar**) lists the journals of the year that the person may open, on two tabs, **Sinflar** and **Guruhlar**. Three filters narrow the list: **Fan** (subject), **Oʻqituvchi** (teacher) and **Sinf** (class). The column **Oʻqituvchilar** names the teachers of each journal; on a narrow screen it is left out unless ticked in the column chooser.
+**What it is.** The Journals page (**Jurnallar**) lists the journals of the year that the person may open, classes and groups in one list; the first column is **Sinf yoki guruh** (class or group). Three filters narrow the list: **Fan** (subject), **Oʻqituvchi** (teacher) and **Sinf** (class). They are folded behind the **Filtrlar** button, which shows how many are in use (owner, 4 December 2026: the tabs and the open filters confused teachers). The column **Oʻqituvchilar** names the teachers of each journal; on a narrow screen it is left out unless ticked in the column chooser.
 
 **Who can use it.** Everyone who may open a journal. The filters only narrow the journals the person already sees: a Head Teacher who chooses a teacher sees that teacher's journals of own subjects, never the others.
 
 **How it works.**
 
 1. A journal's teachers are the people its lessons of the year count for: the teacher of the timetable, a substitute for the lessons they took, the acting teacher of a vacancy. A cancelled lesson counts for nobody, and a vacancy is never listed.
-2. On **Sinflar**, **Sinf** keeps the journals of that class. On **Guruhlar**, it keeps the groups that take students from that class.
-3. The chosen teacher and class stay when the tab changes, and they are in the page's address, so a filtered list can be sent as a link.
-4. A teacher's name leads to their journals: on **Jurnal intizomi** (the journals of the year of the dates chosen) and in a journal's header, after **Oʻqituvchi:** (the journals of that journal's year). When all of a teacher's journals are groups', the page opens on **Guruhlar**.
-5. Under the title, a row of buttons leads to the pages that belong with the journals (**Bogʻliq sahifalar**, Related pages), each with its icon and an arrow: **Oʻquvchilarning dars qoldirishlari**, **Ochish soʻrovlari**, **Ozod qilishlar**, **Jurnal intizomi**, **Oʻqituvchisiz darslar**, **Chorakni yopish roʻyxati**, **Filial eksporti** and **Yordam koʻrinishi**. A person sees only the ones their role may open: a Teacher sees **Ochish soʻrovlari**, the Super Admin all eight. On a phone the row scrolls sideways (owner, 27 November 2026: these looked like plain text and people did not know they led to other pages).
+2. **Sinf** keeps the journals of that class and those of the groups that take students from it.
+3. The chosen teacher and class are in the page's address, so a filtered list can be sent as a link.
+4. A teacher's name leads to their journals: on **Jurnal intizomi** (the journals of the year of the dates chosen) and in a journal's header, after **Oʻqituvchi:** (the journals of that journal's year).
+5. **Barcha jurnallar** and **Mening jurnallarim** (and **Mening sinfim** for a Tutor) are offered only when the list holds journals that are not the person's own, as for a Tutor who also teaches. A teacher who sees only their own journals gets no such choice.
+6. Under the title, a row of buttons leads to the pages that belong with the journals (**Bogʻliq sahifalar**, Related pages), each with its icon and an arrow: **Oʻquvchilarning dars qoldirishlari**, **Ochish soʻrovlari**, **Ozod qilishlar**, **Jurnal intizomi**, **Oʻqituvchisiz darslar**, **Chorakni yopish roʻyxati**, **Filial eksporti** and **Yordam koʻrinishi**. A person sees only the ones their role may open, the Super Admin all eight. A Teacher sees none for now: **Ochish soʻrovlari** is not offered to the Teacher role while the edit windows are long (owner, 4 December 2026); the page still opens at its address. On a phone the row scrolls sideways (owner, 27 November 2026: these looked like plain text and people did not know they led to other pages).
 
 ## Today's lesson and the short headers
 

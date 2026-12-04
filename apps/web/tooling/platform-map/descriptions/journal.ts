@@ -201,8 +201,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     "Chooses another academic year; it opens that year's list of journals.",
   'features/journal/journal-page.tsx#tab:journal.page.mode':
     'Switches between the grid of all lessons and lesson mode, which shows one lesson and one column at a time.',
-  'features/journal/journals-page.tsx#column:journal.page.class':
-    'Shows the class or group of the journal; pressing the row opens the journal.',
+  'features/journal/journals-page.tsx#column:journal.page.unit':
+    'Shows the class or group of the journal (classes and groups are one list); pressing the row opens the journal.',
   'features/journal/journals-page.tsx#column:journal.page.subject':
     'Shows the subject of the journal.',
   'features/journal/journals-page.tsx#column:journal.page.teachers':
@@ -210,9 +210,7 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'features/journal/journals-page.tsx#field:journal.page.year':
     'Chooses the academic year whose journals are listed.',
   'features/journal/journals-page.tsx#tab:journal.page.show':
-    "Shows all journals, only the reader's own journals, or only the journals of the class they are Tutor or Class teacher of.",
-  'features/journal/journals-page.tsx#tab:journal.page.tabs':
-    'Switches the list between the journals of classes and those of groups.',
+    "Shows all journals, only the reader's own journals, or only the journals of the class they are Tutor or Class teacher of; offered only when the list holds journals that are not the reader's own.",
   'features/journal/lesson-mode.tsx#button:journal.lessonMode.comment':
     "Opens the comment of a student's attendance mark (with the lesson's note) or of their number in the work shown, on a phone.",
   'features/journal/lesson-mode.tsx#button:journal.lessonMode.previousLesson':
