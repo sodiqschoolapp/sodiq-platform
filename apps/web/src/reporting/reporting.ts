@@ -74,10 +74,26 @@ function withoutVariables(frame: Sentry.StackFrame): Sentry.StackFrame {
 }
 
 /**
+ * The SDK's only integrations: the global handlers (an error or a rejection
+ * nobody caught), the one that drops a repeat of the last event, and its event
+ * filters, which drop errors a browser hides or that are known noise ("Script
+ * error.", "ResizeObserver loop completed…"). The filters are among the
+ * defaults that `defaultIntegrations: false` switches off; without them about
+ * 245 "Script error." events of Telegram's browser hid the real faults (Sentry,
+ * 1 to 3 December 2026). Each only drops or catches: none adds a field.
+ */
+export function reportingIntegrations() {
+  return [
+    Sentry.globalHandlersIntegration(),
+    Sentry.dedupeIntegration(),
+    Sentry.eventFiltersIntegration(),
+  ];
+}
+
+/**
  * Starts the reports (docs/spec/13-technology.md, Monitoring: Sentry for
  * errors). Without an address nothing is sent. No tracing, no replay, no
- * breadcrumbs, and only two integrations: the global handlers (an error or a
- * rejection nobody caught) and the one that drops a repeat of the last event.
+ * breadcrumbs, and only the integrations of `reportingIntegrations`.
  */
 export function startReporting(settings: ReportingSettings): void {
   if (settings.dsn === undefined || settings.dsn === '') {
@@ -90,7 +106,7 @@ export function startReporting(settings: ReportingSettings): void {
       ? {}
       : { release: settings.release }),
     defaultIntegrations: false,
-    integrations: [Sentry.globalHandlersIntegration(), Sentry.dedupeIntegration()],
+    integrations: reportingIntegrations(),
     tracesSampleRate: 0,
     maxBreadcrumbs: 0,
     beforeSend: reportedEvent,

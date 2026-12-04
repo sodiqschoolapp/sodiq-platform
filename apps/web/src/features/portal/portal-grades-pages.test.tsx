@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
 import { fakeApi, json, renderApp, sessionOf } from '@/testing/render-app';
+import { captureTelegramLaunch, forgetTelegramLaunch, TELEGRAM_SCRIPT } from './telegram';
 
 // Task 11.3, pull request #296: the Grades and Attendance pages of the parent portal (`10`, What
 // parents see). All names are invented.
@@ -72,6 +73,7 @@ const GRADES = (closed: boolean): PortalGrades => ({
         countsFrom: null,
         leftSubjectOn: null,
         atLeaving: null,
+        notPlaced: [],
       },
       attendance: null,
       year: null,
@@ -303,6 +305,63 @@ describe('the daily view of the grades', () => {
 });
 
 describe('the row of a subject', () => {
+  // Task 11.29 (`07`, Exemptions): a quarter "not placed, no lessons" and the year waiting for
+  // its decision, in the staff page's own words (Sentry SODIQ-PRODUCTION-6).
+  it('says "Not placed, no lessons" for a child in no group, and why the year has no number while it waits', async () => {
+    const open = GRADES(false);
+    portal('en', false, {
+      ...open,
+      subjects: open.subjects.map((one) =>
+        one.figures === null
+          ? one
+          : {
+              ...one,
+              figures: { ...one.figures, outcome: { kind: 'not_placed' } },
+              year: { kind: 'decision_missing' },
+            },
+      ),
+    });
+    renderApp(`/portal/${ANVAR}/grades?view=quarter`);
+    await screen.findByText(en.portal.grades.provisional);
+    const row = document.querySelector(`[data-subject-row="${maths.id}"]`);
+    expect(row?.querySelector('[data-result]')?.textContent).toBe(en.results.notPlacedNoLessons);
+    const card = await openRow(maths.id);
+    // The staff page's words: "no result" would read as final.
+    expect(card.querySelector('[data-year]')?.textContent).toBe(en.results.yearDecisionMissing);
+  });
+
+  it('says when the child was not placed, with the dates, as the staff page labels it', async () => {
+    const open = GRADES(false);
+    portal('en', false, {
+      ...open,
+      subjects: open.subjects.map((one) =>
+        one.figures === null
+          ? one
+          : {
+              ...one,
+              figures: {
+                ...one.figures,
+                outcome: {
+                  kind: 'number',
+                  shown: 71,
+                  grade: 4,
+                  provisional: true,
+                  leftOut: [],
+                  flags: ['not_placed'],
+                },
+                notPlaced: [{ from: '2026-09-14', until: '2026-10-02' }],
+              },
+            },
+      ),
+    });
+    renderApp(`/portal/${ANVAR}/grades?view=quarter`);
+    await screen.findByText(en.portal.grades.provisional);
+    const card = await openRow(maths.id);
+    const labels = card.textContent ?? '';
+    expect(labels).toContain(en.results.flags.not_placed);
+    expect(labels).toContain('not placed from 14 September 2026 to 2 October 2026');
+  });
+
   it('says when a result comes from attendance alone, and says nothing for a final result', async () => {
     const open = GRADES(false);
     portal('en', false, {
@@ -511,5 +570,38 @@ describe('the portal attendance', () => {
     expect(document.querySelector('[data-attendance-summary]')?.textContent).toBe(
       'Урок посещён, с опозданием.',
     );
+  });
+});
+
+// Telegram's script on every portal page inside the mini app, never in a browser (Sentry
+// SODIQ-PRODUCTION-WEB-W: a reload inside the mini app opened a page without it). In this order:
+// the script is loaded once for the whole tab.
+describe('Telegram’s script on a portal page', () => {
+  const scripts = () => document.head.querySelectorAll(`script[src="${TELEGRAM_SCRIPT}"]`).length;
+
+  it('is not loaded in a browser', async () => {
+    portal();
+    renderApp(`/portal/${ANVAR}/grades?view=quarter`);
+    await screen.findByText(en.portal.grades.provisional);
+    expect(scripts()).toBe(0);
+  });
+
+  it('is loaded once on a page opened inside the mini app, not only on the start page', async () => {
+    captureTelegramLaunch('#tgWebAppData=query_id%3DAAE&tgWebAppVersion=8.0');
+    try {
+      portal();
+      renderApp(`/portal/${ANVAR}/grades?view=quarter`);
+      await screen.findByText(en.portal.grades.provisional);
+      expect(scripts()).toBe(1);
+      cleanup();
+      portal();
+      renderApp(`/portal/${ANVAR}/attendance`);
+      await waitFor(() => {
+        expect(document.querySelector('[data-attendance-summary]')).not.toBeNull();
+      });
+      expect(scripts()).toBe(1);
+    } finally {
+      forgetTelegramLaunch();
+    }
   });
 });

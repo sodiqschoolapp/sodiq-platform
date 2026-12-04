@@ -20,6 +20,7 @@ import {
   pastWorksOf,
   type PastWorkRow,
 } from './portal-past-marks.query.js';
+import { portalOutcomeOf, portalYearOf } from './portal-outcomes.js';
 import { childWeekScope, inSpan, portalChild } from './portal-scope.js';
 
 /** A comment "visible to parents" with a body, by its target (decision 8). */
@@ -243,14 +244,15 @@ export class PortalGradesService {
           homework: row.homework,
           ratingExam: row.ratingExam,
           ratingShown: row.ratingShown,
-          outcome: row.outcome,
+          outcome: portalOutcomeOf(row.outcome),
           basedOn: row.basedOn,
           countsFrom: row.countsFrom,
           leftSubjectOn: row.leftSubjectOn,
           atLeaving: row.atLeaving,
+          notPlaced: row.notPlaced.map((span) => ({ from: span.from, until: span.until })),
         },
         attendance: null,
-        year: subject.year,
+        year: subject.year === null ? null : portalYearOf(subject.year),
         scores,
         rating: lessons?.ratingExam ?? null,
         // Only beside a rating entry the answer shows (decision 8; spec review must-fix 3).

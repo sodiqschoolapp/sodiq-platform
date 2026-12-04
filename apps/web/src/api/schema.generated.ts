@@ -216008,6 +216008,9 @@ export interface operations {
                                 } | {
                                     /** @enum {string} */
                                     kind: "no_result";
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "not_placed";
                                 };
                                 basedOn: {
                                     expected: number;
@@ -216019,6 +216022,12 @@ export interface operations {
                                 leftSubjectOn: string | null;
                                 /** Format: date */
                                 atLeaving: string | null;
+                                notPlaced: {
+                                    /** Format: date */
+                                    from: string;
+                                    /** Format: date */
+                                    until: string;
+                                }[];
                             } | null;
                             attendance: number | null;
                             year: ({
@@ -216030,6 +216039,9 @@ export interface operations {
                             } | {
                                 /** @enum {string} */
                                 kind: "no_result";
+                            } | {
+                                /** @enum {string} */
+                                kind: "decision_missing";
                             }) | null;
                             scores: {
                                 /** Format: date */

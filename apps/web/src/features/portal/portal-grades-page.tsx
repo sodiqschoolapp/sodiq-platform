@@ -391,12 +391,15 @@ function SubjectDetails({
       )}
       {labels.length > 0 && <p className="text-sm text-muted-foreground">{labels.join(' · ')}</p>}
       {subject.year !== null && (
-        <p className="flex items-center gap-2 font-semibold">
+        <p className="flex items-center gap-2 font-semibold" data-year="true">
           {subject.year.kind === 'number' ? (
             <>
               {t('portal.grades.yearShown', { shown: subject.year.shown })}
               <GradeLabel grade={subject.year.grade} />
             </>
+          ) : subject.year.kind === 'decision_missing' ? (
+            // Task 11.29: the staff page's words; "no result" would read as final.
+            t('results.yearDecisionMissing')
           ) : (
             t('portal.grades.yearNone')
           )}
