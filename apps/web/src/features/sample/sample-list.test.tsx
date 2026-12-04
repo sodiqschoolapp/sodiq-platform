@@ -1,8 +1,9 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ROWS_AT_ONCE } from '@/components/list/list-page';
+import { DEFAULT_PAGE_SIZE as ROWS_AT_ONCE } from '@/components/list/pager';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
+import { listFilter } from '@/testing/list-filters';
 import { fakeApi, json, renderApp, sessionOf } from '@/testing/render-app';
 import { sampleRows } from './sample-rows';
 
@@ -49,14 +50,18 @@ const type = (value: string): void => {
   fireEvent.change(searchBox(), { target: { value } });
 };
 
-// Issue #105, H1: the short form while no search or filter leaves a row out.
-const countText = (shown: number, matching: number, total = ROWS.length): string =>
-  matching === total
-    ? en.list.countAll.replace('{{shown}}', String(shown)).replace('{{total}}', String(total))
-    : en.list.count
-        .replace('{{shown}}', String(shown))
-        .replace('{{matching}}', String(matching))
-        .replace('{{total}}', String(total));
+// Issue #105, H1: the short form while no search or filter leaves a row out. The rows of the
+// first page: from 1 to `shown`.
+const countText = (shown: number, matching: number, total = ROWS.length, from = 1): string =>
+  (matching === total ? en.list.range : en.list.rangeMatching)
+    .replace('{{from}}', String(from))
+    .replace('{{to}}', String(from + shown - 1))
+    .replace('{{matching}}', String(matching))
+    .replace('{{total}}', String(total));
+
+const nextPage = () => {
+  fireEvent.click(screen.getByRole('button', { name: en.list.nextPage }));
+};
 
 const selectedText = (count: number): string =>
   (count === 1 ? en.list.selected_one : en.list.selected_other).replace('{{n}}', String(count));
@@ -101,7 +106,8 @@ afterEach(() => {
 
 // docs/build-plan.md, task 0.8b-1: a sample list uses only the shared pieces.
 describe('the sample list', () => {
-  it('draws the first rows of the list at once and more when asked', async () => {
+  // Owner, 4 December 2026: pages in place of "Show more".
+  it('draws the first page of the list and the next when asked', async () => {
     await openList();
 
     expect(screen.getByRole('table', { name: en.sample.caption })).toBeDefined();
@@ -109,9 +115,14 @@ describe('the sample list', () => {
     expect(drawnNames()[0]).toBe('Aziza Abdullayev');
     expect(screen.getByText(countText(ROWS_AT_ONCE, ROWS.length))).toBeDefined();
 
-    fireEvent.click(screen.getByRole('button', { name: en.list.showMore }));
+    const first = drawnNames();
+    nextPage();
 
-    expect(drawnNames()).toHaveLength(2 * ROWS_AT_ONCE);
+    expect(drawnNames()).toHaveLength(ROWS_AT_ONCE);
+    expect(drawnNames()[0]).not.toBe(first[0]);
+    expect(
+      screen.getByText(countText(ROWS_AT_ONCE, ROWS.length, ROWS.length, ROWS_AT_ONCE + 1)),
+    ).toBeDefined();
   });
 
   // docs/spec/12-ux-standards.md, Navigation: breadcrumbs on inner pages.
@@ -165,11 +176,7 @@ describe('the search of a list', () => {
     await openList(`${PATH}?q=ergashev&sort=-name&f=${filters}`);
 
     expect(searchBox().value).toBe('ergashev');
-    expect(
-      within(screen.getByRole('main')).getByRole<HTMLSelectElement>('combobox', {
-        name: en.sample.language,
-      }).value,
-    ).toBe('ru');
+    expect(listFilter(en.sample.language, screen.getByRole('main')).value).toBe('ru');
     const expected = ROWS.filter((row) => row.name.endsWith('Ergashev') && row.language === 'ru')
       .map((row) => row.name)
       .sort()
@@ -232,15 +239,17 @@ describe('the search of a list', () => {
     expect(router.history.length).toBe(2);
   });
 
-  it('starts from the top again after "Show more" when the search changes', async () => {
+  it('starts on the first page again when the search changes', async () => {
     await openList();
-    fireEvent.click(screen.getByRole('button', { name: en.list.showMore }));
-    expect(drawnNames()).toHaveLength(2 * ROWS_AT_ONCE);
+    const first = drawnNames()[0];
+    nextPage();
+    expect(drawnNames()[0]).not.toBe(first);
 
     type('a');
     type('');
 
-    expect(drawnNames()).toHaveLength(ROWS_AT_ONCE);
+    expect(drawnNames()[0]).toBe(first);
+    expect(screen.getByText(countText(ROWS_AT_ONCE, ROWS.length))).toBeDefined();
   });
 
   it('passes over an order and a filter the list does not have', async () => {
@@ -258,7 +267,7 @@ describe('the filters and the order of a list', () => {
     const { router } = await openList();
     const archived = ROWS.filter((row) => row.status === 'archived');
 
-    fireEvent.change(screen.getByRole('combobox', { name: en.sample.status }), {
+    fireEvent.change(listFilter(en.sample.status), {
       target: { value: 'archived' },
     });
 
@@ -269,7 +278,7 @@ describe('the filters and the order of a list', () => {
       expect(router.state.location.search).toEqual({ f: { status: 'archived' } });
     });
 
-    fireEvent.change(screen.getByRole('combobox', { name: en.sample.status }), {
+    fireEvent.change(listFilter(en.sample.status), {
       target: { value: '' },
     });
 
@@ -409,6 +418,8 @@ describe('the checkboxes and bulk actions of a list', () => {
     expect(selectionStatus().textContent).toBe(selectedText(20));
     expect(tickAll().checked).toBe(false);
     expect(tickAll().indeterminate).toBe(true);
+    // Both rows on one page of the list.
+    type('aziza');
     expect(tickRow('Aziza Abdullayev').checked).toBe(false);
     expect(tickRow('Aziza Ergashev').checked).toBe(true);
   });
@@ -457,7 +468,7 @@ describe('the checkboxes and bulk actions of a list', () => {
       expect(screen.queryByRole('alertdialog')).toBeNull();
     });
     type('');
-    fireEvent.change(screen.getByRole('combobox', { name: en.sample.status }), {
+    fireEvent.change(listFilter(en.sample.status), {
       target: { value: 'archived' },
     });
 

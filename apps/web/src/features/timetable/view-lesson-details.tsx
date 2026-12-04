@@ -255,6 +255,98 @@ export function LessonDetails({
         <ChevronRightIcon className="-mr-1 ml-auto text-muted-foreground" />
       </span>
     ) : null;
+  const when = [
+    time,
+    ...(item.kind === 'exam' && item.exam.rooms.length > 0
+      ? [item.exam.rooms.map((one) => `${one.room.name}: ${one.units.join(', ')}`).join('; ')]
+      : []),
+  ].join(' · ');
+  if (!compact) {
+    // The panel beside the grid (owner, 4 December 2026): the day, the soat and time and the room
+    // are left out, since the clicked cell shows them; the head, the state as a badge, the topic
+    // under its label, the Tutor and "Open the journal" across the panel's width.
+    return (
+      <section className={cn('grid gap-4 text-sm', className)} data-details="" aria-live="polite">
+        <div
+          className={cn(
+            'grid gap-1 rounded-lg px-3 py-2.5',
+            lesson === null ? 'bg-muted' : subjectTint(lesson.subject.colour),
+          )}
+          data-details-head=""
+          data-subject-colour={lesson?.subject.colour}
+        >
+          <p className="flex min-w-0 items-center gap-2 text-base font-semibold">
+            {lesson !== null && <SubjectSwatch colour={lesson.subject.colour} />}
+            <span className="min-w-0 break-words">
+              {item.kind === 'lesson'
+                ? item.lesson.subject.names[language]
+                : item.kind === 'exam'
+                  ? [
+                      t('timetable.day.exam'),
+                      item.exam.title,
+                      ...(item.exam.subject === null ? [] : [item.exam.subject.names[language]]),
+                    ].join(' · ')
+                  : t('timetable.views.busyIn', { branch: item.busy.branch.name })}
+            </span>
+          </p>
+          {head.length > 0 && (
+            <p className="min-w-0 break-words" data-details-unit="">
+              {head.join(' · ')}
+            </p>
+          )}
+          {/* An exam's rooms and a busy hour's time are not in the cell's words. */}
+          {item.kind !== 'lesson' && (
+            <p className="text-muted-foreground" data-details-when="">
+              {when}
+            </p>
+          )}
+        </div>
+        {lesson !== null && (words.length > 0 || lesson.status !== null) && (
+          <ul
+            className="flex flex-wrap gap-1.5"
+            aria-label={t('timetable.views.details.status')}
+            data-detail="status"
+          >
+            {words.map((one) => (
+              <li
+                key={one}
+                className="rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-semibold text-warning"
+              >
+                {one}
+              </li>
+            ))}
+            {lesson.status !== null && (
+              <li
+                className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold"
+                data-status={lesson.status}
+              >
+                {t(`journal.lessonStatus.${lesson.status}`)}
+              </li>
+            )}
+          </ul>
+        )}
+        {journal.topic !== null && (
+          <div className="grid gap-0.5" data-detail="topic">
+            <p className="text-xs font-semibold text-muted-foreground">
+              {t('timetable.views.details.topic')}
+            </p>
+            <p className="break-words" data-topic="">
+              {journal.topic}
+            </p>
+          </div>
+        )}
+        {tutorLine && item.kind === 'lesson' && (
+          <TutorContacts of={{ lessonId: item.lesson.id }} className="text-muted-foreground" />
+        )}
+        {journal.failure !== null && (
+          <p className="text-destructive" data-card-failed="">
+            {failureText(t, journal.failure)}
+          </p>
+        )}
+        {journalLink !== null && <div className="grid [&>*]:w-full">{journalLink}</div>}
+      </section>
+    );
+  }
   return (
     <section
       className={cn('grid gap-2 text-sm', compact && 'gap-0.5 text-xs max-sm:gap-0', className)}

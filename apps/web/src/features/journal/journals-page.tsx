@@ -286,7 +286,6 @@ export function JournalsPage(): React.JSX.Element {
           rowName={(row) => `${row.unit.name} · ${subjectName(row)}`}
           columns={columns}
           filters={filters}
-          foldFilters
           search={search}
           onSearchChange={(next: ListSearch, how) => {
             go({ ...keep, ...next }, how);

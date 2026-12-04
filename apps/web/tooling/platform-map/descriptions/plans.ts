@@ -307,13 +307,11 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     "The last day of the quarter's plan window; if lessons will be held without a plan before it, saving asks for confirmation.",
   'features/plans/plan-windows-page.tsx#field:plans.windows.start':
     "The first day of the quarter's plan window, when teachers may write their plans.",
-  'features/plans/plans-page.tsx#column:plans.page.class':
-    'The class or group of the plan; pressing it opens the plan.',
+  'features/plans/plans-page.tsx#column:plans.page.unit':
+    'The class or group of the plan (classes and groups are one list); pressing it opens the plan.',
   'features/plans/plans-page.tsx#column:plans.page.quarter':
     'Where the plan of that quarter stands, with flags such as overdue, master updated or below the minimum.',
   'features/plans/plans-page.tsx#column:plans.page.subject': 'The subject of the plan.',
   'features/plans/plans-page.tsx#field:plans.page.year':
     'Chooses the academic year whose plans are listed.',
-  'features/plans/plans-page.tsx#tab:plans.page.tabs':
-    'Switches the list between the plans of classes and the plans of groups.',
 };

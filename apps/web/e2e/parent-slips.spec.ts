@@ -1,7 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { en } from '../src/i18n/locales/en';
 import { accountOf } from './accounts';
-import { changeFirstPassword, heading, languageChooser, signIn, openPortalAccount } from './steps';
+import {
+  changeFirstPassword,
+  heading,
+  languageChooser,
+  signIn,
+  openPortalAccount,
+  openListFilters,
+} from './steps';
 import { codeNow } from './totp';
 
 // Task 11.1, pull request #292 (`10`, Signing in; `edge/close-relatives`, first passwords): an
@@ -88,6 +95,7 @@ test('an Academic Vice Principal prints the parent slips of a class, and a paren
     en.people.relatives.accountStates.chosen,
   );
   const filtered = page.waitForResponse((response) => response.url().includes('account=chosen'));
+  await openListFilters(page);
   await page
     .getByRole('combobox', { name: en.people.relatives.account, exact: true })
     .selectOption('chosen');

@@ -1,7 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { en } from '../src/i18n/locales/en';
 import { accountOf, NEW_PASSWORD } from './accounts';
-import { currentPage, changeFirstPassword, heading, languageChooser, signIn } from './steps';
+import {
+  currentPage,
+  changeFirstPassword,
+  heading,
+  languageChooser,
+  signIn,
+  openListFilters,
+} from './steps';
 
 async function signedIn(
   page: Page,
@@ -105,6 +112,7 @@ test('a teacher marks all present and an absence, and the Tutor records its reas
   await expect(headRow).toContainText(en.journal.absences.categories.illness);
   await expect(head.getByRole('columnheader', { name: en.journal.absences.class })).toBeVisible();
   // The Class filter of the list keeps the class's rows.
+  await openListFilters(head);
   await head
     .getByRole('combobox', { name: en.journal.absences.class, exact: true })
     .selectOption({ label: '7 Cambridge' });

@@ -65,6 +65,10 @@ const NOT_FORM_FIELDS: Readonly<Record<string, { count: number; reason: string }
     count: 2,
     reason: 'The search box and a filter select of a list; they send no record.',
   },
+  'components/list/pager.tsx': {
+    count: 1,
+    reason: 'The rows per page of a list; it sends no record.',
+  },
   'components/search/command-search.tsx': {
     count: 1,
     reason: 'The Ctrl+K search box; it sends no record.',

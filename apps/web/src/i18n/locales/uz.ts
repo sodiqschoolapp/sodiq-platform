@@ -2478,8 +2478,13 @@ export const uz: Texts<'one' | 'other'> = {
     selectedNotShown_one: 'Ulardan {{n}} tasi joriy qidiruv va filtrlarda koʻrsatilmayapti.',
     selectedNotShown_other: 'Ulardan {{n}} tasi joriy qidiruv va filtrlarda koʻrsatilmayapti.',
     clearSelection: 'Tanlovni bekor qilish',
-    count: 'Koʻrsatilgan: {{shown}} ta, mos kelgan: {{matching}} ta, roʻyxatda jami: {{total}} ta.',
-    countAll: 'Koʻrsatilgan: {{shown}} ta, jami {{total}}',
+    range: '{{from}}–{{to}}, jami {{total}}',
+    rangeMatching: '{{from}}–{{to}}, topilgan {{matching}} · roʻyxatda {{total}}',
+    pageSize: 'Har sahifada',
+    pages: 'Sahifalar',
+    page: '{{n}}-sahifa',
+    previousPage: 'Oldingi sahifa',
+    nextPage: 'Keyingi sahifa',
     // A list opens on its records in use; the others are a click away, each with its number
     // (owner, 28 November 2026). The words follow the kind of the records: `CountKind`.
     counts: {
@@ -2536,7 +2541,6 @@ export const uz: Texts<'one' | 'other'> = {
     hideArchived_one: 'Arxivdagilarni yashirish ({{n}})',
     hideArchived_other: 'Arxivdagilarni yashirish ({{n}})',
     noneActive: 'Faollari yoʻq.',
-    showMore: 'Yana koʻrsatish',
     loadMore: 'Yana yuklash',
     noMatch: 'Qidiruv va filtrlarga hech narsa mos kelmadi. Ularni oʻzgartiring yoki tozalang.',
     clearSearch: 'Qidiruv va filtrlarni tozalash',
@@ -8290,11 +8294,7 @@ export const uz: Texts<'one' | 'other'> = {
     page: {
       title: 'Dars rejalari',
       caption: 'Dars rejalari',
-      tabs: 'Sinflar yoki guruhlar',
-      classes: 'Sinflar',
-      groups: 'Guruhlar',
-      class: 'Sinf',
-      group: 'Guruh',
+      unit: 'Sinf yoki guruh',
       subject: 'Fan',
       year: 'Oʻquv yili',
       quarter: '{{number}}-chorak',

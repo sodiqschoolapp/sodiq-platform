@@ -16,7 +16,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { SM, useMinWidth, XL } from '@/lib/use-min-width';
+import { Pager, readPageSize, storePageSize, type PageSize } from './pager';
+import { useMinWidth, XL } from '@/lib/use-min-width';
 import { DataTable, DataTableOutline } from './data-table';
 import { FOCUS_RING } from '@/components/ui/control';
 import {
@@ -40,9 +41,6 @@ import {
   type Filter,
   type ListSearch,
 } from './list-state';
-
-/** How many rows are drawn at first, and how many "Show more" adds. */
-export const ROWS_AT_ONCE = 100;
 
 /** How long after the last key the typed search is written into the address. */
 const SEARCH_TO_ADDRESS_MS = 300;
@@ -154,11 +152,6 @@ interface ListPageProps<Row> {
   columns: readonly Column<Row>[];
   /** As `columns`: the same array between renders. */
   filters?: readonly Filter<Row>[];
-  /**
-   * The filters fold behind the Filters button at every width, not only on a phone (the owner,
-   * 4 December 2026, of the Journals page: "Filters should be hidden by default").
-   */
-  foldFilters?: boolean;
   /** The list state of the address (`validateSearch: listSearch` on the route). */
   search: ListSearch;
   /** Writes the list state into the address: a new entry of the history, or in place. */
@@ -323,7 +316,6 @@ export function ListPage<Row>({
   panelName = rowName,
   columns,
   filters = NO_FILTERS,
-  foldFilters = false,
   search,
   onSearchChange,
   empty,
@@ -405,11 +397,10 @@ export function ListPage<Row>({
   // Narrow columns ticked in the chooser below 1280 px (task 2.7b-2, finding 14).
   const [shownNarrow, setShownNarrow] = useState(() => readShownColumns(listId));
   const wide = useMinWidth(XL);
-  // Issue #105, H17: below 640 px two or more filters fold behind one
-  // button with the number in use; search, Reset and the columns stay. The
-  // open state is a view setting, not kept in the address.
-  const narrow = !useMinWidth(SM);
-  const folds = filters.length > 0 && (foldFilters || (narrow && filters.length >= 2));
+  // The filters fold behind one button with the number in use, at every width (the owner,
+  // 4 December 2026: "filters should be inside Filters", on every page); search, Reset and the
+  // columns stay. The open state is a view setting, not kept in the address.
+  const folds = filters.length > 0;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersId = useId();
   const canHide = hideable(columns);
@@ -469,14 +460,14 @@ export function ListPage<Row>({
     [rows, columns, filters, current, i18n.language],
   );
 
-  // Only so many rows are drawn at once: a list of thousands stays quick to
-  // search. A new search, filter or order starts from the top again.
+  // The rows are drawn a page at a time (owner, 4 December 2026, in place of "Show more"): a list
+  // of thousands stays quick to search. A new search, filter or order starts on the first page.
   const windowKey = JSON.stringify([current.q, current.f, current.sort]);
-  const [drawn, setDrawn] = useState({ key: windowKey, count: ROWS_AT_ONCE });
-  if (drawn.key !== windowKey) {
-    setDrawn({ key: windowKey, count: ROWS_AT_ONCE });
+  const [pageSize, setPageSize] = useState<PageSize>(() => readPageSize(listId));
+  const [paged, setPaged] = useState({ key: windowKey, page: 1 });
+  if (paged.key !== windowKey) {
+    setPaged({ key: windowKey, page: 1 });
   }
-  const count = drawn.key === windowKey ? drawn.count : ROWS_AT_ONCE;
 
   // A ticked row that left the list (archived, moved) is no longer ticked.
   const [tickedIds, setTickedIds] = useState<ReadonlySet<string>>(new Set());
@@ -509,6 +500,12 @@ export function ListPage<Row>({
       ? [t('list.selectedNotShown', { count: notShown, n: number.format(notShown) })]
       : []),
   ].join(' ');
+  // The page shown, within the pages the rows fill now (a row archived on the last page).
+  const pages = Math.max(1, Math.ceil(matching.length / pageSize));
+  const page = Math.min(paged.key === windowKey ? paged.page : 1, pages);
+  const first = Math.min((page - 1) * pageSize + 1, matching.length);
+  const last = Math.min(page * pageSize, matching.length);
+
   // Ticked rows in the order shown, then those the search and filters hide now.
   const shownIds = new Set(matchingIds);
   const exportRows =
@@ -1054,7 +1051,7 @@ export function ListPage<Row>({
             <DataTable
               caption={caption}
               columns={shownColumns}
-              rows={matching.slice(0, count)}
+              rows={matching.slice((page - 1) * pageSize, page * pageSize)}
               rowId={rowId}
               rowName={rowName}
               sort={sortOf(current)}
@@ -1066,36 +1063,43 @@ export function ListPage<Row>({
               onOpen={onOpen}
               rowOpens={rowOpens}
             />
-            {/* Read out as the search narrows the list. */}
-            <div aria-live="polite" className="grid justify-items-start gap-2">
-              {matching.length === 0 && <p>{t('list.noMatch')}</p>}
-              <p className="text-sm text-muted-foreground">
-                {/* Issue #105, H1: the short form while no search or filter leaves a row out. */}
-                {matching.length === rows.length
-                  ? t('list.countAll', {
-                      shown: number.format(Math.min(count, matching.length)),
-                      total: number.format(rows.length),
-                    })
-                  : t('list.count', {
-                      shown: number.format(Math.min(count, matching.length)),
-                      matching: number.format(matching.length),
-                      total: number.format(rows.length),
-                    })}
-              </p>
-            </div>
-            {matching.length > count && (
-              <div>
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setDrawn({ key: windowKey, count: count + ROWS_AT_ONCE });
-                  }}
-                >
-                  {t('list.showMore')}
-                </Button>
-              </div>
+            {matching.length === 0 && <p aria-live="polite">{t('list.noMatch')}</p>}
+            {matching.length > 0 && (
+              <Pager
+                page={page}
+                pages={pages}
+                size={pageSize}
+                // Issue #105, H1: the short form while no search or filter leaves a row out.
+                range={
+                  matching.length === rows.length
+                    ? t('list.range', {
+                        from: number.format(first),
+                        to: number.format(last),
+                        total: number.format(rows.length),
+                      })
+                    : t('list.rangeMatching', {
+                        from: number.format(first),
+                        to: number.format(last),
+                        matching: number.format(matching.length),
+                        total: number.format(rows.length),
+                      })
+                }
+                onPage={(next) => {
+                  setPaged({ key: windowKey, page: next });
+                  // The new page starts at the top of the table, not where the last one ended.
+                  const top = root.current?.querySelector('table');
+                  if (top != null && top.getBoundingClientRect().top < 0) {
+                    top.scrollIntoView({ block: 'start' });
+                  }
+                }}
+                onSize={(size) => {
+                  setPageSize(size);
+                  storePageSize(listId, size);
+                  setPaged({ key: windowKey, page: 1 });
+                }}
+              />
             )}
-            {more !== undefined && matching.length <= count && (
+            {more !== undefined && page === pages && (
               <div>
                 <Button variant="secondary" disabled={more.loading} onClick={more.onMore}>
                   {more.loading ? t('app.loading') : t('list.loadMore')}

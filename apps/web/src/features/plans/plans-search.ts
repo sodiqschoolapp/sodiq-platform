@@ -1,14 +1,15 @@
 import { listSearch, type ListSearch } from '@/components/list/list-state';
 
-/** The address of the Lesson plans page (task 7.1a): the list state, the tab and the year. */
+/**
+ * The address of the Lesson plans page (task 7.1a): the list state and the year. The tab of
+ * classes or groups went on 4 December 2026 (owner); an old address with `tab` opens the one list.
+ */
 export interface PlansSearch extends ListSearch {
-  tab?: 'class' | 'group';
   year?: string;
 }
 
 export function plansSearch(search: Record<string, unknown>): PlansSearch {
   const result: PlansSearch = listSearch(search);
-  if (search.tab === 'class' || search.tab === 'group') result.tab = search.tab;
   if (typeof search.year === 'string' && search.year !== '') result.year = search.year;
   return result;
 }

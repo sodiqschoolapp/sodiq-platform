@@ -401,7 +401,8 @@ describe('Student absences', () => {
       await screen.findByText(en.journal.absences.lessons, { selector: 'dt' });
     });
 
-    it('draws a long list in parts, with Show more', async () => {
+    // Owner, 4 December 2026: pages in place of "Show more".
+    it('draws a long list a page at a time', async () => {
       const many = Array.from({ length: 130 }, (_, n) =>
         dayIn(
           300 + n,
@@ -413,9 +414,12 @@ describe('Student absences', () => {
       await waitFor(() => {
         expect(rows()).toHaveLength(100);
       });
-      fireEvent.click(screen.getByRole('button', { name: en.list.showMore }));
+      const pages = screen.getByRole('navigation', { name: en.list.pages });
+      fireEvent.click(
+        within(pages).getByRole('button', { name: en.list.page.replace('{{n}}', '2') }),
+      );
       await waitFor(() => {
-        expect(rows()).toHaveLength(130);
+        expect(rows()).toHaveLength(30);
       });
     });
   });

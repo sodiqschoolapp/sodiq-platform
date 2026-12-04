@@ -37,7 +37,13 @@ test('the sample list is worked from the keyboard, and its state is in the addre
   await expect(rows).toHaveCount(20);
   await expect(page).toHaveURL(/[?&]q=ergashev/);
 
-  // Tab: the filters.
+  // Tab: the Filters button, which opens the filters (owner, 4 December 2026: folded at every
+  // width), then the filters.
+  const filters = list.getByRole('button', { name: en.list.filters });
+  await page.keyboard.press('Tab');
+  await expect(filters).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(filters).toHaveAttribute('aria-expanded', 'true');
   const status = list.getByRole('combobox', { name: en.sample.status });
   await page.keyboard.press('Tab');
   await expect(status).toBeFocused();

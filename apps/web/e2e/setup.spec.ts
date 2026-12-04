@@ -12,6 +12,7 @@ import {
   signIn,
   panelAction,
   showEveryRow,
+  openListFilters,
 } from './steps';
 import { keepSecondStep } from './second-steps';
 import { codeNow } from './totp';
@@ -582,6 +583,7 @@ test('the Super Admin sees Academic as built in, adds a division with a departme
   await expect(panel.getByRole('row').filter({ hasText: 'Pool' })).toContainText(
     en.setup.divisions.archived,
   );
+  await openListFilters(page);
   await page
     .getByRole('combobox', { name: en.setup.divisions.status, exact: true })
     .selectOption('archived');

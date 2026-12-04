@@ -268,7 +268,7 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 
 - A Tutor or Class teacher of several classes sees them all together, never another class. With one class, the page shows that class.
 - A day belongs to the class the student was in on that date: a student who moved between classes in the dates chosen shows each day under its own class.
-- A long list shows its first 100 rows; **Show more** adds the rest.
+- A long list shows 100 rows a page; the page numbers under it, with Previous and Next, show the others, and **Rows per page** (**Har sahifada**) shows 25, 50 or 100 at a time.
 - The reason never changes a mark or a figure. Teachers see only its category, in the journal.
 - A date in a closed quarter cannot be changed.
 

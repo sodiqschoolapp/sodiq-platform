@@ -1,15 +1,15 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { I18nextProvider } from 'react-i18next';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiFailure } from '@/api/failure';
 import { createI18n } from '@/i18n/i18n';
 import { en } from '@/i18n/locales/en';
 import { CHECKBOX_TARGET } from '@/components/ui/control';
 import { setWindowWidth } from '@/testing/window-width';
+import { DEFAULT_PAGE_SIZE as ROWS_AT_ONCE, pageNumbers } from './pager';
 import {
   ListPage,
-  ROWS_AT_ONCE,
   type BulkAction,
   type ExportExtra,
   type ExportState,
@@ -627,7 +627,7 @@ describe('another view of the rows', () => {
     expect(cardNames()).toHaveLength(ROWS_AT_ONCE + 20);
     expect(cardNames()[0]).toBe(`Card Room ${String(ROWS_AT_ONCE + 19).padStart(3, '0')}`);
     expect(screen.getByRole('list', { name: 'Cards' }).dataset.sorted).toBe('true');
-    expect(screen.queryByRole('button', { name: en.list.showMore })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: en.list.pages })).toBeNull();
   });
 
   it('hands the rows in their own order when the list chose none, and narrows them with the search', () => {
@@ -694,20 +694,105 @@ describe('another view of the rows', () => {
 // Issue #105, H1: the footer counts in words, the short form without a
 // search or a filter.
 describe('the count under a list', () => {
-  it('says "Shown: 3 of 3" when nothing is left out', () => {
+  it('says "1–3 of 3" when nothing is left out', () => {
     show({ rows: ROOMS });
-    expect(screen.getByText('Shown: 3 of 3')).toBeDefined();
+    expect(screen.getByText('1–3 of 3')).toBeDefined();
   });
 
   it('names what matches when a search leaves rows out', () => {
     show({ rows: ROOMS, start: { q: 'Room' } });
-    expect(screen.getByText('Shown: 2. Matching: 2. In the list: 3.')).toBeDefined();
+    expect(screen.getByText('1–2 of 2 found · 3 in the list')).toBeDefined();
   });
 });
 
-// Issue #105, H17: below 640 px two or more filters fold behind one button
-// with the number in use; search stays visible.
-describe('the filters of a list at phone width', () => {
+// Owner, 4 December 2026: pages in place of "Show more" ("find a professional solution that is
+// commonly used"): the rows a page at a time, the pages with Previous and Next, the rows per page.
+describe('the pages of a list', () => {
+  const many = Array.from({ length: 220 }, (_, index) => ({
+    id: `p${String(index)}`,
+    name: `Room ${String(index).padStart(3, '0')}`,
+    seats: index,
+  }));
+  const names = () =>
+    [...document.querySelectorAll('tbody tr')].map(
+      (row) => row.querySelector('td:nth-child(2)')?.textContent ?? '',
+    );
+  const pager = () => screen.getByRole('navigation', { name: en.list.pages });
+  const pageButton = (n: number) =>
+    within(pager()).getByRole('button', { name: en.list.page.replace('{{n}}', String(n)) });
+
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('draws the first page, and the others from their numbers, Next and Previous', () => {
+    show({ rows: many });
+    expect(names()).toHaveLength(ROWS_AT_ONCE);
+    expect(names()[0]).toBe('Room 000');
+    expect(screen.getByText('1–100 of 220')).toBeDefined();
+    expect(pageButton(1).getAttribute('aria-current')).toBe('page');
+    expect(
+      within(pager()).getByRole<HTMLButtonElement>('button', { name: en.list.previousPage })
+        .disabled,
+    ).toBe(true);
+
+    fireEvent.click(within(pager()).getByRole('button', { name: en.list.nextPage }));
+    expect(names()[0]).toBe('Room 100');
+    expect(screen.getByText('101–200 of 220')).toBeDefined();
+
+    fireEvent.click(pageButton(3));
+    expect(names()).toHaveLength(20);
+    expect(names()[0]).toBe('Room 200');
+    expect(screen.getByText('201–220 of 220')).toBeDefined();
+    expect(
+      within(pager()).getByRole<HTMLButtonElement>('button', { name: en.list.nextPage }).disabled,
+    ).toBe(true);
+
+    fireEvent.click(within(pager()).getByRole('button', { name: en.list.previousPage }));
+    expect(names()[0]).toBe('Room 100');
+  });
+
+  it('starts on the first page again when the search changes', () => {
+    show({ rows: many });
+    fireEvent.click(pageButton(3));
+    fireEvent.change(screen.getByRole('searchbox', { name: en.list.search }), {
+      target: { value: 'Room' },
+    });
+    expect(names()[0]).toBe('Room 000');
+    expect(pageButton(1).getAttribute('aria-current')).toBe('page');
+  });
+
+  it('draws the rows per page chosen and keeps the choice for the list', () => {
+    const first = show({ rows: many });
+    fireEvent.change(screen.getByRole('combobox', { name: en.list.pageSize }), {
+      target: { value: '25' },
+    });
+    expect(names()).toHaveLength(25);
+    expect(screen.getByText('1–25 of 220')).toBeDefined();
+    first.unmount();
+    show({ rows: many });
+    expect(names()).toHaveLength(25);
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: en.list.pageSize }).value).toBe(
+      '25',
+    );
+  });
+
+  it('draws no page numbers for a list of one page', () => {
+    show({ rows: ROOMS });
+    expect(screen.queryByRole('navigation', { name: en.list.pages })).toBeNull();
+  });
+
+  it('names the first, the last and the pages around the one shown', () => {
+    expect(pageNumbers(1, 5)).toEqual([1, 2, 3, 4, 5]);
+    expect(pageNumbers(1, 20)).toEqual([1, 2, 3, 4, 5, null, 20]);
+    expect(pageNumbers(10, 20)).toEqual([1, null, 9, 10, 11, null, 20]);
+    expect(pageNumbers(20, 20)).toEqual([1, null, 16, 17, 18, 19, 20]);
+  });
+});
+
+// Issue #105, H17: the filters fold behind one button with the number in use; search stays
+// visible. At every width since the owner's word of 4 December 2026.
+describe('the filters of a list', () => {
   const FILTERS: Filter<Room>[] = [
     {
       key: 'size',
@@ -746,16 +831,21 @@ describe('the filters of a list at phone width', () => {
     expect(screen.getByRole('button', { name: en.list.filters })).toBeDefined();
   });
 
-  it('keeps one filter, and every filter at desktop width, in the toolbar', () => {
+  it('folds one filter, and the filters at desktop width, behind "Filters" too', () => {
     setWindowWidth(375);
     const one = show({ rows: ROOMS, filters: FILTERS.slice(0, 1) });
-    expect(screen.queryByRole('button', { name: en.list.filters })).toBeNull();
-    expect(sizeField()?.closest('[hidden]')).toBeNull();
+    expect(screen.getByRole('button', { name: en.list.filters })).toBeDefined();
+    expect(sizeField()?.closest('[hidden]')).not.toBeNull();
     one.unmount();
     setWindowWidth(1440);
     show({ rows: ROOMS, filters: FILTERS });
-    expect(screen.queryByRole('button', { name: en.list.filters })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: en.list.filters }));
     expect(sizeField()?.closest('[hidden]')).toBeNull();
+  });
+
+  it('draws no Filters button for a list without filters', () => {
+    show({ rows: ROOMS });
+    expect(screen.queryByRole('button', { name: en.list.filters })).toBeNull();
   });
 });
 

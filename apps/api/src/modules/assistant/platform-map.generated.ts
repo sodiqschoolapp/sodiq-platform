@@ -1852,13 +1852,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "params": {},
    "search": {
-    "tab": {
-     "kind": "enum",
-     "values": [
-      "class",
-      "group"
-     ]
-    },
     "year": {
      "kind": "id"
     },
@@ -1960,13 +1953,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "params": {},
    "search": {
-    "tab": {
-     "kind": "enum",
-     "values": [
-      "class",
-      "group"
-     ]
-    },
     "year": {
      "kind": "id"
     },
@@ -4673,93 +4659,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": "Shows or hides the filters of the list on a narrow screen; it shows how many filters are in use."
-  },
-  {
-   "id": "components/list/list-page.tsx#button:list.showMore",
-   "kind": "button",
-   "label": {
-    "uz": "Yana koʻrsatish",
-    "ru": "Показать ещё",
-    "en": "Show more"
-   },
-   "pages": [
-    "/announcements/manage",
-    "/assistant-conversations",
-    "/audit",
-    "/classes",
-    "/feedback-reports",
-    "/forced-deletes",
-    "/groups",
-    "/groups/sets/$groupId",
-    "/integration-keys",
-    "/journal",
-    "/journal/discipline",
-    "/journal/exemptions",
-    "/journal/exports",
-    "/journal/orphans",
-    "/journal/student-absences",
-    "/journal/unlocks",
-    "/people/classes/$classId/parent-slips",
-    "/people/digest-log",
-    "/people/head-teachers",
-    "/people/parents",
-    "/people/staff",
-    "/people/staff/import",
-    "/people/students",
-    "/people/students/import",
-    "/people/vacancies",
-    "/plans",
-    "/plans/$journalId",
-    "/plans/masters",
-    "/plans/masters/$masterId",
-    "/plans/reports",
-    "/plans/requests",
-    "/results/attendance",
-    "/results/closing",
-    "/results/early-warning",
-    "/results/load",
-    "/results/mastery",
-    "/results/rating",
-    "/results/table",
-    "/setup/branches",
-    "/setup/buildings",
-    "/setup/calendar",
-    "/setup/day-template-settings",
-    "/setup/day-templates",
-    "/setup/divisions",
-    "/setup/past-marks",
-    "/setup/past-marks/import",
-    "/setup/rooms",
-    "/setup/slot-types",
-    "/setup/subjects",
-    "/setup/subjects/import",
-    "/setup/subscriptions",
-    "/setup/years",
-    "/timetable/absences",
-    "/timetable/exams",
-    "/timetable/load",
-    "/timetable/load/import",
-    "/timetable/pattern/import",
-    "/timetable/room-closures",
-    "/timetable/versions"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Shows the next rows of the list that are already loaded."
+   "description": "Shows or hides the filters of the list; it shows how many filters are in use."
   },
   {
    "id": "components/list/list-page.tsx#panel:app.loading",
@@ -4846,6 +4746,264 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "The side panel of a list that opens when a row is chosen, showing the record with its actions and forms."
+  },
+  {
+   "id": "components/list/pager.tsx#button:list.nextPage",
+   "kind": "button",
+   "label": {
+    "uz": "Keyingi sahifa",
+    "ru": "Следующая страница",
+    "en": "Next page"
+   },
+   "pages": [
+    "/announcements/manage",
+    "/assistant-conversations",
+    "/audit",
+    "/classes",
+    "/feedback-reports",
+    "/forced-deletes",
+    "/groups",
+    "/groups/sets/$groupId",
+    "/integration-keys",
+    "/journal",
+    "/journal/discipline",
+    "/journal/exemptions",
+    "/journal/exports",
+    "/journal/orphans",
+    "/journal/student-absences",
+    "/journal/unlocks",
+    "/people/classes/$classId/parent-slips",
+    "/people/digest-log",
+    "/people/head-teachers",
+    "/people/parents",
+    "/people/staff",
+    "/people/staff/import",
+    "/people/students",
+    "/people/students/import",
+    "/people/vacancies",
+    "/plans",
+    "/plans/$journalId",
+    "/plans/masters",
+    "/plans/masters/$masterId",
+    "/plans/reports",
+    "/plans/requests",
+    "/results/attendance",
+    "/results/closing",
+    "/results/early-warning",
+    "/results/load",
+    "/results/mastery",
+    "/results/rating",
+    "/results/table",
+    "/setup/branches",
+    "/setup/buildings",
+    "/setup/calendar",
+    "/setup/day-template-settings",
+    "/setup/day-templates",
+    "/setup/divisions",
+    "/setup/past-marks",
+    "/setup/past-marks/import",
+    "/setup/rooms",
+    "/setup/slot-types",
+    "/setup/subjects",
+    "/setup/subjects/import",
+    "/setup/subscriptions",
+    "/setup/years",
+    "/timetable/absences",
+    "/timetable/exams",
+    "/timetable/load",
+    "/timetable/load/import",
+    "/timetable/pattern/import",
+    "/timetable/room-closures",
+    "/timetable/versions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the next page of the rows of the list."
+  },
+  {
+   "id": "components/list/pager.tsx#button:list.page",
+   "kind": "button",
+   "label": {
+    "uz": "…-sahifa",
+    "ru": "Страница …",
+    "en": "Page …"
+   },
+   "pages": [
+    "/announcements/manage",
+    "/assistant-conversations",
+    "/audit",
+    "/classes",
+    "/feedback-reports",
+    "/forced-deletes",
+    "/groups",
+    "/groups/sets/$groupId",
+    "/integration-keys",
+    "/journal",
+    "/journal/discipline",
+    "/journal/exemptions",
+    "/journal/exports",
+    "/journal/orphans",
+    "/journal/student-absences",
+    "/journal/unlocks",
+    "/people/classes/$classId/parent-slips",
+    "/people/digest-log",
+    "/people/head-teachers",
+    "/people/parents",
+    "/people/staff",
+    "/people/staff/import",
+    "/people/students",
+    "/people/students/import",
+    "/people/vacancies",
+    "/plans",
+    "/plans/$journalId",
+    "/plans/masters",
+    "/plans/masters/$masterId",
+    "/plans/reports",
+    "/plans/requests",
+    "/results/attendance",
+    "/results/closing",
+    "/results/early-warning",
+    "/results/load",
+    "/results/mastery",
+    "/results/rating",
+    "/results/table",
+    "/setup/branches",
+    "/setup/buildings",
+    "/setup/calendar",
+    "/setup/day-template-settings",
+    "/setup/day-templates",
+    "/setup/divisions",
+    "/setup/past-marks",
+    "/setup/past-marks/import",
+    "/setup/rooms",
+    "/setup/slot-types",
+    "/setup/subjects",
+    "/setup/subjects/import",
+    "/setup/subscriptions",
+    "/setup/years",
+    "/timetable/absences",
+    "/timetable/exams",
+    "/timetable/load",
+    "/timetable/load/import",
+    "/timetable/pattern/import",
+    "/timetable/room-closures",
+    "/timetable/versions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows that page of the rows of the list; the page shown is marked."
+  },
+  {
+   "id": "components/list/pager.tsx#button:list.previousPage",
+   "kind": "button",
+   "label": {
+    "uz": "Oldingi sahifa",
+    "ru": "Предыдущая страница",
+    "en": "Previous page"
+   },
+   "pages": [
+    "/announcements/manage",
+    "/assistant-conversations",
+    "/audit",
+    "/classes",
+    "/feedback-reports",
+    "/forced-deletes",
+    "/groups",
+    "/groups/sets/$groupId",
+    "/integration-keys",
+    "/journal",
+    "/journal/discipline",
+    "/journal/exemptions",
+    "/journal/exports",
+    "/journal/orphans",
+    "/journal/student-absences",
+    "/journal/unlocks",
+    "/people/classes/$classId/parent-slips",
+    "/people/digest-log",
+    "/people/head-teachers",
+    "/people/parents",
+    "/people/staff",
+    "/people/staff/import",
+    "/people/students",
+    "/people/students/import",
+    "/people/vacancies",
+    "/plans",
+    "/plans/$journalId",
+    "/plans/masters",
+    "/plans/masters/$masterId",
+    "/plans/reports",
+    "/plans/requests",
+    "/results/attendance",
+    "/results/closing",
+    "/results/early-warning",
+    "/results/load",
+    "/results/mastery",
+    "/results/rating",
+    "/results/table",
+    "/setup/branches",
+    "/setup/buildings",
+    "/setup/calendar",
+    "/setup/day-template-settings",
+    "/setup/day-templates",
+    "/setup/divisions",
+    "/setup/past-marks",
+    "/setup/past-marks/import",
+    "/setup/rooms",
+    "/setup/slot-types",
+    "/setup/subjects",
+    "/setup/subjects/import",
+    "/setup/subscriptions",
+    "/setup/years",
+    "/timetable/absences",
+    "/timetable/exams",
+    "/timetable/load",
+    "/timetable/load/import",
+    "/timetable/pattern/import",
+    "/timetable/room-closures",
+    "/timetable/versions"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the page of the rows of the list before the one shown."
   },
   {
    "id": "components/list/panel-actions.tsx#button:list.moreActions",
@@ -28584,30 +28742,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "The first day of the quarter's plan window, when teachers may write their plans."
   },
   {
-   "id": "features/plans/plans-page.tsx#column:plans.page.class",
-   "kind": "column",
-   "label": {
-    "uz": "Sinf",
-    "ru": "Класс",
-    "en": "Class"
-   },
-   "pages": [
-    "/plans"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "The class or group of the plan; pressing it opens the plan."
-  },
-  {
    "id": "features/plans/plans-page.tsx#column:plans.page.quarter",
    "kind": "column",
    "label": {
@@ -28656,6 +28790,30 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "The subject of the plan."
   },
   {
+   "id": "features/plans/plans-page.tsx#column:plans.page.unit",
+   "kind": "column",
+   "label": {
+    "uz": "Sinf yoki guruh",
+    "ru": "Класс или группа",
+    "en": "Class or group"
+   },
+   "pages": [
+    "/plans"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The class or group of the plan (classes and groups are one list); pressing it opens the plan."
+  },
+  {
    "id": "features/plans/plans-page.tsx#field:plans.page.year",
    "kind": "field",
    "label": {
@@ -28678,30 +28836,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Chooses the academic year whose plans are listed."
-  },
-  {
-   "id": "features/plans/plans-page.tsx#tab:plans.page.tabs",
-   "kind": "tab",
-   "label": {
-    "uz": "Sinflar yoki guruhlar",
-    "ru": "Классы или группы",
-    "en": "Classes or groups"
-   },
-   "pages": [
-    "/plans"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Switches the list between the plans of classes and the plans of groups."
   },
   {
    "id": "features/portal/digest-log-page.tsx#button:digest.log.earlier",
@@ -43150,6 +43284,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Closes the details of the tapped lesson and goes back to the day."
   },
   {
+   "id": "features/timetable/views-page.tsx#button:app.close:2",
+   "kind": "button",
+   "label": {
+    "uz": "Yopish",
+    "ru": "Закрыть",
+    "en": "Close"
+   },
+   "pages": [
+    "/timetable/views"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Closes the details of the tapped lesson and goes back to the day."
+  },
+  {
    "id": "features/timetable/views-page.tsx#button:dates.weekdaysShort.1",
    "kind": "button",
    "label": {
@@ -43176,34 +43338,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "A day of the strip of the week’s days on a phone; tapping it shows that day."
-  },
-  {
-   "id": "features/timetable/views-page.tsx#button:timetable.day.exam",
-   "kind": "button",
-   "label": {
-    "uz": "Imtihon",
-    "ru": "Экзамен",
-    "en": "Exam"
-   },
-   "pages": [
-    "/timetable/views"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "A lesson or exam of today in the side panel; clicking it shows it in full above."
   },
   {
    "id": "features/timetable/views-page.tsx#button:timetable.views.nextWeek",

@@ -2448,8 +2448,13 @@ export const en = {
     selectedNotShown_one: '{{n}} of them is not shown by the current search and filters.',
     selectedNotShown_other: '{{n}} of them are not shown by the current search and filters.',
     clearSelection: 'Clear selection',
-    count: 'Shown: {{shown}}. Matching: {{matching}}. In the list: {{total}}.',
-    countAll: 'Shown: {{shown}} of {{total}}',
+    range: '{{from}}–{{to}} of {{total}}',
+    rangeMatching: '{{from}}–{{to}} of {{matching}} found · {{total}} in the list',
+    pageSize: 'Rows per page',
+    pages: 'Pages',
+    page: 'Page {{n}}',
+    previousPage: 'Previous page',
+    nextPage: 'Next page',
     // A list opens on its records in use; the others are a click away, each with its number
     // (owner, 28 November 2026). The words follow the kind of the records: `CountKind`.
     counts: {
@@ -2507,7 +2512,6 @@ export const en = {
     hideArchived_one: 'Hide archived ({{n}})',
     hideArchived_other: 'Hide archived ({{n}})',
     noneActive: 'None of them is active.',
-    showMore: 'Show more',
     loadMore: 'Load more',
     noMatch: 'Nothing matches the search and filters. Change them or clear them.',
     clearSearch: 'Clear search and filters',
@@ -8214,11 +8218,7 @@ export const en = {
     page: {
       title: 'Lesson plans',
       caption: 'Lesson plans',
-      tabs: 'Classes or groups',
-      classes: 'Classes',
-      groups: 'Groups',
-      class: 'Class',
-      group: 'Group',
+      unit: 'Class or group',
       subject: 'Subject',
       year: 'Academic year',
       quarter: 'Quarter {{number}}',

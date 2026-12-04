@@ -13,6 +13,7 @@ import {
   allPanelActions,
   everyRow,
   showEveryRow,
+  openListFilters,
 } from './steps';
 import { codeNow } from './totp';
 
@@ -238,6 +239,7 @@ test('an Academic Vice Principal locks, unlocks and resets a teacher’s passwor
   const rows = page.locator('tbody tr');
   const sherzod = rows.filter({ hasText: 'Valiyev Sherzod' });
   const filtered = page.waitForResponse((response) => response.url().includes('account=waiting'));
+  await openListFilters(page);
   await page
     .getByRole('combobox', { name: en.people.staff.account, exact: true })
     .selectOption('waiting');
@@ -282,6 +284,7 @@ test('an Academic Vice Principal locks, unlocks and resets a teacher’s passwor
 
   // Task 11.40: locked, the teacher leaves "Waiting for a first sign-in" for "Locked".
   await page.goto('/people/staff');
+  await openListFilters(page);
   const accountFilter = page.getByRole('combobox', { name: en.people.staff.account, exact: true });
   await accountFilter.selectOption('waiting');
   await expect(sherzod).toHaveCount(0);
