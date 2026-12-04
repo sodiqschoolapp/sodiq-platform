@@ -102,7 +102,7 @@ async function expectAbove(page: Page, upper: string, lower: string) {
 /**
  * The classes of the whole school's view scroll inside their own area (task 11.45): the area is
  * higher inside than its box, its last class is reached by scrolling it, every row stays inside the
- * area's box, and the parts below it (the legend, the clicked lesson) begin under it.
+ * area's box, and the part below it (the clicked lesson) begins under it.
  */
 async function expectClassesScroll(page: Page, area: string, below: string[]) {
   const found = await page.evaluate<{
@@ -119,7 +119,7 @@ async function expectClassesScroll(page: Page, area: string, below: string[]) {
     const heads = [...area.querySelectorAll('[role="rowheader"]')];
     const last = heads[heads.length - 1].getBoundingClientRect();
     const lastInside = last.top >= box.top - 1 && last.bottom <= box.bottom + 1;
-    // A row drawn outside the area's box would lie over the legend or the clicked lesson: every
+    // A row drawn outside the area's box would lie over the clicked lesson: every
     // row the area shows is clipped by it (its overflow), so the box holds what is seen.
     const rowsInside = getComputedStyle(area).overflowY === 'auto';
     const belowTops = ${JSON.stringify(below)}.map(
@@ -365,7 +365,8 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   await page.goto(`/timetable/views?kind=branch&date=${date}&span=week`);
   const schoolWeek = page.locator('[data-school-week]');
   await expect(schoolWeek.locator('[role="row"]')).toHaveCount(30);
-  await expect(page.locator('[data-legend] li')).toHaveCount(3);
+  // No legend under the week (owner, 4 December 2026); a cell names its subject on hover.
+  await expect(page.locator('[data-legend]')).toHaveCount(0);
   // The seed's soats do not fit 1440 px at a readable width: the week slides inside its area,
   // opened at today (checked before a click slides it to the clicked lesson).
   await expectWeekSlides(page, '[data-school-week]');
@@ -376,8 +377,7 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   await first.click();
   await expect(page.locator('[data-picked-strip] [data-details]')).toBeVisible();
   await expectAbove(page, '[data-school-week]', '[data-picked-strip]');
-  await expectAbove(page, '[data-school-week]', '[data-legend]');
-  await expectClassesScroll(page, '[data-school-week]', ['[data-legend]', '[data-picked-strip]']);
+  await expectClassesScroll(page, '[data-school-week]', ['[data-picked-strip]']);
   await expectDetailsBelow(page, '[data-school-week]', weekHeight);
   await expectNothingCut(page, '[data-school-week]');
 

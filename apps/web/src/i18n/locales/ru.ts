@@ -7214,7 +7214,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       openJournal: 'Открыть журнал',
       chosenLesson: 'Урок',
       todayLessons: 'Уроки сегодня',
-      legend: 'Краткие названия предметов',
       examShort: 'Экз',
       // Task 11.45: the details of a lesson, on a phone and on a computer.
       details: {

@@ -41,7 +41,6 @@ import {
   PhoneDay,
   PhoneWeek,
   SchoolDay,
-  SchoolLegend,
   SchoolWeek,
   ViewGrid,
   weekdayOf,
@@ -531,16 +530,15 @@ function ViewBody({
         </div>
       );
     return (
-      // Task 11.45: the classes scroll inside their own area; the legend (D4) sits below it and
-      // never over the grid, whatever the number of classes.
+      // Task 11.45: the classes scroll inside their own area; nothing sits over the grid,
+      // whatever the number of classes.
       <>
-        <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-1 max-sm:overflow-x-auto">
+        <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-1 max-sm:overflow-x-auto">
           {head}
           {/* The week slides sideways inside its own area, never the page (owner, 3 December 2026). */}
           <div className="min-h-0 min-w-0 max-sm:min-w-[48rem]">
             {view.span === 'day' ? <SchoolDay {...props} /> : <SchoolWeek {...props} />}
           </div>
-          {view.span === 'week' ? <SchoolLegend view={view} language={language} /> : <span />}
         </div>
         {/* The clicked lessons; nothing until one is clicked (owner, 3 December 2026: no
             "click a lesson to see it here" note). */}

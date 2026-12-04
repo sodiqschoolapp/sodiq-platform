@@ -825,7 +825,7 @@ describe('the timetable views on a computer (D2, D3, D4)', () => {
     });
   });
 
-  it('draws the school’s week as strips of short names with a legend (D4)', async () => {
+  it('draws the school’s week as strips of short names, their full names on hover, with no legend (D4)', async () => {
     const physics = {
       id: uid(201),
       names: { uz: 'Fizika', ru: 'Физика', en: 'Physics' },
@@ -861,8 +861,8 @@ describe('the timetable views on a computer (D2, D3, D4)', () => {
     expect(cell?.textContent).toBe('Mat');
     expect(cell?.getAttribute('title')).toBe('Period 1 · Mathematics');
     expect(cell?.className).toContain('bg-subject-blue/15');
-    const legend = [...document.querySelectorAll('[data-legend] li')].map((one) => one.textContent);
-    expect(legend).toEqual(['MatMathematics', 'PhyPhysics']);
+    // No legend under the week (owner, 4 December 2026: "no need for these").
+    expect(document.querySelector('[data-legend]')).toBeNull();
     // Each day is a strip of the two soats: Monday's second is free.
     expect(document.querySelectorAll('[data-school-week] [data-free="true"]')).toHaveLength(2);
     // The soat numbers over each day's strip, each with its start and end below it (owner,

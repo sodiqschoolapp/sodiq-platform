@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { schoolDateText, weekdayName } from '@/lib/dates';
-import { SubjectSwatch, subjectTint } from '@/features/setup/subject-colour';
+import { subjectTint } from '@/features/setup/subject-colour';
 import {
   breakOf,
   gradeAndName,
@@ -700,7 +700,8 @@ const GAP_X = 6;
 /**
  * D4 (`06`, On a computer, the whole school by week): classes as rows and days as columns, each
  * day a strip of the soats, each cell a short subject name on the subject's light colour, its soat
- * and full name on hover and its lesson on a click, with a legend of the short names.
+ * and full name on hover and its lesson on a click. No legend under it (owner, 4 December 2026:
+ * "no need for these"): a cell names its subject in full on hover and to a screen reader.
  *
  * Task 11.42 fitted the whole week into the window; the owner changed that on 3 December 2026 for
  * readability ("make it slide horizontally so more text is visible", like the school's own
@@ -902,32 +903,6 @@ function weekSubjects(view: TimetableView, language: Language) {
   ].sort((a, b) => a.names[language].localeCompare(b.names[language]));
   const short = shortNames(subjects.map((one) => ({ id: one.id, name: one.names[language] })));
   return { subjects, short };
-}
-
-/**
- * The legend of D4 (`06`: "with a legend of the short names"): below the classes' area, never
- * over it (task 11.45).
- */
-export function SchoolLegend({ view, language }: { view: TimetableView; language: Language }) {
-  const { t } = useTranslation();
-  const { subjects, short } = weekSubjects(view, language);
-  return (
-    <ul
-      className="flex flex-wrap gap-x-3 gap-y-1 text-xs"
-      aria-label={t('timetable.views.legend')}
-      data-legend=""
-    >
-      {subjects.map((one) => (
-        <li key={one.id} className="flex items-center gap-1">
-          <span className={cn('rounded-[2px] px-1 font-semibold', subjectTint(one.colour))}>
-            {short.get(one.id)}
-          </span>
-          <SubjectSwatch colour={one.colour} />
-          {one.names[language]}
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 /**

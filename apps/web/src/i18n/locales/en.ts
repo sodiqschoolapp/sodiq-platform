@@ -6803,7 +6803,6 @@ export const en = {
       openJournal: 'Open the journal',
       chosenLesson: 'Lesson',
       todayLessons: 'Today’s lessons',
-      legend: 'Short names of the subjects',
       examShort: 'Ex',
       // Task 11.45: the details of a lesson, on a phone and on a computer.
       details: {
