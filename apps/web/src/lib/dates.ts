@@ -237,3 +237,19 @@ export function momentAt(date: string, time: string, timeZone: string): string {
   }
   return new Date(moment).toISOString();
 }
+
+/**
+ * The school date and the clock time of a stored moment in a time zone, the device's when none:
+ * `{ date: '2026-12-30', time: '18:00' }` (the teaching home's short lock moments, design D).
+ */
+export function momentDayAndTime(
+  iso: string,
+  timeZone: string | undefined,
+): { date: string; time: string } {
+  const parts = partsOf(new Date(iso), timeZone);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return {
+    date: `${String(parts.year)}-${two(parts.month)}-${two(parts.day)}`,
+    time: `${parts.hour}:${parts.minute}`,
+  };
+}

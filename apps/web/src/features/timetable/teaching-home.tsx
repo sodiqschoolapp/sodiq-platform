@@ -1,12 +1,12 @@
 import { PERMISSIONS, permits } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Link } from '@tanstack/react-router';
+import { cn } from 'cn';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CalendarMonthIcon } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
-import { PageLink } from '@/components/page-links';
 import { ErrorState, LoadingOutline } from '@/components/states';
-import { PANEL } from '@/components/ui/control';
+import { FOCUS_RING, PANEL } from '@/components/ui/control';
 import { useView } from '@/features/access/use-view';
 import { schoolDateText, weekdayName } from '@/lib/dates';
 import { SM, useMinWidth } from '@/lib/use-min-width';
@@ -49,54 +49,71 @@ function useServerNow(now: string | undefined, receivedAt: number): number | nul
 }
 
 /**
- * The one header of the teaching and Tutor homes (task 11.45, design D; review finding 5 of the
- * plan): the home's title with today's date, the quarter's end and the school days left as its
- * short fact, and "My timetable" among the related pages (the week is on the views page), then the
- * home's other related pages (the announcements). Before the answer, and on its failure, no fact.
+ * The one header of the teaching and Tutor homes as design D (task 11.45; owner, 4 December 2026:
+ * "build D on both"): today's date as the title, the quarter's end and the school days left under
+ * it, and at the right the quiet links "My timetable for the week" (the week is on the views page)
+ * and the announcements. At phone width "My timetable" is left out where the tab bar's Timetable
+ * opens the same views page (a role that reads no draft, `use-menu.ts`). Before the answer, and
+ * on its failure, the page's name.
  */
-export function TeachingHomeHeader({ related }: { related?: ReactNode }) {
+export function TeachingHomeHeader() {
   const { t, i18n } = useTranslation();
   const { branchId, role } = useView();
-  // At phone width "My timetable" is left out where the tab bar's Timetable opens the same views
-  // page (a role that reads no draft, `use-menu.ts`): the row then holds the announcements whole
-  // (owner, 3 December 2026).
   const phone = !useMinWidth(SM);
   const tabOpensViews = role !== null && !permits(PERMISSIONS, role, 'timetable', 'view');
+  // Task 11.7: the announcements addressed to the person, from the home of every staff role.
+  const reads = role !== null && permits(PERMISSIONS, role, 'announcements_feed', 'view');
   const language = languageOf(i18n.language);
   const home = useQuery(teachingHomeQuery(branchId));
   const data = home.data;
-  // Task 11.45, design D: the date and the quarter's line; the title stays the page's name, with
-  // the date as its short fact on the same line (`docs/design-system.md`, Page: "Monday, 12 October").
-  const fact =
+  // The date shown as the title; the page's heading stays "Home" for a screen reader.
+  const shown =
     data === undefined
       ? undefined
-      : [
-          `${weekdayName(language, weekdayOf(data.today))}, ${schoolDateText(data.today, language, false)}`,
-          data.quarter === null
-            ? t('home.teachingDay.holidays')
-            : t('home.teachingDay.quarterLeft', {
-                number: data.quarter.number,
-                date: schoolDateText(data.quarter.endDate, language, false),
-                count: data.quarter.schoolDaysLeft,
-              }),
-        ].join(' · ');
+      : `${weekdayName(language, weekdayOf(data.today))}, ${schoolDateText(data.today, language, false)}`;
+  const under =
+    data === undefined
+      ? undefined
+      : data.quarter === null
+        ? t('home.teachingDay.holidays')
+        : t('home.teachingDay.quarterLeft', {
+            number: data.quarter.number,
+            date: schoolDateText(data.quarter.endDate, language, false),
+            count: data.quarter.schoolDaysLeft,
+          });
+  const week = !(phone && tabOpensViews);
   return (
     <PageHeader
       title={t('home.title')}
-      {...(fact === undefined ? {} : { fact })}
-      related={
-        <>
-          {!(phone && tabOpensViews) && (
-            <PageLink to="/timetable/views" icon={CalendarMonthIcon}>
-              {t('home.teachingDay.myTimetable')}
-            </PageLink>
-          )}
-          {related}
-        </>
-      }
+      {...(shown === undefined ? {} : { shown })}
+      {...(under === undefined ? {} : { under })}
+      {...(week || reads
+        ? {
+            actions: (
+              <span className="flex flex-wrap items-center gap-x-5" data-home-links="true">
+                {week && (
+                  <Link to="/timetable/views" className={HOME_LINK} data-home-week="true">
+                    {t('home.teachingDay.myWeek')}
+                  </Link>
+                )}
+                {reads && (
+                  <Link to="/announcements" className={HOME_LINK}>
+                    {t('announcements.title')}
+                  </Link>
+                )}
+              </span>
+            ),
+          }
+        : {})}
     />
   );
 }
+
+/** The header's links of design D: quiet text links, underlined, a finger's height on a phone. */
+const HOME_LINK = cn(
+  'inline-flex min-h-11 items-center text-sm font-semibold text-link underline underline-offset-4 sm:min-h-0',
+  FOCUS_RING,
+);
 
 /**
  * The home page of a person who teaches as design D (task 11.45; the owner's canvas "Teacher home
@@ -170,6 +187,8 @@ export function TeachingHome(): React.JSX.Element {
           named={named}
           language={language}
           timeZones={data.timeZones}
+          today={data.today}
+          tomorrow={data.tomorrow}
         />
       </div>
       {hasRight && <div className="grid min-w-0 gap-6">{right}</div>}

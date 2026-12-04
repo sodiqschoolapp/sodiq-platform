@@ -578,7 +578,7 @@ A new timetable version normally starts tomorrow at the earliest. It may start *
 
 ## The teacher's home page
 
-<!-- Sources: spec 06 (Views and outputs; Teachers who work in several branches), spec 07 (Reminders, Lesson status, Editing rules and locks), spec 12 (Home page); the owner's design D of 2 December 2026 ("Teacher home options", Round 2) and its note "D: when each part shows"; task 11.45, decisions 1 to 12 and the plan review's corrections 1 to 3 -->
+<!-- Sources: spec 06 (Views and outputs; Teachers who work in several branches), spec 07 (Reminders, Lesson status, Editing rules and locks), spec 12 (Home page); the owner's design D of 2 December 2026 ("Teacher home options", Round 2) and its note "D: when each part shows", built on both sizes on 4 December 2026; task 11.45, decisions 1 to 12 and the plan review's corrections 1 to 3 -->
 
 **What it is.** The first page of a teacher, a Head Teacher, a Senior Head Teacher, a Tutor and a Class teacher: what to do today, and one click to the journal where it is done. Each part shows only when it has something.
 
@@ -586,13 +586,13 @@ A new timetable version normally starts tomorrow at the earliest. It may start *
 
 **The parts.**
 
-- *The header:* "Home", then today's date, the quarter's last day and the school days left in it ("Holidays" between quarters), and "My timetable", which opens the week on the timetable page.
+- *The header* (design D, owner 4 December 2026): today's date as the title, under it the quarter's last day and the school days left in it ("Holidays" between quarters), and at the right two quiet links: "My timetable for the week", which opens the week on the timetable page, and the announcements.
 - *Today's lessons* (always; "No lessons today" when there are none): one row per lesson in time order, with the soat, the time, the class or group, the subject, the room, the branch when the teacher works in several, and its state: "Complete", what is missing ("Attendance of 3 students", "4 numbers", "Topic"), "Locked", "Later" for a lesson still to come. A room change or a substitution is a second line inside the row. The whole row opens the lesson's journal; "Open journal" appears under the pointer. The lesson happening now is tinted, says "Now · until 11:05", and its "Open journal" is always there and pulses gently (not for people who asked their device for less motion). Time at another branch is a grey row "Busy at … until …". The count "2 of 5 lessons complete" is at the top.
 - *Unfinished lessons* (only when there is one): every held lesson of the year that is not complete or has no topic, with what is missing and when it locks, the soonest to lock first; one that locks within 48 hours in red. Locked ones come after, the most recently locked first, with "Ask to edit", which opens the journal with the request ready to fill in. "Ask to edit" shows only where the request would be accepted (not in a closed quarter, not twice); a request sent says "Request sent", an approved one "You can edit until …". A note about locked lessons shows only when a locked one is listed. The rating exam scores missing in the last two weeks of the quarter are a row too.
 - *Tomorrow* (only when tomorrow has lessons): the lessons only.
 - *Your edit requests* (only while one waits for an answer, or an approved edit is still open): each opens the journal at the lesson's date, a rating exam's at its quarter.
 
-**On a phone** the same parts, one under another; each row is the size of a finger.
+**On a phone** (design D, owner 4 December 2026) the same parts, one under another, each row the size of a finger: in Today's lessons the soat over its time, the lesson, and a short state at the right ("Complete", "Now", "In progress") with "›", what is missing in a small line under the lesson; "Unfinished lessons · 6", each lesson over what it lacks with when it locks at the right ("Tomorrow 23:59"), the lessons that neither lock soon nor are locked folded into "+ 2 more · lock after …", which opens them, and a locked lesson's note in a line of its own; Tomorrow as one line, "Tomorrow · 4 lessons · 08:30–14:10", which opens the timetable at that day. Lock moments are short everywhere: "Today 18:00", "Tomorrow 23:59" or the weekday and date; the full moment shows under the pointer.
 
 **Rules.**
 

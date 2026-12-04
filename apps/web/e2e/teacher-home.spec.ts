@@ -38,9 +38,11 @@ test('the teacher home on a computer: each part in its condition, the rows as li
   await page.setViewportSize(COMPUTER);
   await signedIn(page, 'homeTeacher');
 
-  // The date and the quarter's line beside the title; "My timetable" among the related pages.
-  await expect(page.locator('[data-page-fact]')).toContainText(/school days? left/);
-  await expect(page.getByRole('link', { name: day.myTimetable })).toBeVisible();
+  // Design D: the date as the title, the quarter's line under it, "My timetable for the week" and
+  // the announcements as quiet links at the right.
+  await expect(page.locator('[data-page-shown]')).toContainText(/\d/);
+  await expect(page.locator('[data-page-under]')).toContainText(/school days? left/);
+  await expect(page.getByRole('link', { name: day.myWeek })).toBeVisible();
 
   // Today's lessons: the lesson happening now, tinted, its "Open journal" shown without hover.
   const today = page.locator('[data-home-today]');
@@ -78,7 +80,8 @@ test('the teacher home on a computer: each part in its condition, the rows as li
   await expect(page.locator('[data-home-requests]')).toContainText('Approved');
   // No buttons in the lists, no link inside a link.
   for (const part of ['today', 'unfinished', 'tomorrow', 'requests']) {
-    await expect(page.locator(`[data-home-${part}] button`)).toHaveCount(0);
+    // A phone's "+ N more" of Unfinished (design D, 4 December 2026) is a button on a phone only.
+    await expect(page.locator(`[data-home-${part}] button:visible`)).toHaveCount(0);
   }
   await expect(page.locator('a a')).toHaveCount(0);
 
@@ -116,15 +119,40 @@ test('the teacher home on a phone: the same parts, rows as tap targets, no sidew
   await expect(page.locator('[data-home-tomorrow]')).toBeVisible();
   await expect(page.locator('[data-home-requests]')).toBeVisible();
   expect(await sideways(page)).toBe(0);
+  // Each lesson of today reads on a phone, as design D (owner, 4 December 2026: a long state beside
+  // the lesson left it a word a line): the lesson keeps a readable width, and the short state at
+  // the right never runs over it.
+  const rows = await page.evaluate<{ width: number; clear: boolean }[]>(`(() =>
+    [...document.querySelectorAll('[data-home-today] [data-lesson]')].map((row) => {
+      const [, lesson, state] = row.children;
+      const box = lesson.getBoundingClientRect();
+      return { width: box.width, clear: state.getBoundingClientRect().left >= box.right - 1 };
+    }))()`);
+  expect(rows.length).toBeGreaterThan(0);
+  for (const one of rows) {
+    expect(one.width, 'the lesson keeps a readable width').toBeGreaterThan(150);
+    expect(one.clear, 'the state beside the lesson, not over it').toBe(true);
+  }
   // Every row that opens something is at least 44 px high (`docs/design-system.md`).
   const targets = page.locator(
-    'a[data-row-link], [data-ask-to-edit], [data-locked-lesson], a[data-request]',
+    // Visible ones: a phone folds the quiet unfinished lessons under "+ N more" (design D).
+    'a[data-row-link]:visible, [data-ask-to-edit]:visible, [data-locked-lesson]:visible, a[data-request]:visible, [data-unfinished-more]:visible',
   );
   const count = await targets.count();
   expect(count).toBeGreaterThan(4);
   for (let index = 0; index < count; index += 1) {
     const box = await targets.nth(index).boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+  // "+ N more" opens the folded lessons in place.
+  const more = page.locator('[data-unfinished-more]');
+  if ((await more.count()) > 0) {
+    const shown = await page.locator('[data-home-unfinished] [data-unfinished]:visible').count();
+    await more.click();
+    await expect(more).toHaveCount(0);
+    expect(
+      await page.locator('[data-home-unfinished] [data-unfinished]:visible').count(),
+    ).toBeGreaterThan(shown);
   }
   await today.locator('a[data-row-link][data-now]').click();
   await expect(currentPage(page)).toHaveText(en.journal.sheet);

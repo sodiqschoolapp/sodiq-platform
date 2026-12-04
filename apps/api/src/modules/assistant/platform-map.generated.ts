@@ -42536,6 +42536,38 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Withdraws the substitution of this lesson, with a reason; the lesson goes back to its teacher."
   },
   {
+   "id": "features/timetable/teaching-home-parts.tsx#button:home.teachingDay.moreLater",
+   "kind": "button",
+   "label": {
+    "uz": "+ yana … ta · … dan keyin yopiladi",
+    "ru": "+ ещё … · закроются после …",
+    "en": "+ … more · lock after …"
+   },
+   "pages": [
+    "/"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "On a phone, shows the unfinished lessons that neither lock soon nor are locked, folded into one row."
+  },
+  {
    "id": "features/timetable/timetable-file-buttons.tsx#button:timetable.views.excel",
    "kind": "button",
    "label": {

@@ -5478,6 +5478,26 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     },
     // Главная учителя по варианту D (задача 11.45).
     teachingDay: {
+      // Design D on both sizes (owner, 4 December 2026).
+      nowShort: 'Сейчас',
+      notStartedShort: 'Не начат',
+      myWeek: 'Моё расписание на неделю',
+      todayAt: 'Сегодня {{time}}',
+      tomorrowAt: 'Завтра {{time}}',
+      unfinishedNote_one: '{{count}} урок · сначала закрывающиеся раньше',
+      unfinishedNote_few: '{{count}} урока · сначала закрывающиеся раньше',
+      unfinishedNote_many: '{{count}} уроков · сначала закрывающиеся раньше',
+      unfinishedNote_other: '{{count}} урока · сначала закрывающиеся раньше',
+      moreLater_one: '+ ещё {{count}} · закроется после {{date}}',
+      moreLater_few: '+ ещё {{count}} · закроются после {{date}}',
+      moreLater_many: '+ ещё {{count}} · закроются после {{date}}',
+      moreLater_other: '+ ещё {{count}} · закроются после {{date}}',
+      lockedRowNote: 'Изменить можно только после одобренного запроса',
+      tomorrowLine_one: '{{count}} урок · {{from}}–{{to}}',
+      tomorrowLine_few: '{{count}} урока · {{from}}–{{to}}',
+      tomorrowLine_many: '{{count}} уроков · {{from}}–{{to}}',
+      tomorrowLine_other: '{{count}} урока · {{from}}–{{to}}',
+      tomorrowShort: 'Завтра',
       quarterLeft_one:
         '{{number}}-я четверть заканчивается {{date}} · остался {{count}} учебный день',
       quarterLeft_few:

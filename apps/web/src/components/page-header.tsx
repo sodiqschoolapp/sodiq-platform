@@ -24,6 +24,16 @@ interface PageHeaderProps {
    * "Monday, 12 October"; the teaching home's quarter line, task 11.45).
    */
   fact?: string;
+  /**
+   * A short line under the title, in muted text: the teaching home's quarter line under its date
+   * (design D, owner 4 December 2026).
+   */
+  under?: string;
+  /**
+   * A title shown in the place of the page's name, which stays the heading for a screen reader:
+   * the teaching home's date (design D, owner 4 December 2026), its heading still "Home".
+   */
+  shown?: string;
   /** The buttons of the page, for example "Add". */
   actions?: ReactNode;
   /**
@@ -42,6 +52,8 @@ export function PageHeader({
   breadcrumbs = [],
   current,
   fact,
+  under,
+  shown,
   actions,
   related,
 }: PageHeaderProps) {
@@ -75,7 +87,23 @@ export function PageHeader({
       )}
       <div className="flex flex-wrap items-center gap-3">
         {/* Page title 28 / 34, 700, -0.01em (docs/design-system.md, Type). */}
-        <h1 className="text-[1.75rem]/[2.125rem] font-bold tracking-[-0.01em]">{title}</h1>
+        <h1
+          className={
+            shown === undefined
+              ? 'text-[1.75rem]/[2.125rem] font-bold tracking-[-0.01em]'
+              : 'sr-only'
+          }
+        >
+          {title}
+        </h1>
+        {shown !== undefined && (
+          <p
+            className="text-[1.75rem]/[2.125rem] font-bold tracking-[-0.01em]"
+            data-page-shown="true"
+          >
+            {shown}
+          </p>
+        )}
         {fact !== undefined && (
           <p className="text-muted-foreground" data-page-fact="true">
             {fact}
@@ -87,6 +115,11 @@ export function PageHeader({
           </div>
         )}
       </div>
+      {under !== undefined && (
+        <p className="text-sm text-muted-foreground" data-page-under="true">
+          {under}
+        </p>
+      )}
       {related !== undefined && (
         <RelatedPages>
           {related}

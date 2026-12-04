@@ -50,7 +50,8 @@ export function HomePage() {
     <section>
       {kind === 'teaching' || kind === 'tutor' ? (
         // Task 11.45: one header, its title today's date and the quarter's line (design D).
-        <TeachingHomeHeader related={announcements} />
+        // Its links, the announcements' among them, are its own (design D, 4 December 2026).
+        <TeachingHomeHeader />
       ) : (
         <PageHeader
           title={t('home.title')}
