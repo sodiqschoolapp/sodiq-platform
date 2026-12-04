@@ -24,7 +24,7 @@ export function portalOutcomeOf(outcome: QuarterOutcomeShown): PortalOutcome {
     case 'no_result':
       return { kind: outcome.kind };
     case 'not_placed':
-      // `undecided` is a step of closing for the Academic Vice Principal, not for families.
+      // The staff page draws nothing from `undecided`; families read what it shows.
       return { kind: 'not_placed' };
     default:
       return unanswered(outcome);
@@ -39,7 +39,7 @@ export function portalYearOf(year: YearShown): PortalYear {
     case 'no_result':
       return { kind: 'no_result' };
     case 'decision_missing':
-      // Which quarters wait for a decision is a step of closing, not for families.
+      // The staff page names none of the quarters that wait.
       return { kind: 'decision_missing' };
     default:
       return unanswered(year);

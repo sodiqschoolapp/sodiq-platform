@@ -583,6 +583,7 @@ describe('the portal grades and attendance', () => {
       countsFrom: staffRow?.countsFrom,
       leftSubjectOn: staffRow?.leftSubjectOn,
       atLeaving: staffRow?.atLeaving,
+      notPlaced: staffRow?.notPlaced,
     });
     // The 26th is exempt and left out: attendance (100 + 50) ÷ 2 = 75; classwork (40 + 80) ÷ 2 = 60.
     expect(maths?.figures).toMatchObject({ attendance: 75, classwork: 60, ratingExam: 77 });
@@ -1096,6 +1097,9 @@ describe('the portal grades and attendance', () => {
       .parse(ok(response))
       .subjects.find((one) => one.subject.id === s.subject);
     expect(maths?.figures?.outcome).toEqual({ kind: 'not_placed' });
+    // "not placed from … to …", as the staff page labels it.
+    expect(staffRow?.notPlaced.length).toBeGreaterThan(0);
+    expect(maths?.figures?.notPlaced).toEqual(staffRow?.notPlaced);
     expect(maths?.scores).toEqual([]);
   });
 
@@ -1181,6 +1185,7 @@ describe('the portal grades and attendance', () => {
         countsFrom: staffRow?.countsFrom,
         leftSubjectOn: staffRow?.leftSubjectOn,
         atLeaving: staffRow?.atLeaving,
+        notPlaced: staffRow?.notPlaced,
       });
       return { portal, maths, final: subject?.final };
     };

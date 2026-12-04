@@ -216022,6 +216022,12 @@ export interface operations {
                                 leftSubjectOn: string | null;
                                 /** Format: date */
                                 atLeaving: string | null;
+                                notPlaced: {
+                                    /** Format: date */
+                                    from: string;
+                                    /** Format: date */
+                                    until: string;
+                                }[];
                             } | null;
                             attendance: number | null;
                             year: ({

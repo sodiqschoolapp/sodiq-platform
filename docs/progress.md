@@ -4,14 +4,15 @@ Newest entry first. Each finished task adds an entry: what was built, what was l
 
 ## 4 December 2026: three faults of production found in Sentry (owner's report, not a build-plan task)
 
-- Built: the portal's Grades page answers a quarter "not placed, no lessons" and a year waiting for its decision (`portalOutcomeOf`, `portalYearOf` in `portal/portal-outcomes.ts`; `portalOutcomeSchema`, `portalYearSchema`); it answered 500 for every child in no group of a subject. The page is never handed to a browser's own translation (`translate="no"`). Every portal page inside the mini app loads Telegram's script (`PortalFrame`).
+- Built: the portal's Grades page answers a quarter "not placed, no lessons" and a year waiting for its decision (`portalOutcomeOf`, `portalYearOf` in `portal/portal-outcomes.ts`; `portalOutcomeSchema`, `portalYearSchema`), in the staff page's words; it answered 500 for every child in no group of a subject. Families also get the "not placed from … to …" dates (`notPlaced` of the figures), which task 11.29 gave the staff page only. The page is never handed to a browser's own translation (`translate="no"`). Every portal page inside the mini app loads Telegram's script (`PortalFrame`).
 - Tests: `portal-grades.test.ts` (a child in no group of a subject, through the route: 500 before the fix), `portal-outcomes.test.ts`, `portal-grades-pages.test.tsx` (the row and the year; Telegram's script in and outside the mini app), `tooling/no-page-translation.test.ts`.
-- Left out: the "Script error." issues are filtered in Sentry by the owner, not in code. The `TelegramGameProxy` error of Telegram's in-app browser (not the mini app) may stay.
+- Also: the web app's reports run the SDK's event filters again (`reportingIntegrations`), which drop "Script error." and the ResizeObserver notice; `defaultIntegrations: false` had switched them off.
+- Left out: a route test of the year `decision_missing` (it reaches families only after a closed quarter is reopened; the unit test parses it). The `TelegramGameProxy` error of Telegram's in-app browser (not the mini app) may stay, and so may a mini app tab first loaded outside `/portal` (the Content Security Policy refuses the script there; the page goes on).
 
 The next sessions must know:
 
 - A new kind of the staff results (`quarterOutcomeShownSchema`, the year) fails the type-check of `portal-outcomes.ts` until the portal answers it; give families the staff page's words without the steps of closing.
-- Sentry and Grafana can be read from a cloud session of this environment with the owner's read-only tokens (hosts `abbos-mavlonov.sentry.io` and the Grafana stack); the web app's reports carry no browser and no breadcrumbs by design (`reporting.ts`).
+- These faults were read in Sentry and Grafana once, at the owner's explicit request in that session. It is no standing permission: no session reads production logs or data on its own (`CLAUDE.md`). The web app's reports carry no browser and no breadcrumbs by design (`reporting.ts`).
 
 ## 3 December 2026: Tutors and Class teachers, own class and not the whole school (task 11.48)
 

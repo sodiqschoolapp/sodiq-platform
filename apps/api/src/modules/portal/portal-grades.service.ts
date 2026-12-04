@@ -249,6 +249,7 @@ export class PortalGradesService {
           countsFrom: row.countsFrom,
           leftSubjectOn: row.leftSubjectOn,
           atLeaving: row.atLeaving,
+          notPlaced: row.notPlaced.map((span) => ({ from: span.from, until: span.until })),
         },
         attendance: null,
         year: subject.year === null ? null : portalYearOf(subject.year),

@@ -73,6 +73,7 @@ const GRADES = (closed: boolean): PortalGrades => ({
         countsFrom: null,
         leftSubjectOn: null,
         atLeaving: null,
+        notPlaced: [],
       },
       attendance: null,
       year: null,
@@ -306,7 +307,7 @@ describe('the daily view of the grades', () => {
 describe('the row of a subject', () => {
   // Task 11.29 (`07`, Exemptions): a quarter "not placed, no lessons" and the year waiting for
   // its decision, in the staff page's own words (Sentry SODIQ-PRODUCTION-6).
-  it('says "Not placed, no lessons" for a child in no group, and no year number while it waits', async () => {
+  it('says "Not placed, no lessons" for a child in no group, and why the year has no number while it waits', async () => {
     const open = GRADES(false);
     portal('en', false, {
       ...open,
@@ -325,7 +326,40 @@ describe('the row of a subject', () => {
     const row = document.querySelector(`[data-subject-row="${maths.id}"]`);
     expect(row?.querySelector('[data-result]')?.textContent).toBe(en.results.notPlacedNoLessons);
     const card = await openRow(maths.id);
-    expect(within(card).getByText(en.portal.grades.yearNone)).toBeDefined();
+    // The staff page's words: "no result" would read as final.
+    expect(card.querySelector('[data-year]')?.textContent).toBe(en.results.yearDecisionMissing);
+  });
+
+  it('says when the child was not placed, with the dates, as the staff page labels it', async () => {
+    const open = GRADES(false);
+    portal('en', false, {
+      ...open,
+      subjects: open.subjects.map((one) =>
+        one.figures === null
+          ? one
+          : {
+              ...one,
+              figures: {
+                ...one.figures,
+                outcome: {
+                  kind: 'number',
+                  shown: 71,
+                  grade: 4,
+                  provisional: true,
+                  leftOut: [],
+                  flags: ['not_placed'],
+                },
+                notPlaced: [{ from: '2026-09-14', until: '2026-10-02' }],
+              },
+            },
+      ),
+    });
+    renderApp(`/portal/${ANVAR}/grades?view=quarter`);
+    await screen.findByText(en.portal.grades.provisional);
+    const card = await openRow(maths.id);
+    const labels = card.textContent ?? '';
+    expect(labels).toContain(en.results.flags.not_placed);
+    expect(labels).toContain('not placed from 14 September 2026 to 2 October 2026');
   });
 
   it('says when a result comes from attendance alone, and says nothing for a final result', async () => {
