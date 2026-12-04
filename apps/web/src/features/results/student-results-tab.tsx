@@ -1,4 +1,9 @@
-import type { QuarterOutcomeShown, ResultSubjectQuarter, StudentResults } from '@sodiq/shared';
+import type {
+  PortalOutcome,
+  QuarterOutcomeShown,
+  ResultSubjectQuarter,
+  StudentResults,
+} from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { TFunction } from 'i18next';
@@ -66,11 +71,11 @@ export function useQuarterChoice(
  * the same (task 11.3, review decision 4).
  */
 export function labelsOf(
-  row: Pick<
-    ResultSubjectQuarter,
-    'outcome' | 'basedOn' | 'countsFrom' | 'leftSubjectOn' | 'atLeaving'
-  > &
-    Partial<Pick<ResultSubjectQuarter, 'notPlaced'>>,
+  row: Pick<ResultSubjectQuarter, 'basedOn' | 'countsFrom' | 'leftSubjectOn' | 'atLeaving'> &
+    Partial<Pick<ResultSubjectQuarter, 'notPlaced'>> & {
+      // The portal's outcome (task 11.29) has the same kinds without the steps of closing.
+      outcome: QuarterOutcomeShown | PortalOutcome;
+    },
   t: TFunction,
   language: string,
 ): string[] {
@@ -115,7 +120,7 @@ export function labelsOf(
   return labels;
 }
 
-export function outcomeText(outcome: QuarterOutcomeShown, t: TFunction): string {
+export function outcomeText(outcome: QuarterOutcomeShown | PortalOutcome, t: TFunction): string {
   switch (outcome.kind) {
     case 'number':
       return String(outcome.shown);

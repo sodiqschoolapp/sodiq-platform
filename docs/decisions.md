@@ -65,6 +65,18 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 4 December 2026: three faults of production found in Sentry (owner's report, not a build-plan task)
+
+The owner asked a cloud session to read Sentry and Grafana on 4 December 2026 (read-only tokens the owner gave the session). Three fixes on `claude/sharp-planck-ldhgd9`.
+
+| Decision | Reason |
+| --- | --- |
+| The portal answers a quarter "not placed, no lessons" (`not_placed`, task 11.29) and a year waiting for its decision (`decision_missing`), in the staff page's own words, "Not placed, no lessons" and "No year result: a quarter decision is missing" (never "no result", which reads as final), with the "not placed from … to …" dates (`notPlaced` of the figures, which 11.29 gave the staff page only). `undecided` and the quarters waiting are not sent: the staff page draws nothing from either. | The portal's answer refused both kinds, so the Grades page answered 500 for a child in no group of a subject: 61 of 2,394 calls from 1 to 3 December (Grafana), Sentry SODIQ-PRODUCTION-6. Families read the staff page's outcome (`10`, What parents see; review decision 4 of 11.3); the closing step is the Academic Vice Principal's. |
+| `portalOutcomeOf` and `portalYearOf` (`portal/portal-outcomes.ts`) answer every kind of the staff results by name, ending in `never`: a kind added to the staff results fails the type-check until the portal answers it. | The fault was a kind passed through unread; the type-check now catches the next one. |
+| `translate="no"` on `<html>` and `<meta name="google" content="notranslate">` in `apps/web/index.html`. | A browser's own translation replaces React's text nodes, and React's next change fails with `removeChild`/`insertBefore`: the page breaks (Sentry SODIQ-PRODUCTION-WEB-3, WEB-8, 11 events, 5 people). The platform speaks Uzbek, Russian and English itself. |
+| Every portal page loads Telegram's script when the tab was opened by Telegram (`telegramLaunchData()`), not only the start page; outside Telegram nothing is loaded. | A reload inside the mini app opens the page in the address, and Telegram's events to the page found no script (`TelegramGameProxy.receiveEvent`, Sentry SODIQ-PRODUCTION-WEB-W, WEB-X). The same error from Telegram's in-app browser (a link opened in a chat, not the mini app) may stay: that page is no mini app and is given no Telegram script. |
+| The web app's reports run the SDK's event filters again (`eventFiltersIntegration` in `reportingIntegrations`), which drop "Script error." and the ResizeObserver notice among their defaults. | `defaultIntegrations: false` (an allow-list for what leaves the browser) had switched them off too, and about 245 "Script error." events of Telegram's browser hid the real faults. The browser hides that message; nothing of the app's code is in it. The filters only drop events, so `reportedEvent` stays the one allow-list. |
+
 ## 3 December 2026: the Tutor and their phone for the teachers of the class (task 11.47)
 
 Pull request #441, plan approved at 476e78a. The decisions confirmed by the review, in short (the full list is in the pull request and on issue #42):

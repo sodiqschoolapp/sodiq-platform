@@ -583,6 +583,7 @@ describe('the portal grades and attendance', () => {
       countsFrom: staffRow?.countsFrom,
       leftSubjectOn: staffRow?.leftSubjectOn,
       atLeaving: staffRow?.atLeaving,
+      notPlaced: staffRow?.notPlaced,
     });
     // The 26th is exempt and left out: attendance (100 + 50) ÷ 2 = 75; classwork (40 + 80) ÷ 2 = 60.
     expect(maths?.figures).toMatchObject({ attendance: 75, classwork: 60, ratingExam: 77 });
@@ -1056,6 +1057,52 @@ describe('the portal grades and attendance', () => {
     expect(marks).toEqual(['exempt', 'exempt']);
   });
 
+  // Task 11.29 (`07`, Exemptions, "Not placed, not exempt"): the staff results answer a quarter
+  // "not placed, no lessons", which the portal's answer refused, so the page failed for every
+  // child with one (Sentry SODIQ-PRODUCTION-6, 1 to 3 December 2026).
+  it('answers "not placed, no lessons" for a child in no group of a subject, as the staff page does, without the closing step', async () => {
+    const grade = (
+      await t.database.migrator
+        .selectFrom('classes')
+        .select('grade')
+        .where('id', '=', s.otherClass)
+        .executeTakeFirstOrThrow()
+    ).grade;
+    const split = await load.classes.schoolClass(s.branch, s.year, { grade });
+    const group = await load.classes.group(s.branch, s.year, s.subject, [split]);
+    await t.database.migrator
+      .insertInto('journals')
+      .values({
+        branch_id: s.branch,
+        academic_year_id: s.year,
+        group_id: group,
+        subject_id: s.subject,
+        runs: sql`'{[2026-09-01,)}'::datemultirange`,
+      })
+      .execute();
+    const unplaced = await parents.childOf(s.branch, relative);
+    await parents.members.member({
+      branch: s.branch,
+      classId: split,
+      studentId: unplaced,
+      from: '2026-09-01',
+    });
+    const staffRow = studentResultsSchema
+      .parse(ok(await staffGet(`/api/results/students/${unplaced}`)))
+      .subjects.find((one) => one.subject.id === s.subject)
+      ?.quarters.find((one) => one.quarterId === q1);
+    expect(staffRow?.outcome).toEqual({ kind: 'not_placed', undecided: true });
+    const response = await get(parent, `/api/portal/children/${unplaced}/grades?quarter=${q1}`);
+    const maths = portalGradesSchema
+      .parse(ok(response))
+      .subjects.find((one) => one.subject.id === s.subject);
+    expect(maths?.figures?.outcome).toEqual({ kind: 'not_placed' });
+    // "not placed from … to …", as the staff page labels it.
+    expect(staffRow?.notPlaced.length).toBeGreaterThan(0);
+    expect(maths?.figures?.notPlaced).toEqual(staffRow?.notPlaced);
+    expect(maths?.scores).toEqual([]);
+  });
+
   // Task 11.34 (pull request #422): from the stored moment of the switch to family accounts, a
   // relative who is not the child's main contact is refused as for another family's child.
   it('refuses a child the relative is not the main contact of after the switch, with 404 on both pages', async () => {
@@ -1138,6 +1185,7 @@ describe('the portal grades and attendance', () => {
         countsFrom: staffRow?.countsFrom,
         leftSubjectOn: staffRow?.leftSubjectOn,
         atLeaving: staffRow?.atLeaving,
+        notPlaced: staffRow?.notPlaced,
       });
       return { portal, maths, final: subject?.final };
     };
