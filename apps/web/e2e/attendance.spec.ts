@@ -104,6 +104,12 @@ test('a teacher marks all present and an absence, and the Tutor records its reas
   await expect(headRow).toContainText('7 Cambridge');
   await expect(headRow).toContainText(en.journal.absences.categories.illness);
   await expect(head.getByRole('columnheader', { name: en.journal.absences.class })).toBeVisible();
+  // The Class filter of the list keeps the class's rows.
+  await head
+    .getByRole('combobox', { name: en.journal.absences.class, exact: true })
+    .selectOption({ label: '7 Cambridge' });
+  await expect(head).toHaveURL(/f=/);
+  await expect(head.locator('tbody tr').filter({ hasText: 'Toshmatov' })).toHaveCount(1);
   await head.setViewportSize({ width: 375, height: 667 });
   await expect(head.locator('tbody tr').filter({ hasText: 'Toshmatov' })).toContainText(
     '7 Cambridge',

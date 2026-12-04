@@ -149,7 +149,9 @@ export class StudentAbsences {
         classId = classes[0].id;
         read = [classId];
       } else {
-        read = [...own];
+        // The own classes the field lists (archived ones left out), so that the list and the
+        // field hold the same classes whatever their number (permission review of the code, 2).
+        read = classes.map((one) => one.id);
       }
       const days = await this.daysOf(transaction, access, branchId, read, from, to, own);
       return { classId, from, to, classes, days };

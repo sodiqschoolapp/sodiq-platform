@@ -302,7 +302,7 @@ describe('Student absences', () => {
       expect(rows()[0]?.textContent).toContain('Bekov');
     });
 
-    it('sends the class chosen, hides the Class column, and goes back to All classes', async () => {
+    it('sends the class chosen', async () => {
       const calls = open('head_tutor', 'en', ALL);
       await waitFor(() => {
         expect(rows()).toHaveLength(3);
@@ -313,6 +313,25 @@ describe('Student absences', () => {
       await waitFor(() => {
         expect(absencesCalls(calls).some((call) => call.query === `?classId=${LONDON}`)).toBe(true);
       });
+    });
+
+    it('goes back to All classes: the class leaves the address and no classId is sent', async () => {
+      const calls = open(
+        'head_tutor',
+        'en',
+        { ...ALL, classId: LONDON },
+        `/journal/student-absences?class=${LONDON}`,
+      );
+      await waitFor(() => {
+        expect(absencesCalls(calls)[0]?.query).toBe(`?classId=${LONDON}`);
+      });
+      fireEvent.change(screen.getByRole('combobox', { name: en.journal.absences.classes }), {
+        target: { value: '' },
+      });
+      await waitFor(() => {
+        expect(absencesCalls(calls).some((call) => (call.query ?? '') === '')).toBe(true);
+      });
+      expect(window.location.search).not.toContain('class=');
     });
 
     it('shows no Class column for one class chosen, and still offers All classes', async () => {
@@ -352,6 +371,12 @@ describe('Student absences', () => {
       });
       expect(rows()[0]?.textContent).toContain('7 Oxford');
       expect(rows()[1]?.textContent).toContain('5 Paris');
+      const field = screen.getByRole('combobox', { name: en.journal.absences.classes });
+      expect(
+        within(field)
+          .getAllByRole('option')
+          .map((one) => one.textContent),
+      ).toEqual([en.journal.absences.allClasses, '5 Paris', '7 Oxford']);
     });
 
     it('gives a Tutor of one class that class, with no All classes', async () => {

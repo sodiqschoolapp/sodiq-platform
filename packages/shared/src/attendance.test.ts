@@ -5,6 +5,7 @@ import {
   ATTENDANCE_SAVES_MAX,
   absenceReasonRecordSchema,
   attendanceSaveSchema,
+  studentAbsenceDaySchema,
   studentAbsencesQuerySchema,
 } from './attendance.js';
 
@@ -106,5 +107,48 @@ describe('attendance schemas (task 6.3)', () => {
       studentAbsencesQuerySchema.safeParse({ from: '2026-10-02', to: '2026-10-01' }).success,
     ).toBe(false);
     expect(studentAbsencesQuerySchema.safeParse({ from: '2026-10-02' }).success).toBe(false);
+  });
+});
+
+// Task 11.49: each day carries the class of that date, with the grade that sorts it.
+describe('a day of the Student absences page', () => {
+  const day = {
+    student: {
+      id: STUDENT,
+      uid: '0000001',
+      firstName: 'Olim',
+      lastName: 'Aliyev',
+      paternalName: null,
+    },
+    class: { id: OTHER, name: '10 London', grade: 10 },
+    date: '2026-10-12',
+    lessons: [],
+    presentEarlier: false,
+    reason: null,
+    canEdit: true,
+  };
+
+  it('takes the class of the day', () => {
+    expect(studentAbsenceDaySchema.parse(day).class).toEqual({
+      id: OTHER,
+      name: '10 London',
+      grade: 10,
+    });
+  });
+
+  it('refuses a day without its class, or a class without a whole grade', () => {
+    const without: Partial<typeof day> = { ...day };
+    delete without.class;
+    expect(studentAbsenceDaySchema.safeParse(without).success).toBe(false);
+    for (const grade of [-1, 7.5]) {
+      expect(
+        studentAbsenceDaySchema.safeParse({ ...day, class: { ...day.class, grade } }).success,
+      ).toBe(false);
+    }
+  });
+
+  it('takes no classId for All classes, and refuses a misspelled one', () => {
+    expect(studentAbsencesQuerySchema.safeParse({}).success).toBe(true);
+    expect(studentAbsencesQuerySchema.safeParse({ classid: OTHER }).success).toBe(false);
   });
 });
