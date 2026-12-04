@@ -71,10 +71,12 @@ interface Seat {
   notGraded?: boolean;
   /** Task 11.43: a classwork number stored beside a 0 or 3 before 2 December 2026. */
   onAbsent?: boolean;
+  /** Outside the student's membership at the lesson (left, moved, or joined later), not exempt. */
+  closed?: boolean;
 }
 
 const cellOf = (seat: Seat, works: number) => ({
-  closed: seat.exempt !== undefined,
+  closed: seat.exempt !== undefined || seat.closed === true,
   open: false,
   exempt: seat.exempt ?? null,
   mark: seat.exempt === undefined ? seat.mark : null,
@@ -583,6 +585,138 @@ describe('attendance in words', () => {
     const row = rowOf(5);
     expect(within(row).queryAllByRole('button')).toHaveLength(0);
     expect(row.textContent).toContain(en.journal.lessonMode.exempt.temporary);
+  });
+
+  // Owner, 4 December 2026: on a phone every student who left showed "Closed" under their name;
+  // `07`, Exemptions: "the teacher works only with the students who are expected in the lesson".
+  it('leaves out a student with a closed cell, in every tab, and keeps one whose closed cell holds an entry', async () => {
+    open({
+      seats: [
+        { mark: 1 },
+        { mark: null, closed: true },
+        { mark: 1, closed: true },
+        { mark: null, closed: true },
+        { mark: null, exempt: 'temporary' },
+      ],
+      numbers: [1, null, null, 2, 3],
+    });
+    const part = await section();
+    const rows = () =>
+      [...part.querySelectorAll<HTMLElement>('[data-student]')].map((one) => one.dataset.student);
+    // The members, then the exempt, then those folded as left or moved, as the page orders them.
+    expect(rows()).toEqual([uid(101), uid(105), uid(103)]);
+    // "Closed" stays only on the kept row whose closed cell holds a mark.
+    expect(rowOf(1).textContent).not.toContain(en.journal.grid.closed);
+    expect(rowOf(5).textContent).not.toContain(en.journal.grid.closed);
+    expect(countOf('attendance')).toBe('1/1');
+    fireEvent.click(tab(/^Classwork/));
+    expect(rows()).toEqual([uid(101), uid(105), uid(103)]);
+  });
+
+  // Review of pull request #450, finding 1: a student whose cell is read as closed after their
+  // entry failed (the leaving recorded while the phone was without a connection) keeps the row,
+  // so the entry stays counted in the status line and its retry.
+  it('keeps the row of a student whose cell closes while their mark is not saved', async () => {
+    let answer = 0;
+    let reads = 0;
+    const grid = gridOf({ seats: [{ mark: null }, { mark: null }] });
+    const closed = gridOf({ seats: [{ mark: null, closed: true }, { mark: 1 }] });
+    open(
+      { seats: [{ mark: null }, { mark: null }] },
+      {
+        [`GET /api/journal/journals/${JOURNAL}`]: () => {
+          reads += 1;
+          return json(reads === 1 ? grid : closed);
+        },
+        [`POST ${R}/attendance`]: (body) => {
+          answer += 1;
+          if (answer === 1) return Response.error();
+          const saves = (body as { saves: { studentId: string; mark: number | null }[] }).saves;
+          return json({
+            cells: saves.map((one) => ({ studentId: one.studentId, mark: one.mark, version: 2 })),
+            cleared: [],
+            presentEarlier: [],
+          });
+        },
+      },
+    );
+    await section();
+    fireEvent.click(
+      within(rowOf(1)).getByRole('button', { name: markName(en.journal.lessonMode.marks.late) }),
+    );
+    await waitFor(() => {
+      expect(document.querySelector('[data-lesson-mode-status="failed"]')).not.toBeNull();
+    });
+    // Another student's save brings the read in which the first student's cell is closed.
+    fireEvent.click(
+      within(rowOf(2)).getByRole('button', {
+        name: markName(en.journal.lessonMode.marks.present),
+      }),
+    );
+    await waitFor(() => {
+      expect(reads).toBeGreaterThan(1);
+    });
+    await waitFor(() => {
+      expect(rowOf(1).textContent).toContain(en.journal.grid.closed);
+    });
+    expect(document.querySelector('[data-lesson-mode-status="failed"]')?.textContent).toContain(
+      en.journal.lessonMode.status.notSaved_one.replace('{{count}}', '1'),
+    );
+  });
+
+  it('keeps the row of a student whose cell closes while their number is not saved', async () => {
+    let answer = 0;
+    let reads = 0;
+    const grid = gridOf({ seats: [{ mark: 1 }, { mark: 1 }] });
+    const closed = gridOf({
+      seats: [
+        { mark: null, closed: true },
+        { mark: 1, score: 7 },
+      ],
+    });
+    open(
+      { seats: [{ mark: 1 }, { mark: 1 }] },
+      {
+        [`GET /api/journal/journals/${JOURNAL}`]: () => {
+          reads += 1;
+          return json(reads === 1 ? grid : closed);
+        },
+        [`POST ${R}/scores`]: (body) => {
+          answer += 1;
+          if (answer === 1) return Response.error();
+          const saves = (body as { saves: { studentId: string; score: number | null }[] }).saves;
+          return json({
+            cells: saves.map((one) => ({
+              studentId: one.studentId,
+              workId: WORK,
+              score: one.score,
+              percent: 70,
+              notGraded: false,
+              version: 2,
+            })),
+            works: [],
+          });
+        },
+      },
+    );
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    fireEvent.change(boxOf(1), { target: { value: '8' } });
+    fireEvent.blur(boxOf(1));
+    await waitFor(() => {
+      expect(boxOf(1).getAttribute('data-save-state')).toBe('failed');
+    });
+    fireEvent.change(boxOf(2), { target: { value: '7' } });
+    fireEvent.blur(boxOf(2));
+    await waitFor(() => {
+      expect(reads).toBeGreaterThan(1);
+    });
+    await waitFor(() => {
+      expect(rowOf(1).textContent).toContain(en.journal.grid.closed);
+    });
+    expect(document.querySelector('[data-lesson-mode-status="failed"]')?.textContent).toContain(
+      en.journal.lessonMode.status.notSaved_one.replace('{{count}}', '1'),
+    );
   });
 
   it('sends a mark that was not saved again on a tap, instead of clearing it', async () => {
