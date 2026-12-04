@@ -6869,7 +6869,6 @@ export const uz: Texts<'one' | 'other'> = {
       openJournal: 'Jurnalni ochish',
       chosenLesson: 'Dars',
       todayLessons: 'Bugungi darslar',
-      legend: 'Fanlarning qisqa nomlari',
       examShort: 'Imt',
       // Task 11.45: the details of a lesson, on a phone and on a computer.
       details: {
