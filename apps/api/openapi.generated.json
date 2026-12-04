@@ -1066137,6 +1066137,9 @@
                                 "closed": {
                                   "type": "boolean"
                                 },
+                                "expected": {
+                                  "type": "boolean"
+                                },
                                 "exempt": {
                                   "nullable": true,
                                   "type": "string",
@@ -1066303,6 +1066306,7 @@
                               },
                               "required": [
                                 "closed",
+                                "expected",
                                 "exempt",
                                 "mark",
                                 "version",
@@ -1153219,6 +1153223,9 @@
                               "closed": {
                                 "type": "boolean"
                               },
+                              "expected": {
+                                "type": "boolean"
+                              },
                               "exempt": {
                                 "nullable": true,
                                 "type": "string",
@@ -1153385,6 +1153392,7 @@
                             },
                             "required": [
                               "closed",
+                              "expected",
                               "exempt",
                               "mark",
                               "version",

@@ -59,6 +59,7 @@ const student = (n: number, lastName: string, mark: number | null): JournalStude
   cells: [
     {
       closed: false,
+      expected: true,
       open: false,
       exempt: null,
       mark: null,
@@ -69,6 +70,7 @@ const student = (n: number, lastName: string, mark: number | null): JournalStude
     },
     {
       closed: false,
+      expected: true,
       open: false,
       exempt: null,
       mark,

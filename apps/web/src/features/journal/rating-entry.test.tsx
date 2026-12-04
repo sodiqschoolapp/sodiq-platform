@@ -72,6 +72,7 @@ const student = (n: number, lastName: string): JournalStudent => ({
   cells: [
     {
       closed: false,
+      expected: true,
       open: false,
       exempt: null,
       mark: 1,

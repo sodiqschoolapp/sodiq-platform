@@ -34,6 +34,7 @@ const cell = (
   version: number | null = mark === null ? null : 1,
 ) => ({
   closed,
+  expected: !closed,
   open: false,
   exempt: null,
   mark,
@@ -421,6 +422,8 @@ describe('a journal', () => {
   it('shows exempt cells as 4 or 5, "Exempt" with no grade, and folds a student exempt for every lesson', async () => {
     const exemptCell = (kind: 'temporary' | 'full') => ({
       ...cell(null, [], null, true),
+      // `edge/00-definitions`: an exempt student is not expected in the lesson.
+      expected: false,
       exempt: kind,
     });
     open({

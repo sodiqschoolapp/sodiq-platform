@@ -241,6 +241,12 @@ export const journalCellSchema = z.object({
   /** Outside the student's membership, or before the lesson starts (`07`, Editing rules). */
   closed: z.boolean(),
   /**
+   * The student is expected in the lesson (`edge/00-definitions`, Expected student: a member of
+   * the class or group on the lesson's date, not exempt for it), whatever the time: unlike
+   * `closed`, a lesson that has not started yet leaves it true.
+   */
+  expected: z.boolean(),
+  /**
    * Task 8.5: the student is exempt for the lesson: shown 4 (`temporary`) or 5
    * (`full`), closed, and `mark` is `null` (a mark the exemption hides is not shown).
    */

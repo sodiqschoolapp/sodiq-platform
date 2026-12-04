@@ -55,6 +55,7 @@ const student: JournalStudent = {
   cells: [
     {
       closed: false,
+      expected: true,
       open: false,
       exempt: null,
       mark: 1,
