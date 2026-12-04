@@ -9378,6 +9378,8 @@ export const en = {
       emptyTitle: 'No absences in these days',
       empty: 'A day with a 0 or 3 mark, or with a reason, is listed here.',
       noClass: 'No class to show.',
+      allClasses: 'All classes',
+      classes: 'Classes',
       cancel: 'Cancel',
     },
     marks: {

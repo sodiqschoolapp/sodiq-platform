@@ -9991,6 +9991,8 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       emptyTitle: 'В эти дни пропусков нет',
       empty: 'Здесь появляется день с отметкой 0 или 3 либо с причиной.',
       noClass: 'Нет класса для показа.',
+      allClasses: 'Все классы',
+      classes: 'Классы',
       cancel: 'Отмена',
     },
     marks: {

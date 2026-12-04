@@ -1079,6 +1079,9 @@ export const PLATFORM_MAP_SOURCE: unknown = {
         "unexcused",
         "unknown"
        ]
+      },
+      "class": {
+       "kind": "id"
       }
      }
     },
@@ -1100,7 +1103,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "StudentAbsencesController_removeFile",
     "StudentAbsencesController_set"
    ],
-   "description": "Lists, by student and day, the absences of a class in a date range. Here one sets or clears the reason of an absence, adds a note and attaches or removes a supporting file."
+   "description": "Lists, by student and day, the absences of every class the person may read (All classes, with a Class column and filter) or of one class, in a date range. Here one sets or clears the reason of an absence, adds a note and attaches or removes a supporting file."
   },
   {
    "id": "page:/journal/support",
@@ -15101,6 +15104,31 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Shows the reason category given for the absence, or none."
   },
   {
+   "id": "features/journal/student-absences-page.tsx#column:journal.absences.class",
+   "kind": "column",
+   "label": {
+    "uz": "Sinf",
+    "ru": "Класс",
+    "en": "Class"
+   },
+   "pages": [
+    "/journal/student-absences"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the class of the student on that day; shown under All classes."
+  },
+  {
    "id": "features/journal/student-absences-page.tsx#column:journal.absences.date",
    "kind": "column",
    "label": {
@@ -15226,12 +15254,12 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Chooses the reason category of the absence."
   },
   {
-   "id": "features/journal/student-absences-page.tsx#field:journal.absences.class",
+   "id": "features/journal/student-absences-page.tsx#field:journal.absences.classes",
    "kind": "field",
    "label": {
-    "uz": "Sinf",
-    "ru": "Класс",
-    "en": "Class"
+    "uz": "Sinflar",
+    "ru": "Классы",
+    "en": "Classes"
    },
    "pages": [
     "/journal/student-absences"
@@ -15248,7 +15276,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": "Chooses the class whose absences are listed."
+   "description": "Chooses All classes (every class the person may read, the default) or one class whose absences are listed."
   },
   {
    "id": "features/journal/student-absences-page.tsx#field:journal.absences.from",
