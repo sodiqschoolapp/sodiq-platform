@@ -620,6 +620,10 @@ describe('the timetable views on a computer (D2, D3, D4)', () => {
 
     fireEvent.click(within(panel).getByRole('button', { name: en.app.close }));
     expect(document.querySelector('[data-side-panel]')).toBeNull();
+    // Closed by the person: the focus goes back to the lesson the panel came from.
+    expect(document.activeElement).toBe(
+      document.querySelector(`[data-view-grid] [data-cell="lesson-480-${uid(301)}"]`),
+    );
   });
 
   it('shows the status of a held lesson in words (task 8.7, 07: "on the timetable")', async () => {

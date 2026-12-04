@@ -9,7 +9,7 @@ import {
 } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { FailureAlert } from '@/components/failure-alert';
@@ -408,6 +408,7 @@ function ViewBody({
   const { t } = useTranslation();
   const notes = useDayNotes(language);
   const [picked, setPicked] = useState<Picked | null>(null);
+  const gridArea = useRef<HTMLDivElement>(null);
   const chosen = pickedItems(view, picked);
   // A click on the whole school's view shows the top of its lessons below the view, scrolling
   // the page no further than that (the view itself keeps its place and size).
@@ -557,7 +558,7 @@ function ViewBody({
         {head}
         {/* A window too short for every soat row at its least height: the rows scroll inside the
             panel, never past its edge (owner, 4 December 2026). */}
-        <div className="min-h-0 lg:overflow-y-auto" data-grid-scroll="">
+        <div ref={gridArea} className="min-h-0 lg:overflow-y-auto" data-grid-scroll="">
           <ViewGrid {...props} />
         </div>
       </div>
@@ -573,10 +574,19 @@ function ViewBody({
             <PanelTitle>{t('timetable.views.chosenLesson')}</PanelTitle>
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               aria-label={t('app.close')}
               onClick={() => {
+                // Closed by the person: the focus goes back to the lesson it came from, which stays
+                // in the grid (.claude/rules/web.md).
+                const from =
+                  picked === null
+                    ? null
+                    : gridArea.current?.querySelector<HTMLElement>(
+                        `[data-cell="${CSS.escape(picked.key)}"]`,
+                      );
                 setPicked(null);
+                from?.focus();
               }}
             >
               <CloseIcon />
