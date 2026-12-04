@@ -656,6 +656,7 @@ test('an Academic Vice Principal exports students with their documents, adds a p
   await expect(page.locator('tbody tr')).toHaveCount(2);
 
   // Answer 23: the active students without consent.
+  await openListFilters(page);
   await page.getByRole('combobox', { name: texts.consent }).selectOption('missing');
   await expect(page.locator('tbody tr')).toHaveCount(1);
   await expect(page.locator('tbody tr')).toContainText('Ergasheva Kamola');

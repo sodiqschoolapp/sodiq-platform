@@ -39,7 +39,7 @@ test('the sample list is worked from the keyboard, and its state is in the addre
 
   // Tab: the Filters button, which opens the filters (owner, 4 December 2026: folded at every
   // width), then the filters.
-  const filters = list.getByRole('button', { name: en.list.filters });
+  const filters = list.getByRole('button', { name: en.list.filters, exact: true });
   await page.keyboard.press('Tab');
   await expect(filters).toBeFocused();
   await page.keyboard.press('Enter');

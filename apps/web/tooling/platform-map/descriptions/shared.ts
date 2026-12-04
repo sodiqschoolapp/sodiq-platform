@@ -32,8 +32,7 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'The side panel of a list that opens when a row is chosen, showing the record with its actions and forms.',
   'components/list/panel-actions.tsx#button:list.moreActions':
     'Opens the menu of the further actions of the record in the side panel.',
-  'components/list/pager.tsx#button:list.nextPage':
-    'Shows the next page of the rows of the list.',
+  'components/list/pager.tsx#button:list.nextPage': 'Shows the next page of the rows of the list.',
   'components/list/pager.tsx#button:list.page':
     'Shows that page of the rows of the list; the page shown is marked.',
   'components/list/pager.tsx#button:list.previousPage':

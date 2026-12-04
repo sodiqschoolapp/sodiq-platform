@@ -441,7 +441,9 @@ test('the whole school by day and by week on a computer, and the Tutor’s refus
   await grid.locator('[data-cell]').first().click();
   await card;
   const panel = tutor.locator('[data-side-panel]');
-  await expect(panel.locator('[data-details]').first()).toContainText('Gardening · 8 Oxford');
+  // The subject heads the panel, the class on the line under it (owner, 4 December 2026).
+  await expect(panel.locator('[data-details]').first()).toContainText('Gardening');
+  await expect(panel.locator('[data-details-unit]').first()).toHaveText('8 Oxford');
   await expect(panel.getByRole('link', { name: views.openJournal })).toHaveCount(0);
   await tutorContext.close();
 });
