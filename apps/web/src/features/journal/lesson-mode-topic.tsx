@@ -19,7 +19,7 @@ import { schoolDateText } from '@/lib/dates';
 import { sessionQuery } from '@/features/auth/session';
 import type { SaveState } from './cell-saves';
 import { ReasonDialog, useDrafts } from './edit-period';
-import { SaveMark } from './lesson-mode-score';
+import { SaveMark } from '@/components/save-mark';
 import { invalidateUnlocks, requestLessonUnlock } from './unlocks-api';
 import type { LessonEdits, TopicSaved } from './works-entry';
 

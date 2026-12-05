@@ -1,18 +1,10 @@
-import {
-  WORK_TOTAL_MAX,
-  WORK_TOTAL_MIN,
-  type JournalGrid,
-  type JournalLesson,
-  type JournalWork,
-  timeText,
-} from '@sodiq/shared';
+import { type JournalGrid, type JournalLesson, type JournalWork, timeText } from '@sodiq/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cn } from 'cn';
 import { FailureAlert } from '@/components/failure-alert';
 import { DeleteIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
-import { FIELD, SECTION_TITLE } from '@/components/ui/control';
+import { SECTION_TITLE } from '@/components/ui/control';
 import {
   Dialog,
   DialogContent,
@@ -22,11 +14,16 @@ import {
 } from '@/components/ui/dialog';
 import { schoolDateText } from '@/lib/dates';
 import { WorkKindTag } from './work-kind-tag';
-import { readWorkAmount, refusalText } from './work-amount';
+import { WorkTotalInput } from './work-total-input';
 import { CodedName } from '@/components/coded-name';
 import { TopicField } from './lesson-mode-topic';
-import { titleRenamable, WorkTitleInput, type TypedTitle } from './work-title-input';
-import type { LessonEdits } from './works-entry';
+import {
+  titleRenamable,
+  WorkTitleInput,
+  type TitleStart,
+  type TypedTitle,
+} from './work-title-input';
+import { workIdentity, type LessonEdits } from './works-entry';
 
 /**
  * One place to edit a lesson in the journal (the owner, 20 November 2026: "'Bu dars rejasini
@@ -58,7 +55,6 @@ export interface LessonEditorProps {
    * one way of saving everywhere, no Save button).
    */
   readonly edits: LessonEdits;
-  readonly onTotal: (work: JournalWork, total: number) => void;
   readonly onDelete: (work: JournalWork) => void;
   /** Task 11.43: "not held" of a work of the plan. */
   readonly onNotHeld: (work: JournalWork) => void;
@@ -77,7 +73,6 @@ export function LessonEditor({
   nameOfWork,
   keyOf,
   edits,
-  onTotal,
   onDelete,
   onNotHeld,
   removalOf,
@@ -94,7 +89,7 @@ export function LessonEditor({
   const homeworks = lesson.works.filter((work) => work.kind === 'homework');
   const [adding, setAdding] = useState<'classwork' | 'homework' | null>(null);
   // What was typed in a title while its work was added, for the row of the new work.
-  const [carry, setCarry] = useState<{ planWorkId: string; rest: TypedTitle } | null>(null);
+  const [carry, setCarry] = useState<{ planWorkId: string; rest: TitleStart } | null>(null);
   // Taken once by the new work's field.
   const startOf = (work: JournalWork) =>
     carry !== null && work.planWorkId === carry.planWorkId
@@ -106,7 +101,8 @@ export function LessonEditor({
         }
       : {};
   const added = (planWorkId: string, rest: TypedTitle | undefined) => {
-    if (rest !== undefined) setCarry({ planWorkId, rest });
+    // Nothing more typed: the new work's field opens with its "saved" sign.
+    setCarry({ planWorkId, rest: rest ?? 'saved' });
     setAdding(null);
   };
   // Task 11.27 (`09`, Codes: "wherever a work is added in the journal").
@@ -140,7 +136,8 @@ export function LessonEditor({
             )}
             {classworks.map((work) => (
               <WorkRow
-                key={keyOf(work)}
+                // The same through the first write of a planned column (`workIdentity`).
+                key={workIdentity(work)}
                 work={work}
                 name={nameOfWork(work)}
                 extra={null}
@@ -151,9 +148,6 @@ export function LessonEditor({
                 codesOn={codesOn}
                 edits={edits}
                 {...startOf(work)}
-                onTotal={(total) => {
-                  onTotal(work, total);
-                }}
                 removal={removalOf(work)}
                 onDelete={() => {
                   onDelete(work);
@@ -195,7 +189,8 @@ export function LessonEditor({
             )}
             {homeworks.map((work) => (
               <WorkRow
-                key={keyOf(work)}
+                // The same through the first write of a planned column (`workIdentity`).
+                key={workIdentity(work)}
                 work={work}
                 name={nameOfWork(work)}
                 extra={null}
@@ -206,9 +201,6 @@ export function LessonEditor({
                 codesOn={codesOn}
                 edits={edits}
                 {...startOf(work)}
-                onTotal={(total) => {
-                  onTotal(work, total);
-                }}
                 removal={removalOf(work)}
                 onDelete={() => {
                   onDelete(work);
@@ -270,7 +262,6 @@ function WorkRow({
   edits,
   start,
   onStarted,
-  onTotal,
   removal,
   onDelete,
   onNotHeld,
@@ -287,28 +278,13 @@ function WorkRow({
   focus: boolean;
   edits: LessonEdits;
   /** The title typed while this work was added. */
-  start?: TypedTitle;
+  start?: TitleStart;
   onStarted?: () => void;
-  onTotal: (total: number) => void;
   removal: 'delete' | 'notHeld' | null;
   onDelete: () => void;
   onNotHeld: () => void;
 }) {
   const { t } = useTranslation();
-  const shown = work.total === null ? '' : String(work.total);
-  const [typed, setTyped] = useState<{ from: string; text: string } | null>(null);
-  const text = typed !== null && typed.from === shown ? typed.text : shown;
-  // A total takes the rule of a score, from 1 to 1000 (task 11.25b; `edge/journal`, "A total
-  // of 3000 is typed"). The teacher types it: nothing is offered in the empty field (the owner,
-  // 5 December 2026).
-  const read = readWorkAmount(text, WORK_TOTAL_MIN, WORK_TOTAL_MAX);
-  const value = read.kind === 'value' ? read.value : null;
-  const valid = value !== null;
-  const send = () => {
-    if (value === null || value === work.total) return;
-    setTyped(null);
-    onTotal(value);
-  };
   return (
     <div className="grid gap-2" data-editor-work={work.id ?? work.planWorkId ?? ''}>
       {enter && titleRenamable(work) ? (
@@ -340,36 +316,17 @@ function WorkRow({
           {extra !== null && <span className="text-muted-foreground">{extra}</span>}
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-1.5">
-          <span className="text-muted-foreground">{t('journal.editor.total')}</span>
-          <input
-            className={cn(FIELD, 'w-20 text-center')}
-            // The decimal keypad; its comma is read as the point (task 11.38).
-            inputMode="decimal"
-            autoComplete="off"
-            // The work's header opened the editor: the total waits for the number.
-            autoFocus={focus}
-            value={text}
-            disabled={!enter || busy}
-            aria-label={t('journal.editor.totalOf', { name })}
-            aria-invalid={text !== '' && !valid ? true : undefined}
-            title={
-              read.kind === 'refused'
-                ? refusalText(t, { reason: read.reason, min: WORK_TOTAL_MIN, max: WORK_TOTAL_MAX })
-                : undefined
-            }
-            onChange={(event) => {
-              setTyped({ from: shown, text: event.target.value });
-            }}
-            onBlur={send}
-            onKeyDown={(event) => {
-              if (event.key !== 'Enter') return;
-              event.preventDefault();
-              send();
-            }}
-          />
-        </label>
+      <div className="flex flex-wrap items-start gap-2">
+        {/* A total takes the rule of a score, from 1 to 1000 (task 11.25b), saved while typing. */}
+        <WorkTotalInput
+          lesson={lesson}
+          work={work}
+          edits={edits}
+          layout="inline"
+          name={name}
+          disabled={!enter}
+          autoFocus={focus}
+        />
         {enter && removal === 'delete' && (
           <Button
             variant="ghost"

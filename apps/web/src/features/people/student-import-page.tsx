@@ -345,6 +345,7 @@ export function StudentImportPage(): React.JSX.Element {
                   to: '/people/students/import',
                   search: next,
                   replace: how === 'replace',
+                  resetScroll: false,
                 });
               }}
               empty={{ title: t('people.import.preview'), text: t('people.import.emptyFile') }}

@@ -93,8 +93,11 @@ export function SidePanel({ title, recordKey, onClose, children }: SidePanelProp
       data-slot="side-panel"
       aria-label={title}
       // A white panel on the canvas with a 1 px left border in --border
-      // (docs/design-system.md, Patterns, Lists), padding 24.
-      className="w-full min-w-0 rounded-xl border-l bg-card p-6 lg:w-96 lg:shrink-0"
+      // (docs/design-system.md, Patterns, Lists), padding 24. Beside the list (from 1024 px) it
+      // stays in view under the top bar (64) and the page's padding (32) while the list scrolls,
+      // and scrolls in itself when it is taller than the window: a row opened far down the list
+      // opens its record where the person is looking (the owner, 5 December 2026).
+      className="w-full min-w-0 rounded-xl border-l bg-card p-6 lg:sticky lg:top-24 lg:max-h-[calc(100svh-8rem)] lg:w-96 lg:shrink-0 lg:overflow-y-auto"
     >
       <div className="mb-3 flex items-start gap-2">
         <h2

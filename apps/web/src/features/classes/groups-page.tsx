@@ -132,6 +132,7 @@ export function GroupsPage() {
         ...(search.archived === undefined ? {} : { archived: search.archived }),
       },
       replace: how === 'replace',
+      resetScroll: false,
     });
   };
   const views = (

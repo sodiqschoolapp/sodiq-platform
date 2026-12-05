@@ -122,7 +122,12 @@ export function UnlockRequestsPage(): React.JSX.Element {
     [t, language],
   );
   const go = (next: UnlockRequestsSearch, how: 'push' | 'replace' = 'push') => {
-    void navigate({ to: '/journal/unlocks', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/journal/unlocks',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
   return (
     <>

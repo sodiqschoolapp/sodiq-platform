@@ -2,6 +2,21 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 5 December 2026: the total saved while typing, one save sign in every field, and a plan row that opens in place (owner's request, not a build-plan task)
+
+- Built: the total of a work saves while typing, in lesson mode and in the lesson editor (`WorkTotalInput`, `journal/work-total-input.tsx`, on `useAutosave`), with its reason under the box when refused; a total over numbers already typed waits for leaving the field and asks first, and Cancel gives the stored total back (`AutoSaved` `kept`). The next save of a work goes on the version the last one answered (`rows` of `works-entry.tsx`).
+- Built: one sign inside every field saved while typing (`components/save-mark.tsx`): turning while sent, green tick once saved, red when not saved; lesson mode's boxes, titles, topic and totals, and each field of a plan row (`Field`'s `mark`; `usePlanAutosave`'s `marks`).
+- Built: lesson mode's tab and the lesson editor's work row keep their fields through a planned column's first write (`workIdentity` in place of `workKey` as the key), so the focus, the sign and what is typed stay; the title that added a work keeps its "saved" sign in the new work's field.
+- Built: a row opened in any list (the plans first, then the 59 other list pages) opens without the page jumping to the top, and so does a search, a filter, an order or a view (`resetScroll: false`), and the side panel of every list stays in view beside the list from 1024 px (`side-panel.tsx`).
+- Tests: `works-entry.test.tsx` (the total after the pause on the row the first made, its turning sign and tick, a total over numbers waiting for leaving and kept on Cancel; the refusal's reason under the box), `plans-page.test.tsx` (the sign of each field), a total keeping its field, focus and tick when the read gives the column its row; browser `plans.spec.ts` (each field's tick; a row opened in a scrolled page keeps the scroll and shows the panel in view), `journal-phone.spec.ts` (the title's and the total's ticks), `pages.spec.ts` (the last subject opened low in a short window keeps the scroll; fails without the fix); `tooling/list-keeps-scroll.test.ts` (every list page passes `resetScroll`). Checked at 1440 and 375 px.
+- No spec text changes: `07` already asks for a sign of saving in each box.
+
+The next sessions must know:
+
+- A field or tab of a work that must stay drawn through a save is keyed by `workIdentity`, never `workKey` (whose value changes when the first write makes the column's row).
+- A new list page passes `resetScroll: false` on its `navigate` of the list's address, or `tooling/list-keeps-scroll.test.ts` fails.
+- A new field saved while typing shows `SaveMark` (`components/save-mark.tsx`) inside it; a `Field` takes it as `mark`.
+
 ## 5 December 2026: one way of saving in the journal, and a simpler lesson plan (owner's request, not a build-plan task)
 
 - Built: the journal saves its texts while they are typed, a moment after the last key (800 ms), on leaving the field and on Enter, with no Save, Add or Rename button: the topic in the lesson editor (lesson mode's `TopicField`, task 11.44), the title (and code) of a classwork or homework in the lesson editor and in lesson mode (`work-title-input.tsx`; an empty title adds the work on its first save, and what is typed while it is added is saved on the new work), and the comments (the text while typed; who may read it as soon as it is chosen; emptying the text clears the comment). One hook, `useAutosave` (`journal/autosave.ts`): one save at a time, the keys typed meanwhile in one more save on the new base, a refusal shown and sent again only after a change, "not saved · tap to try again" for no answer, the unsent store. The total of a work (Jami ball) is never offered: no placeholder, nothing saved from an empty field.

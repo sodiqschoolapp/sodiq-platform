@@ -281,6 +281,21 @@ test('every page of Phases 0 to 2 is drawn with the design system in light, dark
     await expect(page.getByRole('complementary')).toBeVisible();
     await checkPage(page, `${name}-record`);
   }
+  // The owner, 5 December 2026: a row opened low in a list opens where it is, and the page
+  // does not jump to the top (`resetScroll: false`, `tooling/list-keeps-scroll.test.ts`).
+  const viewport = page.viewportSize();
+  await page.setViewportSize({ width: 1440, height: 300 });
+  await open(page, '/setup/subjects', en.setup.subjects.title);
+  const subjectRows = page.locator('table:not([data-totals])').last().locator('tbody tr');
+  await expect(subjectRows.first().getByRole('button').first()).toBeVisible();
+  const lastSubject = subjectRows.nth((await subjectRows.count()) - 1);
+  await lastSubject.scrollIntoViewIfNeeded();
+  const before = await page.evaluate<number>('window.scrollY');
+  expect(before).toBeGreaterThan(0);
+  await lastSubject.getByRole('button').first().click();
+  await expect(page.getByRole('complementary')).toBeVisible();
+  expect(await page.evaluate<number>('window.scrollY')).toBe(before);
+  if (viewport !== null) await page.setViewportSize(viewport);
   // Task 2.7c-3: the Rooms "By floor" view, with a card open in its side
   // panel as a row is; and the Branches list, which is the Super Admin's.
   await open(page, '/setup/rooms?view=floors', en.setup.rooms.title);

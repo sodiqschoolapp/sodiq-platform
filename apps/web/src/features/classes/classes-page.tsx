@@ -82,7 +82,7 @@ export function ClassesPage() {
   });
 
   const open = (next: ListSearch, how: 'push' | 'replace'): void => {
-    void navigate({ to: '/classes', search: next, replace: how === 'replace' });
+    void navigate({ to: '/classes', search: next, replace: how === 'replace', resetScroll: false });
   };
 
   const tutorCell = useCallback(

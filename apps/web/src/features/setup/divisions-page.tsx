@@ -195,7 +195,12 @@ export function DivisionsPage() {
   }, [canArchive, t, number, archiveMany]);
 
   const open = (next: ListSearch, how: 'push' | 'replace'): void => {
-    void navigate({ to: '/setup/divisions', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/setup/divisions',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
 
   const addButton = canCreate && newRecord.value === null && (

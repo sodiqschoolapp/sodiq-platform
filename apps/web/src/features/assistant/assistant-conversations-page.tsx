@@ -108,7 +108,12 @@ export function AssistantConversationsPage() {
   );
 
   const open = (next: ListSearch, how: 'push' | 'replace'): void => {
-    void navigate({ to: '/assistant-conversations', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/assistant-conversations',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
 
   return (

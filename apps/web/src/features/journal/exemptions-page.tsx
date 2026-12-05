@@ -194,7 +194,12 @@ export function ExemptionsPage(): React.JSX.Element {
   const language = i18n.language;
   const datesText = useDatesText();
   const go = (next: ExemptionsSearch, how: 'push' | 'replace' = 'push') => {
-    void navigate({ to: '/journal/exemptions', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/journal/exemptions',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
   const columns = useMemo(
     (): Column<Exemption>[] => [

@@ -148,7 +148,12 @@ export function SampleListPage() {
   );
 
   const open = (next: SampleSearch, how: 'push' | 'replace'): void => {
-    void navigate({ to: '/dev/patterns', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/dev/patterns',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
 
   return (

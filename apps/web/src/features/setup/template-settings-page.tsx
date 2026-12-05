@@ -279,6 +279,7 @@ export function TemplateSettingsPage() {
       to: '/setup/day-template-settings',
       search: next,
       replace: how === 'replace',
+      resetScroll: false,
     });
   };
 

@@ -284,6 +284,7 @@ export function LoadImportPage(): React.JSX.Element {
                   to: '/timetable/load/import',
                   search: { ...next, version: versionId },
                   replace: how === 'replace',
+                  resetScroll: false,
                 });
               }}
               empty={{ title: t('people.import.preview'), text: t('people.import.emptyFile') }}

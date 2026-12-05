@@ -15,7 +15,7 @@ import { requiredOf } from '@/components/form/use-record-form';
 import { Button } from '@/components/ui/button';
 import { FIELD } from '@/components/ui/control';
 import { useAutosave, type AutoSaved } from './autosave';
-import { SaveMark } from './lesson-mode-score';
+import { SaveMark } from '@/components/save-mark';
 import type { LessonEdits } from './works-entry';
 
 /** The title and the code of a work as typed. */
@@ -23,6 +23,12 @@ export interface TypedTitle {
   readonly title: string;
   readonly code: string;
 }
+
+/**
+ * What the field of a work just added takes over from the field that added it: the rest typed
+ * meanwhile, saved at once, or `saved` when nothing more was typed (its sign stays "saved").
+ */
+export type TitleStart = TypedTitle | 'saved';
 
 /** Whether the card can rename a work: a hand-added one with no row yet keeps its title. */
 export const titleRenamable = (work: JournalWork | null): boolean =>
@@ -55,8 +61,8 @@ export function WorkTitleInput({
   work: JournalWork | null;
   codesOn: boolean;
   edits: Pick<LessonEdits, 'title'>;
-  /** A title typed while the work was added, saved at once. */
-  start?: TypedTitle;
+  /** A title typed while the work was added, saved at once; `saved`: nothing more was typed. */
+  start?: TitleStart;
   /** Told once the field took `start`. */
   onStarted?: () => void;
   onAdded?: (planWorkId: string, rest: TypedTitle | undefined) => void;
@@ -102,7 +108,7 @@ export function WorkTitleInput({
       );
     },
     save,
-    ...(start === undefined ? {} : { start }),
+    ...(start === undefined ? {} : start === 'saved' ? { startSaved: true } : { start }),
     ...(onStarted === undefined ? {} : { onStarted }),
     label: t(`journal.works.${kind}Title`),
     focus: () => {

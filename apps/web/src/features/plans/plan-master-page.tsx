@@ -233,6 +233,7 @@ export function PlanMasterPage(): React.JSX.Element {
               params: { masterId },
               search: next,
               replace: how === 'replace',
+              resetScroll: false,
             });
           }}
           empty={{

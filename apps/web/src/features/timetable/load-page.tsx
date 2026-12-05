@@ -174,6 +174,7 @@ export function LoadPage(): React.JSX.Element {
       to: '/timetable/load',
       search: { ...next, ...(chosen === undefined ? {} : { version: chosen.id }) },
       replace: how === 'replace',
+      resetScroll: false,
     });
   };
 

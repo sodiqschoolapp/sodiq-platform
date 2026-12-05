@@ -160,7 +160,12 @@ export function AnnouncementsManagePage(): React.JSX.Element {
   );
 
   const open = (next: ListSearch, how: 'push' | 'replace'): void => {
-    void navigate({ to: '/announcements/manage', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/announcements/manage',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
 
   const addButton = newRecord.value === null && (

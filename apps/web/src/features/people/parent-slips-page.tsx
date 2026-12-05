@@ -122,6 +122,7 @@ export function ParentSlipsPage(): React.JSX.Element {
       params: { classId },
       search: next,
       replace: how === 'replace',
+      resetScroll: false,
     });
   };
 

@@ -199,6 +199,7 @@ export function GroupSetPage() {
       params: { groupId },
       search: next,
       replace: how === 'replace',
+      resetScroll: false,
     });
   };
 

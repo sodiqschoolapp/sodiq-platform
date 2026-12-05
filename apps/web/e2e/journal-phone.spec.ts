@@ -207,6 +207,10 @@ test('a teacher enters a lesson on a phone: tabs, words, works and saves that mo
   await total.fill('10');
   await total.press('Enter');
   await expect(row(page, 'Karimova').locator('[data-lesson-mode-out-of]')).toHaveText('/ 10');
+  // The owner, 5 December 2026: each field shows its green tick once saved, the title of the work
+  // it added included.
+  await expect(title).toHaveAttribute('data-save-state', 'saved');
+  await expect(total).toHaveAttribute('data-save-state', 'saved');
   // Task 11.43 (the owner, 2 December 2026): no classwork for a student marked absent: the mark's
   // word stands in place of the box.
   await expect(box(page, 'Ergasheva')).toHaveCount(0);

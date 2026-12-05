@@ -1,6 +1,4 @@
 import {
-  WORK_TOTAL_MAX,
-  WORK_TOTAL_MIN,
   timeText,
   classworkClosedFor,
   type AttendanceMark,
@@ -25,7 +23,7 @@ import {
 } from '@/components/icons';
 import { EmptyState } from '@/components/states';
 import { Button } from '@/components/ui/button';
-import { FIELD, FOCUS_RING, PANEL, QUICK, SECTION_TITLE } from '@/components/ui/control';
+import { FOCUS_RING, PANEL, QUICK, SECTION_TITLE } from '@/components/ui/control';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,14 +35,22 @@ import { schoolDateText, weekdayName } from '@/lib/dates';
 import type { AttendanceEntry } from './attendance-entry';
 import type { SaveState } from './cell-saves';
 import { weekdayOf } from './journal-grid';
-import { LessonModeScore, SaveMark } from './lesson-mode-score';
+import { LessonModeScore } from './lesson-mode-score';
+import { WorkTotalInput } from './work-total-input';
+import { SaveMark } from '@/components/save-mark';
 import { TopicField } from './lesson-mode-topic';
 import { removalOf } from './made-in-journal';
 import { StudentPhotoCell } from './student-photo';
-import { readWorkAmount, refusalText, type NumberRefusal } from './work-amount';
+import { refusalText, type NumberRefusal } from './work-amount';
 import { useWorkLabel } from './work-kind-tag';
-import { WorkTitleInput, type TypedTitle } from './work-title-input';
-import { useWorkName, workKey, type LessonEdits, type WorksEntry } from './works-entry';
+import { WorkTitleInput, type TitleStart, type TypedTitle } from './work-title-input';
+import {
+  useWorkName,
+  workIdentity,
+  workKey,
+  type LessonEdits,
+  type WorksEntry,
+} from './works-entry';
 import { failureText } from '@/api/failure-text';
 
 /**
@@ -225,7 +231,7 @@ export function LessonMode({
     homework: 0,
   });
   // What was typed in a title while its work was added, for the field of the new work.
-  const [carry, setCarry] = useState<{ planWorkId: string; rest: TypedTitle } | null>(null);
+  const [carry, setCarry] = useState<{ planWorkId: string; rest: TitleStart } | null>(null);
   const lesson = grid.lessons.find((one) => one.id === lessonId) ?? first;
   const shownId = lesson?.id ?? null;
   useEffect(() => {
@@ -271,7 +277,8 @@ export function LessonMode({
   const worksOf = (kind: Kind): Tab[] => {
     const own = lesson.works.flatMap((work, at) => (work.kind === kind ? [{ work, at }] : []));
     const real: Tab[] = own.map(({ work, at }, place) => ({
-      key: `work:${workKey(work)}`,
+      // Not `workKey`: a planned column's first total or number makes its row, and the tab stays.
+      key: `work:${workIdentity(work)}`,
       kind,
       work,
       at,
@@ -499,7 +506,8 @@ export function LessonMode({
             }}
             onAdded={(planWorkId, rest) => {
               const kind = tab.kind;
-              if (rest !== undefined) setCarry({ planWorkId, rest });
+              // Nothing more typed: the new work's field opens with its "saved" sign.
+              setCarry({ planWorkId, rest: rest ?? 'saved' });
               setAdded((now) => ({ ...now, [kind]: Math.max(0, now[kind] - 1) }));
               setWorkOf((now) => ({ ...now, [kind]: 'last' }));
             }}
@@ -926,7 +934,7 @@ function WorkTab({
   chooser: ReactNode;
   canAdd: boolean;
   onAdd: () => void;
-  start: TypedTitle | undefined;
+  start: TitleStart | undefined;
   onStarted: () => void;
   onAdded: (planWorkId: string, rest: TypedTitle | undefined) => void;
 }) {
@@ -1176,7 +1184,7 @@ function WorkFields({
   lesson: JournalLesson;
   tab: Extract<Tab, { kind: Kind }>;
   edits: LessonEdits;
-  start: TypedTitle | undefined;
+  start: TitleStart | undefined;
   onStarted: () => void;
   onAdded: (planWorkId: string, rest: TypedTitle | undefined) => void;
 }) {
@@ -1193,67 +1201,15 @@ function WorkFields({
         onStarted={onStarted}
         onAdded={onAdded}
       />
-      <TotalField
-        key={`${work === null ? tab.key : workKey(work)}|${String(work?.total ?? '')}`}
+      <WorkTotalInput
+        // Never keyed by the stored total: the read after its own save would draw it again and
+        // drop the keys typed meanwhile.
+        key={work === null ? tab.key : workIdentity(work)}
         lesson={lesson}
         work={work}
         edits={edits}
+        layout="stacked"
       />
     </div>
-  );
-}
-
-/**
- * The total of a work (`07`, The total): typed and saved when the field is left or on Enter.
- * The teacher types it each time: no total is offered in the empty field (the owner, 5 December
- * 2026: "Jami ball in CW and HW has always placeholder value. Remove that"). Switched off until the
- * work exists.
- */
-function TotalField({
-  lesson,
-  work,
-  edits,
-}: {
-  lesson: JournalLesson;
-  work: JournalWork | null;
-  edits: LessonEdits;
-}) {
-  const { t } = useTranslation();
-  const stored = work?.total ?? null;
-  const [typed, setTyped] = useState(stored === null ? '' : String(stored));
-  const read = readWorkAmount(typed, WORK_TOTAL_MIN, WORK_TOTAL_MAX);
-  const send = () => {
-    if (work === null) return;
-    if (read.kind !== 'value' || read.value === null || read.value === stored) return;
-    edits.total(lesson, work, read.value);
-  };
-  return (
-    <label className="grid gap-1 text-sm sm:w-32">
-      <span className="font-semibold">{t('journal.lessonMode.total')}</span>
-      <input
-        className={cn(FIELD, 'text-center tabular-nums')}
-        inputMode="decimal"
-        enterKeyHint="done"
-        autoComplete="off"
-        value={typed}
-        disabled={work === null || edits.busy}
-        aria-invalid={read.kind === 'refused' ? true : undefined}
-        data-lesson-mode-total="true"
-        onChange={(event) => {
-          setTyped(event.target.value);
-        }}
-        onBlur={send}
-        onKeyDown={(event) => {
-          if (event.key !== 'Enter') return;
-          event.preventDefault();
-          event.currentTarget.blur();
-        }}
-      />
-      <span className="min-h-4 text-xs text-destructive">
-        {read.kind === 'refused'
-          ? refusalText(t, { reason: read.reason, min: WORK_TOTAL_MIN, max: WORK_TOTAL_MAX })
-          : null}
-      </span>
-    </label>
   );
 }

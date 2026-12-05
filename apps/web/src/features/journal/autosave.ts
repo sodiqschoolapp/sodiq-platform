@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useUnsentEntry } from '@/components/unsent/unsent-changes';
-import type { SaveState } from './cell-saves';
+import type { SaveState } from '@/components/save-mark';
 
 /**
  * A text of the journal saved while it is typed (the owner, 5 December 2026: "in some places we
@@ -17,8 +17,11 @@ import type { SaveState } from './cell-saves';
 /** A save a moment after the last key, as the topic's (`TOPIC_PAUSE_MS`). */
 export const AUTOSAVE_PAUSE_MS = 800;
 
-/** `saved`; `failed` with no answer or a fault of the server; `refused` about the value. */
-export type AutoSaved = 'saved' | 'failed' | { refused: unknown };
+/**
+ * `saved`; `failed` with no answer or a fault of the server; `refused` about the value; `kept`
+ * when the person chose to keep the stored value (a confirmation declined): the field shows it again.
+ */
+export type AutoSaved = 'saved' | 'failed' | 'kept' | { refused: unknown };
 
 export interface Autosave<T> {
   /** What the field shows. */
@@ -51,9 +54,20 @@ export interface AutosaveOptions<T> {
   readonly start?: T;
   /** Told once the field took `start`: the caller hands it to no other field. */
   readonly onStarted?: () => void;
+  /**
+   * The stored value is what this person just saved from another field (the title that added the
+   * work): the field opens with its "saved" sign, and `onStarted` is told.
+   */
+  readonly startSaved?: boolean;
   /** The label of the entry in the unsent store. */
   readonly label: string;
   readonly focus: () => void;
+  /**
+   * Whether the pause after the last key sends (default). `false` while a save would ask a
+   * question first (a total over numbers already typed): it waits for leaving the field or Enter,
+   * so no dialog opens between two keys.
+   */
+  readonly pause?: boolean;
 }
 
 export function useAutosave<T>({
@@ -63,12 +77,16 @@ export function useAutosave<T>({
   save,
   start,
   onStarted,
+  startSaved = false,
   label,
   focus,
+  pause = true,
 }: AutosaveOptions<T>): Autosave<T> {
   const [first] = useState<T>(() => start ?? stored);
   const [value, setValue] = useState<T>(first);
-  const [state, setState] = useState<SaveState | undefined>(undefined);
+  const [state, setState] = useState<SaveState | undefined>(
+    start === undefined && startSaved ? 'saved' : undefined,
+  );
   const [refused, setRefused] = useState<unknown>(null);
   // The value the server refused: sent again only after a change.
   const refusedValue = useRef<T | null>(null);
@@ -124,6 +142,13 @@ export function useAutosave<T>({
         return;
       }
       again.current = false;
+      if (answer === 'kept') {
+        // The stored value stays: what was typed is dropped, as the person chose.
+        latest.current = base.current;
+        setValue(base.current);
+        setState(undefined);
+        return;
+      }
       setState('failed');
       if (typeof answer === 'object') {
         refusedValue.current = now;
@@ -138,7 +163,10 @@ export function useAutosave<T>({
 
   // A value typed elsewhere is sent at once.
   useEffect(() => {
-    if (start === undefined) return;
+    if (start === undefined) {
+      if (startSaved) onStarted?.();
+      return;
+    }
     onStarted?.();
     sendRef.current();
     // Only on the first drawing.
@@ -199,7 +227,7 @@ export function useAutosave<T>({
     setRefused(null);
     refusedValue.current = null;
     stopTimer();
-    if (!given.current.same(next, base.current)) {
+    if (pause && !given.current.same(next, base.current)) {
       timer.current = setTimeout(() => {
         timer.current = null;
         sendRef.current();

@@ -2,34 +2,12 @@ import type { JournalLesson, JournalStudent, JournalWork } from '@sodiq/shared';
 import { cn } from 'cn';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircleIcon, ErrorIcon } from '@/components/icons';
+import { SaveMark } from '@/components/save-mark';
 import { FIELD } from '@/components/ui/control';
-import type { SaveState } from './cell-saves';
 import { isRefusal, NOT_GRADED_TEXT, storedWorkEntry, typedWorkEntry } from './journal-grid';
 import type { NumberRefusal } from './work-amount';
 import { useWorkLabel } from './work-kind-tag';
 import type { WorksEntry } from './works-entry';
-
-/**
- * The small sign inside a box or a chosen button (task 11.38; `07`, Lesson mode, Saving: "each box
- * shows that it is being sent, saved (a small mark inside it) or not saved (tap to try again), in
- * space that is always there"): nothing while sending (the box's border says it), `check_circle`
- * once saved, `error` when not saved. Icons of the one set, named in words for a screen reader.
- */
-export function SaveMark({ state }: { state: SaveState | undefined }) {
-  const { t } = useTranslation();
-  if (state === undefined || state === 'saving') return null;
-  const label = state === 'saved' ? t('journal.entry.saved') : t('journal.saving.notSaved');
-  const Icon = state === 'saved' ? CheckCircleIcon : ErrorIcon;
-  return (
-    <Icon
-      className={cn('size-3.5', state === 'saved' ? 'text-success' : 'text-destructive')}
-      role="img"
-      aria-label={label}
-      data-save-state={state}
-    />
-  );
-}
 
 /**
  * A number of one work for one student in lesson mode (`07`, Lesson mode: "one number box, which

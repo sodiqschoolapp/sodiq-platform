@@ -108,7 +108,12 @@ export function HeadTeachersPage() {
   );
 
   const open = (next: ListSearch, how: 'push' | 'replace'): void => {
-    void navigate({ to: '/people/head-teachers', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/people/head-teachers',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
 
   return (

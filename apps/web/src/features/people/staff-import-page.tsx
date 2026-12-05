@@ -390,6 +390,7 @@ export function StaffImportPage(): React.JSX.Element {
                   to: '/people/staff/import',
                   search: next,
                   replace: how === 'replace',
+                  resetScroll: false,
                 });
               }}
               empty={{ title: t('people.import.preview'), text: t('people.import.emptyFile') }}

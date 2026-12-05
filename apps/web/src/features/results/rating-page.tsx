@@ -164,7 +164,12 @@ export function RatingPage(): React.JSX.Element {
     ...filters,
   };
   const go = (next: RatingSearch, how: 'push' | 'replace' = 'push') => {
-    void navigate({ to: '/results/rating', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/results/rating',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
   const without = (key: keyof RatingSearch): RatingSearch => {
     const rest = { ...keep };

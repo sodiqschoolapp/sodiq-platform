@@ -122,7 +122,7 @@ export function PlansPage(): React.JSX.Element {
   );
 
   const go = (next: PlansSearch, how: 'push' | 'replace' = 'push'): void => {
-    void navigate({ to: '/plans', search: next, replace: how === 'replace' });
+    void navigate({ to: '/plans', search: next, replace: how === 'replace', resetScroll: false });
   };
   const keep = search.year === undefined ? {} : { year: search.year };
 

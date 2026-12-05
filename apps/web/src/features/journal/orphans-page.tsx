@@ -109,7 +109,12 @@ export function OrphansPage(): React.JSX.Element {
         columns={columns}
         search={search}
         onSearchChange={(next, how) => {
-          void navigate({ to: '/journal/orphans', search: next, replace: how === 'replace' });
+          void navigate({
+            to: '/journal/orphans',
+            search: next,
+            replace: how === 'replace',
+            resetScroll: false,
+          });
         }}
         panel={(row) => (
           <OrphanPanel

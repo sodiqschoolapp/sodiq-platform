@@ -589,7 +589,12 @@ export function StudentsPage() {
   );
 
   const open = (next: ListSearch, how: 'push' | 'replace'): void => {
-    void navigate({ to: '/people/students', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/people/students',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
 
   const addButton = canCreate && newRecord.value === null && (

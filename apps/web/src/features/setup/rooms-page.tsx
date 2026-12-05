@@ -323,6 +323,7 @@ export function RoomsPage() {
       to: '/setup/rooms',
       search: { ...next, ...place },
       replace: how === 'replace',
+      resetScroll: false,
     });
   };
 

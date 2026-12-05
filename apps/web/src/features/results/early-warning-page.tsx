@@ -164,7 +164,12 @@ export function EarlyWarningPage(): React.JSX.Element {
   );
 
   const go = (next: EarlyWarningSearch, how: 'push' | 'replace' = 'push') => {
-    void navigate({ to: '/results/early-warning', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/results/early-warning',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
   const onSearchChange = (next: ListSearch, how: 'push' | 'replace') => {
     go({ ...next, ...(search.quarter === undefined ? {} : { quarter: search.quarter }) }, how);

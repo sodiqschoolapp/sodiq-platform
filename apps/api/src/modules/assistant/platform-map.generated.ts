@@ -15957,6 +15957,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Sends again the title of the classwork or homework that was not saved (no answer from the server); a title the server refused is sent again only after a change."
   },
   {
+   "id": "features/journal/work-total-input.tsx#button:journal.lessonMode.topicState.retry",
+   "kind": "button",
+   "label": {
+    "uz": "Qayta urinish uchun bosing",
+    "ru": "Нажмите, чтобы повторить",
+    "en": "Tap to try again"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Sends again the total of the classwork or homework that was not saved (no answer from the server); a total the server refused is sent again only after a change."
+  },
+  {
    "id": "features/notifications/notifications-button.tsx#button:notifications.buttonUnread",
    "kind": "button",
    "label": {

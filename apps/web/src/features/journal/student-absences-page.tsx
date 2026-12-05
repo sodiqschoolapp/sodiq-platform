@@ -90,7 +90,12 @@ export function StudentAbsencesPage(): React.JSX.Element {
   const offerAll = !(search.class === undefined && data?.classId != null);
 
   const go = (next: StudentAbsencesSearch, how: 'push' | 'replace' = 'replace') => {
-    void navigate({ to: '/journal/student-absences', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/journal/student-absences',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
   const keep = {
     ...(search.class === undefined ? {} : { class: search.class }),
