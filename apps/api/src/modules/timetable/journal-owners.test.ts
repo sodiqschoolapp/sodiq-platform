@@ -224,5 +224,27 @@ describe('everyone who owns a journal on some day of a range', () => {
     expect(ownersBetween(runs, periods, () => true, '2026-11-16', '2026-11-29')).toEqual([]);
     // The period goes on after the run ends; the later days are the next run's.
     expect(ownersBetween(runs, periods, nobodyOut, '2026-11-30', '2026-12-25')).toEqual([B]);
+    // Out on some days of the period only: an owner on the others.
+    const outUntil25 = (_person: string, day: string) => day < '2026-11-26';
+    expect(ownersBetween(runs, periods, outUntil25, '2026-11-16', '2026-11-25')).toEqual([]);
+    expect(ownersBetween(runs, periods, outUntil25, '2026-11-16', '2026-11-26')).toEqual([C]);
+  });
+
+  it('walks a vacancy run with no end to the end of the range', () => {
+    const open: OwnerRun[] = [
+      { from: '2026-11-16', until: null, teacherId: VACANCY, vacancy: true },
+    ];
+    const later: ActingPeriod[] = [
+      {
+        id: 'later',
+        journalId: 'journal',
+        vacancyId: VACANCY,
+        personId: C,
+        from: '2026-12-21',
+        until: null,
+      },
+    ];
+    expect(ownersBetween(open, later, nobodyOut, '2026-11-02', '2026-12-20')).toEqual([]);
+    expect(ownersBetween(open, later, nobodyOut, '2026-11-02', '2026-12-21')).toEqual([C]);
   });
 });

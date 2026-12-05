@@ -83,7 +83,8 @@ export function PlansPage(): React.JSX.Element {
         header: t('plans.page.quarter', { number: quarter.number }),
         cell: (row) => {
           const state = row.quarters[index];
-          if (state === undefined) return null;
+          // `null`: a quarter the reader may not read (a teacher reads own plans only).
+          if (state === undefined || state === null) return null;
           const text =
             state.state === 'incomplete'
               ? t('plans.state.incomplete', { count: state.empty })

@@ -440,7 +440,7 @@ describe('the plan window and edit requests', () => {
         );
         const own = list.plans
           .find((one) => one.journalId === x.journal)
-          ?.quarters.find((one) => one.quarterId === x.q2);
+          ?.quarters.find((one) => one?.quarterId === x.q2);
         expect({ rows: own?.rows, empty: own?.empty, flag: own?.flag }).toEqual({
           rows: 6,
           empty: 5,
@@ -838,8 +838,8 @@ describe('the plan window and edit requests', () => {
         planListSchema.parse(ok(await send('get', '/api/plans', x.s.branch, x.owner.cookie)).body),
       );
       const own = list.plans.find((one) => one.journalId === x.journal);
-      expect(own?.quarters.find((one) => one.quarterId === x.q2)?.flag).toBe('overdue');
-      expect(own?.quarters.find((one) => one.quarterId === x.q3)?.flag).toBe('window_not_opened');
+      expect(own?.quarters.find((one) => one?.quarterId === x.q2)?.flag).toBe('overdue');
+      expect(own?.quarters.find((one) => one?.quarterId === x.q3)?.flag).toBe('window_not_opened');
     });
 
     it('extends the window for one teacher before its end, and records an extension after it as an approved request', async () => {

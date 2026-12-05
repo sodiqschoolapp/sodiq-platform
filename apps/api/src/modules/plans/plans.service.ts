@@ -273,31 +273,38 @@ export class PlansService {
         subject_id: journal.subjectId,
       })),
     );
+    // The owner, 5 December 2026: decided per journal and quarter, so a quarter the reader may
+    // not read (another teacher's on every day of it) answers no state of its plan.
+    const readQuarters = new Set<string>();
     const readable = journals.filter((journal) =>
-      (quarters.length === 0 ? [null] : quarters).some((quarter) => {
-        const owner =
-          quarter === null
-            ? null
-            : ownerOn(
-                facts.runs.get(journal.id) ?? [],
-                facts.periods.get(journal.id) ?? [],
-                facts.out,
-                quarter.planDate,
-              );
-        const ownerId = owner === null || owner.kind === 'none' ? null : owner.staffId;
-        // The owner, 5 December 2026: a teacher reads the plans of own lessons in the quarter.
-        const quarterOwners =
-          quarter === null
-            ? []
-            : ownersBetween(
-                facts.runs.get(journal.id) ?? [],
-                facts.periods.get(journal.id) ?? [],
-                facts.out,
-                quarter.startDate,
-                quarter.endDate,
-              );
-        return planReachOf(reader, journal, ownerId, quarterOwners).read;
-      }),
+      (quarters.length === 0 ? [null] : quarters)
+        .map((quarter) => {
+          const owner =
+            quarter === null
+              ? null
+              : ownerOn(
+                  facts.runs.get(journal.id) ?? [],
+                  facts.periods.get(journal.id) ?? [],
+                  facts.out,
+                  quarter.planDate,
+                );
+          const ownerId = owner === null || owner.kind === 'none' ? null : owner.staffId;
+          // The owner, 5 December 2026: a teacher reads the plans of own lessons in the quarter.
+          const quarterOwners =
+            quarter === null
+              ? []
+              : ownersBetween(
+                  facts.runs.get(journal.id) ?? [],
+                  facts.periods.get(journal.id) ?? [],
+                  facts.out,
+                  quarter.startDate,
+                  quarter.endDate,
+                );
+          const read = planReachOf(reader, journal, ownerId, quarterOwners).read;
+          if (read && quarter !== null) readQuarters.add(`${journal.id}|${quarter.id}`);
+          return read;
+        })
+        .some(Boolean),
     );
     const counts = await this.rowCounts(transaction, readable, quarters);
     const filled = await this.filledCounts(transaction, readable, quarters, counts);
@@ -423,6 +430,7 @@ export class PlansService {
         subject: subjectOf(journal),
         quarters: quarters.map((quarter) => {
           const key = `${journal.id}|${quarter.id}`;
+          if (!readQuarters.has(key)) return null;
           const rows = counts.get(key) ?? 0;
           const found = filled.get(key);
           const topics = found?.topics ?? 0;

@@ -597073,6 +597073,7 @@
                           "quarters": {
                             "type": "array",
                             "items": {
+                              "nullable": true,
                               "type": "object",
                               "properties": {
                                 "quarterId": {

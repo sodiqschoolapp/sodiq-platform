@@ -6,6 +6,8 @@ import {
   calendarPreviewSchema,
   planItemSchema,
   planLessonItemSchema,
+  planListSchema,
+  planRequestsSchema,
   planSchema,
   publishCheckSchema,
   quartersPreviewSchema,
@@ -747,6 +749,102 @@ describe('plan items follow the timetable', () => {
       expect(await noticesOf(x.spare.account.id, 'plans.followed')).toEqual([
         { requested: await unitOf(x), moved: '—' },
       ]);
+    });
+
+    // The owner, 5 December 2026: a teacher reads own plans only, a plan of a journal they own on
+    // some day of its quarter. The earlier teacher reads the quarters they taught in, never a state
+    // of a quarter the new teacher owns on every day of, never the new teacher's requests, and none
+    // of the owner's routes (permission review of the change, must-fixes 1 and 2).
+    it('lets the earlier teacher read the quarters they taught in, without the new teacher’s requests, and refuses them the owner’s routes', async () => {
+      const x = await scene();
+      await fill(x, [1, 2, 3]);
+      await publishWith(x, '2026-11-16', async (draft, rows) => {
+        for (const row of rows) {
+          if (row.class_id === x.s.classId) {
+            await t.database.migrator
+              .updateTable('teaching_load_rows')
+              .set({ teacher_id: x.s.spareTeacher.staffId })
+              .where('id', '=', row.id)
+              .execute();
+          }
+          await placeAt(x, draft, row.id, 1);
+        }
+      });
+      const send = (method: 'get' | 'post', path: string, cookie: string, body?: object) =>
+        at(THURSDAY, async () => {
+          const call = request(t.kit.server)
+            [method](path)
+            .set('Cookie', cookie)
+            .set(BRANCH_HEADER, x.s.branch);
+          return body === undefined ? call : call.send(body);
+        });
+      // The list: the quarters before and of the change are the earlier teacher's; the later ones
+      // are the new teacher's on every day, and answer no state.
+      const listed = (cookie: string) =>
+        send('get', '/api/plans', cookie).then((answer) => {
+          const list = planListSchema.parse(ok(answer).body);
+          const row = list.plans.find((one) => one.journalId === x.journal);
+          return list.quarters.map((quarter, index) => [
+            quarter.number,
+            row === undefined ? 'unlisted' : row.quarters[index] === null ? 'none' : 'state',
+          ]);
+        });
+      expect(await listed(x.owner.cookie)).toEqual([
+        [1, 'state'],
+        [2, 'state'],
+        [3, 'none'],
+        [4, 'none'],
+      ]);
+      expect(await listed(x.spare.cookie)).toEqual([
+        [1, 'none'],
+        [2, 'state'],
+        [3, 'state'],
+        [4, 'state'],
+      ]);
+      // The window of the quarter ends on 20 November, so the prepared request can be sent.
+      await t.database.migrator
+        .updateTable('lesson_plan_windows')
+        .set({ end_date: '2026-11-20', ends_at: new Date('2026-11-20T23:59:59.999+05:00') })
+        .where('quarter_id', '=', x.q2)
+        .execute();
+      // The new teacher sends the prepared request: they and nobody else of the two see it.
+      const path = `/api/plans/journals/${x.journal}`;
+      ok(await send('post', `${path}/requests/prepared`, x.spare.cookie, { quarterId: x.q2 }));
+      const planOfReader = async (cookie: string) =>
+        planSchema.parse(ok(await send('get', `${path}?quarterId=${x.q2}`, cookie)).body);
+      const theirs = await planOfReader(x.spare.cookie);
+      expect(theirs.requests).toHaveLength(1);
+      const earlier = await planOfReader(x.owner.cookie);
+      expect(earlier.canEdit).toBe(false);
+      expect(earlier.requests).toEqual([]);
+      const mine = async (cookie: string) =>
+        planRequestsSchema
+          .parse(ok(await send('get', '/api/plans/requests?view=mine', cookie)).body)
+          .requests.map((one) => one.id);
+      expect(await mine(x.spare.cookie)).toEqual(
+        expect.arrayContaining(theirs.requests.map((one) => one.id)),
+      );
+      expect(await mine(x.owner.cookie)).toEqual([]);
+      // The owner's routes refuse the earlier teacher, who reads the plan and does not own it.
+      const refusals = [
+        await send('post', `${path}/requests`, x.owner.cookie, {
+          quarterId: x.q2,
+          kind: 'text',
+          lessonIds: [earlier.rows.at(-1)?.lessonId ?? ''],
+          reason: 'Mine',
+        }),
+        await send('post', `${path}/requests/prepared`, x.owner.cookie, { quarterId: x.q2 }),
+        await send('post', `${path}/items`, x.owner.cookie, {
+          quarterId: x.q2,
+          position: 8,
+          lessonId: earlier.rows.at(-1)?.lessonId ?? '',
+          values: values('Mine'),
+        }),
+      ];
+      for (const answer of refusals) {
+        expect(answer.status, JSON.stringify(answer.body)).toBe(403);
+        expect(codeOf(answer)).toBe('plan_scope');
+      }
     });
 
     it('prepares the request for the new teacher when the publish also moves the lessons to another time (code review must-fix 2)', async () => {

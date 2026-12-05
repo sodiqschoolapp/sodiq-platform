@@ -6,6 +6,7 @@ Newest entry first. Each finished task adds an entry: what was built, what was l
 
 - Built: a Teacher reads only the plans of journals they own on some day of the quarter: the plan list, the plan page, the item of a lesson, files, export, copy sources, shared-plan lines, the impact preview and the assistant. A colleague's plan of the same subject and grade is no longer read; copies come from own plans and masters only. The earlier teacher after a change of teacher keeps reading the plan; a teacher taking over later in the quarter reads it now and edits it from the plan's date. Handbook `07`, Who sees a plan; `01`, the assistant line.
 - Tests: `plan-scope.test.ts`, `journal-owners.test.ts` (`ownersBetween`), and the route tests that read through the profile, rewritten to a colleague being refused or to the teacher owning the journal through a published load row (`plans`, `plan-requests`, `plan-follow`, `plan-delivery`, `plan-codes-copies`, `scope-refusals`, `assistant-teacher`, `assistant-helpers`).
+- Also: the plan list answers `null` for a quarter the reader may not read (permission review of the change, must-fix 1); the copy dialog asks the quarter first. Web: `plans-page.test.tsx`.
 - Left out: the spec text. `docs/spec/09-lesson-plans.md` and `docs/spec/edge-cases/lesson-plans.md` still name the reading by profile and the copy from another teacher; the owner runs `/spec-change` with the wording in the report.
 
 The next sessions must know:

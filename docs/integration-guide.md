@@ -2808,7 +2808,7 @@ Answer `200`:
         minimumClassworks: integer;  // min 0
         minimumHomeworks: integer;  // min 0
       } | null;
-    }[];
+    } | null[];
   }[];
 }
 ```

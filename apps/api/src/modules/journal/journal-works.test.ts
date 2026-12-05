@@ -2462,7 +2462,7 @@ describe('classwork and homework', () => {
         const list = planListSchema.parse(ok(await calls.get('/api/plans')));
         const quarter = list.plans
           .find((one) => one.journalId === s.journal)
-          ?.quarters.find((one) => one.quarterId === s.q1);
+          ?.quarters.find((one) => one?.quarterId === s.q1);
         expect(quarter?.state).not.toBe('complete');
         expect(quarter?.empty).toBe(quarter?.rows);
         // The export of such a plan is answered (the PDF needs a browser; the workbook does not).
