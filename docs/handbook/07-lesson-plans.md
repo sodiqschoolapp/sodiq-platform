@@ -27,6 +27,21 @@ Not written yet for most of the plans: plans and their items, shared plans, the 
 - A closed quarter stays closed: switching off never opens the plans of a closed quarter.
 - Each switch is in the audit log.
 
+## What a row of the plan holds
+
+<!-- Sources: the owner, 5 December 2026 ("Plans page should be made simpler. Each lesson plan should have Topic, CW and HW. No other thing is needed for now"; "If I can edit the row, open the edit form straight away"; "The plans page should also save while typing, like the journal: no Saqlash button") -->
+
+**What it is.** Each row of a plan is the lesson's **Mavzu** (Topic), its **Sinf ishlari** (Classworks) and its **Uy ishlari** (Homeworks), each work with its title. The row's panel shows these and nothing else (with their codes where the subject's codes are on). A row the person may change opens straight in its fields, with no read view and no **Tahrirlash** (Edit) button before them; a row they may not change (another teacher's, or closed after the window) is shown to read. The table of the plan has the columns number, date, topic, classworks and homeworks.
+
+**Rules.**
+
+- Objectives, links, work descriptions and files are no longer typed or shown. What a row held before 5 December 2026 is kept: a save sends it back unchanged, and the plan's PDF and Excel still list it.
+- The row saves itself as it is typed, like the journal: a moment after typing stops, and at once when the person leaves a field. There is no **Saqlash** (Save) button. Under the fields the row says **Saqlanmoqda…** (Saving…), **Saqlandi** (Saved) or **Saqlanmadi** (Not saved) with **Qayta urinish** (Try again).
+- A field with a problem (an empty topic, a title too long) says what to fix, and nothing is sent until it is fixed. A save refused because someone changed the row meanwhile shows the value saved meanwhile beside the typed one.
+- Closing the panel, or opening another row, sends what waits first; only what could not be saved is asked about.
+- Emptying a work's title removes the work from the row.
+- The lesson's window in the journal no longer lists the plan's objectives and materials.
+
 ## Who sees a plan
 
 <!-- Sources: the owner, 5 December 2026 ("teachers should see their own plans only, no need to see their colleagues' plans"; copying: own plans and master plans only) -->

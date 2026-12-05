@@ -35,6 +35,7 @@ import {
   showTyped,
 } from './journal-api';
 import type { WorkEntry } from './journal-grid';
+import type { AutoSaved } from './autosave';
 import { LessonEditor } from './lesson-editor';
 
 /**
@@ -95,18 +96,17 @@ export interface LessonEdits {
    * `changed` when someone else saved another topic since the base (`plan_item_stale`).
    */
   topic: (lesson: JournalLesson, input: TopicSave) => Promise<TopicSaved>;
-  add: (
+  /**
+   * Adds a work with its title (`work` `null`) or renames one, saved while typing (the owner,
+   * 5 December 2026): a call of its own, as the topic's, on the title (and code) it replaces.
+   * An added work answers with the id of its plan work.
+   */
+  title: (
     lesson: JournalLesson,
     kind: JournalWork['kind'],
-    title: string,
-    code?: string | null,
-  ) => Promise<boolean>;
-  rename: (
-    lesson: JournalLesson,
-    work: JournalWork,
-    title: string,
-    code?: string | null,
-  ) => Promise<boolean>;
+    work: JournalWork | null,
+    input: TitleSave,
+  ) => Promise<TitleSaved>;
   total: (lesson: JournalLesson, work: JournalWork, total: number) => void;
   /** "Not held" (`09`: "the teacher marks it 'not held'"), with the count of its numbers asked first. */
   notHeld: (lesson: JournalLesson, work: JournalWork) => void;
@@ -142,6 +142,18 @@ export interface TopicSave {
  * value or the lesson, shown under the field (task 11.44, code review finding 1).
  */
 export type TopicSaved = 'saved' | 'changed' | 'failed' | { refused: unknown };
+
+/** A title of a work sent while typing, on the title (and code) it replaces. */
+export interface TitleSave {
+  title: string;
+  baseTitle: string;
+  /** Left out while the subject's codes are off. */
+  code?: string | null;
+  baseCode?: string | null;
+}
+
+/** As the topic's; `added` names the plan work a title added. */
+export type TitleSaved = AutoSaved | { added: string };
 
 /** Faults that a later try may not meet: no answer, or the server's own failure. */
 const AGAIN_LATER = new Set(['no_answer', 'internal_error']);
@@ -364,7 +376,7 @@ export function useWorksEntry(
 
   const { mutate: saveScore, isPending: scoring } = score;
   const { states, retry: retryCell } = saves;
-  const { mutate: run, mutateAsync: runAsync, isPending: changing } = change;
+  const { mutate: run, isPending: changing } = change;
 
   const works = useMemo(
     (): WorksEntry => ({
@@ -485,56 +497,8 @@ export function useWorksEntry(
     });
   };
 
-  const rename = async (
-    target: JournalLesson,
-    chosen: JournalWork,
-    title: string,
-    code?: string | null,
-  ) => {
-    const planWorkId = chosen.planWorkId;
-    try {
-      if (planWorkId !== null) {
-        await runAsync({
-          run: () =>
-            renamePlanWork(target.id, planWorkId, {
-              title,
-              baseTitle: chosen.title ?? '',
-              // Task 11.27: the code on the code read; left out while the subject's codes are off.
-              ...(code === undefined ? {} : { code, baseCode: chosen.code }),
-            }),
-          ask: () => Promise.resolve(false),
-        });
-        return true;
-      }
-      if (chosen.id === null) return false;
-      const id = chosen.id;
-      await runAsync({
-        run: () => renameWork(target.id, id, { title, version: chosen.version ?? 1 }),
-        ask: () => Promise.resolve(false),
-      });
-      return true;
-    } catch {
-      return false;
-    }
-  };
-
   const withCorrection = (lessonId: string) =>
     correctionOf(lessonId) === undefined ? {} : { correction: correctionOf(lessonId) };
-
-  const saveTopic = (target: JournalLesson, topic: string, code?: string | null) =>
-    runAsync({
-      run: () =>
-        saveLessonTopic(target.id, {
-          topic,
-          baseTopic: target.topic ?? '',
-          ...(code === undefined ? {} : { topicCode: code, baseTopicCode: target.topicCode }),
-          ...withCorrection(target.id),
-        }),
-      ask: () => Promise.resolve(false),
-    }).then(
-      () => true,
-      () => false,
-    );
 
   // Task 11.44: lesson mode's topic, saved while typing, outside the shared change (plan decision
   // of the review: a save per pause switched off "All present" and cleared other failures).
@@ -563,26 +527,61 @@ export function useWorksEntry(
     }
   };
 
-  const add = (
+  // The version of each hand-added work after its last rename: the next rename may be sent before
+  // the journal read after the last one is drawn.
+  const renamed = useRef(new Map<string, number>());
+
+  /** The answer of a failed call of a field saved while typing, as the topic's. */
+  const typedFailure = (error: unknown): AutoSaved => {
+    void invalidateJournal(queryClient);
+    return error instanceof ApiFailure && !AGAIN_LATER.has(error.code)
+      ? { refused: error }
+      : 'failed';
+  };
+
+  // The owner, 5 December 2026: the title of a work saved while typing, outside the shared change
+  // (as the topic's, task 11.44): a save per pause switches no other action off.
+  const saveTitleOn = async (
     target: JournalLesson,
     kind: JournalWork['kind'],
-    title: string,
-    code?: string | null,
-  ) =>
-    // The form stays with its title until the server took it; a refusal is shown above it.
-    runAsync({
-      run: () =>
-        addWork(target.id, {
+    chosen: JournalWork | null,
+    input: TitleSave,
+  ): Promise<TitleSaved> => {
+    try {
+      if (chosen === null) {
+        const added = await addWork(target.id, {
           kind,
-          title,
-          ...(code === undefined || code === null ? {} : { code }),
+          title: input.title,
+          ...(input.code === undefined || input.code === null ? {} : { code: input.code }),
           ...withCorrection(target.id),
-        }),
-      ask: () => Promise.resolve(false),
-    }).then(
-      () => true,
-      () => false,
-    );
+        });
+        await invalidateJournal(queryClient);
+        return { added: added.planWorkId };
+      }
+      const planWorkId = chosen.planWorkId;
+      if (planWorkId !== null) {
+        await renamePlanWork(target.id, planWorkId, {
+          title: input.title,
+          baseTitle: input.baseTitle,
+          // Task 11.27: the code on the code read; left out while the subject's codes are off.
+          ...(input.code === undefined
+            ? {}
+            : { code: input.code, baseCode: input.baseCode ?? null }),
+        });
+      } else if (chosen.id !== null) {
+        const id = chosen.id;
+        const version = Math.max(chosen.version ?? 1, renamed.current.get(id) ?? 1);
+        const saved = await renameWork(target.id, id, { title: input.title, version });
+        renamed.current.set(id, saved.version);
+      } else {
+        return 'failed';
+      }
+      await invalidateJournal(queryClient);
+      return 'saved';
+    } catch (error) {
+      return typedFailure(error);
+    }
+  };
 
   /** "Not held" of a work of the plan (`07`, Lesson mode: "A planned work that was not done is marked not held"). */
   const notHeldAt = (target: JournalLesson, chosen: JournalWork) => {
@@ -610,8 +609,7 @@ export function useWorksEntry(
 
   const edits: LessonEdits = {
     topic: saveTopicOn,
-    add,
-    rename,
+    title: saveTitleOn,
     total: setTotal,
     notHeld: (target, chosen) => {
       notHeldAt(target, chosen);
@@ -679,9 +677,7 @@ export function useWorksEntry(
           focusKey={workOpen?.lessonId === lesson.id ? workOpen.key : null}
           nameOfWork={nameOfWork}
           keyOf={workKey}
-          onTopic={(topic, code) => saveTopic(lesson, topic, code)}
-          onAdd={(kind, title, code) => add(lesson, kind, title, code)}
-          onRename={(chosen, title, code) => rename(lesson, chosen, title, code)}
+          edits={edits}
           onTotal={(chosen, total) => {
             setTotal(lesson, chosen, total);
           }}

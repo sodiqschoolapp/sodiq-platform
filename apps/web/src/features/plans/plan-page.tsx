@@ -109,34 +109,6 @@ export function PlanPage(): React.JSX.Element {
         cell: (row) =>
           (row.item?.homeworks ?? []).map((one) => codedName(one.code, one.title)).join(', '),
       },
-      {
-        // Task 8.8: the journal's marks on a held row (`edge/lesson-plans`, "A substitute
-        // supervises the class").
-        key: 'marks',
-        header: t('plans.plan.marks'),
-        cell: (row) =>
-          [
-            row.notDelivered ? t('plans.marks.notDelivered') : '',
-            row.notGiven.length === 0
-              ? ''
-              : t('plans.marks.notGiven', {
-                  titles: (row.item?.homeworks ?? [])
-                    .filter((work) => row.notGiven.includes(work.id))
-                    .map((work) => codedName(work.code, work.title))
-                    .join(', '),
-                }),
-          ]
-            .filter((one) => one !== '')
-            .join(' · '),
-      },
-      {
-        key: 'files',
-        header: t('plans.plan.files'),
-        cell: (row) => {
-          const count = row.item?.files.length ?? 0;
-          return count === 0 ? '' : String(count);
-        },
-      },
     ],
     [t, language, slotText],
   );

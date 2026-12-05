@@ -255,11 +255,6 @@ export const UNREAD_LABELS: Readonly<Record<string, { count: number; reason: str
     count: 1,
     reason: 'A suggested date is named by the date.',
   },
-  'features/plans/plan-item-editor.tsx': {
-    count: 1,
-    reason: 'A suggestion is named by its own words.',
-  },
-  'features/plans/plan-row-panel.tsx': { count: 1, reason: 'A file is named by its file name.' },
   'features/results/load-report-page.tsx': {
     count: 4,
     reason: "The teaching load report's texts are read through a short-hand of the page (`k`).",

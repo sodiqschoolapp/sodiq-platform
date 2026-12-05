@@ -118,10 +118,10 @@ test('a teacher opens the journal from today’s lesson on the home page and rea
   const works = page.getByRole('dialog');
   await works.getByRole('button', { name: en.journal.editor.addClasswork, exact: true }).click();
   // Task 10.6: the classwork is named when it is added, and the title is its column title.
-  await works
-    .getByLabel(en.journal.works.classworkTitle, { exact: true })
-    .fill('Fractions dictation');
-  await works.getByRole('button', { name: en.journal.works.add, exact: true }).click();
+  // The owner, 5 December 2026: no Add button; Enter (or a pause) adds it with its title.
+  const added = works.getByLabel(en.journal.works.classworkTitle, { exact: true }).last();
+  await added.fill('Fractions dictation');
+  await added.press('Enter');
   await expect(
     works.getByRole('button', { name: en.journal.editor.addClasswork, exact: true }),
   ).toBeVisible();
@@ -143,8 +143,8 @@ test('a teacher opens the journal from today’s lesson on the home page and rea
   const comments = page.getByRole('dialog', { name: 'Comments: Oʻktamov Bekzod' });
   const note = comments.getByRole('region', { name: en.journal.comments.targets.note });
   await note.getByLabel(en.journal.comments.body, { exact: true }).fill('Helped a classmate');
+  // The owner, 5 December 2026: saved as it is typed; the choice of readers saves at once.
   await note.getByLabel(en.journal.comments.visibility, { exact: true }).selectOption('parents');
-  await note.getByRole('button', { name: en.journal.comments.save, exact: true }).click();
   await expect(note.getByRole('list', { name: en.journal.comments.history })).toContainText(
     'Helped a classmate',
   );

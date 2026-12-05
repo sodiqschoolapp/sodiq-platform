@@ -227,6 +227,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     "Saves the student's attendance at this lesson: Present (1), Absent (0), Late (2) or Skipped (3); pressing the chosen word again clears it, or sends it again when it was not saved.",
   'features/journal/lesson-mode.tsx#button:journal.lessonMode.works.count':
     'Chooses which work of this kind the tab shows, when the lesson has two to four of them; each shows the students with an entry out of the students it waits for.',
+  'features/journal/work-title-input.tsx#button:journal.lessonMode.topicState.retry':
+    'Sends again the title of the classwork or homework that was not saved (no answer from the server); a title the server refused is sent again only after a change.',
   'features/journal/lesson-mode-topic.tsx#button:journal.lessonMode.topicState.retry':
     'Sends again the topic that was not saved; when someone else changed the topic meanwhile, asks which one to keep.',
   'features/journal/lesson-mode-topic.tsx#panel:journal.lessonMode.topicChanged.title':

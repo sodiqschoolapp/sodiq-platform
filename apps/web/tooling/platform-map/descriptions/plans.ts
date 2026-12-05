@@ -1,23 +1,13 @@
 /** Task 11.19: the descriptions of the map of the platform, plans. */
 export const DESCRIPTIONS: Readonly<Record<string, string>> = {
-  'features/plans/plan-item-editor.tsx#button:plans.files.dropOf':
-    'Removes a picked file from the row before it is uploaded; nothing is sent for it when the row is saved.',
-  'features/plans/plan-item-editor.tsx#button:plans.files.dropOf:2':
-    'Removes a file that could not be uploaded from the not-uploaded list, without trying again.',
-  'features/plans/plan-item-editor.tsx#button:plans.files.retry':
-    'Tries again to upload a file that failed when the row was saved, attaching it to its work or to the materials.',
   'features/plans/plan-item-editor.tsx#button:plans.panel.addClasswork':
     'Adds one more classwork line to the row (the homework section has its own button), up to the limit of works.',
+  'features/plans/plan-item-editor.tsx#button:problems.retry':
+    'Shown when the row could not be saved: sends what is typed again.',
   'features/plans/plan-item-editor.tsx#button:plans.panel.sameTopic':
     'Fills the topic with the topic of the previous lesson on the same day, for a double lesson.',
   'features/plans/plan-item-editor.tsx#field:plans.panel.classworkTitle':
-    'The title of a classwork (or homework) of the lesson; once it has a title, files can be attached to it.',
-  'features/plans/plan-item-editor.tsx#field:plans.panel.description':
-    'A short description of the classwork or homework beside it.',
-  'features/plans/plan-item-editor.tsx#field:plans.panel.links':
-    'Web links for the lesson, one per line; each must be a valid address.',
-  'features/plans/plan-item-editor.tsx#field:plans.panel.objectives':
-    'The objectives of the lesson and the materials it uses, as free text.',
+    'The title of a classwork (or homework) of the lesson; emptying it removes the work from the row.',
   // Task 11.27 (`09`, Codes): the code fields, shown while the subject's codes are on.
   'features/plans/plan-item-editor.tsx#field:plans.codes.topicCode':
     'A short code of the topic, of at most 20 characters, shown first in the journal and the plan; only in a subject whose codes the Super Admin switched on.',
@@ -59,12 +49,6 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'The new name of the master plan.',
   'features/plans/plan-master-page.tsx#field:plans.panel.classworkTitle':
     'The title of a classwork (or homework) of the master item.',
-  'features/plans/plan-master-page.tsx#field:plans.panel.description':
-    'A short description of the classwork or homework beside it.',
-  'features/plans/plan-master-page.tsx#field:plans.panel.links':
-    'Web links for the master item, one per line.',
-  'features/plans/plan-master-page.tsx#field:plans.panel.objectives':
-    'The objectives and materials of the master item, as free text.',
   'features/plans/plan-master-page.tsx#field:plans.plan.topic': 'The topic of the master item.',
   'features/plans/plan-master-updated.tsx#button:plans.share.back':
     'Closes the dialog without changing the plan.',
@@ -148,11 +132,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     "The titles of the lesson's classworks.",
   'features/plans/plan-page.tsx#column:plans.plan.date':
     'The date and slot of the lesson; pressing it opens the row in the side panel.',
-  'features/plans/plan-page.tsx#column:plans.plan.files': 'How many files are attached to the row.',
   'features/plans/plan-page.tsx#column:plans.plan.homeworks':
     "The titles of the lesson's homeworks.",
-  'features/plans/plan-page.tsx#column:plans.plan.marks':
-    "The journal's marks on a held lesson: topic not delivered, or homework not given.",
   'features/plans/plan-page.tsx#column:plans.plan.number':
     'The number of the lesson in the quarter.',
   'features/plans/plan-page.tsx#column:plans.plan.topic':
@@ -269,12 +250,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'The dialog for extending the plan window for one teacher.',
   'features/plans/plan-row-panel.tsx#button:plans.panel.clear':
     'Clears the row of a lesson not yet held, after a confirmation; the history keeps what it held.',
-  'features/plans/plan-row-panel.tsx#button:plans.panel.fill':
-    'Opens the form to fill in the empty row with a topic, works and files.',
-  'features/plans/plan-row-panel.tsx#button:plans.panel.removeFileOf':
-    'Removes the file from the row, after a confirmation.',
   'features/plans/plan-row-panel.tsx#panel':
-    "The side panel of one plan row: the lesson's topic, objectives, links, works and files, read or edited.",
+    "The side panel of one plan row: the lesson's topic, classworks and homeworks. A row the person may change opens straight in its fields, which save themselves a moment after typing stops; there is no Save button.",
   'features/plans/plan-sharing.tsx#button:plans.masterCopy.open':
     'Opens a dialog to fill this plan from a master plan.',
   'features/plans/plan-sharing.tsx#button:plans.share.back':

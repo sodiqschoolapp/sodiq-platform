@@ -7,10 +7,13 @@ import {
   type JournalComment,
   type JournalGrid,
 } from '@sodiq/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { cn } from 'cn';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FailureAlert } from '@/components/failure-alert';
+import { ApiFailure } from '@/api/failure';
+import { failureText } from '@/api/failure-text';
+import { CheckCircleIcon, ErrorIcon } from '@/components/icons';
 import { requiredOf } from '@/components/form/use-record-form';
 import { SelectField, TextAreaField } from '@/components/field';
 import { ErrorState, EmptyState, LoadingOutline } from '@/components/states';
@@ -27,6 +30,8 @@ import { useView } from '@/features/access/use-view';
 import { momentText } from '@/lib/dates';
 import { commentHistoryQuery, invalidateJournal, saveComment } from './journal-api';
 import { withViaKey } from '../../lib/via-key';
+import { useAutosave } from './autosave';
+import type { SaveState } from './cell-saves';
 
 /**
  * Comments in the journal (task 8.2, pull request #218; `07`, Entering data,
@@ -198,6 +203,24 @@ function CommentsDialog({
   );
 }
 
+/** A comment as typed: its text and who may read it. */
+interface TypedComment {
+  readonly body: string;
+  readonly visibility: CommentVisibility;
+}
+
+/** No text, no comment: who may read it matters only once there is a text. */
+const sameComment = (a: TypedComment, b: TypedComment) =>
+  a.body.trim() === b.body.trim() && (a.body.trim() === '' || a.visibility === b.visibility);
+
+/** Faults that a later try may not meet: no answer, or the server's own failure. */
+const AGAIN_LATER = new Set(['no_answer', 'internal_error']);
+
+/**
+ * One comment of the cell, saved while typing (the owner, 5 December 2026: "comments should also
+ * be auto save when typed"): a moment after the last key and on leaving the field; who may read it
+ * is saved as soon as it is chosen. Emptying the text clears the comment.
+ */
 function CommentSection({
   grid,
   cell,
@@ -212,54 +235,82 @@ function CommentSection({
   const { t, i18n } = useTranslation();
   const { branchId } = useView();
   const queryClient = useQueryClient();
-  const [body, setBody] = useState(comment?.body ?? '');
-  const [visibility, setVisibility] = useState<CommentVisibility>(
-    // The owner, 20 November 2026: a new comment is visible to parents unless chosen otherwise.
-    comment?.visibility ?? 'parents',
-  );
+  const field = useRef<HTMLTextAreaElement>(null);
   const history = useQuery(commentHistoryQuery(branchId, historyQueryOf(grid, cell)));
-  const save = useMutation({
-    mutationFn: (text: string | null) =>
-      saveComment({
-        on: targetOf(grid, cell),
-        body: text,
-        visibility,
-        version: comment?.version ?? null,
-        ...(correction === undefined ? {} : { correction }),
-      }),
-    onSettled: async () => {
-      await invalidateJournal(queryClient);
+  // The version of the comment after this section's last save: the next save may be sent before
+  // the journal read after it is drawn.
+  const savedVersion = useRef<number | null>(null);
+  const canWrite = writable(grid, cell);
+  const heading = t(`journal.comments.targets.${cell.target}`);
+  const auto = useAutosave<TypedComment>({
+    stored: {
+      body: comment?.body ?? '',
+      // The owner, 20 November 2026: a new comment is visible to parents unless chosen otherwise.
+      visibility: comment?.visibility ?? 'parents',
+    },
+    same: sameComment,
+    sendable: (value) => canWrite && value.body.trim().length <= COMMENT_MAX_LENGTH,
+    save: async (value) => {
+      const text = value.body.trim();
+      const version = Math.max(comment?.version ?? 0, savedVersion.current ?? 0);
+      try {
+        const saved = await saveComment({
+          on: targetOf(grid, cell),
+          body: text === '' ? null : text,
+          visibility: value.visibility,
+          version: version === 0 ? null : version,
+          ...(correction === undefined ? {} : { correction }),
+        });
+        savedVersion.current = saved.version;
+        await invalidateJournal(queryClient);
+        return 'saved';
+      } catch (error) {
+        void invalidateJournal(queryClient);
+        return error instanceof ApiFailure && !AGAIN_LATER.has(error.code)
+          ? { refused: error }
+          : 'failed';
+      }
+    },
+    label: heading,
+    focus: () => {
+      field.current?.focus();
     },
   });
-  const canWrite = writable(grid, cell);
-  // The red asterisk (task 11.18): Save sends the typed comment, checked by `commentSaveSchema`.
-  const commentRequired = (field: 'body' | 'visibility') =>
-    requiredOf(commentSaveSchema, { body, visibility }, field, {
-      read: (values) => ({
-        on: targetOf(grid, cell),
-        body: values.body.trim(),
-        visibility: values.visibility,
-        version: comment?.version ?? null,
-      }),
-    });
-  const trimmed = body.trim();
-  const heading = t(`journal.comments.targets.${cell.target}`);
+  // The red asterisk (task 11.18): the typed comment, checked by `commentSaveSchema`.
+  const commentRequired = (name: 'body' | 'visibility') =>
+    requiredOf(
+      commentSaveSchema,
+      { body: auto.value.body, visibility: auto.value.visibility },
+      name,
+      {
+        read: (values) => ({
+          on: targetOf(grid, cell),
+          body: (values.body ?? '').trim(),
+          visibility: values.visibility,
+          version: comment?.version ?? null,
+        }),
+      },
+    );
   return (
     <section className="grid gap-2 text-sm" aria-label={heading}>
       <h4 className={SUBSECTION_TITLE}>{heading}</h4>
       <TextAreaField
+        ref={field}
         label={t('journal.comments.body')}
-        value={body}
+        value={auto.value.body}
         required={commentRequired('body')}
         disabled={!canWrite}
         maxLength={COMMENT_MAX_LENGTH}
+        data-comment-body={cell.target}
+        data-save-state={auto.state}
         onChange={(event) => {
-          setBody(event.target.value);
+          auto.type({ ...auto.current(), body: event.target.value });
         }}
+        onBlur={auto.flush}
       />
       <SelectField
         label={t('journal.comments.visibility')}
-        value={visibility}
+        value={auto.value.visibility}
         required={commentRequired('visibility')}
         disabled={!canWrite}
         options={[
@@ -267,36 +318,32 @@ function CommentSection({
           { value: 'parents', label: t('journal.comments.visibilities.parents') },
         ]}
         onChange={(event) => {
-          setVisibility(event.target.value === 'parents' ? 'parents' : 'staff');
+          auto.type({
+            ...auto.current(),
+            visibility: event.target.value === 'parents' ? 'parents' : 'staff',
+          });
+          auto.flush();
         }}
       />
-      {save.isError && <FailureAlert error={save.error} />}
       {canWrite && (
-        <div className="flex flex-wrap gap-2">
+        <CommentState
+          state={auto.state}
+          refusal={auto.refused === null ? null : failureText(t, auto.refused)}
+          onRetry={auto.retry}
+        />
+      )}
+      {canWrite && comment?.body != null && (
+        <div>
           <Button
-            disabled={
-              save.isPending ||
-              trimmed === '' ||
-              (trimmed === (comment?.body ?? '') && visibility === comment?.visibility)
-            }
+            variant="ghost"
+            disabled={auto.state === 'saving'}
             onClick={() => {
-              save.mutate(trimmed);
+              auto.type({ ...auto.current(), body: '' });
+              auto.flush();
             }}
           >
-            {t('journal.comments.save')}
+            {t('journal.comments.clear')}
           </Button>
-          {comment?.body != null && (
-            <Button
-              variant="ghost"
-              disabled={save.isPending}
-              onClick={() => {
-                save.mutate(null);
-                setBody('');
-              }}
-            >
-              {t('journal.comments.clear')}
-            </Button>
-          )}
         </div>
       )}
       {history.isError ? (
@@ -319,5 +366,66 @@ function CommentSection({
         </ul>
       )}
     </section>
+  );
+}
+
+/** "Saving…", "Saved", "Not saved · tap to try again" or the refusal, on a line always there. */
+function CommentState({
+  state,
+  refusal,
+  onRetry,
+}: {
+  state: SaveState | undefined;
+  refusal: string | null;
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <p
+      role="status"
+      aria-live="polite"
+      className={cn(
+        'flex min-h-6 min-w-0 items-center gap-1.5 text-sm',
+        state === 'failed'
+          ? 'text-destructive'
+          : state === 'saved'
+            ? 'text-success'
+            : 'text-muted-foreground',
+      )}
+      data-comment-state={state ?? 'none'}
+    >
+      {state === 'saving' && <span>{t('journal.lessonMode.topicState.saving')}</span>}
+      {state === 'saved' && (
+        <>
+          <CheckCircleIcon className="size-4 shrink-0" aria-hidden="true" />
+          <span>{t('journal.lessonMode.topicState.saved')}</span>
+        </>
+      )}
+      {state === 'failed' && (
+        <>
+          <ErrorIcon className="size-4 shrink-0" aria-hidden="true" />
+          <span
+            className="min-w-0 break-words"
+            data-comment-refusal={refusal === null ? undefined : 'true'}
+          >
+            {refusal ?? t('journal.lessonMode.topicState.notSaved')}
+          </span>
+          {refusal === null && (
+            <>
+              <span aria-hidden="true">·</span>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-destructive"
+                data-comment-retry="true"
+                onClick={onRetry}
+              >
+                {t('journal.lessonMode.topicState.retry')}
+              </Button>
+            </>
+          )}
+        </>
+      )}
+    </p>
   );
 }

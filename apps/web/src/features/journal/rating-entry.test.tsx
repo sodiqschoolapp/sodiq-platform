@@ -297,7 +297,9 @@ describe('the rating exam and comments in the grid', () => {
     fireEvent.change(within(mark).getByLabelText(ru.journal.comments.body), {
       target: { value: 'Came late' },
     });
-    fireEvent.click(within(mark).getByRole('button', { name: ru.journal.comments.save }));
+    // The owner, 5 December 2026: no Save button; leaving the field (or a pause) saves it.
+    expect(within(mark).queryByRole('button', { name: ru.journal.comments.save })).toBeNull();
+    fireEvent.blur(within(mark).getByLabelText(ru.journal.comments.body));
     await waitFor(() => {
       expect(sent(calls, 'PUT /api/journal/comments')).toEqual([
         {
@@ -375,7 +377,7 @@ describe('the rating exam and comments in the grid', () => {
     fireEvent.change(within(mark).getByLabelText(en.journal.comments.body), {
       target: { value: 'Came late again' },
     });
-    fireEvent.click(within(mark).getByRole('button', { name: en.journal.comments.save }));
+    fireEvent.blur(within(mark).getByLabelText(en.journal.comments.body));
     await waitFor(() => {
       expect(sent(calls, 'PUT /api/journal/comments')).toEqual([
         {
@@ -473,7 +475,7 @@ describe('the rating exam and comments in the grid', () => {
     fireEvent.change(within(mark).getByLabelText(en.journal.comments.body), {
       target: { value: 'Came late' },
     });
-    fireEvent.click(within(mark).getByRole('button', { name: en.journal.comments.save }));
+    fireEvent.blur(within(mark).getByLabelText(en.journal.comments.body));
     await waitFor(() => {
       expect(sent(calls, 'PUT /api/journal/comments')).toEqual([
         {
