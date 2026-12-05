@@ -263,7 +263,7 @@ describe('the lesson card', () => {
     fireEvent.click(cards[0] as HTMLElement);
     const dialog = await screen.findByRole('dialog');
     const homework = within(dialog).getByRole('region', { name: en.journal.card.homeworks });
-    expect(homework.textContent).toContain('Read');
+    expect(within(homework).getByDisplayValue('Read')).toBeDefined();
     expect(dialog.textContent).not.toContain('26 October 2026');
     expect(
       within(dialog)
@@ -283,9 +283,11 @@ describe('the lesson card', () => {
     expect(dialog.textContent).not.toContain(en.journal.card.notGiven);
   });
 
-  // The owner, 20 November 2026: the plan's objectives and materials stay readable in the editor;
-  // "Bu dars rejasini o'zgartirish" and the edit request of the card are gone.
-  it('lists the objectives and materials of the plan under the editor, with no way into the form of the plan or a request', async () => {
+  // The owner, 20 November 2026: "Bu dars rejasini o'zgartirish" and the edit request of the card
+  // are gone. The owner, 5 December 2026: a lesson's plan is its topic, classworks and homeworks
+  // only, so the objectives and materials are no longer listed under the editor (Look first: this
+  // test listed them before).
+  it('lists no objectives or materials under the editor, with no way into the form of the plan or a request', async () => {
     open({
       [`GET /api/journal/lessons/${PLANNED}/card`]: () =>
         json({
@@ -300,14 +302,11 @@ describe('the lesson card', () => {
     const cards = await screen.findAllByRole('button', { name: en.journal.card.open });
     fireEvent.click(cards[0] as HTMLElement);
     const dialog = await screen.findByRole('dialog');
-    const extras = await waitFor(() => {
-      const found = dialog.querySelector('[data-editor-extras="true"]');
-      expect(found).not.toBeNull();
-      return found as HTMLElement;
-    });
-    expect(extras.textContent).toContain('Add fractions');
-    expect(extras.textContent).toContain('Slides.pdf');
-    expect(extras.textContent).toContain('https://example.org/fractions');
+    await within(dialog).findByLabelText(en.journal.card.topic);
+    expect(dialog.querySelector('[data-editor-extras]')).toBeNull();
+    expect(dialog.textContent).not.toContain('Add fractions');
+    expect(dialog.textContent).not.toContain('Slides.pdf');
+    expect(dialog.textContent).not.toContain('https://example.org/fractions');
     expect(dialog.textContent).not.toContain(en.journal.card.editPlan);
     expect(dialog.textContent).not.toContain(en.journal.card.askToEdit);
   });
@@ -328,7 +327,7 @@ describe('the lesson card', () => {
     fireEvent.click(cards[0] as HTMLElement);
     const dialog = await screen.findByRole('dialog');
     await waitFor(() => {
-      expect(dialog.querySelector('[data-card-topic]')?.textContent).toBe(
+      expect(dialog.querySelector('[data-lesson-mode-topic]')?.textContent).toBe(
         'Fractions and their common denominators in practice',
       );
     });

@@ -34,20 +34,25 @@ test('the teacher writes the topic and gives a homework in the lesson editor and
     .getByRole('button', { name: en.journal.card.open, exact: true })
     .click();
   const dialog = page.getByRole('dialog');
+  // The owner, 5 December 2026: the topic is saved as it is typed, with no Save button.
   await dialog.getByLabel(en.journal.card.topic, { exact: true }).fill('Scale bars');
-  await dialog.getByRole('button', { name: en.journal.editor.saveTopic, exact: true }).click();
+  await expect(dialog.locator('[data-lesson-mode-topic-state="saved"]')).toHaveCount(1);
   await expect(
     dialog.getByRole('button', { name: en.journal.editor.saveTopic, exact: true }),
   ).toHaveCount(0);
   await dialog.getByRole('button', { name: en.journal.editor.addHomework, exact: true }).click();
-  await dialog
-    .getByLabel(en.journal.works.homeworkTitle, { exact: true })
-    .fill('Measure the route');
-  await dialog.getByRole('button', { name: en.journal.works.add, exact: true }).click();
-  // Task 11.24: the editor lists the homework in its one Homework section (`09`, In the journal).
+  const homeworkTitle = dialog.getByLabel(en.journal.works.homeworkTitle, { exact: true }).last();
+  await homeworkTitle.fill('Measure the route');
+  await homeworkTitle.press('Enter');
+  // Task 11.24: the editor lists the homework in its one Homework section (`09`, In the journal),
+  // its title a field saved while typing.
   await expect(
-    dialog.getByRole('region', { name: en.journal.card.homeworks, exact: true }),
-  ).toContainText('Measure the route');
+    dialog
+      .getByRole('region', { name: en.journal.card.homeworks, exact: true })
+      .getByLabel(en.journal.editor.totalOf.replace('{{name}}', 'Measure the route'), {
+        exact: true,
+      }),
+  ).toHaveCount(1);
   await dialog.getByRole('button', { name: en.journal.entry.close, exact: true }).click();
 
   // The plan holds the same item: its topic and the homework.
@@ -56,8 +61,7 @@ test('the teacher writes the topic and gives a homework in the lesson editor and
   await expect(row).toHaveCount(1);
   await row.getByRole('button').first().click();
   const panel = page.getByRole('complementary', { name: 'Row' });
-  // The work added in the journal is marked so in the row ("· added in the journal").
+  // The owner, 5 December 2026: the row shows its topic, classworks and homeworks only.
   const homework = panel.locator('li').filter({ hasText: 'Measure the route' });
   await expect(homework).toHaveCount(1);
-  await expect(homework).toContainText(en.plans.plan.addedInJournal);
 });

@@ -354,126 +354,91 @@ describe('Lesson plans', () => {
     });
   });
 
-  // Task 10.8 (`09`, What a plan contains: "Files, of the materials and of each work, can be
-  // attached while a row is being written"; plan decision 10): held in the form, uploaded to the
-  // work the save made, never before.
-  it('keeps a file attached while writing a new row with its homework, uploading it once the row is saved', async () => {
-    const homework = { id: uid(51), title: 'Read 3.1', code: null, description: '' };
-    const calls = open({
-      path: `/plans/${JOURNAL}`,
-      routes: {
-        [`POST /api/plans/journals/${JOURNAL}/items`]: () =>
-          json(
-            {
-              ...ITEM,
-              id: uid(50),
-              position: 2,
-              topic: 'Decimals',
-              topicCode: null,
-              classworks: [],
-              homeworks: [homework],
-            },
-            201,
-          ),
-        [`PUT /api/plans/items/${uid(50)}/files`]: () =>
-          json({
-            id: uid(52),
-            workId: homework.id,
-            name: 'sheet.pdf',
-            type: 'application/pdf',
-            bytes: 4,
-          }),
-      },
-    });
+  // The owner, 5 December 2026: "Each lesson plan should have Topic, CW and HW. No other thing is
+  // needed for now" (Look first: the file tests of task 10.8 went with the files of the row). What
+  // a row already holds besides them is not shown and is sent back as it is.
+  it('shows and edits a row as its topic, classworks and homeworks only, keeping what else it holds', async () => {
+    const full: PlanItem = {
+      ...ITEM,
+      objectives: 'Add fractions',
+      links: ['https://example.org/fractions'],
+      classworks: [{ code: null, id: uid(41), title: 'Exercise 1', description: 'Page 12' }],
+      homeworks: [{ code: null, id: uid(42), title: 'Read 3.1', description: '' }],
+      files: [{ id: uid(43), workId: null, name: 'slides.pdf', type: 'application/pdf', bytes: 4 }],
+      addedInJournal: [uid(41)],
+    };
+    const calls = open({ path: `/plans/${JOURNAL}`, plan: planOf(true, full) });
     await waitFor(() => {
       expect(rows()).toHaveLength(3);
     });
-    fireEvent.click(screen.getByRole('button', { name: /19 October · period 1/ }));
-    fireEvent.click(await screen.findByRole('button', { name: en.plans.panel.fill }));
-    const form = await screen.findByRole('form', { name: 'Row 2' });
+    expect(document.querySelector('thead')?.textContent).not.toContain(en.plans.plan.files);
+    expect(document.querySelector('thead')?.textContent).not.toContain(en.plans.plan.marks);
+    fireEvent.click(screen.getByRole('button', { name: /12 October · period 1/ }));
+    const work = await screen.findByText('Exercise 1', { selector: 'li' });
+    const panel = work.closest('dl') as HTMLElement;
+    expect(within(panel).getByText('Read 3.1')).toBeDefined();
+    for (const gone of [
+      'Add fractions',
+      'https://example.org/fractions',
+      'Page 12',
+      'slides.pdf',
+      en.plans.plan.addedInJournal,
+      en.plans.panel.objectives,
+      en.plans.files.materials,
+    ]) {
+      expect(panel.textContent).not.toContain(gone);
+    }
+    fireEvent.click(screen.getByRole('button', { name: en.form.edit }));
+    const form = await screen.findByRole('form', { name: 'Row 1' });
+    expect(within(form).queryByLabelText(en.plans.panel.objectives)).toBeNull();
+    expect(within(form).queryByLabelText(en.plans.panel.links)).toBeNull();
+    expect(within(form).queryAllByLabelText(en.plans.panel.description)).toEqual([]);
+    expect(within(form).queryByLabelText(en.plans.files.attachMaterial)).toBeNull();
     fireEvent.change(within(form).getByRole('textbox', { name: en.plans.plan.topic }), {
-      target: { value: 'Decimals' },
+      target: { value: 'Fractions again' },
     });
-    fireEvent.click(within(form).getByRole('button', { name: en.plans.panel.addHomework }));
-    fireEvent.change(within(form).getByRole('textbox', { name: 'Homework 1' }), {
-      target: { value: 'Read 3.1' },
-    });
-    fireEvent.change(
-      within(form).getByLabelText(en.plans.files.attachTo.replace('{{name}}', 'Read 3.1')),
-      { target: { files: [new File(['%PDF'], 'sheet.pdf', { type: 'application/pdf' })] } },
-    );
-    expect(within(form).getByText('sheet.pdf')).toBeDefined();
-    expect(calls.filter((call) => call.route.endsWith('/files'))).toEqual([]);
     fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
     await waitFor(() => {
-      expect(calls.filter((call) => call.route.endsWith('/files'))).toEqual([
-        {
-          route: `PUT /api/plans/items/${uid(50)}/files`,
-          body: { type: 'application/pdf', size: 4 },
-          query: `?name=sheet.pdf&workId=${homework.id}`,
+      expect(
+        calls.find((call) => call.route === `PUT /api/plans/items/${ITEM.id}`)?.body,
+      ).toMatchObject({
+        values: {
+          topic: 'Fractions again',
+          objectives: 'Add fractions',
+          links: ['https://example.org/fractions'],
+          classworks: [{ id: uid(41), title: 'Exercise 1', description: 'Page 12' }],
+          homeworks: [{ id: uid(42), title: 'Read 3.1', description: '' }],
         },
-      ]);
+      });
     });
-    expect(screen.queryByText(en.plans.files.notUploaded)).toBeNull();
   });
 
-  // Code review of task 10.8 (spec 4): a picked file is a change; Cancel asks before it goes.
-  it('asks before Cancel takes away a file picked for the row', async () => {
-    open({ path: `/plans/${JOURNAL}` });
-    await waitFor(() => {
-      expect(rows()).toHaveLength(3);
-    });
-    fireEvent.click(screen.getByRole('button', { name: /19 October · period 1/ }));
-    fireEvent.click(await screen.findByRole('button', { name: en.plans.panel.fill }));
-    const form = await screen.findByRole('form', { name: 'Row 2' });
-    fireEvent.change(within(form).getByLabelText(en.plans.files.attachMaterial), {
-      target: { files: [new File(['%PDF'], 'notes.pdf', { type: 'application/pdf' })] },
-    });
-    fireEvent.click(within(form).getByRole('button', { name: en.form.cancel }));
-    expect(await screen.findByText(en.unsent.leaveTitle)).toBeDefined();
-  });
-
-  // Task 10.8 (`09`, In the journal: "marked ... as added in the journal; the plan's editor shows
-  // it like any work").
-  it('marks a work added in the journal in the row and in its form', async () => {
-    const plan = planOf(true, { ...ITEM, addedInJournal: [uid(41)] });
-    open({ path: `/plans/${JOURNAL}`, plan });
+  it('removes a work whose title is emptied, with its description', async () => {
+    const full: PlanItem = {
+      ...ITEM,
+      classworks: [
+        { code: null, id: uid(41), title: 'Exercise 1', description: 'Page 12' },
+        { code: null, id: uid(44), title: 'Exercise 2', description: '' },
+      ],
+    };
+    const calls = open({ path: `/plans/${JOURNAL}`, plan: planOf(true, full) });
     await waitFor(() => {
       expect(rows()).toHaveLength(3);
     });
     fireEvent.click(screen.getByRole('button', { name: /12 October · period 1/ }));
-    const work = await screen.findByText('Exercise 1', { selector: 'li > span' });
-    expect(work.textContent).toContain(en.plans.plan.addedInJournal);
-    fireEvent.click(screen.getByRole('button', { name: en.form.edit }));
+    fireEvent.click(await screen.findByRole('button', { name: en.form.edit }));
     const form = await screen.findByRole('form', { name: 'Row 1' });
-    expect(within(form).getByText(en.plans.plan.addedInJournal)).toBeDefined();
-  });
-
-  it('refuses a file larger than 20 MB or of a type the plan does not take, keeping nothing', async () => {
-    const calls = open({ path: `/plans/${JOURNAL}` });
+    fireEvent.change(within(form).getByRole('textbox', { name: 'Classwork 1' }), {
+      target: { value: '' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
     await waitFor(() => {
-      expect(rows()).toHaveLength(3);
+      expect(
+        calls.find((call) => call.route === `PUT /api/plans/items/${ITEM.id}`)?.body,
+      ).toMatchObject({
+        values: { classworks: [{ id: uid(44), title: 'Exercise 2' }] },
+      });
     });
-    fireEvent.click(screen.getByRole('button', { name: /19 October · period 1/ }));
-    fireEvent.click(await screen.findByRole('button', { name: en.plans.panel.fill }));
-    const form = await screen.findByRole('form', { name: 'Row 2' });
-    const picker = within(form).getByLabelText(en.plans.files.attachMaterial);
-    fireEvent.change(picker, {
-      target: { files: [new File(['GIF89a'], 'cat.gif', { type: 'image/gif' })] },
-    });
-    expect(
-      await within(form).findByText(en.plans.files.wrongType.replace('{{name}}', 'cat.gif')),
-    ).toBeDefined();
-    fireEvent.change(picker, {
-      target: {
-        files: [new File([new Uint8Array(20_000_001)], 'video.mp4', { type: 'video/mp4' })],
-      },
-    });
-    expect(
-      await within(form).findByText(en.plans.files.tooLarge.replace('{{name}}', 'video.mp4')),
-    ).toBeDefined();
-    expect(within(form).queryByText(en.plans.files.pending)).toBeNull();
-    expect(calls.filter((call) => call.route.endsWith('/files'))).toEqual([]);
   });
 
   it('adds up to 10 classworks, and gives a homework of the first of two lessons no warning', async () => {
@@ -564,8 +529,7 @@ describe('Lesson plans', () => {
       expect(rows()).toHaveLength(3);
     });
     fireEvent.click(screen.getByRole('button', { name: /12 October · period 1/ }));
-    // Task 10.8: the title sits in its own line above the work's files.
-    await screen.findByText('Exercise 1', { selector: 'li > span' });
+    await screen.findByText('Exercise 1', { selector: 'li' });
     expect(screen.queryByRole('button', { name: en.form.edit })).toBeNull();
     expect(screen.queryByRole('button', { name: en.plans.panel.clear })).toBeNull();
     // Task 10.8: no picker for the materials or for a work.

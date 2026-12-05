@@ -55,12 +55,13 @@ export function initialOf(item: ItemContent | null): Record<PlanField, string> {
   return typed;
 }
 
-/** The slots of a kind that hold a work: a title or a description typed. */
+/**
+ * The slots of a kind that hold a work: a title typed. The owner, 5 December 2026: a row is its
+ * topic, classworks and homeworks only, so a description is no longer typed; one stored stays with
+ * its work, and emptying the title removes the work.
+ */
 export const filledSlots = (typed: Readonly<Record<string, string>>, kind: WorkKind): number[] =>
-  SLOTS.filter(
-    (slot) =>
-      (typed[titleField(kind, slot)] ?? '') !== '' || (typed[noteField(kind, slot)] ?? '') !== '',
-  );
+  SLOTS.filter((slot) => (typed[titleField(kind, slot)] ?? '') !== '');
 
 /**
  * The schema of the form: the typed text becomes the values of the item

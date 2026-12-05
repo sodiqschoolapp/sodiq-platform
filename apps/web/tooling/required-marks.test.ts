@@ -174,14 +174,19 @@ const NOT_FORM_FIELDS: Readonly<Record<string, { count: number; reason: string }
     reason: 'The total of a work in the lesson card, saved as it is typed like a journal cell.',
   },
   'features/journal/lesson-mode.tsx': {
-    count: 3,
+    count: 2,
     reason:
-      "Task 11.38: a work's code and its total in lesson mode, each saved when it is left like a journal cell, and the choice of a work among five or more (task 11.44); the code is never required (`09`, Codes).",
+      'Task 11.38: the total of a work in lesson mode, saved when it is left like a journal cell, and the choice of a work among five or more (task 11.44).',
   },
   'features/journal/lesson-mode-topic.tsx': {
     count: 2,
     reason:
       'Task 11.38, moved by 11.44: the topic and its code in lesson mode, saved while typing like a journal cell; never required (`lessonTopicSchema`, `09`, Codes).',
+  },
+  'features/journal/work-title-input.tsx': {
+    count: 1,
+    reason:
+      'The code of a work, beside its title, saved while typing (the owner, 5 December 2026; moved from lesson mode); never required (`09`, Codes).',
   },
   'features/journal/lesson-mode-score.tsx': {
     count: 1,
@@ -244,11 +249,6 @@ const NOT_FORM_FIELDS: Readonly<Record<string, { count: number; reason: string }
     count: 2,
     reason:
       'The row choice: all rows when left as is (rows is optional in vacancyFillCheckBodySchema); the ticks only narrow it.',
-  },
-  'features/plans/plan-item-editor.tsx': {
-    count: 1,
-    reason:
-      'A hidden file input behind its button: adding a file is an action, not a field to fill.',
   },
   'features/plans/plan-masters-page.tsx': {
     count: 1,
