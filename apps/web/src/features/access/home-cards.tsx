@@ -28,7 +28,7 @@ import { closingCounts } from '@/features/results/closing-effect';
 import { tenthsText } from '@/features/results/rating-page';
 import { planRequestsQuery } from '@/features/plans/plans-api';
 import { unlocksQuery } from '@/features/journal/unlocks-api';
-import { teachingHomeQuery, timetableViewQuery } from '@/features/timetable/timetable-api';
+import { timetableViewQuery } from '@/features/timetable/timetable-api';
 import { schoolDateText } from '@/lib/dates';
 import {
   attendanceTodayQuery,
@@ -618,54 +618,5 @@ export function BranchSummary(): React.JSX.Element {
         )}
       </Card>
     </div>
-  );
-}
-
-/**
- * `08`, Teacher row: "quick entry to each journal": the journals of the reader's own lessons of
- * this week in the branch in use, from the teaching home (build decision: a Head Teacher's
- * Journals page lists the subject's journals, not the own ones).
- */
-export function MyJournalsCard(): React.JSX.Element {
-  const { t, i18n } = useTranslation();
-  const language = languageOf(i18n.language);
-  const { branchId } = useView();
-  const home = useQuery(teachingHomeQuery(branchId));
-  const journals = new Map<string, { unit: string; subject: string }>();
-  for (const lesson of home.data?.lessons ?? []) {
-    if (lesson.journalId === null || lesson.branch.id !== branchId) continue;
-    if (!journals.has(lesson.journalId)) {
-      journals.set(lesson.journalId, {
-        unit: lesson.unit.name,
-        subject: lesson.subject.names[language],
-      });
-    }
-  }
-  const rows = [...journals].sort(
-    (a, b) => a[1].unit.localeCompare(b[1].unit) || a[1].subject.localeCompare(b[1].subject),
-  );
-  return (
-    <Card title={t('home.journals.title')} name="journals">
-      {waiting(home) ??
-        (rows.length === 0 ? (
-          <p className="text-muted-foreground">{t('home.journals.none')}</p>
-        ) : (
-          <ul className="grid gap-1">
-            {rows.map(([journalId, one]) => (
-              <li key={journalId}>
-                <Link
-                  to="/journal/$journalId"
-                  params={{ journalId }}
-                  search={{}}
-                  className="text-link"
-                  data-journal={journalId}
-                >
-                  {one.unit} · {one.subject}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ))}
-    </Card>
   );
 }

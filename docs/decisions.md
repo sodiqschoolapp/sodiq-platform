@@ -65,6 +65,14 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 5 December 2026: the card My journals leaves the home page (owner's request, not a build-plan task)
+
+The owner, in a cloud session on 5 December 2026, after asking what the card **Mening jurnallarim** (My journals) of the teaching home shows: "Just remove that page entirely right now". Branch `claude/nice-allen-yxrkhn`.
+
+| Decision | Reason |
+| --- | --- |
+| **Look first** (spec contradiction). The card My journals (`MyJournalsCard`) is gone from the home of the Teacher, Head Teacher and Senior Head Teacher, with its texts `home.journals` in the three languages. A journal is opened from its lesson (the home's lessons, the timetable) or from the Journals page, which keeps its own "Mening jurnallarim" filter. | The owner's request. The card listed the journals of today's and tomorrow's lessons while it said "No journal this week". `08`, Home pages by role, Teacher row, still names "quick entry to each journal": a `/spec-change` is needed: "Today's lessons with their status ("3 of 5 complete"), reminders, early-warning list for own journals. A journal is opened from its lesson or from the Journals page." |
+
 ## 5 December 2026: a Teacher sees own lesson plans only (owner's request, not a build-plan task)
 
 The owner, in a cloud session on 5 December 2026: "Teachers see their colleagues' plans. They should see their own plans only. No need to see their colleagues' plans." Asked about copying, the owner chose "own plans and masters only". A permission change after go-live (stop-list item 5), approved by the owner in that chat. Branch `claude/nice-allen-yxrkhn`.
