@@ -16,7 +16,6 @@ import {
   ConflictsCard,
   EarlyWarningCard,
   LessonsTodayCard,
-  MyJournalsCard,
   QuarterProgressCard,
   RequestsCard,
   TutorClasses,
@@ -103,8 +102,8 @@ function BranchSummaryHome() {
 
 /**
  * The home of a Teacher, a Head Teacher and a Senior Head Teacher (`08`, first row; task 9.4b):
- * today's lessons with their status and the reminders (5.9b, 8.7), quick entry to each journal,
- * the early-warning list for own journals, and for the Head Teachers the requests waiting.
+ * today's lessons with their status and the reminders (5.9b, 8.7), the early-warning list for own
+ * journals (the card My journals went: the owner, 5 December 2026), and for the Head Teachers the requests waiting.
  */
 function TeachingFirst() {
   const { role } = useView();
@@ -113,7 +112,6 @@ function TeachingFirst() {
     <div className="grid gap-6">
       <TeachingHome />
       <div className="grid gap-6 lg:grid-cols-2">
-        <MyJournalsCard />
         <EarlyWarningCard scope={{ kind: 'own_journals' }} />
         {heads && <RequestsCard unlocks />}
       </div>

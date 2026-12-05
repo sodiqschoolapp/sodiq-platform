@@ -17,6 +17,12 @@ The next sessions must know:
 - The plan row's form is not a `RecordForm` (it has no Save button by the owner's word): it registers its own unsent entry; a new form saved while typing follows it or `useAutosave`.
 - A field saved while typing is never keyed by its stored value (lesson mode's `WorkFields` was keyed by the title): the read after its own save would draw it again and drop the keys typed meanwhile.
 
+## 5 December 2026: the card My journals leaves the home page (owner's request, not a build-plan task)
+
+- Built: the home of the Teacher, Head Teacher and Senior Head Teacher no longer shows the card My journals; its texts `home.journals` went. Handbook `08`, The home pages.
+- Tests: `home-cards.test.tsx` finds no such card for a Teacher and a Head Teacher.
+- Left out: the spec text. `docs/spec/08-results-rating-analytics.md`, Home pages by role, still names "quick entry to each journal"; the owner runs `/spec-change` with the wording in `docs/decisions.md`.
+
 ## 5 December 2026: a Teacher sees own lesson plans only (owner's request, not a build-plan task)
 
 - Built: a Teacher reads only the plans of journals they own on some day of the quarter: the plan list, the plan page, the item of a lesson, files, export, copy sources, shared-plan lines, the impact preview and the assistant. A colleague's plan of the same subject and grade is no longer read; copies come from own plans and masters only. The earlier teacher after a change of teacher keeps reading the plan; a teacher taking over later in the quarter reads it now and edits it from the plan's date. Handbook `07`, Who sees a plan; `01`, the assistant line.
