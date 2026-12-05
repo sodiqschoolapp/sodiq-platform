@@ -197,6 +197,13 @@ const ADDED_HERE: JournalGrid = {
   ),
 };
 
+/** The title field of the work being added: the last of its kind (the works there have theirs). */
+const newField = (dialog: HTMLElement, label: string) => {
+  const found = within(dialog).getAllByLabelText<HTMLInputElement>(label).at(-1);
+  if (found === undefined) throw new Error(`no field ${label}`);
+  return found;
+};
+
 const sent = (calls: ReturnType<typeof fakeApi>, route: string) =>
   calls.filter((call) => call.route === route).map((call) => call.body);
 
@@ -213,15 +220,17 @@ describe('classwork and homework in the grid', () => {
     expect(typedScore('-1', 30)).toBeUndefined();
   });
 
-  // The owner, 20 November 2026: one lesson editor. A work's header opens it at its total.
-  it('heads a planned column with its title and opens the lesson editor at its total, the last total offered', async () => {
+  // The owner, 20 November 2026: one lesson editor. A work's header opens it at its total. The
+  // owner, 5 December 2026: the teacher types the total; no last total is offered in the field.
+  it('heads a planned column with its title and opens the lesson editor at its total, with no total offered', async () => {
     const calls = open({
       [`PUT /api/journal/lessons/${PLANNED}/works/total`]: () => json(SAVED),
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Work: Test' }));
     const dialog = await screen.findByRole('dialog');
     const field = within(dialog).getByLabelText(totalOf('Test'));
-    expect((field as HTMLInputElement).placeholder).toBe('30');
+    expect((field as HTMLInputElement).placeholder).toBe('');
+    expect((field as HTMLInputElement).value).toBe('');
     await waitFor(() => {
       expect(document.activeElement).toBe(field);
     });
@@ -334,7 +343,9 @@ describe('classwork and homework in the grid', () => {
     });
   });
 
-  it('saves the topic of the lesson on the topic read', async () => {
+  // The owner, 5 December 2026: the topic is saved while typing, with no Save button, as in lesson
+  // mode (task 11.44).
+  it('saves the topic of the lesson on the topic read, a moment after the last key', async () => {
     const calls = open({
       [`PUT /api/journal/lessons/${PLANNED}/topic`]: () =>
         json({ itemId: uid(90), topic: 'Fractions' }),
@@ -344,12 +355,15 @@ describe('classwork and homework in the grid', () => {
     fireEvent.change(within(dialog).getByLabelText(en.journal.card.topic), {
       target: { value: '  Fractions ' },
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.editor.saveTopic }));
-    await waitFor(() => {
-      expect(sent(calls, `PUT /api/journal/lessons/${PLANNED}/topic`)).toEqual([
-        { topic: 'Fractions', baseTopic: '' },
-      ]);
-    });
+    expect(within(dialog).queryByRole('button', { name: en.journal.editor.saveTopic })).toBeNull();
+    await waitFor(
+      () => {
+        expect(sent(calls, `PUT /api/journal/lessons/${PLANNED}/topic`)).toEqual([
+          { topic: 'Fractions', baseTopic: '' },
+        ]);
+      },
+      { timeout: 3000 },
+    );
   });
 
   it('adds a classwork and gives a homework, keeping the typed title when the server refuses', async () => {
@@ -370,25 +384,25 @@ describe('classwork and homework in the grid', () => {
           );
         }
         const kind = (body as { kind: 'classwork' | 'homework' }).kind;
-        return json({ planWorkId: uid(91), itemId: uid(90), kind, title: 'Reading' });
+        return json({ planWorkId: uid(91), itemId: uid(90), kind, title: 'Reading', code: null });
       },
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Work: Test' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: en.journal.editor.addClasswork }));
-    const title = within(dialog).getByLabelText(en.journal.works.classworkTitle);
+    const title = newField(dialog, en.journal.works.classworkTitle);
+    // The owner, 5 December 2026: no Add button; leaving the field (or a pause) adds the work.
+    expect(within(dialog).queryByRole('button', { name: en.journal.works.add })).toBeNull();
     fireEvent.change(title, { target: { value: 'Dictation' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.works.add }));
+    fireEvent.blur(title);
     expect(await within(dialog).findByText(en.errors.journal_works_limit)).not.toBeNull();
-    expect(
-      within(dialog).getByLabelText<HTMLInputElement>(en.journal.works.classworkTitle).value,
-    ).toBe('Dictation');
-    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.works.cancel }));
+    expect(newField(dialog, en.journal.works.classworkTitle).value).toBe('Dictation');
+    // A refusal is not sent again without a change.
+    fireEvent.blur(newField(dialog, en.journal.works.classworkTitle));
     fireEvent.click(within(dialog).getByRole('button', { name: en.journal.editor.addHomework }));
-    fireEvent.change(within(dialog).getByLabelText(en.journal.works.homeworkTitle), {
-      target: { value: 'Reading' },
-    });
-    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.works.add }));
+    const homework = newField(dialog, en.journal.works.homeworkTitle);
+    fireEvent.change(homework, { target: { value: 'Reading' } });
+    fireEvent.blur(homework);
     await waitFor(() => {
       expect(sent(calls, `POST /api/journal/lessons/${PLANNED}/works`)).toEqual([
         { kind: 'classwork', title: 'Dictation' },
@@ -404,20 +418,27 @@ describe('classwork and homework in the grid', () => {
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Work: Test' }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.click(
-      within(dialog).getByRole('button', {
-        name: en.journal.editor.rename.replace('{{name}}', 'Test'),
-      }),
+    // The owner, 5 December 2026: the title is a field saved while typing, with no Rename button.
+    const title = within(dialog).getByLabelText<HTMLInputElement>(en.journal.works.classworkTitle);
+    expect(title.value).toBe('Test');
+    fireEvent.change(title, { target: { value: 'Quiz' } });
+    await waitFor(
+      () => {
+        expect(
+          sent(calls, `PUT /api/journal/lessons/${PLANNED}/plan-works/${uid(70)}/title`),
+        ).toEqual([{ title: 'Quiz', baseTitle: 'Test' }]);
+      },
+      { timeout: 3000 },
     );
-    fireEvent.change(within(dialog).getByLabelText(en.journal.works.titleLabel), {
-      target: { value: 'Quiz' },
-    });
-    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.works.rename }));
+    // An emptied title is not sent: leaving the field gives the stored one back.
+    fireEvent.change(title, { target: { value: '  ' } });
+    fireEvent.blur(title);
     await waitFor(() => {
-      expect(
-        sent(calls, `PUT /api/journal/lessons/${PLANNED}/plan-works/${uid(70)}/title`),
-      ).toEqual([{ title: 'Quiz', baseTitle: 'Test' }]);
+      expect(title.value).not.toBe('  ');
     });
+    expect(
+      sent(calls, `PUT /api/journal/lessons/${PLANNED}/plan-works/${uid(70)}/title`),
+    ).toHaveLength(1);
   });
 
   // Task 11.43 (the owner, 2 December 2026; Look first 0, the test of the old rule changed): Delete
@@ -704,7 +725,7 @@ describe('classwork and homework in the grid', () => {
     const editor = await screen.findByRole('dialog');
     // One homework section, both homeworks in it.
     const homework = within(editor).getByRole('region', { name: en.journal.card.homeworks });
-    expect(within(homework).getByText('Read')).toBeDefined();
+    expect(within(homework).getByDisplayValue('Read')).toBeDefined();
     fireEvent.click(within(homework).getByRole('button', { name: deleteOf('HW 1') }));
     await waitFor(() => {
       expect(

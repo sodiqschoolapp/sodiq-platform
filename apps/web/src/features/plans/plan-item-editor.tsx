@@ -1,231 +1,44 @@
-import {
-  PLAN_FILE_MAX_BYTES,
-  PLAN_FILE_TYPES,
-  PLAN_FILES_MAX,
-  PLAN_WORKS_MAX,
-  type PlanItem,
-  type PlanItemFile,
-} from '@sodiq/shared';
+import { PLAN_WORKS_MAX, type PlanItem } from '@sodiq/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import type { TFunction } from 'i18next';
+import { cn } from 'cn';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiFailure } from '@/api/failure';
-import { failureText } from '@/api/failure-text';
 import { FailureAlert } from '@/components/failure-alert';
-import { Field, TextAreaField } from '@/components/field';
-import { RecordForm } from '@/components/form/record-form';
-import { useRecordForm } from '@/components/form/use-record-form';
+import { Field } from '@/components/field';
+import { useRecordForm, type RecordFormState } from '@/components/form/use-record-form';
+import { CheckCircleIcon, ErrorIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
+import { useUnsentEntry } from '@/components/unsent/unsent-changes';
+import { AUTOSAVE_PAUSE_MS } from '@/features/journal/autosave';
 import {
   baseOf,
+  codeField,
   filledSlots,
   initialOf,
-  noteField,
   planFormSchema,
-  codeField,
   titleField,
   WORK_KINDS,
   type PlanField,
   type WorkKind,
 } from './plan-item-form';
-import { addPlanFile, createPlanItem, invalidatePlans, savePlanItem } from './plans-api';
+import { createPlanItem, invalidatePlans, savePlanItem } from './plans-api';
+import { RemoveWorkButton } from './remove-work-button';
 
 /**
  * Task 10.8: the form of a plan item, shared by the plan's row panel and the lesson card (`09`,
- * In the journal: "The lesson card is a second way into the plan item of its lesson"). Files can
- * be attached while the row is written (`09`, What a plan contains: "Files, of the materials and
- * of each work, can be attached while a row is being written"): they are held here and uploaded
- * once the save answers with the ids of the works (plan decision 10), so none is ever left
- * unbound; a file that fails is handed back as "not uploaded", never dropped.
+ * In the journal: "The lesson card is a second way into the plan item of its lesson").
  */
 
-/** Where a held file goes: the item's materials, or the work of a slot of the form. */
-export type FilePlace = 'materials' | `${WorkKind}:${string}`;
-
-/** A file the person picked and the server has not taken (yet). */
-export interface HeldFile {
-  readonly key: string;
-  readonly file: File;
-  readonly place: FilePlace;
-  /** The work it belongs to once the item is saved, `null` for the materials. */
-  readonly workId?: string | null;
-  /** Why the upload failed; absent while it waits for the save. */
-  readonly failure?: unknown;
-}
-
-let heldCount = 0;
-
-/** The browser's check of a picked file against the plan's limits (the server decides again). */
-export function fileProblem(t: TFunction, file: File, taken: number): string | null {
-  if (taken >= PLAN_FILES_MAX) return t('plans.files.full');
-  if (file.size > PLAN_FILE_MAX_BYTES) return t('plans.files.tooLarge', { name: file.name });
-  if (!(PLAN_FILE_TYPES as readonly string[]).includes(file.type)) {
-    return t('plans.files.wrongType', { name: file.name });
-  }
-  return null;
-}
-
-/** Uploads held files to the saved item; gives back the ones that failed, with the reason. */
-export async function uploadHeld(itemId: string, held: readonly HeldFile[]): Promise<HeldFile[]> {
-  const failed: HeldFile[] = [];
-  for (const one of held) {
-    if (one.workId === undefined) {
-      // Its slot no longer held a work when the row was saved.
-      failed.push({ ...one, failure: new ApiFailure('plan_work_not_found') });
-      continue;
-    }
-    try {
-      await addPlanFile(itemId, one.file, one.workId);
-    } catch (error) {
-      failed.push({ ...one, failure: error });
-    }
-  }
-  return failed;
-}
-
-/** A small file picker; `onPick` gets the file chosen. */
-export function FilePicker({
-  label,
-  disabled,
-  onPick,
-}: {
-  label: string;
-  disabled?: boolean;
-  onPick: (file: File) => void;
-}) {
-  const input = useRef<HTMLInputElement>(null);
-  return (
-    <div>
-      <input
-        ref={input}
-        type="file"
-        className="sr-only"
-        aria-label={label}
-        accept={PLAN_FILE_TYPES.join(',')}
-        onChange={(event) => {
-          const chosen = event.target.files?.[0];
-          event.target.value = '';
-          if (chosen !== undefined) onPick(chosen);
-        }}
-      />
-      <Button
-        type="button"
-        variant="secondary"
-        size="sm"
-        disabled={disabled}
-        onClick={() => {
-          input.current?.click();
-        }}
-      >
-        {label}
-      </Button>
-    </div>
-  );
-}
-
-/** The files a place holds now: the stored ones, then the held ones waiting for the save. */
-function PlaceFiles({
-  stored,
-  held,
-  onDrop,
-}: {
-  stored: readonly PlanItemFile[];
-  held: readonly HeldFile[];
-  onDrop: (key: string) => void;
-}) {
-  const { t } = useTranslation();
-  if (stored.length === 0 && held.length === 0) return null;
-  return (
-    <ul className="grid gap-1 text-sm">
-      {stored.map((file) => (
-        <li key={file.id}>{file.name}</li>
-      ))}
-      {held.map((one) => (
-        <li key={one.key} className="flex flex-wrap items-center gap-2">
-          <span>{one.file.name}</span>
-          <span className="text-muted-foreground">{t('plans.files.pending')}</span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={t('plans.files.dropOf', { name: one.file.name })}
-            onClick={() => {
-              onDrop(one.key);
-            }}
-          >
-            {t('plans.files.drop')}
-          </Button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** The files not uploaded after a save, with a retry and a remove for each. */
-export function NotUploaded({
-  itemId,
-  failed,
-  onChange,
-}: {
-  itemId: string | null;
-  failed: readonly HeldFile[];
-  onChange: (next: HeldFile[]) => void;
-}) {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const [busy, setBusy] = useState(false);
-  if (failed.length === 0) return null;
-  return (
-    <div className="grid gap-2" role="alert" data-not-uploaded="true">
-      <p className="font-semibold">{t('plans.files.notUploaded')}</p>
-      <ul className="grid gap-2 text-sm">
-        {failed.map((one) => (
-          <li key={one.key} className="flex flex-wrap items-center gap-2">
-            <span>{one.file.name}</span>
-            <span className="text-muted-foreground">{failureText(t, one.failure)}</span>
-            {itemId !== null && one.workId !== undefined && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={busy}
-                onClick={() => {
-                  setBusy(true);
-                  void uploadHeld(itemId, [one])
-                    .then(async (still) => {
-                      onChange([...failed.filter((other) => other.key !== one.key), ...still]);
-                      await invalidatePlans(queryClient);
-                    })
-                    .finally(() => {
-                      setBusy(false);
-                    });
-                }}
-              >
-                {t('plans.files.retry')}
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-label={t('plans.files.dropOf', { name: one.file.name })}
-              onClick={() => {
-                onChange(failed.filter((other) => other.key !== one.key));
-              }}
-            >
-              {t('plans.files.drop')}
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 /**
- * The form of one row: topic, objectives, links, the works with their files and the materials.
- * `onSaved` gets the saved item and the files that could not be uploaded.
+ * The form of one row: the topic, the classworks and the homeworks, nothing else (the owner,
+ * 5 December 2026: "Each lesson plan should have Topic, CW and HW. No other thing is needed for
+ * now"). The objectives, links, descriptions and files an item already holds are not shown and are
+ * sent back as they are, so a save drops none of them. `onSaved` gets the saved item.
+ *
+ * It saves itself, as the journal's texts do (the owner, 5 December 2026: "The plans page should
+ * also save while typing, like the journal: no Saqlash button"): a moment after the last key
+ * (`AUTOSAVE_PAUSE_MS`) and on leaving a field, one save at a time (`usePlanAutosave`).
  */
 export function PlanItemEditor({
   journalId,
@@ -237,7 +50,6 @@ export function PlanItemEditor({
   notes = {},
   sameTopic,
   onSaved,
-  onCancel,
   failureNotes,
   codesOn = false,
 }: {
@@ -250,8 +62,7 @@ export function PlanItemEditor({
   notes?: Partial<Record<PlanField, string>>;
   /** The topic of the lesson before on the same day ("same topic as the previous lesson"). */
   sameTopic?: string;
-  onSaved: (saved: PlanItem, failed: HeldFile[]) => void;
-  onCancel: () => void;
+  onSaved: (saved: PlanItem) => void;
   /** The notes of fields a save was refused for, from the failure (the row panel's). */
   failureNotes?: (failure: unknown, item: PlanItem | null) => Partial<Record<PlanField, string>>;
   /** Task 11.27: the subject's codes are on (`09`, Codes): the code fields are shown and sent. */
@@ -263,19 +74,17 @@ export function PlanItemEditor({
     classwork: item?.classworks.length ?? 0,
     homework: item?.homeworks.length ?? 0,
   });
-  const [held, setHeldState] = useState<HeldFile[]>([]);
-  // The save reads the files held when it runs, not when the form was first drawn.
-  const heldNow = useRef<HeldFile[]>([]);
-  const setHeld = (next: (before: HeldFile[]) => HeldFile[]) => {
-    heldNow.current = next(heldNow.current);
-    setHeldState(heldNow.current);
-  };
-  const [pickProblem, setPickProblem] = useState<string | null>(null);
-
+  // A row this form created, until its item is read back (`usePlanAutosave`).
+  const createdRef = useRef(false);
+  // The stored works Remove took out: the next save sends the row without them.
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const form = useRecordForm({
-    schema: planFormSchema(item, codesOn),
+    schema: planFormSchema(item, codesOn, removed),
     initial: initialOf(item),
     message: (field) => (field === 'links' ? t('plans.panel.linksInvalid') : undefined),
+    // The row's form stays open (the owner, 5 December 2026): after its own save, or a change from
+    // elsewhere, it shows the stored item, with the ids of the works the save made.
+    followInitial: true,
     save: async (values) => {
       const saved =
         item === null
@@ -298,76 +107,38 @@ export function PlanItemEditor({
                 })),
               },
             })
-          : await savePlanItem(item.id, { base: baseOf(item), values });
-      // Each held file goes to the work its slot holds now, in the order the save sent them.
-      const slotsNow: Record<WorkKind, number[]> = {
-        classwork: filledSlots(typedRef.current, 'classwork'),
-        homework: filledSlots(typedRef.current, 'homework'),
-      };
-      const bound = heldNow.current.map((one): HeldFile => {
-        if (one.place === 'materials') return { ...one, workId: null };
-        const [kind, slotText] = one.place.split(':') as [WorkKind, string];
-        const index = slotsNow[kind].indexOf(Number(slotText));
-        const work = (kind === 'classwork' ? saved.classworks : saved.homeworks)[index];
-        return work === undefined
-          ? { key: one.key, file: one.file, place: one.place }
-          : { ...one, workId: work.id };
-      });
-      const failed = await uploadHeld(saved.id, bound);
-      setHeld(() => []);
+          : await savePlanItem(item.id, { base: baseOf(item), values }).catch(
+              async (error: unknown) => {
+                // `plan_item_stale`: the values stored now are read, so the person sees them beside
+                // what they typed, and the next change is sent on them.
+                if (error instanceof ApiFailure && error.code === 'plan_item_stale') {
+                  await invalidatePlans(queryClient);
+                }
+                throw error;
+              },
+            );
+      if (item === null) createdRef.current = true;
       await invalidatePlans(queryClient);
-      onSaved(saved, failed);
+      onSaved(saved);
     },
   });
-  // The typed values as the form holds them (the slots that hold a work).
-  const typedNow = (): Record<string, string> => {
-    const typed: Record<string, string> = {};
-    for (const kind of WORK_KINDS) {
-      for (let slot = 0; slot < PLAN_WORKS_MAX; slot += 1) {
-        typed[titleField(kind, slot)] = form.bind(titleField(kind, slot)).value;
-        typed[noteField(kind, slot)] = form.bind(noteField(kind, slot)).value;
-        typed[codeField(kind, slot)] = form.bind(codeField(kind, slot)).value;
-      }
-    }
-    return typed;
-  };
-  // The typed values of this render, for the save that runs later (its closure is older).
-  const typedRef = useRef<Record<string, string>>({});
-  const typedValues = typedNow();
-  useEffect(() => {
-    typedRef.current = typedValues;
-  });
+  const { formRef, send, typed } = usePlanAutosave(form, item, label, createdRef);
   const shownNotes = { ...notes, ...(failureNotes?.(form.failure, item) ?? {}) };
 
-  const storedOf = (place: FilePlace): PlanItemFile[] => {
-    if (item === null) return [];
-    if (place === 'materials') return item.files.filter((file) => file.workId === null);
-    const [kind, slotText] = place.split(':') as [WorkKind, string];
-    const work = (kind === 'classwork' ? item.classworks : item.homeworks)[Number(slotText)];
-    return work === undefined ? [] : item.files.filter((file) => file.workId === work.id);
-  };
-  /** The id of the stored work of a slot, if the item holds one there. */
-  const storedWork = (kind: WorkKind, slot: number): string | undefined =>
-    (kind === 'classwork' ? item?.classworks : item?.homeworks)?.[slot]?.id;
-  const heldOf = (place: FilePlace) => held.filter((one) => one.place === place);
-  const pick = (place: FilePlace, file: File) => {
-    const problem = fileProblem(t, file, storedOf(place).length + heldOf(place).length);
-    setPickProblem(problem);
-    if (problem !== null) return;
-    heldCount += 1;
-    setHeld((before) => [...before, { key: `held-${String(heldCount)}`, file, place }]);
-  };
-  const drop = (key: string) => {
-    setHeld((before) => before.filter((one) => one.key !== key));
-  };
-
   return (
-    // A picked file is a change too (code review, spec 4): Cancel and leaving ask first, and the
-    // form is listed among the unsent changes, so no held file is dropped silently.
-    <RecordForm
-      form={{ ...form, dirty: form.dirty || held.length > 0 }}
-      label={label}
-      onCancel={onCancel}
+    <form
+      ref={formRef}
+      aria-label={label}
+      data-slot="plan-item-form"
+      className="grid gap-4"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        send();
+      }}
+      onChange={typed}
+      // Leaving a field (a tap elsewhere, Tab, the phone's Done) sends at once.
+      onBlur={send}
     >
       {sameTopic !== undefined && (
         <div>
@@ -376,6 +147,7 @@ export function PlanItemEditor({
             variant="secondary"
             onClick={() => {
               form.bind('topic').onChange({ target: { value: sameTopic } });
+              typed();
             }}
           >
             {t('plans.panel.sameTopic')}
@@ -395,18 +167,6 @@ export function PlanItemEditor({
       ) : (
         <Field label={t('plans.plan.topic')} note={shownNotes.topic} {...form.bind('topic')} />
       )}
-      <TextAreaField
-        label={t('plans.panel.objectives')}
-        note={shownNotes.objectives}
-        rows={3}
-        {...form.bind('objectives')}
-      />
-      <TextAreaField
-        label={t('plans.panel.links')}
-        note={shownNotes.links ?? t('plans.panel.linksNote')}
-        rows={2}
-        {...form.bind('links')}
-      />
       {WORK_KINDS.map((kind) => {
         const count = Math.max(
           shown[kind],
@@ -418,17 +178,13 @@ export function PlanItemEditor({
               {kind === 'classwork' ? t('plans.plan.classworks') : t('plans.plan.homeworks')}
             </legend>
             {Array.from({ length: count }, (_, slot) => {
-              const place: FilePlace = `${kind}:${String(slot)}`;
-              const title = form.bind(titleField(kind, slot)).value;
+              const stored = (kind === 'classwork' ? item?.classworks : item?.homeworks)?.[slot];
+              // A work removed is not drawn: its row goes with the next save.
+              if (stored !== undefined && removed.has(stored.id)) return null;
+              const fieldLabel = t(`plans.panel.${kind}Title`, { number: slot + 1 });
               return (
                 <div key={slot} className="grid gap-2">
-                  <div
-                    className={
-                      codesOn
-                        ? 'grid gap-2 sm:grid-cols-[8rem_1fr_1fr]'
-                        : 'grid gap-2 sm:grid-cols-2'
-                    }
-                  >
+                  <div className={codesOn ? 'grid gap-2 sm:grid-cols-[8rem_1fr]' : 'grid gap-2'}>
                     {codesOn && (
                       <Field
                         label={t('plans.codes.workCode', { number: slot + 1 })}
@@ -438,29 +194,24 @@ export function PlanItemEditor({
                       />
                     )}
                     <Field
-                      label={t(`plans.panel.${kind}Title`, { number: slot + 1 })}
+                      label={fieldLabel}
                       note={shownNotes[titleField(kind, slot)]}
                       autoComplete="off"
                       {...form.bind(titleField(kind, slot))}
                     />
-                    <Field
-                      label={t('plans.panel.description')}
-                      autoComplete="off"
-                      {...form.bind(noteField(kind, slot))}
-                    />
                   </div>
-                  {storedWork(kind, slot) !== undefined &&
-                    item?.addedInJournal.includes(storedWork(kind, slot) ?? '') === true && (
-                      <p className="text-sm text-muted-foreground">
-                        {t('plans.plan.addedInJournal')}
-                      </p>
-                    )}
-                  <PlaceFiles stored={storedOf(place)} held={heldOf(place)} onDrop={drop} />
-                  {title.trim() !== '' && (
-                    <FilePicker
-                      label={t('plans.files.attachTo', { name: title.trim() })}
-                      onPick={(file) => {
-                        pick(place, file);
+                  {stored !== undefined && (
+                    <RemoveWorkButton
+                      label={fieldLabel}
+                      title={stored.title}
+                      onRemove={() => {
+                        setRemoved((before) => new Set(before).add(stored.id));
+                        setShown((before) => ({
+                          ...before,
+                          [kind]: Math.max(0, before[kind] - 1),
+                        }));
+                        form.bind(titleField(kind, slot)).onChange({ target: { value: '' } });
+                        typed();
                       }}
                     />
                   )}
@@ -472,6 +223,7 @@ export function PlanItemEditor({
                 <Button
                   type="button"
                   variant="ghost"
+                  className="w-full justify-start sm:w-auto"
                   onClick={() => {
                     setShown((before) => ({ ...before, [kind]: count + 1 }));
                   }}
@@ -485,18 +237,165 @@ export function PlanItemEditor({
           </fieldset>
         );
       })}
-      <fieldset className="grid gap-2">
-        <legend className="font-semibold">{t('plans.files.materials')}</legend>
-        <p className="text-sm text-muted-foreground">{t('plans.files.materialsNote')}</p>
-        <PlaceFiles stored={storedOf('materials')} held={heldOf('materials')} onDrop={drop} />
-        <FilePicker
-          label={t('plans.files.attachMaterial')}
-          onPick={(file) => {
-            pick('materials', file);
-          }}
-        />
-      </fieldset>
-      <FailureAlert error={pickProblem} text={pickProblem ?? undefined} />
-    </RecordForm>
+      <FailureAlert error={form.failure} />
+      <PlanSaveState status={form.status} onRetry={send} />
+    </form>
+  );
+}
+
+/**
+ * Saves the row's form while it is typed: a moment after the last key, at once on leaving a field
+ * or on Enter, and when the form leaves the screen. One save at a time: what is typed while one is on
+ * its way goes in one more save after its answer. A new row is created once: until the created item
+ * is read back, the next save waits for it, so it is sent as a change of that item with its works'
+ * ids. A refusal is shown and sent again only after a change or "Try again". What is not saved yet is
+ * an entry of the tab's unsent store, and a question about leaving sends it first.
+ */
+function usePlanAutosave<Field extends string>(
+  form: RecordFormState<Field>,
+  item: PlanItem | null,
+  label: string,
+  createdRef: React.RefObject<boolean>,
+) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const latest = useRef({ form, item });
+  useEffect(() => {
+    latest.current = { form, item };
+  });
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flying = useRef<Promise<void> | null>(null);
+  const again = useRef(false);
+  // Each answer draws the form again, so a save waiting for it is sent with what it holds now.
+  const [answers, setAnswers] = useState(0);
+
+  const stopTimer = () => {
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+  };
+  const send = () => {
+    stopTimer();
+    const now = latest.current;
+    if (flying.current !== null || (now.item === null && createdRef.current)) {
+      again.current = true;
+      return;
+    }
+    if (!now.form.dirty) return;
+    const run = now.form.submit().then(() => {
+      flying.current = null;
+      setAnswers((before) => before + 1);
+    });
+    flying.current = run;
+  };
+  const sendRef = useRef(send);
+  useEffect(() => {
+    sendRef.current = send;
+  });
+
+  // An answer read, or the created item read back: a save that waited is sent now.
+  useEffect(() => {
+    if (item !== null) createdRef.current = false;
+    if (!again.current) return;
+    again.current = false;
+    sendRef.current();
+  }, [answers, item, createdRef]);
+
+  // The form leaving the screen while its pause runs sends the save, never drops it.
+  useEffect(
+    () => () => {
+      if (timer.current !== null) sendRef.current();
+    },
+    [],
+  );
+
+  useUnsentEntry(
+    form.dirty || form.status === 'failed'
+      ? {
+          label,
+          state: form.status === 'failed' ? 'failed' : 'typed',
+          discard: () => {
+            stopTimer();
+            again.current = false;
+            form.reset();
+          },
+          settled: async () => {
+            // A question about leaving sends what waits for its pause first.
+            if (timer.current !== null) sendRef.current();
+            await flying.current;
+            await latest.current.form.settled();
+          },
+          focus: () => {
+            const wrong = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+            (wrong ?? formRef.current?.querySelector<HTMLElement>('input'))?.focus();
+          },
+        }
+      : null,
+  );
+
+  return {
+    formRef,
+    send: () => {
+      sendRef.current();
+    },
+    /** A key typed: the save follows after the pause. */
+    typed: () => {
+      stopTimer();
+      timer.current = setTimeout(() => {
+        timer.current = null;
+        sendRef.current();
+      }, AUTOSAVE_PAUSE_MS);
+    },
+  };
+}
+
+/** "Saving…", "Saved", or "Not saved" with "Try again", under the row's form. */
+function PlanSaveState({
+  status,
+  onRetry,
+}: {
+  status: RecordFormState<string>['status'];
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <p
+      role="status"
+      aria-live="polite"
+      data-plan-save-state={status}
+      className={cn(
+        'flex min-h-6 items-center gap-1.5 text-sm',
+        status === 'failed'
+          ? 'text-destructive'
+          : status === 'saved'
+            ? 'text-success'
+            : 'text-muted-foreground',
+      )}
+    >
+      {status === 'saving' && <span>{t('form.saving')}</span>}
+      {status === 'saved' && (
+        <>
+          <CheckCircleIcon className="size-4 shrink-0" aria-hidden="true" />
+          <span>{t('form.saved')}</span>
+        </>
+      )}
+      {status === 'failed' && (
+        <>
+          <ErrorIcon className="size-4 shrink-0" aria-hidden="true" />
+          <span>{t('journal.lessonMode.topicState.notSaved')}</span>
+          <span aria-hidden="true">·</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-destructive"
+            data-plan-retry="true"
+            onClick={onRetry}
+          >
+            {t('problems.retry')}
+          </Button>
+        </>
+      )}
+    </p>
   );
 }

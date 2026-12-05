@@ -8586,6 +8586,10 @@ export const uz: Texts<'one' | 'other'> = {
       removeFile: 'Oʻchirish',
       removeFileOf: '{{name}} faylini oʻchirish',
       removeFileTitle: 'Bu fayl oʻchirilsinmi?',
+      removeWork: 'Olib tashlash: {{name}}',
+      removeWorkTitle: 'Bu ish olib tashlansinmi?',
+      removeWorkText:
+        'Ish qatordan undagi hamma narsa bilan, bu yerda koʻrinmaydigan tavsif yoki fayllar bilan ham olinadi. Tarix ularni saqlaydi.',
     },
   },
   journal: {

@@ -34,13 +34,16 @@ test('the teacher fills the two rows of a plan, and they stay on the dates of th
     [0, 'Collecting data'],
     [1, 'Bar charts'],
   ] as const) {
+    // The owner, 5 December 2026: the row opens in its fields, which save themselves a moment
+    // after typing stops; there is no Save button.
     await rows.nth(index).getByRole('button').first().click();
-    await page.getByRole('button', { name: en.plans.panel.fill }).click();
     const form = page.getByRole('form', { name: `Row ${String(index + 1)}` });
     await form.getByRole('textbox', { name: en.plans.plan.topic }).fill(topic);
     await form.getByRole('button', { name: en.plans.panel.addClasswork }).click();
     await form.getByRole('textbox', { name: 'Classwork 1' }).fill(`Survey ${String(index + 1)}`);
-    await form.getByRole('button', { name: en.form.save }).click();
+    await expect(form.getByRole('button', { name: en.form.save })).toHaveCount(0);
+    await expect(rows.nth(index)).toContainText(`Survey ${String(index + 1)}`);
+    await expect(form.locator('[data-plan-save-state="saved"]')).toBeVisible();
     await expect(rows.nth(index)).toContainText(topic);
   }
 
@@ -79,7 +82,8 @@ test('after the window the teacher asks to edit, the Head Teacher approves, and 
   const rows = page.locator('tbody tr');
   await expect(rows).toHaveCount(2);
   await rows.nth(0).getByRole('button').first().click();
-  await expect(page.getByRole('button', { name: en.plans.panel.fill })).toHaveCount(0);
+  // Closed after the window: the row is read, with no fields.
+  await expect(page.getByRole('form', { name: 'Row 1' })).toHaveCount(0);
 
   await page.getByRole('button', { name: en.plans.requests.ask }).click();
   const ask = page.getByRole('form', { name: en.plans.requests.askTitle });
@@ -113,10 +117,8 @@ test('after the window the teacher asks to edit, the Head Teacher approves, and 
 
   await page.reload();
   await rows.nth(0).getByRole('button').first().click();
-  await page.getByRole('button', { name: en.plans.panel.fill }).click();
   const form = page.getByRole('form', { name: 'Row 1' });
   await form.getByRole('textbox', { name: en.plans.plan.topic }).fill('Pie charts');
-  await form.getByRole('button', { name: en.form.save }).click();
   await expect(rows.nth(0)).toContainText('Pie charts');
 });
 

@@ -849,18 +849,131 @@ describe('a work made by typing its title', () => {
   });
 });
 
+// The owner, 5 December 2026: "CW and HW names are not auto saved until user clicks outside the
+// active writing input box": a title is saved a moment after the last key.
+describe('a title saved while typing', () => {
+  it('renames a work a moment after the last key, on the title read, with no click outside', async () => {
+    const calls = open(
+      {},
+      {
+        [`PUT ${R}/plan-works/${PLAN_WORK}/title`]: (body) =>
+          json({
+            planWorkId: PLAN_WORK,
+            itemId: uid(73),
+            kind: 'classwork',
+            title: (body as { title: string }).title,
+            code: null,
+          }),
+      },
+    );
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    const title = screen.getByRole('textbox', { name: en.journal.works.classworkTitle });
+    fireEvent.change(title, { target: { value: 'Dictation 2' } });
+    expect(posts(calls, `PUT ${R}/plan-works/${PLAN_WORK}/title`)).toHaveLength(0);
+    await waitFor(
+      () => {
+        expect(posts(calls, `PUT ${R}/plan-works/${PLAN_WORK}/title`)[0]?.body).toEqual({
+          title: 'Dictation 2',
+          baseTitle: 'Dictation',
+        });
+      },
+      { timeout: 3000 },
+    );
+    // The field is kept across its own save and the read after it (not drawn again).
+    await waitFor(() => {
+      expect(posts(calls, `GET /api/journal/journals/${JOURNAL}`).length).toBeGreaterThan(1);
+    });
+    expect(screen.getByRole('textbox', { name: en.journal.works.classworkTitle })).toBe(title);
+  });
+
+  it('keeps what is typed while the work is added, and saves it on the new work', async () => {
+    const grid = gridOf({ works: [] });
+    const target = grid.lessons[1] as JournalLesson;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const calls = open(
+      { works: [] },
+      {
+        [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid),
+        [`POST ${R}/works`]: async (body) => {
+          await held;
+          const typed = body as { kind: 'classwork'; title: string };
+          // The work as the server holds it: a plan work with no row yet.
+          (target.works as JournalWork[]).push({
+            ...classwork(null),
+            id: null,
+            planWorkId: uid(72),
+            title: typed.title,
+            version: null,
+          });
+          for (const row of grid.students) {
+            (row.cells[1]?.works as unknown[] | undefined)?.push(workCell(null));
+          }
+          return json({
+            planWorkId: uid(72),
+            itemId: uid(73),
+            kind: typed.kind,
+            title: typed.title,
+            code: null,
+          });
+        },
+        [`PUT ${R}/plan-works/${uid(72)}/title`]: (body) =>
+          json({
+            planWorkId: uid(72),
+            itemId: uid(73),
+            kind: 'classwork',
+            title: (body as { title: string }).title,
+            code: null,
+          }),
+      },
+    );
+    await section();
+    fireEvent.click(tab(/^Classwork/));
+    const title = screen.getByRole('textbox', { name: en.journal.works.classworkTitle });
+    fireEvent.change(title, { target: { value: 'Dict' } });
+    fireEvent.blur(title);
+    await waitFor(() => {
+      expect(posts(calls, `POST ${R}/works`)).toHaveLength(1);
+    });
+    // Typed while the work is being added.
+    fireEvent.change(title, { target: { value: 'Dictation' } });
+    release();
+    await waitFor(
+      () => {
+        expect(posts(calls, `PUT ${R}/plan-works/${uid(72)}/title`)[0]?.body).toEqual({
+          title: 'Dictation',
+          baseTitle: 'Dict',
+        });
+      },
+      { timeout: 3000 },
+    );
+    expect(posts(calls, `POST ${R}/works`)).toHaveLength(1);
+    expect(
+      screen.getByRole<HTMLInputElement>('textbox', { name: en.journal.works.classworkTitle })
+        .value,
+    ).toBe('Dictation');
+  });
+});
+
 describe('the numbers of a work', () => {
-  it('keeps the boxes off until the total is set, and offers the last total until it is taken', async () => {
+  // The owner, 5 December 2026: "Jami ball ... has always placeholder value. Remove that": the
+  // teacher types the total; the journal's last total is not offered.
+  it('keeps the boxes off until the total is set, and offers no total: the one typed is sent', async () => {
     const calls = open({ works: [classwork(null)], lastTotal: 25 });
     await section();
     fireEvent.click(tab(/^Classwork/));
     expect((boxOf(1) as HTMLInputElement).disabled).toBe(true);
     expect(document.querySelector('[data-lesson-mode-out-of]')?.textContent).toBe('');
     const total = screen.getByRole('textbox', { name: en.journal.lessonMode.total });
-    expect(total.getAttribute('placeholder')).toBe('25');
-    expect(posts(calls, `PUT ${R}/works/total`)).toHaveLength(0);
+    expect(total.getAttribute('placeholder')).toBeNull();
     fireEvent.focus(total);
     fireEvent.keyDown(total, { key: 'Enter' });
+    fireEvent.blur(total);
+    expect(posts(calls, `PUT ${R}/works/total`)).toHaveLength(0);
+    fireEvent.change(total, { target: { value: '25' } });
     fireEvent.blur(total);
     await waitFor(() => {
       expect(posts(calls, `PUT ${R}/works/total`)[0]?.body).toMatchObject({
@@ -1732,10 +1845,14 @@ describe('comments on a phone (owner, 4 December 2026)', () => {
     ).toBeTruthy();
     const mark = within(dialog).getByRole('region', { name: en.journal.comments.targets.mark });
     fireEvent.change(within(mark).getByRole('textbox'), { target: { value: 'Worked well.' } });
-    fireEvent.click(within(mark).getByRole('button', { name: en.journal.comments.save }));
-    await waitFor(() => {
-      expect(posts(calls, 'PUT /api/journal/comments')).toHaveLength(1);
-    });
+    // The owner, 5 December 2026: saved a moment after the last key, with no Save button.
+    expect(within(mark).queryByRole('button', { name: en.journal.comments.save })).toBeNull();
+    await waitFor(
+      () => {
+        expect(posts(calls, 'PUT /api/journal/comments')).toHaveLength(1);
+      },
+      { timeout: 3000 },
+    );
     expect(posts(calls, 'PUT /api/journal/comments')[0]?.body).toMatchObject({
       on: { target: 'mark', lessonId: LESSON, studentId: uid(101) },
       body: 'Worked well.',
@@ -1754,7 +1871,7 @@ describe('comments on a phone (owner, 4 December 2026)', () => {
     const dialog = await screen.findByRole('dialog');
     const work = within(dialog).getByRole('region', { name: en.journal.comments.targets.work });
     fireEvent.change(within(work).getByRole('textbox'), { target: { value: 'Neat work.' } });
-    fireEvent.click(within(work).getByRole('button', { name: en.journal.comments.save }));
+    fireEvent.blur(within(work).getByRole('textbox'));
     await waitFor(() => {
       expect(posts(calls, 'PUT /api/journal/comments')).toHaveLength(1);
     });

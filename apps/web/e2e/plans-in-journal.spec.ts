@@ -56,14 +56,18 @@ test('a homework is a column of the lesson where it was given: listed once on it
   );
   const homework = dialog.getByRole('region', { name: en.journal.card.homeworks, exact: true });
   await expect(homework).toHaveCount(1);
-  await expect(homework).toContainText('Read the map');
+  // The owner, 5 December 2026: a title is a field saved while typing.
+  await expect(homework.getByLabel(en.journal.works.homeworkTitle, { exact: true })).toHaveValue(
+    'Read the map',
+  );
   await expect(dialog.getByText('Homework checked today')).toHaveCount(0);
 
   // A homework added here, with its total, is a column of this lesson.
   await homework.getByRole('button', { name: en.journal.editor.addHomework, exact: true }).click();
-  await dialog.getByLabel(en.journal.works.homeworkTitle, { exact: true }).fill('Draw the river');
-  await dialog.getByRole('button', { name: en.journal.works.add, exact: true }).click();
-  await expect(homework).toContainText('Draw the river');
+  const title = homework.getByLabel(en.journal.works.homeworkTitle, { exact: true }).last();
+  await title.fill('Draw the river');
+  // Enter leaves the field: the work is added with its title, with no Add button.
+  await title.press('Enter');
   const total = dialog.getByLabel(en.journal.editor.totalOf.replace('{{name}}', 'Draw the river'), {
     exact: true,
   });

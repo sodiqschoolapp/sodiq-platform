@@ -55,26 +55,48 @@ export function initialOf(item: ItemContent | null): Record<PlanField, string> {
   return typed;
 }
 
-/** The slots of a kind that hold a work: a title or a description typed. */
+/**
+ * The slots of a kind that hold a work: a title typed. The owner, 5 December 2026: a row is its
+ * topic, classworks and homeworks only, so a description is no longer typed; one stored stays with
+ * its work. An emptied title of a stored work never removes it (`planFormSchema`): only Remove
+ * does, after a confirmation (review of pull request #457).
+ */
 export const filledSlots = (typed: Readonly<Record<string, string>>, kind: WorkKind): number[] =>
-  SLOTS.filter(
-    (slot) =>
-      (typed[titleField(kind, slot)] ?? '') !== '' || (typed[noteField(kind, slot)] ?? '') !== '',
-  );
+  SLOTS.filter((slot) => (typed[titleField(kind, slot)] ?? '') !== '');
 
 /**
  * The schema of the form: the typed text becomes the values of the item
  * (each work with the id its slot held), checked by `planItemValuesSchema`;
  * an issue goes back to the field it came from. Task 11.27: with the subject's codes on, the
  * codes typed go with the values; with them off, no code is sent, so the stored ones stay.
+ *
+ * A stored work whose title is emptied is "Fill in this field", and nothing is sent: the row saves
+ * itself while typed, and a title cleared to be typed again must not take the work, with a
+ * description or files the form does not show, away (review of pull request #457). A work leaves
+ * the row only when its id is in `removed` (Remove, after a confirmation).
  */
 export function planFormSchema(
   item: ItemContent | null,
   codesOn = false,
+  removed: ReadonlySet<string> = new Set(),
 ): FormSchema<PlanItemValues> {
   return {
     safeParse: (input: unknown) => {
       const typed = input as Readonly<Record<string, string>>;
+      const kept: FormIssue[] = WORK_KINDS.flatMap((kind) =>
+        (item?.[listOf(kind)] ?? []).flatMap((work, slot) =>
+          (typed[titleField(kind, slot)] ?? '') === '' && !removed.has(work.id)
+            ? [
+                {
+                  code: 'too_small',
+                  path: [titleField(kind, slot)],
+                  minimum: 1,
+                  origin: 'string',
+                },
+              ]
+            : [],
+        ),
+      );
       const slotsOf: Record<WorkKind, number[]> = { classwork: [], homework: [] };
       const works = (kind: WorkKind) => {
         const stored = item?.[listOf(kind)] ?? [];
@@ -102,7 +124,11 @@ export function planFormSchema(
         homeworks: works('homework'),
       };
       const checked = planItemValuesSchema.safeParse(values);
-      if (checked.success) return { success: true, data: checked.data };
+      if (checked.success) {
+        return kept.length === 0
+          ? { success: true, data: checked.data }
+          : { success: false, error: { issues: kept } };
+      }
       const issues: FormIssue[] = checked.error.issues.map((issue) => {
         const [first, index, part] = issue.path;
         const kind: WorkKind | undefined =
@@ -122,7 +148,7 @@ export function planFormSchema(
         }
         return { ...issue, path: [first ?? 'topic'] };
       });
-      return { success: false, error: { issues } };
+      return { success: false, error: { issues: [...kept, ...issues] } };
     },
   };
 }

@@ -1926,7 +1926,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "PlanRequestsController_finish",
     "PlanRequestsController_send",
     "PlanRequestsController_sendPrepared",
-    "PlansController_addFile",
     "PlansController_clearItem",
     "PlansController_copy",
     "PlansController_separate",
@@ -3953,7 +3952,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/staff",
     "/people/students",
     "/people/vacancies",
-    "/plans/$journalId",
     "/plans/masters",
     "/plans/masters/$masterId",
     "/plans/windows",
@@ -4016,7 +4014,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/staff",
     "/people/students",
     "/people/vacancies",
-    "/plans/$journalId",
     "/plans/masters",
     "/plans/masters/$masterId",
     "/plans/windows",
@@ -5025,7 +5022,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/staff",
     "/people/students",
     "/people/vacancies",
-    "/plans/$journalId",
     "/plans/masters/$masterId",
     "/setup/buildings",
     "/setup/calendar",
@@ -15933,6 +15929,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Switches between the requests waiting for your decision, your own requests and all the branch's requests."
   },
   {
+   "id": "features/journal/work-title-input.tsx#button:journal.lessonMode.topicState.retry",
+   "kind": "button",
+   "label": {
+    "uz": "Qayta urinish uchun bosing",
+    "ru": "Нажмите, чтобы повторить",
+    "en": "Tap to try again"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Sends again the title of the classwork or homework that was not saved (no answer from the server); a title the server refused is sent again only after a change."
+  },
+  {
    "id": "features/notifications/notifications-button.tsx#button:notifications.buttonUnread",
    "kind": "button",
    "label": {
@@ -24673,80 +24697,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "The side panel of a vacancy: its record, hours, fills and acting teachers."
   },
   {
-   "id": "features/plans/plan-item-editor.tsx#button:plans.files.dropOf",
-   "kind": "button",
-   "label": {
-    "uz": "… ni olib tashlash",
-    "ru": "Убрать …",
-    "en": "Remove …"
-   },
-   "pages": [
-    "/plans/$journalId"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Removes a picked file from the row before it is uploaded; nothing is sent for it when the row is saved."
-  },
-  {
-   "id": "features/plans/plan-item-editor.tsx#button:plans.files.dropOf:2",
-   "kind": "button",
-   "label": {
-    "uz": "… ni olib tashlash",
-    "ru": "Убрать …",
-    "en": "Remove …"
-   },
-   "pages": [
-    "/plans/$journalId"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Removes a file that could not be uploaded from the not-uploaded list, without trying again."
-  },
-  {
-   "id": "features/plans/plan-item-editor.tsx#button:plans.files.retry",
-   "kind": "button",
-   "label": {
-    "uz": "Qayta urinish",
-    "ru": "Повторить",
-    "en": "Try again"
-   },
-   "pages": [
-    "/plans/$journalId"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [
-    "PlansController_addFile"
-   ],
-   "opens": null,
-   "description": "Tries again to upload a file that failed when the row was saved, attaching it to its work or to the materials."
-  },
-  {
    "id": "features/plans/plan-item-editor.tsx#button:plans.panel.addClasswork",
    "kind": "button",
    "label": {
@@ -24793,6 +24743,30 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Fills the topic with the topic of the previous lesson on the same day, for a double lesson."
+  },
+  {
+   "id": "features/plans/plan-item-editor.tsx#button:problems.retry",
+   "kind": "button",
+   "label": {
+    "uz": "Qayta urinish",
+    "ru": "Попробовать ещё раз",
+    "en": "Try again"
+   },
+   "pages": [
+    "/plans/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shown when the row could not be saved: sends what is typed again."
   },
   {
    "id": "features/plans/plan-item-editor.tsx#field:plans.codes.topicCode",
@@ -24864,79 +24838,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": "The title of a classwork (or homework) of the lesson; once it has a title, files can be attached to it."
-  },
-  {
-   "id": "features/plans/plan-item-editor.tsx#field:plans.panel.description",
-   "kind": "field",
-   "label": {
-    "uz": "Tavsif",
-    "ru": "Описание",
-    "en": "Description"
-   },
-   "pages": [
-    "/plans/$journalId"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "A short description of the classwork or homework beside it."
-  },
-  {
-   "id": "features/plans/plan-item-editor.tsx#field:plans.panel.links",
-   "kind": "field",
-   "label": {
-    "uz": "Havolalar",
-    "ru": "Ссылки",
-    "en": "Links"
-   },
-   "pages": [
-    "/plans/$journalId"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Web links for the lesson, one per line; each must be a valid address."
-  },
-  {
-   "id": "features/plans/plan-item-editor.tsx#field:plans.panel.objectives",
-   "kind": "field",
-   "label": {
-    "uz": "Maqsadlar va materiallar",
-    "ru": "Цели и материалы",
-    "en": "Objectives and materials"
-   },
-   "pages": [
-    "/plans/$journalId"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "The objectives of the lesson and the materials it uses, as free text."
+   "description": "The title of a classwork (or homework) of the lesson; emptying it removes the work from the row."
   },
   {
    "id": "features/plans/plan-item-editor.tsx#field:plans.plan.topic",
@@ -25402,78 +25304,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "The title of a classwork (or homework) of the master item."
-  },
-  {
-   "id": "features/plans/plan-master-page.tsx#field:plans.panel.description",
-   "kind": "field",
-   "label": {
-    "uz": "Tavsif",
-    "ru": "Описание",
-    "en": "Description"
-   },
-   "pages": [
-    "/plans/masters/$masterId"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "A short description of the classwork or homework beside it."
-  },
-  {
-   "id": "features/plans/plan-master-page.tsx#field:plans.panel.links",
-   "kind": "field",
-   "label": {
-    "uz": "Havolalar",
-    "ru": "Ссылки",
-    "en": "Links"
-   },
-   "pages": [
-    "/plans/masters/$masterId"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Web links for the master item, one per line."
-  },
-  {
-   "id": "features/plans/plan-master-page.tsx#field:plans.panel.objectives",
-   "kind": "field",
-   "label": {
-    "uz": "Maqsadlar va materiallar",
-    "ru": "Цели и материалы",
-    "en": "Objectives and materials"
-   },
-   "pages": [
-    "/plans/masters/$masterId"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "The objectives and materials of the master item, as free text."
   },
   {
    "id": "features/plans/plan-master-page.tsx#field:plans.plan.topic",
@@ -26580,30 +26410,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "The date and slot of the lesson; pressing it opens the row in the side panel."
   },
   {
-   "id": "features/plans/plan-page.tsx#column:plans.plan.files",
-   "kind": "column",
-   "label": {
-    "uz": "Fayllar",
-    "ru": "Файлы",
-    "en": "Files"
-   },
-   "pages": [
-    "/plans/$journalId"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "How many files are attached to the row."
-  },
-  {
    "id": "features/plans/plan-page.tsx#column:plans.plan.homeworks",
    "kind": "column",
    "label": {
@@ -26626,30 +26432,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "The titles of the lesson's homeworks."
-  },
-  {
-   "id": "features/plans/plan-page.tsx#column:plans.plan.marks",
-   "kind": "column",
-   "label": {
-    "uz": "Belgilar",
-    "ru": "Отметки",
-    "en": "Marks"
-   },
-   "pages": [
-    "/plans/$journalId"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "The journal's marks on a held lesson: topic not delivered, or homework not given."
   },
   {
    "id": "features/plans/plan-page.tsx#column:plans.plan.number",
@@ -28256,54 +28038,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Clears the row of a lesson not yet held, after a confirmation; the history keeps what it held."
   },
   {
-   "id": "features/plans/plan-row-panel.tsx#button:plans.panel.fill",
-   "kind": "button",
-   "label": {
-    "uz": "Toʻldirish",
-    "ru": "Заполнить",
-    "en": "Fill in"
-   },
-   "pages": [
-    "/plans/$journalId"
-   ],
-   "parent": "features/plans/plan-row-panel.tsx#panel",
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Opens the form to fill in the empty row with a topic, works and files."
-  },
-  {
-   "id": "features/plans/plan-row-panel.tsx#button:plans.panel.removeFileOf",
-   "kind": "button",
-   "label": {
-    "uz": "… faylini oʻchirish",
-    "ru": "Удалить …",
-    "en": "Remove …"
-   },
-   "pages": [
-    "/plans/$journalId"
-   ],
-   "parent": "features/plans/plan-row-panel.tsx#panel",
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Removes the file from the row, after a confirmation."
-  },
-  {
    "id": "features/plans/plan-row-panel.tsx#panel",
    "kind": "panel",
    "label": null,
@@ -28321,7 +28055,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": "The side panel of one plan row: the lesson's topic, objectives, links, works and files, read or edited."
+   "description": "The side panel of one plan row: the lesson's topic, classworks and homeworks. A row the person may change opens straight in its fields, which save themselves a moment after typing stops; there is no Save button."
   },
   {
    "id": "features/plans/plan-sharing.tsx#button:plans.masterCopy.open",
@@ -28836,6 +28570,31 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Chooses the academic year whose plans are listed."
+  },
+  {
+   "id": "features/plans/remove-work-button.tsx#button:plans.panel.removeWork",
+   "kind": "button",
+   "label": {
+    "uz": "Olib tashlash: …",
+    "ru": "Удалить …",
+    "en": "Remove …"
+   },
+   "pages": [
+    "/plans/$journalId",
+    "/plans/masters/$masterId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Removes this classwork or homework from the plan row or master item, after a confirmation, with its description and files. Emptying the title does not remove a work."
   },
   {
    "id": "features/portal/digest-log-page.tsx#button:digest.log.earlier",

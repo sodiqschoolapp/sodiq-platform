@@ -1,10 +1,7 @@
 import {
-  WORK_TITLE_MAX,
   WORK_TOTAL_MAX,
   WORK_TOTAL_MIN,
-  planWorkRenameSchema,
   timeText,
-  workTitleLength,
   classworkClosedFor,
   type AttendanceMark,
   type JournalGrid,
@@ -14,10 +11,8 @@ import {
 } from '@sodiq/shared';
 import { cn } from 'cn';
 import type { CommentCell, CommentsInput } from './comment-dialog';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RequiredMark } from '@/components/field';
-import { requiredOf } from '@/components/form/use-record-form';
 import {
   AddCommentIcon,
   AddIcon,
@@ -48,6 +43,7 @@ import { removalOf } from './made-in-journal';
 import { StudentPhotoCell } from './student-photo';
 import { readWorkAmount, refusalText, type NumberRefusal } from './work-amount';
 import { useWorkLabel } from './work-kind-tag';
+import { WorkTitleInput, type TypedTitle } from './work-title-input';
 import { useWorkName, workKey, type LessonEdits, type WorksEntry } from './works-entry';
 import { failureText } from '@/api/failure-text';
 
@@ -228,6 +224,8 @@ export function LessonMode({
     classwork: 0,
     homework: 0,
   });
+  // What was typed in a title while its work was added, for the field of the new work.
+  const [carry, setCarry] = useState<{ planWorkId: string; rest: TypedTitle } | null>(null);
   const lesson = grid.lessons.find((one) => one.id === lessonId) ?? first;
   const shownId = lesson?.id ?? null;
   useEffect(() => {
@@ -491,8 +489,17 @@ export function LessonMode({
                 [kind]: `new:${kind}:${String(lesson.works.filter((one) => one.kind === kind).length)}`,
               }));
             }}
-            onAdded={() => {
+            start={
+              carry !== null && tab.work !== null && tab.work.planWorkId === carry.planWorkId
+                ? carry.rest
+                : undefined
+            }
+            onStarted={() => {
+              setCarry(null);
+            }}
+            onAdded={(planWorkId, rest) => {
               const kind = tab.kind;
+              if (rest !== undefined) setCarry({ planWorkId, rest });
               setAdded((now) => ({ ...now, [kind]: Math.max(0, now[kind] - 1) }));
               setWorkOf((now) => ({ ...now, [kind]: 'last' }));
             }}
@@ -902,6 +909,8 @@ function WorkTab({
   chooser,
   canAdd,
   onAdd,
+  start,
+  onStarted,
   onAdded,
 }: {
   grid: JournalGrid;
@@ -917,7 +926,9 @@ function WorkTab({
   chooser: ReactNode;
   canAdd: boolean;
   onAdd: () => void;
-  onAdded: () => void;
+  start: TypedTitle | undefined;
+  onStarted: () => void;
+  onAdded: (planWorkId: string, rest: TypedTitle | undefined) => void;
 }) {
   const { t } = useTranslation();
   const workLabel = useWorkLabel();
@@ -974,11 +985,14 @@ function WorkTab({
       {chooser}
       {edit ? (
         <WorkFields
-          key={work === null ? tab.key : `${workKey(work)}|${work.title ?? ''}|${work.code ?? ''}`}
+          // Not the title: a title saved while typing keeps its field (the owner, 5 December 2026).
+          key={tab.key}
           grid={grid}
           lesson={lesson}
           tab={tab}
           edits={edits}
+          start={start}
+          onStarted={onStarted}
           onAdded={onAdded}
         />
       ) : (
@@ -1154,129 +1168,35 @@ function WorkFields({
   lesson,
   tab,
   edits,
+  start,
+  onStarted,
   onAdded,
 }: {
   grid: JournalGrid;
   lesson: JournalLesson;
   tab: Extract<Tab, { kind: Kind }>;
   edits: LessonEdits;
-  onAdded: () => void;
+  start: TypedTitle | undefined;
+  onStarted: () => void;
+  onAdded: (planWorkId: string, rest: TypedTitle | undefined) => void;
 }) {
-  const { t } = useTranslation();
   const work = tab.work;
-  const codesOn = grid.journal.codesOn;
-  const storedTitle = work?.title ?? '';
-  const storedCode = work?.code ?? '';
-  const [title, setTitle] = useState(storedTitle);
-  const [code, setCode] = useState(storedCode);
-  const [titleState, setTitleState] = useState<SaveState | undefined>(undefined);
-  const [tried, setTried] = useState(false);
-  const length = workTitleLength(title.trim());
-  const problem =
-    length === 0 && tried
-      ? t('journal.works.titleRequired')
-      : length > WORK_TITLE_MAX
-        ? t('journal.works.titleTooLong', { max: WORK_TITLE_MAX })
-        : undefined;
-  // A work the card cannot rename (a hand-added one with no row yet) keeps its title.
-  const renamable =
-    work === null || work.planWorkId !== null || (work.unplanned && work.id !== null);
-  const sendTitle = () => {
-    const text = title.trim();
-    const typedCode = code.trim();
-    const codeChanged = codesOn && typedCode !== storedCode;
-    if (text === '') {
-      // An untouched or emptied tab adds nothing; a work keeps its title (plan decision 4).
-      if (work !== null) setTitle(storedTitle);
-      setTried(work === null && title !== '');
-      return;
-    }
-    if (workTitleLength(text) > WORK_TITLE_MAX) return;
-    if (work !== null && text === storedTitle && !codeChanged) return;
-    const codeSent = codesOn ? (typedCode === '' ? null : typedCode) : undefined;
-    setTitleState('saving');
-    const call =
-      work === null
-        ? edits.add(lesson, tab.kind, text, codeSent)
-        : edits.rename(lesson, work, text, codeSent);
-    void call.then((took) => {
-      setTitleState(took ? 'saved' : 'failed');
-      if (took && work === null) onAdded();
-    });
-  };
-  const titleLabel = t(`journal.works.${tab.kind}Title`);
-  const titleRequired = requiredOf(planWorkRenameSchema, { title }, 'title', {
-    read: (values) => ({ title: values.title, baseTitle: storedTitle }),
-  });
   return (
     <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-      <div className="grid gap-2">
-        {codesOn && renamable && (
-          <label className="grid gap-1 text-sm">
-            <span className="font-semibold">{t('plans.codes.code')}</span>
-            <input
-              className={FIELD}
-              value={code}
-              autoComplete="off"
-              onChange={(event) => {
-                setCode(event.target.value);
-              }}
-              onBlur={() => {
-                if (work !== null) sendTitle();
-              }}
-            />
-          </label>
-        )}
-        <label className="grid gap-1 text-sm">
-          <span className="font-semibold">
-            {titleLabel}
-            {titleRequired && (
-              <>
-                {' '}
-                <RequiredMark />
-              </>
-            )}
-          </span>
-          <span className="relative">
-            <input
-              className={cn(FIELD, 'pr-7')}
-              value={title}
-              autoComplete="off"
-              enterKeyHint="done"
-              // The title of a work, required (task 11.18, from `planWorkRenameSchema`).
-              aria-required={titleRequired}
-              aria-invalid={problem === undefined ? undefined : true}
-              readOnly={!renamable}
-              data-lesson-mode-title={tab.kind}
-              data-save-state={titleState}
-              onClick={() => {
-                // `07`, Saving: "not saved (tap to try again)".
-                if (titleState === 'failed') sendTitle();
-              }}
-              onChange={(event) => {
-                setTitle(event.target.value);
-                setTitleState(undefined);
-              }}
-              onBlur={sendTitle}
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter') return;
-                event.preventDefault();
-                event.currentTarget.blur();
-              }}
-            />
-            <span className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2">
-              <SaveMark state={titleState} />
-            </span>
-          </span>
-          {/* The message's line is always there, so a refusal moves nothing (`07`, Saving). */}
-          <span className="min-h-4 text-xs text-destructive">{problem}</span>
-        </label>
-      </div>
+      <WorkTitleInput
+        lesson={lesson}
+        kind={tab.kind}
+        work={work}
+        codesOn={grid.journal.codesOn}
+        edits={edits}
+        {...(start === undefined ? {} : { start })}
+        onStarted={onStarted}
+        onAdded={onAdded}
+      />
       <TotalField
         key={`${work === null ? tab.key : workKey(work)}|${String(work?.total ?? '')}`}
         lesson={lesson}
         work={work}
-        lastTotal={grid.lastTotal}
         edits={edits}
       />
     </div>
@@ -1284,40 +1204,29 @@ function WorkFields({
 }
 
 /**
- * The total of a work (`07`, The total): typed and saved when the field is left or on Enter;
- * the journal's last total is offered in the empty field and saved only when it is taken (plan
- * decision 6). Switched off until the work exists.
+ * The total of a work (`07`, The total): typed and saved when the field is left or on Enter.
+ * The teacher types it each time: no total is offered in the empty field (the owner, 5 December
+ * 2026: "Jami ball in CW and HW has always placeholder value. Remove that"). Switched off until the
+ * work exists.
  */
 function TotalField({
   lesson,
   work,
-  lastTotal,
   edits,
 }: {
   lesson: JournalLesson;
   work: JournalWork | null;
-  lastTotal: number | null;
   edits: LessonEdits;
 }) {
   const { t } = useTranslation();
   const stored = work?.total ?? null;
   const [typed, setTyped] = useState(stored === null ? '' : String(stored));
-  const touched = useRef(false);
   const read = readWorkAmount(typed, WORK_TOTAL_MIN, WORK_TOTAL_MAX);
-  const offered = stored === null && lastTotal !== null ? lastTotal : null;
   const send = () => {
     if (work === null) return;
-    // The offered total is taken by Enter, or by leaving the field after focusing it.
-    if (typed.trim() === '') {
-      if (offered !== null && touched.current) edits.total(lesson, work, offered);
-      return;
-    }
     if (read.kind !== 'value' || read.value === null || read.value === stored) return;
     edits.total(lesson, work, read.value);
   };
-  useEffect(() => {
-    touched.current = false;
-  }, [stored]);
   return (
     <label className="grid gap-1 text-sm sm:w-32">
       <span className="font-semibold">{t('journal.lessonMode.total')}</span>
@@ -1327,13 +1236,9 @@ function TotalField({
         enterKeyHint="done"
         autoComplete="off"
         value={typed}
-        placeholder={offered === null ? undefined : String(offered)}
         disabled={work === null || edits.busy}
         aria-invalid={read.kind === 'refused' ? true : undefined}
         data-lesson-mode-total="true"
-        onFocus={() => {
-          touched.current = true;
-        }}
         onChange={(event) => {
           setTyped(event.target.value);
         }}

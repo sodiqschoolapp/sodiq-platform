@@ -8512,6 +8512,10 @@ export const en = {
       removeFile: 'Remove',
       removeFileOf: 'Remove {{name}}',
       removeFileTitle: 'Remove this file?',
+      removeWork: 'Remove {{name}}',
+      removeWorkTitle: 'Remove this work?',
+      removeWorkText:
+        'The work leaves the row with all it holds, also a description or files not shown here. The history keeps them.',
     },
   },
   journal: {

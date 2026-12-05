@@ -12,7 +12,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '@/components/confirm-dialog';
 import { FailureAlert } from '@/components/failure-alert';
-import { Field, TextAreaField } from '@/components/field';
+import { Field } from '@/components/field';
 import { RecordForm } from '@/components/form/record-form';
 import { useRecordForm } from '@/components/form/use-record-form';
 import { ListPage } from '@/components/list/list-page';
@@ -29,7 +29,6 @@ import { nameOf } from '@/features/setup/setup-api';
 import {
   filledSlots,
   initialOf,
-  noteField,
   planFormSchema,
   codeField,
   titleField,
@@ -48,6 +47,7 @@ import {
   savePlanMasterItem,
 } from './plans-api';
 import { CodedName } from '@/components/coded-name';
+import { RemoveWorkButton } from './remove-work-button';
 
 /** The works of a master item carry no id: nothing refers to them (task 7.3). */
 /** A new item's works have no id; task 11.27: their codes go with them. */
@@ -301,7 +301,11 @@ function RenameForm({ master, onDone }: { master: PlanMaster; onDone: () => void
   );
 }
 
-/** The fields of a master item: topic, objectives, links and works, as a plan row has them. */
+/**
+ * The fields of a master item: topic, classworks and homeworks, as a plan row has them (the owner,
+ * 5 December 2026: "No other thing is needed for now"); stored objectives, links and descriptions
+ * are sent back as they are.
+ */
 function ItemForm({
   item,
   label,
@@ -321,8 +325,10 @@ function ItemForm({
     classwork: item?.classworks.length ?? 0,
     homework: item?.homeworks.length ?? 0,
   });
+  // The stored works Remove took out: Save sends the item without them (review of pull request #457).
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const form = useRecordForm({
-    schema: planFormSchema(item, codesOn),
+    schema: planFormSchema(item, codesOn, removed),
     initial: initialOf(item),
     message: (field) => (field === 'links' ? t('plans.panel.linksInvalid') : undefined),
     save: onSave,
@@ -341,13 +347,6 @@ function ItemForm({
       ) : (
         <Field label={t('plans.plan.topic')} {...form.bind('topic')} />
       )}
-      <TextAreaField label={t('plans.panel.objectives')} rows={3} {...form.bind('objectives')} />
-      <TextAreaField
-        label={t('plans.panel.links')}
-        note={t('plans.panel.linksNote')}
-        rows={2}
-        {...form.bind('links')}
-      />
       {WORK_KINDS.map((kind) => {
         const count = Math.max(
           shown[kind],
@@ -358,32 +357,43 @@ function ItemForm({
             <legend className="font-semibold">
               {kind === 'classwork' ? t('plans.plan.classworks') : t('plans.plan.homeworks')}
             </legend>
-            {Array.from({ length: count }, (_, slot) => (
-              <div
-                key={slot}
-                className={
-                  codesOn ? 'grid gap-2 sm:grid-cols-[8rem_1fr_1fr]' : 'grid gap-2 sm:grid-cols-2'
-                }
-              >
-                {codesOn && (
-                  <Field
-                    label={t('plans.codes.workCode', { number: slot + 1 })}
-                    autoComplete="off"
-                    {...form.bind(codeField(kind, slot))}
-                  />
-                )}
-                <Field
-                  label={t(`plans.panel.${kind}Title`, { number: slot + 1 })}
-                  autoComplete="off"
-                  {...form.bind(titleField(kind, slot))}
-                />
-                <Field
-                  label={t('plans.panel.description')}
-                  autoComplete="off"
-                  {...form.bind(noteField(kind, slot))}
-                />
-              </div>
-            ))}
+            {Array.from({ length: count }, (_, slot) => {
+              const stored = (kind === 'classwork' ? item?.classworks : item?.homeworks)?.[slot];
+              if (stored !== undefined && removed.has(stored.id)) return null;
+              const fieldLabel = t(`plans.panel.${kind}Title`, { number: slot + 1 });
+              return (
+                <div key={slot} className="grid gap-2">
+                  <div className={codesOn ? 'grid gap-2 sm:grid-cols-[8rem_1fr]' : 'grid gap-2'}>
+                    {codesOn && (
+                      <Field
+                        label={t('plans.codes.workCode', { number: slot + 1 })}
+                        autoComplete="off"
+                        {...form.bind(codeField(kind, slot))}
+                      />
+                    )}
+                    <Field
+                      label={fieldLabel}
+                      autoComplete="off"
+                      {...form.bind(titleField(kind, slot))}
+                    />
+                  </div>
+                  {stored !== undefined && (
+                    <RemoveWorkButton
+                      label={fieldLabel}
+                      title={stored.title}
+                      onRemove={() => {
+                        setRemoved((before) => new Set(before).add(stored.id));
+                        setShown((before) => ({
+                          ...before,
+                          [kind]: Math.max(0, before[kind] - 1),
+                        }));
+                        form.bind(titleField(kind, slot)).onChange({ target: { value: '' } });
+                      }}
+                    />
+                  )}
+                </div>
+              );
+            })}
             {count < 10 && (
               <div>
                 <Button
@@ -474,33 +484,6 @@ function MasterItemPanel({
             <CodedName code={item.topicCode} name={item.topic} />
           </dd>
         </div>
-        {item.objectives !== '' && (
-          <div className="grid gap-0.5">
-            <dt className="text-sm text-muted-foreground">{t('plans.panel.objectives')}</dt>
-            <dd className="whitespace-pre-wrap">{item.objectives}</dd>
-          </div>
-        )}
-        {item.links.length > 0 && (
-          <div className="grid gap-0.5">
-            <dt className="text-sm text-muted-foreground">{t('plans.panel.links')}</dt>
-            <dd>
-              <ul className="grid gap-1">
-                {item.links.map((link) => (
-                  <li key={link}>
-                    <a
-                      className="text-link break-all"
-                      href={link}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                    >
-                      {link}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </dd>
-          </div>
-        )}
         {WORK_KINDS.map((kind) => {
           const works = kind === 'classwork' ? item.classworks : item.homeworks;
           return works.length === 0 ? null : (
@@ -513,9 +496,6 @@ function MasterItemPanel({
                   {works.map((work) => (
                     <li key={work.id}>
                       <CodedName code={work.code} name={work.title} />
-                      {work.description !== '' && (
-                        <span className="text-muted-foreground"> — {work.description}</span>
-                      )}
                     </li>
                   ))}
                 </ol>
