@@ -9,6 +9,7 @@ import { Field } from '@/components/field';
 import { useRecordForm, type RecordFormState } from '@/components/form/use-record-form';
 import { CheckCircleIcon, ErrorIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
+import { SaveMark, type SaveState } from '@/components/save-mark';
 import { useUnsentEntry } from '@/components/unsent/unsent-changes';
 import { AUTOSAVE_PAUSE_MS } from '@/features/journal/autosave';
 import {
@@ -76,6 +77,8 @@ export function PlanItemEditor({
   });
   // A row this form created, until its item is read back (`usePlanAutosave`).
   const createdRef = useRef(false);
+  // Whether the save on its way was stored: each field it sent shows its sign from it.
+  const outcomeRef = useRef<'saved' | null>(null);
   // The stored works Remove took out: the next save sends the row without them.
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const form = useRecordForm({
@@ -118,11 +121,24 @@ export function PlanItemEditor({
               },
             );
       if (item === null) createdRef.current = true;
+      outcomeRef.current = 'saved';
       await invalidatePlans(queryClient);
       onSaved(saved);
     },
   });
-  const { formRef, send, typed } = usePlanAutosave(form, item, label, createdRef);
+  const { formRef, send, typed, marks } = usePlanAutosave(
+    form,
+    item,
+    label,
+    createdRef,
+    outcomeRef,
+  );
+  // The owner, 5 December 2026: "Each input should have green tick when saved. When it is being
+  // saved, it should have also being saved icon": the sign of each field, inside it.
+  const markOf = (field: PlanField) => ({
+    mark: <SaveMark state={marks.get(field)} />,
+    'data-save-state': marks.get(field),
+  });
   const shownNotes = { ...notes, ...(failureNotes?.(form.failure, item) ?? {}) };
 
   return (
@@ -136,7 +152,10 @@ export function PlanItemEditor({
         event.preventDefault();
         send();
       }}
-      onChange={typed}
+      onChange={(event) => {
+        const target = event.target;
+        typed(target instanceof HTMLInputElement ? target.name : undefined);
+      }}
       // Leaving a field (a tap elsewhere, Tab, the phone's Done) sends at once.
       onBlur={send}
     >
@@ -147,7 +166,7 @@ export function PlanItemEditor({
             variant="secondary"
             onClick={() => {
               form.bind('topic').onChange({ target: { value: sameTopic } });
-              typed();
+              typed('topic');
             }}
           >
             {t('plans.panel.sameTopic')}
@@ -160,12 +179,23 @@ export function PlanItemEditor({
             label={t('plans.codes.topicCode')}
             note={shownNotes.topicCode}
             autoComplete="off"
+            {...markOf('topicCode')}
             {...form.bind('topicCode')}
           />
-          <Field label={t('plans.plan.topic')} note={shownNotes.topic} {...form.bind('topic')} />
+          <Field
+            label={t('plans.plan.topic')}
+            note={shownNotes.topic}
+            {...markOf('topic')}
+            {...form.bind('topic')}
+          />
         </div>
       ) : (
-        <Field label={t('plans.plan.topic')} note={shownNotes.topic} {...form.bind('topic')} />
+        <Field
+          label={t('plans.plan.topic')}
+          note={shownNotes.topic}
+          {...markOf('topic')}
+          {...form.bind('topic')}
+        />
       )}
       {WORK_KINDS.map((kind) => {
         const count = Math.max(
@@ -190,6 +220,7 @@ export function PlanItemEditor({
                         label={t('plans.codes.workCode', { number: slot + 1 })}
                         note={shownNotes[codeField(kind, slot)]}
                         autoComplete="off"
+                        {...markOf(codeField(kind, slot))}
                         {...form.bind(codeField(kind, slot))}
                       />
                     )}
@@ -197,6 +228,7 @@ export function PlanItemEditor({
                       label={fieldLabel}
                       note={shownNotes[titleField(kind, slot)]}
                       autoComplete="off"
+                      {...markOf(titleField(kind, slot))}
                       {...form.bind(titleField(kind, slot))}
                     />
                   </div>
@@ -211,7 +243,7 @@ export function PlanItemEditor({
                           [kind]: Math.max(0, before[kind] - 1),
                         }));
                         form.bind(titleField(kind, slot)).onChange({ target: { value: '' } });
-                        typed();
+                        typed(titleField(kind, slot));
                       }}
                     />
                   )}
@@ -250,12 +282,18 @@ export function PlanItemEditor({
  * is read back, the next save waits for it, so it is sent as a change of that item with its works'
  * ids. A refusal is shown and sent again only after a change or "Try again". What is not saved yet is
  * an entry of the tab's unsent store, and a question about leaving sends it first.
+ *
+ * Each field has its own sign (`marks`, the owner, 5 December 2026): the fields typed since their
+ * last save are sent with the next one and show "saving" while it is on its way, then "saved" or
+ * "not saved" by its answer; a key typed in a field takes its sign away until the field is sent
+ * again. `outcomeRef` is set to `saved` by the form's save once the server stored the row.
  */
 function usePlanAutosave<Field extends string>(
   form: RecordFormState<Field>,
   item: PlanItem | null,
   label: string,
   createdRef: React.RefObject<boolean>,
+  outcomeRef: React.RefObject<'saved' | null>,
 ) {
   const formRef = useRef<HTMLFormElement>(null);
   const latest = useRef({ form, item });
@@ -267,6 +305,23 @@ function usePlanAutosave<Field extends string>(
   const again = useRef(false);
   // Each answer draws the form again, so a save waiting for it is sent with what it holds now.
   const [answers, setAnswers] = useState(0);
+  // The sign of each field typed in this visit, by its name.
+  const [marks, setMarks] = useState<ReadonlyMap<string, SaveState>>(new Map());
+  // The fields typed since their last stored save; those sent with the save on its way; those
+  // typed again while it is.
+  const pending = useRef(new Set<string>());
+  const sending = useRef(new Set<string>());
+  const typedAgain = useRef(new Set<string>());
+  const mark = (fields: Iterable<string>, state: SaveState | null) => {
+    setMarks((before) => {
+      const next = new Map(before);
+      for (const field of fields) {
+        if (state === null) next.delete(field);
+        else next.set(field, state);
+      }
+      return next;
+    });
+  };
 
   const stopTimer = () => {
     if (timer.current !== null) {
@@ -282,8 +337,25 @@ function usePlanAutosave<Field extends string>(
       return;
     }
     if (!now.form.dirty) return;
-    const run = now.form.submit().then(() => {
+    const fields = new Set(pending.current);
+    sending.current = fields;
+    typedAgain.current = new Set();
+    outcomeRef.current = null;
+    mark(fields, 'saving');
+    const run = now.form.submit().then((checked) => {
       flying.current = null;
+      // A field typed again meanwhile has no sign until it is sent again.
+      const answered = [...fields].filter((field) => !typedAgain.current.has(field));
+      if (!checked) {
+        // A field is wrong: nothing was sent, and the field says what to fix.
+        mark(answered, null);
+      } else if (outcomeRef.current === 'saved') {
+        for (const field of answered) pending.current.delete(field);
+        mark(answered, 'saved');
+      } else {
+        mark(answered, 'failed');
+      }
+      sending.current = new Set();
       setAnswers((before) => before + 1);
     });
     flying.current = run;
@@ -317,6 +389,8 @@ function usePlanAutosave<Field extends string>(
           discard: () => {
             stopTimer();
             again.current = false;
+            pending.current = new Set();
+            setMarks(new Map());
             form.reset();
           },
           settled: async () => {
@@ -338,8 +412,14 @@ function usePlanAutosave<Field extends string>(
     send: () => {
       sendRef.current();
     },
-    /** A key typed: the save follows after the pause. */
-    typed: () => {
+    marks,
+    /** A key typed in a field (its name): the save follows after the pause. */
+    typed: (field: string | undefined) => {
+      if (field !== undefined && field !== '') {
+        pending.current.add(field);
+        if (sending.current.has(field)) typedAgain.current.add(field);
+        mark([field], null);
+      }
       stopTimer();
       timer.current = setTimeout(() => {
         timer.current = null;

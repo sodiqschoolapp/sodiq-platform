@@ -160,6 +160,12 @@ type FieldProps = FieldTexts &
   Omit<ComponentProps<'input'>, 'id'> & {
     /** 48 high, on the sign-in page only (docs/design-system.md, Fields and switches). */
     large?: boolean;
+    /**
+     * A small sign inside the field at its end, in space that is always there (the `SaveMark` of a
+     * field saved while typing; the owner, 5 December 2026: "Each input should have green tick
+     * when saved").
+     */
+    mark?: ReactNode;
   };
 
 /**
@@ -173,6 +179,7 @@ export function Field({
   note,
   required,
   large = false,
+  mark,
   className,
   ...input
 }: FieldProps) {
@@ -183,9 +190,22 @@ export function Field({
       note={note}
       required={fillable(required, input.disabled, input.readOnly)}
     >
-      {(control) => (
-        <Input {...control} {...input} className={cn(large && 'h-12 max-sm:h-12', className)} />
-      )}
+      {(control) =>
+        mark === undefined ? (
+          <Input {...control} {...input} className={cn(large && 'h-12 max-sm:h-12', className)} />
+        ) : (
+          <div className="relative">
+            <Input
+              {...control}
+              {...input}
+              className={cn('pr-8', large && 'h-12 max-sm:h-12', className)}
+            />
+            <span className="pointer-events-none absolute top-1/2 right-3 flex size-4 -translate-y-1/2 items-center justify-center">
+              {mark}
+            </span>
+          </div>
+        )
+      }
     </Labelled>
   );
 }

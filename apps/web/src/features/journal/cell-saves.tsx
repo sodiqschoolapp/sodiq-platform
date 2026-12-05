@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiFailure } from '@/api/failure';
 import { FailureAlert } from '@/components/failure-alert';
-import { CheckIcon, RadioButtonUncheckedIcon, WarningIcon } from '@/components/icons';
+import { CheckIcon, ProgressActivityIcon, WarningIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import type { SaveState } from '@/components/save-mark';
 import { useUnsentEntry } from '@/components/unsent/unsent-changes';
 import { cellValueText } from '@/features/people/cell-lines';
 import { momentText } from '@/lib/dates';
@@ -27,8 +28,8 @@ import { invalidateJournal, undoCells } from './journal-api';
  * of a stale save, and the undo of the person's own last action.
  */
 
-/** Where a typed cell stands in this visit. */
-export type SaveState = 'saving' | 'saved' | 'failed';
+/** Where a typed cell stands in this visit: the one sign of every field saved while typing. */
+export type { SaveState } from '@/components/save-mark';
 
 /** A save that got no answer: the same entry is sent again with the same key. */
 interface Unsent {
@@ -142,7 +143,11 @@ export function SaveSign({ state }: { state: SaveState | undefined }) {
       data-saved={state === 'saved' ? 'true' : undefined}
     >
       {state === 'saving' ? (
-        <RadioButtonUncheckedIcon className="inline size-3" aria-hidden="true" />
+        // The turning sign of every field saved while typing (the owner, 5 December 2026).
+        <ProgressActivityIcon
+          className="inline size-3 motion-safe:animate-spin"
+          aria-hidden="true"
+        />
       ) : state === 'saved' ? (
         <CheckIcon className="inline size-3" aria-hidden="true" />
       ) : (

@@ -314,9 +314,182 @@ describe('classwork and homework in the grid', () => {
       fireEvent.change(field, { target: { value } });
       fireEvent.keyDown(field, { key: 'Enter' });
       expect(field.getAttribute('aria-invalid')).toBe('true');
-      expect(field.getAttribute('title')).toBe(reason);
+      // The owner, 5 December 2026: the reason is said under the box, as a title's is.
+      const message = document.getElementById(field.getAttribute('aria-describedby') ?? '');
+      expect(message?.textContent).toBe(reason);
     }
     expect(sent(calls, `PUT /api/journal/lessons/${PLANNED}/works/total`)).toEqual([]);
+  });
+
+  // The owner, 5 December 2026: "Total of CW and HW is not auto saving until outside of the input
+  // is tapped"; "Each input should have green tick when saved. When it is being saved, it should
+  // have also being saved icon".
+  it('saves the total a moment after the last key, with its sign, and the next total on the row the first made', async () => {
+    let version = 1;
+    const calls = open({
+      [`PUT /api/journal/lessons/${PLANNED}/works/total`]: (body) => {
+        version += 1;
+        const total = (body as { total: number }).total;
+        return json({ ...SAVED, total, version });
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Work: Test' }));
+    const dialog = await screen.findByRole('dialog');
+    const field = within(dialog).getByLabelText<HTMLInputElement>(totalOf('Test'));
+    fireEvent.change(field, { target: { value: '30' } });
+    expect(field.getAttribute('data-save-state')).toBeNull();
+    await waitFor(
+      () => {
+        expect(sent(calls, `PUT /api/journal/lessons/${PLANNED}/works/total`)).toEqual([
+          {
+            column: { planWorkId: uid(70), sourceLessonId: PLANNED },
+            total: 30,
+            version: null,
+            confirm: false,
+          },
+        ]);
+      },
+      { timeout: 3000 },
+    );
+    expect(document.activeElement).toBe(field);
+    await waitFor(() => {
+      expect(field.getAttribute('data-save-state')).toBe('saved');
+    });
+    expect(within(dialog).getByRole('img', { name: en.journal.entry.saved })).not.toBeNull();
+    // The grid read back still has no row for the column: the next total goes on the row made.
+    fireEvent.change(field, { target: { value: '40' } });
+    expect(within(dialog).queryByRole('img', { name: en.journal.entry.saved })).toBeNull();
+    await waitFor(
+      () => {
+        expect(sent(calls, `PUT /api/journal/lessons/${PLANNED}/works/total`).at(-1)).toEqual({
+          column: { workId: uid(80) },
+          total: 40,
+          version: 2,
+          confirm: false,
+        });
+      },
+      { timeout: 3000 },
+    );
+  });
+
+  it('keeps the total field, its focus and its tick when the read after the first total gives the column its row', async () => {
+    let stored = false;
+    const calls = open({
+      [`GET /api/journal/journals/${JOURNAL}`]: () =>
+        json(
+          stored
+            ? {
+                ...GRID,
+                lessons: GRID.lessons.map((one, index) =>
+                  index > 0
+                    ? one
+                    : { ...one, works: [{ ...TEST, id: uid(80), total: 30, version: 2 }] },
+                ),
+              }
+            : GRID,
+        ),
+      [`PUT /api/journal/lessons/${PLANNED}/works/total`]: () => {
+        stored = true;
+        return json(SAVED);
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Work: Test' }));
+    const dialog = await screen.findByRole('dialog');
+    const field = within(dialog).getByLabelText<HTMLInputElement>(totalOf('Test'));
+    field.focus();
+    fireEvent.change(field, { target: { value: '30' } });
+    await waitFor(
+      () => {
+        expect(sent(calls, `PUT /api/journal/lessons/${PLANNED}/works/total`)).toHaveLength(1);
+      },
+      { timeout: 3000 },
+    );
+    await waitFor(() => {
+      expect(
+        calls.filter((call) => call.route === `GET /api/journal/journals/${JOURNAL}`).length,
+      ).toBeGreaterThan(1);
+    });
+    await waitFor(() => {
+      expect(field.getAttribute('data-save-state')).toBe('saved');
+    });
+    expect(within(dialog).getByLabelText(totalOf('Test'))).toBe(field);
+    expect(document.activeElement).toBe(field);
+  });
+
+  it('shows the turning sign inside the total while its save is on its way', async () => {
+    open({
+      [`PUT /api/journal/lessons/${PLANNED}/works/total`]: () => json(SAVED),
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Work: Test' }));
+    const dialog = await screen.findByRole('dialog');
+    const field = within(dialog).getByLabelText<HTMLInputElement>(totalOf('Test'));
+    fireEvent.change(field, { target: { value: '30' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(field.getAttribute('data-save-state')).toBe('saving');
+    expect(within(dialog).getByRole('img', { name: en.journal.saving.saving })).not.toBeNull();
+    await waitFor(() => {
+      expect(field.getAttribute('data-save-state')).toBe('saved');
+    });
+  });
+
+  it('waits for leaving the field to change a total over numbers, and gives the stored one back when the question is declined', async () => {
+    const WITH_TOTAL: JournalWork = { ...TEST, id: uid(80), total: 30, version: 1 };
+    const scored = (one: JournalStudent): JournalStudent => ({
+      ...one,
+      cells: one.cells.map((cell, index) =>
+        index === 0
+          ? { ...cell, works: [{ ...EMPTY_SCORE, score: 12, percent: 40, version: 1 }] }
+          : cell,
+      ),
+    });
+    const grid: JournalGrid = {
+      ...GRID,
+      lessons: GRID.lessons.map((one, index) =>
+        index > 0 ? one : { ...one, works: [WITH_TOTAL] },
+      ),
+      students: GRID.students.map((one, index) => (index === 0 ? scored(one) : one)),
+    };
+    const calls = open({
+      [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid),
+      [`PUT /api/journal/lessons/${PLANNED}/works/total`]: () =>
+        json(
+          {
+            error: {
+              code: 'total_confirm',
+              message: 'ENGLISH TEXT FOR THE DEVELOPER',
+              requestId: 'test-request',
+              details: [
+                {
+                  path: 'students.0',
+                  code: 'total',
+                  message: '',
+                  recordId: uid(101),
+                  workScore: { score: 12, percentBefore: 40, percentAfter: 12 },
+                },
+              ],
+            },
+          },
+          409,
+        ),
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Work: Test' }));
+    const dialog = await screen.findByRole('dialog');
+    const field = within(dialog).getByLabelText<HTMLInputElement>(totalOf('Test'));
+    expect(field.value).toBe('30');
+    fireEvent.change(field, { target: { value: '100' } });
+    // No question between two keys: the pause sends nothing.
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    expect(sent(calls, `PUT /api/journal/lessons/${PLANNED}/works/total`)).toEqual([]);
+    fireEvent.blur(field);
+    const question = await screen.findByRole('alertdialog');
+    fireEvent.click(within(question).getByRole('button', { name: en.confirm.cancel }));
+    await waitFor(() => {
+      expect(field.value).toBe('30');
+    });
+    expect(sent(calls, `PUT /api/journal/lessons/${PLANNED}/works/total`)).toEqual([
+      { column: { workId: uid(80) }, total: 100, version: 1, confirm: false },
+    ]);
+    expect(field.getAttribute('data-save-state')).toBeNull();
   });
 
   // Task 11.25b took 7.5; task 11.38 (requirement changed, plan decision 2): the point key went,

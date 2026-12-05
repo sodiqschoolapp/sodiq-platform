@@ -45,7 +45,24 @@ test('the teacher fills the two rows of a plan, and they stay on the dates of th
     await expect(rows.nth(index)).toContainText(`Survey ${String(index + 1)}`);
     await expect(form.locator('[data-plan-save-state="saved"]')).toBeVisible();
     await expect(rows.nth(index)).toContainText(topic);
+    // The owner, 5 December 2026: each field shows its own green tick once saved.
+    for (const name of [en.plans.plan.topic, 'Classwork 1']) {
+      await expect(form.getByRole('textbox', { name })).toHaveAttribute('data-save-state', 'saved');
+    }
   }
+
+  // The owner, 5 December 2026: a row opened far down the page opens beside it, where the person
+  // is looking; the page does not start again from the top.
+  await page.setViewportSize({ width: 1440, height: 300 });
+  await rows.nth(0).scrollIntoViewIfNeeded();
+  const before = await page.evaluate<number>('window.scrollY');
+  expect(before).toBeGreaterThan(0);
+  await rows.nth(0).getByRole('button').first().click();
+  const first = page.getByRole('form', { name: 'Row 1' });
+  await expect(first).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Row 1' })).toBeInViewport();
+  expect(await page.evaluate<number>('window.scrollY')).toBe(before);
+  await page.setViewportSize({ width: 1280, height: 720 });
 
   await page.reload();
   await expect(rows.nth(0)).toContainText('Collecting data');

@@ -169,14 +169,14 @@ const NOT_FORM_FIELDS: Readonly<Record<string, { count: number; reason: string }
     count: 1,
     reason: 'Filter of the journals list.',
   },
-  'features/journal/lesson-editor.tsx': {
-    count: 1,
-    reason: 'The total of a work in the lesson card, saved as it is typed like a journal cell.',
-  },
   'features/journal/lesson-mode.tsx': {
-    count: 2,
+    count: 1,
+    reason: 'The choice of a work among five or more (task 11.44).',
+  },
+  'features/journal/work-total-input.tsx': {
+    count: 1,
     reason:
-      'Task 11.38: the total of a work in lesson mode, saved when it is left like a journal cell, and the choice of a work among five or more (task 11.44).',
+      'The total of a work, in lesson mode and in the lesson editor, saved while typing like a journal cell (the owner, 5 December 2026); set by the teacher, never required by a schema (`07`, The total).',
   },
   'features/journal/lesson-mode-topic.tsx': {
     count: 2,

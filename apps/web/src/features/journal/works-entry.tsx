@@ -5,6 +5,7 @@ import {
   type JournalStudent,
   type JournalWork,
   type WorkColumn,
+  type WorkSaved,
 } from '@sodiq/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
@@ -60,6 +61,15 @@ export const columnOf = (work: JournalWork): WorkColumn =>
 export const workKey = (work: JournalWork) =>
   work.id ?? `${work.planWorkId ?? ''}/${work.sourceLessonId ?? ''}`;
 
+/**
+ * Who a work is on the screen, the same before and after its first write: a planned column is its
+ * plan work at its source lesson, whose row (`id`) the first total or number makes; a work with
+ * no plan work is its row. The key of a field or a tab that must stay drawn through that write
+ * (the owner, 5 December 2026: a total saved while typing made the row and drew its field again).
+ */
+export const workIdentity = (work: JournalWork) =>
+  work.planWorkId === null ? (work.id ?? '') : `${work.planWorkId}/${work.sourceLessonId ?? ''}`;
+
 /** What the grid calls to enter numbers and open the dialogs. */
 export interface WorksEntry {
   /**
@@ -107,7 +117,14 @@ export interface LessonEdits {
     work: JournalWork | null,
     input: TitleSave,
   ) => Promise<TitleSaved>;
-  total: (lesson: JournalLesson, work: JournalWork, total: number) => void;
+  /**
+   * The total of a work, saved while typing (the owner, 5 December 2026: "Total of CW and HW is not
+   * auto saving until outside of the input is tapped"): a call of its own, as the title's. A total
+   * over numbers already typed asks first (`total_confirm`); `kept` when the person declines.
+   */
+  total: (lesson: JournalLesson, work: JournalWork, total: number) => Promise<AutoSaved>;
+  /** The numbers and "-" typed in a work's column at a lesson: a total over them asks first. */
+  entriesIn: (lesson: JournalLesson, work: JournalWork) => number;
   /** "Not held" (`09`: "the teacher marks it 'not held'"), with the count of its numbers asked first. */
   notHeld: (lesson: JournalLesson, work: JournalWork) => void;
   /** Deletes a work with no numbers and no total, as the card does. */
@@ -430,19 +447,40 @@ export function useWorksEntry(
     }).length;
   };
 
-  const setTotal = (target: JournalLesson, chosen: JournalWork, total: number) => {
-    run({
-      code: 'total_confirm',
-      run: (confirmed) =>
-        setWorkTotal(target.id, {
-          column: columnOf(chosen),
-          total,
-          version: chosen.version,
-          confirm: confirmed,
-          ...(correctionOf(target.id) === undefined ? {} : { correction: correctionOf(target.id) }),
-        }),
-      ask: (error) =>
-        confirm({
+  // The row and the version of each work after its last change saved while typing (a total, a
+  // rename), by its key: the next save may be sent before the journal read after the last one is
+  // drawn, and a planned column's first total makes its row.
+  const rows = useRef(new Map<string, { id: string; version: number }>());
+  /** The column and the version a change of a work is sent on: the newest the page knows. */
+  const sentOn = (chosen: JournalWork): { column: WorkColumn; version: number | null } => {
+    const known = rows.current.get(workIdentity(chosen));
+    if (known === undefined || (chosen.version !== null && chosen.version >= known.version)) {
+      return { column: columnOf(chosen), version: chosen.version };
+    }
+    return { column: { workId: known.id }, version: known.version };
+  };
+  // A total refused because numbers are over it: the names line under the grid.
+  const [below, setBelow] = useState<unknown>(null);
+
+  const saveTotalOn = async (
+    target: JournalLesson,
+    chosen: JournalWork,
+    total: number,
+  ): Promise<AutoSaved> => {
+    const send = (confirmed: boolean) =>
+      setWorkTotal(target.id, {
+        ...sentOn(chosen),
+        total,
+        confirm: confirmed,
+        ...withCorrection(target.id),
+      });
+    try {
+      let saved: WorkSaved;
+      try {
+        saved = await send(false);
+      } catch (error) {
+        if (!confirmCode(error, 'total_confirm')) throw error;
+        const sure = await confirm({
           title: t('journal.works.confirmTotalTitle'),
           text: t('journal.works.confirmTotalText'),
           names: (error.details ?? []).flatMap((detail) =>
@@ -458,8 +496,18 @@ export function useWorksEntry(
                 ],
           ),
           action: t('journal.works.confirmTotalAction'),
-        }),
-    });
+        });
+        if (!sure) return 'kept';
+        saved = await send(true);
+      }
+      rows.current.set(workIdentity(chosen), { id: saved.id, version: saved.version });
+      setBelow(null);
+      await invalidateJournal(queryClient);
+      return 'saved';
+    } catch (error) {
+      if (error instanceof ApiFailure && error.code === 'total_below_numbers') setBelow(error);
+      return typedFailure(error);
+    }
   };
 
   /**
@@ -527,10 +575,6 @@ export function useWorksEntry(
     }
   };
 
-  // The version of each hand-added work after its last rename: the next rename may be sent before
-  // the journal read after the last one is drawn.
-  const renamed = useRef(new Map<string, number>());
-
   /** The answer of a failed call of a field saved while typing, as the topic's. */
   const typedFailure = (error: unknown): AutoSaved => {
     void invalidateJournal(queryClient);
@@ -570,9 +614,9 @@ export function useWorksEntry(
         });
       } else if (chosen.id !== null) {
         const id = chosen.id;
-        const version = Math.max(chosen.version ?? 1, renamed.current.get(id) ?? 1);
+        const version = sentOn(chosen).version ?? 1;
         const saved = await renameWork(target.id, id, { title: input.title, version });
-        renamed.current.set(id, saved.version);
+        rows.current.set(workIdentity(chosen), { id, version: saved.version });
       } else {
         return 'failed';
       }
@@ -610,7 +654,8 @@ export function useWorksEntry(
   const edits: LessonEdits = {
     topic: saveTopicOn,
     title: saveTitleOn,
-    total: setTotal,
+    total: saveTotalOn,
+    entriesIn,
     notHeld: (target, chosen) => {
       notHeldAt(target, chosen);
     },
@@ -634,9 +679,10 @@ export function useWorksEntry(
     failure,
   };
 
+  const refusedTotal = below ?? failure;
   const aboveTotal =
-    failure instanceof ApiFailure && failure.code === 'total_below_numbers'
-      ? (failure.details ?? []).flatMap((detail) =>
+    refusedTotal instanceof ApiFailure && refusedTotal.code === 'total_below_numbers'
+      ? (refusedTotal.details ?? []).flatMap((detail) =>
           detail.recordId === undefined ? [] : [studentName(detail.recordId)],
         )
       : [];
@@ -678,9 +724,6 @@ export function useWorksEntry(
           nameOfWork={nameOfWork}
           keyOf={workKey}
           edits={edits}
-          onTotal={(chosen, total) => {
-            setTotal(lesson, chosen, total);
-          }}
           onDelete={(chosen) => {
             deleteAt(lesson, chosen, nameOfWork(chosen));
           }}

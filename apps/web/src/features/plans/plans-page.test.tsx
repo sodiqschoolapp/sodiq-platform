@@ -599,6 +599,57 @@ describe('Lesson plans', () => {
     );
   });
 
+  // The owner, 5 December 2026: "Each input should have green tick when saved. When it is being
+  // saved, it should have also being saved icon".
+  it('shows the sign of each field inside it: turning while its save is on its way, then the tick', async () => {
+    let answer: () => void = () => undefined;
+    let refuse = false;
+    open({
+      path: `/plans/${JOURNAL}`,
+      routes: {
+        [`PUT /api/plans/items/${ITEM.id}`]: () =>
+          refuse
+            ? json({ error: { code: 'internal_error', message: 'x', requestId: uid(99) } }, 500)
+            : new Promise<Response>((resolve) => {
+                answer = () => {
+                  resolve(json({ ...ITEM, topic: 'Fractions again' }));
+                };
+              }),
+      },
+    });
+    await waitFor(() => {
+      expect(rows()).toHaveLength(3);
+    });
+    fireEvent.click(screen.getByRole('button', { name: /12 October · period 1/ }));
+    const form = await screen.findByRole('form', { name: 'Row 1' });
+    const topic = within(form).getByRole('textbox', { name: en.plans.plan.topic });
+    const classwork = within(form).getByRole('textbox', { name: 'Classwork 1' });
+    const signOf = (field: HTMLElement) => field.parentElement?.querySelector('[role="img"]');
+    expect(signOf(topic)).toBeNull();
+    fireEvent.change(topic, { target: { value: 'Fractions again' } });
+    fireEvent.blur(topic);
+    await waitFor(() => {
+      expect(signOf(topic)?.getAttribute('aria-label')).toBe(en.journal.saving.saving);
+    });
+    expect(topic.getAttribute('data-save-state')).toBe('saving');
+    // A field not typed is not sent with the save, and has no sign.
+    expect(signOf(classwork)).toBeNull();
+    answer();
+    await waitFor(() => {
+      expect(signOf(topic)?.getAttribute('aria-label')).toBe(en.journal.entry.saved);
+    });
+    expect(signOf(classwork)).toBeNull();
+    // A key typed takes the field's tick away until it is sent again; the topic keeps its own.
+    refuse = true;
+    fireEvent.change(classwork, { target: { value: 'Exercise 2' } });
+    expect(signOf(classwork)).toBeNull();
+    fireEvent.blur(classwork);
+    await waitFor(() => {
+      expect(signOf(classwork)?.getAttribute('aria-label')).toBe(en.journal.saving.notSaved);
+    });
+    expect(signOf(topic)?.getAttribute('aria-label')).toBe(en.journal.entry.saved);
+  });
+
   it('shows the value saved meanwhile beside the typed one on a stale save', async () => {
     const calls = open({
       path: `/plans/${JOURNAL}`,

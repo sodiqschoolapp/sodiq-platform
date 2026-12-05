@@ -113,12 +113,19 @@ export function PlanPage(): React.JSX.Element {
     [t, language, slotText],
   );
 
-  const go = (next: PlanSearch, how: 'push' | 'replace' = 'push'): void => {
+  /**
+   * A change of the address. A change inside the list (a row opened or closed, a search, a page)
+   * keeps the page where it is (`keep`): the owner, 5 December 2026, "When I click lesson row in
+   * lesson plans, it opens plan writing not smoothly. It starts the page from top as if it is
+   * opening a new page"; the router otherwise scrolls to the top on every change of the address.
+   */
+  const go = (next: PlanSearch, how: 'push' | 'replace' = 'push', keep = false): void => {
     void navigate({
       to: '/plans/$journalId',
       params: { journalId },
       search: next,
       replace: how === 'replace',
+      resetScroll: !keep,
     });
   };
 
@@ -203,6 +210,7 @@ export function PlanPage(): React.JSX.Element {
               go(
                 { ...(search.quarter === undefined ? {} : { quarter: search.quarter }), ...next },
                 how,
+                true,
               );
             }}
             panel={(row) => <PlanRowPanel key={row.lessonId} plan={data} row={row} />}
