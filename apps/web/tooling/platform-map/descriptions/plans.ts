@@ -2,6 +2,8 @@
 export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'features/plans/plan-item-editor.tsx#button:plans.panel.addClasswork':
     'Adds one more classwork line to the row (the homework section has its own button), up to the limit of works.',
+  'features/plans/plan-item-editor.tsx#button:problems.retry':
+    'Shown when the row could not be saved: sends what is typed again.',
   'features/plans/plan-item-editor.tsx#button:plans.panel.sameTopic':
     'Fills the topic with the topic of the previous lesson on the same day, for a double lesson.',
   'features/plans/plan-item-editor.tsx#field:plans.panel.classworkTitle':
@@ -248,10 +250,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'The dialog for extending the plan window for one teacher.',
   'features/plans/plan-row-panel.tsx#button:plans.panel.clear':
     'Clears the row of a lesson not yet held, after a confirmation; the history keeps what it held.',
-  'features/plans/plan-row-panel.tsx#button:plans.panel.fill':
-    'Opens the form to fill in the empty row with a topic, works and files.',
   'features/plans/plan-row-panel.tsx#panel':
-    "The side panel of one plan row: the lesson's topic, objectives, links, works and files, read or edited.",
+    "The side panel of one plan row: the lesson's topic, classworks and homeworks. A row the person may change opens straight in its fields, which save themselves a moment after typing stops; there is no Save button.",
   'features/plans/plan-sharing.tsx#button:plans.masterCopy.open':
     'Opens a dialog to fill this plan from a master plan.',
   'features/plans/plan-sharing.tsx#button:plans.share.back':

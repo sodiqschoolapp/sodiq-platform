@@ -176,7 +176,7 @@ function open(
     plan?: Plan;
     path?: string;
     save?: () => Response;
-    routes?: Record<string, () => Response>;
+    routes?: Record<string, () => Response | Promise<Response>>;
   } = {},
 ) {
   const language = input.language ?? 'en';
@@ -322,13 +322,14 @@ describe('Lesson plans', () => {
     expect(causes[1]).toContain('A new teacher takes over');
   });
 
-  it('lets the owner fill an empty row, sending its number and the works without ids', async () => {
+  // The owner, 5 December 2026: "The plans page should also save while typing, like the journal: no
+  // Saqlash button": the row's form opens at once and saves a moment after the last key.
+  it('lets the owner fill an empty row, saved a moment after typing, sending its number and the works without ids', async () => {
     const calls = open({ path: `/plans/${JOURNAL}` });
     await waitFor(() => {
       expect(rows()).toHaveLength(3);
     });
     fireEvent.click(screen.getByRole('button', { name: /19 October · period 1/ }));
-    fireEvent.click(await screen.findByRole('button', { name: en.plans.panel.fill }));
     const form = await screen.findByRole('form', { name: 'Row 2' });
     fireEvent.change(within(form).getByRole('textbox', { name: en.plans.plan.topic }), {
       target: { value: 'Decimals' },
@@ -337,7 +338,8 @@ describe('Lesson plans', () => {
     fireEvent.change(within(form).getByRole('textbox', { name: 'Homework 1' }), {
       target: { value: 'Read 3.1' },
     });
-    fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
+    expect(within(form).queryByRole('button', { name: en.form.save })).toBeNull();
+    expect(calls.filter((call) => call.route.startsWith('POST /api/plans/'))).toEqual([]);
     await waitFor(() => {
       expect(calls.find((call) => call.route.startsWith('POST /api/plans/'))?.body).toEqual({
         quarterId: Q1,
@@ -351,6 +353,66 @@ describe('Lesson plans', () => {
           homeworks: [{ title: 'Read 3.1', description: '' }],
         },
       });
+    });
+  });
+
+  it('creates a row once: what is typed while it is created is saved on the created item', async () => {
+    const created: PlanItem = {
+      ...ITEM,
+      id: uid(50),
+      position: 2,
+      topic: 'Decimals',
+      classworks: [],
+      homeworks: [],
+    };
+    let answerCreate: () => void = () => undefined;
+    let stored = false;
+    const calls = open({
+      path: `/plans/${JOURNAL}`,
+      routes: {
+        [`GET /api/plans/journals/${JOURNAL}`]: () => {
+          const plan = planOf(true);
+          const second = plan.rows[1];
+          if (stored && second !== undefined) second.item = created;
+          return json(plan);
+        },
+        [`POST /api/plans/journals/${JOURNAL}/items`]: () =>
+          new Promise<Response>((resolve) => {
+            answerCreate = () => {
+              stored = true;
+              resolve(json(created, 201));
+            };
+          }),
+        [`PUT /api/plans/items/${uid(50)}`]: () =>
+          json({ ...created, topic: 'Decimals and fractions' }),
+      },
+    });
+    await waitFor(() => {
+      expect(rows()).toHaveLength(3);
+    });
+    fireEvent.click(screen.getByRole('button', { name: /19 October · period 1/ }));
+    const form = await screen.findByRole('form', { name: 'Row 2' });
+    const topic = within(form).getByRole('textbox', { name: en.plans.plan.topic });
+    fireEvent.change(topic, { target: { value: 'Decimals' } });
+    fireEvent.blur(topic);
+    await waitFor(() => {
+      expect(calls.filter((call) => call.route.startsWith('POST /api/plans/'))).toHaveLength(1);
+    });
+    expect(within(form).getByRole('status').textContent).toBe(en.form.saving);
+    fireEvent.change(topic, { target: { value: 'Decimals and fractions' } });
+    fireEvent.blur(topic);
+    answerCreate();
+    await waitFor(() => {
+      expect(
+        calls.find((call) => call.route === `PUT /api/plans/items/${uid(50)}`)?.body,
+      ).toMatchObject({
+        base: { topic: 'Decimals' },
+        values: { topic: 'Decimals and fractions' },
+      });
+    });
+    expect(calls.filter((call) => call.route.startsWith('POST /api/plans/'))).toHaveLength(1);
+    await waitFor(() => {
+      expect(within(form).getByRole('status').textContent).toBe(en.form.saved);
     });
   });
 
@@ -374,9 +436,16 @@ describe('Lesson plans', () => {
     expect(document.querySelector('thead')?.textContent).not.toContain(en.plans.plan.files);
     expect(document.querySelector('thead')?.textContent).not.toContain(en.plans.plan.marks);
     fireEvent.click(screen.getByRole('button', { name: /12 October · period 1/ }));
-    const work = await screen.findByText('Exercise 1', { selector: 'li' });
-    const panel = work.closest('dl') as HTMLElement;
-    expect(within(panel).getByText('Read 3.1')).toBeDefined();
+    const form = await screen.findByRole('form', { name: 'Row 1' });
+    expect(within(form).getByRole('textbox', { name: 'Classwork 1' })).toHaveProperty(
+      'value',
+      'Exercise 1',
+    );
+    expect(within(form).getByRole('textbox', { name: 'Homework 1' })).toHaveProperty(
+      'value',
+      'Read 3.1',
+    );
+    const panel = form.parentElement as HTMLElement;
     for (const gone of [
       'Add fractions',
       'https://example.org/fractions',
@@ -388,8 +457,6 @@ describe('Lesson plans', () => {
     ]) {
       expect(panel.textContent).not.toContain(gone);
     }
-    fireEvent.click(screen.getByRole('button', { name: en.form.edit }));
-    const form = await screen.findByRole('form', { name: 'Row 1' });
     expect(within(form).queryByLabelText(en.plans.panel.objectives)).toBeNull();
     expect(within(form).queryByLabelText(en.plans.panel.links)).toBeNull();
     expect(within(form).queryAllByLabelText(en.plans.panel.description)).toEqual([]);
@@ -397,7 +464,7 @@ describe('Lesson plans', () => {
     fireEvent.change(within(form).getByRole('textbox', { name: en.plans.plan.topic }), {
       target: { value: 'Fractions again' },
     });
-    fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
+    fireEvent.blur(within(form).getByRole('textbox', { name: en.plans.plan.topic }));
     await waitFor(() => {
       expect(
         calls.find((call) => call.route === `PUT /api/plans/items/${ITEM.id}`)?.body,
@@ -426,12 +493,11 @@ describe('Lesson plans', () => {
       expect(rows()).toHaveLength(3);
     });
     fireEvent.click(screen.getByRole('button', { name: /12 October · period 1/ }));
-    fireEvent.click(await screen.findByRole('button', { name: en.form.edit }));
     const form = await screen.findByRole('form', { name: 'Row 1' });
     fireEvent.change(within(form).getByRole('textbox', { name: 'Classwork 1' }), {
       target: { value: '' },
     });
-    fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
+    fireEvent.blur(within(form).getByRole('textbox', { name: 'Classwork 1' }));
     await waitFor(() => {
       expect(
         calls.find((call) => call.route === `PUT /api/plans/items/${ITEM.id}`)?.body,
@@ -447,7 +513,6 @@ describe('Lesson plans', () => {
       expect(rows()).toHaveLength(3);
     });
     fireEvent.click(screen.getByRole('button', { name: /19 October · period 1/ }));
-    fireEvent.click(await screen.findByRole('button', { name: en.plans.panel.fill }));
     const form = await screen.findByRole('form', { name: 'Row 2' });
     // The next row is the same day, lesson 2 (edge/lesson-plans, "A double lesson": two rows; a
     // homework is graded at the lesson where it was given, task 11.24): no warning.
@@ -469,7 +534,6 @@ describe('Lesson plans', () => {
       expect(rows()).toHaveLength(3);
     });
     fireEvent.click(screen.getByRole('button', { name: /19 October · period 2/ }));
-    fireEvent.click(await screen.findByRole('button', { name: en.plans.panel.fill }));
     const form = await screen.findByRole('form', { name: 'Row 3' });
     fireEvent.click(within(form).getByRole('button', { name: en.plans.panel.sameTopic }));
     expect(within(form).getByRole('textbox', { name: en.plans.plan.topic })).toHaveProperty(
@@ -505,12 +569,11 @@ describe('Lesson plans', () => {
       expect(rows()).toHaveLength(3);
     });
     fireEvent.click(screen.getByRole('button', { name: /12 October · period 1/ }));
-    fireEvent.click(await screen.findByRole('button', { name: en.form.edit }));
     const form = await screen.findByRole('form', { name: 'Row 1' });
     fireEvent.change(within(form).getByRole('textbox', { name: en.plans.plan.topic }), {
       target: { value: 'Fractions again' },
     });
-    fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
+    fireEvent.blur(within(form).getByRole('textbox', { name: en.plans.plan.topic }));
     await within(form).findByText('Saved meanwhile: Fractions and decimals');
     expect(within(form).getByRole('textbox', { name: en.plans.plan.topic })).toHaveProperty(
       'value',
@@ -1073,12 +1136,11 @@ describe('the plan window and edit requests', () => {
       expect(rows()).toHaveLength(3);
     });
     fireEvent.click(screen.getByRole('button', { name: /12 October · period 1/ }));
-    fireEvent.click(await screen.findByRole('button', { name: en.form.edit }));
     const form = await screen.findByRole('form', { name: 'Row 1' });
     fireEvent.change(within(form).getByRole('textbox', { name: en.plans.plan.topic }), {
       target: { value: 'Fractions late' },
     });
-    fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
+    fireEvent.blur(within(form).getByRole('textbox', { name: en.plans.plan.topic }));
     await waitFor(() => {
       expect(within(form).getByRole('alert').textContent).toContain(en.errors.plan_window_closed);
     });

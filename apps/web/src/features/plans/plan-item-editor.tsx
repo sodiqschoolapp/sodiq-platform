@@ -1,11 +1,16 @@
 import { PLAN_WORKS_MAX, type PlanItem } from '@sodiq/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { cn } from 'cn';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ApiFailure } from '@/api/failure';
+import { FailureAlert } from '@/components/failure-alert';
 import { Field } from '@/components/field';
-import { RecordForm } from '@/components/form/record-form';
-import { useRecordForm } from '@/components/form/use-record-form';
+import { useRecordForm, type RecordFormState } from '@/components/form/use-record-form';
+import { CheckCircleIcon, ErrorIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
+import { useUnsentEntry } from '@/components/unsent/unsent-changes';
+import { AUTOSAVE_PAUSE_MS } from '@/features/journal/autosave';
 import {
   baseOf,
   codeField,
@@ -29,6 +34,10 @@ import { createPlanItem, invalidatePlans, savePlanItem } from './plans-api';
  * 5 December 2026: "Each lesson plan should have Topic, CW and HW. No other thing is needed for
  * now"). The objectives, links, descriptions and files an item already holds are not shown and are
  * sent back as they are, so a save drops none of them. `onSaved` gets the saved item.
+ *
+ * It saves itself, as the journal's texts do (the owner, 5 December 2026: "The plans page should
+ * also save while typing, like the journal: no Saqlash button"): a moment after the last key
+ * (`AUTOSAVE_PAUSE_MS`) and on leaving a field, one save at a time (`usePlanAutosave`).
  */
 export function PlanItemEditor({
   journalId,
@@ -40,7 +49,6 @@ export function PlanItemEditor({
   notes = {},
   sameTopic,
   onSaved,
-  onCancel,
   failureNotes,
   codesOn = false,
 }: {
@@ -54,7 +62,6 @@ export function PlanItemEditor({
   /** The topic of the lesson before on the same day ("same topic as the previous lesson"). */
   sameTopic?: string;
   onSaved: (saved: PlanItem) => void;
-  onCancel: () => void;
   /** The notes of fields a save was refused for, from the failure (the row panel's). */
   failureNotes?: (failure: unknown, item: PlanItem | null) => Partial<Record<PlanField, string>>;
   /** Task 11.27: the subject's codes are on (`09`, Codes): the code fields are shown and sent. */
@@ -66,10 +73,15 @@ export function PlanItemEditor({
     classwork: item?.classworks.length ?? 0,
     homework: item?.homeworks.length ?? 0,
   });
+  // A row this form created, until its item is read back (`usePlanAutosave`).
+  const createdRef = useRef(false);
   const form = useRecordForm({
     schema: planFormSchema(item, codesOn),
     initial: initialOf(item),
     message: (field) => (field === 'links' ? t('plans.panel.linksInvalid') : undefined),
+    // The row's form stays open (the owner, 5 December 2026): after its own save, or a change from
+    // elsewhere, it shows the stored item, with the ids of the works the save made.
+    followInitial: true,
     save: async (values) => {
       const saved =
         item === null
@@ -92,18 +104,39 @@ export function PlanItemEditor({
                 })),
               },
             })
-          : await savePlanItem(item.id, { base: baseOf(item), values });
+          : await savePlanItem(item.id, { base: baseOf(item), values }).catch(
+              async (error: unknown) => {
+                // `plan_item_stale`: the values stored now are read, so the person sees them beside
+                // what they typed, and the next change is sent on them.
+                if (error instanceof ApiFailure && error.code === 'plan_item_stale') {
+                  await invalidatePlans(queryClient);
+                }
+                throw error;
+              },
+            );
+      if (item === null) createdRef.current = true;
       await invalidatePlans(queryClient);
       onSaved(saved);
     },
   });
+  const { formRef, send, typed } = usePlanAutosave(form, item, label, createdRef);
   const shownNotes = { ...notes, ...(failureNotes?.(form.failure, item) ?? {}) };
 
-  /** The id of the stored work of a slot, if the item holds one there. */
-  const storedWork = (kind: WorkKind, slot: number): string | undefined =>
-    (kind === 'classwork' ? item?.classworks : item?.homeworks)?.[slot]?.id;
   return (
-    <RecordForm form={form} label={label} onCancel={onCancel}>
+    <form
+      ref={formRef}
+      aria-label={label}
+      data-slot="plan-item-form"
+      className="grid gap-4"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        send();
+      }}
+      onChange={typed}
+      // Leaving a field (a tap elsewhere, Tab, the phone's Done) sends at once.
+      onBlur={send}
+    >
       {sameTopic !== undefined && (
         <div>
           <Button
@@ -111,6 +144,7 @@ export function PlanItemEditor({
             variant="secondary"
             onClick={() => {
               form.bind('topic').onChange({ target: { value: sameTopic } });
+              typed();
             }}
           >
             {t('plans.panel.sameTopic')}
@@ -159,12 +193,6 @@ export function PlanItemEditor({
                       {...form.bind(titleField(kind, slot))}
                     />
                   </div>
-                  {storedWork(kind, slot) !== undefined &&
-                    item?.addedInJournal.includes(storedWork(kind, slot) ?? '') === true && (
-                      <p className="text-sm text-muted-foreground">
-                        {t('plans.plan.addedInJournal')}
-                      </p>
-                    )}
                 </div>
               );
             })}
@@ -173,6 +201,7 @@ export function PlanItemEditor({
                 <Button
                   type="button"
                   variant="ghost"
+                  className="w-full justify-start sm:w-auto"
                   onClick={() => {
                     setShown((before) => ({ ...before, [kind]: count + 1 }));
                   }}
@@ -186,6 +215,165 @@ export function PlanItemEditor({
           </fieldset>
         );
       })}
-    </RecordForm>
+      <FailureAlert error={form.failure} />
+      <PlanSaveState status={form.status} onRetry={send} />
+    </form>
+  );
+}
+
+/**
+ * Saves the row's form while it is typed: a moment after the last key, at once on leaving a field
+ * or on Enter, and when the form leaves the screen. One save at a time: what is typed while one is on
+ * its way goes in one more save after its answer. A new row is created once: until the created item
+ * is read back, the next save waits for it, so it is sent as a change of that item with its works'
+ * ids. A refusal is shown and sent again only after a change or "Try again". What is not saved yet is
+ * an entry of the tab's unsent store, and a question about leaving sends it first.
+ */
+function usePlanAutosave<Field extends string>(
+  form: RecordFormState<Field>,
+  item: PlanItem | null,
+  label: string,
+  createdRef: React.RefObject<boolean>,
+) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const latest = useRef({ form, item });
+  useEffect(() => {
+    latest.current = { form, item };
+  });
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flying = useRef<Promise<void> | null>(null);
+  const again = useRef(false);
+  // Each answer draws the form again, so a save waiting for it is sent with what it holds now.
+  const [answers, setAnswers] = useState(0);
+
+  const stopTimer = () => {
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+  };
+  const send = () => {
+    stopTimer();
+    const now = latest.current;
+    if (flying.current !== null || (now.item === null && createdRef.current)) {
+      again.current = true;
+      return;
+    }
+    if (!now.form.dirty) return;
+    const run = now.form.submit().then(() => {
+      flying.current = null;
+      setAnswers((before) => before + 1);
+    });
+    flying.current = run;
+  };
+  const sendRef = useRef(send);
+  useEffect(() => {
+    sendRef.current = send;
+  });
+
+  // An answer read, or the created item read back: a save that waited is sent now.
+  useEffect(() => {
+    if (item !== null) createdRef.current = false;
+    if (!again.current) return;
+    again.current = false;
+    sendRef.current();
+  }, [answers, item, createdRef]);
+
+  // The form leaving the screen while its pause runs sends the save, never drops it.
+  useEffect(
+    () => () => {
+      if (timer.current !== null) sendRef.current();
+    },
+    [],
+  );
+
+  useUnsentEntry(
+    form.dirty || form.status === 'failed'
+      ? {
+          label,
+          state: form.status === 'failed' ? 'failed' : 'typed',
+          discard: () => {
+            stopTimer();
+            again.current = false;
+            form.reset();
+          },
+          settled: async () => {
+            // A question about leaving sends what waits for its pause first.
+            if (timer.current !== null) sendRef.current();
+            await flying.current;
+            await latest.current.form.settled();
+          },
+          focus: () => {
+            const wrong = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+            (wrong ?? formRef.current?.querySelector<HTMLElement>('input'))?.focus();
+          },
+        }
+      : null,
+  );
+
+  return {
+    formRef,
+    send: () => {
+      sendRef.current();
+    },
+    /** A key typed: the save follows after the pause. */
+    typed: () => {
+      stopTimer();
+      timer.current = setTimeout(() => {
+        timer.current = null;
+        sendRef.current();
+      }, AUTOSAVE_PAUSE_MS);
+    },
+  };
+}
+
+/** "Saving…", "Saved", or "Not saved" with "Try again", under the row's form. */
+function PlanSaveState({
+  status,
+  onRetry,
+}: {
+  status: RecordFormState<string>['status'];
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <p
+      role="status"
+      aria-live="polite"
+      data-plan-save-state={status}
+      className={cn(
+        'flex min-h-6 items-center gap-1.5 text-sm',
+        status === 'failed'
+          ? 'text-destructive'
+          : status === 'saved'
+            ? 'text-success'
+            : 'text-muted-foreground',
+      )}
+    >
+      {status === 'saving' && <span>{t('form.saving')}</span>}
+      {status === 'saved' && (
+        <>
+          <CheckCircleIcon className="size-4 shrink-0" aria-hidden="true" />
+          <span>{t('form.saved')}</span>
+        </>
+      )}
+      {status === 'failed' && (
+        <>
+          <ErrorIcon className="size-4 shrink-0" aria-hidden="true" />
+          <span>{t('journal.lessonMode.topicState.notSaved')}</span>
+          <span aria-hidden="true">·</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-destructive"
+            data-plan-retry="true"
+            onClick={onRetry}
+          >
+            {t('problems.retry')}
+          </Button>
+        </>
+      )}
+    </p>
   );
 }

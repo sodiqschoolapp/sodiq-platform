@@ -5,8 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { ApiFailure } from '@/api/failure';
 import { useConfirm } from '@/components/confirm-dialog';
 import { FailureAlert } from '@/components/failure-alert';
-import { PanelActions } from '@/components/list/panel-actions';
-import { usePanelEditing } from '@/components/list/use-panel-editing';
 import { Button } from '@/components/ui/button';
 import { CodedName } from '@/components/coded-name';
 import { rowDateText } from './plan-page';
@@ -57,7 +55,6 @@ export function PlanRowPanel({ plan, row }: { plan: Plan; row: PlanRow }) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const confirm = useConfirm();
-  const panel = usePanelEditing();
   const item = row.item;
   const index = plan.rows.findIndex((one) => one.lessonId === row.lessonId);
   const previous = index > 0 ? plan.rows[index - 1] : undefined;
@@ -88,7 +85,9 @@ export function PlanRowPanel({ plan, row }: { plan: Plan; row: PlanRow }) {
     <div className="grid gap-6">
       <p className="text-sm text-muted-foreground">{rowDateText(row, i18n.language, slotText)}</p>
       {item?.copiedFrom != null && <CopiedFrom from={item.copiedFrom} />}
-      {panel.editing === 'item' ? (
+      {editable ? (
+        // The owner, 5 December 2026: a row the reader may change opens in its form at once, with
+        // no read view and no Edit button before it.
         <PlanItemEditor
           journalId={plan.journalId}
           quarterId={plan.quarterId}
@@ -104,12 +103,7 @@ export function PlanRowPanel({ plan, row }: { plan: Plan; row: PlanRow }) {
           previous.item !== null
             ? { sameTopic: previous.item.topic }
             : {})}
-          onSaved={() => {
-            panel.stop({ saved: true, key: 'item' });
-          }}
-          onCancel={() => {
-            panel.stop();
-          }}
+          onSaved={() => undefined}
         />
       ) : (
         <dl className="grid gap-3">
@@ -143,34 +137,18 @@ export function PlanRowPanel({ plan, row }: { plan: Plan; row: PlanRow }) {
           )}
         </dl>
       )}
-      {panel.editing === null && editable && (
-        <PanelActions
-          primary={
-            <Button
-              {...panel.opener('item')}
-              onClick={() => {
-                // The editor is drawn fresh each time it opens (`PlanItemEditor`).
-                panel.start('item', () => undefined);
-              }}
-            >
-              {item === null ? t('plans.panel.fill') : t('form.edit')}
-            </Button>
-          }
-          secondary={
-            item !== null && !row.held && row.open === 'all' ? (
-              <Button
-                variant="ghost"
-                disabled={clear.isPending}
-                onClick={() => {
-                  clear.mutate(item.id);
-                }}
-              >
-                {t('plans.panel.clear')}
-              </Button>
-            ) : undefined
-          }
-          saved={panel.saved}
-        />
+      {editable && item !== null && !row.held && row.open === 'all' && (
+        <div>
+          <Button
+            variant="ghost"
+            disabled={clear.isPending}
+            onClick={() => {
+              clear.mutate(item.id);
+            }}
+          >
+            {t('plans.panel.clear')}
+          </Button>
+        </div>
       )}
       <FailureAlert error={clear.error} />
     </div>

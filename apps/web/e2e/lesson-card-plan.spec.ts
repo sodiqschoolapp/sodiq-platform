@@ -61,7 +61,7 @@ test('the teacher writes the topic and gives a homework in the lesson editor and
   await expect(row).toHaveCount(1);
   await row.getByRole('button').first().click();
   const panel = page.getByRole('complementary', { name: 'Row' });
-  // The owner, 5 December 2026: the row shows its topic, classworks and homeworks only.
-  const homework = panel.locator('li').filter({ hasText: 'Measure the route' });
-  await expect(homework).toHaveCount(1);
+  // The owner, 5 December 2026: the row opens in its fields (topic, classworks, homeworks only).
+  await expect(panel.getByRole('textbox', { name: en.plans.plan.topic })).toHaveValue('Scale bars');
+  await expect(panel.getByRole('textbox', { name: 'Homework 1' })).toHaveValue('Measure the route');
 });

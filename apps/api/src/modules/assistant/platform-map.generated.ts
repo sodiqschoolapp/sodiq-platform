@@ -3952,7 +3952,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/staff",
     "/people/students",
     "/people/vacancies",
-    "/plans/$journalId",
     "/plans/masters",
     "/plans/masters/$masterId",
     "/plans/windows",
@@ -4015,7 +4014,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/staff",
     "/people/students",
     "/people/vacancies",
-    "/plans/$journalId",
     "/plans/masters",
     "/plans/masters/$masterId",
     "/plans/windows",
@@ -5024,7 +5022,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/staff",
     "/people/students",
     "/people/vacancies",
-    "/plans/$journalId",
     "/plans/masters/$masterId",
     "/setup/buildings",
     "/setup/calendar",
@@ -24748,6 +24745,30 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Fills the topic with the topic of the previous lesson on the same day, for a double lesson."
   },
   {
+   "id": "features/plans/plan-item-editor.tsx#button:problems.retry",
+   "kind": "button",
+   "label": {
+    "uz": "Qayta urinish",
+    "ru": "Попробовать ещё раз",
+    "en": "Try again"
+   },
+   "pages": [
+    "/plans/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shown when the row could not be saved: sends what is typed again."
+  },
+  {
    "id": "features/plans/plan-item-editor.tsx#field:plans.codes.topicCode",
    "kind": "field",
    "label": {
@@ -28017,30 +28038,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Clears the row of a lesson not yet held, after a confirmation; the history keeps what it held."
   },
   {
-   "id": "features/plans/plan-row-panel.tsx#button:plans.panel.fill",
-   "kind": "button",
-   "label": {
-    "uz": "Toʻldirish",
-    "ru": "Заполнить",
-    "en": "Fill in"
-   },
-   "pages": [
-    "/plans/$journalId"
-   ],
-   "parent": "features/plans/plan-row-panel.tsx#panel",
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Opens the form to fill in the empty row with a topic, works and files."
-  },
-  {
    "id": "features/plans/plan-row-panel.tsx#panel",
    "kind": "panel",
    "label": null,
@@ -28058,7 +28055,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": "The side panel of one plan row: the lesson's topic, objectives, links, works and files, read or edited."
+   "description": "The side panel of one plan row: the lesson's topic, classworks and homeworks. A row the person may change opens straight in its fields, which save themselves a moment after typing stops; there is no Save button."
   },
   {
    "id": "features/plans/plan-sharing.tsx#button:plans.masterCopy.open",
