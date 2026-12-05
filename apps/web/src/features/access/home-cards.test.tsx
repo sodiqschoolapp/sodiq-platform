@@ -272,7 +272,7 @@ describe('the home pages of each role (08, Home pages by role)', () => {
     expect(await within(card).findByRole('button', { name: en.problems.retry })).toBeDefined();
   });
 
-  it('gives a Head Teacher quick entry to own journals, the early-warning list of own journals and the requests waiting', async () => {
+  it('gives a Head Teacher the early-warning list of own journals and the requests waiting, and no My journals card', async () => {
     const calls = fakeApi({
       'GET /api/auth/session': () => json(sessionAs('head_teacher')),
       'GET /api/plans/requests': () =>
@@ -290,8 +290,9 @@ describe('the home pages of each role (08, Home pages by role)', () => {
     expect(await within(requests).findByText('2 plan requests')).toBeDefined();
     expect(within(requests).getByText('· 1 late', { exact: false })).toBeDefined();
     expect(within(requests).getByText('0 unlock requests')).toBeDefined();
-    expect(await screen.findByRole('region', { name: en.home.journals.title })).toBeDefined();
     expect(await screen.findByText(en.home.earlyWarning.nobody)).toBeDefined();
+    // The owner, 5 December 2026: the card My journals went from the home page.
+    expect(screen.queryByRole('region', { name: 'My journals' })).toBeNull();
     await waitFor(() => {
       expect(
         calls.some(
@@ -305,8 +306,9 @@ describe('the home pages of each role (08, Home pages by role)', () => {
   it('shows no requests card to a Teacher', async () => {
     fakeApi({ 'GET /api/auth/session': () => json(sessionAs('teacher')) });
     renderApp('/');
-    expect(await screen.findByRole('region', { name: en.home.journals.title })).toBeDefined();
+    expect(await screen.findByRole('region', { name: en.home.earlyWarning.title })).toBeDefined();
     expect(screen.queryByRole('region', { name: en.home.requests.title })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'My journals' })).toBeNull();
   });
 
   it("gives the Academic Vice Principal today's lessons by status, the conflicts and the quarter's checklist", async () => {

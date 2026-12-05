@@ -263,7 +263,7 @@ A subject the person may not read is not shown at all. A tab with nothing the pe
 
 | Role | First screen |
 | --- | --- |
-| Teacher | Today's lessons with their status ("3 of 5 lessons complete"), the reminders, the week, **My journals** (the journals of this week's own lessons), the early-warning list of own journals |
+| Teacher | Today's lessons with their status ("3 of 5 lessons complete"), the reminders, the week, the early-warning list of own journals. A journal is opened from its lesson or from **Journals**. |
 | Head Teacher, Senior Head Teacher | The same, and **Requests waiting for you**: the plan requests and the unlock requests they may decide, the late ones counted |
 | Tutor | One card per own class: today's timetable of the class, who is absent now, attendance today and this week; the early-warning list of the class; then the Tutor's own lessons |
 | Head Tutor, Vice Principal for Spiritual and Moral Education | Attendance of all classes today, the classes below the branch's attendance threshold first and marked |
@@ -290,7 +290,7 @@ A subject the person may not read is not shown at all. A tab with nothing the pe
 | --- | --- |
 | A Tutor of two classes | Two class cards, each with its own early-warning list. |
 | A Tutor who is also a teacher of another class | The class card's early-warning list shows only the own class. |
-| A Head Teacher who teaches no lesson | My journals is empty; the early-warning list of own journals lists nobody. |
+| A Head Teacher who teaches no lesson | The early-warning list of own journals lists nobody. |
 | Nothing is marked yet today | The class shows "Nothing marked yet". |
 | A part fails to load | That card says so with **Retry**; the rest of the page stays. |
 | The Head Tutor opens Home | The attendance figures only; no student names. |
