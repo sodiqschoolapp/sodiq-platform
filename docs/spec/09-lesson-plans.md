@@ -18,8 +18,9 @@ Every teacher must have a lesson plan for each class or group they teach, for ea
 
 - One plan for each class or group, subject and quarter. The form shows one row for every dated lesson of the quarter, with number and date already filled; the teacher fills in the rest. Files, of the materials and of each work, can be attached while a row is being written, not only after it is saved.
 - A teacher who teaches the same subject to several classes of one grade (7 Oxford and 7 Princeton) can share one plan between them, if the classes have the same language of instruction. It is written once, and each class has its own dates. A shared plan can be separated later.
-- A group of two grades (Classes, groups and subjects, "Group") has its own plan like any group. Where a plan rule names a grade, both of its grades count: the plan can be copied from a master or a plan of either grade, can be shared only with groups of the same two grades and language, is readable by teachers who have the subject and either grade in their profile, and appears under both grades in the Head Teacher's side-by-side view.
-- A plan can be copied from another class, from another teacher of the same subject and grade, or from last year.
+- A group of two grades (Classes, groups and subjects, "Group") has its own plan like any group. Where a plan rule names a grade, both of its grades count: the plan can be copied from a master of either grade or from the teacher's own plan of either grade, can be shared only with groups of the same two grades and language, and appears under both grades in the Head Teacher's side-by-side view.
+- A plan can be copied from the teacher's own plans (another of their classes or groups, or their own plan of last year) or from a master plan; never from a colleague's plan.
+- A plan is readable by its owner and by every teacher who owned its journal on some day of the plan's quarter, the subject's Head Teacher and Senior Head Teacher, the Academic Vice Principal, the Principal and the Super Admin. A teacher does not read a colleague's plan. Only the owner on the plan's date edits.
 - A plan is complete when every lesson of the quarter has a topic. Classwork and homework can be left empty for any lesson.
 - A plan is required for every graded subject. Attendance-only subjects, which are the Homework slot and Ma'naviyat soati, have no plan. This is not a setting.
 
@@ -44,7 +45,7 @@ The Super Admin switches codes on for chosen subjects: a switch on the subject, 
 - **Where it shows.** Where a code is filled it is shown first, with the full name beside it: in the journal, on the lesson card, in plan lists and the plan editor, in reports, and in exports and prints. Where space is short (journal column headers, the lesson header, lesson mode on a phone) the code is shown alone, with the full name on hover or on a tap. Where the code is empty, the name is shown alone.
 - **Parents.** Parents never see a code: the parent portal, the digest and every message to families show the topic and the work by name alone, whether or not a code is filled (owner, 29 November 2026).
 - **Switching off.** Switching codes off for a subject hides every code of that subject everywhere, exports and the API included, and keeps them; switching on again shows them. While a subject's codes are off, no code can be set in it. Other subjects are not affected.
-- **Copies.** Codes are copied with a plan (from another class, another teacher or last year) and from a master plan, and are part of "master updated".
+- **Copies.** Codes are copied with a plan (from another of the teacher's own classes or groups, or from their own plan of last year) and from a master plan, and are part of "master updated".
 - **The assistant and keys.** The assistant and integration keys set and read codes wherever they set and read topics and titles. The switch on a subject is the Super Admin's, on the screen and through the assistant.
 
 ## The plan window

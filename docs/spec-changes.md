@@ -2,6 +2,13 @@
 
 The spec in `docs/spec/` was taken from the full spec document on 3 October 2026 (revision 88). Every later change to a spec file is listed here, newest first, with the date, what changed, why, and the files touched. Changes are made only with the `/spec-change` skill and the owner's approval.
 
+## 5 December 2026: a Teacher reads own lesson plans only
+
+- What changed: a teacher reads a plan only as its owner or as a teacher who owned its journal on some day of the plan's quarter; reading a colleague's plan because the profile has the same subject and grade is gone, for a group of two grades too. A plan is copied only from the teacher's own plans (another class or group, own plan of last year) or from a master plan, never from a colleague's; codes are copied the same way. The Head Teachers, the Senior Head Teacher, the Academic Vice Principal, the Principal and the Super Admin read as before; a substitute still reads the item of the lesson; only the owner on the plan's date edits.
+- Why: the owner, 5 December 2026, in chat: "They should see their own plans only. No need to see their colleagues' plans"; on copying the owner chose "own plans and masters only". Built in pull request #455 (merged the same day); the spec change approved in chat the same day (issue #42).
+- Not changed: master plans keep their reading by the subject and grade of the profile; `09`, "The teacher of the class changes" ("The part taught earlier stays readable").
+- Files: `docs/spec/09-lesson-plans.md` (the plan rules: group of two grades, copying, reading; Codes: Copies), `docs/spec/edge-cases/lesson-plans.md` (Who may read a plan?).
+
 ## 4 December 2026: no legend under the whole school's week
 
 - What changed: the whole school by week no longer has a legend of the short subject names below it. A cell still names its subject in full on hover and to a screen reader.
