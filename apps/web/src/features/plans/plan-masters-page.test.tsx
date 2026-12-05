@@ -313,6 +313,42 @@ describe('Master plans', () => {
     });
   });
 
+  // Review of pull request #457: an emptied title never removes a work; Remove does.
+  it('refuses an emptied work title of a master item, and removes the work by Remove', async () => {
+    const calls = open({
+      path: `/plans/masters/${MASTER}`,
+      routes: {
+        [`PUT /api/plans/masters/${MASTER}/items/${uid(40)}`]: () => json(MASTER_ONE),
+      },
+    });
+    await screen.findByRole('heading', { name: 'Core' });
+    await waitFor(() => {
+      expect(rows()).toHaveLength(2);
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Fractions/ }));
+    fireEvent.click(await screen.findByRole('button', { name: en.form.edit }));
+    const form = await screen.findByRole('form', { name: 'Row 1' });
+    fireEvent.change(within(form).getByRole('textbox', { name: 'Classwork 1' }), {
+      target: { value: '' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
+    expect(await within(form).findByText(en.form.required)).toBeDefined();
+    expect(calls.filter((call) => call.route.includes('/items/'))).toEqual([]);
+    fireEvent.click(within(form).getByRole('button', { name: 'Remove Classwork 1' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog.textContent).toContain('Quiz 1');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove Classwork 1' }));
+    await waitFor(() => {
+      expect(within(form).queryByRole('textbox', { name: 'Classwork 1' })).toBeNull();
+    });
+    fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
+    await waitFor(() => {
+      expect(calls.find((call) => call.route.includes('/items/'))?.body).toMatchObject({
+        values: { classworks: [] },
+      });
+    });
+  });
+
   it('copies a master that fits the plan into it', async () => {
     const calls = open({
       path: `/plans/${JOURNAL}`,

@@ -47,6 +47,7 @@ import {
   savePlanMasterItem,
 } from './plans-api';
 import { CodedName } from '@/components/coded-name';
+import { RemoveWorkButton } from './remove-work-button';
 
 /** The works of a master item carry no id: nothing refers to them (task 7.3). */
 /** A new item's works have no id; task 11.27: their codes go with them. */
@@ -324,8 +325,10 @@ function ItemForm({
     classwork: item?.classworks.length ?? 0,
     homework: item?.homeworks.length ?? 0,
   });
+  // The stored works Remove took out: Save sends the item without them (review of pull request #457).
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const form = useRecordForm({
-    schema: planFormSchema(item, codesOn),
+    schema: planFormSchema(item, codesOn, removed),
     initial: initialOf(item),
     message: (field) => (field === 'links' ? t('plans.panel.linksInvalid') : undefined),
     save: onSave,
@@ -354,25 +357,43 @@ function ItemForm({
             <legend className="font-semibold">
               {kind === 'classwork' ? t('plans.plan.classworks') : t('plans.plan.homeworks')}
             </legend>
-            {Array.from({ length: count }, (_, slot) => (
-              <div
-                key={slot}
-                className={codesOn ? 'grid gap-2 sm:grid-cols-[8rem_1fr]' : 'grid gap-2'}
-              >
-                {codesOn && (
-                  <Field
-                    label={t('plans.codes.workCode', { number: slot + 1 })}
-                    autoComplete="off"
-                    {...form.bind(codeField(kind, slot))}
-                  />
-                )}
-                <Field
-                  label={t(`plans.panel.${kind}Title`, { number: slot + 1 })}
-                  autoComplete="off"
-                  {...form.bind(titleField(kind, slot))}
-                />
-              </div>
-            ))}
+            {Array.from({ length: count }, (_, slot) => {
+              const stored = (kind === 'classwork' ? item?.classworks : item?.homeworks)?.[slot];
+              if (stored !== undefined && removed.has(stored.id)) return null;
+              const fieldLabel = t(`plans.panel.${kind}Title`, { number: slot + 1 });
+              return (
+                <div key={slot} className="grid gap-2">
+                  <div className={codesOn ? 'grid gap-2 sm:grid-cols-[8rem_1fr]' : 'grid gap-2'}>
+                    {codesOn && (
+                      <Field
+                        label={t('plans.codes.workCode', { number: slot + 1 })}
+                        autoComplete="off"
+                        {...form.bind(codeField(kind, slot))}
+                      />
+                    )}
+                    <Field
+                      label={fieldLabel}
+                      autoComplete="off"
+                      {...form.bind(titleField(kind, slot))}
+                    />
+                  </div>
+                  {stored !== undefined && (
+                    <RemoveWorkButton
+                      label={fieldLabel}
+                      title={stored.title}
+                      onRemove={() => {
+                        setRemoved((before) => new Set(before).add(stored.id));
+                        setShown((before) => ({
+                          ...before,
+                          [kind]: Math.max(0, before[kind] - 1),
+                        }));
+                        form.bind(titleField(kind, slot)).onChange({ target: { value: '' } });
+                      }}
+                    />
+                  )}
+                </div>
+              );
+            })}
             {count < 10 && (
               <div>
                 <Button

@@ -23,6 +23,7 @@ import {
   type WorkKind,
 } from './plan-item-form';
 import { createPlanItem, invalidatePlans, savePlanItem } from './plans-api';
+import { RemoveWorkButton } from './remove-work-button';
 
 /**
  * Task 10.8: the form of a plan item, shared by the plan's row panel and the lesson card (`09`,
@@ -75,8 +76,10 @@ export function PlanItemEditor({
   });
   // A row this form created, until its item is read back (`usePlanAutosave`).
   const createdRef = useRef(false);
+  // The stored works Remove took out: the next save sends the row without them.
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const form = useRecordForm({
-    schema: planFormSchema(item, codesOn),
+    schema: planFormSchema(item, codesOn, removed),
     initial: initialOf(item),
     message: (field) => (field === 'links' ? t('plans.panel.linksInvalid') : undefined),
     // The row's form stays open (the owner, 5 December 2026): after its own save, or a change from
@@ -175,6 +178,10 @@ export function PlanItemEditor({
               {kind === 'classwork' ? t('plans.plan.classworks') : t('plans.plan.homeworks')}
             </legend>
             {Array.from({ length: count }, (_, slot) => {
+              const stored = (kind === 'classwork' ? item?.classworks : item?.homeworks)?.[slot];
+              // A work removed is not drawn: its row goes with the next save.
+              if (stored !== undefined && removed.has(stored.id)) return null;
+              const fieldLabel = t(`plans.panel.${kind}Title`, { number: slot + 1 });
               return (
                 <div key={slot} className="grid gap-2">
                   <div className={codesOn ? 'grid gap-2 sm:grid-cols-[8rem_1fr]' : 'grid gap-2'}>
@@ -187,12 +194,27 @@ export function PlanItemEditor({
                       />
                     )}
                     <Field
-                      label={t(`plans.panel.${kind}Title`, { number: slot + 1 })}
+                      label={fieldLabel}
                       note={shownNotes[titleField(kind, slot)]}
                       autoComplete="off"
                       {...form.bind(titleField(kind, slot))}
                     />
                   </div>
+                  {stored !== undefined && (
+                    <RemoveWorkButton
+                      label={fieldLabel}
+                      title={stored.title}
+                      onRemove={() => {
+                        setRemoved((before) => new Set(before).add(stored.id));
+                        setShown((before) => ({
+                          ...before,
+                          [kind]: Math.max(0, before[kind] - 1),
+                        }));
+                        form.bind(titleField(kind, slot)).onChange({ target: { value: '' } });
+                        typed();
+                      }}
+                    />
+                  )}
                 </div>
               );
             })}

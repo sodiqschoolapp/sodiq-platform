@@ -2,6 +2,8 @@
 export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'features/plans/plan-item-editor.tsx#button:plans.panel.addClasswork':
     'Adds one more classwork line to the row (the homework section has its own button), up to the limit of works.',
+  'features/plans/remove-work-button.tsx#button:plans.panel.removeWork':
+    'Removes this classwork or homework from the plan row or master item, after a confirmation, with its description and files. Emptying the title does not remove a work.',
   'features/plans/plan-item-editor.tsx#button:problems.retry':
     'Shown when the row could not be saved: sends what is typed again.',
   'features/plans/plan-item-editor.tsx#button:plans.panel.sameTopic':

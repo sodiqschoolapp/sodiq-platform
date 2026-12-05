@@ -39,7 +39,7 @@ Not written yet for most of the plans: plans and their items, shared plans, the 
 - The row saves itself as it is typed, like the journal: a moment after typing stops, and at once when the person leaves a field. There is no **Saqlash** (Save) button. Under the fields the row says **Saqlanmoqda…** (Saving…), **Saqlandi** (Saved) or **Saqlanmadi** (Not saved) with **Qayta urinish** (Try again).
 - A field with a problem (an empty topic, a title too long) says what to fix, and nothing is sent until it is fixed. A save refused because someone changed the row meanwhile shows the value saved meanwhile beside the typed one.
 - Closing the panel, or opening another row, sends what waits first; only what could not be saved is asked about.
-- Emptying a work's title removes the work from the row.
+- A work leaves the row only by its button **Olib tashlash: 1-sinf ishi** (Remove: Classwork 1), after a question that names it: it goes with all it holds, also a description or files the row no longer shows. Emptying a saved work's title does not remove it: the field says **Bu maydonni toʻldiring** (Fill in this field) and nothing is sent until a title is typed again, so a title cleared to be retyped loses nothing. The same holds in a master plan's item.
 - The lesson's window in the journal no longer lists the plan's objectives and materials.
 
 ## Who sees a plan

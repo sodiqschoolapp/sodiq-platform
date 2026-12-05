@@ -9059,6 +9059,10 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       removeFile: 'Удалить',
       removeFileOf: 'Удалить {{name}}',
       removeFileTitle: 'Удалить этот файл?',
+      removeWork: 'Удалить {{name}}',
+      removeWorkTitle: 'Удалить эту работу?',
+      removeWorkText:
+        'Работа уйдёт из строки со всем, что в ней есть, также с описанием или файлами, которые здесь не показаны. История их сохранит.',
     },
   },
   journal: {

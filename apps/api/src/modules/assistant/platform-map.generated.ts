@@ -28572,6 +28572,31 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Chooses the academic year whose plans are listed."
   },
   {
+   "id": "features/plans/remove-work-button.tsx#button:plans.panel.removeWork",
+   "kind": "button",
+   "label": {
+    "uz": "Olib tashlash: …",
+    "ru": "Удалить …",
+    "en": "Remove …"
+   },
+   "pages": [
+    "/plans/$journalId",
+    "/plans/masters/$masterId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Removes this classwork or homework from the plan row or master item, after a confirmation, with its description and files. Emptying the title does not remove a work."
+  },
+  {
    "id": "features/portal/digest-log-page.tsx#button:digest.log.earlier",
    "kind": "button",
    "label": {

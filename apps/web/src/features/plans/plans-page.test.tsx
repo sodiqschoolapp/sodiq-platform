@@ -480,32 +480,89 @@ describe('Lesson plans', () => {
     });
   });
 
-  it('removes a work whose title is emptied, with its description', async () => {
-    const full: PlanItem = {
-      ...ITEM,
-      classworks: [
-        { code: null, id: uid(41), title: 'Exercise 1', description: 'Page 12' },
-        { code: null, id: uid(44), title: 'Exercise 2', description: '' },
+  // Review of pull request #457: the row saves itself while typed, so a title emptied to be typed
+  // again must never remove its work, with a description or files the form does not show; only
+  // Remove does, after a confirmation. One work holds a description and a file, the other neither.
+  it.each([
+    {
+      holds: 'a description and a file',
+      work: { code: null, id: uid(41), title: 'Exercise 1', description: 'Page 12' },
+      files: [
+        {
+          id: uid(43),
+          workId: uid(41),
+          name: 'sheet.pdf',
+          type: 'application/pdf' as const,
+          bytes: 4,
+        },
       ],
-    };
-    const calls = open({ path: `/plans/${JOURNAL}`, plan: planOf(true, full) });
-    await waitFor(() => {
-      expect(rows()).toHaveLength(3);
-    });
-    fireEvent.click(screen.getByRole('button', { name: /12 October · period 1/ }));
-    const form = await screen.findByRole('form', { name: 'Row 1' });
-    fireEvent.change(within(form).getByRole('textbox', { name: 'Classwork 1' }), {
-      target: { value: '' },
-    });
-    fireEvent.blur(within(form).getByRole('textbox', { name: 'Classwork 1' }));
-    await waitFor(() => {
-      expect(
-        calls.find((call) => call.route === `PUT /api/plans/items/${ITEM.id}`)?.body,
-      ).toMatchObject({
-        values: { classworks: [{ id: uid(44), title: 'Exercise 2' }] },
+    },
+    {
+      holds: 'neither',
+      work: { code: null, id: uid(41), title: 'Exercise 1', description: '' },
+      files: [],
+    },
+  ])(
+    'keeps a work holding $holds when its title is emptied, and removes it only by Remove',
+    async ({ work, files }) => {
+      const full: PlanItem = {
+        ...ITEM,
+        classworks: [work, { code: null, id: uid(44), title: 'Exercise 2', description: '' }],
+        files,
+      };
+      const calls = open({ path: `/plans/${JOURNAL}`, plan: planOf(true, full) });
+      await waitFor(() => {
+        expect(rows()).toHaveLength(3);
       });
-    });
-  });
+      fireEvent.click(screen.getByRole('button', { name: /12 October · period 1/ }));
+      const form = await screen.findByRole('form', { name: 'Row 1' });
+      const title = within(form).getByRole('textbox', { name: 'Classwork 1' });
+      fireEvent.change(title, { target: { value: '' } });
+      fireEvent.blur(title);
+      expect(await within(form).findByText(en.form.required)).toBeDefined();
+      // The pause passes, and nothing is sent.
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      expect(calls.filter((call) => call.route.startsWith('PUT /api/plans/items/'))).toEqual([]);
+
+      // Typed again: a rename of the same work, with its description kept.
+      fireEvent.change(title, { target: { value: 'Exercise 1b' } });
+      fireEvent.blur(title);
+      await waitFor(() => {
+        expect(
+          calls.find((call) => call.route === `PUT /api/plans/items/${ITEM.id}`)?.body,
+        ).toMatchObject({
+          values: {
+            classworks: [
+              { id: uid(41), title: 'Exercise 1b', description: work.description },
+              { id: uid(44), title: 'Exercise 2' },
+            ],
+          },
+        });
+      });
+
+      // Remove asks first; declined, the work stays.
+      const before = calls.length;
+      fireEvent.click(within(form).getByRole('button', { name: 'Remove Classwork 1' }));
+      const declined = await screen.findByRole('alertdialog');
+      expect(declined.textContent).toContain('Exercise 1');
+      fireEvent.click(within(declined).getByRole('button', { name: en.form.cancel }));
+      await waitFor(() => {
+        expect(screen.queryByRole('alertdialog')).toBeNull();
+      });
+      expect(within(form).getByRole('textbox', { name: 'Classwork 1' })).toBeDefined();
+      fireEvent.click(within(form).getByRole('button', { name: 'Remove Classwork 1' }));
+      const dialog = await screen.findByRole('alertdialog');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Remove Classwork 1' }));
+      await waitFor(() => {
+        const removal = calls
+          .slice(before)
+          .find((call) => call.route === `PUT /api/plans/items/${ITEM.id}`);
+        expect(removal?.body).toMatchObject({
+          values: { classworks: [{ id: uid(44), title: 'Exercise 2' }] },
+        });
+      });
+    },
+  );
 
   it('adds up to 10 classworks, and gives a homework of the first of two lessons no warning', async () => {
     open({ path: `/plans/${JOURNAL}` });
