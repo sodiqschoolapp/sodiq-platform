@@ -146,7 +146,7 @@ export function JournalsPage(): React.JSX.Element {
   );
 
   const go = (next: JournalsSearch, how: 'push' | 'replace' = 'push'): void => {
-    void navigate({ to: '/journal', search: next, replace: how === 'replace' });
+    void navigate({ to: '/journal', search: next, replace: how === 'replace', resetScroll: false });
   };
   const keep = search.year === undefined ? {} : { year: search.year };
   // The filters stay on a change of year: a teacher is often one of another year too.

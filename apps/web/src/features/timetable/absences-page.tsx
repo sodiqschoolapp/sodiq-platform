@@ -127,7 +127,12 @@ export function AbsencesPage() {
   );
 
   const open = (next: ListSearch, how: 'push' | 'replace'): void => {
-    void navigate({ to: '/timetable/absences', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/timetable/absences',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
 
   const addButton = canCreate && newRecord.value === null && (

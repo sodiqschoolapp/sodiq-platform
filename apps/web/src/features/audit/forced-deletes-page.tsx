@@ -120,7 +120,12 @@ export function ForcedDeletesPage() {
   );
 
   const open = (next: ListSearch, how: 'push' | 'replace'): void => {
-    void navigate({ to: '/forced-deletes', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/forced-deletes',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
 
   return (

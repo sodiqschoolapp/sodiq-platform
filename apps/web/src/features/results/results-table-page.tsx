@@ -61,7 +61,12 @@ export function ResultsTablePage(): React.JSX.Element {
     ...(search.class === undefined ? {} : { class: search.class }),
   };
   const go = (next: ResultsTableSearch, how: 'push' | 'replace' = 'push') => {
-    void navigate({ to: '/results/table', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/results/table',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
   const subjects = table.data?.subjects;
   const columns = useMemo((): Column<Row>[] => {

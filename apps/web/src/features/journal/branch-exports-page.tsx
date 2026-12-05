@@ -158,7 +158,12 @@ export function BranchExportsPage(): React.JSX.Element {
             columns={columns}
             search={search}
             onSearchChange={(next, how) => {
-              void navigate({ to: '/journal/exports', search: next, replace: how === 'replace' });
+              void navigate({
+                to: '/journal/exports',
+                search: next,
+                replace: how === 'replace',
+                resetScroll: false,
+              });
             }}
             empty={{ title: t('journal.exports.emptyTitle'), text: t('journal.exports.empty') }}
           />

@@ -223,7 +223,12 @@ export function CalendarPage() {
   );
 
   const open = (next: ListSearch, how: 'push' | 'replace'): void => {
-    void navigate({ to: '/setup/calendar', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/setup/calendar',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
 
   const addButton = can('create') && newRecord.value === null && (

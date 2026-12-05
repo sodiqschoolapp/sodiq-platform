@@ -104,7 +104,12 @@ export function PlanReportsPage(): React.JSX.Element {
     ...(search.department === undefined ? {} : { department: search.department }),
   };
   const go = (next: PlanReportsSearch, how: 'push' | 'replace' = 'push') => {
-    void navigate({ to: '/plans/reports', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/plans/reports',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
   const data = shown.data;
   const teacherName = (teacher: { name: string } | null) =>

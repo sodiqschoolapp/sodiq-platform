@@ -170,7 +170,12 @@ export function AuditPage() {
   }, [t, i18n.language, branches, superAdmin]);
 
   const open = (next: ListSearch, how: 'push' | 'replace'): void => {
-    void navigate({ to: '/audit', search: { ...filters, ...next }, replace: how === 'replace' });
+    void navigate({
+      to: '/audit',
+      search: { ...filters, ...next },
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
 
   const recordFilter =

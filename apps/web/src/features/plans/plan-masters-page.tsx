@@ -165,7 +165,12 @@ export function PlanMastersPage(): React.JSX.Element {
   );
 
   const go = (next: PlansSearch, how: 'push' | 'replace' = 'push'): void => {
-    void navigate({ to: '/plans/masters', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/plans/masters',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
   const keep = search.year === undefined ? {} : { year: search.year };
   const keeps = list.data?.keeps ?? [];

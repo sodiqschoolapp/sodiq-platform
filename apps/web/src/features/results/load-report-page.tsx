@@ -72,7 +72,12 @@ export function LoadReportPage(): React.JSX.Element {
     ...(search.show === undefined ? {} : { show: search.show }),
   };
   const go = (next: LoadReportSearch, how: 'push' | 'replace' = 'push') => {
-    void navigate({ to: '/results/load', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/results/load',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
   const data: LoadReport | undefined = report.data;
   const k = useCallback(

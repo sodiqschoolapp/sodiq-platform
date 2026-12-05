@@ -94,7 +94,12 @@ export function SubjectMasteryPage(): React.JSX.Element {
     ...(search.teacher === undefined ? {} : { teacher: search.teacher }),
   };
   const go = (next: SubjectMasterySearch, how: 'push' | 'replace' = 'push') => {
-    void navigate({ to: '/results/mastery', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/results/mastery',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
   const choose = (key: 'grade' | 'class' | 'teacher', value: string) => {
     const rest = { ...keep };

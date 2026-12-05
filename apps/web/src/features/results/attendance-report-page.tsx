@@ -101,7 +101,12 @@ export function AttendanceReportPage(): React.JSX.Element {
     ...(search.by === undefined ? {} : { by: search.by }),
   };
   const go = (next: AttendanceReportSearch, how: 'push' | 'replace' = 'push') => {
-    void navigate({ to: '/results/attendance', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/results/attendance',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
   const choose = (key: 'grade' | 'class' | 'subject' | 'teacher' | 'start', value: string) => {
     const rest = { ...keep };

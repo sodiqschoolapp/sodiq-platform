@@ -234,6 +234,7 @@ export function PastMarkImportPage(): React.JSX.Element {
                   to: '/setup/past-marks/import',
                   search: next,
                   replace: how === 'replace',
+                  resetScroll: false,
                 });
               }}
               empty={{ title: t('people.import.preview'), text: t('people.import.emptyFile') }}

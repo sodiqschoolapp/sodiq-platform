@@ -80,7 +80,12 @@ export function DisciplinePage(): React.JSX.Element {
     column: Count;
   } | null>(null);
   const go = (next: DisciplineSearch, how: 'push' | 'replace' = 'push') => {
-    void navigate({ to: '/journal/discipline', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/journal/discipline',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
   const keep = {
     ...(search.from === undefined ? {} : { from: search.from }),

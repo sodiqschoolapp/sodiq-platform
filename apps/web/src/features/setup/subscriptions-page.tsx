@@ -266,7 +266,12 @@ export function SubscriptionsPage() {
   );
 
   const open = (next: ListSearch, how: 'push' | 'replace'): void => {
-    void navigate({ to: '/setup/subscriptions', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/setup/subscriptions',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
 
   const addButton = newRecord.value === null && (

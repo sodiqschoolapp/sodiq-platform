@@ -262,7 +262,12 @@ export function SubjectsPage() {
   }, [canArchive, t, number, archiveMany]);
 
   const open = (next: ListSearch, how: 'push' | 'replace'): void => {
-    void navigate({ to: '/setup/subjects', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/setup/subjects',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
 
   const noDepartment = divisions.data !== undefined && choices.length === 0;

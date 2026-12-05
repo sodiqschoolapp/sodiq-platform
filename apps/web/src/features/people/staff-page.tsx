@@ -385,7 +385,12 @@ export function StaffPage() {
   );
 
   const open = (next: ListSearch, how: 'push' | 'replace'): void => {
-    void navigate({ to: '/people/staff', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/people/staff',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
 
   const addButton = canCreate && newRecord.value === null && (

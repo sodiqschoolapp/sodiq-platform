@@ -106,7 +106,12 @@ export function VersionsPage() {
   }, [t, i18n.language, history.data]);
 
   const open = (next: ListSearch, how: 'push' | 'replace'): void => {
-    void navigate({ to: '/timetable/versions', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/timetable/versions',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
 
   const yearField =

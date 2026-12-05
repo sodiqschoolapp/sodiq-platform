@@ -129,7 +129,12 @@ export function IntegrationKeysPage() {
   );
 
   const open = (next: ListSearch, how: 'push' | 'replace'): void => {
-    void navigate({ to: '/integration-keys', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/integration-keys',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
 
   return (

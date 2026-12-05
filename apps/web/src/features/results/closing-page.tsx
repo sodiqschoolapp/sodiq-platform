@@ -419,6 +419,7 @@ export function ClosingPage(): React.JSX.Element {
                   ...(search.quarter === undefined ? {} : { quarter: search.quarter }),
                 },
                 replace: how === 'replace',
+                resetScroll: false,
               });
             }}
             panel={(row) => <ItemPanel key={row.rowId} row={row} checklist={data} />}

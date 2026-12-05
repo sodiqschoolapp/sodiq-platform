@@ -134,7 +134,12 @@ export function PastMarksPage(): React.JSX.Element {
         columns={columns}
         search={search}
         onSearchChange={(next: ListSearch, how) => {
-          void navigate({ to: '/setup/past-marks', search: next, replace: how === 'replace' });
+          void navigate({
+            to: '/setup/past-marks',
+            search: next,
+            replace: how === 'replace',
+            resetScroll: false,
+          });
         }}
         empty={{ title: t('setup.pastMarks.emptyTitle'), text: t('setup.pastMarks.empty') }}
         panel={(row) => (

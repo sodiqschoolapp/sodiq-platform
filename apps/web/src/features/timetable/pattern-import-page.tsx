@@ -308,6 +308,7 @@ export function PatternImportPage(): React.JSX.Element {
                   to: '/timetable/pattern/import',
                   search: { ...next, version: versionId },
                   replace: how === 'replace',
+                  resetScroll: false,
                 });
               }}
               empty={{ title: t('people.import.preview'), text: t('people.import.emptyFile') }}

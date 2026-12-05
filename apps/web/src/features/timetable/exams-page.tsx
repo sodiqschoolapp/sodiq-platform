@@ -85,6 +85,7 @@ export function ExamsPage(): React.JSX.Element {
       to: '/timetable/exams',
       search: { ...next, ...(next.date === undefined ? {} : { date: next.date }) },
       replace: how === 'replace',
+      resetScroll: false,
     });
   };
 

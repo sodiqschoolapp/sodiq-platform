@@ -182,7 +182,12 @@ export function BuildingsPage() {
   }, [canArchive, t, number, archiveMany]);
 
   const open = (next: ListSearch, how: 'push' | 'replace'): void => {
-    void navigate({ to: '/setup/buildings', search: next, replace: how === 'replace' });
+    void navigate({
+      to: '/setup/buildings',
+      search: next,
+      replace: how === 'replace',
+      resetScroll: false,
+    });
   };
 
   const addButton = canCreate && newRecord.value === null && (

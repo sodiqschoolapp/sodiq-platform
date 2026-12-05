@@ -118,7 +118,12 @@ export function PlanRequestsPage(): React.JSX.Element {
             columns={columns}
             search={search}
             onSearchChange={(next: ListSearch, how) => {
-              void navigate({ to: '/plans/requests', search: next, replace: how === 'replace' });
+              void navigate({
+                to: '/plans/requests',
+                search: next,
+                replace: how === 'replace',
+                resetScroll: false,
+              });
             }}
             panel={(row) => <RequestPanel key={row.id} request={row} />}
             empty={{ title: t('plans.requests.emptyTitle'), text: t('plans.requests.empty') }}
