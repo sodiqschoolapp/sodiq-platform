@@ -4,7 +4,14 @@ import { ActingKit, type ActingScene } from '../../testing/acting-kit.js';
 import { insertBranch } from '../../testing/branch-filter-sql.js';
 import { FixedClock } from '../../testing/fixed-clock.js';
 import { createTestDatabase, type TestDatabase } from '../../testing/test-database.js';
-import { endsOnOf, journalOwnerOn, journalsWithoutTeacher } from './journal-owners.js';
+import {
+  endsOnOf,
+  journalOwnerOn,
+  journalsWithoutTeacher,
+  ownersBetween,
+  type ActingPeriod,
+  type OwnerRun,
+} from './journal-owners.js';
 
 /** Thursday 15 October 2026, 10:00 in Tashkent. */
 const NOW = '2026-10-15T10:00:00+05:00';
@@ -171,5 +178,51 @@ describe('the owner of a journal', () => {
         endsOnOf([{ from: '2026-09-07', until: null, teacherId: 'v', vacancy: true }], period),
       ).toBeNull();
     });
+  });
+});
+
+// The owner, 5 December 2026: a teacher reads the plans of own lessons only, the part taught
+// earlier and a journal taken over later in the quarter included. Pure: no database.
+describe('everyone who owns a journal on some day of a range', () => {
+  const A = 'teacher-a';
+  const B = 'teacher-b';
+  const C = 'teacher-c';
+  const VACANCY = 'vacancy';
+  const nobodyOut = () => false;
+  const runs: OwnerRun[] = [
+    { from: '2026-11-02', until: '2026-11-16', teacherId: A, vacancy: false },
+    { from: '2026-11-16', until: '2026-11-30', teacherId: VACANCY, vacancy: true },
+    { from: '2026-11-30', until: null, teacherId: B, vacancy: false },
+  ];
+  const periods: ActingPeriod[] = [
+    {
+      id: 'period',
+      journalId: 'journal',
+      vacancyId: VACANCY,
+      personId: C,
+      from: '2026-11-23',
+      until: null,
+    },
+  ];
+
+  it('names the teacher of each run that meets the range, both ends included', () => {
+    expect(ownersBetween(runs, periods, nobodyOut, '2026-11-02', '2026-12-25').sort()).toEqual(
+      [A, B, C].sort(),
+    );
+    // The last day of the first run and the first day of the last run count.
+    expect(ownersBetween(runs, [], nobodyOut, '2026-11-15', '2026-11-15')).toEqual([A]);
+    expect(ownersBetween(runs, [], nobodyOut, '2026-11-30', '2026-11-30')).toEqual([B]);
+    // A range before the first run meets nobody.
+    expect(ownersBetween(runs, periods, nobodyOut, '2026-10-01', '2026-11-01')).toEqual([]);
+  });
+
+  it('names an acting teacher only on a day the period is in force and the person is in the branch', () => {
+    // Before the period starts the vacancy has nobody.
+    expect(ownersBetween(runs, periods, nobodyOut, '2026-11-16', '2026-11-22')).toEqual([]);
+    expect(ownersBetween(runs, periods, nobodyOut, '2026-11-16', '2026-11-23')).toEqual([C]);
+    // Out of the branch on every day of the period inside the run: not an owner.
+    expect(ownersBetween(runs, periods, () => true, '2026-11-16', '2026-11-29')).toEqual([]);
+    // The period goes on after the run ends; the later days are the next run's.
+    expect(ownersBetween(runs, periods, nobodyOut, '2026-11-30', '2026-12-25')).toEqual([B]);
   });
 });

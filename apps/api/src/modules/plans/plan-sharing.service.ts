@@ -27,7 +27,9 @@ import { gateAudit, PlansService, type Scene } from './plans.service.js';
  * same language of instruction. ... A shared plan can be separated later."
  * "A plan can be copied from another class, from another teacher of the
  * same subject and grade, or from last year."). Only the owner of every
- * journal of the plan writes (decision 14).
+ * journal of the plan writes (decision 14). The owner, 5 December 2026: a
+ * teacher reads own plans only, so a copy comes from an own plan (another
+ * class, last year) or a master, never from a colleague's plan.
  */
 
 type WriteScene = Scene & { readonly assignmentId: string };

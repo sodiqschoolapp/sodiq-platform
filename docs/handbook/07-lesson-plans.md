@@ -27,6 +27,22 @@ Not written yet for most of the plans: plans and their items, shared plans, the 
 - A closed quarter stays closed: switching off never opens the plans of a closed quarter.
 - Each switch is in the audit log.
 
+## Who sees a plan
+
+<!-- Sources: the owner, 5 December 2026 ("teachers should see their own plans only, no need to see their colleagues' plans"; copying: own plans and master plans only) -->
+
+**What it is.** The **Lesson plans** page (**Dars rejalari**) lists for a Teacher only their own plans: the plans of the classes and groups they teach in that quarter. A colleague's plan of the same subject and grade is not listed and does not open.
+
+**Who sees what.**
+
+- A Teacher sees the plan of a class or group they teach at some point in the quarter. Only the teacher of the class on the plan's date edits it.
+- When a class changes teacher during the quarter, both see the plan: the new teacher edits it, the earlier one reads the part they taught. A teacher who takes over a class next week sees its plan now.
+- A teacher whose subject is removed from the class before the quarter starts no longer sees that quarter's plan.
+- The Head Teacher and the Senior Head Teacher of the subject see every plan of their subjects. The Academic Vice Principal, the Principal and the Super Admin see every plan of the branch.
+- A person who is a Teacher and also a Head Teacher sees the subject's plans as the Head Teacher, but cannot copy from them or share into them: copying and sharing go by the Teacher role alone.
+
+**Copying a plan.** A Teacher copies from their own plans only: another class or group they teach, or their own plan of last year. A master plan can still be copied as before.
+
 ## Codes for topics and works
 
 <!-- Sources: spec 09 (What a plan contains; Codes; In the journal), 05 (Subject; Excel import of subjects), 02 (Super Admin; Academic Vice Principal; Integration keys), 07 (Layout; Classwork and homework), edge/journal (a lesson with no plan item), edge/lesson-plans (Plans and the journal); spec change of 25 November 2026; task 11.27 -->

@@ -454,19 +454,17 @@ describe('the assistant for teachers (task 11.14)', () => {
     const [, , theirJournal, theirPlan, theirTimetable] = results();
     expect(theirJournal).toEqual({ status: 403, error: 'journal_scope' });
     expect(theirTimetable).toEqual({ status: 403, error: 'timetable_view_scope' });
-    // `edge/lesson-plans`, "Who may read a plan?", lets a teacher of the same subject and grade
-    // read it on the plan page. Task 11.20 (plan decision 4, Look first; `02`, What it can do:
-    // "Every action the person's chosen role has on the screens"): the Teacher's assistant reads
-    // it too, as the screen in the Teacher role does; the narrowing of 11.14 went.
-    expect((theirPlan as { status?: number }).status).toBe(200);
+    // The owner, 5 December 2026: a teacher reads own plans only, on the plan page and so through
+    // the assistant (task 11.20, plan decision 4: as the screen in the Teacher role does).
+    expect(theirPlan).toEqual({ status: 403, error: 'plan_scope' });
     await asked([
       { name: CARD_READ, args: { lessonId: otherLessons[0] } },
       { name: PLAN_LESSON_READ, args: { lessonId: otherLessons[0] } },
       { name: CARD_READ, args: { lessonId: lessons[0] } },
     ]);
     const [theirCard, theirItem, ownCard] = results();
-    expect((theirCard as { status?: number }).status).toBe(200);
-    expect((theirItem as { status?: number }).status).toBe(200);
+    expect(theirCard).toEqual({ status: 403, error: 'journal_scope' });
+    expect(theirItem).toEqual({ status: 403, error: 'plan_scope' });
     expect((ownCard as { status?: number }).status).toBe(200);
     // The same person also holds the Head Teacher of the subject and the Tutor of the other
     // class (given at the start): with the Teacher role chosen, neither counts (`02`: "in the
@@ -491,17 +489,18 @@ describe('the assistant for teachers (task 11.14)', () => {
   });
 
   // Task 11.20 (plan decision 4, Look first): the plan list as the screen gives it in the Teacher
-  // role, a colleague's of the same subject and grade included.
-  it('lists the plans the Teacher role lists on the plan page, a colleague’s of the same subject and grade included', async () => {
+  // role; the owner, 5 December 2026: own plans only, a colleague's of the same subject and grade
+  // not.
+  it('lists the plans the Teacher role lists on the plan page: own plans only, not a colleague’s of the same subject and grade', async () => {
     await asked([{ name: PLAN_LIST }]);
     const [read] = results();
     const plans = ((read as { data?: { plans?: { journalId: string }[] } }).data?.plans ?? []).map(
       (one) => one.journalId,
     );
     expect(plans).toContain(journal);
-    expect(plans).toContain(otherJournal);
-    // In the person's own session every role counts (a teacher of the same subject and grade,
-    // `edge/lesson-plans`, and here the subject's Head Teacher too): both are listed.
+    expect(plans).not.toContain(otherJournal);
+    // In the person's own session every role counts (here the subject's Head Teacher too): both
+    // are listed.
     const onScreen = await request(server())
       .get('/api/plans')
       .set('Cookie', owner.cookie)
@@ -822,7 +821,7 @@ describe('the assistant for teachers (task 11.14)', () => {
     expect(results[0]?.result).toEqual({ error: 'assistant_nothing_to_change' });
   });
 
-  it('refuses a save of another teacher’s plan item and a new item at Confirm, as the plan page does; nothing saved', async () => {
+  it('refuses a save of another teacher’s plan item, unread, and a new item at Confirm, as the plan page does; nothing saved', async () => {
     // An item of the other class's plan, written by its own teacher on the screen.
     // A session of a new account moved to the colleague's own account (the staff record's
     // account link is fixed once set).
@@ -861,11 +860,12 @@ describe('the assistant for teachers (task 11.14)', () => {
         },
       },
     ]);
-    // Task 11.20 (plan decision 4): the colleague's plan is read as the Teacher reads it on the
-    // screen; the save is proposed, and the plan's own route refuses it at Confirm.
-    const saving = proposalOf(conversation);
-    expect(saving.steps).toEqual([['waiting', null]]);
-    expect((await stepsAfter(saving.id))[0]?.[0]).toBe('refused');
+    // The owner, 5 December 2026: the Teacher reads no colleague's plan, so the save's base is
+    // refused and nothing is proposed.
+    expect(conversation.proposals).toEqual([]);
+    expect(lastResults(model.requests.at(-1) ?? { system: '', turns: [], tools: [] })).toEqual([
+      { name: 'propose_PlansController_saveItem', result: { status: 403, error: 'plan_scope' } },
+    ]);
     expect((await planItem(theirs.id))?.topic).toBe('Theirs');
     conversation = await asked([
       {

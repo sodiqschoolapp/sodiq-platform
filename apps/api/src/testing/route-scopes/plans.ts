@@ -2,7 +2,7 @@ import type { RouteScopes, ScopeLine } from '../route-scope-check.js';
 
 // The tests that prove the limits of the plan routes (task 10.3a).
 const P = 'src/modules/plans/plans.test.ts';
-const READ = `${P} > lets the readers of edge/lesson-plans read a plan, and only its owner edit it`;
+const READ = `${P} > lets the readers of edge/lesson-plans read a plan, and only its owner edit it; a teacher reads no colleague's plan`;
 const WRITE = `${P} > refuses a write from everyone but the owner, leaving every row and the audit log`;
 const FILES = `${P} > adds, reads and removes files within the limits`;
 const LESSON = `src/modules/plans/plan-follow.test.ts > lets every reader of the plan read it (edge/lesson-plans, "Who may read a plan?") and refuses the others`;
@@ -11,7 +11,7 @@ const EXPORT_TEACHER = `${D} > exports a plan with its marks, and refuses a teac
 const EXPORT_HEAD = `${D} > answers 404 for the plan file of another branch’s journal or quarter and unknown ids, and refuses a Head Teacher of another subject`;
 const REPORTS = `${D} > gives a Head Teacher who also teaches another subject the plans of the own subject only, counting the other, in every report and the file; a Senior Head Teacher the same`;
 const R = 'src/modules/plans/plan-requests.test.ts';
-const OWNER_ROUTES = `${R} > refuses a teacher who reads the plan by the profile every owner's route: ask, send, send prepared, finish, queue`;
+const OWNER_ROUTES = `${R} > refuses a teacher of the subject and grade who does not own the plan every owner's route: ask, send, send prepared, finish, queue`;
 const REQUEST_LIST = `${R} > shows the requests to those who decide or oversee them, the Principal read only, and to nobody else`;
 const DECIDE_HEAD = `${R} > refuses the Head Teacher of another subject, and lets a new Head Teacher of the subject decide what waited for the earlier one`;
 const O = 'src/modules/plans/plan-outcomes.test.ts';
@@ -25,13 +25,13 @@ const MASTER_TAKE = `${M} > refuses take and keep to anyone but the owner, the c
 const PARALLEL = `${M} > shows each class of the grade with the item it has reached, and a group of two grades under both (09, Parallel classes)`;
 const S = 'src/modules/plans/scope-refusals.test.ts';
 const S_READS = `${S} > refuses a Head Teacher and a Senior Head Teacher of another subject the plan list, the item of a lesson, a plan file and the plan export, logging nothing`;
-const S_REPORTS = `${S} > gives a Head Teacher and a Senior Head Teacher of another subject who read the plan by the profile none of its progress, its requests or its report files`;
+const S_REPORTS = `${S} > gives the owner of the plan, as the Head Teacher and then also the Senior Head Teacher of another subject, none of its progress, its requests or its report files`;
 const S_REQUESTS = `${S} > shows a teacher who does not own the plan none of its requests under "mine", and a Senior Head Teacher of another subject none under "deciding"`;
 const S_DECISIONS = `${S} > refuses a Head Teacher and a Senior Head Teacher of another subject the decision of a request, of the prepared request, by event and the drop of a not-covered item, changing nothing`;
 const S_MASTERS = `${S} > refuses a Head Teacher and a Senior Head Teacher of another subject a master, the masters list, a new master of the subject, the comparison and the parallel classes`;
 
 const TEACHER_READS =
-  'edge/lesson-plans, "Who may read a plan?": the owner; teachers with the same subject and grade in their profile (plan-scope.ts)';
+  'edge/lesson-plans, "Who may read a plan?": the owner; the owner, 5 December 2026: a teacher reads own plans only, of a journal owned on some day of the quarter (plan-scope.ts)';
 const TEACHER_WRITES = 'edge/lesson-plans, "Who may read a plan?": "Only the owner edits"';
 const HEAD_READS =
   '02, Head Teacher: "Views journals and lesson plans of those subjects"; Senior Head Teacher: the same for own subjects in every branch';

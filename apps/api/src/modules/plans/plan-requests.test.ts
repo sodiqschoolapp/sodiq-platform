@@ -47,6 +47,12 @@ const ok = (response: Response, status = 200) => {
 
 const codeOf = (response: Response) => apiErrorSchema.parse(response.body).error.code;
 
+/** A 403 `plan_scope`: the plan is outside what the reader may read. */
+const refusedScope = (response: Response) => {
+  expect(response.status, JSON.stringify(response.body)).toBe(403);
+  expect(codeOf(response)).toBe('plan_scope');
+};
+
 const values = (topic: string) => ({
   topic,
   objectives: '',
@@ -456,9 +462,18 @@ describe('the plan window and edit requests', () => {
           canEdit: true,
         });
         expect(plan.ownerStaffId).toBe(x.s.teacher.staffId);
-        // The teacher of the other class, of the same subject and grade, reads by profile only.
-        const byProfile = await planOf(x, NOV16, x.spare);
-        expect(byProfile.canEdit).toBe(false);
+        // The teacher of the other class, of the same subject and grade, reads none of it (the
+        // owner, 5 December 2026: a teacher reads own plans only).
+        const byColleague = await at(NOV16, async () =>
+          send(
+            'get',
+            `/api/plans/journals/${x.journal}?quarterId=${x.q2}`,
+            x.s.branch,
+            x.spare.cookie,
+          ),
+        );
+        expect(byColleague.status).toBe(403);
+        expect(codeOf(byColleague)).toBe('plan_scope');
         // The request goes to the owner: theirs in "mine", nobody else's.
         const first = plan.rows[0];
         expect(first?.date).toBe(FIRST);
@@ -2219,11 +2234,12 @@ describe('the plan window and edit requests', () => {
       );
     });
 
-    it("refuses a teacher who reads the plan by the profile every owner's route: ask, send, send prepared, finish, queue", async () => {
+    it("refuses a teacher of the subject and grade who does not own the plan every owner's route: ask, send, send prepared, finish, queue", async () => {
       const { x, plan, asked } = await askedScene();
       ok(await at(THURSDAY, async () => decide(x, asked.id, { decision: 'approve', days: 2 })));
-      // The spare teacher reads the plan (the subject and grade in the profile).
-      ok(
+      // The spare teacher has the subject and grade in the profile and reads none of the plan
+      // (the owner, 5 December 2026: a teacher reads own plans only).
+      refusedScope(
         await at(THURSDAY, async () =>
           send(
             'get',
@@ -2465,10 +2481,20 @@ describe('the plan window and edit requests', () => {
           )
         ).status,
       ).toBe(404);
-      // The plan page: the owner and the Head Teacher see the request, a reader by profile does not.
+      // The plan page: the owner and the Head Teacher see the request; a teacher of the subject
+      // and grade who does not own the plan reads none of it (the owner, 5 December 2026).
       expect((await planOf(x, THURSDAY)).requests.map((one) => one.id)).toEqual([asked.id]);
       expect((await planOf(x, THURSDAY, x.head)).requests.map((one) => one.id)).toEqual([asked.id]);
-      expect((await planOf(x, THURSDAY, x.spare)).requests).toEqual([]);
+      refusedScope(
+        await at(THURSDAY, async () =>
+          send(
+            'get',
+            `/api/plans/journals/${x.journal}?quarterId=${x.q2}`,
+            x.s.branch,
+            x.spare.cookie,
+          ),
+        ),
+      );
     });
   });
 

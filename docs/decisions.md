@@ -65,6 +65,18 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 5 December 2026: a Teacher sees own lesson plans only (owner's request, not a build-plan task)
+
+The owner, in a cloud session on 5 December 2026: "Teachers see their colleagues' plans. They should see their own plans only. No need to see their colleagues' plans." Asked about copying, the owner chose "own plans and masters only". A permission change after go-live (stop-list item 5), approved by the owner in that chat. Branch `claude/nice-allen-yxrkhn`.
+
+| Decision | Reason |
+| --- | --- |
+| **Look first** (permissions; spec contradiction). A Teacher reads a plan only when they own its journal on some day of the plan's quarter (`ownersBetween` of `timetable/journal-owners.ts`, `quarterOwnersOf` and `planReachOf` of `plans/plan-scope.ts`). The read of a colleague's plan by the subject and grade of the profile is gone: from the list, the plan page, the item of a lesson, the files, the export, the shared-plan lines, the impact preview and the assistant. The roles that read by post (Head Teachers, Senior Head Teacher, Academic Vice Principal, Principal, Super Admin) are unchanged; the permission table is unchanged. | The owner's request. `edge/lesson-plans`, "Who may read a plan?" and `09` ("readable by teachers who have the subject and either grade in their profile") still say otherwise: a `/spec-change` is needed (wording in the report). |
+| "Own" is any day of the quarter, not only the plan's date (the reference date, decision 6 of 7.1a); writing stays with the owner on the plan's date. | `09`, "The teacher of the class changes": "The part taught earlier stays readable"; and a teacher who takes over a class or gets a subject added later in the quarter is sent a prepared request and must be able to open the plan before the first lesson. Reading on the plan's date only would refuse both. |
+| A copy comes from an own plan (another class or group, own plan of last year) or a master; never from a colleague's plan. A Head Teacher's post does not let a Teacher copy or share from the subject's plans: a write route counts only the assignments that permit it (`access.permitting`), and a Head Teacher has no `edit` on `plans`. | The owner's choice of 5 December 2026. `09`: "A plan can be copied from another class, from another teacher of the same subject and grade, or from last year": the middle case goes, in the same `/spec-change`. |
+| The masters keep their reading by the subject and grade of the profile (`readsMaster`). | A master is no colleague's plan; the owner's choice keeps "masters". |
+| A teacher whose subject is removed from a class before the quarter starts no longer reads that quarter's plan of the class; the Head Teachers and the whole-branch roles still do. | They own no day of that quarter. A closed plan's "closed" refusal is now told to the Super Admin (who may edit plans and owns none), tested so. |
+
 ## 4 December 2026: three faults of production found in Sentry (owner's report, not a build-plan task)
 
 The owner asked a cloud session to read Sentry and Grafana on 4 December 2026 (read-only tokens the owner gave the session). Three fixes on `claude/sharp-planck-ldhgd9`.

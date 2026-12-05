@@ -39,7 +39,7 @@ import { deliveryMarksOf } from '../journal/journal-works.query.js';
 import { takeOverUnplanned } from '../journal/works-takeover.js';
 import { lockOpenQuarter } from '../setup/closed-quarters.js';
 import { notFound, refusingConstraints } from '../setup/setup-refusals.js';
-import { ownerFactsOf, ownerOn } from '../timetable/journal-owners.js';
+import { ownerFactsOf, ownerOn, ownersBetween } from '../timetable/journal-owners.js';
 import { substitutionsInForce } from '../timetable/substitutions-read.js';
 import {
   clockOf,
@@ -64,6 +64,7 @@ import {
   ownerIdOn,
   vacancyOn,
   planReachOf,
+  quarterOwnersOf,
   planReaderOf,
   seesRequests,
   type PlanReach,
@@ -284,7 +285,18 @@ export class PlansService {
                 quarter.planDate,
               );
         const ownerId = owner === null || owner.kind === 'none' ? null : owner.staffId;
-        return planReachOf(reader, journal, ownerId).read;
+        // The owner, 5 December 2026: a teacher reads the plans of own lessons in the quarter.
+        const quarterOwners =
+          quarter === null
+            ? []
+            : ownersBetween(
+                facts.runs.get(journal.id) ?? [],
+                facts.periods.get(journal.id) ?? [],
+                facts.out,
+                quarter.startDate,
+                quarter.endDate,
+              );
+        return planReachOf(reader, journal, ownerId, quarterOwners).read;
       }),
     );
     const counts = await this.rowCounts(transaction, readable, quarters);
@@ -806,7 +818,13 @@ export class PlansService {
           schoolDateOf(scene.now, scene.timeZone),
         ),
       );
-      if (!planReachOf(scene.reader, journal, ownerId).read) continue;
+      const quarterOwners = await quarterOwnersOf(
+        transaction,
+        scene.branchId,
+        journal,
+        scene.quarter,
+      );
+      if (!planReachOf(scene.reader, journal, ownerId, quarterOwners).read) continue;
       const rows = await planRows(
         transaction,
         scene.branchId,
@@ -1062,7 +1080,12 @@ export class PlansService {
       timeZone,
       now,
       ownerId,
-      reach: planReachOf(reader, journal, ownerId),
+      reach: planReachOf(
+        reader,
+        journal,
+        ownerId,
+        await quarterOwnersOf(transaction, branchId, journal, quarter),
+      ),
       reader,
     };
   }

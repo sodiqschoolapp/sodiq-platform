@@ -2,6 +2,16 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 5 December 2026: a Teacher sees own lesson plans only (owner's request, not a build-plan task)
+
+- Built: a Teacher reads only the plans of journals they own on some day of the quarter: the plan list, the plan page, the item of a lesson, files, export, copy sources, shared-plan lines, the impact preview and the assistant. A colleague's plan of the same subject and grade is no longer read; copies come from own plans and masters only. The earlier teacher after a change of teacher keeps reading the plan; a teacher taking over later in the quarter reads it now and edits it from the plan's date. Handbook `07`, Who sees a plan; `01`, the assistant line.
+- Tests: `plan-scope.test.ts`, `journal-owners.test.ts` (`ownersBetween`), and the route tests that read through the profile, rewritten to a colleague being refused or to the teacher owning the journal through a published load row (`plans`, `plan-requests`, `plan-follow`, `plan-delivery`, `plan-codes-copies`, `scope-refusals`, `assistant-teacher`, `assistant-helpers`).
+- Left out: the spec text. `docs/spec/09-lesson-plans.md` and `docs/spec/edge-cases/lesson-plans.md` still name the reading by profile and the copy from another teacher; the owner runs `/spec-change` with the wording in the report.
+
+The next sessions must know:
+
+- `planReachOf` takes the quarter's owners (`quarterOwnersOf`, or `ownersBetween` over facts already read); a new reader of plans passes them. Reading a plan is no longer a reason to reach a write route's later refusals: a test of such a refusal makes the teacher the owner (a published load row) or uses a whole-branch role.
+
 ## 4 December 2026: Student absences of every class at once (task 11.49)
 
 - Built: `GET /api/journal/student-absences` without `classId` reads every class the reader may read in one read (whole readers: every class of the branch whose memberships meet the dates; a Tutor or Class teacher: own classes in force now; one own class: that class, as before). Each day carries the class of that date's membership (`class: { id, name, grade }`), and `canEdit` is decided per day. The page opens on **All classes** (field **Classes**), with a Class column and a Class filter under All classes. Handbook `06`, Student absences.

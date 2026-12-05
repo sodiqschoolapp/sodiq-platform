@@ -69,7 +69,7 @@ function useJournalPart(lesson: ViewLesson | null) {
   });
   // "Open the journal" follows the journal page's own read (approval correction 2 of task 11.42):
   // the card also answers readers the journal page refuses (the lesson's teacher who holds no
-  // Teacher role, a Teacher who reads plans of the subject and grade by profile); the link shows
+  // Teacher role, a Teacher who owned the plan earlier in the quarter); the link shows
   // only when the journal's read of the lesson's quarter answers and holds the lesson.
   const grid = useQuery({
     ...journalGridQuery(branchId, journalId ?? '', card.data?.plan.quarterId ?? null),
