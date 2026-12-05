@@ -108464,7 +108464,7 @@ export interface operations {
                                 /** @enum {string} */
                                 colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
                             };
-                            quarters: {
+                            quarters: ({
                                 /** Format: uuid */
                                 quarterId: string;
                                 /** @enum {string} */
@@ -108480,7 +108480,7 @@ export interface operations {
                                     minimumClassworks: number;
                                     minimumHomeworks: number;
                                 } | null;
-                            }[];
+                            } | null)[];
                         }[];
                     };
                 };

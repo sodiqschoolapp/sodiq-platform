@@ -63,8 +63,7 @@ import { withoutTutorWorkForKey } from '../access/key-tutor-work.js';
  * area `plans`. The route decides the scope of every request
  * (`plan-scope.ts`): every plan of the branch for the Super Admin, the
  * Principal and the Academic Vice Principal, own subjects for the Head
- * Teachers, own plans and the subject and grade of the profile for the
- * Teacher, 403 `plan_scope` otherwise; only the owner writes.
+ * Teachers, own plans only for the Teacher (the owner, 5 December 2026), 403 `plan_scope` otherwise; only the owner writes.
  */
 @Controller('plans')
 export class PlansController {

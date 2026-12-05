@@ -258,7 +258,13 @@ function CopyDialog({ plan, onClose }: { plan: Plan; onClose: () => void }) {
     quarters.find((one) => one.number === ownNumber)?.id ??
     quarters[0]?.id ??
     '';
-  const sources = (list.data?.plans ?? []).filter((one) => one.subject.id === plan.subject.id);
+  // The owner, 5 December 2026: a teacher reads own plans only; a quarter the reader may not read
+  // is `null` in the list, so a source is offered for the quarters it may be read in.
+  const sources = (list.data?.plans ?? []).filter(
+    (one) =>
+      one.subject.id === plan.subject.id &&
+      one.quarters.some((entry) => entry !== null && entry.quarterId === quarterId),
+  );
   const form = useRecordForm<'source' | 'part', PlanCopy>({
     // The branch of a copy from a plan (task 11.18): an issue of the union would name no field.
     schema: planCopySchema.options[0],
@@ -325,6 +331,21 @@ function CopyDialog({ plan, onClose }: { plan: Plan; onClose: () => void }) {
                   form.bind('source').onChange({ target: { value: '' } });
                 }}
               />
+              {quarters.length > 0 && (
+                <SelectField
+                  label={t('plans.share.copyQuarter')}
+                  options={quarters.map((one) => ({
+                    value: one.id,
+                    label: t('plans.page.quarter', { number: one.number }),
+                  }))}
+                  name="quarter"
+                  value={quarterId}
+                  onChange={(event) => {
+                    setQuarter(event.target.value);
+                    form.bind('source').onChange({ target: { value: '' } });
+                  }}
+                />
+              )}
               {sources.length === 0 ? (
                 <EmptyState text={t('plans.share.copyNone')} />
               ) : (
@@ -336,18 +357,6 @@ function CopyDialog({ plan, onClose }: { plan: Plan; onClose: () => void }) {
                       ...sources.map((one) => ({ value: one.journalId, label: one.unit.name })),
                     ]}
                     {...form.bind('source')}
-                  />
-                  <SelectField
-                    label={t('plans.share.copyQuarter')}
-                    options={quarters.map((one) => ({
-                      value: one.id,
-                      label: t('plans.page.quarter', { number: one.number }),
-                    }))}
-                    name="quarter"
-                    value={quarterId}
-                    onChange={(event) => {
-                      setQuarter(event.target.value);
-                    }}
                   />
                   <SelectField
                     label={t('plans.share.copyPart')}

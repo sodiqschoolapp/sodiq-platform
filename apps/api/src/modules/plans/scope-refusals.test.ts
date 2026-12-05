@@ -225,23 +225,10 @@ describe('the limits inside the plan routes (task 10.3a)', () => {
   }
 
   /** A Head Teacher and a Senior Head Teacher of another subject, each in the branch of the scene. */
-  async function outsiders(x: Scene, input: { profile?: boolean } = {}) {
+  async function outsiders(x: Scene) {
     const make = async (role: 'head_teacher' | 'senior_head_teacher') => {
       const browser = await account();
       const otherSubject = await load.classes.subject({ grades: [7], journalType: 'graded' });
-      if (input.profile === true) {
-        // A teacher of the branch with the scene's subject and grade in the profile: reads its
-        // plans by the profile, so the report's own subject limit is what keeps them out.
-        await load.teacher(x.s.branch, {
-          subjects: [{ subject: x.s.subject, grades: [7] }],
-          accountId: browser.account.id,
-        });
-        await t.kit.giveRole(browser.account.id, {
-          role: 'teacher',
-          branchId: x.s.branch,
-          validFrom: VALID_FROM,
-        });
-      }
       await t.kit.giveRole(browser.account.id, {
         role,
         ...(role === 'head_teacher' ? { branchId: x.s.branch } : {}),
@@ -372,10 +359,12 @@ describe('the limits inside the plan routes (task 10.3a)', () => {
     expect(await rowsOf(x.s.branch)).toEqual(before);
   });
 
-  it('gives a Head Teacher and a Senior Head Teacher of another subject who read the plan by the profile none of its progress, its requests or its report files', async () => {
+  it('gives the owner of the plan, as the Head Teacher and then also the Senior Head Teacher of another subject, none of its progress, its requests or its report files', async () => {
     const x = await scene();
     const asked = await askOf(x);
-    const other = await outsiders(x, { profile: true });
+    // The owner, 5 December 2026: a teacher reads own plans only, so the reader who reads the plan
+    // through another role is its owner (a Teacher), given a post of another subject; the report's
+    // own subject limit is what keeps the plan out.
     const subject = await t.database.migrator
       .selectFrom('subjects')
       .select('name_en')
@@ -428,23 +417,31 @@ describe('the limits inside the plan routes (task 10.3a)', () => {
       expect(own.journals).toContain(x.journal);
       expect(own.requests).toEqual([asked.id]);
       expect(own.files.every((text) => text.includes(subject.name_en))).toBe(true);
-      for (const browser of [other.head, other.senior]) {
-        // The reader reads the plan itself by the profile (a Teacher of the branch).
+    });
+    for (const role of ['head_teacher', 'senior_head_teacher'] as const) {
+      await t.kit.giveRole(x.owner.account.id, {
+        role,
+        ...(role === 'head_teacher' ? { branchId: x.s.branch } : {}),
+        subjectIds: [await load.classes.subject({ grades: [7], journalType: 'graded' })],
+        validFrom: VALID_FROM,
+      });
+      await at(THURSDAY, async () => {
+        // The reader reads the plan itself as its owner (the Teacher assignment).
         ok(
           await send(
             'get',
             `/api/plans/journals/${x.journal}?quarterId=${x.q2}`,
             x.s.branch,
-            browser.cookie,
+            x.owner.cookie,
           ),
         );
-        const theirs = await reportsOf(browser);
+        const theirs = await reportsOf(x.owner);
         expect(theirs.journals).not.toContain(x.journal);
         expect(theirs.otherSubjects).toBeGreaterThanOrEqual(2);
-        expect(theirs.requests).toEqual([]);
+        expect(theirs.requests, role).toEqual([]);
         for (const text of theirs.files) expect(text).not.toContain(subject.name_en);
-      }
-    });
+      });
+    }
   });
 
   it('shows a teacher who does not own the plan none of its requests under "mine", and a Senior Head Teacher of another subject none under "deciding"', async () => {
@@ -462,8 +459,9 @@ describe('the limits inside the plan routes (task 10.3a)', () => {
       );
     expect(await list(x.owner, 'mine')).toEqual([asked.id]);
     expect(await list(x.senior, 'deciding')).toEqual([asked.id]);
-    // The spare teacher reads the plan by the profile, and does not own it.
-    ok(
+    // The spare teacher of the subject and grade does not own the plan, and reads none of it (the
+    // owner, 5 December 2026: a teacher reads own plans only).
+    refused(
       await at(THURSDAY, async () =>
         send(
           'get',

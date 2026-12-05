@@ -59,31 +59,58 @@ const journalOf = (grades: readonly number[]): JournalRow => ({
   quarters: [],
 });
 
-// Task 7.1a, decision 2: edge/lesson-plans, "Who may read a plan?"; 09, "A group of
-// two grades ... is readable by teachers who have the subject and either grade in
-// their profile".
+// Task 7.1a, decision 2: edge/lesson-plans, "Who may read a plan?". The owner, 5 December
+// 2026: a teacher sees own plans only (a plan of a journal they own on some day of its quarter),
+// not a colleague's of the same subject and grade.
 describe('who reads and writes a plan', () => {
   it('lets the owner read and write, with the Teacher assignment', () => {
-    expect(planReachOf(readerOf([assignment('teacher')]), journalOf([7]), ME)).toEqual({
+    expect(planReachOf(readerOf([assignment('teacher')]), journalOf([7]), ME, [ME])).toEqual({
       read: true,
       edit: true,
       assignmentId: 'teacher-assignment',
     });
   });
 
-  it('lets a teacher with the subject and either grade of a two-grade group read, not write', () => {
+  it("refuses a teacher another teacher's plan, also with the subject and both grades in the profile", () => {
     const journal = journalOf([7, 8]);
-    for (const grades of [[7], [8], [8, 9]]) {
+    for (const grades of [[7], [8], [7, 8], [8, 9], [9]]) {
       expect(
-        planReachOf(readerOf([assignment('teacher')], { [SUBJECT]: grades }), journal, SOMEONE),
+        planReachOf(readerOf([assignment('teacher')], { [SUBJECT]: grades }), journal, SOMEONE, [
+          SOMEONE,
+        ]),
+        grades.join(','),
+      ).toEqual({ read: false, edit: false, assignmentId: null });
+    }
+    // Under a vacancy with nobody acting, a teacher of the subject and grade reads none either.
+    expect(
+      planReachOf(readerOf([assignment('teacher')], { [SUBJECT]: [7] }), journal, null, []).read,
+    ).toBe(false);
+  });
+
+  it('lets a teacher who owns the journal on another day of the quarter read its plan, not write it', () => {
+    // The earlier teacher after a change, or the next one before their first lesson
+    // (09, "The teacher of the class changes": "The part taught earlier stays readable").
+    for (const ownerId of [SOMEONE, null]) {
+      expect(
+        planReachOf(readerOf([assignment('teacher')]), journalOf([7]), ownerId, [SOMEONE, ME]),
       ).toEqual({ read: true, edit: false, assignmentId: null });
     }
+    // Without a Teacher assignment an owner on another day reads nothing by it.
     expect(
-      planReachOf(readerOf([assignment('teacher')], { [SUBJECT]: [9] }), journal, SOMEONE).read,
+      planReachOf(readerOf([assignment('head_teacher', [OTHER])]), journalOf([7]), SOMEONE, [
+        SOMEONE,
+        ME,
+      ]).read,
     ).toBe(false);
-    expect(
-      planReachOf(readerOf([assignment('teacher')], { [OTHER]: [7, 8] }), journal, SOMEONE).read,
-    ).toBe(false);
+  });
+
+  it("lets a teacher who is also the Head Teacher of the subject read a colleague's plan as the Head Teacher", () => {
+    const reader = readerOf([assignment('teacher'), assignment('head_teacher', [SUBJECT])]);
+    expect(planReachOf(reader, journalOf([7]), SOMEONE, [SOMEONE])).toEqual({
+      read: true,
+      edit: false,
+      assignmentId: null,
+    });
   });
 
   it('lets the Head Teachers of the subject and the whole-branch roles read, and nobody without a Teacher assignment write', () => {
@@ -95,18 +122,21 @@ describe('who reads and writes a plan', () => {
       [assignment('principal')],
       [assignment('academic_vice_principal')],
     ]) {
-      expect(planReachOf(readerOf(roles), journal, SOMEONE), roles[0]?.role).toEqual({
+      expect(planReachOf(readerOf(roles), journal, SOMEONE, [SOMEONE]), roles[0]?.role).toEqual({
         read: true,
         edit: false,
         assignmentId: null,
       });
     }
     expect(
-      planReachOf(readerOf([assignment('head_teacher', [OTHER])]), journal, SOMEONE).read,
+      planReachOf(readerOf([assignment('head_teacher', [OTHER])]), journal, SOMEONE, [SOMEONE])
+        .read,
     ).toBe(false);
-    expect(planReachOf(readerOf([assignment('tutor')]), journal, SOMEONE).read).toBe(false);
+    expect(planReachOf(readerOf([assignment('tutor')]), journal, SOMEONE, [SOMEONE]).read).toBe(
+      false,
+    );
     // Nobody owns it under a vacancy with nobody acting.
-    expect(planReachOf(readerOf([assignment('teacher')]), journal, null).edit).toBe(false);
+    expect(planReachOf(readerOf([assignment('teacher')]), journal, null, []).edit).toBe(false);
   });
 });
 

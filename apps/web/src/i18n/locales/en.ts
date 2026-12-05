@@ -8484,7 +8484,7 @@ export const en = {
       copyAll: 'All items',
       copyRemaining: 'Only items of lessons not yet held',
       copyChoose: 'Choose a plan.',
-      copyNone: 'No plan of this subject and grade in that year.',
+      copyNone: 'None of your plans of this subject in that quarter.',
       copySend: 'Copy',
       back: 'Back',
       copiedFrom: 'Copied from another plan',

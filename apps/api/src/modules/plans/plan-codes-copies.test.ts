@@ -371,9 +371,10 @@ describe('codes go with every copy of plan items (task 11.27)', () => {
     });
   });
 
-  it('copies the codes from another teacher while off: hidden, then shown unchanged when on', async () => {
-    // The other class is another teacher's; its plan was written while the codes were on.
-    const x = await scene();
+  it('copies the codes from another class while off: hidden, then shown unchanged when on', async () => {
+    // The other class is the teacher's own (a teacher copies own plans only, the owner,
+    // 5 December 2026); its plan was written while the codes were on.
+    const x = await scene({ shared: true });
     const source = await seedItem(x.s.branch, x.other, x.q2, 1);
     await as(x, async (api) => {
       ok(await copy(api, x, x.journal, { journalId: x.other, quarterId: x.q2 }));
@@ -424,8 +425,21 @@ describe('codes go with every copy of plan items (task 11.27)', () => {
         .executeTakeFirstOrThrow()
     ).id;
     const source = await seedItem(branch, lastJournal, lastQuarter, 1);
+    // Last year's published timetable, whose row of the class names the teacher once the scene
+    // has made them: the teacher's own plan of last year (the owner, 5 December 2026).
+    const lastVersion = await load.version(branch, lastYear, {
+      startsOn: '2025-09-08',
+      status: 'published',
+    });
     await load.classes.setYear(lastYear, 'closed');
     const x = await scene({ branch, subject });
+    await load.rowAsBefore({
+      branch_id: branch,
+      version_id: lastVersion,
+      class_id: lastClass,
+      subject_id: subject,
+      teacher_id: x.s.teacher.staffId,
+    });
     await switchCodes(subject, true);
     await as(x, async (api) => {
       ok(await copy(api, x, x.journal, { journalId: lastJournal, quarterId: lastQuarter }));

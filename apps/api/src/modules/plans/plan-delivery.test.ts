@@ -564,18 +564,19 @@ describe('plans in the journal', () => {
           expect(card.plan).toMatchObject({ edit: 'none', item: null });
         },
       );
-      // A teacher who reads the plan through the subject and grade of the profile (permission
-      // review 4), and the class's Tutor, read the card but are no way into the plan.
+      // A teacher with the subject and grade in the profile reads neither the journal nor the plan
+      // (the owner, 5 December 2026: a teacher reads own plans only), so not the card either.
       const colleague = await account();
       await load.teacher(s.branch, {
         subjects: [{ subject: s.subject, grades: [7] }],
         accountId: colleague.account.id,
       });
       await as(colleague, s.branch, teacherIn(s), async (calls) => {
-        const card = await cardOf(calls, s.second);
-        expect(card.whole).toBe(true);
-        expect(card.plan).toMatchObject({ edit: 'none', item: null });
+        const refused = await calls.get(`/api/journal/lessons/${s.second}/card`);
+        expect(refused.status).toBe(403);
+        expect(codeOf(refused)).toBe('journal_scope');
       });
+      // The class's Tutor reads the card but is no way into the plan.
       const tutor = await account();
       await as(tutor, s.branch, [{ role: 'tutor', branchId: s.branch }], () => Promise.resolve());
       const assignment = await t.database.migrator

@@ -221,6 +221,23 @@ describe('Lesson plans', () => {
     expect(screen.queryByRole('radiogroup')).toBeNull();
   });
 
+  // The owner, 5 December 2026: a quarter the teacher may not read is `null` and shows no state.
+  it('shows no state for a quarter the teacher may not read', async () => {
+    const [first] = LIST.plans;
+    if (first === undefined) throw new Error('A plan.');
+    const list: PlanList = {
+      ...LIST,
+      plans: [{ ...first, quarters: [first.quarters[0] ?? null, null] }],
+    };
+    open({ routes: { 'GET /api/plans': () => json(list) } });
+    await waitFor(() => {
+      expect(rows()).toHaveLength(1);
+    });
+    const cells = [...(rows()[0]?.querySelectorAll('td') ?? [])].map((cell) => cell.textContent);
+    expect(cells.some((text) => text?.includes('2 rows without a topic'))).toBe(true);
+    expect(cells.some((text) => text?.includes(en.plans.state.not_started))).toBe(false);
+  });
+
   // Owner, 4 December 2026: the plan windows and the masters are not offered to a teacher for
   // now ("it distracts them"); a Head Teacher keeps both links.
   it('offers the plan windows and the masters to a Head Teacher, not to a teacher', async () => {
@@ -660,6 +677,10 @@ describe('Lesson plans', () => {
       });
       fireEvent.click(await screen.findByRole('button', { name: en.plans.share.copy }));
       const form = await screen.findByRole('form', { name: en.plans.share.copyTitle });
+      fireEvent.change(
+        await within(form).findByRole('combobox', { name: en.plans.share.copyQuarter }),
+        { target: { value: Q2 } },
+      );
       const source = await within(form).findByRole('combobox', { name: en.plans.share.copySource });
       expect([...source.querySelectorAll('option')].map((option) => option.textContent)).toEqual([
         en.plans.share.chooseOption,
@@ -667,9 +688,6 @@ describe('Lesson plans', () => {
         'English A',
       ]);
       fireEvent.change(source, { target: { value: uid(2) } });
-      fireEvent.change(within(form).getByRole('combobox', { name: en.plans.share.copyQuarter }), {
-        target: { value: Q2 },
-      });
       fireEvent.change(within(form).getByRole('combobox', { name: en.plans.share.copyPart }), {
         target: { value: 'remaining' },
       });
@@ -684,6 +702,46 @@ describe('Lesson plans', () => {
       await waitFor(() => {
         expect(screen.queryByRole('form', { name: en.plans.share.copyTitle })).toBeNull();
       });
+    });
+
+    // The owner, 5 December 2026: a teacher reads own plans only; a quarter the teacher may not
+    // read is `null` in the list, and that source is not offered for it.
+    it('offers a source only for the quarters the teacher may read, and says when there is none', async () => {
+      const [first, second] = LIST.plans;
+      if (first === undefined || second === undefined) throw new Error('Two plans.');
+      const list: PlanList = {
+        ...LIST,
+        plans: [
+          { ...first, quarters: [first.quarters[0] ?? null, null] },
+          { ...second, quarters: [null, second.quarters[1] ?? null] },
+        ],
+      };
+      open({ path: `/plans/${JOURNAL}`, routes: { 'GET /api/plans': () => json(list) } });
+      fireEvent.click(await screen.findByRole('button', { name: en.plans.share.copy }));
+      const form = await screen.findByRole('form', { name: en.plans.share.copyTitle });
+      const quarter = await within(form).findByRole('combobox', {
+        name: en.plans.share.copyQuarter,
+      });
+      const offered = () =>
+        [
+          ...within(form)
+            .getByRole('combobox', { name: en.plans.share.copySource })
+            .querySelectorAll('option'),
+        ].map((option) => option.textContent);
+      // The plan's own quarter (1) first: only 7 Oxford is read in it.
+      expect(offered()).toEqual([en.plans.share.chooseOption, '7 Oxford']);
+      fireEvent.change(quarter, { target: { value: Q2 } });
+      await waitFor(() => {
+        expect(offered()).toEqual([en.plans.share.chooseOption, 'English A']);
+      });
+      // A list with no plan the teacher reads in the quarter says so.
+      const none: PlanList = { ...list, plans: [{ ...first, quarters: [null, null] }] };
+      cleanup();
+      open({ path: `/plans/${JOURNAL}`, routes: { 'GET /api/plans': () => json(none) } });
+      fireEvent.click(await screen.findByRole('button', { name: en.plans.share.copy }));
+      const empty = await screen.findByRole('form', { name: en.plans.share.copyTitle });
+      expect(await within(empty).findByText(en.plans.share.copyNone)).toBeDefined();
+      expect(within(empty).queryByRole('combobox', { name: en.plans.share.copySource })).toBeNull();
     });
 
     it('links the plan a copied item came from', async () => {

@@ -8559,7 +8559,7 @@ export const uz: Texts<'one' | 'other'> = {
       copyAll: 'Barcha mavzular',
       copyRemaining: 'Faqat hali oʻtilmagan darslar mavzulari',
       copyChoose: 'Rejani tanlang.',
-      copyNone: 'Bu yilda shu fan va sinf darajasi boʻyicha reja yoʻq.',
+      copyNone: 'Bu chorakda shu fan boʻyicha rejangiz yoʻq.',
       copySend: 'Nusxa olish',
       back: 'Orqaga',
       copiedFrom: 'Boshqa rejadan nusxa olingan',

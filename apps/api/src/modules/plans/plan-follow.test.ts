@@ -6,6 +6,8 @@ import {
   calendarPreviewSchema,
   planItemSchema,
   planLessonItemSchema,
+  planListSchema,
+  planRequestsSchema,
   planSchema,
   publishCheckSchema,
   quartersPreviewSchema,
@@ -663,7 +665,19 @@ describe('plan items follow the timetable', () => {
         }
       }
     });
-    const plan = await planOf(x);
+    // Read as the Head Teacher of the subject: the teacher owns no lesson of the quarter any more
+    // and reads none of it (the owner, 5 December 2026: a teacher reads own plans only).
+    const plan = await at(START, async () =>
+      planSchema.parse(
+        ok(
+          await get(
+            `/api/plans/journals/${x.journal}?quarterId=${x.q2}`,
+            x.s.branch,
+            x.head.cookie,
+          ),
+        ).body,
+      ),
+    );
     expect(plan.rows).toEqual([]);
     expect(laid(plan).notCovered).toEqual(['Topic 1', 'Topic 2']);
     expect(plan.closed).toBe(true);
@@ -677,12 +691,13 @@ describe('plan items follow the timetable', () => {
         base: { topic: 'Topic 1', objectives: '', links: [], classworks: [], homeworks: [] },
         values: values('Changed'),
       });
-    expect(saved.status).toBe(409);
-    expect(codeOf(saved)).toBe('plan_closed');
-    // A reader who does not own it is told it is closed too (permission review, should-fix 4).
+    expect(saved.status).toBe(403);
+    expect(codeOf(saved)).toBe('plan_scope');
+    // A reader who does not own it is told it is closed (permission review, should-fix 4): the
+    // Super Admin, whom the table lets edit plans and who owns none.
     const read = await request(t.kit.server)
       .put(`/api/plans/items/${first?.id ?? ''}`)
-      .set('Cookie', x.spare.cookie)
+      .set('Cookie', t.admin)
       .set(BRANCH_HEADER, x.s.branch)
       .send({
         base: { topic: 'Topic 1', objectives: '', links: [], classworks: [], homeworks: [] },
@@ -734,6 +749,102 @@ describe('plan items follow the timetable', () => {
       expect(await noticesOf(x.spare.account.id, 'plans.followed')).toEqual([
         { requested: await unitOf(x), moved: '—' },
       ]);
+    });
+
+    // The owner, 5 December 2026: a teacher reads own plans only, a plan of a journal they own on
+    // some day of its quarter. The earlier teacher reads the quarters they taught in, never a state
+    // of a quarter the new teacher owns on every day of, never the new teacher's requests, and none
+    // of the owner's routes (permission review of the change, must-fixes 1 and 2).
+    it('lets the earlier teacher read the quarters they taught in, without the new teacher’s requests, and refuses them the owner’s routes', async () => {
+      const x = await scene();
+      await fill(x, [1, 2, 3]);
+      await publishWith(x, '2026-11-16', async (draft, rows) => {
+        for (const row of rows) {
+          if (row.class_id === x.s.classId) {
+            await t.database.migrator
+              .updateTable('teaching_load_rows')
+              .set({ teacher_id: x.s.spareTeacher.staffId })
+              .where('id', '=', row.id)
+              .execute();
+          }
+          await placeAt(x, draft, row.id, 1);
+        }
+      });
+      const send = (method: 'get' | 'post', path: string, cookie: string, body?: object) =>
+        at(THURSDAY, async () => {
+          const call = request(t.kit.server)
+            [method](path)
+            .set('Cookie', cookie)
+            .set(BRANCH_HEADER, x.s.branch);
+          return body === undefined ? call : call.send(body);
+        });
+      // The list: the quarters before and of the change are the earlier teacher's; the later ones
+      // are the new teacher's on every day, and answer no state.
+      const listed = (cookie: string) =>
+        send('get', '/api/plans', cookie).then((answer) => {
+          const list = planListSchema.parse(ok(answer).body);
+          const row = list.plans.find((one) => one.journalId === x.journal);
+          return list.quarters.map((quarter, index) => [
+            quarter.number,
+            row === undefined ? 'unlisted' : row.quarters[index] === null ? 'none' : 'state',
+          ]);
+        });
+      expect(await listed(x.owner.cookie)).toEqual([
+        [1, 'state'],
+        [2, 'state'],
+        [3, 'none'],
+        [4, 'none'],
+      ]);
+      expect(await listed(x.spare.cookie)).toEqual([
+        [1, 'none'],
+        [2, 'state'],
+        [3, 'state'],
+        [4, 'state'],
+      ]);
+      // The window of the quarter ends on 20 November, so the prepared request can be sent.
+      await t.database.migrator
+        .updateTable('lesson_plan_windows')
+        .set({ end_date: '2026-11-20', ends_at: new Date('2026-11-20T23:59:59.999+05:00') })
+        .where('quarter_id', '=', x.q2)
+        .execute();
+      // The new teacher sends the prepared request: they and nobody else of the two see it.
+      const path = `/api/plans/journals/${x.journal}`;
+      ok(await send('post', `${path}/requests/prepared`, x.spare.cookie, { quarterId: x.q2 }));
+      const planOfReader = async (cookie: string) =>
+        planSchema.parse(ok(await send('get', `${path}?quarterId=${x.q2}`, cookie)).body);
+      const theirs = await planOfReader(x.spare.cookie);
+      expect(theirs.requests).toHaveLength(1);
+      const earlier = await planOfReader(x.owner.cookie);
+      expect(earlier.canEdit).toBe(false);
+      expect(earlier.requests).toEqual([]);
+      const mine = async (cookie: string) =>
+        planRequestsSchema
+          .parse(ok(await send('get', '/api/plans/requests?view=mine', cookie)).body)
+          .requests.map((one) => one.id);
+      expect(await mine(x.spare.cookie)).toEqual(
+        expect.arrayContaining(theirs.requests.map((one) => one.id)),
+      );
+      expect(await mine(x.owner.cookie)).toEqual([]);
+      // The owner's routes refuse the earlier teacher, who reads the plan and does not own it.
+      const refusals = [
+        await send('post', `${path}/requests`, x.owner.cookie, {
+          quarterId: x.q2,
+          kind: 'text',
+          lessonIds: [earlier.rows.at(-1)?.lessonId ?? ''],
+          reason: 'Mine',
+        }),
+        await send('post', `${path}/requests/prepared`, x.owner.cookie, { quarterId: x.q2 }),
+        await send('post', `${path}/items`, x.owner.cookie, {
+          quarterId: x.q2,
+          position: 8,
+          lessonId: earlier.rows.at(-1)?.lessonId ?? '',
+          values: values('Mine'),
+        }),
+      ];
+      for (const answer of refusals) {
+        expect(answer.status, JSON.stringify(answer.body)).toBe(403);
+        expect(codeOf(answer)).toBe('plan_scope');
+      }
     });
 
     it('prepares the request for the new teacher when the publish also moves the lessons to another time (code review must-fix 2)', async () => {
@@ -938,7 +1049,6 @@ describe('plan items follow the timetable', () => {
       });
       const readers = [
         x.owner.cookie,
-        x.spare.cookie,
         x.head.cookie,
         t.admin,
         (await role(x, { role: 'principal' })).cookie,
@@ -946,6 +1056,9 @@ describe('plan items follow the timetable', () => {
       ];
       const refused = [
         outsider.cookie,
+        // A teacher of the subject and grade who does not own the plan (the owner, 5 December
+        // 2026: a teacher reads own plans only).
+        x.spare.cookie,
         (await role(x, { role: 'head_teacher', subjectIds: [otherSubject] })).cookie,
       ];
       await at(START, async () => {
@@ -1471,6 +1584,26 @@ describe('plan items follow the timetable', () => {
           .executeTakeFirstOrThrow()
       ).id;
 
+    /**
+     * Makes the scene's teacher the owner of a journal from a published version's start: a load
+     * row of that version, written as a fixture (a teacher reads own plans only, the owner,
+     * 5 December 2026).
+     */
+    const ownedBy = (
+      x: Shared,
+      unit: { classId: string } | { groupId: string },
+      subject: string,
+      version = x.s.version,
+      branch = x.s.branch,
+    ) =>
+      load.rowAsBefore({
+        branch_id: branch,
+        version_id: version,
+        ...('classId' in unit ? { class_id: unit.classId } : { group_id: unit.groupId }),
+        subject_id: subject,
+        teacher_id: x.s.teacher.staffId,
+      });
+
     it('shares a plan: each class lays the items on its own lessons, an edit applies to both, and the plan screen shows where each class is', async () => {
       const x = await sharedScene();
       const [first] = await fillIn(x, x.journal, [1, 2, 3]);
@@ -1623,8 +1756,12 @@ describe('plan items follow the timetable', () => {
           .set({ grade: 7 })
           .where('id', '=', x.s.otherClass)
           .execute();
-        const group = await load.classes.group(x.s.branch, x.s.year, x.s.subject, [x.s.otherClass]);
+        // The teacher's own group, of a class of its own: the other class is taught whole (a
+        // teacher reads own plans only, the owner, 5 December 2026).
+        const groupClass = await load.classes.schoolClass(x.s.branch, x.s.year, { grade: 7 });
+        const group = await load.classes.group(x.s.branch, x.s.year, x.s.subject, [groupClass]);
         const groupJournal = await journalFor(x, { groupId: group });
+        await ownedBy(x, { groupId: group }, x.s.subject);
         refused(
           await post(`/api/plans/journals/${x.journal}/share`, x.s.branch, x.owner.cookie, {
             quarterId: x.q2,
@@ -1640,12 +1777,15 @@ describe('plan items follow the timetable', () => {
             quarterId: x.q2,
             journalId: subjectJournal,
           });
-        // A journal the teacher may not read is told nothing of (permission review, must-fix 1).
-        refused(await shareSubject(), 403, 'plan_scope');
+        // A journal the teacher may not read is told nothing of (permission review, must-fix 1);
+        // the subject and grade in the profile read nothing (the owner, 5 December 2026).
         await t.database.migrator
           .insertInto('staff_subjects')
           .values({ staff_id: x.s.teacher.staffId, subject_id: otherSubject, grades: [7] })
           .execute();
+        refused(await shareSubject(), 403, 'plan_scope');
+        // Once the teacher teaches that subject to the class, the refusal names the subject.
+        await ownedBy(x, { classId: x.s.otherClass }, otherSubject);
         refused(await shareSubject(), 409, 'plan_share_subject');
         refused(
           await post(`/api/plans/journals/${x.journal}/share`, x.s.branch, x.owner.cookie, {
@@ -1709,17 +1849,17 @@ describe('plan items follow the timetable', () => {
           }
         });
         const path = `/api/plans/journals/${x.journal}`;
-        refused(await shareOf(x), 409, 'plan_closed');
+        // The teacher owns no lesson of the quarter in the class any more and reads none of its
+        // plan (the owner, 5 December 2026); a reader who owns none is told it is closed: the
+        // Super Admin, whom the table lets edit plans.
+        refused(await shareOf(x), 403, 'plan_scope');
+        refused(await shareOf(x, t.admin), 409, 'plan_closed');
         refused(
-          await post(`${path}/separate`, x.s.branch, x.owner.cookie, { quarterId: x.q2 }),
+          await post(`${path}/separate`, x.s.branch, t.admin, { quarterId: x.q2 }),
           409,
           'plan_closed',
         );
-        refused(
-          await post(`${path}/copy`, x.s.branch, x.owner.cookie, copyBody),
-          409,
-          'plan_closed',
-        );
+        refused(await post(`${path}/copy`, x.s.branch, t.admin, copyBody), 409, 'plan_closed');
         const y = await sharedScene();
         await fillIn(y, y.journal, [1]);
         ok(await shareOf(y));
@@ -1982,8 +2122,17 @@ describe('plan items follow the timetable', () => {
             })
             .execute();
         }
+        // Last year's published timetable, whose row of the class names the teacher once the
+        // scene has made them (the owner, 5 December 2026: a teacher copies own plans only).
+        const lastVersion = await load.version(branch, lastYear, {
+          startsOn: '2025-09-08',
+          status: 'published',
+        });
         await load.classes.setYear(lastYear, 'closed');
         const x = await sharedScene(branch, subject);
+        // Nobody's plan last year: the teacher reads none of it.
+        refused(await copyOf(x, lastJournal, 'all', START, lastQuarter), 403, 'plan_scope');
+        await ownedBy(x, { classId: lastClass }, subject, lastVersion, branch);
         const plan = planSchema.parse(
           ok(await copyOf(x, lastJournal, 'all', START, lastQuarter)).body,
         );
@@ -1991,7 +2140,7 @@ describe('plan items follow the timetable', () => {
         expect(laid(plan).rows['2026-11-16']).toBe('Ratios');
       });
 
-      it('refuses a plan with items on lessons not yet held, the same plan, another subject or grade, and a plan the reader may not read', async () => {
+      it("refuses a plan with items on lessons not yet held, the same plan, another subject or grade, and a plan the reader may not read (another teacher's)", async () => {
         const x = await sharedScene();
         await fillIn(x, x.other, [1]);
         await fillIn(x, x.journal, [5]);
@@ -2004,28 +2153,26 @@ describe('plan items follow the timetable', () => {
         const eighth = await load.classes.schoolClass(z.s.branch, z.s.year, { grade: 8 });
         const otherSubject = await load.classes.subject({ grades: [7] });
         const unreadSubject = await journalFor(z, { classId: z.s.otherClass }, otherSubject);
-        // Unread: neither the subject nor its grade is in the teacher's profile.
+        // Unread: another teacher's plan, also with its subject in the teacher's profile (the
+        // owner, 5 December 2026: a teacher reads own plans only).
+        await t.database.migrator
+          .insertInto('staff_subjects')
+          .values({ staff_id: z.s.teacher.staffId, subject_id: otherSubject, grades: [7] })
+          .execute();
         refused(await copyOf(z, unreadSubject, 'all'), 403, 'plan_scope');
         await t.database.migrator
           .updateTable('subjects')
           .set({ grades: [7, 8] })
           .where('id', '=', z.s.subject)
           .execute();
-        await t.database.migrator
-          .updateTable('staff_subjects')
-          .set({ grades: [7, 8] })
-          .where('staff_id', '=', z.s.teacher.staffId)
-          .execute();
-        await t.database.migrator
-          .insertInto('staff_subjects')
-          .values({ staff_id: z.s.teacher.staffId, subject_id: otherSubject, grades: [7] })
-          .execute();
+        // Once the teacher teaches those classes (own plans), the refusals name the subject and
+        // the grade.
+        await ownedBy(z, { classId: z.s.otherClass }, otherSubject);
         refused(await copyOf(z, unreadSubject, 'all'), 409, 'plan_copy_subject');
-        refused(
-          await copyOf(z, await journalFor(z, { classId: eighth }), 'all'),
-          409,
-          'plan_copy_grade',
-        );
+        const eighthJournal = await journalFor(z, { classId: eighth });
+        refused(await copyOf(z, eighthJournal, 'all'), 403, 'plan_scope');
+        await ownedBy(z, { classId: eighth }, z.s.subject);
+        refused(await copyOf(z, eighthJournal, 'all'), 409, 'plan_copy_grade');
       });
     });
 

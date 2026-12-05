@@ -554,8 +554,9 @@ describe('the helpers of the assistant (task 11.23)', () => {
           calls({ name: DRAFT_PLAN_UNIT, args: { journalId: other, count: 3 } }),
           answer('No.'),
         ]);
-        // Another teacher's plan of the subject is readable (`09`), never writable: no row, no item tool.
-        expect(given(model, DRAFT_PLAN_UNIT)).toMatchObject({ canEdit: false, rows: [] });
+        // Another teacher's plan of the subject is not read (the owner, 5 December 2026: a teacher
+        // reads own plans only): no row, no item tool.
+        expect(given(model, DRAFT_PLAN_UNIT)).toEqual({ error: 'plan_scope' });
       });
 
       it('proposes what the proposal\u2019s limit holds of a larger unit and offers Continue', async () => {

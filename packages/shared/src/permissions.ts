@@ -709,8 +709,9 @@ export const PERMISSIONS = freezeTable({
    * edge/lesson-plans, "Who may read a plan?": "The owner; teachers with the
    * same subject and grade in their profile; the subject's Head Teacher and
    * Senior Head Teacher; the Academic Vice Principal, Principal and Super
-   * Admin ... Only the owner edits." The route decides the scope for every
-   * request (`plan-scope.ts`); `edit` is the Teacher's, the plan's owner in
+   * Admin ... Only the owner edits." The owner, 5 December 2026: a teacher
+   * reads own plans only, no colleague's by the profile. The route decides the
+   * scope for every request (`plan-scope.ts`); `edit` is the Teacher's, the plan's owner in
    * the route, and the Super Admin's as the table holds for every area
    * (`checkTable`), which the route refuses with `plan_scope` as it owns no
    * plan. The Tutor reads topic and homework through the journal (8.8);

@@ -562,21 +562,27 @@ export const planListSchema = z.object({
       journalId: z.uuid(),
       unit: planUnitSchema,
       subject: planSubjectSchema,
-      /** In the order of `quarters`. */
+      /**
+       * In the order of `quarters`. `null`: the reader may not read the plan of that quarter (a
+       * teacher reads own plans only, the owner, 5 December 2026: a quarter whose journal another
+       * teacher owns on every day of it).
+       */
       quarters: z.array(
-        z.object({
-          quarterId: z.uuid(),
-          state: z.enum(PLAN_STATES),
-          rows: z.int().min(0),
-          /** Rows without a topic. */
-          empty: z.int().min(0),
-          /** Task 7.2. */
-          flag: z.enum(PLAN_FLAGS).nullable(),
-          /** Task 7.3: the plan's master has changes the plan can take (`09`: "master updated"). */
-          masterUpdated: z.boolean(),
-          /** Task 8.8: below the subject's minimum works once the window has ended. */
-          belowMinimum: planMinimumMarkSchema.nullable(),
-        }),
+        z
+          .object({
+            quarterId: z.uuid(),
+            state: z.enum(PLAN_STATES),
+            rows: z.int().min(0),
+            /** Rows without a topic. */
+            empty: z.int().min(0),
+            /** Task 7.2. */
+            flag: z.enum(PLAN_FLAGS).nullable(),
+            /** Task 7.3: the plan's master has changes the plan can take (`09`: "master updated"). */
+            masterUpdated: z.boolean(),
+            /** Task 8.8: below the subject's minimum works once the window has ended. */
+            belowMinimum: planMinimumMarkSchema.nullable(),
+          })
+          .nullable(),
       ),
     }),
   ),

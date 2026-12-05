@@ -73,6 +73,38 @@ export function ownerOn(
 }
 
 /**
+ * Everyone who owns the journal on some day of `[from, to]` (both included): the teacher of each
+ * run that meets the range, and under a vacancy each acting teacher in force on a day of it. The
+ * owner, 5 December 2026: a teacher reads the plans of own lessons only, the part taught earlier
+ * and a journal taken over later in the quarter included (`09`, "The teacher of the class
+ * changes": "The part taught earlier stays readable").
+ */
+export function ownersBetween(
+  runs: readonly OwnerRun[],
+  periods: readonly ActingPeriod[],
+  out: PersonOut,
+  from: string,
+  to: string,
+): string[] {
+  const found = new Set<string>();
+  for (const run of runs) {
+    if (run.from > to || (run.until !== null && run.until <= from)) continue;
+    if (!run.vacancy) {
+      found.add(run.teacherId);
+      continue;
+    }
+    // Under a vacancy the owner changes with the acting periods and who is out: day by day,
+    // over the part of the run inside the range only.
+    const last = run.until === null || addDays(run.until, -1) > to ? to : addDays(run.until, -1);
+    for (let day = run.from > from ? run.from : from; day <= last; day = addDays(day, 1)) {
+      const owner = ownerOn(runs, periods, out, day);
+      if (owner !== null && owner.kind !== 'none') found.add(owner.staffId);
+    }
+  }
+  return [...found];
+}
+
+/**
  * Decision 2: the first day of a period on which its journal's run no longer
  * names its vacancy (the fill date, when a fill made it so); `null` when the
  * vacancy holds every day of it (to the end of the last run, for an

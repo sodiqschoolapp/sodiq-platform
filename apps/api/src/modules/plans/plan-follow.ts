@@ -15,7 +15,12 @@ import { Audit } from '../audit/audit.service.js';
 import { journalRows, type JournalRow } from '../journal/journal-grid.query.js';
 import { teachingRoleOf, type TeachingRole } from '../notifications/notice-roles.js';
 import { Notifications, toEach } from '../notifications/notifications.service.js';
-import { ownerFactsOf, ownerOn, type OwnerFacts } from '../timetable/journal-owners.js';
+import {
+  ownerFactsOf,
+  ownerOn,
+  ownersBetween,
+  type OwnerFacts,
+} from '../timetable/journal-owners.js';
 import { lockJournals, movePlaces, planRows, planDateOf, type PlanQuarter } from './plan-read.js';
 import { planWindowsOn, storedWindowOf } from './plan-gate.js';
 import { clearUntouchedCopy } from './plan-copy-clear.js';
@@ -492,7 +497,14 @@ export class PlanFollow implements OnModuleInit {
           await planDateOf(transaction, branchId, plan.quarter, today),
         );
         const ownerId = owner === null || owner.kind === 'none' ? null : owner.staffId;
-        if (!planReachOf(reader, plan.journal, ownerId).read) continue;
+        const quarterOwners = ownersBetween(
+          facts.runs.get(plan.journal.id) ?? [],
+          facts.periods.get(plan.journal.id) ?? [],
+          facts.out,
+          plan.quarter.startDate,
+          plan.quarter.endDate,
+        );
+        if (!planReachOf(reader, plan.journal, ownerId, quarterOwners).read) continue;
         impacts.push(impactOf(one, now));
       }
     }

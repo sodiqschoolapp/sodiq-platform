@@ -1566,7 +1566,7 @@ describe('master plans', () => {
         ).body,
       );
       const listed = list.plans.find((one) => one.journalId === x.journal);
-      expect(listed?.quarters.find((one) => one.quarterId === x.q2)?.masterUpdated).toBe(true);
+      expect(listed?.quarters.find((one) => one?.quarterId === x.q2)?.masterUpdated).toBe(true);
       const shown = await compare(x);
       expect(
         shown.rows.map((row) => [row.change, row.master?.topic ?? null, row.plan?.topic ?? null]),

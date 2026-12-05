@@ -1562,9 +1562,9 @@ export class AssistantEngine {
       return row?.quarterId;
     });
     if (quarterId === undefined) return undefined;
-    // A colleague of the same subject and grade reads the plan's card (`edge/lesson-plans`, "Who
-    // may read a plan?"), not the journal: the link is given only when the person's own read of
-    // the journal answers too.
+    // A reader of the plan's card may not read the journal (a Head Teacher's post does not count
+    // in the Teacher role; an earlier owner of the quarter): the link is given only when the
+    // person's own read of the journal answers too.
     const journal = await this.dispatcher.read(
       `/api/journal/journals/${card.data.journalId}?quarterId=${quarterId}`,
       { pass: asker.pass, branchId, role },

@@ -228,8 +228,10 @@ export class PlanReportsService {
   private completenessRows(base: ReportBase, quarter: PlanQuarter) {
     const listed = new Map(base.list.plans.map((plan) => [plan.journalId, plan]));
     return base.journals.flatMap((journal) => {
-      const found = listed.get(journal.id)?.quarters.find((one) => one.quarterId === quarter.id);
-      if (found === undefined || found.state === 'no_lessons') return [];
+      // A quarter the reader may not read is `null` (the owner, 5 December 2026); the reports'
+      // readers read by post, so it is not met here, and is left out if it ever is.
+      const found = listed.get(journal.id)?.quarters.find((one) => one?.quarterId === quarter.id);
+      if (found === undefined || found === null || found.state === 'no_lessons') return [];
       return [
         {
           journalId: journal.id,
@@ -430,7 +432,7 @@ export class PlanReportsService {
     if (quarter === null) return { plans: [], notCovered: new Map() };
     const listed = new Map(base.list.plans.map((plan) => [plan.journalId, plan]));
     const found = (journalId: string) =>
-      listed.get(journalId)?.quarters.find((one) => one.quarterId === quarter.id);
+      listed.get(journalId)?.quarters.find((one) => one?.quarterId === quarter.id) ?? undefined;
     const plans = this.completenessRows(base, quarter);
     const notCovered = await notCoveredOf(
       transaction,

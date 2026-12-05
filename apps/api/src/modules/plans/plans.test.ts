@@ -412,9 +412,15 @@ describe('lesson plans and their items', () => {
     // Past the last row: attached to nothing (7.1b names it "not covered").
     expect(after.notCovered.map((item) => item.topic)).toEqual(['Topic 8']);
 
-    // The other class's plan stands on its own lessons.
-    const other = await as(s.owner, s.scene.branch, [], async (api) =>
-      planOf(await api.get(`/api/plans/journals/${s.otherJournal}?quarterId=${s.q2}`)),
+    // The other class's plan stands on its own lessons (read as the Academic Vice Principal: a
+    // teacher reads own plans only, the owner, 5 December 2026).
+    const vice = await account();
+    const other = await as(
+      vice,
+      s.scene.branch,
+      [{ role: 'academic_vice_principal', branchId: s.scene.branch }],
+      async (api) =>
+        planOf(await api.get(`/api/plans/journals/${s.otherJournal}?quarterId=${s.q2}`)),
     );
     expect(other.rows).toHaveLength(8);
     expect(other.rows.some((row) => plan.rows.some((mine) => mine.lessonId === row.lessonId))).toBe(
@@ -438,7 +444,7 @@ describe('lesson plans and their items', () => {
     ]);
   });
 
-  it('lets the readers of edge/lesson-plans read a plan, and only its owner edit it', async () => {
+  it("lets the readers of edge/lesson-plans read a plan, and only its owner edit it; a teacher reads no colleague's plan", async () => {
     const s = await plannedScene();
     const branch = s.scene.branch;
     const path = `/api/plans/journals/${s.journal}?quarterId=${s.q2}`;
@@ -448,9 +454,11 @@ describe('lesson plans and their items', () => {
     const own = planOf(await read(s.owner, teacherOf(s)));
     expect(own.canEdit).toBe(true);
     expect(own.owner).not.toBeNull();
-    // A teacher with the subject and grade 7 in the profile reads, and does not edit.
-    const profile = planOf(await read(s.spare, teacherOf(s)));
-    expect(profile.canEdit).toBe(false);
+    // A teacher with the subject and grade 7 in the profile reads no colleague's plan (the owner,
+    // 5 December 2026: a teacher sees own plans only).
+    const colleague = await read(s.spare, teacherOf(s));
+    expect(colleague.status).toBe(403);
+    expect(codeOf(colleague)).toBe('plan_scope');
 
     const elsewhere = await account();
     const otherSubject = await load.classes.subject({ grades: [7] });
@@ -529,10 +537,9 @@ describe('lesson plans and their items', () => {
     // The list holds the journals each may read.
     const listOf = async (browser: Browser, roles: readonly Omit<Held, 'validFrom'>[]) =>
       planListSchema.parse((await as(browser, branch, roles, (api) => api.get('/api/plans'))).body);
-    expect((await listOf(s.owner, [])).plans.map((one) => one.journalId)).toEqual([
-      s.journal,
-      s.otherJournal,
-    ]);
+    // Own plans only: the other class's plan of the same subject and grade is not listed.
+    expect((await listOf(s.owner, [])).plans.map((one) => one.journalId)).toEqual([s.journal]);
+    expect((await listOf(s.spare, [])).plans.map((one) => one.journalId)).not.toContain(s.journal);
     expect((await listOf(elsewhere, [])).plans).toEqual([]);
     const both = [s.journal, s.otherJournal];
     expect((await listOf(head, [])).plans.map((one) => one.journalId)).toEqual(both);
@@ -1272,7 +1279,7 @@ describe('lesson plans and their items', () => {
     expect(files.map((one) => one.name)).toEqual(['a.pdf']);
   });
 
-  it('lets a teacher with either grade of a two-grade group read its plan, and no other grade', async () => {
+  it("refuses a teacher with either grade of a two-grade group or another grade the group's plan (own plans only)", async () => {
     const branch = await t.newBranch();
     const year = await load.classes.year(branch);
     for (const [index, [start, end]] of QUARTERS.entries()) {
@@ -1309,12 +1316,12 @@ describe('lesson plans and their items', () => {
         api.get(`/api/plans/journals/${journal.id}`),
       );
     };
-    for (const grades of [[7], [8]]) {
+    // The owner, 5 December 2026: a teacher sees own plans only, whatever grades the profile has.
+    for (const grades of [[7], [8], [7, 8], [9]]) {
       const answer = await reader(grades);
-      expect(answer.status, JSON.stringify(answer.body)).toBe(200);
-      expect(planSchema.parse(answer.body).canEdit).toBe(false);
+      expect(answer.status, JSON.stringify(answer.body)).toBe(403);
+      expect(codeOf(answer)).toBe('plan_scope');
     }
-    expect(codeOf(await reader([9]))).toBe('plan_scope');
   });
 
   it('lets a child row through while the journal or the item is held for a plan write', async () => {
