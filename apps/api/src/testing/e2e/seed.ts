@@ -6905,11 +6905,14 @@ try {
   };
 
   // Task 11.50: a branch of its own for the Class attendance page and the Tutor's home: a class
-  // 6 Oxford of three students, a teacher of its "Geography" with two lessons yesterday (08:00
+  // 7 Oxford of three students, a teacher of its "Geography" with two lessons yesterday (08:00
   // and 08:55) and one today at 00:05 (held whatever the hour of the test), the marks stored,
   // the class's Tutor and the branch's Head Tutor. Yesterday: Abdullayev 0 and 0, Boboyev 1 and
   // 1, Davronova 3 and 1; today: Abdullayev 0, Boboyev 1, Davronova 3. All names are invented.
-  const classAttendanceBranch = await insertBranch(migrator, 'Class attendance browser test branch');
+  const classAttendanceBranch = await insertBranch(
+    migrator,
+    'Class attendance browser test branch',
+  );
   const caTeacher = await create('Farrux', 'Rashidov');
   const caTutor = await create('Ozoda', 'Ismoilova');
   const caHeadTutor = await create('Nilufar', 'Saidova');
@@ -6939,7 +6942,7 @@ try {
     const today = isoDate(tashkentToday);
     const lessonsKit = await LessonsKit.create(migrator);
     const geography = await lessonsKit.load.classes.subject({
-      grades: [6],
+      grades: [7],
       name: 'Regional geography',
       journalType: 'graded',
     });
@@ -6965,6 +6968,25 @@ try {
           .insertInto('staff_branches')
           .values({ staff_id: person.id, branch_id: classAttendanceBranch, is_main: true })
           .execute();
+        const academic = await transaction
+          .selectFrom('divisions')
+          .select('id')
+          .where('name_en', '=', 'Academic')
+          .executeTakeFirstOrThrow();
+        const steam = await transaction
+          .selectFrom('departments')
+          .select('id')
+          .where('name_en', '=', 'STEAM')
+          .executeTakeFirstOrThrow();
+        await transaction
+          .insertInto('staff_divisions')
+          .values({
+            staff_id: person.id,
+            division_id: academic.id,
+            department_id: steam.id,
+            is_main: true,
+          })
+          .execute();
         await transaction
           .insertInto('staff_languages')
           .values({ staff_id: person.id, language: 'uz' })
@@ -6975,7 +6997,44 @@ try {
           .execute();
         await transaction
           .insertInto('staff_subjects')
-          .values({ staff_id: person.id, subject_id: geography, grades: [6] })
+          .values({ staff_id: person.id, subject_id: geography, grades: [7] })
+          .execute();
+        // The Tutor: a staff record teaching in Uzbek, as the class's language needs.
+        const tutorPerson = await transaction
+          .insertInto('staff')
+          .values({
+            kind: 'person',
+            staff_id: 'S-777812',
+            account_id: caTutor.id,
+            first_name: 'Ozoda',
+            last_name: 'Ismoilova',
+            sex: 'female',
+            birth_date: '1990-07-08',
+            phone: '+998935558112',
+            admission_date: '2026-09-01',
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        await transaction
+          .insertInto('staff_branches')
+          .values({ staff_id: tutorPerson.id, branch_id: classAttendanceBranch, is_main: true })
+          .execute();
+        await transaction
+          .insertInto('staff_divisions')
+          .values({
+            staff_id: tutorPerson.id,
+            division_id: academic.id,
+            department_id: steam.id,
+            is_main: true,
+          })
+          .execute();
+        await transaction
+          .insertInto('staff_languages')
+          .values({ staff_id: tutorPerson.id, language: 'uz' })
+          .execute();
+        await transaction
+          .insertInto('staff_statuses')
+          .values({ staff_id: tutorPerson.id, status: 'active', valid_from: '2026-09-01' })
           .execute();
         const year = await transaction
           .insertInto('academic_years')
@@ -7023,7 +7082,7 @@ try {
           .values({
             branch_id: classAttendanceBranch,
             academic_year_id: year.id,
-            grade: 6,
+            grade: 7,
             name: 'Oxford',
             language: 'uz',
             max_size: 24,

@@ -88,7 +88,10 @@ function ClassPanel({ answer }: { answer: ClassAttendance }) {
   };
 
   return (
-    <section className={`${PANEL} overflow-hidden px-0 pb-0`} data-absent-today={answer.classId ?? ''}>
+    <section
+      className={`${PANEL} overflow-hidden px-0 pb-0`}
+      data-absent-today={answer.classId ?? ''}
+    >
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-6 pb-3">
         <h2 className={SECTION_TITLE}>{t('home.absentToday.title')}</h2>
         <span className="text-sm text-muted-foreground">

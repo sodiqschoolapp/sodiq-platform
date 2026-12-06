@@ -27,7 +27,7 @@ const noSidewaysScroll = (page: Page) =>
   );
 
 // Task 11.50 (the proposed `07` text, Class attendance; the proposed `08` text, the Tutor row).
-// The "Class attendance browser test branch": 6 Oxford of three students; yesterday two lessons
+// The "Class attendance browser test branch": 7 Oxford of three students; yesterday two lessons
 // (Abdullayev 0 and 0, Boboyev 1 and 1, Davronova 3 and 1), today one at 00:05 (Abdullayev 0,
 // Boboyev 1, Davronova 3). All names are invented.
 test('the Tutor writes a reason from the home list, and reads the class’s day on the page at 1440 and 375', async ({

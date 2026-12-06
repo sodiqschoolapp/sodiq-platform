@@ -244,9 +244,7 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                         : t('journal.classAttendance.soat', { soat: soatOf(column, index) })}
                     </div>
                     <div className="font-normal text-muted-foreground">{columnTime(column)}</div>
-                    <div className="font-normal">
-                      {first?.subject[language] ?? ''}
-                    </div>
+                    <div className="font-normal">{first?.subject[language] ?? ''}</div>
                     <div className="font-normal text-muted-foreground">
                       {groups > 1
                         ? t('journal.classAttendance.groups', { count: groups })

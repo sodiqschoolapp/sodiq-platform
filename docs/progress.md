@@ -2,6 +2,20 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 6 December 2026: the Class attendance page and the Tutor's home list of who was absent or skipped today (task 11.50)
+
+- Built: `GET /api/journal/class-attendance` (area `class_attendance`, class-scoped): a class's day, the students in rows, the lessons by soat in columns (parallel groups in one), each cell the mark, exempt 4 or 5, not entered or not started; the day and the footer from `dailyAttendance`; the "covers" soats; the day's reason; `editsReasons`.
+- Built: the page Class attendance (`/journal/class-attendance`, menu item `fact_check`) with the class and date choice, the grid, the footer and legend, and the day card (down or up, a sheet at phone width; Escape, close, a click outside); the reason saves through the reason route. The Tutor's home: one panel per own class of who was absent or skipped today, "Write the reason", the line for a held lesson with no attendance, "Back from exemption", the link Class attendance.
+- Tests: `class-attendance.test.ts` (20: content, scope, reasons, closed quarter), the menu and permission pins, `class-attendance-page.test.tsx`, `home-page.test.tsx` (the Tutor's home, the Teacher's unchanged), browser `class-attendance.spec.ts` at 1440 × 900 and 375 px.
+- Left out: the "Day / Week" switch and "Download" of frame A (not in the task); a test counting the statements of one read.
+- The owner runs `/spec-change` for the three texts of 11.50 and for `12` (twelve menu items).
+
+The next sessions must know:
+
+- The Class attendance route is the source of the Tutor's home list (`own=true`); a figure there comes from `dailyAttendance` over held, expected cells only.
+- `MENU_MAX_ITEMS` is 12; the Super Admin's and the Academic Vice Principal's rows are full again.
+- `ReasonForm` lives in `journal/absence-reason-form.tsx` and takes the reason, not a list row.
+
 ## 5 December 2026: the total saved while typing, one save sign in every field, and a plan row that opens in place (owner's request, not a build-plan task)
 
 - Built: the total of a work saves while typing, in lesson mode and in the lesson editor (`WorkTotalInput`, `journal/work-total-input.tsx`, on `useAutosave`), with its reason under the box when refused; a total over numbers already typed waits for leaving the field and asks first, and Cancel gives the stored total back (`AutoSaved` `kept`). The next save of a work goes on the version the last one answered (`rows` of `works-entry.tsx`).

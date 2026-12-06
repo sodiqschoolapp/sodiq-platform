@@ -69,7 +69,15 @@ const EXPECTED: Record<Role, MenuItem[]> = {
   // Task 3.1c, decision 4 of pull request #90 (Look first): own classes.
   tutor: ['home', 'people', 'classes', 'timetable', 'journal', 'class_attendance', 'results'],
   // Task 9.4e: the Tutor's menu.
-  class_teacher: ['home', 'people', 'classes', 'timetable', 'journal', 'class_attendance', 'results'],
+  class_teacher: [
+    'home',
+    'people',
+    'classes',
+    'timetable',
+    'journal',
+    'class_attendance',
+    'results',
+  ],
   senior_head_teacher: [
     'home',
     'people',

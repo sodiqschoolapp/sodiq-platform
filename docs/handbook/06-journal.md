@@ -272,6 +272,37 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 - The reason never changes a mark or a figure. Teachers see only its category, in the journal.
 - A date in a closed quarter cannot be changed.
 
+## Class attendance
+
+<!-- Sources: the proposed 07 text, Class attendance, and 08 text, the Tutor row (build plan, task 11.50; the owner, 5 December 2026: "a separate new page for class teachers and tutors ... rows are students columns are lessons"); edge/journal (Attendance figures; "A Tutor records why a student was absent"); edge/00-definitions (Held lesson); the design canvas "Tutor pages: class attendance and home", frame A; task 11.50, decisions 1 to 12 -->
+
+**What it is.** One class's attendance on one day: the students in rows, the lessons of the day in columns by period (**soat**), each cell the mark as the journal shows it. A 0 or 3 opens a card with the student's day and the day's reason.
+
+**Who can use it.**
+
+| Role | What the role may do | Where |
+| --- | --- | --- |
+| Tutor, Class teacher | See the day; write the reason | Own classes (an acting Tutor's class while acting) |
+| Academic Vice Principal, Super Admin | See the day; write the reason | Every class of the branch |
+| Head Tutor, Principal | See the day and the reason | Every class of the branch |
+
+**How it works.**
+
+1. Menu → **Class attendance** (**Sinf davomati**). It opens on today and the first class you may open.
+2. **Class** (**Sinf**) chooses the class; the arrows show the day before and after, and **Today** (**Bugun**) goes back to today.
+3. Each row ends with the **Day** (**Kun**): the lessons attended of the lessons marked, and the day's **Reason** (**Sabab**), or **No reason** (**Sabab yoʻq**) in orange when the student has a 0 or 3 and none is written.
+4. The last row gives each lesson's attended of marked; **Not entered** (**Kiritilmagan**) means the lesson was held and nobody has marked attendance yet.
+5. Press a 0 or 3: a card opens beside it with the student's lessons of the day, the line "The reason covers periods 2, 3" and the reason. Choose the reason and write a note, then **Save**. Escape, the close button or a click outside closes the card. On a phone the card opens from the bottom.
+
+**Rules.**
+
+- Lessons of one period in parallel (the groups of a subject, the halves of physical education) share one column; each student's cell is their own group's lesson, with the group's name beside it. A student in none of them has an empty cell.
+- 1 present, 2 late, 0 absent, 3 at school but not at the lesson, 4 and 5 exempt, "–" not entered; a lesson that has not started shows nothing. Cancelled lessons are not shown.
+- An exempt lesson is left out of the day's figure. A lesson with no teacher recorded is shown but counts for nothing.
+- The reason is the one reason of the student's day: the same record as on **Student absences**, with the same rights. A date in a closed quarter cannot be changed.
+- The page reads again every minute while it shows today, so an exemption given during the day shows at once.
+- Every figure comes from the same calculation as the journal.
+
 ## Editing a lesson
 
 <!-- Sources: spec 09 (In the journal), spec 07 (Entering data); the owner, 20 November 2026 ("make lesson editing inside the journal very simple") -->

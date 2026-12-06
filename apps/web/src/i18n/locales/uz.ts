@@ -5221,7 +5221,8 @@ export const uz: Texts<'one' | 'other'> = {
       notEntered: 'Kiritilmagan',
       write: 'Sabab yozish',
       lessonsLine: '{{periods}} · {{subjects}}',
-      missing: '{{soat}}-soat, {{subject}} ({{time}}): davomat hali kiritilmagan, roʻyxat toʻliq boʻlmasligi mumkin.',
+      missing:
+        '{{soat}}-soat, {{subject}} ({{time}}): davomat hali kiritilmagan, roʻyxat toʻliq boʻlmasligi mumkin.',
     },
     status: {
       title: 'Tizim holati',
@@ -8674,7 +8675,8 @@ export const uz: Texts<'one' | 'other'> = {
         covers_other: 'Sabab {{list}}-soatlarga tegishli',
         lessonLine: '{{soat}}-soat · {{subject}}',
         close: 'Yopish',
-        readOnly: 'Sababni sinf tyutori, akademik ishlar boʻyicha direktor oʻrinbosari yoki Super Admin kiritadi.',
+        readOnly:
+          'Sababni sinf tyutori, akademik ishlar boʻyicha direktor oʻrinbosari yoki Super Admin kiritadi.',
         noReason: 'Sabab kiritilmagan.',
       },
       related: {

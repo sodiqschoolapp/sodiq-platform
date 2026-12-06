@@ -514,9 +514,9 @@ describe('the home page', () => {
       expect(document.querySelector('[data-home-exemptions="exemptToday"]')).toBeNull();
       expect(calls.some((call) => call.route === 'GET /api/journal/attendance-today')).toBe(false);
       expect(calls.some((call) => call.route === 'GET /api/results/early-warning')).toBe(false);
-      expect(
-        calls.find((call) => call.route === 'GET /api/journal/class-attendance')?.query,
-      ).toBe('?own=true');
+      expect(calls.find((call) => call.route === 'GET /api/journal/class-attendance')?.query).toBe(
+        '?own=true',
+      );
     });
 
     it('keeps "back from exemption" and leaves "exempt today" out', async () => {

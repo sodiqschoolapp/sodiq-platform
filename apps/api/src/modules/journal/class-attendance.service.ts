@@ -298,8 +298,18 @@ export class ClassAttendanceService {
       // Each student's cell per column; the counted cells feed the day, the footer and "covers".
       const sorted = [...members].sort((a, b) =>
         compareStudentNames(
-          { lastName: a.last_name, firstName: a.first_name, paternalName: a.paternal_name, uid: a.uid },
-          { lastName: b.last_name, firstName: b.first_name, paternalName: b.paternal_name, uid: b.uid },
+          {
+            lastName: a.last_name,
+            firstName: a.first_name,
+            paternalName: a.paternal_name,
+            uid: a.uid,
+          },
+          {
+            lastName: b.last_name,
+            firstName: b.first_name,
+            paternalName: b.paternal_name,
+            uid: b.uid,
+          },
         ),
       );
       const footerCells = ordered.map(() => [] as AttendanceCell[]);

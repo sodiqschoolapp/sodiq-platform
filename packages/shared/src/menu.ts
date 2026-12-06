@@ -74,7 +74,15 @@ export const MENU: Readonly<Record<Role, readonly MenuItem[]>> = Object.freeze({
   // Own classes (task 3.1c, decision 4 of pull request #90, Look first).
   tutor: ['home', 'people', 'classes', 'timetable', 'journal', 'class_attendance', 'results'],
   // The Tutor's menu (task 9.4e, decision 2 of pull request #275).
-  class_teacher: ['home', 'people', 'classes', 'timetable', 'journal', 'class_attendance', 'results'],
+  class_teacher: [
+    'home',
+    'people',
+    'classes',
+    'timetable',
+    'journal',
+    'class_attendance',
+    'results',
+  ],
   senior_head_teacher: HEAD_TEACHER,
   head_teacher: HEAD_TEACHER,
   teacher: ['home', 'timetable', 'journal', 'plans', 'results', 'assistant'],

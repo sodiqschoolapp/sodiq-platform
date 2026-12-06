@@ -1,9 +1,4 @@
-import type {
-  AttendanceToday,
-  BranchSummary,
-  LessonsToday,
-  Role,
-} from '@sodiq/shared';
+import type { AttendanceToday, BranchSummary, LessonsToday, Role } from '@sodiq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';

@@ -5171,7 +5171,8 @@ export const en = {
       notEntered: 'Not entered',
       write: 'Write the reason',
       lessonsLine: '{{periods}} · {{subjects}}',
-      missing: 'Period {{soat}}, {{subject}} ({{time}}): attendance not entered yet, the list may be incomplete.',
+      missing:
+        'Period {{soat}}, {{subject}} ({{time}}): attendance not entered yet, the list may be incomplete.',
     },
     status: {
       title: 'System status',
@@ -8600,7 +8601,8 @@ export const en = {
         covers_other: 'The reason covers periods {{list}}',
         lessonLine: 'Period {{soat}} · {{subject}}',
         close: 'Close',
-        readOnly: 'The reason is written by the class Tutor, the Academic Vice Principal or the Super Admin.',
+        readOnly:
+          'The reason is written by the class Tutor, the Academic Vice Principal or the Super Admin.',
         noReason: 'No reason entered.',
       },
       related: {
