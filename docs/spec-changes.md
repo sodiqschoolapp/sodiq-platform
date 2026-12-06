@@ -2,6 +2,14 @@
 
 The spec in `docs/spec/` was taken from the full spec document on 3 October 2026 (revision 88). Every later change to a spec file is listed here, newest first, with the date, what changed, why, and the files touched. Changes are made only with the `/spec-change` skill and the owner's approval.
 
+## 6 December 2026: the week of Class attendance
+
+- What changed: Class attendance gains a week. A switch shows the week of the date in place of the day: the class's students of any school day of the week in rows, the school days in columns (the days the branch works, and another day only when the class has a lesson on it), one small square per lesson with its mark, each row ending with the week's lessons attended out of the lessons marked, each day's foot the class's day. Marks only; a day's name opens that day, a 0 or 3 the card of its day.
+- Why: the owner, 6 December 2026, in chat, from the test site: "Why we do not have week view?"; then "marks only" and "Monday to Friday. it is already a config that is set per branch in settings"; asked to build it in the same session. The week was layout C of the design canvas, left out of the first build.
+- Not changed: the day, the card, the reasons and who writes them, who opens the page, the figures' calculation (`dailyAttendance`).
+- Files: `docs/spec/07-journal.md` (Class attendance: Week).
+- Task: 11.52.
+
 ## 6 December 2026: the Class attendance page; the Tutor's home lists who was absent or skipped today
 
 - What changed:

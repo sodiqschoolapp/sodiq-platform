@@ -28,8 +28,10 @@ type Language = 'uz' | 'ru' | 'en';
 export const languageOf = (language: string): Language =>
   language === 'ru' || language === 'en' ? language : 'uz';
 
-export const studentNameOf = (student: ClassAttendanceStudent): string =>
-  listName({ firstName: student.firstName, lastName: student.lastName });
+export const studentNameOf = (student: {
+  readonly firstName: string;
+  readonly lastName: string;
+}): string => listName({ firstName: student.firstName, lastName: student.lastName });
 
 /** The number shown for a column: its soat, or its place from 1 where it has none. */
 export const soatOf = (column: ClassAttendanceColumn, place: number): number =>

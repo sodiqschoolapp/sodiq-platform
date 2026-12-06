@@ -528,9 +528,7 @@ async function dayOf(
         : 'not_started';
     const start = Math.min(...column.lessons.map((one) => one.start_minutes));
     const end = Math.max(...column.lessons.map((one) => one.end_minutes));
-    const startsAt = Math.min(
-      ...column.lessons.map((one) => new Date(one.starts_at).getTime()),
-    );
+    const startsAt = Math.min(...column.lessons.map((one) => new Date(one.starts_at).getTime()));
     const endsAt = Math.max(...column.lessons.map((one) => new Date(one.ends_at).getTime()));
     const held = state === 'held';
     return {
@@ -615,9 +613,7 @@ async function weekOf(
               )
           `.execute(transaction)
         ).rows.map((row) => row.lesson_date);
-  const schoolDays = dates.filter(
-    (day, index) => working.has(index + 1) || taught.includes(day),
-  );
+  const schoolDays = dates.filter((day, index) => working.has(index + 1) || taught.includes(day));
   const days: Day[] = [];
   for (const day of schoolDays) days.push(await dayOf(transaction, moment, schoolClass, day));
 
@@ -651,7 +647,8 @@ async function weekOf(
         week: shown(dailyAttendance(rows.flatMap((row) => row?.dayCells ?? []))),
       };
     }),
-    weekFigure: students.length === 0 ? null : shown(dailyAttendance(days.flatMap((day) => day.counted))),
+    weekFigure:
+      students.length === 0 ? null : shown(dailyAttendance(days.flatMap((day) => day.counted))),
   };
 }
 

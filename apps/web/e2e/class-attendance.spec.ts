@@ -112,11 +112,45 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   await card.getByRole('button', { name: en.journal.classAttendance.card.close }).click();
   await expect(card).toHaveCount(0);
 
+  // Task 11.52: one menu item lit on the page, not Jurnal as well.
+  const lit = page
+    .getByRole('navigation', { name: en.layout.menu })
+    .locator('a[aria-current="page"]');
+  await expect(lit).toHaveCount(1);
+  await expect(lit).toHaveAccessibleName(en.menu.class_attendance);
+
+  // Task 11.52: the week of yesterday, by the switch; yesterday's two lessons as small squares.
+  await page
+    .getByRole('radio', { name: en.journal.classAttendance.week.week })
+    .check({ force: true });
+  const week = page.locator('[data-class-attendance-week]');
+  await expect(week).toBeVisible();
+  await expect(page).toHaveURL(/view=week/);
+  await expect(week.locator('tbody tr')).toHaveCount(3);
+  const weekRow = week.locator('tbody tr').filter({ hasText: 'Abdullayev' });
+  const yesterday = weekRow.locator(`[data-week-cells="${day(-1)}"]`);
+  await expect(yesterday.locator('[data-opens-day]')).toHaveCount(2);
+  await shot(page, 'tutor-week-1440');
+  await yesterday.locator('[data-opens-day]').first().click();
+  await expect(card).toBeVisible();
+  await expect(card.locator('[data-day-covers]')).toHaveText(
+    'The reason covers the lessons at 08:00 and 08:55',
+  );
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+  await page
+    .getByRole('radio', { name: en.journal.classAttendance.week.day })
+    .check({ force: true });
+  await expect(grid).toBeVisible();
+
   // At 375 px the grid scrolls inside its panel and the card is a sheet from the bottom.
   await page.setViewportSize(PHONE);
   await expect(grid).toBeVisible();
   expect(await noSidewaysScroll(page)).toBe(true);
-  await zero.click();
+  // Task 11.52: the Day / Week switch takes a row of its own at 375 px, so the first row starts
+  // under the tab bar; the cell is opened from the keyboard, as a person can.
+  await zero.focus();
+  await page.keyboard.press('Enter');
   await expect(card).toHaveAttribute('data-day-sheet', 'true');
   expect(await noSidewaysScroll(page)).toBe(true);
   await shot(page, 'tutor-sheet-375');
