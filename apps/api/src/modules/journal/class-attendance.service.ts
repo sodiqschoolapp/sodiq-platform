@@ -21,9 +21,10 @@ import {
   type ClassAttendanceColumn,
   type ClassAttendanceLessonState,
   type ClassAttendanceQuery,
+  type ClassAttendanceWeek,
   type Role,
 } from '@sodiq/shared';
-import { tutorRowAt, type TutorRow } from '@sodiq/timetable-rules';
+import { mondayOf, tutorRowAt, type TutorRow } from '@sodiq/timetable-rules';
 import { sql } from 'kysely';
 import { Transactions, transactionMoment, type Transaction } from '../../database/transactions.js';
 import { ApiException } from '../../http/api-exception.js';
@@ -181,212 +182,24 @@ export class ClassAttendanceService {
         ...(await tutorOf(transaction, access, classId, tutorMoment)),
       };
 
-      // The class's students on the date (class rows in force on the date).
-      const members = await transaction
-        .selectFrom('class_memberships')
-        .innerJoin('students', 'students.id', 'class_memberships.student_id')
-        .select([
-          'students.id',
-          'students.first_name',
-          'students.last_name',
-          'students.paternal_name',
-          'students.uid',
-        ])
-        .where('class_memberships.class_id', '=', classId)
-        .whereRef('class_memberships.valid_from', '<', 'class_memberships.valid_until')
-        .where('class_memberships.valid_from', '<=', date)
-        .where('class_memberships.valid_until', '>', date)
-        .execute();
       const editsReasons = await editsOf(transaction, access, branchId, classId, own, date);
-      if (members.length === 0) {
+      const moment: DayMoment = { branchId, timeZone: branch.time_zone, now };
+      // Task 11.52: the week of the date (`07`, Class attendance, Week).
+      if (query.span === 'week') {
+        return classAttendanceSchema.parse({
+          ...empty(head),
+          editsReasons,
+          week: await weekOf(transaction, moment, schoolClass, date),
+        });
+      }
+      const day = await dayOf(transaction, moment, schoolClass, date);
+      if (day.rows.length === 0) {
         return classAttendanceSchema.parse({ ...empty(head), editsReasons });
       }
-      const studentIds = members.map((one) => one.id);
-
-      // The class's lessons of the date: its class lessons, and the group lessons with at least
-      // one member of the class on the date (spec review of the plan, 4); cancelled ones left out.
-      const lessons = await sql<LessonRow>`
-        select l.id, l.class_id, l.group_id, g.name as group_name, l.starts_at, l.ends_at,
-          (extract(epoch from (l.starts_at at time zone ${branch.time_zone})::time) / 60)::int
-            as start_minutes,
-          (extract(epoch from (l.ends_at at time zone ${branch.time_zone})::time) / 60)::int
-            as end_minutes,
-          l.teacher_id, st.kind as teacher_kind, st.first_name as teacher_first,
-          st.last_name as teacher_last, s.name_uz, s.name_ru, s.name_en, s.colour
-        from lessons l
-        join subjects s on s.id = l.subject_id
-        left join groups g on g.id = l.group_id
-        left join staff st on st.id = l.teacher_id
-        where l.branch_id = ${branchId}::uuid
-          and l.lesson_date = ${date}::date
-          and l.cancel_cause is null
-          and (
-            l.class_id = ${classId}::uuid
-            or l.group_id in (
-              select m.group_id from group_memberships m
-              where m.student_id = any(${studentIds}::uuid[])
-                and m.valid_from < m.valid_until
-                and m.valid_from <= ${date}::date and ${date}::date < m.valid_until
-            )
-          )
-        order by l.starts_at, l.id
-      `.execute(transaction);
-      const lessonRows = lessons.rows;
-      const lessonIds = lessonRows.map((one) => one.id);
-
-      // Who is in each group lesson on the date (the class lessons hold every member).
-      const groupIds = [
-        ...new Set(lessonRows.flatMap((one) => (one.group_id === null ? [] : [one.group_id]))),
-      ];
-      const groupMembers =
-        groupIds.length === 0
-          ? []
-          : await transaction
-              .selectFrom('group_memberships')
-              .select(['group_id', 'student_id'])
-              .where('group_id', 'in', groupIds)
-              .where('student_id', 'in', studentIds)
-              .whereRef('valid_from', '<', 'valid_until')
-              .where('valid_from', '<=', date)
-              .where('valid_until', '>', date)
-              .execute();
-      const inGroup = new Set(groupMembers.map((one) => `${one.group_id}|${one.student_id}`));
-      const memberOf = (lesson: LessonRow, studentId: string): boolean =>
-        lesson.class_id !== null
-          ? lower(lesson.class_id) === lower(classId)
-          : lesson.group_id !== null && inGroup.has(`${lesson.group_id}|${studentId}`);
-
-      const cells =
-        lessonIds.length === 0
-          ? []
-          : await transaction
-              .selectFrom('journal_cells')
-              .select(['lesson_id', 'student_id', 'mark'])
-              .where('lesson_id', 'in', lessonIds)
-              .where('student_id', 'in', studentIds)
-              .where('work_id', 'is', null)
-              .execute();
-      const markAt = new Map(cells.map((one) => [`${one.lesson_id}|${one.student_id}`, one.mark]));
-      const exempt = await exemptionMarksOf(transaction, lessonIds, studentIds);
-
-      // The state of each lesson (`edge/00-definitions`, Held lesson), as the Student absences list.
-      const away = await awayLessons(
-        transaction,
-        lessonRows.map((one) => ({
-          id: one.id,
-          teacherId: one.teacher_id,
-          startsAt: new Date(one.starts_at),
-        })),
-      );
-      const stateOf = (lesson: LessonRow): ClassAttendanceLessonState => {
-        const state = lessonStateOf(
-          {
-            startsAt: new Date(lesson.starts_at),
-            cancelled: false,
-            teacher:
-              lesson.teacher_kind === null
-                ? null
-                : lesson.teacher_kind === 'vacancy'
-                  ? 'vacancy'
-                  : 'person',
-            away: away.has(lesson.id),
-          },
-          now,
-        );
-        return state === 'held'
-          ? 'held'
-          : state === 'upcoming' || state === 'needs_teacher'
-            ? 'not_started'
-            : 'not_held';
-      };
-
-      // Columns by the soat of the bell schedule (as the journal's header), else by start.
-      const soats = await slotNumbers(
-        transaction,
-        branchId,
-        schoolClass.grade,
-        lessonRows.map((one) => ({ id: one.id, date, start: one.start_minutes })),
-      );
-      const columns = new Map<string, ColumnOf>();
-      for (const lesson of lessonRows) {
-        const soat = soats.get(lesson.id) ?? null;
-        const key = soat === null ? `t${lesson.start_minutes}` : `s${soat}`;
-        const column = columns.get(key) ?? { key, soat, lessons: [] };
-        column.lessons.push({ ...lesson, state: stateOf(lesson) });
-        columns.set(key, column);
-      }
-      const ordered = [...columns.values()].sort(
-        (a, b) =>
-          (a.lessons[0]?.start_minutes ?? 0) - (b.lessons[0]?.start_minutes ?? 0) ||
-          (a.soat ?? 0) - (b.soat ?? 0),
-      );
-
-      // Each student's cell per column; the counted cells feed the day, the footer and "covers".
-      const sorted = [...members].sort((a, b) =>
-        compareStudentNames(
-          {
-            lastName: a.last_name,
-            firstName: a.first_name,
-            paternalName: a.paternal_name,
-            uid: a.uid,
-          },
-          {
-            lastName: b.last_name,
-            firstName: b.first_name,
-            paternalName: b.paternal_name,
-            uid: b.uid,
-          },
-        ),
-      );
-      const footerCells = ordered.map(() => [] as AttendanceCell[]);
-      // Task 11.51: the class's day under Kun, over every student's counted cells of the day.
-      const classDayCells: AttendanceCell[] = [];
-      // The held lessons with an expected student and an attendance mark of one (per lesson,
-      // never per column: parallel groups have their own teacher and their own marks).
-      const expectedIn = new Set<string>();
-      const markedIn = new Set<string>();
-      const rows = sorted.map((student, index) => {
-        const dayCells: AttendanceCell[] = [];
-        const covers: number[] = [];
-        const studentCells = ordered.map((column, place): ClassAttendanceCell => {
-          const lesson = column.lessons.find((one) => memberOf(one, student.id));
-          if (lesson === undefined) return { kind: 'none' };
-          const kind = exempt.get(lesson.id)?.get(student.id);
-          const stored = markOf(markAt.get(`${lesson.id}|${student.id}`) ?? null);
-          const held = lesson.state === 'held';
-          if (kind !== undefined) {
-            if (held) {
-              const cell = { mark: stored, exempt: true };
-              dayCells.push(cell);
-              footerCells[place]?.push(cell);
-            }
-            return { kind: 'exempt', lessonId: lesson.id, exemption: kind };
-          }
-          if (lesson.state === 'not_started') return { kind: 'not_started', lessonId: lesson.id };
-          if (held) {
-            const cell = { mark: stored, exempt: false };
-            dayCells.push(cell);
-            footerCells[place]?.push(cell);
-            expectedIn.add(lesson.id);
-            if (stored !== null) markedIn.add(lesson.id);
-            if (stored === 0 || stored === 3) covers.push(place);
-          }
-          return stored === null
-            ? { kind: 'not_entered', lessonId: lesson.id, counted: held }
-            : { kind: 'mark', lessonId: lesson.id, mark: stored, counted: held };
-        });
-        classDayCells.push(...dayCells);
-        return {
-          id: student.id,
-          number: index + 1,
-          firstName: student.first_name,
-          lastName: student.last_name,
-          paternalName: student.paternal_name,
-          cells: studentCells,
-          day: shown(dailyAttendance(dayCells)),
-          covers,
-        };
-      });
+      const studentIds = day.rows.map((one) => one.id);
+      const rows = day.rows;
+      const answerColumns = day.columns;
+      const classDayCells = day.counted;
 
       // The day's reason of each student (`edge/journal`: one record per student and date).
       const reasons = await transaction
@@ -430,48 +243,6 @@ export class ClassAttendanceService {
         ]),
       );
 
-      const answerColumns: ClassAttendanceColumn[] = ordered.map((column, place) => {
-        // Held when one of its lessons is held; else not held once one has started (spec review of
-        // the code, 3: never from the first lesson alone).
-        const states = column.lessons.map((one) => one.state);
-        const state: ClassAttendanceLessonState = states.includes('held')
-          ? 'held'
-          : states.includes('not_held')
-            ? 'not_held'
-            : 'not_started';
-        const start = Math.min(...column.lessons.map((one) => one.start_minutes));
-        const end = Math.max(...column.lessons.map((one) => one.end_minutes));
-        const startsAt = Math.min(
-          ...column.lessons.map((one) => new Date(one.starts_at).getTime()),
-        );
-        const endsAt = Math.max(...column.lessons.map((one) => new Date(one.ends_at).getTime()));
-        const held = state === 'held';
-        return {
-          soat: column.soat,
-          start,
-          end,
-          state,
-          now: startsAt <= now.getTime() && now.getTime() < endsAt,
-          lessons: column.lessons.map((one) => ({
-            id: one.id,
-            subject: { uz: one.name_uz, ru: one.name_ru, en: one.name_en },
-            colour: subjectColourSchema.parse(one.colour),
-            group: one.group_name,
-            teacher:
-              one.teacher_kind === 'vacancy' || one.teacher_last === null
-                ? null
-                : `${one.teacher_last}${one.teacher_first === null || one.teacher_first === '' ? '' : ` ${one.teacher_first.slice(0, 1)}.`}`,
-            state: one.state,
-          })),
-          // `dailyAttendance` used per column here, over the column's held, expected cells: the
-          // footer's attended of marked, not a day figure (review correction 2).
-          figure: held ? shown(dailyAttendance(footerCells[place] ?? [])) : null,
-          notEntered: column.lessons
-            .filter((one) => expectedIn.has(one.id) && !markedIn.has(one.id))
-            .map((one) => one.id),
-        };
-      });
-
       const exemptions = await exemptionsBesideName(transaction, branchId, studentIds, date);
 
       return classAttendanceSchema.parse({
@@ -479,7 +250,14 @@ export class ClassAttendanceService {
         columns: answerColumns,
         dayFigure: shown(dailyAttendance(classDayCells)),
         students: rows.map((row) => ({
-          ...row,
+          id: row.id,
+          number: row.number,
+          firstName: row.firstName,
+          lastName: row.lastName,
+          paternalName: row.paternalName,
+          cells: row.cells,
+          day: row.day,
+          covers: row.covers,
           exemption: exemptions.get(lower(row.id)) ?? null,
           reason: reasonOf.get(row.id) ?? null,
         })),
@@ -487,6 +265,394 @@ export class ClassAttendanceService {
       });
     });
   }
+}
+
+/** The branch and the clock a day is read with. */
+interface DayMoment {
+  readonly branchId: string;
+  readonly timeZone: string;
+  readonly now: Date;
+}
+
+/** A student's row of a day, with the counted cells the week adds up. */
+interface DayRow {
+  readonly id: string;
+  readonly number: number;
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly paternalName: string | null;
+  readonly uid: string;
+  readonly cells: ClassAttendanceCell[];
+  readonly day: AttendanceFigure;
+  readonly covers: number[];
+  /** The held, expected cells of the day (`dailyAttendance`'s input). */
+  readonly dayCells: AttendanceCell[];
+}
+
+interface Day {
+  readonly columns: ClassAttendanceColumn[];
+  /** The class's students on the date, in the list's order. */
+  readonly rows: DayRow[];
+  /** Every student's counted cells of the day: the class's day. */
+  readonly counted: AttendanceCell[];
+}
+
+/**
+ * A class's day (task 11.50; task 11.52 made it a function of its own, so that the week reads each
+ * of its days by the same rules): the students on the date, the lessons by soat, each cell and the
+ * counted cells.
+ */
+async function dayOf(
+  transaction: Transaction,
+  moment: DayMoment,
+  schoolClass: { readonly id: string; readonly grade: number },
+  date: string,
+): Promise<Day> {
+  const { branchId, now } = moment;
+  const classId = schoolClass.id;
+  const branch = { time_zone: moment.timeZone };
+  // The class's students on the date (class rows in force on the date).
+  const members = await transaction
+    .selectFrom('class_memberships')
+    .innerJoin('students', 'students.id', 'class_memberships.student_id')
+    .select([
+      'students.id',
+      'students.first_name',
+      'students.last_name',
+      'students.paternal_name',
+      'students.uid',
+    ])
+    .where('class_memberships.class_id', '=', classId)
+    .whereRef('class_memberships.valid_from', '<', 'class_memberships.valid_until')
+    .where('class_memberships.valid_from', '<=', date)
+    .where('class_memberships.valid_until', '>', date)
+    .execute();
+  if (members.length === 0) return { columns: [], rows: [], counted: [] };
+  const studentIds = members.map((one) => one.id);
+
+  // The class's lessons of the date: its class lessons, and the group lessons with at least
+  // one member of the class on the date (spec review of the plan, 4); cancelled ones left out.
+  const lessons = await sql<LessonRow>`
+    select l.id, l.class_id, l.group_id, g.name as group_name, l.starts_at, l.ends_at,
+      (extract(epoch from (l.starts_at at time zone ${branch.time_zone})::time) / 60)::int
+        as start_minutes,
+      (extract(epoch from (l.ends_at at time zone ${branch.time_zone})::time) / 60)::int
+        as end_minutes,
+      l.teacher_id, st.kind as teacher_kind, st.first_name as teacher_first,
+      st.last_name as teacher_last, s.name_uz, s.name_ru, s.name_en, s.colour
+    from lessons l
+    join subjects s on s.id = l.subject_id
+    left join groups g on g.id = l.group_id
+    left join staff st on st.id = l.teacher_id
+    where l.branch_id = ${branchId}::uuid
+      and l.lesson_date = ${date}::date
+      and l.cancel_cause is null
+      and (
+        l.class_id = ${classId}::uuid
+        or l.group_id in (
+          select m.group_id from group_memberships m
+          where m.student_id = any(${studentIds}::uuid[])
+            and m.valid_from < m.valid_until
+            and m.valid_from <= ${date}::date and ${date}::date < m.valid_until
+        )
+      )
+    order by l.starts_at, l.id
+  `.execute(transaction);
+  const lessonRows = lessons.rows;
+  const lessonIds = lessonRows.map((one) => one.id);
+
+  // Who is in each group lesson on the date (the class lessons hold every member).
+  const groupIds = [
+    ...new Set(lessonRows.flatMap((one) => (one.group_id === null ? [] : [one.group_id]))),
+  ];
+  const groupMembers =
+    groupIds.length === 0
+      ? []
+      : await transaction
+          .selectFrom('group_memberships')
+          .select(['group_id', 'student_id'])
+          .where('group_id', 'in', groupIds)
+          .where('student_id', 'in', studentIds)
+          .whereRef('valid_from', '<', 'valid_until')
+          .where('valid_from', '<=', date)
+          .where('valid_until', '>', date)
+          .execute();
+  const inGroup = new Set(groupMembers.map((one) => `${one.group_id}|${one.student_id}`));
+  const memberOf = (lesson: LessonRow, studentId: string): boolean =>
+    lesson.class_id !== null
+      ? lower(lesson.class_id) === lower(classId)
+      : lesson.group_id !== null && inGroup.has(`${lesson.group_id}|${studentId}`);
+
+  const cells =
+    lessonIds.length === 0
+      ? []
+      : await transaction
+          .selectFrom('journal_cells')
+          .select(['lesson_id', 'student_id', 'mark'])
+          .where('lesson_id', 'in', lessonIds)
+          .where('student_id', 'in', studentIds)
+          .where('work_id', 'is', null)
+          .execute();
+  const markAt = new Map(cells.map((one) => [`${one.lesson_id}|${one.student_id}`, one.mark]));
+  const exempt = await exemptionMarksOf(transaction, lessonIds, studentIds);
+
+  // The state of each lesson (`edge/00-definitions`, Held lesson), as the Student absences list.
+  const away = await awayLessons(
+    transaction,
+    lessonRows.map((one) => ({
+      id: one.id,
+      teacherId: one.teacher_id,
+      startsAt: new Date(one.starts_at),
+    })),
+  );
+  const stateOf = (lesson: LessonRow): ClassAttendanceLessonState => {
+    const state = lessonStateOf(
+      {
+        startsAt: new Date(lesson.starts_at),
+        cancelled: false,
+        teacher:
+          lesson.teacher_kind === null
+            ? null
+            : lesson.teacher_kind === 'vacancy'
+              ? 'vacancy'
+              : 'person',
+        away: away.has(lesson.id),
+      },
+      now,
+    );
+    return state === 'held'
+      ? 'held'
+      : state === 'upcoming' || state === 'needs_teacher'
+        ? 'not_started'
+        : 'not_held';
+  };
+
+  // Columns by the soat of the bell schedule (as the journal's header), else by start.
+  const soats = await slotNumbers(
+    transaction,
+    branchId,
+    schoolClass.grade,
+    lessonRows.map((one) => ({ id: one.id, date, start: one.start_minutes })),
+  );
+  const columns = new Map<string, ColumnOf>();
+  for (const lesson of lessonRows) {
+    const soat = soats.get(lesson.id) ?? null;
+    const key = soat === null ? `t${lesson.start_minutes}` : `s${soat}`;
+    const column = columns.get(key) ?? { key, soat, lessons: [] };
+    column.lessons.push({ ...lesson, state: stateOf(lesson) });
+    columns.set(key, column);
+  }
+  const ordered = [...columns.values()].sort(
+    (a, b) =>
+      (a.lessons[0]?.start_minutes ?? 0) - (b.lessons[0]?.start_minutes ?? 0) ||
+      (a.soat ?? 0) - (b.soat ?? 0),
+  );
+
+  // Each student's cell per column; the counted cells feed the day, the footer and "covers".
+  const sorted = [...members].sort((a, b) =>
+    compareStudentNames(
+      {
+        lastName: a.last_name,
+        firstName: a.first_name,
+        paternalName: a.paternal_name,
+        uid: a.uid,
+      },
+      {
+        lastName: b.last_name,
+        firstName: b.first_name,
+        paternalName: b.paternal_name,
+        uid: b.uid,
+      },
+    ),
+  );
+  const footerCells = ordered.map(() => [] as AttendanceCell[]);
+  // Task 11.51: the class's day under Kun, over every student's counted cells of the day.
+  const classDayCells: AttendanceCell[] = [];
+  // The held lessons with an expected student and an attendance mark of one (per lesson,
+  // never per column: parallel groups have their own teacher and their own marks).
+  const expectedIn = new Set<string>();
+  const markedIn = new Set<string>();
+  const rows = sorted.map((student, index): DayRow => {
+    const dayCells: AttendanceCell[] = [];
+    const covers: number[] = [];
+    const studentCells = ordered.map((column, place): ClassAttendanceCell => {
+      const lesson = column.lessons.find((one) => memberOf(one, student.id));
+      if (lesson === undefined) return { kind: 'none' };
+      const kind = exempt.get(lesson.id)?.get(student.id);
+      const stored = markOf(markAt.get(`${lesson.id}|${student.id}`) ?? null);
+      const held = lesson.state === 'held';
+      if (kind !== undefined) {
+        if (held) {
+          const cell = { mark: stored, exempt: true };
+          dayCells.push(cell);
+          footerCells[place]?.push(cell);
+        }
+        return { kind: 'exempt', lessonId: lesson.id, exemption: kind };
+      }
+      if (lesson.state === 'not_started') return { kind: 'not_started', lessonId: lesson.id };
+      if (held) {
+        const cell = { mark: stored, exempt: false };
+        dayCells.push(cell);
+        footerCells[place]?.push(cell);
+        expectedIn.add(lesson.id);
+        if (stored !== null) markedIn.add(lesson.id);
+        if (stored === 0 || stored === 3) covers.push(place);
+      }
+      return stored === null
+        ? { kind: 'not_entered', lessonId: lesson.id, counted: held }
+        : { kind: 'mark', lessonId: lesson.id, mark: stored, counted: held };
+    });
+    classDayCells.push(...dayCells);
+    return {
+      id: student.id,
+      number: index + 1,
+      firstName: student.first_name,
+      lastName: student.last_name,
+      paternalName: student.paternal_name,
+      uid: student.uid,
+      cells: studentCells,
+      day: shown(dailyAttendance(dayCells)),
+      covers,
+      dayCells,
+    };
+  });
+
+  const answerColumns: ClassAttendanceColumn[] = ordered.map((column, place) => {
+    // Held when one of its lessons is held; else not held once one has started (spec review of
+    // the code, 3: never from the first lesson alone).
+    const states = column.lessons.map((one) => one.state);
+    const state: ClassAttendanceLessonState = states.includes('held')
+      ? 'held'
+      : states.includes('not_held')
+        ? 'not_held'
+        : 'not_started';
+    const start = Math.min(...column.lessons.map((one) => one.start_minutes));
+    const end = Math.max(...column.lessons.map((one) => one.end_minutes));
+    const startsAt = Math.min(
+      ...column.lessons.map((one) => new Date(one.starts_at).getTime()),
+    );
+    const endsAt = Math.max(...column.lessons.map((one) => new Date(one.ends_at).getTime()));
+    const held = state === 'held';
+    return {
+      soat: column.soat,
+      start,
+      end,
+      state,
+      now: startsAt <= now.getTime() && now.getTime() < endsAt,
+      lessons: column.lessons.map((one) => ({
+        id: one.id,
+        subject: { uz: one.name_uz, ru: one.name_ru, en: one.name_en },
+        colour: subjectColourSchema.parse(one.colour),
+        group: one.group_name,
+        teacher:
+          one.teacher_kind === 'vacancy' || one.teacher_last === null
+            ? null
+            : `${one.teacher_last}${one.teacher_first === null || one.teacher_first === '' ? '' : ` ${one.teacher_first.slice(0, 1)}.`}`,
+        state: one.state,
+      })),
+      // `dailyAttendance` used per column here, over the column's held, expected cells: the
+      // footer's attended of marked, not a day figure (review correction 2).
+      figure: held ? shown(dailyAttendance(footerCells[place] ?? [])) : null,
+      notEntered: column.lessons
+        .filter((one) => expectedIn.has(one.id) && !markedIn.has(one.id))
+        .map((one) => one.id),
+    };
+  });
+  return { columns: answerColumns, counted: classDayCells, rows };
+}
+
+const DAY_MS = 86_400_000;
+
+/** A school date some days from another. */
+const plusDays = (date: string, days: number): string =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+
+/**
+ * The week of a date (task 11.52; `07`, Class attendance, Week): each of its school days read by
+ * `dayOf`, the same rules as the day; the students of any of them, in the list's order, with
+ * `none` cells on a day they are not in the class; each student's week and the class's week from
+ * `dailyAttendance` over the days' counted cells. The school days: the branch's working weekdays,
+ * and another day of the week only when the class has a lesson on it (a working Saturday).
+ */
+async function weekOf(
+  transaction: Transaction,
+  moment: DayMoment,
+  schoolClass: { readonly id: string; readonly grade: number },
+  date: string,
+): Promise<ClassAttendanceWeek> {
+  const from = mondayOf(date);
+  const dates = Array.from({ length: 7 }, (_, index) => plusDays(from, index));
+  const branch = await transaction
+    .selectFrom('branches')
+    .select('working_weekdays')
+    .where('id', '=', moment.branchId)
+    .executeTakeFirstOrThrow();
+  const working = new Set(branch.working_weekdays.map(Number));
+  const others = dates.filter((_, index) => !working.has(index + 1));
+  // The other days of the week that hold a lesson of the class or of a group of its students.
+  const taught =
+    others.length === 0
+      ? []
+      : (
+          await sql<{ lesson_date: string }>`
+            select distinct l.lesson_date::text as lesson_date
+            from lessons l
+            where l.branch_id = ${moment.branchId}::uuid
+              and l.lesson_date = any(${others}::date[])
+              and l.cancel_cause is null
+              and (
+                l.class_id = ${schoolClass.id}::uuid
+                or exists (
+                  select 1 from group_memberships m
+                  join class_memberships c on c.student_id = m.student_id
+                    and c.class_id = ${schoolClass.id}::uuid
+                    and c.valid_from < c.valid_until
+                    and c.valid_from <= l.lesson_date and l.lesson_date < c.valid_until
+                  where m.group_id = l.group_id
+                    and m.valid_from < m.valid_until
+                    and m.valid_from <= l.lesson_date and l.lesson_date < m.valid_until
+                )
+              )
+          `.execute(transaction)
+        ).rows.map((row) => row.lesson_date);
+  const schoolDays = dates.filter(
+    (day, index) => working.has(index + 1) || taught.includes(day),
+  );
+  const days: Day[] = [];
+  for (const day of schoolDays) days.push(await dayOf(transaction, moment, schoolClass, day));
+
+  // The students of the week, each once, in the list's order.
+  const byId = new Map<string, DayRow>();
+  for (const day of days) for (const row of day.rows) if (!byId.has(row.id)) byId.set(row.id, row);
+  const students = [...byId.values()].sort((a, b) =>
+    compareStudentNames(
+      { lastName: a.lastName, firstName: a.firstName, paternalName: a.paternalName, uid: a.uid },
+      { lastName: b.lastName, firstName: b.firstName, paternalName: b.paternalName, uid: b.uid },
+    ),
+  );
+  const none: ClassAttendanceCell = { kind: 'none' };
+  return {
+    from,
+    to: plusDays(from, 6),
+    days: days.map((day, index) => ({
+      date: schoolDays[index] ?? from,
+      columns: day.columns,
+      dayFigure: day.rows.length === 0 ? null : shown(dailyAttendance(day.counted)),
+    })),
+    students: students.map((student, index) => {
+      const rows = days.map((day) => day.rows.find((row) => row.id === student.id));
+      return {
+        id: student.id,
+        number: index + 1,
+        firstName: student.firstName,
+        lastName: student.lastName,
+        paternalName: student.paternalName,
+        days: days.map((day, place) => rows[place]?.cells ?? day.columns.map(() => none)),
+        week: shown(dailyAttendance(rows.flatMap((row) => row?.dayCells ?? []))),
+      };
+    }),
+    weekFigure: students.length === 0 ? null : shown(dailyAttendance(days.flatMap((day) => day.counted))),
+  };
 }
 
 interface ClassHead {

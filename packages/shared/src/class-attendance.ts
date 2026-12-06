@@ -20,6 +20,11 @@ export const classAttendanceQuerySchema = z.strictObject({
   classId: z.uuid().optional(),
   date: schoolDateSchema.optional(),
   own: z.enum(['true', 'false']).optional(),
+  /**
+   * Task 11.52 (`07`, Class attendance, Week): `week` answers the week of `date` in `week`; a day
+   * otherwise.
+   */
+  span: z.enum(['day', 'week']).optional(),
 });
 
 export type ClassAttendanceQuery = z.infer<typeof classAttendanceQuerySchema>;
@@ -130,6 +135,50 @@ export const classAttendanceStudentSchema = z.object({
 
 export type ClassAttendanceStudent = z.infer<typeof classAttendanceStudentSchema>;
 
+/** One school day of the week (task 11.52): its lessons by soat and the class's day figure. */
+export const classAttendanceWeekDaySchema = z.object({
+  date: schoolDateSchema,
+  columns: z.array(classAttendanceColumnSchema),
+  /** The class's day, `dailyAttendance` over every student's held, expected cells of the day. */
+  dayFigure: attendanceFigureSchema.nullable(),
+});
+
+export type ClassAttendanceWeekDay = z.infer<typeof classAttendanceWeekDaySchema>;
+
+/** A student of the week: a member of the class on one of its school days at least. */
+export const classAttendanceWeekStudentSchema = z.object({
+  id: z.uuid(),
+  /** The number in the class's list of the week, from 1. */
+  number: z.int().min(1),
+  firstName: z.string(),
+  lastName: z.string(),
+  paternalName: z.string().nullable(),
+  /** Per day of `days`, one cell per column of that day; `none` on a day the student is not in the class. */
+  days: z.array(z.array(classAttendanceCellSchema)),
+  /** The week: attended of the lessons marked (`dailyAttendance`), held lessons only. */
+  week: attendanceFigureSchema,
+});
+
+export type ClassAttendanceWeekStudent = z.infer<typeof classAttendanceWeekStudentSchema>;
+
+/**
+ * The week of a date (task 11.52; `07`, Class attendance, Week): Monday to Sunday, the days the
+ * branch works (`branches.working_weekdays`) and any other day of it with a lesson of the class (a
+ * working Saturday), in date order.
+ */
+export const classAttendanceWeekSchema = z.object({
+  /** The Monday of the week. */
+  from: schoolDateSchema,
+  /** Its Sunday. */
+  to: schoolDateSchema,
+  days: z.array(classAttendanceWeekDaySchema),
+  students: z.array(classAttendanceWeekStudentSchema),
+  /** The class's week under Hafta in the foot; `null` with no students. */
+  weekFigure: attendanceFigureSchema.nullable(),
+});
+
+export type ClassAttendanceWeek = z.infer<typeof classAttendanceWeekSchema>;
+
 export const classAttendanceSchema = z.object({
   date: schoolDateSchema,
   /** Today in branch time, by the injected clock. */
@@ -160,6 +209,11 @@ export const classAttendanceSchema = z.object({
   dayFigure: attendanceFigureSchema.nullable(),
   /** The reader may write the reasons of this class on this date (not in a closed quarter). */
   editsReasons: z.boolean(),
+  /**
+   * Task 11.52: the week of `date`, answered for `span: 'week'` only; the day's `columns` and
+   * `students` are then empty.
+   */
+  week: classAttendanceWeekSchema.optional(),
 });
 
 export type ClassAttendance = z.infer<typeof classAttendanceSchema>;

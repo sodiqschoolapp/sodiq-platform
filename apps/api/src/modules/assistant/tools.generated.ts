@@ -950,6 +950,18 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
             "false"
           ]
         }
+      },
+      {
+        "name": "span",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "day",
+            "week"
+          ]
+        }
       }
     ]
   },
