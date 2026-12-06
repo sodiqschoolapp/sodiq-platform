@@ -274,9 +274,9 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 
 ## Class attendance
 
-<!-- Sources: the proposed 07 text, Class attendance, and 08 text, the Tutor row (build plan, task 11.50; the owner, 5 December 2026: "a separate new page for class teachers and tutors ... rows are students columns are lessons"); edge/journal (Attendance figures; "A Tutor records why a student was absent"); edge/00-definitions (Held lesson); the design canvas "Tutor pages: class attendance and home", frame A; task 11.50, decisions 1 to 12 -->
+<!-- Sources: the proposed 07 text, Class attendance, and 08 text, the Tutor row (build plan, task 11.50; the owner, 5 December 2026: "a separate new page for class teachers and tutors ... rows are students columns are lessons"); edge/journal (Attendance figures; "A Tutor records why a student was absent"); edge/00-definitions (Held lesson); the design canvas "Tutor pages: class attendance and home", frame A; task 11.50, decisions 1 to 12; task 11.52, the week (the owner, 6 December 2026) -->
 
-**What it is.** One class's attendance on one day: the students in rows, the lessons of the day in columns by period (**soat**), each cell the mark as the journal shows it. A 0 or 3 opens a card with the student's day and the day's reason.
+**What it is.** One class's attendance on one day, or in one week: the students in rows, the lessons of the day in columns by period (**soat**), each cell the mark as the journal shows it. A 0 or 3 opens a card with the student's day and the day's reason.
 
 **Who can use it.**
 
@@ -293,6 +293,7 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 3. Each row ends with the **Day** (**Kun**): the lessons attended of the lessons marked, and the day's **Reason** (**Sabab**), or **No reason** (**Sabab yoʻq**) in orange when the student has a 0 or 3 and none is written.
 4. The last row gives each lesson's attended of marked; **Not entered** (**Kiritilmagan**) means the lesson was held and nobody has marked attendance yet.
 5. Press a 0 or 3: a card opens beside it with the student's lessons of the day, the line "The reason covers periods 2, 3" and the reason. Choose the reason and write a note, then **Save**. Escape, the close button or a click outside closes the card. On a phone the card opens from the bottom.
+6. **Week** (**Hafta**) at the right shows the whole week: each school day is a column with one small square per lesson, and each row ends with the week's lessons attended of the lessons marked. The arrows then move a week at a time, and **This week** (**Shu hafta**) goes back to the current week. Press a day's name to open that day; press a 0 or 3 to open the card of its day. **Day** (**Kun**) goes back to one day.
 
 **Rules.**
 
@@ -303,6 +304,8 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 - While it shows today, the page reads again when you come back to its window, and when you use it, at most once a minute, so an exemption given during the day shows.
 - Any day of your own class can be opened, also one from before you became its Tutor.
 - A period with no number in the bell schedule is named by its start time.
+- The week's days are the days your branch works (a setting of the branch); another day, such as a working Saturday, is shown only when the class has a lesson on it. The week shows the marks only; the reasons are in each day's card.
+- A long name is cut with "…" and shown whole when you point at it; a group's name is shown without the class's name.
 - Every figure comes from the same calculation as the journal.
 
 ## Editing a lesson

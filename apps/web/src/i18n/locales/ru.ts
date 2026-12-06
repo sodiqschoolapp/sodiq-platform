@@ -9106,6 +9106,29 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     // Task 11.50: the Class attendance page.
     classAttendance: {
       title: 'Посещаемость класса',
+      // Task 11.52: the week of a class (`07`, Class attendance, Week).
+      week: {
+        view: 'Вид',
+        day: 'День',
+        week: 'Неделя',
+        previous: 'Предыдущая неделя',
+        next: 'Следующая неделя',
+        thisWeek: 'Эта неделя',
+        range: '{{from}} – {{to}}',
+        lessons_one: '{{count}} урок',
+        lessons_few: '{{count}} урока',
+        lessons_many: '{{count}} уроков',
+        lessons_other: '{{count}} урока',
+        noLessons: 'Нет уроков',
+        openDay: 'Открыть день: {{day}}',
+        cell: '{{day}}, {{lesson}}',
+        lesson: '{{soat}} · {{subject}}',
+        square: '{{lesson}}: {{word}}',
+        cellLabel: '{{name}}, {{lesson}}: {{word}}',
+        total: 'Неделя',
+        legend: 'Неделя: посещённые уроки / отмеченные уроки.',
+        noDays: 'На этой неделе у класса нет учебных дней.',
+      },
       students_one: '{{class}} · {{count}} ученик',
       students_few: '{{class}} · {{count}} ученика',
       students_many: '{{class}} · {{count}} учеников',
@@ -9184,7 +9207,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         exempt: 'освобождён',
         notEntered: 'посещаемость не отмечена',
         day: 'День: посещённые уроки / отмеченные уроки и причина дня',
-        click: 'Нажмите 0 или 3: откроется причина дня',
       },
       card: {
         subtitle: '{{class}} · {{date}}',

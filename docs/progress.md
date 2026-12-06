@@ -2,6 +2,20 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 6 December 2026: the week of Class attendance, one menu item lit, and the owner's notes on the page (task 11.52)
+
+- Built in the owner's session: the week (`span=week` of the Class attendance route; the Kun / Hafta switch and the week grid), the menu lighting one item, the name column as wide as the names, each subject of a soat with its square, a group's name on one line, no legend line telling to click.
+- Tests: `class-attendance.test.ts` (the week: 8, each way a day the branch does not work comes in or stays out included), `class-attendance-page.test.tsx` (the week: 5, its empty states included; the notes: 4), `app-menu.test.tsx` (the lit item: 3), `class-attendance.test.ts` of `packages/shared` (the span), the browser test `class-attendance.spec.ts` (the week and the lit item).
+- Spec: `07`, Class attendance: Week (owner, 6 December 2026).
+- Decided without the owner (in the pull request and on issue #42): a week reads each school day by the day's own function (one read per day, up to seven, in one transaction); the class's students of the week are those of any of its days; the card from the week reads that day's own answer; a soat of two subjects has no caption; the name column is 8 px a letter plus 24, between 140 and 220; the week's squares are 20 × 22 with corner 6, smaller than a finger (the week is read on a computer, the day tapped on a phone).
+- An independent spec review asked for: tests of a non-working day with a group lesson and with a cancelled one, the joiner's later days, the week's empty states, corner 6, `addDays` of `@sodiq/timetable-rules`, the week's button open only once its card is drawn, and the spec's wording of the week (the class's week in the foot; a lesson not cancelled, of the class or a group of its students): all done. The browser test taps at 375 px after scrolling the window past the tab bar.
+
+The next sessions must know:
+
+- A menu item's `activeOptions` come from `activeOptionsOf` and `litItem` (`app-menu.tsx`): a new item under another one's address lights alone.
+- `dayOf` and `weekOf` of `class-attendance.service.ts` are the class's day and week; a new rule of the day goes into `dayOf` and reaches the week by itself.
+- `nameColumnWidth` and `shortGroup` live in `class-attendance-card.tsx`.
+
 ## 6 December 2026: Class attendance matched to the design (task 11.51)
 
 - Built: the route answers the class's Tutor row in force (`tutorRowAt`, now for today, the date's last moment otherwise), its grade, `readerIsTutor`, each student's `exemption` (exempt that day or back from one) and each lesson's subject colour. The page as frames A: the header names the Tutor to other readers (Class teacher for grades 0–4, Acting while one acts), "Exempt today" / "Back from exemption" under the name, the reason under the day figure (no Reason column), the table filling its panel, the head row's colour squares and "· now" on `--today`, "Now" in the foot, the toolbar's date as "Weekday, date", the legend under the panel.

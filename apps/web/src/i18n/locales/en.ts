@@ -8553,6 +8553,27 @@ export const en = {
     // Task 11.50: the Class attendance page.
     classAttendance: {
       title: 'Class attendance',
+      // Task 11.52: the week of a class (`07`, Class attendance, Week).
+      week: {
+        view: 'View',
+        day: 'Day',
+        week: 'Week',
+        previous: 'Previous week',
+        next: 'Next week',
+        thisWeek: 'This week',
+        range: '{{from}} – {{to}}',
+        lessons_one: '{{count}} lesson',
+        lessons_other: '{{count}} lessons',
+        noLessons: 'No lessons',
+        openDay: 'Open {{day}}',
+        cell: '{{day}}, {{lesson}}',
+        lesson: '{{soat}} · {{subject}}',
+        square: '{{lesson}}: {{word}}',
+        cellLabel: '{{name}}, {{lesson}}: {{word}}',
+        total: 'Week',
+        legend: 'Week: lessons attended / lessons marked.',
+        noDays: 'The class has no school days this week.',
+      },
       students_one: '{{class}} · {{count}} student',
       students_other: '{{class}} · {{count}} students',
       class: 'Class',
@@ -8627,7 +8648,6 @@ export const en = {
         exempt: 'exempt',
         notEntered: 'attendance not entered',
         day: 'Day: lessons attended / lessons marked, and the day’s reason',
-        click: 'Click a 0 or 3: the day’s reason opens',
       },
       card: {
         subtitle: '{{class}} · {{date}}',

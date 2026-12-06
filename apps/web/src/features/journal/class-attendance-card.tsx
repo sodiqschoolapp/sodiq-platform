@@ -28,8 +28,10 @@ type Language = 'uz' | 'ru' | 'en';
 export const languageOf = (language: string): Language =>
   language === 'ru' || language === 'en' ? language : 'uz';
 
-export const studentNameOf = (student: ClassAttendanceStudent): string =>
-  listName({ firstName: student.firstName, lastName: student.lastName });
+export const studentNameOf = (student: {
+  readonly firstName: string;
+  readonly lastName: string;
+}): string => listName({ firstName: student.firstName, lastName: student.lastName });
 
 /** The number shown for a column: its soat, or its place from 1 where it has none. */
 export const soatOf = (column: ClassAttendanceColumn, place: number): number =>
@@ -433,3 +435,23 @@ export function coverText(answer: ClassAttendance, place: number): string {
 /** "08:30–09:15" of a column. */
 export const columnTime = (column: ClassAttendanceColumn): string =>
   `${timeText(column.start)}–${timeText(column.end)}`;
+
+/**
+ * The name column (task 11.52, owner, 6 December 2026: the names' cells were "unnecessarily
+ * longer"): as wide as the class's longest name, between 140 and 220; a longer name is cut with an
+ * ellipsis and shown whole on hover.
+ */
+export const nameColumnWidth = (names: readonly string[]): number =>
+  Math.min(220, Math.max(140, Math.max(0, ...names.map((name) => name.length)) * 8 + 24));
+
+/**
+ * The group of a lesson in parallel as its cell shows it (task 11.52: one line): its name without
+ * the class's name where it begins with it ("6 Oxford Technology boys" → "Technology boys").
+ */
+export function shortGroup(group: string, className: string | null): string {
+  if (className === null || className === '') return group;
+  const prefix = `${className} `;
+  return group.startsWith(prefix) && group.length > prefix.length
+    ? group.slice(prefix.length)
+    : group;
+}

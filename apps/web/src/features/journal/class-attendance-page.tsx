@@ -6,6 +6,7 @@ import {
   type ClassAttendanceCell,
   type ClassAttendanceColumn,
   type ClassAttendanceStudent,
+  type ClassAttendanceWeek,
 } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -23,6 +24,7 @@ import { PageHeader } from '@/components/page-header';
 import { PageLink } from '@/components/page-links';
 import { EmptyState, ErrorState, LoadingOutline } from '@/components/states';
 import { Button } from '@/components/ui/button';
+import { Segmented } from '@/components/ui/segmented';
 import { PANEL } from '@/components/ui/control';
 import { DateField, SelectField } from '@/components/field';
 import { useMayView, useView } from '@/features/access/use-view';
@@ -40,14 +42,19 @@ import {
   soatOf,
   studentNameOf,
   useShortWord,
+  nameColumnWidth,
+  shortGroup,
 } from './class-attendance-card';
 import { weekdayOf } from './journal-grid';
+import { WeekGrid } from './class-attendance-week';
 import { classAttendanceQuery } from './journal-api';
 
 /** The address of the page: the class and the date the server reads. */
 export interface ClassAttendanceSearch {
   class?: string;
   date?: string;
+  /** Task 11.52: the week of the date; the day when absent. */
+  view?: 'week';
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -58,6 +65,7 @@ export function classAttendanceSearch(search: Record<string, unknown>): ClassAtt
   const result: ClassAttendanceSearch = {};
   if (typeof search.class === 'string' && UUID.test(search.class)) result.class = search.class;
   if (typeof search.date === 'string' && DATE.test(search.date)) result.date = search.date;
+  if (search.view === 'week') result.view = 'week';
   return result;
 }
 
@@ -77,26 +85,36 @@ export function ClassAttendancePage(): React.JSX.Element {
   const { branchId } = useView();
   const search = useSearch({ from: '/app/journal/class-attendance' });
   const navigate = useNavigate();
+  const weekText = useWeekText();
   const readsReasons = useMayView('absence_reasons');
+  const weekView = search.view === 'week';
   const query = useQuery(
     classAttendanceQuery(branchId, {
       ...(search.class === undefined ? {} : { classId: search.class }),
       ...(search.date === undefined ? {} : { date: search.date }),
+      ...(weekView ? { span: 'week' as const } : {}),
     }),
   );
   const data = query.data;
+  const week = weekView ? data?.week : undefined;
+  // Today is in the answer: the day of today, or the week that holds it.
+  const holdsToday =
+    data !== undefined &&
+    (week === undefined
+      ? data.date === data.today
+      : week.from <= data.today && data.today <= week.to);
   // An exemption given during the day reaches the cells: read again on activity while it is today.
   const readAgain = useCallback(() => {
     void query.refetch();
   }, [query]);
-  useReadAgainOnActivity(data !== undefined && data.date === data.today, readAgain);
+  useReadAgainOnActivity(holdsToday, readAgain);
 
   // Task 11.51 (the design file, Header): " · tyutor: <name>" for a reader who is not the class's
   // Tutor; the words of 11.47 (Class teacher for grades 0–4, "acting" while one acts).
   const headerFact = (answer: ClassAttendance): string => {
     const fact = t('journal.classAttendance.students', {
       class: answer.className ?? '',
-      count: answer.students.length,
+      count: answer.week?.students.length ?? answer.students.length,
     });
     if (answer.readerIsTutor) return fact;
     const post = answer.grade !== null && answer.grade <= 4 ? 'classTeacher' : 'tutor';
@@ -115,7 +133,10 @@ export function ClassAttendancePage(): React.JSX.Element {
   const go = (next: ClassAttendanceSearch) => {
     void navigate({
       to: '/journal/class-attendance',
-      search: next,
+      search: {
+        ...next,
+        ...(weekView && next.view === undefined ? { view: 'week' as const } : {}),
+      },
       replace: true,
       resetScroll: false,
     });
@@ -145,7 +166,12 @@ export function ClassAttendancePage(): React.JSX.Element {
             {data?.classId !== null && data !== undefined && (
               <PageLink
                 to="/timetable/views"
-                search={{ kind: 'class', id: data.classId, date: data.date, span: 'day' }}
+                search={{
+                  kind: 'class',
+                  id: data.classId,
+                  date: data.date,
+                  span: weekView ? 'week' : 'day',
+                }}
                 icon={CalendarMonthIcon}
               >
                 {t('journal.classAttendance.related.timetable', { class: data.className ?? '' })}
@@ -188,15 +214,20 @@ export function ClassAttendancePage(): React.JSX.Element {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={t('journal.classAttendance.previousDay')}
+                aria-label={
+                  week === undefined
+                    ? t('journal.classAttendance.previousDay')
+                    : t('journal.classAttendance.week.previous')
+                }
                 onClick={() => {
-                  dateTo(addDays(data.date, -1));
+                  dateTo(addDays(data.date, week === undefined ? -1 : -7));
                 }}
               >
                 <ChevronLeftIcon />
               </Button>
               <DateChoice
                 date={data.date}
+                {...(week === undefined ? {} : { shown: weekText(week) })}
                 onChange={(date) => {
                   dateTo(date);
                 }}
@@ -204,30 +235,79 @@ export function ClassAttendancePage(): React.JSX.Element {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={t('journal.classAttendance.nextDay')}
+                aria-label={
+                  week === undefined
+                    ? t('journal.classAttendance.nextDay')
+                    : t('journal.classAttendance.week.next')
+                }
                 onClick={() => {
-                  dateTo(addDays(data.date, 1));
+                  dateTo(addDays(data.date, week === undefined ? 1 : 7));
                 }}
               >
                 <ChevronRightIcon />
               </Button>
               <Button
                 variant="ghost"
-                disabled={data.date === data.today}
+                disabled={holdsToday}
                 onClick={() => {
                   dateTo(data.today);
                 }}
               >
-                {t('journal.classAttendance.today')}
+                {week === undefined
+                  ? t('journal.classAttendance.today')
+                  : t('journal.classAttendance.week.thisWeek')}
               </Button>
             </div>
+            <Segmented
+              className="sm:ml-auto"
+              label={t('journal.classAttendance.week.view')}
+              value={weekView ? 'week' : 'day'}
+              options={[
+                { value: 'day', label: t('journal.classAttendance.week.day') },
+                { value: 'week', label: t('journal.classAttendance.week.week') },
+              ]}
+              onChange={(value) => {
+                void navigate({
+                  to: '/journal/class-attendance',
+                  search: {
+                    ...(search.class === undefined ? {} : { class: search.class }),
+                    ...(search.date === undefined ? {} : { date: search.date }),
+                    ...(value === 'week' ? { view: 'week' as const } : {}),
+                  },
+                  replace: true,
+                  resetScroll: false,
+                });
+              }}
+            />
           </div>
-          <AttendanceGrid answer={data} />
-          {data.students.length > 0 && <Legend />}
+          {week === undefined ? (
+            <>
+              <AttendanceGrid answer={data} />
+              {data.students.length > 0 && <Legend />}
+            </>
+          ) : (
+            <>
+              <WeekGrid answer={data} week={week} />
+              {week.students.length > 0 && week.days.length > 0 && <Legend week />}
+            </>
+          )}
         </div>
       )}
     </section>
   );
+}
+
+/** The words of a week in the date field: its first school day to its last ("26-oktabr – 30-oktabr 2026"). */
+function useWeekText(): (week: ClassAttendanceWeek) => string {
+  const { t, i18n } = useTranslation();
+  return (week) => {
+    const first = week.days[0]?.date ?? week.from;
+    const last = week.days[week.days.length - 1]?.date ?? week.to;
+    return t('journal.classAttendance.week.range', {
+      from: schoolDateText(first, i18n.language, false),
+      to: schoolDateText(last, i18n.language),
+    });
+  };
 }
 
 /**
@@ -235,9 +315,20 @@ export function ClassAttendancePage(): React.JSX.Element {
  * weekday and the date in the person's language over the browser's own date input, which opens
  * on a click (decision 10 of pull request #44: no date-picker library).
  */
-function DateChoice({ date, onChange }: { date: string; onChange: (date: string) => void }) {
+function DateChoice({
+  date,
+  shown: given,
+  onChange,
+}: {
+  date: string;
+  /** The words shown in place of the date (the week's days, task 11.52). */
+  shown?: string;
+  onChange: (date: string) => void;
+}) {
   const { t, i18n } = useTranslation();
-  const shown = `${weekdayName(i18n.language, weekdayOf(date))}, ${schoolDateText(date, i18n.language)}`;
+  const shown =
+    given ??
+    `${weekdayName(i18n.language, weekdayOf(date))}, ${schoolDateText(date, i18n.language)}`;
   return (
     <span
       className={`relative flex h-10 min-w-[220px] items-center gap-2 rounded-lg border border-input bg-card px-3 text-sm max-sm:h-11 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring`}
@@ -267,8 +358,23 @@ function DateChoice({ date, onChange }: { date: string; onChange: (date: string)
   );
 }
 
-/** The grid's width (frame A): № 40, the name 220, each soat at least 100, Kun 120; at least 960. */
-const gridWidth = (count: number) => ({ minWidth: Math.max(960, 380 + 100 * count) });
+/** The grid's width: № 40, the name, each soat at least 100, Kun 120; at least 720. */
+const gridWidth = (count: number, name: number) => ({
+  minWidth: Math.max(720, 160 + name + 100 * count),
+});
+
+/**
+ * The subjects of a column, each once (task 11.52: "when there are two subjects in one lesson
+ * period, only one lesson has colored rectangle"): each is drawn with its own square.
+ */
+function subjectsOf(column: ClassAttendanceColumn, language: 'uz' | 'ru' | 'en') {
+  const seen = new Map<string, ClassAttendanceColumn['lessons'][number]>();
+  for (const lesson of column.lessons) {
+    const name = lesson.subject[language];
+    if (!seen.has(name)) seen.set(name, lesson);
+  }
+  return [...seen.values()];
+}
 
 /** The head cell's caption: the groups, the second subject of a mixed soat, else the teacher. */
 function useHeadCaption(): (column: ClassAttendanceColumn) => string {
@@ -278,8 +384,7 @@ function useHeadCaption(): (column: ClassAttendanceColumn) => string {
     const [first, ...rest] = column.lessons;
     if (first === undefined) return '';
     if (rest.length === 0) return first.group ?? first.teacher ?? '';
-    const other = rest.find((one) => one.subject[language] !== first.subject[language]);
-    if (other !== undefined) return other.subject[language];
+    if (rest.some((one) => one.subject[language] !== first.subject[language])) return '';
     return t('journal.classAttendance.groups', { count: column.lessons.length });
   };
 }
@@ -297,7 +402,7 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
   const [open, setOpen] = useState<{ student: string; anchor: HTMLElement } | null>(null);
   const close = useCallback(() => {
     setOpen(null);
-  }, []);
+  }, [setOpen]);
 
   if (answer.students.length === 0) {
     return (
@@ -314,7 +419,13 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
       ? null
       : t(`journal.absences.categories.${student.reason.category}`);
   const openStudent = answer.students.find((one) => one.id === open?.student);
+  const nameWidth = nameColumnWidth(answer.students.map(studentNameOf));
   const nowTint = (column: ClassAttendanceColumn) => (column.now ? 'bg-today' : '');
+  // The soat, and the group's full name for a lesson in parallel ("3-soat, 6 English C").
+  const lessonName = (column: ClassAttendanceColumn, cell: ClassAttendanceCell) => {
+    const group = groupOf(column, cell);
+    return group === null ? columnName(column) : `${columnName(column)}, ${group}`;
+  };
 
   return (
     // The frame's panel has no padding: the table fills it (`PANEL` without its `p-6`).
@@ -327,11 +438,11 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
       <div className="overflow-x-auto rounded-xl" data-class-attendance-grid="true">
         <table
           className="w-full table-fixed border-collapse text-left"
-          style={gridWidth(answer.columns.length)}
+          style={gridWidth(answer.columns.length, nameWidth)}
         >
           <colgroup>
             <col className="w-10" />
-            <col className="w-[220px]" />
+            <col style={{ width: nameWidth }} />
             {answer.columns.map((column) => (
               <col key={column.start} />
             ))}
@@ -349,7 +460,6 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                 {t('journal.classAttendance.student')}
               </th>
               {answer.columns.map((column, index) => {
-                const first = column.lessons[0];
                 return (
                   <th
                     scope="col"
@@ -368,13 +478,20 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                       )}
                     </div>
                     <div className="text-muted-foreground">{columnTime(column)}</div>
-                    {first !== undefined && (
-                      <div className="mt-1 flex items-center gap-1.5 font-semibold">
-                        <SubjectSwatch colour={first.colour} className="size-2.5 rounded-[2px]" />
-                        {first.subject[language]}
-                      </div>
+                    <div className="mt-1 grid gap-0.5" data-column-subjects="true">
+                      {subjectsOf(column, language).map((lesson) => (
+                        <div key={lesson.id} className="flex items-center gap-1.5 font-semibold">
+                          <SubjectSwatch
+                            colour={lesson.colour}
+                            className="size-2.5 shrink-0 rounded-[2px]"
+                          />
+                          {lesson.subject[language]}
+                        </div>
+                      ))}
+                    </div>
+                    {caption(column) !== '' && (
+                      <div className="text-muted-foreground">{caption(column)}</div>
                     )}
-                    <div className="text-muted-foreground">{caption(column)}</div>
                   </th>
                 );
               })}
@@ -397,7 +514,11 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                   <td className="sticky left-0 z-10 bg-card px-2.5 py-2 text-[0.8125rem]/[1.125rem] text-muted-foreground tabular-nums">
                     {student.number}
                   </td>
-                  <th scope="row" className="sticky left-10 z-10 bg-card px-2.5 py-2 font-normal">
+                  <th
+                    scope="row"
+                    className="sticky left-10 z-10 truncate bg-card px-2.5 py-2 font-normal"
+                    title={name}
+                  >
                     {opensRecord ? (
                       <Link
                         to="/people/students"
@@ -430,10 +551,11 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                         className={`border-l border-border px-2.5 py-1.5 ${nowTint(column)}`}
                         data-cell={cell.kind}
                       >
-                        <span className="flex items-center gap-1.5">
+                        <span className="flex min-w-0 items-center gap-1.5">
                           <CellLabel
                             cell={cell}
                             column={column}
+                            className={answer.className}
                             open={
                               open?.student === student.id &&
                               open.anchor.dataset.place === String(index)
@@ -441,7 +563,7 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                             place={index}
                             labelValues={{
                               name,
-                              lesson: columnName(column),
+                              lesson: lessonName(column, cell),
                               word: shortWord(cell),
                               reason:
                                 reason === null
@@ -522,9 +644,16 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
  * with the 14 px document icon when a reason covers it, and keeps a 2 px navy outline while its
  * card is open; the group of a parallel lesson as a 12 px caption after it.
  */
+/** The group of a cell's own lesson in a soat of several lessons; `null` otherwise. */
+function groupOf(column: ClassAttendanceColumn, cell: ClassAttendanceCell): string | null {
+  if (cell.kind === 'none' || column.lessons.length < 2) return null;
+  return column.lessons.find((one) => one.id === cell.lessonId)?.group ?? null;
+}
+
 function CellLabel({
   cell,
   column,
+  className,
   open,
   place,
   labelValues,
@@ -534,6 +663,8 @@ function CellLabel({
 }: {
   cell: ClassAttendanceCell;
   column: ClassAttendanceColumn;
+  /** The class's name, left out of the start of a group's name. */
+  className: string | null;
   open: boolean;
   place: number;
   /** The words of the button's name: "<name>, <n>-soat: Kelmadi. Sabab: Kasallik". */
@@ -544,10 +675,7 @@ function CellLabel({
 }) {
   const { t } = useTranslation();
   const text = cellText(cell);
-  const group =
-    cell.kind === 'none' || column.lessons.length < 2
-      ? null
-      : (column.lessons.find((one) => one.id === cell.lessonId)?.group ?? null);
+  const group = groupOf(column, cell);
   return (
     <>
       {opensReason(cell) ? (
@@ -560,7 +688,7 @@ function CellLabel({
           data-place={place}
           data-open={open ? 'true' : undefined}
           data-has-reason={hasReason ? 'true' : undefined}
-          className={`inline-flex h-6 min-w-6 cursor-pointer items-center justify-center gap-[3px] rounded-md px-1.5 text-[0.8125rem] font-semibold ${cellTint(cell)} outline-offset-2 ${open ? 'outline-2 outline-foreground' : 'focus-visible:outline-2 focus-visible:outline-ring'}`}
+          className={`inline-flex h-6 min-w-6 shrink-0 cursor-pointer items-center justify-center gap-[3px] rounded-md px-1.5 text-[0.8125rem] font-semibold ${cellTint(cell)} outline-offset-2 ${open ? 'outline-2 outline-foreground' : 'focus-visible:outline-2 focus-visible:outline-ring'}`}
           onClick={(event) => {
             onOpen(event.currentTarget);
           }}
@@ -570,13 +698,21 @@ function CellLabel({
         </button>
       ) : text === '' ? null : (
         <span
-          className={`inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1.5 text-[0.8125rem] font-semibold ${cellTint(cell)}`}
+          className={`inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md px-1.5 text-[0.8125rem] font-semibold ${cellTint(cell)}`}
           title={title}
         >
           {text}
         </span>
       )}
-      {group !== null && <span className="text-xs text-muted-foreground">{group}</span>}
+      {group !== null && (
+        <span
+          className="min-w-0 truncate text-xs text-muted-foreground"
+          title={group}
+          data-cell-group="true"
+        >
+          {shortGroup(group, className)}
+        </span>
+      )}
     </>
   );
 }
@@ -606,8 +742,8 @@ function FootText({ column }: { column: ClassAttendanceColumn }) {
   );
 }
 
-/** The legend under the panel (frame A), a caption line of labels and words. */
-function Legend() {
+/** The legend under the panel (frame A), a caption line of labels and words; the week's last line in the week. */
+function Legend({ week = false }: { week?: boolean }) {
   const { t } = useTranslation();
   const items: [string, string, string][] = [
     ['1', '', t('journal.classAttendance.legend.present')],
@@ -643,8 +779,9 @@ function Legend() {
         <span className={label}>–</span>
         {t('journal.classAttendance.legend.notEntered')}
       </li>
-      <li>{t('journal.classAttendance.legend.day')}</li>
-      <li data-legend-click="true">{t('journal.classAttendance.legend.click')}</li>
+      <li>
+        {week ? t('journal.classAttendance.week.legend') : t('journal.classAttendance.legend.day')}
+      </li>
     </ul>
   );
 }

@@ -1058,4 +1058,231 @@ describe('the Class attendance page', () => {
       });
     });
   });
+
+  // Task 11.52 (`07`, Class attendance, Week; the owner, 6 December 2026: "marks only", the days
+  // the branch works).
+  describe('the week of a date', () => {
+    let c: Awaited<ReturnType<typeof content>>;
+    let day: ClassAttendance;
+    let wednesday: ClassAttendance;
+    let week: NonNullable<ClassAttendance['week']>;
+    let joins: string;
+
+    /** A copy of a lesson on another date, in a block of its own, cancelled if said. */
+    const copyLesson = async (lessonId: string, date: string, cancelled = false) => {
+      const lesson = await t.database.migrator
+        .selectFrom('lessons')
+        .selectAll()
+        .where('id', '=', lessonId)
+        .executeTakeFirstOrThrow();
+      const block = await t.database.migrator
+        .selectFrom('lesson_blocks')
+        .selectAll()
+        .where('id', '=', lesson.block_id)
+        .executeTakeFirstOrThrow();
+      const copied = await t.database.migrator
+        .insertInto('lesson_blocks')
+        .values({
+          branch_id: block.branch_id,
+          academic_year_id: block.academic_year_id,
+          quarter_id: block.quarter_id,
+          lesson_date: date,
+          starts_at: at(date, '09:50'),
+          ends_at: at(date, '10:35'),
+          version_id: block.version_id,
+          pattern_block_id: block.pattern_block_id,
+        })
+        .returning(['id', 'lesson_date', 'starts_at', 'ends_at'])
+        .executeTakeFirstOrThrow();
+      await t.database.migrator
+        .insertInto('lessons')
+        .values({
+          branch_id: lesson.branch_id,
+          block_id: copied.id,
+          lesson_date: copied.lesson_date,
+          starts_at: copied.starts_at,
+          ends_at: copied.ends_at,
+          class_id: lesson.class_id,
+          group_id: lesson.group_id,
+          subject_id: lesson.subject_id,
+          load_row_id: lesson.load_row_id,
+          pattern_entry_id: lesson.pattern_entry_id,
+          teacher_id: lesson.teacher_id,
+          ...(cancelled ? { cancel_cause: 'reason', cancel_reason: 'Excursion' } : {}),
+        })
+        .execute();
+    };
+
+    beforeAll(async () => {
+      c = await content();
+      // A student who joins the class on Wednesday: in the week, nothing before.
+      const members = new MembersKit(t.database.migrator, await load.classes.account());
+      joins = await members.student(c.s.branch, { startsOn: '2026-09-01', grade: 7 });
+      await members.member({
+        branch: c.s.branch,
+        classId: c.s.classId,
+        studentId: joins,
+        from: '2026-10-28',
+      });
+      const admin = await account();
+      [day, week] = await as(c.s.branch, admin, [{ role: 'super_admin' }], async ({ get }) => {
+        const one = read(await get(`${PAGE}?classId=${c.s.classId}&date=${DAY}`));
+        wednesday = read(await get(`${PAGE}?classId=${c.s.classId}&date=2026-10-28`));
+        // Any date of the week answers the whole week.
+        const answer = read(await get(`${PAGE}?classId=${c.s.classId}&date=2026-10-28&span=week`));
+        if (answer.week === undefined) throw new Error('No week in the answer.');
+        return [one, answer.week] as const;
+      });
+    });
+
+    it('answers Monday to Sunday, the days the branch works, and no day columns of its own', async () => {
+      expect([week.from, week.to]).toEqual(['2026-10-26', '2026-11-01']);
+      expect(week.days.map((one) => one.date)).toEqual([
+        '2026-10-26',
+        '2026-10-27',
+        '2026-10-28',
+        '2026-10-29',
+        '2026-10-30',
+      ]);
+      // The day answer has no week; the week answer no day columns.
+      expect(day.week).toBeUndefined();
+      const admin = await account();
+      await as(c.s.branch, admin, [{ role: 'super_admin' }], async ({ get }) => {
+        const answer = read(await get(`${PAGE}?classId=${c.s.classId}&date=2026-10-28&span=week`));
+        expect(answer.columns).toEqual([]);
+        expect(answer.students).toEqual([]);
+      });
+    });
+
+    it('reads each day by the day’s own rules: Monday’s columns and cells as the day answer has them', () => {
+      expect(week.days[0]?.columns).toEqual(day.columns);
+      expect(week.days[0]?.dayFigure).toEqual(day.dayFigure);
+      for (const one of day.students) {
+        expect(week.students.find((row) => row.id === one.id)?.days[0]).toEqual(one.cells);
+      }
+    });
+
+    it('lists the students of any day of the week once, in the list’s order, with nothing on a day before they joined', () => {
+      const ids = week.students.map((one) => one.id);
+      expect(ids.slice(0, day.students.length)).toEqual(day.students.map((one) => one.id));
+      expect(ids).toContain(joins);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(week.students.map((one) => one.number)).toEqual(ids.map((_, index) => index + 1));
+      const joined = week.students.find((one) => one.id === joins);
+      expect(joined?.days[0]?.every((cell) => cell.kind === 'none')).toBe(true);
+      expect(joined?.days[0]).toHaveLength(week.days[0]?.columns.length ?? -1);
+      // From Wednesday her own cells, as Wednesday's day answer has them (review, 7).
+      expect(joined?.days[2]).toEqual(wednesday.students.find((one) => one.id === joins)?.cells);
+      const others = week.students.filter((one) => one.id !== joins);
+      expect(others.every((one) => one.days[2]?.length === week.days[2]?.columns.length)).toBe(
+        true,
+      );
+    });
+
+    it('gives each student’s week and the class’s week from `dailyAttendance` over the counted cells', () => {
+      // At 10:00 on Monday only Monday's lessons have started: the week is Monday.
+      for (const one of day.students) {
+        expect(week.students.find((row) => row.id === one.id)?.week).toEqual(one.day);
+      }
+      expect(week.weekFigure).toEqual(day.dayFigure);
+    });
+
+    it('adds a day the branch does not work when the class has a lesson on it, and not otherwise', async () => {
+      const admin = await account();
+      try {
+        // A branch working Tuesday to Saturday: Monday still has the class's lessons.
+        await t.database.migrator
+          .updateTable('branches')
+          .set({ working_weekdays: [2, 3, 4, 5, 6] })
+          .where('id', '=', c.s.branch)
+          .execute();
+        await as(c.s.branch, admin, [{ role: 'super_admin' }], async ({ get }) => {
+          const answer = read(await get(`${PAGE}?classId=${c.s.classId}&date=${DAY}&span=week`));
+          expect(answer.week?.days.map((one) => one.date)).toEqual([
+            '2026-10-26',
+            '2026-10-27',
+            '2026-10-28',
+            '2026-10-29',
+            '2026-10-30',
+            '2026-10-31',
+          ]);
+        });
+        // A branch working Tuesday only: Monday by its lessons, no Sunday without one.
+        await t.database.migrator
+          .updateTable('branches')
+          .set({ working_weekdays: [2] })
+          .where('id', '=', c.s.branch)
+          .execute();
+        await as(c.s.branch, admin, [], async ({ get }) => {
+          const answer = read(await get(`${PAGE}?classId=${c.s.classId}&date=${DAY}&span=week`));
+          const dates = answer.week?.days.map((one) => one.date) ?? [];
+          expect(dates).toContain('2026-10-26');
+          expect(dates).toContain('2026-10-27');
+          expect(dates).not.toContain('2026-11-01');
+        });
+      } finally {
+        await t.database.migrator
+          .updateTable('branches')
+          .set({ working_weekdays: [1, 2, 3, 4, 5] })
+          .where('id', '=', c.s.branch)
+          .execute();
+      }
+    });
+
+    // Review must-fix 1: each way a day the branch does not work comes in, or stays out.
+    it('adds a day the branch does not work for a group lesson of the class’s students, and never for a cancelled lesson', async () => {
+      // A branch working Monday to Wednesday. Thursday holds only English 1 (a group with Anvar of
+      // the class); Friday only a cancelled lesson of the class. Both are in the first quarter.
+      await copyLesson(c.english[0] ?? '', '2026-10-29');
+      await copyLesson(c.later, '2026-10-30', true);
+      const admin = await account();
+      try {
+        await t.database.migrator
+          .updateTable('branches')
+          .set({ working_weekdays: [1, 2, 3] })
+          .where('id', '=', c.s.branch)
+          .execute();
+        await as(c.s.branch, admin, [{ role: 'super_admin' }], async ({ get }) => {
+          const answer = read(await get(`${PAGE}?classId=${c.s.classId}&date=${DAY}&span=week`));
+          expect(answer.week?.days.map((one) => one.date)).toEqual([
+            '2026-10-26',
+            '2026-10-27',
+            '2026-10-28',
+            '2026-10-29',
+          ]);
+          const thursday = answer.week?.days.find((one) => one.date === '2026-10-29');
+          expect(
+            thursday?.columns.flatMap((one) => one.lessons.map((lesson) => lesson.group)),
+          ).toEqual(['English 1']);
+        });
+      } finally {
+        await t.database.migrator
+          .updateTable('branches')
+          .set({ working_weekdays: [1, 2, 3, 4, 5] })
+          .where('id', '=', c.s.branch)
+          .execute();
+      }
+    });
+
+    it('keeps the class scope: a Tutor of another class is refused the week', async () => {
+      const elsewhere = await publishedScene(t, load, { graded: true, grade: 7 });
+      const tutor = await tutorOf(elsewhere.branch, elsewhere.classId);
+      await as(elsewhere.branch, tutor, [], async ({ get }) => {
+        const refused = await get(`${PAGE}?classId=${c.s.classId}&date=${DAY}&span=week`);
+        expect([refused.status, codeOf(refused)]).toEqual([404, 'not_found']);
+        const other = await get(`${PAGE}?classId=${elsewhere.otherClass}&date=${DAY}&span=week`);
+        expect(codeOf(other)).toBe('class_attendance_scope');
+        const own = read(await get(`${PAGE}?classId=${elsewhere.classId}&date=${DAY}&span=week`));
+        expect(own.week?.days.length).toBeGreaterThan(0);
+      });
+    });
+
+    it('refuses an unknown span', async () => {
+      const admin = await account();
+      await as(c.s.branch, admin, [{ role: 'super_admin' }], async ({ get }) => {
+        const refused = await get(`${PAGE}?classId=${c.s.classId}&span=month`);
+        expect(refused.status).toBe(400);
+      });
+    });
+  });
 });

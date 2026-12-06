@@ -15,8 +15,18 @@ The rules are in `docs/spec/07-journal.md` (Class attendance) and `docs/spec/08-
 ## Not built from the frames
 
 - The **"Yuklab olish"** (download) button at the top right: the spec gives this page no export. Leave it out.
-- The **Kun / Hafta** switch at the right of the toolbar: the week view (layout C) was not chosen. Leave it out.
 - The frame's own lessons panel on the home page ("Bugungi darslar") stands for the existing `TeachingHome`, which stays as it is.
+
+## Changed by the owner on 6 December 2026 (task 11.52)
+
+From the test site, after 11.50 and 11.51 were built. These win over the frames:
+
+- **The week is built after all**: the Kun / Hafta switch at the right of the toolbar, and "The week" below.
+- **The name column** is as wide as the class's longest name, between 140 and 220 px, a longer name cut with "…" and shown whole on hover (the frames' 220 was "unnecessarily longer").
+- **Each subject of a soat has its own colour square**, one line each; a soat of two subjects has no caption under them. A soat of groups of one subject keeps "<subject> · 3 guruh".
+- **A group's name** after the mark is one line: without the class's name where it begins with it ("Technology boys"), cut with "…" to the column, the full name on hover and in the cell's accessible name.
+- **The legend has no line telling to click** ("0 yoki 3 ni bosing…" is gone).
+- **One menu item is lit**: on this page Sinf davomati, not Jurnal as well.
 
 ## The page
 
@@ -31,7 +41,18 @@ The rules are in `docs/spec/07-journal.md` (Class attendance) and `docs/spec/08-
   - **The student's name** (600) opens the student's profile where the reader may open it. Under it, as a 12 px muted caption only when it applies, "Bugun ozod" (exempt that day) or "Ozod qilishdan qaytdi" (back from exemption that day). The frames do not draw this caption; the spec asks for it.
   - **Kun** column: "<attended>/<marked>" (600; the danger colour when the day has a 0 or 3) and, only when the day has a 0 or 3, a 12 px second line: the reason's category in muted text, or "Sabab yoʻq" in `--warning` (600).
   - **Foot row** on `--muted`, 600: "Jami", then per lesson "<attended>/<marked> keldi", "Kiritilmagan" in `--warning` for a held lesson with no mark, "Hozir" for the lesson now, and the day's total under Kun.
-- **Legend** under the panel, a caption line of labels and words: 1 keldi · 2 kech qoldi · 0 kelmadi · 3 darsga kirmadi · 0 with the icon "sabab kiritilgan" · 4 ozod · – davomat kiritilmagan · "Kun: kelgan darslar / belgilangan darslar, va kunning sababi" · "0 yoki 3 ni bosing: kunning sababi ochiladi".
+- **Legend** under the panel, a caption line of labels and words: 1 keldi · 2 kech qoldi · 0 kelmadi · 3 darsga kirmadi · 0 with the icon "sabab kiritilgan" · 4 ozod · – davomat kiritilmagan · "Kun: kelgan darslar / belgilangan darslar, va kunning sababi".
+
+## The week
+
+The switch **Kun / Hafta** (a segmented control, `docs/design-system.md`) shows the week of the date. In the week:
+
+- The arrows move a week back and forward, the date field shows the week's first to last school day ("26-oktabr – 30-oktabr 2026"), and **Shu hafta** goes back to the week of today (switched off while it is shown). The address keeps `view=week`.
+- **Columns:** №, Oʻquvchi (as the day), one column per school day (the branch's working days, and another day only when the class has a lesson on it), and **Hafta** (100). A day's head: its weekday as a link that opens that day, its date and "<n> ta dars" ("Dars yoʻq" for none); today's column on `--today`.
+- **Cells:** in each day, one square per lesson in soat order, 20 × 22, corner 6 (the status labels' corner), 2 px apart, the mark's digit (12 px, 600) on its status tint as the day draws it; an empty square for no lesson or one not started. A counted 0 or 3 is the button that opens the card of its day; it keeps a 2 px navy outline while the card is open. Each square names its soat, subject and mark on hover. The squares are smaller than the day's 24-high labels and than a finger's 44 px: the week is a view to read across a computer's width; on a phone the day's view is the one to tap (decided without the owner, 6 December 2026).
+- **Hafta** column: the week's lessons attended / marked (600; the danger colour when the week has a 0 or 3). Marks only: no reason in the week.
+- **Foot:** "Jami", each day's class figure, the class's week under Hafta, all from the server.
+- **Legend:** the day's legend, its last item "Hafta: kelgan darslar / belgilangan darslar."
 
 ## The card of a 0 or 3
 

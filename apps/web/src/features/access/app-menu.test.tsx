@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { fakeApi, json, NORTH, renderApp, sessionOf, SOUTH } from '@/testing/render-app';
-import { initialsOf, MenuItemText, tabBarSplit } from './app-menu';
+import { activeOptionsOf, initialsOf, litItem, MenuItemText, tabBarSplit } from './app-menu';
 import { MENU_STORAGE_KEY } from './menu-state';
 
 const heading = (name: string) => screen.findByRole('heading', { name });
@@ -242,5 +242,46 @@ describe('the top bar', () => {
     // The theme and the language are in the person menu (pull request #61, decision 3).
     expect(banner.queryByRole('radiogroup', { name: en.theme.label })).toBeNull();
     expect(banner.queryByRole('combobox', { name: en.language.label })).toBeNull();
+  });
+});
+
+// Task 11.52 (owner, 6 December 2026: "why two pages are highlighted in the sidebar?"): one item
+// is lit, the one whose address holds the page most closely.
+describe('the item lit for a page', () => {
+  const items = ['/', '/people', '/journal', '/journal/class-attendance', '/results/rating'];
+
+  it.each([
+    ['/journal/class-attendance', '/journal/class-attendance'],
+    ['/journal', '/journal'],
+    ['/journal/0193a2b4-0000-7000-8000-000000000001', '/journal'],
+    ['/journal/student-absences', '/journal'],
+    ['/', '/'],
+    ['/people/students', '/people'],
+    ['/settings', null],
+  ])('lights for %s the item %s', (path, lit) => {
+    expect(litItem(items, path)).toBe(lit);
+  });
+
+  it('makes a held item exact when another holds the page more closely, so the router lights one', () => {
+    const lit = litItem(items, '/journal/class-attendance');
+    expect(activeOptionsOf('/journal', lit)).toEqual({ exact: true });
+    expect(activeOptionsOf('/journal/class-attendance', lit)).toEqual({ exact: false });
+    // On a journal page Jurnal is lit as before; the home is always exact.
+    expect(activeOptionsOf('/journal', litItem(items, '/journal/abc'))).toEqual({ exact: false });
+    expect(activeOptionsOf('/', litItem(items, '/'))).toEqual({ exact: true });
+  });
+
+  it('lights Sinf davomati alone in the menu on the Class attendance page', async () => {
+    fakeApi({
+      'GET /api/auth/session': () =>
+        json(sessionOf({ assignments: [{ role: 'tutor', branchId: NORTH.id }] })),
+    });
+    renderApp('/journal/class-attendance');
+    await heading(en.journal.classAttendance.title);
+    const current = side()
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('aria-current') === 'page')
+      .map((link) => link.textContent);
+    expect(current).toEqual([en.menu.class_attendance]);
   });
 });

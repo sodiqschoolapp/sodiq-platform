@@ -8627,6 +8627,27 @@ export const uz: Texts<'one' | 'other'> = {
     // Task 11.50: the Class attendance page.
     classAttendance: {
       title: 'Sinf davomati',
+      // Task 11.52: the week of a class (`07`, Class attendance, Week).
+      week: {
+        view: 'Koʻrinish',
+        day: 'Kun',
+        week: 'Hafta',
+        previous: 'Oldingi hafta',
+        next: 'Keyingi hafta',
+        thisWeek: 'Shu hafta',
+        range: '{{from}} – {{to}}',
+        lessons_one: '{{count}} ta dars',
+        lessons_other: '{{count}} ta dars',
+        noLessons: 'Dars yoʻq',
+        openDay: '{{day}}: kunni ochish',
+        cell: '{{day}}, {{lesson}}',
+        lesson: '{{soat}} · {{subject}}',
+        square: '{{lesson}}: {{word}}',
+        cellLabel: '{{name}}, {{lesson}}: {{word}}',
+        total: 'Hafta',
+        legend: 'Hafta: kelgan darslar / belgilangan darslar.',
+        noDays: 'Bu haftada sinfning oʻquv kuni yoʻq.',
+      },
       students_one: '{{class}} · {{count}} oʻquvchi',
       students_other: '{{class}} · {{count}} oʻquvchi',
       class: 'Sinf',
@@ -8701,7 +8722,6 @@ export const uz: Texts<'one' | 'other'> = {
         exempt: 'ozod',
         notEntered: 'davomat kiritilmagan',
         day: 'Kun: kelgan darslar / belgilangan darslar, va kunning sababi',
-        click: '0 yoki 3 ni bosing: kunning sababi ochiladi',
       },
       card: {
         subtitle: '{{class}} · {{date}}',
