@@ -357,9 +357,10 @@ export class StudentAbsences {
       .where('lessons.starts_at', '<=', now)
       // Task 11.52: only the student's days that hold a 0 or 3 (the other marks of such a day
       // decide "at school earlier"); a day of 1s and 2s is never listed, so it is never read.
-      .where(({ exists, selectFrom }) =>
-        exists(
-          selectFrom('journal_cells as absent')
+      .where((eb) =>
+        eb.exists(
+          eb
+            .selectFrom('journal_cells as absent')
             .innerJoin('lessons as absent_lesson', 'absent_lesson.id', 'absent.lesson_id')
             .select(sql`1`.as('one'))
             .whereRef('absent.student_id', '=', 'journal_cells.student_id')
