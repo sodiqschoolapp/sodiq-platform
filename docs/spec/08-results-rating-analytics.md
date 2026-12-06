@@ -55,7 +55,7 @@ A list of students who need attention while there is still time in the quarter t
 | Role | First screen |
 | --- | --- |
 | Teacher, Head Teacher, Senior Head Teacher | Today's lessons with their status ("3 of 5 complete"), reminders, quick entry to each journal, early-warning list for own journals. A Head Teacher and a Senior Head Teacher also see the requests waiting for them. |
-| Tutor | Own class: today's timetable, who is absent now, attendance percent for the day and week, early-warning list for the class. |
+| Tutor, Class teacher | Today's own lessons, as on the Teacher's home page. The students of own class who were absent (0) or skipped a lesson (3) today, each with those lessons and the day's reason; a missing reason is one click from being written. A line says when a held lesson of the class has no attendance entered yet. The class's attendance by day is on the Class attendance page (`07`). |
 | Head Tutor, Vice Principal for Spiritual and Moral Education | Attendance of all classes today, classes below a set percent. |
 | Academic Vice Principal | Lessons today and their status, substitutions needed, the free now board, timetable conflicts, quarter progress and the closing checklist, early-warning list for the branch. |
 | Principal, Super Admin | Branch summary: students, staff, attendance today, results by grade. |

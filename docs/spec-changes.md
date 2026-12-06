@@ -2,6 +2,19 @@
 
 The spec in `docs/spec/` was taken from the full spec document on 3 October 2026 (revision 88). Every later change to a spec file is listed here, newest first, with the date, what changed, why, and the files touched. Changes are made only with the `/spec-change` skill and the owner's approval.
 
+## 6 December 2026: the Class attendance page; the Tutor's home lists who was absent or skipped today
+
+- What changed:
+  - **A new page, Class attendance (Sinf davomati).** A class and a date are chosen; rows are the class's students, columns the day's lessons (parallel lessons of one soat share a column), each cell the attendance mark; each row ends with the lessons attended out of those marked and the day's reason. A 0 or 3 opens a card over the grid with the student's day, the lessons the day's one reason covers, and the reason; a 0 or 3 with a reason shows a small document icon. The Tutor and the Class teacher open it for own classes; the Head Tutor, the Academic Vice Principal, the Principal and the Super Admin for every class of the branch.
+  - **The Tutor's home page** (and the Class teacher's): today's own lessons and the students of own class who were absent (0) or skipped a lesson (3) today, with those lessons and the day's reason, in place of the class's timetable, "who is absent now", the day's and week's attendance percent and the early-warning list.
+  - **"Absent now" is replaced** on the Tutor's home by "absent or skipped today": any 0 or 3 in a held lesson today, not only a 0 in the latest marked lesson.
+  - **"Exempt today"** is shown on the Class attendance page, no longer on the Tutor's home.
+- Why: the owner, 5 December 2026, in chat, from the test environment: the Tutor's home was "this clumsy thing"; "we need to have a separate new page for class teachers and tutors … rows are students columns are lessons … and in home page, tutors and class teachers can have the list of absent or skipped students of that day"; the layout, the card in place of a side panel ("it just appears above all elements") and the readers were chosen on the design canvas (`docs/proposals/design-class-attendance.md`). Approved in chat on 6 December 2026.
+- Not changed: the reason of absence (one record per student and date, its categories, who edits it), the attendance marks and figures and their calculation, the early-warning list and who sees it (on its own page), the Head Tutor's home, "back from exemption" (now beside the name on the new page). The Vice Principal for Spiritual and Moral Education, who reads attendance and reasons, was not named for the page.
+- Side effect: `absentNow` in `packages/calc` is no longer used by the Tutor's home; it stays until the owner approves its removal (a change to `packages/calc`). The row "An exemption is created at 11:40" of `edge/exemptions` is pinned again in `packages/calc/src/spec-rows.test.ts` (its hash only).
+- Files: `docs/spec/07-journal.md` (Class attendance, new), `docs/spec/08-results-rating-analytics.md` (Home pages by role: the Tutor row), `docs/spec/edge-cases/exemptions.md` (an exemption created at 11:40), `docs/spec/edge-cases/journal.md` (Attendance figures: "Absent or skipped today").
+- Task: 11.50.
+
 ## 4 December 2026: no legend under the whole school's week
 
 - What changed: the whole school by week no longer has a legend of the short subject names below it. A cell still names its subject in full on hover and to a screen reader.
