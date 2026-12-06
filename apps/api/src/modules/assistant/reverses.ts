@@ -60,7 +60,29 @@ function archivePairs(): Record<string, Reverse> {
     route: 'POST /api/plans/masters/:masterId/archive',
     path: master,
   };
+  // Task 11.53: a note on a student; the change raised its version by one, so the reverse sends
+  // the version after it, and a note changed since is refused as stale (`student_note_changed`).
+  const note = {
+    id: { from: 'path', name: 'id' },
+    noteId: { from: 'path', name: 'noteId' },
+  } as const;
+  const noteBase = '/api/people/students/:id/notes/:noteId';
+  pairs[`POST ${noteBase}/archive`] = {
+    route: `POST ${noteBase}/restore`,
+    path: note,
+    body: versionAfter,
+  };
+  pairs[`POST ${noteBase}/restore`] = {
+    route: `POST ${noteBase}/archive`,
+    path: note,
+    body: versionAfter,
+  };
   return pairs;
+}
+
+/** The version a change named, one more after it: what its reverse names (a note's archive). */
+function versionAfter(body: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  return typeof body.version === 'number' ? { version: body.version + 1 } : {};
 }
 
 /** The reason given with the change, carried to its reverse (a substitution withdrawn). */

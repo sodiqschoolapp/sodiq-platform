@@ -156,6 +156,8 @@ describe('the Head Teachers of the branch', () => {
       // Task 6.1c: the entries after a reset (the accounts never used before it were removed by
       // task 11.40).
       en.people.resetEntries.title,
+      // Task 11.53: the comments on the students.
+      en.people.studentComments.title,
     ]);
     expect(
       nav.getByRole('link', { name: en.people.headTeachers.title }).getAttribute('aria-current'),

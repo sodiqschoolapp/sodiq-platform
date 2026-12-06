@@ -98,4 +98,30 @@ describe('the reverses of Undo', () => {
       ),
     ).toEqual(expect.objectContaining({ pathArgs: { id }, body: undefined }));
   });
+
+  it('restores an archived note on a student with the version its archive gave it, both ways (task 11.53)', () => {
+    const id = '0199a3c4-0000-7000-8000-0000000000aa';
+    const noteId = '0199a3c4-0000-7000-8000-0000000000ab';
+    const base = 'POST /api/people/students/:id/notes/:noteId';
+    for (const [from, to] of [
+      ['archive', 'restore'],
+      ['restore', 'archive'],
+    ] as const) {
+      expect(
+        reverseOf(
+          {
+            route: `${base}/${from}`,
+            url: `/api/people/students/${id}/notes/${noteId}/${from}`,
+            body: { version: 3 },
+          },
+          null,
+        ),
+      ).toEqual({
+        reverse: expect.objectContaining({ route: `${base}/${to}` }),
+        pathArgs: { id, noteId },
+        // The change raised the version from 3 to 4.
+        body: { version: 4 },
+      });
+    }
+  });
 });

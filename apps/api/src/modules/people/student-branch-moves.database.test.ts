@@ -67,6 +67,8 @@ const KEPT = [
   // Task 11.36: the bot's one-time keys and notices stay in the branch they were given in.
   'bot_claim_keys',
   'bot_claim_notices',
+  // Task 11.53: a note on the student stays in the branch where it was written.
+  'student_notes',
 ];
 /**
  * The tables whose key names the student under another column follow the
@@ -289,6 +291,34 @@ describe('branch moves in the database', () => {
       expect(await branchOf('student_absence_reasons', facts.student)).toEqual([north]);
     });
 
+    it('keeps a note on the student in the branch where it was written (task 11.53)', async () => {
+      const facts = await pupil();
+      const writer = await classes.account();
+      await database.migrator.transaction().execute(async (transaction) => {
+        // The notes' trigger takes the moment of the transaction (`app.now`).
+        await sql`select set_config('app.now', ${NOW}, true)`.execute(transaction);
+        await transaction
+          .insertInto('student_notes')
+          .values({
+            branch_id: north,
+            student_id: facts.student,
+            body: 'Talked with the family about the move',
+            visibility: 'staff',
+            version: 1,
+            written_at: new Date(NOW),
+            changed_at: new Date(NOW),
+            written_by: writer,
+            changed_by: writer,
+          })
+          .execute();
+      });
+      const move = await release(facts.student);
+      await inBranches([south, north], (transaction) =>
+        acceptWrites(transaction, { ...facts, move }),
+      );
+      expect(await branchOf('student_notes', facts.student)).toEqual([north]);
+    });
+
     it('keeps a journal cell in the branch of its lesson (task 6.1a)', async () => {
       const cells = await CellsKit.create(database.migrator);
       const facts = await pupil();
@@ -347,7 +377,9 @@ describe('branch moves in the database', () => {
           one !== 'past_works' &&
           // Task 11.36: the kit writes no key or notice of the bot.
           one !== 'bot_claim_keys' &&
-          one !== 'bot_claim_notices',
+          one !== 'bot_claim_notices' &&
+          // Task 11.53: the kit writes no note; its own test is below.
+          one !== 'student_notes',
       )) {
         expect((await branchOf(table, student)).sort()).toEqual([north, south].sort());
       }

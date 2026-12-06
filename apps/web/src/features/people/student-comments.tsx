@@ -62,7 +62,7 @@ export function StudentComments({ studentId, name }: { studentId: string; name: 
     <div className="grid gap-6" data-student-comments={studentId}>
       <section className="grid gap-3" aria-label={t('people.studentComments.notes')}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className={SUBSECTION_TITLE}>{t('people.studentComments.notes')}</h3>
+          <h4 className={SUBSECTION_TITLE}>{t('people.studentComments.notes')}</h4>
           {data.canWrite && editing === null && (
             <Button
               variant="secondary"
@@ -102,7 +102,7 @@ export function StudentComments({ studentId, name }: { studentId: string; name: 
         )}
       </section>
       <section className="grid gap-3" aria-label={t('people.studentComments.journal')}>
-        <h3 className={SUBSECTION_TITLE}>{t('people.studentComments.journal')}</h3>
+        <h4 className={SUBSECTION_TITLE}>{t('people.studentComments.journal')}</h4>
         {data.journal.length === 0 ? (
           <EmptyState text={t('people.studentComments.noJournal')} />
         ) : (
