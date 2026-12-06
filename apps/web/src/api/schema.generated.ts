@@ -189721,6 +189721,7 @@ export interface operations {
                 classId?: string;
                 from?: string;
                 to?: string;
+                quarter?: "current" | string;
             };
             header: {
                 "X-Branch-Id": string;
@@ -189742,6 +189743,19 @@ export interface operations {
                         from: string;
                         /** Format: date */
                         to: string;
+                        /** Format: date */
+                        today: string;
+                        /** Format: uuid */
+                        quarterId: string | null;
+                        quarters: {
+                            /** Format: uuid */
+                            id: string;
+                            number: number;
+                            /** Format: date */
+                            start: string;
+                            /** Format: date */
+                            end: string;
+                        }[];
                         classes: {
                             /** Format: uuid */
                             id: string;
