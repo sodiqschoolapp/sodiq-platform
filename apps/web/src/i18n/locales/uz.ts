@@ -976,7 +976,8 @@ export const uz: Texts<'one' | 'other'> = {
       'Bu darsda oʻqituvchi yozilmagan (oʻqituvchi kerak yoki hal qilinmagan), shuning uchun hech narsa kiritib boʻlmaydi. Avval oʻquv ishlari boʻyicha direktor oʻrinbosari buni hal qiladi.',
     absence_scope: 'Bu sizning sinfingiz emas. Oʻz sinflaringizdan birini tanlang.',
     class_attendance_scope: 'Bu sizning sinfingiz emas. Oʻz sinflaringizdan birini tanlang.',
-    student_comments_scope: 'Bu oʻquvchi sizning sinfingizda emas. Oʻz sinfingiz oʻquvchisini tanlang.',
+    student_comments_scope:
+      'Bu oʻquvchi sizning sinfingizda emas. Oʻz sinfingiz oʻquvchisini tanlang.',
     student_note_not_author: 'Bu izohni faqat uni yozgan kishi oʻzgartira oladi.',
     student_note_changed: 'Izoh hozirgina oʻzgartirildi. Uni qayta koʻrib, keyin oʻzgartiring.',
     student_note_archived: 'Izoh arxivda. Avval uni tiklang yoki roʻyxatni qayta oching.',
@@ -4522,8 +4523,10 @@ export const uz: Texts<'one' | 'other'> = {
       journalCount: 'Jurnal izohlari',
       noteCount: 'Yozuvlar',
       latest: 'Oxirgisi',
-      noStudents: 'Bu yerda sinf oʻquvchilari izohlari bilan roʻyxatlanadi. Bugun sinfda oʻquvchi yoʻq.',
-      noClasses: 'Bu yerda sinflaringiz oʻquvchilari haqidagi izohlar roʻyxatlanadi. Bu filialda sinfingiz yoʻq.',
+      noStudents:
+        'Bu yerda sinf oʻquvchilari izohlari bilan roʻyxatlanadi. Bugun sinfda oʻquvchi yoʻq.',
+      noClasses:
+        'Bu yerda sinflaringiz oʻquvchilari haqidagi izohlar roʻyxatlanadi. Bu filialda sinfingiz yoʻq.',
       notes: 'Yozuvlar',
       journal: 'Jurnal izohlari',
       newNote: 'Yozuv qoʻshish',
@@ -4538,7 +4541,8 @@ export const uz: Texts<'one' | 'other'> = {
       archive: 'Arxivlash',
       restore: 'Tiklash',
       archiveTitle: 'Yozuv arxivlansinmi?',
-      archiveText: 'Ota-onalar va xodimlar uni endi koʻrmaydi. Muallif, oʻquv ishlari boʻyicha direktor oʻrinbosari va Super Admin uni tiklay oladi.',
+      archiveText:
+        'Ota-onalar va xodimlar uni endi koʻrmaydi. Muallif, oʻquv ishlari boʻyicha direktor oʻrinbosari va Super Admin uni tiklay oladi.',
       onWork: '{{work}}: {{title}}',
       onRating: 'Reyting imtihoni, {{quarter}}-chorak',
       works: {

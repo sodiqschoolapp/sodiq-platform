@@ -717,7 +717,9 @@ describe('a frozen permission table', () => {
     expect(PRINCIPAL_WRITE_AREAS).toEqual(['student_comments']);
     for (const [area, table] of Object.entries(PERMISSIONS)) {
       const writes = table.principal.filter((action) => action !== 'view' && action !== 'export');
-      expect(writes, area).toEqual(area === 'student_comments' ? ['create', 'edit', 'archive'] : []);
+      expect(writes, area).toEqual(
+        area === 'student_comments' ? ['create', 'edit', 'archive'] : [],
+      );
     }
     expect(
       checkTable({

@@ -959,9 +959,11 @@ export const en = {
       'This lesson has no teacher recorded (it needs a teacher or is unresolved), so nothing can be entered. The Academic Vice Principal resolves it first.',
     absence_scope: 'This class is not one of yours. Choose one of your own classes.',
     class_attendance_scope: 'This class is not one of yours. Choose one of your own classes.',
-    student_comments_scope: 'This student is not in your class. Choose a student of your own class.',
+    student_comments_scope:
+      'This student is not in your class. Choose a student of your own class.',
     student_note_not_author: 'Only the person who wrote this note can change it.',
-    student_note_changed: 'Someone changed this note a moment ago. Look at it again, then make your change.',
+    student_note_changed:
+      'Someone changed this note a moment ago. Look at it again, then make your change.',
     student_note_archived: 'This note is archived. Restore it first, or open the list again.',
     absence_not_member:
       'The student was not in a class of this branch on that date. Check the date.',
@@ -4481,8 +4483,10 @@ export const en = {
       journalCount: 'Journal comments',
       noteCount: 'Notes',
       latest: 'Latest',
-      noStudents: 'The students of the class are listed here with their comments. The class has no students today.',
-      noClasses: 'The comments on the students of your classes are listed here. You have no class in this branch.',
+      noStudents:
+        'The students of the class are listed here with their comments. The class has no students today.',
+      noClasses:
+        'The comments on the students of your classes are listed here. You have no class in this branch.',
       notes: 'Notes',
       journal: 'Journal comments',
       newNote: 'Write a note',
@@ -4497,7 +4501,8 @@ export const en = {
       archive: 'Archive',
       restore: 'Restore',
       archiveTitle: 'Archive this note?',
-      archiveText: 'Parents and the staff no longer see it. The author, the Academic Vice Principal and the Super Admin can restore it.',
+      archiveText:
+        'Parents and the staff no longer see it. The author, the Academic Vice Principal and the Super Admin can restore it.',
       onWork: '{{work}}: {{title}}',
       onRating: 'Rating exam, quarter {{quarter}}',
       works: {

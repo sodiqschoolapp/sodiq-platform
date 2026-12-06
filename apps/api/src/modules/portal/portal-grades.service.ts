@@ -350,7 +350,13 @@ export class PortalGradesService {
         quarter === undefined
           ? []
           : await this.transactions.run([child.branchId], (transaction) =>
-              parentsNotes(transaction, child.id, child.branchId, quarter.startDate, quarter.endDate),
+              parentsNotes(
+                transaction,
+                child.id,
+                child.branchId,
+                quarter.startDate,
+                quarter.endDate,
+              ),
             ),
     });
   }

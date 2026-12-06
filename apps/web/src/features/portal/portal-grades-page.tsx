@@ -155,7 +155,9 @@ function ChildNotes({ notes }: { notes: PortalGrades['notes'] }): React.JSX.Elem
       <ul className="grid gap-3">
         {notes.map((note, index) => (
           <li key={`${note.date}-${String(index)}`} className="grid gap-0.5 text-sm">
-            <span className="text-muted-foreground">{schoolDateText(note.date, i18n.language)}</span>
+            <span className="text-muted-foreground">
+              {schoolDateText(note.date, i18n.language)}
+            </span>
             <p className="break-words whitespace-pre-line">{note.body}</p>
           </li>
         ))}
