@@ -60,7 +60,9 @@ export function StudentCommentsPage(): React.JSX.Element {
     (answer.error.code === 'not_found' || answer.error.code === 'student_comments_scope');
   useEffect(() => {
     if (!staleClass) return;
-    const { class: _left, open: _closed, ...rest } = search;
+    const rest: StudentCommentsSearch = { ...search };
+    delete rest.class;
+    delete rest.open;
     go(rest, 'replace');
     // `go` and `search` are read when the class turns stale, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
