@@ -89,7 +89,10 @@ test('a teacher marks all present and an absence, and the Tutor records its reas
   await form.getByRole('button', { name: en.form.save, exact: true }).click();
   // Written: the day leaves the days with no reason, and shows with its reason under All.
   await expect(row).toHaveCount(0);
-  await tutor.getByRole('radio', { name: /^All/ }).check({ force: true });
+  await tutor
+    .getByRole('radiogroup', { name: en.journal.classAttendance.reasons.show })
+    .getByText(/^All \d+$/)
+    .click();
   await expect(row).toContainText(en.journal.absences.categories.illness);
   await expect(row).toContainText('Fever');
   // A Tutor of one class gets that class, as before task 11.49: no All classes. The classes

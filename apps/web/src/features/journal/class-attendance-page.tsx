@@ -206,7 +206,7 @@ export function ClassAttendancePage(): React.JSX.Element {
       {reasonsTab ? (
         <ReasonsTab
           search={search}
-          onSearch={(next, how = 'replace') => {
+          onSearchChange={(next, how = 'replace') => {
             void navigate({
               to: '/journal/class-attendance',
               search: { ...next, tab: 'reasons' },

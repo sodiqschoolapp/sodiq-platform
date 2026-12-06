@@ -8,7 +8,6 @@ import {
   type StudentAbsences,
 } from '@sodiq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '@/components/confirm-dialog';
@@ -112,11 +111,11 @@ export function DayLessons({ day }: { day: StudentAbsenceDay }) {
  */
 export function ReasonsTab({
   search,
-  onSearch,
+  onSearchChange,
 }: {
   search: ReasonsSearch;
   /** Moves the address of the tab (the page keeps `tab`). */
-  onSearch: (next: ReasonsSearch, how?: 'push' | 'replace') => void;
+  onSearchChange: (next: ReasonsSearch, how?: 'push' | 'replace') => void;
 }): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
@@ -298,7 +297,7 @@ export function ReasonsTab({
                   label: quarterLabel(one),
                 }))}
                 onChange={(event) => {
-                  onSearch({ ...keep, quarter: event.target.value }, 'push');
+                  onSearchChange({ ...keep, quarter: event.target.value }, 'push');
                 }}
               />
             </div>
@@ -321,7 +320,7 @@ export function ReasonsTab({
               const f = { ...search.f };
               if (value === 'missing') f.category = MISSING_FILTER.category;
               else delete f.category;
-              onSearch({
+              onSearchChange({
                 ...keep,
                 ...(search.q === undefined ? {} : { q: search.q }),
                 ...(search.sort === undefined ? {} : { sort: search.sort }),
@@ -355,7 +354,7 @@ export function ReasonsTab({
                           ...(search.quarter === undefined ? {} : { quarter: search.quarter }),
                           ...(search.f === undefined ? {} : { f: search.f }),
                         };
-                        onSearch(chosen === '' ? next : { ...next, class: chosen }, 'push');
+                        onSearchChange(chosen === '' ? next : { ...next, class: chosen }, 'push');
                       }}
                     />
                   </div>
@@ -376,7 +375,7 @@ export function ReasonsTab({
         filters={filters}
         search={search}
         onSearchChange={(next, how) => {
-          onSearch({ ...keep, ...next }, how);
+          onSearchChange({ ...keep, ...next }, how);
         }}
         empty={
           data !== undefined && data.classId === null && data.classes.length === 0
@@ -412,17 +411,6 @@ export function useQuarterText(): (quarter: StudentAbsences['quarters'][number])
       from: schoolDateText(quarter.start, i18n.language, false),
       to: schoolDateText(quarter.end, i18n.language, false),
     });
-}
-
-/** Opens the Sabablar tab from elsewhere (the home): on the absences with no reason yet. */
-export function useOpenReasons(): () => void {
-  const navigate = useNavigate();
-  return () => {
-    void navigate({
-      to: '/journal/class-attendance',
-      search: { tab: 'reasons', f: { ...MISSING_FILTER } },
-    });
-  };
 }
 
 /** A student's day in the side panel: its lines, and the reason set or cleared (decision 8). */

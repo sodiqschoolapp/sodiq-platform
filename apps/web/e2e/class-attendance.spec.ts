@@ -124,9 +124,12 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   await expect(lit).toHaveAccessibleName(en.menu.class_attendance);
 
   // Task 11.52: the week of yesterday, by the switch; yesterday's two lessons as small squares.
-  await page
-    .getByRole('radio', { name: en.journal.classAttendance.week.week })
-    .check({ force: true });
+  // The switch's word, as a person clicks it: its radio follows the address a moment later.
+  const views = page.getByRole('radiogroup', { name: en.journal.classAttendance.week.view });
+  await views.getByText(en.journal.classAttendance.week.week, { exact: true }).click();
+  await expect(
+    page.getByRole('radio', { name: en.journal.classAttendance.week.week }),
+  ).toBeChecked();
   const week = page.locator('[data-class-attendance-week]');
   await expect(week).toBeVisible();
   await expect(page).toHaveURL(/view=week/);
@@ -142,9 +145,7 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   );
   await page.keyboard.press('Escape');
   await expect(card).toHaveCount(0);
-  await page
-    .getByRole('radio', { name: en.journal.classAttendance.week.day })
-    .check({ force: true });
+  await views.getByText(en.journal.classAttendance.week.day, { exact: true }).click();
   await expect(grid).toBeVisible();
 
   // At 375 px the grid scrolls inside its panel and the card is a sheet from the bottom.
