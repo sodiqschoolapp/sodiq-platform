@@ -42,6 +42,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Lists incomplete lessons of teachers who have left the school. Here one assigns another teacher to complete a lesson for some days with a reason, or withdraws that assignment.',
   'page:/journal/student-absences':
     'Lists, by student and day, the absences of every class the person may read (All classes, with a Class column and filter) or of one class, in a date range. Here one sets or clears the reason of an absence, adds a note and attaches or removes a supporting file.',
+  'page:/journal/class-attendance':
+    "Shows one class's attendance on one day: the students in rows, the lessons of the day in columns by period (parallel groups in one column), each cell the attendance mark, and each row the day's lessons attended of marked and the day's reason. A 0 or 3 opens a card with the student's day and the reason, which the class Tutor, the Academic Vice Principal and the Super Admin write there.",
   'page:/journal/support':
     "Shows, for one journal, date and student, every save, refusal and exemption event of the student's cells in order, with how the result was calculated. Used to answer questions such as a mark that disappeared.",
   'page:/journal/unlocks':

@@ -1,5 +1,6 @@
 import {
   absenceReasonSchema,
+  classAttendanceSchema,
   homeworkGivenAnswerSchema,
   lessonCardSchema,
   lessonDeliveryAnswerSchema,
@@ -222,6 +223,28 @@ export const studentAbsencesQuery = (
         ),
       ),
     enabled: branchId !== null,
+  });
+
+/** The Class attendance page: a class's day (task 11.50); `own` for the Tutor's home. */
+export const classAttendanceQuery = (
+  branchId: string | null,
+  query: { classId?: string; date?: string; own?: 'true' },
+) =>
+  queryOptions({
+    queryKey: [...journalKey(branchId), 'class-attendance', query],
+    queryFn: async () =>
+      classAttendanceSchema.parse(
+        await answerOf(
+          api.GET('/api/journal/class-attendance', {
+            params: { header: branchHeader(), query },
+          }),
+        ),
+      ),
+    enabled: branchId !== null,
+    // Same-day exemptions change the cells (`edge/exemptions`): read again every minute while
+    // the date is today (no date sent), and on focus (plan decision 11).
+    refetchInterval: query.date === undefined ? 60_000 : false,
+    refetchOnWindowFocus: true,
   });
 
 /** Sets or clears the reason of a student's absence on a date (task 6.3, decision 8). */

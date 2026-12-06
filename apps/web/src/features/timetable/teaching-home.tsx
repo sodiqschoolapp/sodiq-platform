@@ -1,4 +1,4 @@
-import { PERMISSIONS, permits } from '@sodiq/shared';
+import { HOME_KIND, PERMISSIONS, permits } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { cn } from 'cn';
@@ -63,6 +63,11 @@ export function TeachingHomeHeader() {
   const tabOpensViews = role !== null && !permits(PERMISSIONS, role, 'timetable', 'view');
   // Task 11.7: the announcements addressed to the person, from the home of every staff role.
   const reads = role !== null && permits(PERMISSIONS, role, 'announcements_feed', 'view');
+  // Task 11.50: the Tutor's home links to the Class attendance page (the proposed `08` text).
+  const attendance =
+    role !== null &&
+    HOME_KIND[role] === 'tutor' &&
+    permits(PERMISSIONS, role, 'class_attendance', 'view');
   const language = languageOf(i18n.language);
   const home = useQuery(teachingHomeQuery(branchId));
   const data = home.data;
@@ -87,13 +92,22 @@ export function TeachingHomeHeader() {
       title={t('home.title')}
       {...(shown === undefined ? {} : { shown })}
       {...(under === undefined ? {} : { under })}
-      {...(week || reads
+      {...(week || reads || attendance
         ? {
             actions: (
               <span className="flex flex-wrap items-center gap-x-5" data-home-links="true">
                 {week && (
                   <Link to="/timetable/views" className={HOME_LINK} data-home-week="true">
                     {t('home.teachingDay.myWeek')}
+                  </Link>
+                )}
+                {attendance && (
+                  <Link
+                    to="/journal/class-attendance"
+                    className={HOME_LINK}
+                    data-home-class-attendance="true"
+                  >
+                    {t('journal.classAttendance.title')}
                   </Link>
                 )}
                 {reads && (

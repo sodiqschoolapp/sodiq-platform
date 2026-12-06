@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/page-header';
 import { PageLink } from '@/components/page-links';
 import { EmptyState } from '@/components/states';
 import { relativeNoValidPhoneQuery, studentNoClassQuery } from '@/features/people/people-api';
+import { AbsentToday } from '@/features/journal/absent-today';
 import { ExemptionCards } from '@/features/journal/exemption-cards';
 import { TeachingHome, TeachingHomeHeader } from '@/features/timetable/teaching-home';
 import { attentionQuery } from '@/features/timetable/timetable-api';
@@ -18,7 +19,6 @@ import {
   LessonsTodayCard,
   QuarterProgressCard,
   RequestsCard,
-  TutorClasses,
 } from './home-cards';
 import { NoClassTile } from './no-class-tile';
 import { NoValidPhoneTile } from './no-valid-phone-tile';
@@ -62,11 +62,13 @@ export function HomePage() {
       ) : kind === 'teaching' ? (
         <TeachingFirst />
       ) : kind === 'tutor' ? (
-        // Task 9.4b: the own classes, then the Tutor's own lessons (5.9b). Task 11.45: exempt
-        // today and back from exemption on the Tutor's home (`edge/exemptions`), not the teacher's.
+        // Task 11.50 (the proposed `08` text, the Tutor row): who was absent or skipped today in
+        // each own class, then the Tutor's own lessons (5.9b). The class card, "exempt today" and
+        // the early-warning card left the home; "back from exemption" stays (`07`, Exemptions,
+        // Problem cases; plan decision 9, Look first).
         <div className="grid gap-6">
-          <TutorClasses />
-          <ExemptionCards />
+          <AbsentToday />
+          <ExemptionCards only="backToday" />
           <TeachingHome />
         </div>
       ) : kind === 'attendance_overview' ? (

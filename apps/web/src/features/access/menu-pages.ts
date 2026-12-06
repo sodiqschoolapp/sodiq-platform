@@ -6,6 +6,7 @@ import {
   BarChartIcon,
   ChatIcon,
   CalendarMonthIcon,
+  FactCheckIcon,
   ForumIcon,
   GridViewIcon,
   GroupIcon,
@@ -31,6 +32,8 @@ export const MENU_ICONS: Record<MenuItem, Icon> = {
   classes: GridViewIcon,
   timetable: CalendarMonthIcon,
   journal: MenuBookIcon,
+  // Task 11.50: the Class attendance page.
+  class_attendance: FactCheckIcon,
   results: BarChartIcon,
   plans: AssignmentIcon,
   requests: ForumIcon,
@@ -101,6 +104,13 @@ export const BUILT_PAGES: Partial<Record<MenuItem, MenuPage>> = {
     shortKey: 'menu.short.journal',
     to: '/journal',
     icon: MENU_ICONS.journal,
+  },
+  // Task 11.50: the Class attendance page; the area `class_attendance` decides who sees it.
+  class_attendance: {
+    titleKey: 'menu.class_attendance',
+    shortKey: 'menu.short.class_attendance',
+    to: '/journal/class-attendance',
+    icon: MENU_ICONS.class_attendance,
   },
   // The rating (task 9.3a): the area `rating`; the closing checklist is linked from the page.
   // Task 9.4a: the early-warning list; a role that reads no rating opens it (`use-menu.ts`).

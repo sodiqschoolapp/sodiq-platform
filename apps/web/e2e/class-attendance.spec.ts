@@ -1,0 +1,116 @@
+import { expect, test, type Page } from '@playwright/test';
+import { en } from '../src/i18n/locales/en';
+import { accountOf } from './accounts';
+import { changeFirstPassword, heading, languageChooser, signIn } from './steps';
+
+const COMPUTER = { width: 1440, height: 900 };
+const PHONE = { width: 375, height: 667 };
+
+async function signedIn(page: Page, key: 'classAttendanceTutor' | 'classAttendanceHeadTutor') {
+  const account = accountOf(key);
+  await page.goto('/sign-in');
+  await languageChooser(page).selectOption('en');
+  await signIn(page, en, account.login, account.password);
+  await changeFirstPassword(page, en, account);
+  await expect(heading(page, en.home.title)).toBeVisible();
+}
+
+/** A school date in Tashkent, `offset` days from today. */
+const day = (offset: number) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(
+    Date.now() + offset * 86_400_000,
+  );
+
+const noSidewaysScroll = (page: Page) =>
+  page.evaluate<boolean>(
+    '(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)()',
+  );
+
+// Task 11.50 (the proposed `07` text, Class attendance; the proposed `08` text, the Tutor row).
+// The "Class attendance browser test branch": 6 Oxford of three students; yesterday two lessons
+// (Abdullayev 0 and 0, Boboyev 1 and 1, Davronova 3 and 1), today one at 00:05 (Abdullayev 0,
+// Boboyev 1, Davronova 3). All names are invented.
+test('the Tutor writes a reason from the home list, and reads the class’s day on the page at 1440 and 375', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize(COMPUTER);
+  await signedIn(page, 'classAttendanceTutor');
+
+  // The home: the two students with a 0 or 3 today, with no reason yet.
+  const list = page.locator('[data-absent-today]');
+  await expect(list.getByRole('heading', { name: en.home.absentToday.title })).toBeVisible();
+  const rows = list.locator('[data-absent-student]');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText('Abdullayev Anvar');
+  await expect(rows.nth(1)).toContainText('Davronova Dilnoza');
+  await expect(page.locator('[data-card="tutor-class"]')).toHaveCount(0);
+  await expect(page.locator('[data-card="early-warning"]')).toHaveCount(0);
+  await rows.nth(1).getByRole('button', { name: en.home.absentToday.write, exact: true }).click();
+  const card = page.getByRole('dialog');
+  await expect(card).toBeVisible();
+  await card.getByRole('combobox').selectOption('family');
+  await card.getByRole('textbox').fill('A wedding in the family');
+  await card.getByRole('button', { name: en.form.save, exact: true }).click();
+  await expect(card).toHaveCount(0);
+  await expect(rows.nth(1).locator('[data-absent-reason="true"]')).toHaveText(
+    en.journal.absences.categories.family,
+  );
+
+  // The page, from the menu, on yesterday: one row per student, the day and its reason.
+  await page.getByRole('link', { name: en.menu.class_attendance }).first().click();
+  await expect(heading(page, en.journal.classAttendance.title)).toBeVisible();
+  await page.goto(`/journal/class-attendance?date=${day(-1)}`);
+  const grid = page.locator('[data-class-attendance-grid]');
+  await expect(grid.locator('tbody tr')).toHaveCount(3);
+  const abdullayev = grid.locator('tbody tr').filter({ hasText: 'Abdullayev' });
+  await expect(abdullayev.locator('[data-day]')).toHaveText('0/2');
+  // A 0 opens the card below the cell, with the lessons the day's reason covers.
+  const zero = abdullayev.locator('[data-opens-day]').first();
+  await zero.click();
+  await expect(card).toHaveAttribute('data-day-card', 'down');
+  await expect(card.locator('[data-day-covers]')).toHaveText('The reason covers periods 1, 2');
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+  await expect(zero).toBeFocused();
+  // In a short window, a cell near the bottom opens the card above it.
+  await page.setViewportSize({ width: 1440, height: 420 });
+  const three = grid
+    .locator('tbody tr')
+    .filter({ hasText: 'Davronova' })
+    .locator('[data-opens-day]');
+  await three.evaluate('(element) => element.scrollIntoView({ block: "end" })');
+  await three.click();
+  await expect(card).toHaveAttribute('data-day-card', 'up');
+  await card.getByRole('button', { name: en.journal.classAttendance.card.close }).click();
+  await expect(card).toHaveCount(0);
+
+  // At 375 px the grid scrolls inside its panel and the card is a sheet from the bottom.
+  await page.setViewportSize(PHONE);
+  await expect(grid).toBeVisible();
+  expect(await noSidewaysScroll(page)).toBe(true);
+  await zero.click();
+  await expect(card).toHaveAttribute('data-day-sheet', 'true');
+  expect(await noSidewaysScroll(page)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+
+  // The Head Tutor reads the same day, with the reason read only.
+  const headContext = await browser.newContext({ viewport: COMPUTER });
+  const head = await headContext.newPage();
+  await signedIn(head, 'classAttendanceHeadTutor');
+  await head.goto(`/journal/class-attendance?date=${day(0)}`);
+  const headGrid = head.locator('[data-class-attendance-grid]');
+  await headGrid
+    .locator('tbody tr')
+    .filter({ hasText: 'Davronova' })
+    .locator('[data-opens-day]')
+    .click();
+  const headCard = head.getByRole('dialog');
+  await expect(headCard.locator('[data-day-reason="read"]')).toContainText(
+    en.journal.absences.categories.family,
+  );
+  await expect(headCard.getByRole('combobox')).toHaveCount(0);
+  await headContext.close();
+});
