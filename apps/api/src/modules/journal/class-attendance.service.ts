@@ -32,6 +32,7 @@ import { branchOf } from '../classes/classes.service.js';
 import { closingOf } from '../setup/closed-quarters.js';
 import { notFound } from '../setup/setup-refusals.js';
 import { awayLessons } from '../timetable/away-read.js';
+import { versionTutorMoment } from '../timetable/load-facts.js';
 import { namedAccounts } from './cell-lines.query.js';
 import { exemptionMarksOf } from './exemption-read.js';
 import { slotNumbers } from './journal-grid.query.js';
@@ -158,6 +159,7 @@ export class ClassAttendanceService {
           readerIsTutor: head?.readerIsTutor ?? false,
           columns: [],
           students: [],
+          dayFigure: null,
           editsReasons: false,
         });
       if (classId === null) return empty(null);
@@ -170,7 +172,9 @@ export class ClassAttendanceService {
       const className = classDisplayName(schoolClass.grade, schoolClass.name);
       // Task 11.51: the Tutor in force at the clock for today, else at the last moment of the date.
       const tutorMoment =
-        date === today ? now : await dayEndOf(transaction, date, branch.time_zone);
+        date === today
+          ? now
+          : await versionTutorMoment(transaction, { statusOn: date, timeZone: branch.time_zone });
       const head: ClassHead = {
         className,
         grade: schoolClass.grade,
@@ -335,6 +339,8 @@ export class ClassAttendanceService {
         ),
       );
       const footerCells = ordered.map(() => [] as AttendanceCell[]);
+      // Task 11.51: the class's day under Kun, over every student's counted cells of the day.
+      const classDayCells: AttendanceCell[] = [];
       // The held lessons with an expected student and an attendance mark of one (per lesson,
       // never per column: parallel groups have their own teacher and their own marks).
       const expectedIn = new Set<string>();
@@ -369,6 +375,7 @@ export class ClassAttendanceService {
             ? { kind: 'not_entered', lessonId: lesson.id, counted: held }
             : { kind: 'mark', lessonId: lesson.id, mark: stored, counted: held };
         });
+        classDayCells.push(...dayCells);
         return {
           id: student.id,
           number: index + 1,
@@ -470,6 +477,7 @@ export class ClassAttendanceService {
       return classAttendanceSchema.parse({
         ...empty(head),
         columns: answerColumns,
+        dayFigure: shown(dailyAttendance(classDayCells)),
         students: rows.map((row) => ({
           ...row,
           exemption: exemptions.get(lower(row.id)) ?? null,
@@ -486,16 +494,6 @@ interface ClassHead {
   readonly grade: number;
   readonly tutor: { firstName: string; lastName: string; kind: ClassTutorKind } | null;
   readonly readerIsTutor: boolean;
-}
-
-/** The last moment of a school date in the branch's time zone (as `versionTutorMoment`). */
-async function dayEndOf(transaction: Transaction, date: string, timeZone: string): Promise<Date> {
-  const { rows } = await sql<{ day_end: Date }>`
-    select ((${date}::date + 1)::timestamp at time zone ${timeZone}) as day_end
-  `.execute(transaction);
-  const dayEnd = rows[0]?.day_end;
-  if (dayEnd === undefined) throw new Error('dayEndOf: no answer');
-  return new Date(new Date(dayEnd).getTime() - 1);
 }
 
 /**

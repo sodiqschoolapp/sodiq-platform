@@ -44,6 +44,8 @@ const ANSWER: ClassAttendance = {
   grade: 7,
   tutor: { firstName: 'Ozoda', lastName: 'Ismoilova', kind: 'tutor' },
   readerIsTutor: true,
+  // Deliberately not the sum of the rows: the page shows the server's figure, never its own sum.
+  dayFigure: figure(5, 7),
   editsReasons: true,
   columns: [
     {
@@ -192,6 +194,8 @@ describe('the Class attendance page', () => {
     const footer = [...document.querySelectorAll('td[data-footer]')].map((one) => one.textContent);
     // Task 11.51: the lesson now says "Now"; a lesson not started is left empty (frame A).
     expect(footer).toEqual(['1/2 came', en.journal.classAttendance.foot.now, '']);
+    // The class's day under Kun is the server's `dailyAttendance` figure (`07`, Figures).
+    expect(document.querySelector('[data-day-total]')?.textContent).toBe('5/7');
     expect(document.querySelector('[data-legend]')).not.toBeNull();
   });
 
@@ -364,6 +368,46 @@ describe('the Class attendance page', () => {
       expect(
         await fact('7 Oxford · 3 students · Acting Class teacher: Sinfiy Gulnora'),
       ).toBeDefined();
+    });
+
+    it('names a Class teacher of grades 0–4 and an acting Tutor of grades 5–11 by their own words', async () => {
+      await open(
+        {
+          ...ANSWER,
+          grade: 2,
+          readerIsTutor: false,
+          tutor: { firstName: 'Gulnora', lastName: 'Sinfiy', kind: 'tutor' },
+        },
+        'head_tutor',
+      );
+      expect(await fact('7 Oxford · 3 students · Class teacher: Sinfiy Gulnora')).toBeDefined();
+    });
+
+    it('names an acting Tutor of grades 5–11 as acting', async () => {
+      await open(
+        {
+          ...ANSWER,
+          readerIsTutor: false,
+          tutor: { firstName: 'Dilfuza', lastName: 'Vaqtincha', kind: 'acting' },
+        },
+        'principal',
+      );
+      expect(await fact('7 Oxford · 3 students · Acting Tutor: Vaqtincha Dilfuza')).toBeDefined();
+    });
+
+    it('says "exempt that day" rather than "today" on a date other than today', async () => {
+      const [anvar, botir, dilnoza] = ANSWER.students;
+      if (anvar === undefined || botir === undefined || dilnoza === undefined) {
+        throw new Error('scene');
+      }
+      await open({
+        ...ANSWER,
+        date: '2026-10-23',
+        students: [{ ...anvar, exemption: 'exempt' }, botir, dilnoza],
+      });
+      expect(rowOf(ANVAR).querySelector('th [data-student-exemption]')?.textContent).toBe(
+        en.journal.classAttendance.exemptOnDay,
+      );
     });
 
     it('says "no Tutor" when the class has none on the date', async () => {

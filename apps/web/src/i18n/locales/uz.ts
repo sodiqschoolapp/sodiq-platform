@@ -5222,13 +5222,13 @@ export const uz: Texts<'one' | 'other'> = {
       periods_other: '{{list}}-soat',
       notEntered: 'Kiritilmagan',
       write: 'Sabab yozish',
-      lessonsLine: '{{periods}} · {{subjects}}',
       wholeDay: 'Butun kun · {{periods}}',
       absentFrom: '{{periods}}, {{time}} dan',
       wasAt_one: '{{list}}-soatda bor edi',
       wasAt_other: '{{list}}-soatlarda bor edi',
       skippedLine: '{{lesson}} · {{subject}}, {{time}}',
       skippedAt: '{{subject}}, {{time}}',
+      wasAtTimes: '{{list}} dagi darsda bor edi',
       reasonNote: '{{category}} · {{note}}',
       missing:
         '{{lesson}}, {{subject}} ({{time}}): davomat hali kiritilmagan, roʻyxat toʻliq boʻlmasligi mumkin.',
@@ -8678,6 +8678,7 @@ export const uz: Texts<'one' | 'other'> = {
         none_tutor: 'tyutor yoʻq',
         none_classTeacher: 'sinf rahbari yoʻq',
       },
+      exemptOnDay: 'Shu kuni ozod',
       exemptToday: 'Bugun ozod',
       backToday: 'Ozod qilishdan qaytdi',
       short: {

@@ -128,10 +128,15 @@ function ClassPanel({ answer }: { answer: ClassAttendance }) {
                   periods: periods(absent),
                   time: from === undefined ? '' : timeText(from.start),
                 }),
-                t('home.absentToday.wasAt', {
-                  count: present.length,
-                  list: present.map((place) => coverText(answer, place)).join(', '),
-                }),
+                // A lesson with no soat is named by its start (the 11.50 decision).
+                present.some((place) => answer.columns[place]?.soat == null)
+                  ? t('home.absentToday.wasAtTimes', {
+                      list: present.map((place) => coverText(answer, place)).join(', '),
+                    })
+                  : t('home.absentToday.wasAt', {
+                      count: present.length,
+                      list: present.map((place) => coverText(answer, place)).join(', '),
+                    }),
               ].join(' · '),
       });
     }

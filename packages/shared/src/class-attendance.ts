@@ -153,6 +153,11 @@ export const classAttendanceSchema = z.object({
   readerIsTutor: z.boolean(),
   columns: z.array(classAttendanceColumnSchema),
   students: z.array(classAttendanceStudentSchema),
+  /**
+   * Task 11.51: the class's day under Kun in the foot (frame A, "62/71"), `dailyAttendance` over every
+   * student's held, expected cells of the day; `null` with no students.
+   */
+  dayFigure: attendanceFigureSchema.nullable(),
   /** The reader may write the reasons of this class on this date (not in a closed quarter). */
   editsReasons: z.boolean(),
 });

@@ -482,6 +482,12 @@ describe('the Class attendance page', () => {
       expect(answer.columns[columnOf(answer, 2)]?.figure).toBeNull();
     });
 
+    it('gives the class’s day under Kun from `dailyAttendance` over every student’s counted cells (task 11.51)', () => {
+      // Soat 1: Anvar 0, Botir 1, Charos 3, Dilnoza not entered, Erkin exempt; soat 3: Anvar 3,
+      // Botir 2, Charos 1, Dilnoza 0. The not-held soat 2 and the lesson not started count nothing.
+      expect(answer.dayFigure).toMatchObject({ attended: 3, marked: 7, unmarked: 1, exempt: 1 });
+    });
+
     it('lists in "covers" the columns of the day’s 0 and 3 cells', () => {
       const covers = Object.fromEntries(answer.students.map((one) => [one.id, one.covers]));
       const [one, three] = [columnOf(answer, 1), columnOf(answer, 3)];
@@ -812,7 +818,11 @@ describe('the Class attendance page', () => {
       const s = await publishedScene(t, load, { graded: true, grade: 7 });
       // A handover in the middle of today at 09:00; the clock reads 10:00.
       const handover = new Date('2026-10-26T09:00:00+05:00');
-      await tutorOf(s.branch, s.classId, { until: handover, first: 'Aziza', last: 'Oldingi' });
+      const earlier = await tutorOf(s.branch, s.classId, {
+        until: handover,
+        first: 'Aziza',
+        last: 'Oldingi',
+      });
       const next = await tutorOf(s.branch, s.classId, {
         from: handover,
         first: 'Bahrom',
@@ -862,6 +872,17 @@ describe('the Class attendance page', () => {
           kind: 'acting',
         });
         expect(answer.readerIsTutor).toBe(false);
+      });
+      // A Tutor who is the Head Tutor too is its Tutor through the Tutor assignment; the Tutor whose
+      // row ended at 09:00 today, reading as Head Tutor with the Tutor assignment still current, is not.
+      await as(s.branch, next, [{ role: 'head_tutor', branchId: s.branch }], async ({ get }) => {
+        expect(read(await get(`${PAGE}?classId=${s.classId}`)).readerIsTutor).toBe(true);
+      });
+      await as(s.branch, earlier, [{ role: 'head_tutor', branchId: s.branch }], async ({ get }) => {
+        expect(read(await get(`${PAGE}?classId=${s.classId}`)).readerIsTutor).toBe(false);
+        expect(read(await get(`${PAGE}?classId=${s.classId}&date=2026-10-25`)).readerIsTutor).toBe(
+          true,
+        );
       });
       for (const holder of [acting, next]) {
         await as(s.branch, holder, [], async ({ get }) => {
@@ -991,6 +1012,32 @@ describe('the Class attendance page', () => {
         expect(markOf('Elsewhere')).toBeNull();
         expect(markOf('None')).toBeNull();
       });
+      // Every reader of the route reads the same marks and the Tutor's name (`.claude/rules/api.md`:
+      // a value read in a new way is tested at every reader); the Super Admin, across branches,
+      // still gets no other branch's exemption.
+      const tutor = await tutorOf(s.branch, s.classId, { first: 'Ozoda', last: 'Ismoilova' });
+      const readers: [string, Browser, Omit<Held, 'validFrom'>[]][] = [
+        ['tutor', tutor, []],
+        ['principal', await account(), [{ role: 'principal', branchId: s.branch }]],
+        [
+          'academic_vice_principal',
+          await account(),
+          [{ role: 'academic_vice_principal', branchId: s.branch }],
+        ],
+        ['super_admin', await account(), [{ role: 'super_admin' }]],
+      ];
+      for (const [who, browser, roles] of readers) {
+        await as(s.branch, browser, roles, async ({ get }) => {
+          const answer = read(await get(`${PAGE}?classId=${s.classId}&date=${DAY}`));
+          const markOf = (name: string) =>
+            answer.students.find((one) => one.id === ids[name])?.exemption;
+          expect(markOf('Full'), who).toBe('exempt');
+          expect(markOf('Back'), who).toBe('back');
+          expect(markOf('Elsewhere'), who).toBeNull();
+          expect(answer.tutor?.lastName, who).toBe('Ismoilova');
+          expect(answer.readerIsTutor, who).toBe(who === 'tutor');
+        });
+      }
     });
 
     it('gives each lesson the colour of its subject', async () => {
@@ -1006,6 +1053,8 @@ describe('the Class attendance page', () => {
         const lessons = answer.columns.flatMap((one) => one.lessons);
         expect(lessons.length).toBeGreaterThan(0);
         expect(lessons.every((one) => one.colour === 'violet')).toBe(true);
+        // The class's day under Kun: `dailyAttendance` over every student's counted cells.
+        expect(answer.dayFigure).not.toBeNull();
       });
     });
   });

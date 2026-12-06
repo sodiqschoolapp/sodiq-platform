@@ -12147,6 +12147,39 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Closes the card of the student's day."
   },
   {
+   "id": "features/journal/class-attendance-card.tsx#button:journal.classAttendance.card.close:2",
+   "kind": "button",
+   "label": {
+    "uz": "Yopish",
+    "ru": "Закрыть",
+    "en": "Close"
+   },
+   "pages": [
+    "/",
+    "/journal/class-attendance"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Closes the card of the student's day."
+  },
+  {
    "id": "features/journal/class-attendance-page.tsx#button:journal.classAttendance.cellLabel",
    "kind": "button",
    "label": {

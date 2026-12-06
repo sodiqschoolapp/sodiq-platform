@@ -5172,13 +5172,13 @@ export const en = {
       periods_other: 'Periods {{list}}',
       notEntered: 'Not entered',
       write: 'Write the reason',
-      lessonsLine: '{{periods}} · {{subjects}}',
       wholeDay: 'Whole day · {{periods}}',
       absentFrom: '{{periods}}, from {{time}}',
       wasAt_one: 'present in period {{list}}',
       wasAt_other: 'present in periods {{list}}',
       skippedLine: '{{lesson}} · {{subject}}, {{time}}',
       skippedAt: '{{subject}}, {{time}}',
+      wasAtTimes: 'present at the lesson at {{list}}',
       reasonNote: '{{category}} · {{note}}',
       missing:
         '{{lesson}}, {{subject}} ({{time}}): attendance not entered yet, the list may be incomplete.',
@@ -8604,6 +8604,7 @@ export const en = {
         none_tutor: 'no Tutor',
         none_classTeacher: 'no Class teacher',
       },
+      exemptOnDay: 'Exempt that day',
       exemptToday: 'Exempt today',
       backToday: 'Back from exemption',
       short: {

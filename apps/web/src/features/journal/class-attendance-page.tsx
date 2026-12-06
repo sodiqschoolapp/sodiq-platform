@@ -24,7 +24,7 @@ import { PageLink } from '@/components/page-links';
 import { EmptyState, ErrorState, LoadingOutline } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { PANEL } from '@/components/ui/control';
-import { Select } from '@/components/ui/select';
+import { DateField, SelectField } from '@/components/field';
 import { useMayView, useView } from '@/features/access/use-view';
 import { SubjectSwatch } from '@/features/setup/subject-colour';
 import { schoolDateText, weekdayName } from '@/lib/dates';
@@ -170,23 +170,20 @@ export function ClassAttendancePage(): React.JSX.Element {
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
           <div className="flex flex-wrap items-center gap-3" data-class-attendance-controls="true">
-            <Select
-              aria-label={t('journal.classAttendance.class')}
-              className="w-full sm:w-[180px]"
-              value={data.classId ?? ''}
-              onChange={(event) => {
-                go({
-                  class: event.target.value,
-                  ...(search.date === undefined ? {} : { date: search.date }),
-                });
-              }}
-            >
-              {data.classes.map((one) => (
-                <option key={one.id} value={one.id}>
-                  {one.name}
-                </option>
-              ))}
-            </Select>
+            <div className="w-full sm:w-[180px]">
+              <SelectField
+                label={t('journal.classAttendance.class')}
+                labelHidden
+                value={data.classId ?? ''}
+                options={data.classes.map((one) => ({ value: one.id, label: one.name }))}
+                onChange={(event) => {
+                  go({
+                    class: event.target.value,
+                    ...(search.date === undefined ? {} : { date: search.date }),
+                  });
+                }}
+              />
+            </div>
             <div className="flex flex-wrap items-center gap-1">
               <Button
                 variant="ghost"
@@ -250,11 +247,11 @@ function DateChoice({ date, onChange }: { date: string; onChange: (date: string)
       <span className="truncate" aria-hidden="true">
         {shown}
       </span>
-      <input
-        type="date"
-        aria-label={t('journal.classAttendance.date')}
+      <DateField
+        label={t('journal.classAttendance.date')}
+        labelHidden
         value={date}
-        className="absolute inset-0 cursor-pointer opacity-0"
+        className="absolute inset-0 h-full cursor-pointer opacity-0"
         onClick={(event) => {
           try {
             event.currentTarget.showPicker();
@@ -318,13 +315,6 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
       : t(`journal.absences.categories.${student.reason.category}`);
   const openStudent = answer.students.find((one) => one.id === open?.student);
   const nowTint = (column: ClassAttendanceColumn) => (column.now ? 'bg-today' : '');
-  const dayTotal = answer.students.reduce(
-    (sum, one) => ({
-      attended: sum.attended + one.day.attended,
-      marked: sum.marked + one.day.marked,
-    }),
-    { attended: 0, marked: 0 },
-  );
 
   return (
     // The frame's panel has no padding: the table fills it (`PANEL` without its `p-6`).
@@ -425,7 +415,9 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                         data-student-exemption={student.exemption}
                       >
                         {student.exemption === 'exempt'
-                          ? t('journal.classAttendance.exemptToday')
+                          ? answer.date === answer.today
+                            ? t('journal.classAttendance.exemptToday')
+                            : t('journal.classAttendance.exemptOnDay')
                           : t('journal.classAttendance.backToday')}
                       </span>
                     )}
@@ -447,7 +439,7 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                               open.anchor.dataset.place === String(index)
                             }
                             place={index}
-                            label={t('journal.classAttendance.cellLabel', {
+                            labelValues={{
                               name,
                               lesson: columnName(column),
                               word: shortWord(cell),
@@ -455,7 +447,7 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                                 reason === null
                                   ? t('journal.classAttendance.reasonMissing')
                                   : t('journal.classAttendance.reasonGiven', { category: reason }),
-                            })}
+                            }}
                             title={shortWord(cell)}
                             hasReason={reason !== null}
                             onOpen={(anchor) => {
@@ -506,10 +498,12 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                 </td>
               ))}
               <td className="border-l border-border p-2.5 tabular-nums" data-day-total="true">
-                {dayTotal.marked > 0 &&
+                {/* The class's day from the server (`dailyAttendance`), never added up here. */}
+                {answer.dayFigure !== null &&
+                  answer.dayFigure.marked > 0 &&
                   t('journal.classAttendance.dayValue', {
-                    attended: dayTotal.attended,
-                    marked: dayTotal.marked,
+                    attended: answer.dayFigure.attended,
+                    marked: answer.dayFigure.marked,
                   })}
               </td>
             </tr>
@@ -533,7 +527,7 @@ function CellLabel({
   column,
   open,
   place,
-  label,
+  labelValues,
   title,
   hasReason,
   onOpen,
@@ -542,11 +536,13 @@ function CellLabel({
   column: ClassAttendanceColumn;
   open: boolean;
   place: number;
-  label: string;
+  /** The words of the button's name: "<name>, <n>-soat: Kelmadi. Sabab: Kasallik". */
+  labelValues: { name: string; lesson: string; word: string; reason: string };
   title: string;
   hasReason: boolean;
   onOpen: (anchor: HTMLElement) => void;
 }) {
+  const { t } = useTranslation();
   const text = cellText(cell);
   const group =
     cell.kind === 'none' || column.lessons.length < 2
@@ -557,7 +553,7 @@ function CellLabel({
       {opensReason(cell) ? (
         <button
           type="button"
-          aria-label={label}
+          aria-label={t('journal.classAttendance.cellLabel', labelValues)}
           aria-haspopup="dialog"
           aria-expanded={open}
           data-opens-day="true"

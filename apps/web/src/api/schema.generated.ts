@@ -191523,6 +191523,13 @@ export interface operations {
                                 changedAt: string;
                             } | null;
                         }[];
+                        dayFigure: {
+                            attended: number;
+                            marked: number;
+                            unmarked: number;
+                            exempt: number;
+                            percent: number | null;
+                        } | null;
                         editsReasons: boolean;
                     };
                 };

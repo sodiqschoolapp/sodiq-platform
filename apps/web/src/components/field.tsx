@@ -36,6 +36,11 @@ interface FieldTexts {
    * plain-words message.
    */
   required?: boolean | undefined;
+  /**
+   * The label is read by a screen reader only, for a field whose page shows what it is without a
+   * label (the toolbar of Class attendance, task 11.51: the frame draws no label).
+   */
+  labelHidden?: boolean | undefined;
 }
 
 interface Described {
@@ -133,6 +138,7 @@ function Labelled({
   error,
   note,
   required,
+  labelHidden = false,
   after,
   children,
 }: FieldTexts & { after?: ReactNode; children: (control: Described) => ReactNode }) {
@@ -142,7 +148,9 @@ function Labelled({
   return (
     <div className="grid gap-1.5">
       <Marked required={required}>
-        <Label htmlFor={id}>{label}</Label>
+        <Label htmlFor={id} className={labelHidden ? 'sr-only' : undefined}>
+          {label}
+        </Label>
       </Marked>
       {children({
         id,
@@ -178,6 +186,7 @@ export function Field({
   error,
   note,
   required,
+  labelHidden,
   large = false,
   mark,
   className,
@@ -186,6 +195,7 @@ export function Field({
   return (
     <Labelled
       label={label}
+      labelHidden={labelHidden}
       error={error}
       note={note}
       required={fillable(required, input.disabled, input.readOnly)}
@@ -394,12 +404,14 @@ export function SelectField({
   error,
   note,
   required,
+  labelHidden,
   options,
   ...select
 }: SelectFieldProps) {
   return (
     <Labelled
       label={label}
+      labelHidden={labelHidden}
       error={error}
       note={note}
       required={fillable(required, select.disabled)}

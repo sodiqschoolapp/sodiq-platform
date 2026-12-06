@@ -409,6 +409,7 @@ describe('the home page', () => {
       grade: 6,
       tutor: { firstName: 'Ozoda', lastName: 'Ismoilova', kind: 'tutor' },
       readerIsTutor: true,
+      dayFigure: figure,
       editsReasons: true,
       columns: [
         {
@@ -618,6 +619,46 @@ describe('the home page', () => {
       expect(whole.querySelector('[data-absent-reason="true"]')?.textContent).toBe(
         'Illness · Fever',
       );
+    });
+
+    it('names a lesson with no soat by its start in the line of the lessons attended (task 11.51)', async () => {
+      const [literature, maths] = today.columns;
+      const [first] = today.students;
+      if (literature === undefined || maths === undefined || first === undefined) {
+        throw new Error('scene');
+      }
+      const answer: ClassAttendance = {
+        ...today,
+        columns: [
+          { ...literature, soat: null, start: 660, end: 705 },
+          { ...maths, notEntered: [] },
+        ],
+        students: [
+          {
+            ...first,
+            cells: [
+              { kind: 'mark', lessonId: uid(10), mark: 1, counted: true },
+              { kind: 'mark', lessonId: uid(11), mark: 0, counted: true },
+            ],
+            covers: [1],
+          },
+        ],
+      };
+      fakeApi({
+        'GET /api/auth/session': () => json(sessionAs('tutor')),
+        'GET /api/journal/class-attendance': () => json(answer),
+        'GET /api/journal/exemptions-today': () =>
+          json({ date: '2026-10-26', exemptToday: [], backToday: [] }),
+      });
+      renderApp('/');
+      const line = await waitFor(() => {
+        const found = document.querySelector(
+          `[data-absent-student="${uid(20)}"] [data-absent-line="0"]`,
+        );
+        expect(found).not.toBeNull();
+        return found as HTMLElement;
+      });
+      expect(line.textContent).toContain('Period 5, from 12:30 · present at the lesson at 11:00');
     });
 
     it('keeps "back from exemption" and leaves "exempt today" out', async () => {

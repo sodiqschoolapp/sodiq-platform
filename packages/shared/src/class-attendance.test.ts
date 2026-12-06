@@ -28,6 +28,7 @@ describe('the Class attendance schemas', () => {
       grade: 7,
       tutor: { firstName: 'Ozoda', lastName: 'Ismoilova', kind: 'acting' },
       readerIsTutor: false,
+      dayFigure: { attended: 0, marked: 1, unmarked: 0, exempt: 0, percent: 0 },
       editsReasons: true,
       columns: [
         {

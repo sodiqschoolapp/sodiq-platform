@@ -5475,7 +5475,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       periods_other: 'Уроки {{list}}',
       notEntered: 'Не указана',
       write: 'Указать причину',
-      lessonsLine: '{{periods}} · {{subjects}}',
       wholeDay: 'Весь день · {{periods}}',
       absentFrom: '{{periods}}, с {{time}}',
       wasAt_one: 'был на уроке {{list}}',
@@ -5484,6 +5483,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       wasAt_other: 'был на уроках {{list}}',
       skippedLine: '{{lesson}} · {{subject}}, {{time}}',
       skippedAt: '{{subject}}, {{time}}',
+      wasAtTimes: 'был на уроке в {{list}}',
       reasonNote: '{{category}} · {{note}}',
       missing:
         '{{lesson}}, {{subject}} ({{time}}): посещаемость ещё не отмечена, список может быть неполным.',
@@ -9161,6 +9161,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         none_tutor: 'тьютор не назначен',
         none_classTeacher: 'классный руководитель не назначен',
       },
+      exemptOnDay: 'Освобождён в этот день',
       exemptToday: 'Освобождён сегодня',
       backToday: 'Вернулся после освобождения',
       short: {
