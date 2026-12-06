@@ -8627,7 +8627,6 @@ export const en = {
         exempt: 'exempt',
         notEntered: 'attendance not entered',
         day: 'Day: lessons attended / lessons marked, and the day’s reason',
-        click: 'Click a 0 or 3: the day’s reason opens',
       },
       card: {
         subtitle: '{{class}} · {{date}}',

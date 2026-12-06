@@ -9184,7 +9184,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         exempt: 'освобождён',
         notEntered: 'посещаемость не отмечена',
         day: 'День: посещённые уроки / отмеченные уроки и причина дня',
-        click: 'Нажмите 0 или 3: откроется причина дня',
       },
       card: {
         subtitle: '{{class}} · {{date}}',

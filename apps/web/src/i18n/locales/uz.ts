@@ -8701,7 +8701,6 @@ export const uz: Texts<'one' | 'other'> = {
         exempt: 'ozod',
         notEntered: 'davomat kiritilmagan',
         day: 'Kun: kelgan darslar / belgilangan darslar, va kunning sababi',
-        click: '0 yoki 3 ni bosing: kunning sababi ochiladi',
       },
       card: {
         subtitle: '{{class}} · {{date}}',

@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { fakeApi, json, NORTH, renderApp, sessionOf } from '@/testing/render-app';
+import { nameColumnWidth, shortGroup } from './class-attendance-page';
 
 const uid = (n: number): string => `0199a000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 
@@ -445,11 +446,12 @@ describe('the Class attendance page', () => {
       expect(botir.querySelector('[data-reason]')).toBeNull();
     });
 
-    it('draws the legend under the panel, not inside it, ending with the line about a 0 or 3', async () => {
+    // Task 11.52 (owner, 6 December 2026): no line telling to click a 0 or 3.
+    it('draws the legend under the panel, not inside it, ending with the day figure', async () => {
       await open(ANSWER);
       const legend = document.querySelector('[data-legend]') as HTMLElement;
       expect(legend.closest('.rounded-xl')).toBeNull();
-      expect(legend.lastElementChild?.textContent).toBe(en.journal.classAttendance.legend.click);
+      expect(legend.lastElementChild?.textContent).toBe(en.journal.classAttendance.legend.day);
     });
 
     it('opens a card 380 wide with a border, and keeps the navy outline on its button while it is open', async () => {
@@ -482,6 +484,97 @@ describe('the Class attendance page', () => {
       expect(head.className).toContain('bg-today');
       expect(within(head).getByText(en.journal.classAttendance.nowMark)).toBeDefined();
       expect(head.querySelector('[class*="bg-subject-blue"]')).not.toBeNull();
+    });
+  });
+
+  // Task 11.52: the owner's notes of 6 December 2026 on the test site.
+  describe("the owner's notes of 6 December (task 11.52)", () => {
+    const PE = uid(15);
+    const TECH = uid(16);
+    /** Soat 2 holds two subjects in parallel: physical education for girls, technology for boys. */
+    const MIXED: ClassAttendance = {
+      ...ANSWER,
+      columns: [
+        ...ANSWER.columns.slice(0, 1),
+        {
+          soat: 2,
+          start: 565,
+          end: 610,
+          state: 'held',
+          now: false,
+          lessons: [
+            { ...lesson(PE, 'Physical education', '7 Oxford Physical education girls'), colour: 'green' },
+            { ...lesson(TECH, 'Technology', '7 Oxford Technology boys'), colour: 'lime' },
+          ],
+          figure: figure(1, 2),
+          notEntered: [],
+        },
+      ],
+      students: ANSWER.students.map((student, index) => ({
+        ...student,
+        cells: [
+          student.cells[0] ?? { kind: 'none' as const },
+          index === 0
+            ? { kind: 'mark' as const, lessonId: TECH, mark: 0 as const, counted: true }
+            : { kind: 'mark' as const, lessonId: PE, mark: 1 as const, counted: true },
+        ],
+        covers: index === 0 ? [0, 1] : [],
+      })),
+    };
+    const open = async (answer: ClassAttendance) => {
+      fakeApi({
+        'GET /api/auth/session': () => json(sessionAs('tutor')),
+        'GET /api/journal/class-attendance': () => json(answer),
+      });
+      renderApp('/journal/class-attendance');
+      await waitFor(() => {
+        expect(rowOf(ANVAR)).not.toBeNull();
+      });
+    };
+
+    it('draws each subject of a soat with its own colour square, and no caption of a second subject', async () => {
+      await open(MIXED);
+      const head = document.querySelectorAll('thead th[data-column-soat]')[1] as HTMLElement;
+      const subjects = head.querySelector('[data-column-subjects]') as HTMLElement;
+      expect([...subjects.children].map((one) => one.textContent)).toEqual([
+        'Physical education',
+        'Technology',
+      ]);
+      expect(subjects.querySelector('[class*="bg-subject-green"]')).not.toBeNull();
+      expect(subjects.querySelector('[class*="bg-subject-lime"]')).not.toBeNull();
+      // The second subject is not repeated as the caption under them.
+      expect(within(head).getAllByText('Technology')).toHaveLength(1);
+    });
+
+    it('shows a group on one line without the class name, its full name on hover and in the cell name', async () => {
+      await open(MIXED);
+      const cell = rowOf(ANVAR).querySelectorAll('td[data-cell]')[1] as HTMLElement;
+      const group = cell.querySelector('[data-cell-group]') as HTMLElement;
+      expect(group.textContent).toBe('Technology boys');
+      expect(group.title).toBe('7 Oxford Technology boys');
+      expect(group.className).toContain('truncate');
+      expect(within(cell).getByRole('button').getAttribute('aria-label')).toContain(
+        '7 Oxford Technology boys',
+      );
+    });
+
+    it('keeps a group name that does not start with the class name whole', () => {
+      expect(shortGroup('6 English C', '6 Oxford')).toBe('6 English C');
+      expect(shortGroup('6 Oxford Technology boys', '6 Oxford')).toBe('Technology boys');
+      expect(shortGroup('6 Oxford', '6 Oxford')).toBe('6 Oxford');
+      expect(shortGroup('Choir', null)).toBe('Choir');
+    });
+
+    it('makes the name column as wide as the longest name, between 140 and 220', async () => {
+      expect(nameColumnWidth(['Ali Bek'])).toBe(140);
+      expect(nameColumnWidth(['Abdullayev Anvar'])).toBe(16 * 8 + 24);
+      expect(nameColumnWidth(['Abdurahmonova-Saidaliyeva Mohinur Ulugʻbekovna'])).toBe(220);
+      await open(ANSWER);
+      const name = document.querySelectorAll('colgroup col')[1] as HTMLElement;
+      expect(name.style.width).toBe(`${nameColumnWidth(['Abdullayev Anvar', 'Boboyev Botir', 'Davronova Dilnoza'])}px`);
+      const cell = rowOf(ANVAR).querySelector('th') as HTMLElement;
+      expect(cell.className).toContain('truncate');
+      expect(cell.title).toBe('Abdullayev Anvar');
     });
   });
 });

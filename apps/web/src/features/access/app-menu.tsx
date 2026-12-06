@@ -68,6 +68,40 @@ export function tabBarSplit<T>(pages: readonly T[]): { tabs: T[]; more: T[] } {
   return { tabs: pages.slice(0, 4), more: pages.slice(4) };
 }
 
+/** Whether a menu item's address holds the path: its own page, or a page under it. */
+export const holdsPath = (to: string, path: string): boolean =>
+  to === '/' ? path === '/' : path === to || path.startsWith(`${to}/`);
+
+/**
+ * The item lit for a path (owner, 6 December 2026: "why two pages are highlighted in the
+ * sidebar?"): of the items whose address holds the path, the one that holds it most closely, so
+ * that `/journal/class-attendance` lights Sinf davomati and not Jurnal as well; `null` for none.
+ */
+export function litItem(tos: readonly string[], path: string): string | null {
+  let lit: string | null = null;
+  for (const to of tos) {
+    if (holdsPath(to, path) && (lit === null || to.length > lit.length)) lit = to;
+  }
+  return lit;
+}
+
+/**
+ * The `activeOptions` of a menu item's link: exact for the home, and for an item that holds the
+ * path when another item holds it more closely, so the router lights one item only.
+ */
+export const activeOptionsOf = (to: string, lit: string | null) => ({
+  exact: to === '/' || (lit !== null && lit !== to),
+});
+
+/** The address of the item lit for the page open now, among the given items. */
+function useLitItem(pages: readonly MenuPage[]): string | null {
+  const path = useRouterState({ select: (state) => state.location.pathname });
+  return litItem(
+    pages.map((page) => String(page.to)),
+    path,
+  );
+}
+
 /** Up to two letters for the avatar, from the parts of a name or a login ("Dilnoza Karimova", "d.karimova" → "DK"). */
 export function initialsOf(login: string): string {
   const parts = login.split(/[^\p{L}\p{N}]+/u).filter((part) => part !== '');
@@ -97,11 +131,14 @@ export function MenuItemText({ title, count }: { title: string; count?: number |
  */
 function MenuLink({
   page,
+  lit,
   rail,
   count,
   onNavigate,
 }: {
   page: MenuPage;
+  /** The address of the item lit for the page open now (`litItem`). */
+  lit: string | null;
   rail: boolean;
   count?: number;
   onNavigate?: () => void;
@@ -119,7 +156,7 @@ function MenuLink({
         'flex h-10 items-center gap-3 text-sm font-medium data-[status=active]:bg-sidebar-primary data-[status=active]:font-semibold data-[status=active]:text-sidebar-primary-foreground',
         rail ? 'w-10 justify-center' : 'px-3',
       )}
-      activeOptions={{ exact: page.to === '/' }}
+      activeOptions={activeOptionsOf(String(page.to), lit)}
       activeProps={{ 'aria-current': 'page' }}
     >
       <Icon />
@@ -270,6 +307,7 @@ function SignOutButton({ actions }: { actions: PersonActions }) {
 export function SideMenu({ actions }: { actions: PersonActions }) {
   const { t } = useTranslation();
   const pages = useMenuPages();
+  const lit = useLitItem(pages);
   const { shape, setShape } = useMenuShape();
   const rail = shape === 'rail';
   const Toggle = rail ? ChevronRightIcon : ChevronLeftIcon;
@@ -296,7 +334,7 @@ export function SideMenu({ actions }: { actions: PersonActions }) {
           <ul className="grid gap-1">
             {pages.map((page) => (
               <li key={page.titleKey}>
-                <MenuLink page={page} rail={rail} />
+                <MenuLink page={page} lit={lit} rail={rail} />
               </li>
             ))}
           </ul>
@@ -344,10 +382,9 @@ export function PhoneTabBar({ actions }: { actions: PersonActions }) {
   const { t } = useTranslation();
   const pages = useMenuPages();
   const { tabs, more } = tabBarSplit(pages);
-  const path = useRouterState({ select: (state) => state.location.pathname });
-  const inMore = more.some((page) =>
-    page.to === '/' ? path === '/' : path === page.to || path.startsWith(`${String(page.to)}/`),
-  );
+  // One item lit for the page, of all the role's items (tabs and "More" together).
+  const lit = useLitItem(pages);
+  const inMore = more.some((page) => String(page.to) === lit);
   const [open, setOpen] = useState(false);
   const close = () => {
     setOpen(false);
@@ -368,7 +405,7 @@ export function PhoneTabBar({ actions }: { actions: PersonActions }) {
             TAB,
             'data-[status=active]:bg-sidebar-primary data-[status=active]:font-semibold data-[status=active]:text-sidebar-primary-foreground',
           )}
-          activeOptions={{ exact: page.to === '/' }}
+          activeOptions={activeOptionsOf(String(page.to), lit)}
           activeProps={{ 'aria-current': 'page' }}
           // The short label on the bar, the full name as the tab's name (H16).
           aria-label={t(page.titleKey)}
@@ -416,7 +453,7 @@ export function PhoneTabBar({ actions }: { actions: PersonActions }) {
                         to={page.to}
                         onClick={close}
                         className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium hover:bg-accent data-[status=active]:bg-primary data-[status=active]:font-semibold data-[status=active]:text-primary-foreground"
-                        activeOptions={{ exact: page.to === '/' }}
+                        activeOptions={activeOptionsOf(String(page.to), lit)}
                         activeProps={{ 'aria-current': 'page' }}
                       >
                         <Icon className="size-6" />
