@@ -67,5 +67,5 @@
 | Case | Rule |
 | --- | --- |
 | Daily attendance percent of a class. | Cells marked present or late, divided by all marked cells of non-exempt students that day, over class and group lessons. Unmarked cells are left out of both and shown as a separate count. |
-| "Absent now" on the Tutor's page. | Students whose latest marked lesson today is 0 and who are not exempt now. |
+| "Absent or skipped today" on the Tutor's home page. | Students of the own class with a 0 or a 3 in any held lesson today, with those lessons. Exempt lessons carry no mark and never list a student. |
 | "Three absences in a row". | Three held lessons in a row of one journal marked 0 or 3. Exempt and cancelled lessons neither break nor extend the run. |

@@ -209,6 +209,16 @@ Every lesson that has been held shows a status, on the teacher's home page, on t
 - A substituted lesson counts for the substitute on that day.
 - Head Teachers and the Academic Vice Principal see the same counts per teacher; they feed the journal discipline report.
 
+## Class attendance
+
+A page of its own, Class attendance (Sinf davomati), in the menu of the roles below. A class and a date are chosen: today by default, the day before and after one click away.
+
+- **Rows and columns.** Rows are the class's students on that date; columns are the class's lessons of the day in soat order. Lessons of one soat in parallel (the groups of a subject, the halves of physical education) share one column, and each cell shows the student's own lesson with its group. Cancelled lessons are left out.
+- **Cells.** A cell is the attendance mark as the journal draws it: 1, 2, 0 or 3, an exempt 4 or 5, empty while not entered, and nothing for a lesson not yet started. A student exempt that day, or back from exemption that day, is marked so beside the name.
+- **Figures.** Each row ends with the lessons attended out of the lessons marked that day, and the day's reason or "no reason"; the foot of each column shows the same for the lesson, or "not entered". The figures come from the calculation module, as the daily attendance percent of `edge/journal` does.
+- **Reasons.** A 0 or 3 is a button. It opens a card over the grid, not a side panel, with the student's day, a line naming the lessons the reason covers (the day's 0 and 3 cells, for example "The reason covers lessons 2, 3 and 4"), and the day's reason (`edge/journal`: one record per student and date). Those who edit reasons edit it there; the others read it. A 0 or 3 already covered by a reason shows a small document icon.
+- **Who opens it.** The Tutor and the Class teacher, own classes only; the Head Tutor, the Academic Vice Principal, the Principal and the Super Admin, every class of the branch.
+
 ## Who can do what
 
 | Role | Journal access |
