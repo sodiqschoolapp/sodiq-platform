@@ -8553,6 +8553,32 @@ export const en = {
     // Task 11.50: the Class attendance page.
     classAttendance: {
       title: 'Class attendance',
+      // Task 11.52: the tabs, and the Sabablar tab (`07`, Class attendance, Sabablar).
+      tabs: {
+        label: 'Parts of class attendance',
+        attendance: 'Attendance',
+        reasons: 'Reasons',
+      },
+      reasons: {
+        quarter: 'Quarter',
+        quarterOption: 'Quarter {{number}} · {{from}} – {{to}}',
+        show: 'Show',
+        missing_one: 'No reason yet {{count}}',
+        missing_other: 'No reason yet {{count}}',
+        all_one: 'All {{count}}',
+        all_other: 'All {{count}}',
+        day: '{{weekday}}, {{date}}',
+        today: 'Today',
+        yesterday: 'Yesterday',
+        ago_one: '{{count}} day ago',
+        ago_other: '{{count}} days ago',
+        lessonsEarlier: '{{lessons}} · at school earlier',
+        action: 'Reason',
+        write: 'Write the reason',
+        open: 'Open',
+        noneMissingTitle: 'No absence without a reason',
+        noneMissing: 'Every absence of the quarter has its reason.',
+      },
       // Task 11.52: the week of a class (`07`, Class attendance, Week).
       week: {
         view: 'View',
@@ -8661,13 +8687,15 @@ export const en = {
         reachTimeMany: 'the lessons at {{list}} and {{last}}',
         reachBoth: '{{first}} and {{second}}',
         lessonLine: '{{lesson}} · {{subject}}',
+        failed: 'The day could not be opened',
+        gone: 'This day is no longer in this class. Refresh the list.',
+        retry: 'Try again',
         close: 'Close',
         readOnly:
           'The reason is written by the class Tutor, the Academic Vice Principal or the Super Admin.',
         noReason: 'No reason entered.',
       },
       related: {
-        absences: 'Student absences and reasons',
         timetable: 'Timetable of {{class}}',
       },
     },

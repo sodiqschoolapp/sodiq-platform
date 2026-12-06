@@ -105,7 +105,7 @@ export const TIMETABLE_PAGES: readonly IndexedPage[] = [
  * the item and the role may open the page.
  */
 export const JOURNAL_PAGES: readonly (IndexedPage & { area: string })[] = [
-  { titleKey: 'journal.absences.title', to: '/journal/student-absences', area: 'absence_reasons' },
+  // Task 11.52: Student absences is the Sabablar tab of Class attendance, a menu item of its own.
   // Task 8.4.
   { titleKey: 'journal.unlocks.title', to: '/journal/unlocks', area: 'journal_unlocks' },
   // Task 8.5.

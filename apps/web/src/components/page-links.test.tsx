@@ -46,11 +46,10 @@ describe('the related pages under a page title', () => {
     // Under the title, in the page header.
     expect(nav.closest('header')?.querySelector('h1')?.textContent).toBe(en.journal.page.title);
     await waitFor(() => {
-      expect(within(nav).getAllByRole('link')).toHaveLength(8);
+      expect(within(nav).getAllByRole('link')).toHaveLength(7);
     });
     const links = within(nav).getAllByRole('link');
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-      [en.journal.absences.title, '/journal/student-absences'],
       [en.journal.unlocks.title, '/journal/unlocks'],
       [en.journal.exemptions.title, '/journal/exemptions'],
       [en.journal.discipline.title, '/journal/discipline'],
@@ -60,7 +59,7 @@ describe('the related pages under a page title', () => {
       [en.journal.support.title, '/journal/support'],
     ]);
     // One item each, in one list.
-    expect(within(nav).getAllByRole('listitem')).toHaveLength(8);
+    expect(within(nav).getAllByRole('listitem')).toHaveLength(7);
     for (const link of links) {
       expectButtonLook(link);
       // One size in the row: 40 high, at least 44 at phone width.

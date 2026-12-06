@@ -18,8 +18,8 @@ import {
   ChevronRightIcon,
   CalendarMonthIcon,
   DescriptionIcon,
-  EventBusyIcon,
 } from '@/components/icons';
+import { listSearch, type ListSearch } from '@/components/list/list-state';
 import { PageHeader } from '@/components/page-header';
 import { PageLink } from '@/components/page-links';
 import { EmptyState, ErrorState, LoadingOutline } from '@/components/states';
@@ -27,7 +27,7 @@ import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/segmented';
 import { PANEL } from '@/components/ui/control';
 import { DateField, SelectField } from '@/components/field';
-import { useMayView, useView } from '@/features/access/use-view';
+import { useView } from '@/features/access/use-view';
 import { SubjectSwatch } from '@/features/setup/subject-colour';
 import { schoolDateText, weekdayName } from '@/lib/dates';
 import {
@@ -46,26 +46,35 @@ import {
   shortGroup,
 } from './class-attendance-card';
 import { weekdayOf } from './journal-grid';
+import { MISSING_FILTER, ReasonsTab } from './class-attendance-reasons';
 import { WeekGrid } from './class-attendance-week';
 import { classAttendanceQuery } from './journal-api';
 
 /** The address of the page: the class and the date the server reads. */
-export interface ClassAttendanceSearch {
+export type ClassAttendanceSearch = ListSearch & {
   class?: string;
   date?: string;
   /** Task 11.52: the week of the date; the day when absent. */
   view?: 'week';
-}
+  /** Task 11.52: the Sabablar tab; Davomat when absent. */
+  tab?: 'reasons';
+  /** Task 11.52: the Sabablar tab's quarter; the current one when absent. */
+  quarter?: string;
+};
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f-]{36}$/i;
 
 /** `validateSearch` of the page. */
 export function classAttendanceSearch(search: Record<string, unknown>): ClassAttendanceSearch {
-  const result: ClassAttendanceSearch = {};
+  // The list's own fields (search, sort, filters, the row open) are the Sabablar tab's.
+  const result: ClassAttendanceSearch = listSearch(search);
   if (typeof search.class === 'string' && UUID.test(search.class)) result.class = search.class;
   if (typeof search.date === 'string' && DATE.test(search.date)) result.date = search.date;
   if (search.view === 'week') result.view = 'week';
+  if (search.tab === 'reasons') result.tab = 'reasons';
+  if (typeof search.quarter === 'string' && UUID.test(search.quarter))
+    result.quarter = search.quarter;
   return result;
 }
 
@@ -86,15 +95,15 @@ export function ClassAttendancePage(): React.JSX.Element {
   const search = useSearch({ from: '/app/journal/class-attendance' });
   const navigate = useNavigate();
   const weekText = useWeekText();
-  const readsReasons = useMayView('absence_reasons');
   const weekView = search.view === 'week';
-  const query = useQuery(
-    classAttendanceQuery(branchId, {
-      ...(search.class === undefined ? {} : { classId: search.class }),
-      ...(search.date === undefined ? {} : { date: search.date }),
-      ...(weekView ? { span: 'week' as const } : {}),
-    }),
-  );
+  const reasonsTab = search.tab === 'reasons';
+  const dayQuery = classAttendanceQuery(branchId, {
+    ...(search.class === undefined ? {} : { classId: search.class }),
+    ...(search.date === undefined ? {} : { date: search.date }),
+    ...(weekView ? { span: 'week' as const } : {}),
+  });
+  // The Sabablar tab reads its own list; the day rests meanwhile.
+  const query = useQuery({ ...dayQuery, enabled: dayQuery.enabled !== false && !reasonsTab });
   const data = query.data;
   const week = weekView ? data?.week : undefined;
   // Today is in the answer: the day of today, or the week that holds it.
@@ -154,16 +163,13 @@ export function ClassAttendancePage(): React.JSX.Element {
       <PageHeader
         title={t('journal.classAttendance.title')}
         breadcrumbs={[{ label: t('home.title'), to: '/' }]}
-        {...(data?.className === null || data === undefined ? {} : { fact: headerFact(data) })}
+        {...(reasonsTab || data?.className === null || data === undefined
+          ? {}
+          : { fact: headerFact(data) })}
         related={
           <>
-            {readsReasons && (
-              <PageLink to="/journal/student-absences" icon={EventBusyIcon}>
-                {t('journal.classAttendance.related.absences')}
-              </PageLink>
-            )}
             {/* The class's timetable of the day, which every reader of the page may open. */}
-            {data?.classId !== null && data !== undefined && (
+            {!reasonsTab && data?.classId !== null && data !== undefined && (
               <PageLink
                 to="/timetable/views"
                 search={{
@@ -180,7 +186,36 @@ export function ClassAttendancePage(): React.JSX.Element {
           </>
         }
       />
-      {query.isError ? (
+      <PageTabs
+        reasons={reasonsTab}
+        onChoose={(reasons) => {
+          void navigate({
+            to: '/journal/class-attendance',
+            search: {
+              ...(search.class === undefined ? {} : { class: search.class }),
+              ...(reasons
+                ? { tab: 'reasons' as const, f: { ...MISSING_FILTER } }
+                : {
+                    ...(search.date === undefined ? {} : { date: search.date }),
+                    ...(weekView ? { view: 'week' as const } : {}),
+                  }),
+            },
+          });
+        }}
+      />
+      {reasonsTab ? (
+        <ReasonsTab
+          search={search}
+          onSearch={(next, how = 'replace') => {
+            void navigate({
+              to: '/journal/class-attendance',
+              search: { ...next, tab: 'reasons' },
+              replace: how === 'replace',
+              resetScroll: false,
+            });
+          }}
+        />
+      ) : query.isError ? (
         <div className={PANEL}>
           <ErrorState error={query.error} onRetry={() => void query.refetch()} />
         </div>
@@ -308,6 +343,49 @@ function useWeekText(): (week: ClassAttendanceWeek) => string {
       to: schoolDateText(last, i18n.language),
     });
   };
+}
+
+/**
+ * The page's two tabs (task 11.52; the owner, 6 December 2026: "Davomat / Sabablar"), drawn as
+ * the tabs of a page's sections (Rooms by floor, task 2.7c-1): words with a navy line under the
+ * chosen one; each tab has its own address, so Back and a link work.
+ */
+function PageTabs({
+  reasons,
+  onChoose,
+}: {
+  reasons: boolean;
+  onChoose: (reasons: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const tabs = [
+    { key: 'attendance', chosen: !reasons, label: t('journal.classAttendance.tabs.attendance') },
+    { key: 'reasons', chosen: reasons, label: t('journal.classAttendance.tabs.reasons') },
+  ] as const;
+  return (
+    <div
+      role="tablist"
+      aria-label={t('journal.classAttendance.tabs.label')}
+      className="mb-4 flex gap-6 border-b border-border whitespace-nowrap"
+      data-class-attendance-tabs="true"
+    >
+      {tabs.map((tab) => (
+        <button
+          key={tab.key}
+          type="button"
+          role="tab"
+          aria-selected={tab.chosen}
+          data-tab={tab.key}
+          className={`-mb-px shrink-0 border-b-2 px-1 pb-2 text-[0.9375rem] max-sm:pt-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${tab.chosen ? 'border-foreground font-semibold' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+          onClick={() => {
+            if (!tab.chosen) onChoose(tab.key === 'reasons');
+          }}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /**

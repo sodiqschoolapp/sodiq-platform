@@ -35,6 +35,8 @@ export const PRIMITIVES: Readonly<Record<string, string>> = {
 /** Staff pages left out of the map, and why (plan decision 10). */
 export const LEFT_OUT_PAGES: Readonly<Record<string, string>> = {
   '/dev/patterns': 'The sample page of the design patterns exists only in development.',
+  '/journal/student-absences':
+    'The old address of Student absences: it opens the Sabablar tab of Class attendance (task 11.52).',
 };
 
 /**

@@ -8627,6 +8627,32 @@ export const uz: Texts<'one' | 'other'> = {
     // Task 11.50: the Class attendance page.
     classAttendance: {
       title: 'Sinf davomati',
+      // Task 11.52: the tabs, and the Sabablar tab (`07`, Class attendance, Sabablar).
+      tabs: {
+        label: 'Sinf davomati boʻlimlari',
+        attendance: 'Davomat',
+        reasons: 'Sabablar',
+      },
+      reasons: {
+        quarter: 'Chorak',
+        quarterOption: '{{number}}-chorak · {{from}} – {{to}}',
+        show: 'Koʻrsatish',
+        missing_one: 'Sababi yozilmagan {{count}}',
+        missing_other: 'Sababi yozilmagan {{count}}',
+        all_one: 'Hammasi {{count}}',
+        all_other: 'Hammasi {{count}}',
+        day: '{{weekday}}, {{date}}',
+        today: 'Bugun',
+        yesterday: 'Kecha',
+        ago_one: '{{count}} kun oldin',
+        ago_other: '{{count}} kun oldin',
+        lessonsEarlier: '{{lessons}} · avvalroq maktabda boʻlgan',
+        action: 'Sabab',
+        write: 'Sabab yozish',
+        open: 'Ochish',
+        noneMissingTitle: 'Sababi yozilmagan yoʻqlik yoʻq',
+        noneMissing: 'Chorakdagi barcha yoʻqliklarning sababi yozilgan.',
+      },
       // Task 11.52: the week of a class (`07`, Class attendance, Week).
       week: {
         view: 'Koʻrinish',
@@ -8735,13 +8761,15 @@ export const uz: Texts<'one' | 'other'> = {
         reachTimeMany: '{{list}} va {{last}} dagi darslarga',
         reachBoth: '{{first}} va {{second}}',
         lessonLine: '{{lesson}} · {{subject}}',
+        failed: 'Kunni ochib boʻlmadi',
+        gone: 'Bu kun endi bu sinfda koʻrinmaydi. Roʻyxatni yangilang.',
+        retry: 'Qayta urinish',
         close: 'Yopish',
         readOnly:
           'Sababni sinf tyutori, akademik ishlar boʻyicha direktor oʻrinbosari yoki Super Admin kiritadi.',
         noReason: 'Sabab kiritilmagan.',
       },
       related: {
-        absences: 'Oʻquvchilar yoʻqliklari va sabablari',
         timetable: '{{class}} dars jadvali',
       },
     },

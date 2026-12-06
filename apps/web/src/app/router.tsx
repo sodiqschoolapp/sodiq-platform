@@ -126,10 +126,6 @@ import { PlanReportsPage, planReportsSearch } from '@/features/plans/plan-report
 import { PlansPage } from '@/features/plans/plans-page';
 import { planSearch, plansSearch } from '@/features/plans/plans-search';
 import {
-  StudentAbsencesPage,
-  studentAbsencesSearch,
-} from '@/features/journal/student-absences-page';
-import {
   ClassAttendancePage,
   classAttendanceSearch,
 } from '@/features/journal/class-attendance-page';
@@ -645,12 +641,22 @@ const classAttendanceRoute = createRoute({
   component: guarded('class_attendance', ClassAttendancePage),
 });
 
-/** Student absences and their reasons (task 6.3). */
+/**
+ * Student absences and their reasons (task 6.3) moved into Class attendance as its Sabablar tab
+ * (task 11.52; the owner, 6 December 2026: "remove old page"): the old address opens the tab on
+ * the absences with no reason yet, so a bookmark or an old link still works.
+ */
 const studentAbsencesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/journal/student-absences',
-  validateSearch: studentAbsencesSearch,
-  component: guarded('absence_reasons', StudentAbsencesPage),
+  beforeLoad: () => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router's way to redirect
+    throw redirect({
+      to: '/journal/class-attendance',
+      search: { tab: 'reasons', f: { category: 'none' } },
+      replace: true,
+    });
+  },
 });
 
 /** Unlock requests and the branch-wide extension of the edit period (task 8.4). */

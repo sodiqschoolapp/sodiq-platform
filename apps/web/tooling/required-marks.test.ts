@@ -192,9 +192,10 @@ const NOT_FORM_FIELDS: Readonly<Record<string, { count: number; reason: string }
     count: 1,
     reason: 'A score cell of lesson mode, saved as it is typed like a journal cell.',
   },
-  'features/journal/student-absences-page.tsx': {
-    count: 4,
-    reason: 'Class and date filters of the page, and the hidden upload input behind a button.',
+  'features/journal/class-attendance-reasons.tsx': {
+    count: 3,
+    reason:
+      'The quarter and class choices of the Sabablar tab (task 11.52), and the hidden upload input behind a button.',
   },
   'features/journal/class-attendance-page.tsx': {
     count: 2,

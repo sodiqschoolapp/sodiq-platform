@@ -9106,6 +9106,38 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     // Task 11.50: the Class attendance page.
     classAttendance: {
       title: 'Посещаемость класса',
+      // Task 11.52: the tabs, and the Sabablar tab (`07`, Class attendance, Sabablar).
+      tabs: {
+        label: 'Разделы посещаемости класса',
+        attendance: 'Посещаемость',
+        reasons: 'Причины',
+      },
+      reasons: {
+        quarter: 'Четверть',
+        quarterOption: '{{number}}-я четверть · {{from}} – {{to}}',
+        show: 'Показать',
+        missing_one: 'Без причины {{count}}',
+        missing_few: 'Без причины {{count}}',
+        missing_many: 'Без причины {{count}}',
+        missing_other: 'Без причины {{count}}',
+        all_one: 'Все {{count}}',
+        all_few: 'Все {{count}}',
+        all_many: 'Все {{count}}',
+        all_other: 'Все {{count}}',
+        day: '{{weekday}}, {{date}}',
+        today: 'Сегодня',
+        yesterday: 'Вчера',
+        ago_one: '{{count}} день назад',
+        ago_few: '{{count}} дня назад',
+        ago_many: '{{count}} дней назад',
+        ago_other: '{{count}} дня назад',
+        lessonsEarlier: '{{lessons}} · раньше был в школе',
+        action: 'Причина',
+        write: 'Указать причину',
+        open: 'Открыть',
+        noneMissingTitle: 'Пропусков без причины нет',
+        noneMissing: 'У всех пропусков четверти указана причина.',
+      },
       // Task 11.52: the week of a class (`07`, Class attendance, Week).
       week: {
         view: 'Вид',
@@ -9220,13 +9252,15 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         reachTimeMany: 'к урокам в {{list}} и {{last}}',
         reachBoth: '{{first}} и {{second}}',
         lessonLine: '{{lesson}} · {{subject}}',
+        failed: 'Не удалось открыть день',
+        gone: 'Этого дня больше нет в классе. Обновите список.',
+        retry: 'Повторить',
         close: 'Закрыть',
         readOnly:
           'Причину указывает тьютор класса, заместитель директора по учебной работе или суперадминистратор.',
         noReason: 'Причина не указана.',
       },
       related: {
-        absences: 'Пропуски учеников и причины',
         timetable: 'Расписание {{class}}',
       },
     },
