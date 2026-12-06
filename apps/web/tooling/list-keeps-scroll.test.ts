@@ -60,6 +60,8 @@ function navigations(file: ts.SourceFile): { line: number; resetScroll: boolean 
 /** Parts that hand on the `onSearchChange` of the page that draws them, which navigates. */
 const HANDED_ON = new Map([
   ['features/classes/group-sets-list.tsx', 'features/classes/groups-page.tsx'],
+  // Task 11.52: the Sabablar tab hands its address to Class attendance, which navigates.
+  ['features/journal/class-attendance-reasons.tsx', 'features/journal/class-attendance-page.tsx'],
 ]);
 
 const pages = sources(path.join(SRC, 'features'))

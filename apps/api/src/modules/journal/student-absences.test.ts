@@ -482,6 +482,118 @@ describe('the reasons of absence', () => {
       },
     );
   });
+  // Task 11.52 (`07`, Class attendance, Sabablar): a quarter in place of the dates.
+  describe('a quarter (task 11.52)', () => {
+    const quartersOf = (branch: string) =>
+      t.database.migrator
+        .selectFrom('quarters')
+        .select(['id', 'number'])
+        .where('branch_id', '=', branch)
+        .where('start_date', 'is not', null)
+        .orderBy('number')
+        .execute();
+
+    /** A 0 of Ahmedov on the class's first lesson (12 October) and a reason of Sobirov (13 October). */
+    async function absences(s: Awaited<ReturnType<typeof scene>>) {
+      const [first] = s.lessons;
+      await as(s.branch, s.owner, [{ role: 'teacher', branchId: s.branch }], async ({ post }) => {
+        const saved = await post(`/api/journal/lessons/${first ?? ''}/attendance`, {
+          saves: [{ studentId: s.ahmedov, mark: 0, version: null }],
+        });
+        expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+      });
+      const admin = await account();
+      await as(s.branch, admin, [{ role: 'super_admin' }], async ({ put }) => {
+        const set = await put(`/api/journal/student-absences/${s.other}/2026-10-13`, {
+          category: 'illness',
+          note: '',
+        });
+        expect(set.status, JSON.stringify(set.body)).toBe(200);
+      });
+    }
+
+    it('reads the quarter of today from its first day to today, past the 31 days, and names the quarters', async () => {
+      const s = await scene();
+      await absences(s);
+      const quarters = await quartersOf(s.branch);
+      const vice = await account();
+      await as(
+        s.branch,
+        vice,
+        [{ role: 'academic_vice_principal', branchId: s.branch }],
+        async ({ get }) => {
+          const answer = await get('/api/journal/student-absences?quarter=current');
+          expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+          const list = studentAbsencesSchema.parse(answer.body);
+          expect([list.quarterId, list.from, list.to, list.today]).toEqual([
+            quarters[0]?.id,
+            '2026-09-01',
+            '2026-10-27',
+            '2026-10-27',
+          ]);
+          expect(list.quarters.map((one) => [one.id, one.number])).toEqual(
+            quarters.map((one) => [one.id, one.number]),
+          );
+          expect(list.days.map((day) => [day.student.id, day.date])).toEqual([
+            [s.other, '2026-10-13'],
+            [s.ahmedov, '2026-10-12'],
+          ]);
+          // Dates answer no quarter.
+          const dated = studentAbsencesSchema.parse(
+            (await get('/api/journal/student-absences?from=2026-10-12&to=2026-10-13')).body,
+          );
+          expect(dated.quarterId).toBeNull();
+        },
+      );
+    });
+
+    it('reads a quarter by id, a later one as nothing yet; another branch’s and an unknown one are 404', async () => {
+      const s = await scene();
+      const elsewhere = await scene();
+      await absences(s);
+      const [first, second] = await quartersOf(s.branch);
+      const [foreign] = await quartersOf(elsewhere.branch);
+      const vice = await account();
+      await as(
+        s.branch,
+        vice,
+        [{ role: 'academic_vice_principal', branchId: s.branch }],
+        async ({ get }) => {
+          const past = studentAbsencesSchema.parse(
+            (await get(`/api/journal/student-absences?quarter=${first?.id ?? ''}`)).body,
+          );
+          expect(past.days).toHaveLength(2);
+          const later = studentAbsencesSchema.parse(
+            (await get(`/api/journal/student-absences?quarter=${second?.id ?? ''}`)).body,
+          );
+          expect([later.quarterId, later.days]).toEqual([second?.id, []]);
+          for (const id of [foreign?.id ?? '', randomUUID()]) {
+            const refused = await get(`/api/journal/student-absences?quarter=${id}`);
+            expect([refused.status, codeOf(refused)]).toEqual([404, 'not_found']);
+          }
+          const both = await get(
+            `/api/journal/student-absences?quarter=current&from=2026-10-12&to=2026-10-13`,
+          );
+          expect(both.status).toBe(400);
+        },
+      );
+    });
+
+    it('gives a Tutor the quarter of own classes only', async () => {
+      const s = await scene();
+      await absences(s);
+      const tutor = await tutorOf(s.branch, s.classId);
+      await as(s.branch, tutor, [], async ({ get }) => {
+        const list = studentAbsencesSchema.parse(
+          (await get('/api/journal/student-absences?quarter=current')).body,
+        );
+        expect(list.days.map((day) => [day.student.id, day.class.id])).toEqual([
+          [s.ahmedov, s.classId],
+        ]);
+      });
+    });
+  });
+
   // Task 11.49 (owner, 4 December 2026): All classes. No `classId` reads every class the
   // reader may read, in one list with each day's class; nobody reads a class they could not.
   describe('All classes (task 11.49)', () => {

@@ -94,6 +94,64 @@ async function holdQuarterOf(
     .execute();
 }
 
+/** A dated quarter as the answer names it (task 11.52). */
+interface QuarterRead {
+  readonly id: string;
+  readonly number: number;
+  readonly start: string;
+  readonly end: string;
+}
+
+/** The dated quarters of the branch's academic year of today, else of its latest year, in order. */
+async function quartersOf(
+  transaction: Transaction,
+  branchId: string,
+  today: string,
+): Promise<QuarterRead[]> {
+  const rows = await transaction
+    .selectFrom('quarters')
+    .innerJoin('academic_years', 'academic_years.id', 'quarters.academic_year_id')
+    .select([
+      'quarters.id',
+      'quarters.number',
+      'quarters.academic_year_id as year',
+      sql<string>`quarters.start_date::text`.as('start'),
+      sql<string>`quarters.end_date::text`.as('end'),
+      sql<string>`academic_years.start_date::text`.as('year_start'),
+      sql<string>`academic_years.end_date::text`.as('year_end'),
+    ])
+    .where('quarters.branch_id', '=', branchId)
+    .where('quarters.start_date', 'is not', null)
+    .where('quarters.end_date', 'is not', null)
+    .execute();
+  const current = rows.filter((row) => row.year_start <= today && today <= row.year_end);
+  const latest = rows.reduce((max, row) => (row.year_start > max ? row.year_start : max), '');
+  return (current.length > 0 ? current : rows.filter((row) => row.year_start === latest))
+    .sort((one, other) => one.number - other.number)
+    .map((row) => ({ id: row.id, number: row.number, start: row.start, end: row.end }));
+}
+
+/** A dated quarter of the branch by id; 404 for another branch's, an unknown or an undated one. */
+async function quarterOf(
+  transaction: Transaction,
+  branchId: string,
+  id: string,
+): Promise<QuarterRead> {
+  const row = await transaction
+    .selectFrom('quarters')
+    .select([
+      'id',
+      'number',
+      sql<string | null>`start_date::text`.as('start'),
+      sql<string | null>`end_date::text`.as('end'),
+    ])
+    .where('id', '=', id)
+    .where('branch_id', '=', branchId)
+    .executeTakeFirst();
+  if (row === undefined || row.start === null || row.end === null) throw notFound();
+  return { id: row.id, number: row.number, start: row.start, end: row.end };
+}
+
 async function todayOf(transaction: Transaction, branchId: string): Promise<string> {
   const branch = await transaction
     .selectFrom('branches')
@@ -124,8 +182,28 @@ export class StudentAbsences {
     const branchId = branchOf(access);
     return this.transactions.run(access.branchIds, async (transaction) => {
       const today = await todayOf(transaction, branchId);
-      const from = query.from ?? mondayOf(today);
-      const to = query.to ?? today;
+      // Task 11.52: a quarter in place of the dates (`07`, Class attendance, Sabablar).
+      const quarters = await quartersOf(transaction, branchId, today);
+      let quarterId: string | null = null;
+      let from = query.from ?? mondayOf(today);
+      let to = query.to ?? today;
+      if (query.quarter !== undefined) {
+        const chosen =
+          query.quarter === 'current'
+            ? (quarters.find((one) => one.start <= today && today <= one.end) ??
+              [...quarters].reverse().find((one) => one.start <= today) ??
+              quarters[0])
+            : await quarterOf(transaction, branchId, query.quarter);
+        if (chosen === undefined) {
+          // No dated quarter in the year: nothing to read, today's empty range.
+          from = today;
+          to = today;
+        } else {
+          quarterId = chosen.id;
+          from = chosen.start;
+          to = chosen.end < today ? chosen.end : today;
+        }
+      }
       const whole = isWhole(access, WHOLE_READERS);
       const own = tutorClassesOf(access);
       const classes = await this.classesOf(transaction, whole, own, today);
@@ -153,8 +231,19 @@ export class StudentAbsences {
         // field hold the same classes whatever their number (permission review of the code, 2).
         read = classes.map((one) => one.id);
       }
-      const days = await this.daysOf(transaction, access, branchId, read, from, to, own);
-      return { classId, from, to, classes, days };
+      // A quarter not begun yet reads nothing (its first day is after today).
+      const days =
+        to < from ? [] : await this.daysOf(transaction, access, branchId, read, from, to, own);
+      return {
+        classId,
+        from,
+        to: to < from ? from : to,
+        today,
+        quarterId,
+        quarters,
+        classes,
+        days,
+      };
     });
   }
 
@@ -266,6 +355,20 @@ export class StudentAbsences {
       .where('lessons.lesson_date', '<=', to)
       .where('lessons.cancel_cause', 'is', null)
       .where('lessons.starts_at', '<=', now)
+      // Task 11.52: only the student's days that hold a 0 or 3 (the other marks of such a day
+      // decide "at school earlier"); a day of 1s and 2s is never listed, so it is never read.
+      .where((eb) =>
+        eb.exists(
+          eb
+            .selectFrom('journal_cells as absent')
+            .innerJoin('lessons as absent_lesson', 'absent_lesson.id', 'absent.lesson_id')
+            .select(sql`1`.as('one'))
+            .whereRef('absent.student_id', '=', 'journal_cells.student_id')
+            .whereRef('absent_lesson.lesson_date', '=', 'lessons.lesson_date')
+            .where('absent.work_id', 'is', null)
+            .where('absent.mark', 'in', [0, 3]),
+        ),
+      )
       // Task 8.5 (decision 2): a mark an exemption hides is no absence (07, Effect on totals:
       // "Exempt is its own category. It is never counted as absent").
       .where(sql<boolean>`lesson_student_expected(lessons.id, journal_cells.student_id)`)

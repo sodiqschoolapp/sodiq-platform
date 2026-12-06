@@ -108,6 +108,20 @@ describe('attendance schemas (task 6.3)', () => {
     ).toBe(false);
     expect(studentAbsencesQuerySchema.safeParse({ from: '2026-10-02' }).success).toBe(false);
   });
+
+  // Task 11.52: a quarter in place of the dates, never with them.
+  it('reads a quarter, current or by id, and never with dates', () => {
+    expect(studentAbsencesQuerySchema.safeParse({ quarter: 'current' }).success).toBe(true);
+    expect(studentAbsencesQuerySchema.safeParse({ quarter: OTHER }).success).toBe(true);
+    expect(studentAbsencesQuerySchema.safeParse({ quarter: 'last' }).success).toBe(false);
+    expect(
+      studentAbsencesQuerySchema.safeParse({
+        quarter: 'current',
+        from: '2026-10-01',
+        to: '2026-10-02',
+      }).success,
+    ).toBe(false);
+  });
 });
 
 // Task 11.49: each day carries the class of that date, with the grade that sorts it.

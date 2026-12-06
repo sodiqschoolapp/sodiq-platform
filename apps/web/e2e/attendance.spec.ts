@@ -69,16 +69,16 @@ test('a teacher marks all present and an absence, and the Tutor records its reas
   const context = await browser.newContext();
   const tutor = await context.newPage();
   await signedIn(tutor, 'attendanceTutor');
-  // Yesterday and today in branch time: the seeded lesson was yesterday.
-  const day = (offset: number) =>
-    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(
-      Date.now() + offset * 86_400_000,
-    );
-  await tutor.goto(`/journal/student-absences?from=${day(-1)}&to=${day(0)}`);
-  await expect(heading(tutor, en.journal.absences.title)).toBeVisible();
+  // Task 11.52: the old address opens the Sabablar tab of Class attendance, on the days with no
+  // reason yet, over the quarter.
+  await tutor.goto('/journal/student-absences');
+  await expect(heading(tutor, en.journal.classAttendance.title)).toBeVisible();
+  await expect(
+    tutor.getByRole('tab', { name: en.journal.classAttendance.tabs.reasons, exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
   const row = tutor.locator('tbody tr').filter({ hasText: 'Toshmatov' });
   await expect(row).toHaveCount(1);
-  await expect(row).toContainText(en.journal.absences.none);
+  await expect(row).toContainText(en.journal.classAttendance.notEntered);
   await row.getByRole('button', { name: /Toshmatov/ }).click();
   await tutor.getByRole('button', { name: en.journal.absences.setReason, exact: true }).click();
   const form = tutor.getByRole('form', { name: en.journal.absences.setReason, exact: true });
@@ -87,6 +87,12 @@ test('a teacher marks all present and an absence, and the Tutor records its reas
     .selectOption('illness');
   await form.getByRole('textbox', { name: en.journal.absences.note, exact: true }).fill('Fever');
   await form.getByRole('button', { name: en.form.save, exact: true }).click();
+  // Written: the day leaves the days with no reason, and shows with its reason under All.
+  await expect(row).toHaveCount(0);
+  await tutor
+    .getByRole('radiogroup', { name: en.journal.classAttendance.reasons.show })
+    .getByText(/^All \d+$/)
+    .click();
   await expect(row).toContainText(en.journal.absences.categories.illness);
   await expect(row).toContainText('Fever');
   // A Tutor of one class gets that class, as before task 11.49: no All classes. The classes
@@ -103,8 +109,8 @@ test('a teacher marks all present and an absence, and the Tutor records its reas
   const headContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const head = await headContext.newPage();
   await signedIn(head, 'attendanceHeadTutor');
-  await head.goto(`/journal/student-absences?from=${day(-1)}&to=${day(0)}`);
-  await expect(heading(head, en.journal.absences.title)).toBeVisible();
+  await head.goto('/journal/class-attendance?tab=reasons');
+  await expect(heading(head, en.journal.classAttendance.title)).toBeVisible();
   await openListFilters(head);
   const classes = head.getByRole('combobox', { name: en.journal.absences.classes, exact: true });
   await expect(classes).toHaveValue('');
@@ -113,7 +119,6 @@ test('a teacher marks all present and an absence, and the Tutor records its reas
   await expect(headRow).toHaveCount(1);
   await expect(headRow).toContainText('7 Cambridge');
   await expect(headRow).toContainText(en.journal.absences.categories.illness);
-  await expect(head.getByRole('columnheader', { name: en.journal.absences.class })).toBeVisible();
   // The Class filter of the list keeps the class's rows.
   await openListFilters(head);
   await head

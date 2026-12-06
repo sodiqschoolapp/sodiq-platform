@@ -53,6 +53,10 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   await expect(rows.nth(1)).toContainText('Davronova Dilnoza');
   await expect(page.locator('[data-card="tutor-class"]')).toHaveCount(0);
   await expect(page.locator('[data-card="early-warning"]')).toHaveCount(0);
+  // Task 11.52: yesterday's absences have no reason yet: the section under today's list.
+  const missing = page.locator('[data-missing-reasons]');
+  await expect(missing.getByRole('heading', { name: en.home.missingReasons.title })).toBeVisible();
+  await expect(missing.locator(`[data-missing-day="${day(-1)}"]`)).toHaveCount(2);
   await shot(page, 'tutor-home-1440');
   await rows.nth(1).getByRole('button', { name: en.home.absentToday.write, exact: true }).click();
   const card = page.getByRole('dialog');
@@ -112,10 +116,47 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   await card.getByRole('button', { name: en.journal.classAttendance.card.close }).click();
   await expect(card).toHaveCount(0);
 
+  // Task 11.52: one menu item lit on the page, not Jurnal as well.
+  const lit = page
+    .getByRole('navigation', { name: en.layout.menu })
+    .locator('a[aria-current="page"]');
+  await expect(lit).toHaveCount(1);
+  await expect(lit).toHaveAccessibleName(en.menu.class_attendance);
+
+  // Task 11.52: the week of yesterday, by the switch; yesterday's two lessons as small squares.
+  // The switch's word, as a person clicks it: its radio follows the address a moment later.
+  const views = page.getByRole('radiogroup', { name: en.journal.classAttendance.week.view });
+  await views.getByText(en.journal.classAttendance.week.week, { exact: true }).click();
+  await expect(
+    page.getByRole('radio', { name: en.journal.classAttendance.week.week }),
+  ).toBeChecked();
+  const week = page.locator('[data-class-attendance-week]');
+  await expect(week).toBeVisible();
+  await expect(page).toHaveURL(/view=week/);
+  await expect(week.locator('tbody tr')).toHaveCount(3);
+  const weekRow = week.locator('tbody tr').filter({ hasText: 'Abdullayev' });
+  const yesterday = weekRow.locator(`[data-week-cells="${day(-1)}"]`);
+  await expect(yesterday.locator('[data-opens-day]')).toHaveCount(2);
+  await shot(page, 'tutor-week-1440');
+  await yesterday.locator('[data-opens-day]').first().click();
+  await expect(card).toBeVisible();
+  await expect(card.locator('[data-day-covers]')).toHaveText(
+    'The reason covers the lessons at 08:00 and 08:55',
+  );
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+  await views.getByText(en.journal.classAttendance.week.day, { exact: true }).click();
+  await expect(grid).toBeVisible();
+
   // At 375 px the grid scrolls inside its panel and the card is a sheet from the bottom.
   await page.setViewportSize(PHONE);
   await expect(grid).toBeVisible();
   expect(await noSidewaysScroll(page)).toBe(true);
+  // Task 11.52: the Day / Week switch takes a row of its own at 375 px, so the first row starts
+  // under the tab bar: the window is scrolled down past it (the grid's own sideways scroll is left
+  // as it is), and given a moment to settle after the resize, then the cell is clicked there.
+  await page.evaluate('window.scrollBy(0, 300)');
+  await page.waitForTimeout(300);
   await zero.click();
   await expect(card).toHaveAttribute('data-day-sheet', 'true');
   expect(await noSidewaysScroll(page)).toBe(true);

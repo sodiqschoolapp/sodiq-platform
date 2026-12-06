@@ -7,7 +7,7 @@ import {
   type ClassAttendanceColumn,
   type ClassAttendanceStudent,
 } from '@sodiq/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +20,8 @@ import { schoolDateText, weekdayName } from '@/lib/dates';
 import { SM, useMinWidth } from '@/lib/use-min-width';
 import { ReasonForm } from './absence-reason-form';
 import { reachText } from './class-attendance-reach';
-import { invalidateJournal, setAbsenceReason } from './journal-api';
+import { useView } from '@/features/access/use-view';
+import { classAttendanceQuery, invalidateJournal, setAbsenceReason } from './journal-api';
 import { MARK_TINT, weekdayOf as weekdayOfDate } from './journal-grid';
 
 type Language = 'uz' | 'ru' | 'en';
@@ -28,8 +29,10 @@ type Language = 'uz' | 'ru' | 'en';
 export const languageOf = (language: string): Language =>
   language === 'ru' || language === 'en' ? language : 'uz';
 
-export const studentNameOf = (student: ClassAttendanceStudent): string =>
-  listName({ firstName: student.firstName, lastName: student.lastName });
+export const studentNameOf = (student: {
+  readonly firstName: string;
+  readonly lastName: string;
+}): string => listName({ firstName: student.firstName, lastName: student.lastName });
 
 /** The number shown for a column: its soat, or its place from 1 where it has none. */
 export const soatOf = (column: ClassAttendanceColumn, place: number): number =>
@@ -379,6 +382,65 @@ export function DayCard({
   );
 }
 
+/**
+ * The card of a student's day where the list does not hold that day's answer (task 11.52: the
+ * Sabablar tab and the home's absences without a reason): it reads the class's day first, then
+ * draws the same card; a failed read says so beside the button, with its close button.
+ */
+export function LoadedDayCard({
+  classId,
+  date,
+  studentId,
+  anchor,
+  onClose,
+}: {
+  classId: string;
+  date: string;
+  studentId: string;
+  anchor: HTMLElement;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const { branchId } = useView();
+  const day = useQuery(classAttendanceQuery(branchId, { classId, date }));
+  const student = day.data?.students.find((one) => one.id === studentId);
+  if (day.data !== undefined && student !== undefined) {
+    return <DayCard answer={day.data} student={student} anchor={anchor} onClose={onClose} />;
+  }
+  if (!day.isError && day.data === undefined) return null;
+  // The read failed, or the day no longer holds the student (a move since the list was read).
+  const place = anchor.getBoundingClientRect();
+  return createPortal(
+    <div
+      role="alertdialog"
+      aria-label={t('journal.classAttendance.card.failed')}
+      data-day-card-failed="true"
+      className="fixed z-50 grid w-[380px] max-w-[calc(100vw-16px)] gap-3 rounded-xl border border-border bg-popover p-4 text-sm text-popover-foreground shadow-[0_8px_24px_-8px_rgb(6_17_60/0.2)]"
+      style={{
+        top: place.bottom + 6,
+        left: Math.max(8, Math.min(place.left - 12, window.innerWidth - 388)),
+      }}
+    >
+      {day.isError ? (
+        <FailureAlert error={day.error} />
+      ) : (
+        <p>{t('journal.classAttendance.card.gone')}</p>
+      )}
+      <div className="flex justify-end gap-2">
+        {day.isError && (
+          <Button variant="secondary" onClick={() => void day.refetch()}>
+            {t('journal.classAttendance.card.retry')}
+          </Button>
+        )}
+        <Button variant="secondary" onClick={onClose}>
+          {t('journal.classAttendance.card.close')}
+        </Button>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 /** Today's attendance is read again at most once a minute, after a key or a pointer. */
 const READ_AGAIN_EVERY = 60_000;
 
@@ -433,3 +495,23 @@ export function coverText(answer: ClassAttendance, place: number): string {
 /** "08:30–09:15" of a column. */
 export const columnTime = (column: ClassAttendanceColumn): string =>
   `${timeText(column.start)}–${timeText(column.end)}`;
+
+/**
+ * The name column (task 11.52, owner, 6 December 2026: the names' cells were "unnecessarily
+ * longer"): as wide as the class's longest name, between 140 and 220; a longer name is cut with an
+ * ellipsis and shown whole on hover.
+ */
+export const nameColumnWidth = (names: readonly string[]): number =>
+  Math.min(220, Math.max(140, Math.max(0, ...names.map((name) => name.length)) * 8 + 24));
+
+/**
+ * The group of a lesson in parallel as its cell shows it (task 11.52: one line): its name without
+ * the class's name where it begins with it ("6 Oxford Technology boys" → "Technology boys").
+ */
+export function shortGroup(group: string, className: string | null): string {
+  if (className === null || className === '') return group;
+  const prefix = `${className} `;
+  return group.startsWith(prefix) && group.length > prefix.length
+    ? group.slice(prefix.length)
+    : group;
+}

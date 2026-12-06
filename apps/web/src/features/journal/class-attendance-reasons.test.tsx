@@ -1,4 +1,4 @@
-import type { StudentAbsences } from '@sodiq/shared';
+import type { ClassAttendance, StudentAbsences } from '@sodiq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
@@ -10,12 +10,25 @@ const uid = (n: number): string => `0199e000-0000-7000-8000-${String(n).padStart
 
 const OXFORD = uid(20);
 const CAMBRIDGE = uid(21);
+const Q1 = uid(40);
+const Q2 = uid(41);
+
+/** The quarter fields of an answer (task 11.52). */
+const QUARTERS = {
+  today: '2026-10-27',
+  quarterId: Q1,
+  quarters: [
+    { id: Q1, number: 1, start: '2026-09-01', end: '2026-10-31' },
+    { id: Q2, number: 2, start: '2026-11-09', end: '2026-12-28' },
+  ],
+};
 
 // All names are invented.
 const ANSWER: StudentAbsences = {
   classId: OXFORD,
-  from: '2026-10-26',
+  from: '2026-09-01',
   to: '2026-10-27',
+  ...QUARTERS,
   classes: [
     { id: OXFORD, name: '7 Oxford' },
     { id: CAMBRIDGE, name: '7 Cambridge' },
@@ -75,11 +88,15 @@ const ANSWER: StudentAbsences = {
   ],
 };
 
+/** The Sabablar tab of Class attendance (task 11.52). */
+const PAGE = '/journal/class-attendance?tab=reasons';
+const MISSING = `&f=${encodeURIComponent(JSON.stringify({ category: 'none' }))}`;
+
 function open(
   role: 'tutor' | 'head_tutor' | 'teacher' = 'tutor',
   language: 'en' | 'ru' = 'en',
   answer: StudentAbsences = ANSWER,
-  path = '/journal/student-absences',
+  path = PAGE,
 ) {
   const calls = fakeApi({
     'GET /api/auth/session': () =>
@@ -136,8 +153,9 @@ const dayIn = (
 /** All classes: no class named, the days of three classes (task 11.49). */
 const ALL: StudentAbsences = {
   classId: null,
-  from: '2026-10-26',
+  from: '2026-09-01',
   to: '2026-10-27',
+  ...QUARTERS,
   classes: [
     { id: PARIS, name: '5 Paris' },
     { id: OXFORD, name: '7 Oxford' },
@@ -150,29 +168,88 @@ const ALL: StudentAbsences = {
   ],
 };
 
+/** Zokirov's day in 7 Oxford, as the Class attendance route answers it. */
+const DAY: ClassAttendance = {
+  date: '2026-10-27',
+  today: '2026-10-27',
+  classes: [{ id: OXFORD, name: '7 Oxford' }],
+  classId: OXFORD,
+  className: '7 Oxford',
+  grade: 7,
+  tutor: null,
+  readerIsTutor: true,
+  dayFigure: { attended: 0, marked: 1, unmarked: 0, exempt: 0, percent: 0 },
+  editsReasons: true,
+  columns: [
+    {
+      soat: 1,
+      start: 480,
+      end: 525,
+      state: 'held',
+      now: false,
+      lessons: [
+        {
+          id: uid(60),
+          subject: { uz: 'Matematika', ru: 'Математика', en: 'Mathematics' },
+          colour: 'blue',
+          group: null,
+          teacher: null,
+          state: 'held',
+        },
+      ],
+      figure: { attended: 0, marked: 1, unmarked: 0, exempt: 0, percent: 0 },
+      notEntered: [],
+    },
+  ],
+  students: [
+    {
+      id: uid(101),
+      number: 1,
+      firstName: 'Ali',
+      lastName: 'Zokirov',
+      paternalName: null,
+      cells: [{ kind: 'mark', lessonId: uid(60), mark: 0, counted: true }],
+      day: { attended: 0, marked: 1, unmarked: 0, exempt: 0, percent: 0 },
+      covers: [0],
+      exemption: null,
+      reason: null,
+    },
+  ],
+};
+
 const absencesCalls = (calls: ReturnType<typeof open>) =>
   calls.filter((call) => call.route === 'GET /api/journal/student-absences');
 
-// docs/spec/edge-cases/journal.md, "A Tutor records why a student was absent"; task 6.3.
-describe('Student absences', () => {
+// docs/spec/edge-cases/journal.md, "A Tutor records why a student was absent"; task 6.3; task
+// 11.52: the Sabablar tab of Class attendance (`07`, Class attendance, Sabablar).
+describe('the Sabablar tab', () => {
   it('lists the days with the lessons missed, the sign of a day at school earlier and the reason', async () => {
     open();
-    await screen.findByRole('heading', { name: en.journal.absences.title });
+    await screen.findByRole('heading', { name: en.journal.classAttendance.title });
     await waitFor(() => {
       expect(rows()).toHaveLength(2);
     });
+    // Task 11.52: oldest first, the day with its "days ago", the marks as words on their tints.
     const [first, second] = rows();
-    expect(first?.textContent).toContain('Zokirov');
-    // The mark's word, not its code (owner, 4 December 2026).
-    expect(first?.textContent).toContain(
-      `08:00 Mathematics (${en.journal.lessonMode.marks.absent})`,
+    expect(first?.textContent).toContain('Bakirova');
+    expect(first?.textContent).toContain(en.journal.classAttendance.reasons.yesterday);
+    expect(first?.textContent).toContain(en.journal.absences.categories.family);
+    expect(first?.textContent).toContain('Wedding');
+    expect(second?.textContent).toContain('Zokirov');
+    expect(second?.textContent).toContain(en.journal.classAttendance.reasons.today);
+    // The mark's word, not its code alone (owner, 4 December 2026).
+    expect(second?.textContent).toContain(
+      `${en.journal.lessonMode.marks.absent}, ${en.journal.lessonMode.marks.skipped}`,
     );
-    expect(first?.textContent).toContain(`08:55 Physics (${en.journal.lessonMode.marks.skipped})`);
-    expect(first?.textContent).not.toContain('(0)');
-    expect(first?.textContent).toContain(en.journal.absences.atSchoolEarlier);
-    expect(first?.textContent).toContain(en.journal.absences.none);
-    expect(second?.textContent).toContain(en.journal.absences.categories.family);
-    expect(second?.textContent).toContain('Wedding');
+    expect(second?.textContent).toContain(
+      en.journal.classAttendance.reasons.lessonsEarlier.replace(
+        '{{lessons}}',
+        '08:00 Mathematics, 08:55 Physics',
+      ),
+    );
+    expect(second?.querySelector('[data-reason="none"]')?.textContent).toBe(
+      en.journal.classAttendance.notEntered,
+    );
   });
 
   it('sets the reason of a day from the side panel', async () => {
@@ -215,7 +292,7 @@ describe('Student absences', () => {
       ...ANSWER,
       days: ANSWER.days.map((day) => ({ ...day, canEdit: false })),
     });
-    await screen.findByRole('heading', { name: ru.journal.absences.title });
+    await screen.findByRole('heading', { name: ru.journal.classAttendance.title });
     fireEvent.change(await waitFor(() => listFilter(ru.journal.absences.classes)), {
       target: { value: CAMBRIDGE },
     });
@@ -224,7 +301,7 @@ describe('Student absences', () => {
         calls.some(
           (call) =>
             call.route === 'GET /api/journal/student-absences' &&
-            call.query === `?classId=${CAMBRIDGE}`,
+            call.query === `?classId=${CAMBRIDGE}&quarter=current`,
         ),
       ).toBe(true);
     });
@@ -239,19 +316,101 @@ describe('Student absences', () => {
       expect(rows()).toHaveLength(2);
     });
     fireEvent.click(screen.getByRole('button', { name: /Zokirov/ }));
-    await screen.findByText(en.journal.absences.atSchoolEarlier, { selector: 'dt' });
+    await screen.findByText(en.journal.absences.lessons, { selector: 'dt' });
     expect(screen.queryByRole('button', { name: en.journal.absences.setReason })).toBeNull();
   });
 
-  it('is linked from the Journals page for the roles that read the reasons', async () => {
+  // Task 11.52 (owner, 6 December 2026: "remove old page"): no longer a page of Journals.
+  it('is no longer linked from the Journals page', async () => {
     open('tutor', 'en', ANSWER, '/journal');
-    await screen.findByRole('link', { name: en.journal.absences.title });
-  });
-
-  it('is not linked from the Journals page for a Teacher', async () => {
-    open('teacher', 'en', ANSWER, '/journal');
     await screen.findByRole('heading', { name: en.journal.page.title });
     expect(screen.queryByRole('link', { name: en.journal.absences.title })).toBeNull();
+  });
+
+  it('opens the old address as the tab, on the days with no reason yet', async () => {
+    const calls = open(
+      'tutor',
+      'en',
+      ANSWER,
+      '/journal/student-absences?from=2026-10-01&to=2026-10-02',
+    );
+    await screen.findByRole('heading', { name: en.journal.classAttendance.title });
+    await waitFor(() => {
+      expect(rows()).toHaveLength(1);
+    });
+    expect(
+      screen
+        .getByRole('tab', { name: en.journal.classAttendance.tabs.reasons })
+        .getAttribute('aria-selected'),
+    ).toBe('true');
+    expect(absencesCalls(calls)[0]?.query).toBe('?quarter=current');
+  });
+
+  it('opens on the days with no reason from the tab, and shows all by the switch', async () => {
+    open('tutor', 'en', ANSWER, `${PAGE}${MISSING}`);
+    await waitFor(() => {
+      expect(rows()).toHaveLength(1);
+    });
+    expect(rows()[0]?.textContent).toContain('Zokirov');
+    const missing = screen.getByRole('radio', {
+      name: en.journal.classAttendance.reasons.missing_one.replace('{{count}}', '1'),
+    });
+    expect(missing).toHaveProperty('checked', true);
+    fireEvent.click(
+      screen.getByRole('radio', {
+        name: en.journal.classAttendance.reasons.all_other.replace('{{count}}', '2'),
+      }),
+    );
+    await waitFor(() => {
+      expect(rows()).toHaveLength(2);
+    });
+    expect(window.location.search).not.toContain('category');
+  });
+
+  it('reads another quarter when it is chosen', async () => {
+    const calls = open();
+    await waitFor(() => {
+      expect(rows()).toHaveLength(2);
+    });
+    fireEvent.change(
+      screen.getByRole('combobox', { name: en.journal.classAttendance.reasons.quarter }),
+      {
+        target: { value: Q2 },
+      },
+    );
+    await waitFor(() => {
+      expect(absencesCalls(calls).some((call) => call.query === `?quarter=${Q2}`)).toBe(true);
+    });
+  });
+
+  it('opens the card of the day from Write the reason, from the class’s day', async () => {
+    const calls = fakeApi({
+      'GET /api/auth/session': () =>
+        json(sessionOf({ language: 'en', assignments: [{ role: 'tutor', branchId: NORTH.id }] })),
+      'GET /api/journal/student-absences': () => json(ANSWER),
+      'GET /api/journal/class-attendance': () => json(DAY),
+    });
+    renderApp(PAGE, 'en');
+    await waitFor(() => {
+      expect(rows()).toHaveLength(2);
+    });
+    const write = within(rows()[1] as HTMLElement).getByRole('button', {
+      name: en.journal.classAttendance.reasons.write,
+    });
+    fireEvent.click(write);
+    const card = await screen.findByRole('dialog');
+    expect(within(card).getByText('Zokirov Ali')).toBeDefined();
+    expect(calls.find((call) => call.route === 'GET /api/journal/class-attendance')?.query).toBe(
+      `?classId=${OXFORD}&date=2026-10-27`,
+    );
+    // The row's side panel did not open: the button is the card's.
+    expect(window.location.search).not.toContain('open=');
+    // A row with a reason, or one the reader may not change, opens the card to read.
+    expect(
+      within(rows()[0] as HTMLElement).getByRole('button', {
+        name: en.journal.classAttendance.reasons.open,
+      }),
+    ).toBeDefined();
   });
 
   // Task 11.49 (owner, 4 December 2026): "I should be able to see the absences by all classes".
@@ -261,7 +420,7 @@ describe('Student absences', () => {
       await waitFor(() => {
         expect(rows()).toHaveLength(3);
       });
-      expect(absencesCalls(calls)[0]?.query ?? '').toBe('');
+      expect(absencesCalls(calls)[0]?.query ?? '').toBe('?quarter=current');
       const field = listFilter(en.journal.absences.classes);
       expect(field.value).toBe('');
       expect(
@@ -269,9 +428,7 @@ describe('Student absences', () => {
           .getAllByRole('option')
           .map((one) => one.textContent),
       ).toEqual([en.journal.absences.allClasses, '5 Paris', '7 Oxford', '10 London']);
-      expect(
-        screen.getByRole('columnheader', { name: new RegExp(en.journal.absences.class) }),
-      ).toBeDefined();
+      // The class of each row under the student's name (the design, frame A).
       expect(rows().map((row) => row.textContent)).toEqual([
         expect.stringContaining('10 London'),
         expect.stringContaining('7 Oxford'),
@@ -279,23 +436,12 @@ describe('Student absences', () => {
       ]);
     });
 
-    it('sorts the Class column by grade: 5 before 10', async () => {
-      open('head_tutor', 'en', ALL, '/journal/student-absences?sort=class');
-      await waitFor(() => {
-        expect(rows().map((row) => row.textContent)).toEqual([
-          expect.stringContaining('5 Paris'),
-          expect.stringContaining('7 Oxford'),
-          expect.stringContaining('10 London'),
-        ]);
-      });
-    });
-
     it('filters the list by class', async () => {
       open(
         'head_tutor',
         'en',
         ALL,
-        `/journal/student-absences?f=${encodeURIComponent(JSON.stringify({ class: OXFORD }))}`,
+        `${PAGE}&f=${encodeURIComponent(JSON.stringify({ class: OXFORD }))}`,
       );
       await waitFor(() => {
         expect(rows()).toHaveLength(1);
@@ -312,7 +458,9 @@ describe('Student absences', () => {
         target: { value: LONDON },
       });
       await waitFor(() => {
-        expect(absencesCalls(calls).some((call) => call.query === `?classId=${LONDON}`)).toBe(true);
+        expect(
+          absencesCalls(calls).some((call) => call.query === `?classId=${LONDON}&quarter=current`),
+        ).toBe(true);
       });
     });
 
@@ -321,16 +469,16 @@ describe('Student absences', () => {
         'head_tutor',
         'en',
         { ...ALL, classId: LONDON },
-        `/journal/student-absences?class=${LONDON}`,
+        `${PAGE}&class=${LONDON}`,
       );
       await waitFor(() => {
-        expect(absencesCalls(calls)[0]?.query).toBe(`?classId=${LONDON}`);
+        expect(absencesCalls(calls)[0]?.query).toBe(`?classId=${LONDON}&quarter=current`);
       });
       fireEvent.change(listFilter(en.journal.absences.classes), {
         target: { value: '' },
       });
       await waitFor(() => {
-        expect(absencesCalls(calls).some((call) => (call.query ?? '') === '')).toBe(true);
+        expect(absencesCalls(calls).some((call) => call.query === '?quarter=current')).toBe(true);
       });
       expect(window.location.search).not.toContain('class=');
     });
@@ -344,14 +492,12 @@ describe('Student absences', () => {
           classId: LONDON,
           days: [dayIn(201, { id: LONDON, name: '10 London', grade: 10 }, 'Aliyev')],
         },
-        `/journal/student-absences?class=${LONDON}`,
+        `${PAGE}&class=${LONDON}`,
       );
       await waitFor(() => {
         expect(rows()).toHaveLength(1);
       });
-      expect(
-        screen.queryByRole('columnheader', { name: new RegExp(`^${en.journal.absences.class}`) }),
-      ).toBeNull();
+      expect(rows()[0]?.textContent).not.toContain('10 London');
       const field = listFilter(en.journal.absences.classes);
       expect(within(field).getAllByRole('option')[0]?.textContent).toBe(
         en.journal.absences.allClasses,

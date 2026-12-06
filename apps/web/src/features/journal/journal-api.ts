@@ -210,7 +210,7 @@ export const cellHistoryQuery = (branchId: string | null, lessonId: string, stud
 /** The Student absences page: one class over a range (task 6.3, decision 13). */
 export const studentAbsencesQuery = (
   branchId: string | null,
-  query: { classId?: string; from?: string; to?: string },
+  query: { classId?: string; from?: string; to?: string; quarter?: string },
 ) =>
   queryOptions({
     queryKey: [...journalKey(branchId), 'student-absences', query],
@@ -228,7 +228,7 @@ export const studentAbsencesQuery = (
 /** The Class attendance page: a class's day (task 11.50); `own` for the Tutor's home. */
 export const classAttendanceQuery = (
   branchId: string | null,
-  query: { classId?: string; date?: string; own?: 'true' },
+  query: { classId?: string; date?: string; own?: 'true'; span?: 'week' },
 ) =>
   queryOptions({
     queryKey: [...journalKey(branchId), 'class-attendance', query],

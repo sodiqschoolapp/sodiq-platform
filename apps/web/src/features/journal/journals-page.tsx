@@ -9,7 +9,6 @@ import type { Column, Filter, ListSearch } from '@/components/list/list-state';
 import {
   DoNotDisturbOnIcon,
   DownloadIcon,
-  EventBusyIcon,
   FactCheckIcon,
   LinkOffIcon,
   LockOpenIcon,
@@ -51,7 +50,6 @@ export function JournalsPage(): React.JSX.Element {
   const search: JournalsSearch = useSearch({ from: '/app/journal' });
   const { branchId, role } = useView();
   // Task 6.3: the roles that read the reasons of absence reach their page from here.
-  const absences = useMayView('absence_reasons');
   // Task 8.4: the unlock requests and the branch-wide extension. Not offered to a teacher for
   // now (owner, 4 December 2026: the edit windows are made long, and the link distracts them);
   // the page stays at its address.
@@ -208,11 +206,6 @@ export function JournalsPage(): React.JSX.Element {
         breadcrumbs={[{ label: t('home.title'), to: '/' }]}
         related={
           <>
-            {absences && (
-              <PageLink to="/journal/student-absences" icon={EventBusyIcon}>
-                {t('journal.absences.title')}
-              </PageLink>
-            )}
             {unlocks && (
               <PageLink to="/journal/unlocks" icon={LockOpenIcon}>
                 {t('journal.unlocks.title')}

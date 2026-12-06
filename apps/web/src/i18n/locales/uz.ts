@@ -5208,6 +5208,23 @@ export const uz: Texts<'one' | 'other'> = {
   },
   home: {
     // Task 11.50: the Tutor's home, who was absent or skipped today.
+    // Task 11.52: the absences with no reason on the Tutor's home (`08`, the Tutor row).
+    missingReasons: {
+      title: 'Sababi yozilmagan yoʻqliklar',
+      caption_one:
+        '{{count}} ta yoʻqlik · eng eskisi birinchi · {{number}}-chorak {{date}} kuni yopiladi',
+      caption_other:
+        '{{count}} ta yoʻqlik · eng eskisi birinchi · {{number}}-chorak {{date}} kuni yopiladi',
+      count_one: '{{count}} ta yoʻqlik · eng eskisi birinchi',
+      count_other: '{{count}} ta yoʻqlik · eng eskisi birinchi',
+      student: 'Oʻquvchi',
+      day: 'Kun',
+      lessons: 'Darslar',
+      write: 'Sabab yozish',
+      all: 'Hammasini koʻrish',
+      allMore_one: 'Hammasini koʻrish · yana {{count}} ta',
+      allMore_other: 'Hammasini koʻrish · yana {{count}} ta',
+    },
     absentToday: {
       title: 'Bugun kelmaganlar va darsga kirmaganlar',
       students_one: '{{class}} · {{count}} oʻquvchi',
@@ -8627,6 +8644,53 @@ export const uz: Texts<'one' | 'other'> = {
     // Task 11.50: the Class attendance page.
     classAttendance: {
       title: 'Sinf davomati',
+      // Task 11.52: the tabs, and the Sabablar tab (`07`, Class attendance, Sabablar).
+      tabs: {
+        label: 'Sinf davomati boʻlimlari',
+        attendance: 'Davomat',
+        reasons: 'Sabablar',
+      },
+      reasons: {
+        quarter: 'Chorak',
+        quarterOption: '{{number}}-chorak · {{from}} – {{to}}',
+        show: 'Koʻrsatish',
+        missing_one: 'Sababi yozilmagan {{count}}',
+        missing_other: 'Sababi yozilmagan {{count}}',
+        all_one: 'Hammasi {{count}}',
+        all_other: 'Hammasi {{count}}',
+        day: '{{weekday}}, {{date}}',
+        today: 'Bugun',
+        yesterday: 'Kecha',
+        ago_one: '{{count}} kun oldin',
+        ago_other: '{{count}} kun oldin',
+        lessonsEarlier: '{{lessons}} · avvalroq maktabda boʻlgan',
+        action: 'Sabab',
+        write: 'Sabab yozish',
+        open: 'Ochish',
+        noneMissingTitle: 'Sababi yozilmagan yoʻqlik yoʻq',
+        noneMissing: 'Chorakdagi barcha yoʻqliklarning sababi yozilgan.',
+      },
+      // Task 11.52: the week of a class (`07`, Class attendance, Week).
+      week: {
+        view: 'Koʻrinish',
+        day: 'Kun',
+        week: 'Hafta',
+        previous: 'Oldingi hafta',
+        next: 'Keyingi hafta',
+        thisWeek: 'Shu hafta',
+        range: '{{from}} – {{to}}',
+        lessons_one: '{{count}} ta dars',
+        lessons_other: '{{count}} ta dars',
+        noLessons: 'Dars yoʻq',
+        openDay: '{{day}}: kunni ochish',
+        cell: '{{day}}, {{lesson}}',
+        lesson: '{{soat}} · {{subject}}',
+        square: '{{lesson}}: {{word}}',
+        cellLabel: '{{name}}, {{lesson}}: {{word}}',
+        total: 'Hafta',
+        legend: 'Hafta: kelgan darslar / belgilangan darslar.',
+        noDays: 'Bu haftada sinfning oʻquv kuni yoʻq.',
+      },
       students_one: '{{class}} · {{count}} oʻquvchi',
       students_other: '{{class}} · {{count}} oʻquvchi',
       class: 'Sinf',
@@ -8701,7 +8765,6 @@ export const uz: Texts<'one' | 'other'> = {
         exempt: 'ozod',
         notEntered: 'davomat kiritilmagan',
         day: 'Kun: kelgan darslar / belgilangan darslar, va kunning sababi',
-        click: '0 yoki 3 ni bosing: kunning sababi ochiladi',
       },
       card: {
         subtitle: '{{class}} · {{date}}',
@@ -8715,13 +8778,15 @@ export const uz: Texts<'one' | 'other'> = {
         reachTimeMany: '{{list}} va {{last}} dagi darslarga',
         reachBoth: '{{first}} va {{second}}',
         lessonLine: '{{lesson}} · {{subject}}',
+        failed: 'Kunni ochib boʻlmadi',
+        gone: 'Bu kun endi bu sinfda koʻrinmaydi. Roʻyxatni yangilang.',
+        retry: 'Qayta urinish',
         close: 'Yopish',
         readOnly:
           'Sababni sinf tyutori, akademik ishlar boʻyicha direktor oʻrinbosari yoki Super Admin kiritadi.',
         noReason: 'Sabab kiritilmagan.',
       },
       related: {
-        absences: 'Oʻquvchilar yoʻqliklari va sabablari',
         timetable: '{{class}} dars jadvali',
       },
     },

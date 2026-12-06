@@ -171,6 +171,18 @@ function openHome(answer: () => Response | Promise<Response>, role: Role = 'teac
         students: [],
         editsReasons: false,
       }),
+    // Task 11.52: the Tutor's absences without a reason, here none.
+    'GET /api/journal/student-absences': () =>
+      json({
+        classId: null,
+        from: '2026-09-01',
+        to: '2026-10-19',
+        today: '2026-10-19',
+        quarterId: null,
+        quarters: [],
+        classes: [],
+        days: [],
+      }),
   });
   const shell = renderApp('/', 'en');
   return Object.assign(calls, { shell });

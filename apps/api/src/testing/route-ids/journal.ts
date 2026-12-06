@@ -18,6 +18,7 @@ const COMMENT_HISTORY = `src/modules/journal/rating-readers.test.ts > answers 40
 const AB = 'src/modules/journal/student-absences.test.ts';
 const ABSENCE = `${AB} > refuses a date with no class membership, another branch’s student and an unknown one`;
 const ABSENCE_LIST = `${AB} > lists the days with a 0 or 3 or a reason, marks a 0 after being at school, and limits a %s to own classes`;
+const ABSENCE_QUARTER = `${AB} > reads a quarter by id, a later one as nothing yet; another branch’s and an unknown one are 404`;
 const CLASS_ATTENDANCE = `src/modules/journal/class-attendance.test.ts > gives the Head Tutor, the Academic Vice Principal, the Principal and the Super Admin every class of the branch, never another branch’s or an unknown one`;
 const ABSENCE_FILE = `src/modules/journal/exemption-files.test.ts > answers 404 for another branch’s student, an unknown student or date, a day with no reason or no category, and a file not there`;
 const SUPPORT = `src/modules/journal/support-view.test.ts > lists a total and "not held" of the date’s works, and refuses another branch’s journal, a student with no membership and a date outside the year`;
@@ -113,7 +114,11 @@ export const JOURNAL_IDS: RouteIds = {
     lesson(HISTORY),
     branch('path:studentId', 'student', PATH, [HISTORY]),
   ],
-  'GET /api/journal/student-absences': [branch('query:classId', 'class', QUERY, [ABSENCE_LIST])],
+  'GET /api/journal/student-absences': [
+    branch('query:classId', 'class', QUERY, [ABSENCE_LIST]),
+    // Task 11.52: a quarter's id in place of the dates ('current' names none).
+    branch('query:quarter', 'quarter', QUERY, [ABSENCE_QUARTER]),
+  ],
   // Task 11.50.
   'GET /api/journal/class-attendance': [
     branch('query:classId', 'class', QUERY, [CLASS_ATTENDANCE]),

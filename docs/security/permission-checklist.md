@@ -142,7 +142,7 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 - Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 553.
 - Open to integration keys: 108 (tasks 10.10 and 10.11).
 - Routes with a limit inside the route: 178.
-- Routes that take an id: 453, with 959 ids (branch 797, school 107, own 22, none 33).
+- Routes that take an id: 453, with 960 ids (branch 798, school 107, own 22, none 33).
 - Areas of the permission table: 75.
 
 ## Routes without a role
@@ -801,6 +801,7 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `GET /api/journal/lessons/:lessonId/students/:studentId/history` | `path:lessonId` | lesson | branch | `src/modules/journal/attendance.test.ts > answers the lines of the cells the reader’s grid shows, attendance only for a Head Tutor, and refuses a substitute outside their lesson` |
 | `GET /api/journal/lessons/:lessonId/students/:studentId/history` | `path:studentId` | student | branch | `src/modules/journal/attendance.test.ts > answers the lines of the cells the reader’s grid shows, attendance only for a Head Tutor, and refuses a substitute outside their lesson` |
 | `GET /api/journal/student-absences` | `query:classId` | class | branch | `src/modules/journal/student-absences.test.ts > lists the days with a 0 or 3 or a reason, marks a 0 after being at school, and limits a %s to own classes` |
+| `GET /api/journal/student-absences` | `query:quarter` | quarter | branch | `src/modules/journal/student-absences.test.ts > reads a quarter by id, a later one as nothing yet; another branch’s and an unknown one are 404` |
 | `GET /api/journal/student-absences/:studentId/:date/file` | `path:studentId` | student | branch | `src/modules/journal/exemption-files.test.ts > answers 404 for another branch’s student, an unknown student or date, a day with no reason or no category, and a file not there` |
 | `GET /api/journal/student-absences/:studentId/:date/file` | `path:date` | school date | none | a school date in the path, with the student: it names no record of its own |
 | `GET /api/journal/support` | `query:studentId` | student | branch | `src/modules/journal/support-view.test.ts > lists a total and "not held" of the date’s works, and refuses another branch’s journal, a student with no membership and a date outside the year` |

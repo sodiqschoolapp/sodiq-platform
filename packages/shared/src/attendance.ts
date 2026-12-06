@@ -171,8 +171,22 @@ export const studentAbsencesQuerySchema = z
     classId: z.uuid().optional(),
     from: schoolDateSchema.optional(),
     to: schoolDateSchema.optional(),
+    /**
+     * Task 11.52 (`07`, Class attendance, Sabablar): a quarter in place of the dates, `current`
+     * for the quarter of today (else the last one begun, else the first): its first day to its
+     * last, or to today while it lasts. Never with `from` and `to`.
+     */
+    quarter: z.union([z.literal('current'), z.uuid()]).optional(),
   })
   .superRefine((value, context) => {
+    if (value.quarter !== undefined && (value.from !== undefined || value.to !== undefined)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['quarter'],
+        message: 'A quarter or dates, not both.',
+      });
+      return;
+    }
     if (value.from === undefined || value.to === undefined) {
       if (value.from !== value.to) {
         context.addIssue({
@@ -273,11 +287,25 @@ export const studentAbsenceDaySchema = z.object({
 
 export type StudentAbsenceDay = z.infer<typeof studentAbsenceDaySchema>;
 
+/** A dated quarter of the branch's year (task 11.52). */
+export const studentAbsencesQuarterSchema = z.object({
+  id: z.uuid(),
+  number: z.int().min(1),
+  start: schoolDateSchema,
+  end: schoolDateSchema,
+});
+
 export const studentAbsencesSchema = z.object({
   /** The class shown; `null`: All classes (task 11.49), or none when `classes` is empty. */
   classId: z.uuid().nullable(),
   from: schoolDateSchema,
   to: schoolDateSchema,
+  /** Today in branch time (task 11.52: the home tells today's days from earlier ones). */
+  today: schoolDateSchema,
+  /** Task 11.52: the quarter read, when the query named one; `null` for dates. */
+  quarterId: z.uuid().nullable(),
+  /** Task 11.52: the dated quarters of the branch's year of today (else the latest year). */
+  quarters: z.array(studentAbsencesQuarterSchema),
   /** The classes the reader may choose (a Tutor's own, every class of the branch's year otherwise). */
   classes: z.array(z.object({ id: z.uuid(), name: z.string() })),
   days: z.array(studentAbsenceDaySchema),

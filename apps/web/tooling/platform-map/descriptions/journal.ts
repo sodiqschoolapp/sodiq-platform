@@ -271,36 +271,26 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Chooses the teacher who completes the orphan lesson.',
   'features/journal/reminders-panel.tsx#panel':
     'Lists what needs doing in the journals: lessons with no attendance, planned works with numbers missing, lessons with no topic, rating exam scores missing and lessons about to lock; each item opens its journal.',
-  'features/journal/student-absences-page.tsx#button:journal.absences.clear':
+  'features/journal/class-attendance-reasons.tsx#button:journal.absences.clear':
     'Clears the reason of the absence after a confirmation.',
-  'features/journal/student-absences-page.tsx#button:journal.absences.file.attach':
+  'features/journal/class-attendance-reasons.tsx#button:journal.absences.file.attach':
     'Opens a file picker to attach a file, such as a medical certificate, to the reason.',
-  'features/journal/student-absences-page.tsx#button:journal.absences.file.open':
+  'features/journal/class-attendance-reasons.tsx#button:journal.absences.file.open':
     'Downloads the file attached to the reason, such as a medical certificate.',
-  'features/journal/student-absences-page.tsx#button:journal.absences.file.remove':
+  'features/journal/class-attendance-reasons.tsx#button:journal.absences.file.remove':
     'Removes the attached file after a confirmation.',
-  'features/journal/student-absences-page.tsx#button:journal.absences.setReason':
+  'features/journal/class-attendance-reasons.tsx#button:journal.absences.setReason':
     "Opens the form to set or change the reason of the student's absence that day.",
-  'features/journal/student-absences-page.tsx#column:journal.absences.atSchoolEarlier':
-    'Shows whether the student was marked at school at an earlier lesson that day.',
-  'features/journal/student-absences-page.tsx#column:journal.absences.class':
-    'Shows the class of the student on that day; shown under All classes.',
-  'features/journal/student-absences-page.tsx#column:journal.absences.category':
+  'features/journal/class-attendance-reasons.tsx#column:journal.absences.category':
     'Shows the reason category given for the absence, or none.',
-  'features/journal/student-absences-page.tsx#column:journal.absences.date':
+  'features/journal/class-attendance-reasons.tsx#column:journal.absences.date':
     'Shows the day of the absence.',
-  'features/journal/student-absences-page.tsx#column:journal.absences.lessons':
+  'features/journal/class-attendance-reasons.tsx#column:journal.absences.lessons':
     'Lists the lessons the student missed that day, with the time, the subject and the mark.',
-  'features/journal/student-absences-page.tsx#column:journal.absences.note':
-    'Shows the note written with the reason.',
-  'features/journal/student-absences-page.tsx#column:journal.absences.student':
+  'features/journal/class-attendance-reasons.tsx#column:journal.absences.student':
     'Shows the absent student; pressing the row opens the day with its reason.',
-  'features/journal/student-absences-page.tsx#field:journal.absences.classes':
+  'features/journal/class-attendance-reasons.tsx#field:journal.absences.classes':
     'Chooses All classes (every class the person may read, the default) or one class whose absences are listed.',
-  'features/journal/student-absences-page.tsx#field:journal.absences.from':
-    'Sets the first day of the range listed (at most 31 days).',
-  'features/journal/student-absences-page.tsx#field:journal.absences.to':
-    'Sets the last day of the range listed.',
   'features/journal/absence-reason-form.tsx#field:journal.absences.category':
     'Chooses the reason category of the absence.',
   'features/journal/absence-reason-form.tsx#field:journal.absences.note':
@@ -315,6 +305,26 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Shows the day before.',
   'features/journal/class-attendance-page.tsx#field:journal.classAttendance.date':
     'Chooses the day shown; today by default.',
+  'features/journal/class-attendance-week.tsx#button:journal.classAttendance.week.cellLabel':
+    "A 0 or 3 in a school day of the week: opens the card of that student's day, with its lessons, the lessons the day's reason covers and the reason (written there by those who write reasons).",
+  'features/journal/class-attendance-page.tsx#button:journal.classAttendance.tabs.attendance':
+    "Shows the Davomat tab: the class's marks by day or by week.",
+  'features/journal/class-attendance-page.tsx#button:journal.classAttendance.tabs.reasons':
+    'Shows the Sabablar tab: the days of the quarter with a 0 or 3, and their reasons, opening on the ones with no reason yet.',
+  'features/journal/class-attendance-card.tsx#button:journal.classAttendance.card.retry':
+    'Reads the day of the card again after a failed read.',
+  'features/journal/class-attendance-reasons.tsx#column:journal.classAttendance.reasons.action':
+    'The button of each day: Write the reason, or Open for a day with a reason or one the reader may not change.',
+  'features/journal/missing-reasons.tsx#button:home.missingReasons.write':
+    "On the home page, beside an earlier day of the quarter with a 0 or 3 and no reason: opens the card of that student's day to write the reason.",
+  'features/journal/class-attendance-reasons.tsx#button:journal.classAttendance.reasons.write':
+    "Opens the card of the student's day, with its lessons, the lessons the reason covers and the reason (written there by those who write reasons).",
+  'features/journal/class-attendance-reasons.tsx#field:journal.classAttendance.reasons.quarter':
+    'Chooses the quarter of the list; the quarter of today by default. A reason can be written until its quarter closes.',
+  'features/journal/class-attendance-reasons.tsx#tab:journal.classAttendance.reasons.show':
+    'Shows the days with no reason yet, or all the days with a 0 or 3 and their reasons.',
+  'features/journal/class-attendance-page.tsx#tab:journal.classAttendance.week.view':
+    "Switches between the day (one column per lesson) and the week (each school day a row of small squares, one per lesson, with the week's lessons attended out of those marked); in the week the arrows move a week at a time.",
   'features/journal/class-attendance-page.tsx#button:journal.classAttendance.nextDay':
     'Shows the day after.',
   'features/journal/class-attendance-page.tsx#button:journal.classAttendance.today':

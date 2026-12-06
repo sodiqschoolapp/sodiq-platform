@@ -5457,6 +5457,31 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
   },
   home: {
     // Task 11.50: the Tutor's home, who was absent or skipped today.
+    // Task 11.52: the absences with no reason on the Tutor's home (`08`, the Tutor row).
+    missingReasons: {
+      title: 'Пропуски без причины',
+      caption_one:
+        '{{count}} пропуск · сначала самые старые · {{number}}-я четверть закрывается {{date}}',
+      caption_few:
+        '{{count}} пропуска · сначала самые старые · {{number}}-я четверть закрывается {{date}}',
+      caption_many:
+        '{{count}} пропусков · сначала самые старые · {{number}}-я четверть закрывается {{date}}',
+      caption_other:
+        '{{count}} пропуска · сначала самые старые · {{number}}-я четверть закрывается {{date}}',
+      count_one: '{{count}} пропуск · сначала самые старые',
+      count_few: '{{count}} пропуска · сначала самые старые',
+      count_many: '{{count}} пропусков · сначала самые старые',
+      count_other: '{{count}} пропуска · сначала самые старые',
+      student: 'Ученик',
+      day: 'День',
+      lessons: 'Уроки',
+      write: 'Указать причину',
+      all: 'Показать все',
+      allMore_one: 'Показать все · ещё {{count}}',
+      allMore_few: 'Показать все · ещё {{count}}',
+      allMore_many: 'Показать все · ещё {{count}}',
+      allMore_other: 'Показать все · ещё {{count}}',
+    },
     absentToday: {
       title: 'Отсутствовали и не пришли на урок сегодня',
       students_one: '{{class}} · {{count}} ученик',
@@ -9106,6 +9131,61 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     // Task 11.50: the Class attendance page.
     classAttendance: {
       title: 'Посещаемость класса',
+      // Task 11.52: the tabs, and the Sabablar tab (`07`, Class attendance, Sabablar).
+      tabs: {
+        label: 'Разделы посещаемости класса',
+        attendance: 'Посещаемость',
+        reasons: 'Причины',
+      },
+      reasons: {
+        quarter: 'Четверть',
+        quarterOption: '{{number}}-я четверть · {{from}} – {{to}}',
+        show: 'Показать',
+        missing_one: 'Без причины {{count}}',
+        missing_few: 'Без причины {{count}}',
+        missing_many: 'Без причины {{count}}',
+        missing_other: 'Без причины {{count}}',
+        all_one: 'Все {{count}}',
+        all_few: 'Все {{count}}',
+        all_many: 'Все {{count}}',
+        all_other: 'Все {{count}}',
+        day: '{{weekday}}, {{date}}',
+        today: 'Сегодня',
+        yesterday: 'Вчера',
+        ago_one: '{{count}} день назад',
+        ago_few: '{{count}} дня назад',
+        ago_many: '{{count}} дней назад',
+        ago_other: '{{count}} дня назад',
+        lessonsEarlier: '{{lessons}} · раньше был в школе',
+        action: 'Причина',
+        write: 'Указать причину',
+        open: 'Открыть',
+        noneMissingTitle: 'Пропусков без причины нет',
+        noneMissing: 'У всех пропусков четверти указана причина.',
+      },
+      // Task 11.52: the week of a class (`07`, Class attendance, Week).
+      week: {
+        view: 'Вид',
+        day: 'День',
+        week: 'Неделя',
+        previous: 'Предыдущая неделя',
+        next: 'Следующая неделя',
+        thisWeek: 'Эта неделя',
+        range: '{{from}} – {{to}}',
+        lessons_one: '{{count}} урок',
+        lessons_few: '{{count}} урока',
+        lessons_many: '{{count}} уроков',
+        lessons_other: '{{count}} урока',
+        noLessons: 'Нет уроков',
+        openDay: 'Открыть день: {{day}}',
+        cell: '{{day}}, {{lesson}}',
+        lesson: '{{soat}} · {{subject}}',
+        square: '{{lesson}}: {{word}}',
+        cellLabel: '{{name}}, {{lesson}}: {{word}}',
+        total: 'Неделя',
+        legend: 'Неделя: посещённые уроки / отмеченные уроки.',
+        noDays: 'На этой неделе у класса нет учебных дней.',
+      },
       students_one: '{{class}} · {{count}} ученик',
       students_few: '{{class}} · {{count}} ученика',
       students_many: '{{class}} · {{count}} учеников',
@@ -9184,7 +9264,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         exempt: 'освобождён',
         notEntered: 'посещаемость не отмечена',
         day: 'День: посещённые уроки / отмеченные уроки и причина дня',
-        click: 'Нажмите 0 или 3: откроется причина дня',
       },
       card: {
         subtitle: '{{class}} · {{date}}',
@@ -9198,13 +9277,15 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         reachTimeMany: 'к урокам в {{list}} и {{last}}',
         reachBoth: '{{first}} и {{second}}',
         lessonLine: '{{lesson}} · {{subject}}',
+        failed: 'Не удалось открыть день',
+        gone: 'Этого дня больше нет в классе. Обновите список.',
+        retry: 'Повторить',
         close: 'Закрыть',
         readOnly:
           'Причину указывает тьютор класса, заместитель директора по учебной работе или суперадминистратор.',
         noReason: 'Причина не указана.',
       },
       related: {
-        absences: 'Пропуски учеников и причины',
         timetable: 'Расписание {{class}}',
       },
     },

@@ -9,14 +9,26 @@ The chosen frames' source is in `design-class-attendance/`. Each file is one fra
 | `a-tutor.dc.html` | A · Mark grid · tutor clicks a 0 or 3 | The page as a Tutor sees it, the card open for editing |
 | `a-head-tutor.dc.html` | A · Same page opened by the Head Tutor | The same page for a reader of every class; the card read-only, opened upwards |
 | `tutor-home.dc.html` | Home · absent and skipped today | The Tutor's home page |
+| `sabablar-tab.dc.html` | Tab A · one list, oldest first, the card on Sabab yozish (page "Absences tab") | The Sabablar tab (task 11.52) |
+| `tutor-home-missing-reasons.dc.html` | Home · absences without a reason, button to the tab (page "Absences tab") | The home's absences without a reason (task 11.52) |
 
 The rules are in `docs/spec/07-journal.md` (Class attendance) and `docs/spec/08-results-rating-analytics.md` (Home pages by role, the Tutor row). This file describes the look, part by part. Where it and the frames differ, the frames win; where both are silent, `docs/design-system.md` decides. The frames' words are Uzbek: Russian and English are written in the same tone.
 
 ## Not built from the frames
 
 - The **"Yuklab olish"** (download) button at the top right: the spec gives this page no export. Leave it out.
-- The **Kun / Hafta** switch at the right of the toolbar: the week view (layout C) was not chosen. Leave it out.
 - The frame's own lessons panel on the home page ("Bugungi darslar") stands for the existing `TeachingHome`, which stays as it is.
+
+## Changed by the owner on 6 December 2026 (task 11.52)
+
+From the test site, after 11.50 and 11.51 were built. These win over the frames:
+
+- **The week is built after all**: the Kun / Hafta switch at the right of the toolbar, and "The week" below.
+- **The name column** is as wide as the class's longest name, between 140 and 220 px, a longer name cut with "…" and shown whole on hover (the frames' 220 was "unnecessarily longer").
+- **Each subject of a soat has its own colour square**, one line each; a soat of two subjects has no caption under them. A soat of groups of one subject keeps "<subject> · 3 guruh".
+- **A group's name** after the mark is one line: without the class's name where it begins with it ("Technology boys"), cut with "…" to the column, the full name on hover and in the cell's accessible name.
+- **The legend has no line telling to click** ("0 yoki 3 ni bosing…" is gone).
+- **One menu item is lit**: on this page Sinf davomati, not Jurnal as well.
 
 ## The page
 
@@ -31,7 +43,27 @@ The rules are in `docs/spec/07-journal.md` (Class attendance) and `docs/spec/08-
   - **The student's name** (600) opens the student's profile where the reader may open it. Under it, as a 12 px muted caption only when it applies, "Bugun ozod" (exempt that day) or "Ozod qilishdan qaytdi" (back from exemption that day). The frames do not draw this caption; the spec asks for it.
   - **Kun** column: "<attended>/<marked>" (600; the danger colour when the day has a 0 or 3) and, only when the day has a 0 or 3, a 12 px second line: the reason's category in muted text, or "Sabab yoʻq" in `--warning` (600).
   - **Foot row** on `--muted`, 600: "Jami", then per lesson "<attended>/<marked> keldi", "Kiritilmagan" in `--warning` for a held lesson with no mark, "Hozir" for the lesson now, and the day's total under Kun.
-- **Legend** under the panel, a caption line of labels and words: 1 keldi · 2 kech qoldi · 0 kelmadi · 3 darsga kirmadi · 0 with the icon "sabab kiritilgan" · 4 ozod · – davomat kiritilmagan · "Kun: kelgan darslar / belgilangan darslar, va kunning sababi" · "0 yoki 3 ni bosing: kunning sababi ochiladi".
+- **Legend** under the panel, a caption line of labels and words: 1 keldi · 2 kech qoldi · 0 kelmadi · 3 darsga kirmadi · 0 with the icon "sabab kiritilgan" · 4 ozod · – davomat kiritilmagan · "Kun: kelgan darslar / belgilangan darslar, va kunning sababi".
+
+## The week
+
+The switch **Kun / Hafta** (a segmented control, `docs/design-system.md`) shows the week of the date. In the week:
+
+- The arrows move a week back and forward, the date field shows the week's first to last school day ("26-oktabr – 30-oktabr 2026"), and **Shu hafta** goes back to the week of today (switched off while it is shown). The address keeps `view=week`.
+- **Columns:** №, Oʻquvchi (as the day), one column per school day (the branch's working days, and another day only when the class has a lesson on it), and **Hafta** (100). A day's head: its weekday as a link that opens that day, its date and "<n> ta dars" ("Dars yoʻq" for none); today's column on `--today`.
+- **Cells:** in each day, one square per lesson in soat order, 20 × 22, corner 6 (the status labels' corner), 2 px apart, the mark's digit (12 px, 600) on its status tint as the day draws it; an empty square for no lesson or one not started. A counted 0 or 3 is the button that opens the card of its day; it keeps a 2 px navy outline while the card is open. Each square names its soat, subject and mark on hover. The squares are smaller than the day's 24-high labels and than a finger's 44 px: the week is a view to read across a computer's width; on a phone the day's view is the one to tap (decided without the owner, 6 December 2026).
+- **Hafta** column: the week's lessons attended / marked (600; the danger colour when the week has a 0 or 3). Marks only: no reason in the week.
+- **Foot:** "Jami", each day's class figure, the class's week under Hafta, all from the server.
+- **Legend:** the day's legend, its last item "Hafta: kelgan darslar / belgilangan darslar."
+
+## The Sabablar tab (task 11.52)
+
+The owner, 6 December 2026: the Student absences page moves into Class attendance as a second tab; layout A; the tabs "Davomat / Sabablar"; the Spiritual Vice Principal gets nothing here.
+
+- **Tabs** under the header: **Davomat** and **Sabablar**, words with a navy line under the chosen one, as the tabs of a page's sections (Rooms by floor). The frame's orange line is not used: orange marks a primary action, the active menu item and "now" only.
+- **Above the list:** the **Chorak** select ("2-chorak · 9-noyabr – 26-dekabr", the current quarter by default) and, at the right, the switch **Sababi yozilmagan N | Hammasi N**. The class choice (Barcha sinflar first) is behind the list's Filters button, as every list's filter that narrows what the server answers (owner, 4 December 2026); the frame drew it in the toolbar.
+- **Rows** (`ListPage`), oldest first: Sana (the day and "N kun oldin", "Kecha" or "Bugun"), Oʻquvchi (and the class under it with several classes), Darslar (the marks on their tints, their words and the lessons' times and subjects, "avvalroq maktabda boʻlgan" when the student was at school earlier), Sabab ("Kiritilmagan" in `--warning`, or the category and the note), and a small secondary button: **Sabab yozish**, or **Ochish** for a day with a reason or one the reader may not change. The button opens the card of the day (read from Class attendance); the student's name opens the day's record in the side panel, where a file is attached.
+- **The home section** (frame "Home · absences without a reason"): under today's list, "Sababi yozilmagan yoʻqliklar" with "N ta yoʻqlik · eng eskisi birinchi · 2-chorak 26-dekabr kuni yopiladi", five rows (Oʻquvchi with the class, Kun, Darslar, Sabab yozish), and a wide `PageLink` "Hammasini koʻrish · yana N ta" to the tab on the days with no reason. Shown only when there is one.
 
 ## The card of a 0 or 3
 

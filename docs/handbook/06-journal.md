@@ -243,40 +243,11 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 - A new assignment of the same lesson replaces the open one.
 - The assigned teacher gets no other right: only that lesson, only until the end of the assignment.
 
-## Student absences
-
-<!-- Sources: edge/journal ("A Tutor records why a student was absent"; "Mark 0 ... is typed for a student who was present earlier that day"), 02 (who reads attendance), 07 (Attendance); task 6.3, decisions 6 to 9 and 13; task 11.49 (owner, 4 December 2026: "I should be able to see the absences by all classes") -->
-
-**What it is.** One list of the students who were absent (0) or at school but missed a lesson (3), day by day, with the lessons missed and the reason recorded. It opens on all the classes you may read at once; you can also choose one class.
-
-**Who can use it.**
-
-| Role | What the role may do | Where |
-| --- | --- | --- |
-| Super Admin, Academic Vice Principal | See every class; set, change and clear a reason, attach a file | Own branch (the Super Admin every branch) |
-| Principal, Vice Principal for Spiritual and Moral Education, Head Tutor | See every class | Own branch |
-| Tutor, Class teacher | See own classes; set, change and clear a reason, attach a file | Own classes (an acting Tutor's class while acting) |
-
-**How it works.**
-
-1. Journal → **Student absences** (**Oʻquvchilarning dars qoldirishlari**). The page opens on **All classes** (**Barcha sinflar**) for this week.
-2. Under All classes each row shows its **Class** (**Sinf**). Sort by the Class column, or use the **Class** filter of the list to keep one class.
-3. **Classes** (**Sinflar**) chooses one class instead; **From** and **To** choose the days (at most 31).
-4. Open a row to see the day; press **Set the reason** (**Sababni koʻrsatish**) to choose a reason and write a note.
-
-**Rules.**
-
-- A Tutor or Class teacher of several classes sees them all together, never another class. With one class, the page shows that class.
-- A day belongs to the class the student was in on that date: a student who moved between classes in the dates chosen shows each day under its own class.
-- A long list shows 100 rows a page; the page numbers under it, with Previous and Next, show the others, and **Rows per page** (**Har sahifada**) shows 25, 50 or 100 at a time, or **All** (**Hammasi**) to see every row on one page.
-- The reason never changes a mark or a figure. Teachers see only its category, in the journal.
-- A date in a closed quarter cannot be changed.
-
 ## Class attendance
 
-<!-- Sources: the proposed 07 text, Class attendance, and 08 text, the Tutor row (build plan, task 11.50; the owner, 5 December 2026: "a separate new page for class teachers and tutors ... rows are students columns are lessons"); edge/journal (Attendance figures; "A Tutor records why a student was absent"); edge/00-definitions (Held lesson); the design canvas "Tutor pages: class attendance and home", frame A; task 11.50, decisions 1 to 12 -->
+<!-- Sources: the proposed 07 text, Class attendance, and 08 text, the Tutor row (build plan, task 11.50; the owner, 5 December 2026: "a separate new page for class teachers and tutors ... rows are students columns are lessons"); edge/journal (Attendance figures; "A Tutor records why a student was absent"); edge/00-definitions (Held lesson); the design canvas "Tutor pages: class attendance and home", frame A; task 11.50, decisions 1 to 12; task 11.52, the week (the owner, 6 December 2026) -->
 
-**What it is.** One class's attendance on one day: the students in rows, the lessons of the day in columns by period (**soat**), each cell the mark as the journal shows it. A 0 or 3 opens a card with the student's day and the day's reason.
+**What it is.** One class's attendance on one day, or in one week: the students in rows, the lessons of the day in columns by period (**soat**), each cell the mark as the journal shows it. A 0 or 3 opens a card with the student's day and the day's reason.
 
 **Who can use it.**
 
@@ -293,17 +264,46 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 3. Each row ends with the **Day** (**Kun**): the lessons attended of the lessons marked, and the day's **Reason** (**Sabab**), or **No reason** (**Sabab yoʻq**) in orange when the student has a 0 or 3 and none is written.
 4. The last row gives each lesson's attended of marked; **Not entered** (**Kiritilmagan**) means the lesson was held and nobody has marked attendance yet.
 5. Press a 0 or 3: a card opens beside it with the student's lessons of the day, the line "The reason covers periods 2, 3" and the reason. Choose the reason and write a note, then **Save**. Escape, the close button or a click outside closes the card. On a phone the card opens from the bottom.
+6. **Week** (**Hafta**) at the right shows the whole week: each school day is a column with one small square per lesson, and each row ends with the week's lessons attended of the lessons marked. The arrows then move a week at a time, and **This week** (**Shu hafta**) goes back to the current week. Press a day's name to open that day; press a 0 or 3 to open the card of its day. **Day** (**Kun**) goes back to one day.
 
 **Rules.**
 
 - Lessons of one period in parallel (the groups of a subject, the halves of physical education) share one column; each student's cell is their own group's lesson, with the group's name beside it. A student in none of them has an empty cell.
 - 1 present, 2 late, 0 absent, 3 at school but not at the lesson, 4 and 5 exempt, "–" not entered; a lesson that has not started shows nothing. Cancelled lessons are not shown.
 - An exempt lesson is left out of the day's figure. A lesson with no teacher recorded is shown but counts for nothing.
-- The reason is the one reason of the student's day: the same record as on **Student absences**, with the same rights. A date in a closed quarter cannot be changed.
+- The reason is the one reason of the student's day: the same record as on the **Reasons** tab, with the same rights. A date in a closed quarter cannot be changed.
 - While it shows today, the page reads again when you come back to its window, and when you use it, at most once a minute, so an exemption given during the day shows.
 - Any day of your own class can be opened, also one from before you became its Tutor.
 - A period with no number in the bell schedule is named by its start time.
+- The week's days are the days your branch works (a setting of the branch); another day, such as a working Saturday, is shown only when the class has a lesson on it. The week shows the marks only; the reasons are in each day's card.
+- A long name is cut with "…" and shown whole when you point at it; a group's name is shown without the class's name.
 - Every figure comes from the same calculation as the journal.
+
+### The Sabablar tab: absences and their reasons
+
+<!-- Sources: edge/journal ("A Tutor records why a student was absent"; "Mark 0 ... is typed for a student who was present earlier that day"), 07 (Class attendance: Sabablar); task 6.3, decisions 6 to 9 and 13; task 11.49 (owner, 4 December 2026: "I should be able to see the absences by all classes"); task 11.52 (owner, 6 December 2026: the Student absences page moved here) -->
+
+**What it is.** The one list of the students who were absent (0) or at school but missed a lesson (3), day by day, with the lessons missed and the reason recorded. Until 6 December 2026 it was the page **Student absences** under Journal; its old address opens this tab.
+
+**Who can use it.** The readers of Class attendance (above). The Tutor, the Class teacher, the Academic Vice Principal and the Super Admin write reasons and attach a file; the Head Tutor and the Principal read them.
+
+**How it works.**
+
+1. Class attendance → **Reasons** (**Sabablar**). It opens on the days with **No reason yet** (**Sababi yozilmagan**), oldest first, of all your classes in the current quarter; **All** (**Hammasi**) at the right shows the days with a reason too.
+2. **Quarter** (**Chorak**) chooses another quarter. Behind **Filters** (**Filtrlar**), **Classes** (**Sinflar**) keeps one class; under all classes each row shows its class under the name.
+3. **Write the reason** (**Sabab yozish**) opens the same card as a 0 or 3 of the attendance table. **Open** (**Ochish**) opens it to read a day with a reason, or one you may not change.
+4. Press a student's name to open the day's record at the side: there a file (a doctor's note, for example) is attached to the reason, and a reason is cleared.
+
+**Rules.**
+
+- A day belongs to the class the student was in on that date: a student who moved shows each day under its own class.
+- A reason can be written until its quarter closes; a date in a closed quarter cannot be changed.
+- The reason never changes a mark or a figure. Teachers see only its category, in the journal.
+- A long list shows 100 rows a page, as every list does.
+
+### On the home page: absences without a reason
+
+The Tutor's and the Class teacher's home shows, under today's list, **Absences without a reason** (**Sababi yozilmagan yoʻqliklar**): the earlier days of the open quarter on which a student of your classes was absent or skipped a lesson and no reason is written yet, oldest first, five of them, each with **Write the reason**. **See them all** (**Hammasini koʻrish**) opens the Reasons tab. The section shows only when there is one; today's absences are in the list above it.
 
 ## Editing a lesson
 

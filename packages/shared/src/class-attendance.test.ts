@@ -17,6 +17,13 @@ describe('the Class attendance schemas', () => {
     expect(classAttendanceQuerySchema.safeParse({ own: 'yes' }).success).toBe(false);
   });
 
+  // Task 11.52: the week of a date.
+  it('reads span day or week, and refuses another', () => {
+    expect(classAttendanceQuerySchema.parse({ span: 'week' })).toEqual({ span: 'week' });
+    expect(classAttendanceQuerySchema.parse({ span: 'day' })).toEqual({ span: 'day' });
+    expect(classAttendanceQuerySchema.safeParse({ span: 'month' }).success).toBe(false);
+  });
+
   it('takes a column with its lessons and per-lesson "not entered", and a student’s cells', () => {
     const figure = { attended: 0, marked: 1, unmarked: 0, exempt: 0, percent: 0 };
     const answer = {

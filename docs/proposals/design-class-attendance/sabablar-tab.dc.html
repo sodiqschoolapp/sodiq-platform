@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Class attendance: absences tab, A list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Golos Text',system-ui,sans-serif;color:#06113C;font-variant-numeric:tabular-nums}
+a{color:#06113C}a:hover{color:#06113C}
+.ic{width:20px;height:20px;fill:currentColor;flex:none}
+.nav{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:8px;color:#C9CFE3;font-size:14px;font-weight:500;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;border:0;font:600 14px/20px 'Golos Text',sans-serif;color:#06113C;text-decoration:none;cursor:pointer;white-space:nowrap;background:#DCDFE8}
+.fld{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid #7C849C;border-radius:8px;box-sizing:border-box;background:#fff;font-size:14px}
+.panel{background:#fff;border-radius:12px;padding:24px}
+.h2{margin:0;font-size:17px;line-height:24px;font-weight:700}
+.cap{font-size:13px;line-height:18px;color:#4A5270}
+.lbl{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:6px;font-size:13px;font-weight:600;box-sizing:border-box}
+.sq{width:10px;height:10px;border-radius:2px;flex:none;display:inline-block}
+.tb{border-collapse:collapse;width:100%;font-size:13px;line-height:18px}
+.tb th,.tb td{border-bottom:1px solid #DBDBDB;padding:8px 10px;text-align:left;vertical-align:middle}
+.tb th{background:#F6F6F6;font-weight:600;vertical-align:top}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1180px; background: #ECECEC">
+<nav style="flex: 1 1 240px; max-width: 240px; background: #06113C; padding: 20px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="color: #fff; font-weight: 800; font-size: 20px; letter-spacing: 0.02em; padding: 4px 8px 24px">SODIQ SCHOOL</div>
+<a class="nav" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>Bosh sahifa</a>
+<a class="nav" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Odamlar</a>
+<a class="nav" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm0 10h8v8H3zM13 3h8v8h-8zm0 10h8v8h-8z"/></svg>Sinflar va guruhlar</a>
+<a class="nav" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14z"/></svg>Dars jadvali</a>
+<a class="nav" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 4h5v8l-2.5-1.5L6 12z"/></svg>Jurnal</a>
+<a class="nav" href="#" style="background: #FF8A32; color: #06113C; font-weight: 600"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM10 17H5v-2h5zm0-4H5v-2h5zm0-4H5V7h5zm4.82 6L12 12.16l1.41-1.41 1.41 1.42L17.99 9l1.42 1.42z"/></svg>Sinf davomati</a>
+<a class="nav" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>Natijalar</a>
+<div style="flex-grow: 1"></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 16px 8px 0; border-top: 1px solid #16224F">
+<span style="width: 36px; height: 36px; border-radius: 50%; background: #1B2A63; color: #fff; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">OI</span>
+<div style="color: #fff; font-size: 14px; font-weight: 600; line-height: 18px">Ozoda Ismoilova<div style="color: #C9CFE3; font-weight: 400; font-size: 13px">Tyutor</div></div>
+</div>
+</nav>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="background: #fff; border-bottom: 1px solid #DBDBDB; min-height: 64px; padding: 12px 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; font-size: 14px; font-weight: 600">
+<span>Demo Chilonzor</span><span>2026–2027</span><span>2-chorak</span>
+<div style="flex-grow: 1"></div>
+<label class="fld" style="width: 300px; font-weight: 400; color: #4A5270">Qidiruv<span style="margin-left: auto; font-size: 12px">Ctrl K</span></label>
+<span>Fikr bildirish</span><span>Tyutor</span>
+</header>
+<main style="padding: 32px; display: flex; flex-direction: column; gap: 20px; max-width: 1360px; box-sizing: border-box; width: 100%">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px">
+<h1 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.01em">Sinf davomati</h1>
+<span class="cap" style="font-size: 15px">Barcha sinflar · 2 ta sinf</span>
+</div>
+<div role="tablist" aria-label="Sinf davomati" style="display: flex; gap: 4px; border-bottom: 1px solid #DBDBDB">
+<button role="tab" aria-selected="false" style="height: 44px; padding: 0 16px; border: 0; background: transparent; font: 600 15px 'Golos Text', sans-serif; color: #4A5270; cursor: pointer">Davomat</button>
+<button role="tab" aria-selected="true" style="height: 44px; padding: 0 16px; border: 0; border-bottom: 3px solid #FF8A32; margin-bottom: -1px; background: transparent; font: 700 15px 'Golos Text', sans-serif; color: #06113C; cursor: pointer">Yoʻqliklar va sabablar</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<label class="fld" style="width: 180px; justify-content: space-between"><span>Barcha sinflar</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg></label>
+<label class="fld" style="width: 300px; justify-content: space-between"><span>2-chorak · 9-noyabr – 26-dekabr</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg></label>
+<label class="fld" style="width: 220px; color: #4A5270"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>Oʻquvchini qidirish</label>
+<div style="flex-grow: 1"></div>
+<div role="radiogroup" aria-label="Sabab" style="display: flex; gap: 4px; background: #ECECEC; border-radius: 8px; padding: 4px"><button class="btn" style="height: 32px; background: #fff; border-radius: 6px">✓ Sababi yozilmagan 8</button><button class="btn" style="height: 32px; background: transparent; color: #4A5270; border-radius: 6px">Hammasi 23</button></div>
+</div>
+<section class="panel" style="padding: 0; overflow: visible">
+<div style="display: grid; grid-template-columns: minmax(180px, 1fr) minmax(170px, 0.9fr) minmax(260px, 1.7fr) minmax(130px, 0.7fr) 132px; gap: 16px; padding: 10px 24px; background: #F6F6F6; border-radius: 12px 12px 0 0; font-size: 13px; font-weight: 600"><span>Sana ↑</span><span>Oʻquvchi</span><span>Darslar</span><span>Sabab</span><span></span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<div style="position: relative; display: grid; grid-template-columns: minmax(180px, 1fr) minmax(170px, 0.9fr) minmax(260px, 1.7fr) minmax(130px, 0.7fr) 132px; gap: 16px; padding: 12px 24px; border-top: 1px solid #DBDBDB; align-items: center; font-size: 15px; line-height: 22px; background: {{r.bg}}">
+<div><div style="font-weight: 600">{{r.day}}</div><div class="cap">{{r.ago}}</div></div>
+<div><a href="#" style="font-weight: 600; text-decoration: none">{{r.name}}</a><div class="cap">{{r.cls}}</div></div>
+<div style="display: flex; align-items: center; gap: 10px"><span class="lbl" style="background: #FDE7E4; color: #A3221A">{{r.mark}}</span><div><div style="font-weight: 600">{{r.word}}</div><div class="cap">{{r.lessons}}</div></div></div>
+<span style="color: #7A4A00; font-weight: 600; font-size: 14px">Kiritilmagan</span>
+<button class="btn" style="height: 32px; padding: 0 12px; font-size: 13px; min-width: 112px; outline: {{r.ring}}; outline-offset: 2px">Sabab yozish</button>
+<sc-if value="{{r.open}}" hint-placeholder-val="{{false}}">
+<div role="dialog" aria-label="{{r.name}}" style="position: absolute; top: calc(100% + 6px); right: 24px; z-index: 20; width: 380px; background: #fff; border: 1px solid #DBDBDB; border-radius: 12px; box-shadow: 0 8px 24px -8px rgba(6, 17, 60, 0.2); font-size: 14px; line-height: 20px">
+<div style="display: flex; align-items: flex-start; gap: 8px; padding: 16px 16px 8px 20px"><div style="flex-grow: 1"><div style="font-size: 17px; line-height: 24px; font-weight: 700">Toshmatov Sardor</div><div class="cap">6 Oxford · Dushanba, 30-noyabr</div></div><button class="btn" style="width: 40px; padding: 0; background: transparent" aria-label="Yopish">✕</button></div>
+<div style="padding: 0 20px; display: grid; gap: 4px">
+<div style="display: flex; gap: 10px"><span style="width: 52px; font-weight: 600">1-soat</span><span style="flex-grow: 1">Ingliz tili</span><span style="padding: 1px 8px; border-radius: 6px; font-size: 13px; font-weight: 600; background: #FDE7E4; color: #A3221A">Kelmadi</span></div>
+<div style="display: flex; gap: 10px"><span style="width: 52px; font-weight: 600">2-soat</span><span style="flex-grow: 1">Jismoniy tarbiya</span><span style="padding: 1px 8px; border-radius: 6px; font-size: 13px; font-weight: 600; background: #FDE7E4; color: #A3221A">Kelmadi</span></div>
+<div style="display: flex; gap: 10px"><span style="width: 52px; font-weight: 600">3-soat</span><span style="flex-grow: 1">Adabiyot</span><span style="padding: 1px 8px; border-radius: 6px; font-size: 13px; background: #E6F4EA; color: #146C2E">Keldi</span></div>
+</div>
+<div style="margin: 12px 20px 0; padding: 8px 12px; border-radius: 8px; background: #E3ECFB; color: #1D4FA8; font-weight: 600">Sabab 1- va 2-soatlarga tegishli</div>
+<div style="display: grid; gap: 12px; padding: 16px 20px">
+<label style="display: grid; gap: 6px; font-weight: 600">Sabab turi<span class="fld" style="font-weight: 400; justify-content: space-between">Tanlang<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg></span></label>
+<label style="display: grid; gap: 6px; font-weight: 600">Izoh<span class="fld" style="height: 64px; align-items: flex-start; padding-top: 8px; font-weight: 400; color: #4A5270">Masalan: shifokorda boʻlgan</span></label>
+</div>
+<div style="padding: 12px 16px; border-top: 1px solid #DBDBDB; display: flex; justify-content: flex-end; gap: 8px"><button class="btn" style="background: transparent">Bekor qilish</button><button class="btn" style="background: #FF8A32">Saqlash</button></div>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 24px; border-top: 1px solid #DBDBDB; font-size: 14px; color: #4A5270"><span>8 ta yoʻqlik · sabablarni 2-chorak 26-dekabr kuni yopilguncha yozish mumkin</span></div>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const R = (name, cls, day, ago, mark, word, lessons, today) => ({ name, cls, day, ago, mark, word, lessons, today: !!today, bg: today ? '#FFF4E8' : '#FFFFFF' });
+    const ROWS = [
+      R('Toshmatov Sardor', '6 Oxford', 'Seshanba, 24-noyabr', '13 kun oldin', '0', 'Kelmadi', 'Butun kun · 1–6-soat'),
+      R('Saidova Nilufar', '7 Cambridge', 'Juma, 27-noyabr', '10 kun oldin', '3', 'Darsga kirmadi', '5-soat · Matematika, 12:30'),
+      R('Toshmatov Sardor', '6 Oxford', 'Dushanba, 30-noyabr', '7 kun oldin', '0', 'Kelmadi', '1–2-soat · Ingliz tili, Jismoniy tarbiya'),
+      R('Yusupov Temur', '6 Oxford', 'Seshanba, 1-dekabr', '6 kun oldin', '0', 'Kelmadi', '3–5-soat, 10:20 dan · 1–2-soatda bor edi'),
+      R('Ismoilova Sevara', '7 Cambridge', 'Payshanba, 3-dekabr', '4 kun oldin', '3', 'Darsga kirmadi', '4-soat · Tarix, 11:35'),
+      R('Nazarov Asadbek', '6 Oxford', 'Juma, 4-dekabr', '3 kun oldin', '0', 'Kelmadi', 'Butun kun · 1–6-soat'),
+      R('Qosimov Diyorbek', '7 Cambridge', 'Juma, 4-dekabr', '3 kun oldin', '3', 'Darsga kirmadi', '6-soat · Tasviriy sanʼat, 13:25'),
+      R('Toshmatov Sardor', '6 Oxford', 'Dushanba, 7-dekabr', 'Bugun', '0', 'Kelmadi', '2–4-soat, 09:25 dan', true),
+    ];
+    return { rows: ROWS.map((row, index) => ({ ...row, open: index === 2, ring: index === 2 ? '2px solid #06113C' : 'none' })) };
+  }
+}
+</script>
+</body>
+</html>

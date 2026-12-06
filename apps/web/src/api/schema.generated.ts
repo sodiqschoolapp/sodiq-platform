@@ -189721,6 +189721,7 @@ export interface operations {
                 classId?: string;
                 from?: string;
                 to?: string;
+                quarter?: "current" | string;
             };
             header: {
                 "X-Branch-Id": string;
@@ -189742,6 +189743,19 @@ export interface operations {
                         from: string;
                         /** Format: date */
                         to: string;
+                        /** Format: date */
+                        today: string;
+                        /** Format: uuid */
+                        quarterId: string | null;
+                        quarters: {
+                            /** Format: uuid */
+                            id: string;
+                            number: number;
+                            /** Format: date */
+                            start: string;
+                            /** Format: date */
+                            end: string;
+                        }[];
                         classes: {
                             /** Format: uuid */
                             id: string;
@@ -191389,6 +191403,7 @@ export interface operations {
                 classId?: string;
                 date?: string;
                 own?: "true" | "false";
+                span?: "day" | "week";
             };
             header: {
                 "X-Branch-Id": string;
@@ -191531,6 +191546,105 @@ export interface operations {
                             percent: number | null;
                         } | null;
                         editsReasons: boolean;
+                        week?: {
+                            /** Format: date */
+                            from: string;
+                            /** Format: date */
+                            to: string;
+                            days: {
+                                /** Format: date */
+                                date: string;
+                                columns: {
+                                    soat: number | null;
+                                    start: number;
+                                    end: number;
+                                    /** @enum {string} */
+                                    state: "not_started" | "held" | "not_held";
+                                    now: boolean;
+                                    lessons: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        subject: {
+                                            uz: string;
+                                            ru: string;
+                                            en: string;
+                                        };
+                                        /** @enum {string} */
+                                        colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
+                                        group: string | null;
+                                        teacher: string | null;
+                                        /** @enum {string} */
+                                        state: "not_started" | "held" | "not_held";
+                                    }[];
+                                    figure: {
+                                        attended: number;
+                                        marked: number;
+                                        unmarked: number;
+                                        exempt: number;
+                                        percent: number | null;
+                                    } | null;
+                                    notEntered: string[];
+                                }[];
+                                dayFigure: {
+                                    attended: number;
+                                    marked: number;
+                                    unmarked: number;
+                                    exempt: number;
+                                    percent: number | null;
+                                } | null;
+                            }[];
+                            students: {
+                                /** Format: uuid */
+                                id: string;
+                                number: number;
+                                firstName: string;
+                                lastName: string;
+                                paternalName: string | null;
+                                days: ({
+                                    /** @enum {string} */
+                                    kind: "none";
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "not_started";
+                                    /** Format: uuid */
+                                    lessonId: string;
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "exempt";
+                                    /** Format: uuid */
+                                    lessonId: string;
+                                    /** @enum {string} */
+                                    exemption: "temporary" | "full";
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "mark";
+                                    /** Format: uuid */
+                                    lessonId: string;
+                                    mark: 0 | 1 | 2 | 3;
+                                    counted: boolean;
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "not_entered";
+                                    /** Format: uuid */
+                                    lessonId: string;
+                                    counted: boolean;
+                                })[][];
+                                week: {
+                                    attended: number;
+                                    marked: number;
+                                    unmarked: number;
+                                    exempt: number;
+                                    percent: number | null;
+                                };
+                            }[];
+                            weekFigure: {
+                                attended: number;
+                                marked: number;
+                                unmarked: number;
+                                exempt: number;
+                                percent: number | null;
+                            } | null;
+                        };
                     };
                 };
             };
