@@ -93,6 +93,10 @@ function ClassPanel({ answer }: { answer: ClassAttendance }) {
   // "2–4-soat" for consecutive soats, else "2, 4-soat"; a column with no soat by its start.
   const periods = (places: readonly number[]) => {
     const soats = places.map((place) => answer.columns[place]?.soat ?? null);
+    // Lessons with no soat of the bell schedule are named by their starts alone.
+    if (soats.some((soat) => soat === null)) {
+      return places.map((place) => coverText(answer, place)).join(', ');
+    }
     const first = soats[0];
     const last = soats[soats.length - 1];
     const run =
@@ -143,11 +147,16 @@ function ClassPanel({ answer }: { answer: ClassAttendance }) {
             return column === undefined || cell === undefined
               ? []
               : [
-                  t('home.absentToday.skippedLine', {
-                    lesson: columnName(column),
-                    subject: subjectOf(column, cell, language),
-                    time: timeText(column.start),
-                  }),
+                  column.soat === null
+                    ? t('home.absentToday.skippedAt', {
+                        subject: subjectOf(column, cell, language),
+                        time: timeText(column.start),
+                      })
+                    : t('home.absentToday.skippedLine', {
+                        lesson: columnName(column),
+                        subject: subjectOf(column, cell, language),
+                        time: timeText(column.start),
+                      }),
                 ];
           })
           .join('; '),

@@ -5178,6 +5178,7 @@ export const en = {
       wasAt_one: 'present in period {{list}}',
       wasAt_other: 'present in periods {{list}}',
       skippedLine: '{{lesson}} · {{subject}}, {{time}}',
+      skippedAt: '{{subject}}, {{time}}',
       reasonNote: '{{category}} · {{note}}',
       missing:
         '{{lesson}}, {{subject}} ({{time}}): attendance not entered yet, the list may be incomplete.',

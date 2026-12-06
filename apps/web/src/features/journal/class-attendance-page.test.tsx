@@ -411,12 +411,12 @@ describe('the Class attendance page', () => {
     it('opens a card 380 wide with a border, and keeps the navy outline on its button while it is open', async () => {
       await open(ANSWER);
       const zero = within(rowOf(ANVAR)).getAllByRole('button')[0] as HTMLElement;
-      expect(zero.className).not.toContain('outline-primary');
+      expect(zero.className).not.toContain('outline-foreground');
       fireEvent.click(zero);
       const card = await screen.findByRole('dialog');
       expect(card.className).toContain('w-[380px]');
       expect(card.className).toContain('border-border');
-      expect(zero.className).toContain('outline-primary');
+      expect(zero.className).toContain('outline-foreground');
       expect(card.querySelector('[data-day-covers] svg')).not.toBeNull();
       expect(card.querySelector('[data-day-covers]')?.className).toContain('bg-info-bg');
       // The day as words on their tints (the frames' short words).
@@ -429,7 +429,7 @@ describe('the Class attendance page', () => {
       await waitFor(() => {
         expect(screen.queryByRole('dialog')).toBeNull();
       });
-      expect(zero.className).not.toContain('outline-primary');
+      expect(zero.className).not.toContain('outline-foreground');
     });
 
     it('draws each soat with its subject colour, the caption of its groups and "now"', async () => {

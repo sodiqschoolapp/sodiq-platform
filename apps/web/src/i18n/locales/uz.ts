@@ -5228,6 +5228,7 @@ export const uz: Texts<'one' | 'other'> = {
       wasAt_one: '{{list}}-soatda bor edi',
       wasAt_other: '{{list}}-soatlarda bor edi',
       skippedLine: '{{lesson}} · {{subject}}, {{time}}',
+      skippedAt: '{{subject}}, {{time}}',
       reasonNote: '{{category}} · {{note}}',
       missing:
         '{{lesson}}, {{subject}} ({{time}}): davomat hali kiritilmagan, roʻyxat toʻliq boʻlmasligi mumkin.',

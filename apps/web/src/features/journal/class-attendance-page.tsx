@@ -243,7 +243,7 @@ function DateChoice({ date, onChange }: { date: string; onChange: (date: string)
   const shown = `${weekdayName(i18n.language, weekdayOf(date))}, ${schoolDateText(date, i18n.language)}`;
   return (
     <span
-      className={`relative flex h-10 w-[220px] items-center gap-2 rounded-lg border border-input bg-card px-3 text-sm max-sm:h-11 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring`}
+      className={`relative flex h-10 min-w-[220px] items-center gap-2 rounded-lg border border-input bg-card px-3 text-sm max-sm:h-11 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring`}
       data-class-attendance-date="true"
     >
       <CalendarMonthIcon className="size-5 shrink-0" aria-hidden="true" />
@@ -327,7 +327,8 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
   );
 
   return (
-    <div className={`${PANEL} p-0`}>
+    // The frame's panel has no padding: the table fills it (`PANEL` without its `p-6`).
+    <div className="rounded-xl bg-card">
       {answer.columns.length === 0 && (
         <p className="px-6 pt-4 text-sm text-muted-foreground">
           {t('journal.classAttendance.noLessons')}
@@ -563,7 +564,7 @@ function CellLabel({
           data-place={place}
           data-open={open ? 'true' : undefined}
           data-has-reason={hasReason ? 'true' : undefined}
-          className={`inline-flex h-6 min-w-6 cursor-pointer items-center justify-center gap-[3px] rounded-md px-1.5 text-[0.8125rem] font-semibold ${cellTint(cell)} outline-offset-2 ${open ? 'outline-2 outline-primary' : 'focus-visible:outline-2 focus-visible:outline-ring'}`}
+          className={`inline-flex h-6 min-w-6 cursor-pointer items-center justify-center gap-[3px] rounded-md px-1.5 text-[0.8125rem] font-semibold ${cellTint(cell)} outline-offset-2 ${open ? 'outline-2 outline-foreground' : 'focus-visible:outline-2 focus-visible:outline-ring'}`}
           onClick={(event) => {
             onOpen(event.currentTarget);
           }}

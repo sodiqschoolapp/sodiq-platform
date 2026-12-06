@@ -5483,6 +5483,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       wasAt_many: 'был на уроках {{list}}',
       wasAt_other: 'был на уроках {{list}}',
       skippedLine: '{{lesson}} · {{subject}}, {{time}}',
+      skippedAt: '{{subject}}, {{time}}',
       reasonNote: '{{category}} · {{note}}',
       missing:
         '{{lesson}}, {{subject}} ({{time}}): посещаемость ещё не отмечена, список может быть неполным.',

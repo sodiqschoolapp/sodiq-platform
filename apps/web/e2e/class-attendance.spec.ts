@@ -21,6 +21,12 @@ const day = (offset: number) =>
     Date.now() + offset * 86_400_000,
   );
 
+/** A screenshot for the report's comparison with the frames (task 11.51). */
+const shot = async (page: Page, name: string) => {
+  const body = await page.screenshot({ path: test.info().outputPath(`${name}.png`) });
+  await test.info().attach(name, { body, contentType: 'image/png' });
+};
+
 const noSidewaysScroll = (page: Page) =>
   page.evaluate<boolean>(
     '(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)()',
@@ -47,6 +53,7 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   await expect(rows.nth(1)).toContainText('Davronova Dilnoza');
   await expect(page.locator('[data-card="tutor-class"]')).toHaveCount(0);
   await expect(page.locator('[data-card="early-warning"]')).toHaveCount(0);
+  await shot(page, 'tutor-home-1440');
   await rows.nth(1).getByRole('button', { name: en.home.absentToday.write, exact: true }).click();
   const card = page.getByRole('dialog');
   await expect(card).toBeVisible();
@@ -54,8 +61,9 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   await card.getByRole('textbox').fill('A wedding in the family');
   await card.getByRole('button', { name: en.form.save, exact: true }).click();
   await expect(card).toHaveCount(0);
+  // Task 11.51: the category and the note, as the frame writes them.
   await expect(rows.nth(1).locator('[data-absent-reason="true"]')).toHaveText(
-    en.journal.absences.categories.family,
+    `${en.journal.absences.categories.family} · A wedding in the family`,
   );
 
   // The page, from the menu, on yesterday: one row per student, the day and its reason.
@@ -65,14 +73,19 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   const grid = page.locator('[data-class-attendance-grid]');
   await expect(grid.locator('tbody tr')).toHaveCount(3);
   const abdullayev = grid.locator('tbody tr').filter({ hasText: 'Abdullayev' });
-  await expect(abdullayev.locator('[data-day]')).toHaveText('0/2');
+  await expect(abdullayev.locator('[data-day] > div').first()).toHaveText('0/2');
   // A 0 opens the card below the cell, with the lessons the day's reason covers.
   const zero = abdullayev.locator('[data-opens-day]').first();
   await zero.click();
   await expect(card).toHaveAttribute('data-day-card', 'down');
+  // The seeded lessons have no soat of the bell schedule: named by their start (task 11.51).
   await expect(card.locator('[data-day-covers]')).toHaveText(
-    'The reason covers periods 08:00, 08:55',
+    'The reason covers the lessons at 08:00 and 08:55',
   );
+  // Task 11.51: 380 wide with a border, and the cell's button keeps its outline while it is open.
+  expect((await card.boundingBox())?.width).toBe(380);
+  await expect(zero).toHaveAttribute('data-open', 'true');
+  await shot(page, 'tutor-card-down-1440');
   await page.keyboard.press('Escape');
   await expect(card).toHaveCount(0);
   await expect(zero).toBeFocused();
@@ -106,6 +119,7 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   await zero.click();
   await expect(card).toHaveAttribute('data-day-sheet', 'true');
   expect(await noSidewaysScroll(page)).toBe(true);
+  await shot(page, 'tutor-sheet-375');
   await page.keyboard.press('Escape');
   await expect(card).toHaveCount(0);
 
@@ -115,12 +129,19 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   await signedIn(head, 'classAttendanceHeadTutor');
   await head.goto(`/journal/class-attendance?date=${day(0)}`);
   const headGrid = head.locator('[data-class-attendance-grid]');
-  await headGrid
+  // Task 11.51: the Tutor of the class is named to a reader who is not its Tutor.
+  await expect(head.getByText(/ · Tutor: /)).toBeVisible();
+  // Opened upwards, as the Head Tutor's frame draws it: the cell low in a shorter window.
+  await head.setViewportSize({ width: 1440, height: 560 });
+  const headThree = headGrid
     .locator('tbody tr')
     .filter({ hasText: 'Davronova' })
-    .locator('[data-opens-day]')
-    .click();
+    .locator('[data-opens-day]');
+  await headThree.evaluate('(element) => element.scrollIntoView({ block: "end" })');
+  await headThree.click();
   const headCard = head.getByRole('dialog');
+  await expect(headCard).toHaveAttribute('data-day-card', 'up');
+  await shot(head, 'head-tutor-card-up-1440');
   await expect(headCard.locator('[data-day-reason="read"]')).toContainText(
     en.journal.absences.categories.family,
   );
