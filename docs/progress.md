@@ -2,6 +2,18 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 6 December 2026: the Sabablar tab of Class attendance and the absences without a reason on the home (task 11.52, continued)
+
+- Built in the owner's session: the Sabablar tab (the Student absences page moved into Class attendance; its old address opens the tab), the route reading a quarter (`quarter=current` or an id; the marks of the days with a 0 or 3 only), Sabab yozish opening the day's card (`LoadedDayCard`), and the home's absences without a reason with a button to the tab.
+- Tests: `student-absences.test.ts` (a quarter: 3), `attendance.test.ts` of `packages/shared`, `class-attendance-reasons.test.tsx` (19, the moved page's tests among them), `missing-reasons.test.tsx` (5), the browser tests `attendance.spec.ts` and `class-attendance.spec.ts`.
+- Spec: `07`, Class attendance: Tabs, Sabablar; `08`, the Tutor row (owner, 6 December 2026).
+- Decided without the owner (in the pull request and on issue #42): the class choice behind Filters, the quarter above the list (the list rule of 4 December 2026); the tabs' navy line, not the frame's orange; the side panel kept for the day's record and its file beside the card; "Ochish" for a day with a reason or one the reader may not change; the home leaves out today's days and asks the route for the current quarter.
+
+The next sessions must know:
+
+- `ReasonsTab` (`class-attendance-reasons.tsx`) is the old Student absences page; `/journal/student-absences` only redirects (listed in `LEFT_OUT_PAGES` of the assistant's map).
+- `LoadedDayCard` (`class-attendance-card.tsx`) draws the day's card from anywhere that holds a class, a date and a student.
+
 ## 6 December 2026: the week of Class attendance, one menu item lit, and the owner's notes on the page (task 11.52)
 
 - Built in the owner's session: the week (`span=week` of the Class attendance route; the Kun / Hafta switch and the week grid), the menu lighting one item, the name column as wide as the names, each subject of a soat with its square, a group's name on one line, no legend line telling to click.

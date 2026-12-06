@@ -2,6 +2,17 @@
 
 The spec in `docs/spec/` was taken from the full spec document on 3 October 2026 (revision 88). Every later change to a spec file is listed here, newest first, with the date, what changed, why, and the files touched. Changes are made only with the `/spec-change` skill and the owner's approval.
 
+## 6 December 2026: the Sabablar tab of Class attendance; the absences without a reason on the Tutor's home
+
+- What changed:
+  - **Class attendance has two tabs, Davomat and Sabablar.** Sabablar is the one list of absences and their reasons, in place of the Student absences page under Journal: the days with a 0 or 3, or a reason, of the chosen classes (all of them first) in a quarter (the current one by default), oldest first, opening on the days with no reason yet; writing a reason opens the same card as Davomat; a row opens the day's record, where a file is attached. The page's old address opens this tab.
+  - **The Tutor's and the Class teacher's home** gain the absences without a reason: the earlier days of the open quarter with a 0 or 3 and no reason, oldest first, at most five, with a button to the Sabablar tab and the rest counted; shown only when there is one. Today's days stay in the list of today above it.
+- Why: the owner, 6 December 2026, in chat: a section "like Toʻldirilmagan darslar but for absences that the tutor / class teacher did not write the reason for"; then "we should just have one page / tab inside Sinf davomati by which we can open the full list … bcs homepage is not designed to be a full working space"; chosen on the design canvas (layout A), the tabs named "Davomat / Sabablar", "give spiritual VP nothing here, remove old page".
+- Not changed: the reason (one record per student and date, its categories, its file, who writes it, until the quarter closes); who reads reasons through the route (`absence_reasons`); the figures.
+- Side effect: the Vice Principal for Spiritual and Moral Education, who read the Student absences page, has no page of absences now (the owner's choice). The route reads a quarter in place of at most 31 days, reading the marks of the days with a 0 or 3 only.
+- Files: `docs/spec/07-journal.md` (Class attendance: Tabs, Sabablar), `docs/spec/08-results-rating-analytics.md` (Home pages by role: the Tutor row).
+- Task: 11.52.
+
 ## 6 December 2026: the week of Class attendance
 
 - What changed: Class attendance gains a week. A switch shows the week of the date in place of the day: the class's students of any school day of the week in rows, the school days in columns (the days the branch works, and another day only when the class has a lesson on it), one small square per lesson with its mark, each row ending with the week's lessons attended out of the lessons marked, each day's foot the class's day. Marks only; a day's name opens that day, a 0 or 3 the card of its day.

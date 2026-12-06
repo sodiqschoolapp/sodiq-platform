@@ -53,6 +53,10 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   await expect(rows.nth(1)).toContainText('Davronova Dilnoza');
   await expect(page.locator('[data-card="tutor-class"]')).toHaveCount(0);
   await expect(page.locator('[data-card="early-warning"]')).toHaveCount(0);
+  // Task 11.52: yesterday's absences have no reason yet: the section under today's list.
+  const missing = page.locator('[data-missing-reasons]');
+  await expect(missing.getByRole('heading', { name: en.home.missingReasons.title })).toBeVisible();
+  await expect(missing.locator(`[data-missing-day="${day(-1)}"]`)).toHaveCount(2);
   await shot(page, 'tutor-home-1440');
   await rows.nth(1).getByRole('button', { name: en.home.absentToday.write, exact: true }).click();
   const card = page.getByRole('dialog');
