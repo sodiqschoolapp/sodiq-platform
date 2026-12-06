@@ -1,9 +1,17 @@
-import type { ClassAttendance, ClassAttendanceStudent } from '@sodiq/shared';
+import {
+  listName,
+  PERMISSIONS,
+  permits,
+  type ClassAttendance,
+  type ClassAttendanceCell,
+  type ClassAttendanceColumn,
+  type ClassAttendanceStudent,
+} from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DateField, SelectField } from '@/components/field';
+import { Link } from '@tanstack/react-router';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -16,7 +24,10 @@ import { PageLink } from '@/components/page-links';
 import { EmptyState, ErrorState, LoadingOutline } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { PANEL } from '@/components/ui/control';
+import { DateField, SelectField } from '@/components/field';
 import { useMayView, useView } from '@/features/access/use-view';
+import { SubjectSwatch } from '@/features/setup/subject-colour';
+import { schoolDateText, weekdayName } from '@/lib/dates';
 import {
   DayCard,
   cellText,
@@ -28,8 +39,9 @@ import {
   useReadAgainOnActivity,
   soatOf,
   studentNameOf,
-  useCellWord,
+  useShortWord,
 } from './class-attendance-card';
+import { weekdayOf } from './journal-grid';
 import { classAttendanceQuery } from './journal-api';
 
 /** The address of the page: the class and the date the server reads. */
@@ -79,6 +91,27 @@ export function ClassAttendancePage(): React.JSX.Element {
   }, [query]);
   useReadAgainOnActivity(data !== undefined && data.date === data.today, readAgain);
 
+  // Task 11.51 (the design file, Header): " · tyutor: <name>" for a reader who is not the class's
+  // Tutor; the words of 11.47 (Class teacher for grades 0–4, "acting" while one acts).
+  const headerFact = (answer: ClassAttendance): string => {
+    const fact = t('journal.classAttendance.students', {
+      class: answer.className ?? '',
+      count: answer.students.length,
+    });
+    if (answer.readerIsTutor) return fact;
+    const post = answer.grade !== null && answer.grade <= 4 ? 'classTeacher' : 'tutor';
+    const tutor =
+      answer.tutor === null
+        ? t(`journal.classAttendance.tutorWords.none_${post}`)
+        : t('journal.classAttendance.tutorNamed', {
+            word: t(
+              `journal.classAttendance.tutorWords.${answer.tutor.kind === 'acting' ? `acting_${post}` : post}` as 'journal.classAttendance.tutorWords.tutor',
+            ),
+            name: listName({ firstName: answer.tutor.firstName, lastName: answer.tutor.lastName }),
+          });
+    return t('journal.classAttendance.withTutor', { fact, tutor });
+  };
+
   const go = (next: ClassAttendanceSearch) => {
     void navigate({
       to: '/journal/class-attendance',
@@ -100,14 +133,7 @@ export function ClassAttendancePage(): React.JSX.Element {
       <PageHeader
         title={t('journal.classAttendance.title')}
         breadcrumbs={[{ label: t('home.title'), to: '/' }]}
-        {...(data?.className === null || data === undefined
-          ? {}
-          : {
-              fact: t('journal.classAttendance.students', {
-                class: data.className,
-                count: data.students.length,
-              }),
-            })}
+        {...(data?.className === null || data === undefined ? {} : { fact: headerFact(data) })}
         related={
           <>
             {readsReasons && (
@@ -143,10 +169,11 @@ export function ClassAttendancePage(): React.JSX.Element {
         </div>
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-          <div className="flex flex-wrap items-end gap-3" data-class-attendance-controls="true">
-            <div className="w-full sm:w-56">
+          <div className="flex flex-wrap items-center gap-3" data-class-attendance-controls="true">
+            <div className="w-full sm:w-[180px]">
               <SelectField
                 label={t('journal.classAttendance.class')}
+                labelHidden
                 value={data.classId ?? ''}
                 options={data.classes.map((one) => ({ value: one.id, label: one.name }))}
                 onChange={(event) => {
@@ -157,9 +184,9 @@ export function ClassAttendancePage(): React.JSX.Element {
                 }}
               />
             </div>
-            <div className="flex flex-wrap items-end gap-2">
+            <div className="flex flex-wrap items-center gap-1">
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="icon"
                 aria-label={t('journal.classAttendance.previousDay')}
                 onClick={() => {
@@ -168,17 +195,14 @@ export function ClassAttendancePage(): React.JSX.Element {
               >
                 <ChevronLeftIcon />
               </Button>
-              <div className="w-40">
-                <DateField
-                  label={t('journal.classAttendance.date')}
-                  value={data.date}
-                  onChange={(event) => {
-                    if (DATE.test(event.target.value)) dateTo(event.target.value);
-                  }}
-                />
-              </div>
+              <DateChoice
+                date={data.date}
+                onChange={(date) => {
+                  dateTo(date);
+                }}
+              />
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="icon"
                 aria-label={t('journal.classAttendance.nextDay')}
                 onClick={() => {
@@ -188,7 +212,7 @@ export function ClassAttendancePage(): React.JSX.Element {
                 <ChevronRightIcon />
               </Button>
               <Button
-                variant="secondary"
+                variant="ghost"
                 disabled={data.date === data.today}
                 onClick={() => {
                   dateTo(data.today);
@@ -199,18 +223,77 @@ export function ClassAttendancePage(): React.JSX.Element {
             </div>
           </div>
           <AttendanceGrid answer={data} />
+          {data.students.length > 0 && <Legend />}
         </div>
       )}
     </section>
   );
 }
 
+/**
+ * The date of the toolbar (frame A: 220 wide, `calendar_month`, "Dushanba, 7-dekabr 2026"): the
+ * weekday and the date in the person's language over the browser's own date input, which opens
+ * on a click (decision 10 of pull request #44: no date-picker library).
+ */
+function DateChoice({ date, onChange }: { date: string; onChange: (date: string) => void }) {
+  const { t, i18n } = useTranslation();
+  const shown = `${weekdayName(i18n.language, weekdayOf(date))}, ${schoolDateText(date, i18n.language)}`;
+  return (
+    <span
+      className={`relative flex h-10 min-w-[220px] items-center gap-2 rounded-lg border border-input bg-card px-3 text-sm max-sm:h-11 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring`}
+      data-class-attendance-date="true"
+    >
+      <CalendarMonthIcon className="size-5 shrink-0" aria-hidden="true" />
+      <span className="truncate" aria-hidden="true">
+        {shown}
+      </span>
+      <DateField
+        label={t('journal.classAttendance.date')}
+        labelHidden
+        value={date}
+        className="absolute inset-0 h-full cursor-pointer opacity-0"
+        onClick={(event) => {
+          try {
+            event.currentTarget.showPicker();
+          } catch {
+            // A browser without `showPicker` opens its own way.
+          }
+        }}
+        onChange={(event) => {
+          if (DATE.test(event.target.value)) onChange(event.target.value);
+        }}
+      />
+    </span>
+  );
+}
+
+/** The grid's width (frame A): № 40, the name 220, each soat at least 100, Kun 120; at least 960. */
+const gridWidth = (count: number) => ({ minWidth: Math.max(960, 380 + 100 * count) });
+
+/** The head cell's caption: the groups, the second subject of a mixed soat, else the teacher. */
+function useHeadCaption(): (column: ClassAttendanceColumn) => string {
+  const { t, i18n } = useTranslation();
+  const language = languageOf(i18n.language);
+  return (column) => {
+    const [first, ...rest] = column.lessons;
+    if (first === undefined) return '';
+    if (rest.length === 0) return first.group ?? first.teacher ?? '';
+    const other = rest.find((one) => one.subject[language] !== first.subject[language]);
+    if (other !== undefined) return other.subject[language];
+    return t('journal.classAttendance.groups', { count: column.lessons.length });
+  };
+}
+
 /** The grid of frame A, in a white panel that scrolls sideways inside itself. */
 function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
   const { t, i18n } = useTranslation();
   const language = languageOf(i18n.language);
-  const word = useCellWord();
+  const shortWord = useShortWord();
   const columnName = useColumnName();
+  const caption = useHeadCaption();
+  const { role } = useView();
+  // The name opens the student's record where the chosen role reads students (the server scopes it).
+  const opensRecord = role !== null && permits(PERMISSIONS, role, 'students', 'view');
   const [open, setOpen] = useState<{ student: string; anchor: HTMLElement } | null>(null);
   const close = useCallback(() => {
     setOpen(null);
@@ -231,54 +314,72 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
       ? null
       : t(`journal.absences.categories.${student.reason.category}`);
   const openStudent = answer.students.find((one) => one.id === open?.student);
+  const nowTint = (column: ClassAttendanceColumn) => (column.now ? 'bg-today' : '');
 
   return (
-    <div className={`${PANEL} p-0`}>
+    // The frame's panel has no padding: the table fills it (`PANEL` without its `p-6`).
+    <div className="rounded-xl bg-card">
       {answer.columns.length === 0 && (
         <p className="px-6 pt-4 text-sm text-muted-foreground">
           {t('journal.classAttendance.noLessons')}
         </p>
       )}
-      <div className="overflow-x-auto" data-class-attendance-grid="true">
-        <table className="w-full border-collapse text-sm">
+      <div className="overflow-x-auto rounded-xl" data-class-attendance-grid="true">
+        <table
+          className="w-full table-fixed border-collapse text-left"
+          style={gridWidth(answer.columns.length)}
+        >
+          <colgroup>
+            <col className="w-10" />
+            <col className="w-[220px]" />
+            {answer.columns.map((column) => (
+              <col key={column.start} />
+            ))}
+            <col className="w-[120px]" />
+          </colgroup>
           <thead>
-            <tr className="bg-muted align-top">
-              <th scope="col" className="sticky left-0 z-10 bg-muted px-3 py-2 text-left">
+            <tr className="border-b border-border bg-muted align-top text-[0.8125rem]/[1.125rem]">
+              <th
+                scope="col"
+                className="sticky left-0 z-10 bg-muted px-2.5 py-3 font-normal text-muted-foreground"
+              >
                 {t('journal.classAttendance.number')}
               </th>
-              <th scope="col" className="sticky left-10 z-10 min-w-44 bg-muted px-3 py-2 text-left">
+              <th scope="col" className="sticky left-10 z-10 bg-muted px-2.5 py-3 font-semibold">
                 {t('journal.classAttendance.student')}
               </th>
               {answer.columns.map((column, index) => {
-                const groups = column.lessons.filter((one) => one.group !== null).length;
                 const first = column.lessons[0];
                 return (
                   <th
-                    key={column.start}
                     scope="col"
+                    key={column.start}
                     data-column-soat={soatOf(column, index)}
-                    className={`min-w-28 px-3 py-2 text-left font-semibold ${column.now ? 'bg-accent' : ''}`}
+                    data-column-now={column.now ? 'true' : undefined}
+                    className={`border-l border-border p-2.5 font-normal ${column.now ? 'bg-today' : 'bg-muted'}`}
                   >
-                    <div>
-                      {column.now
-                        ? t('journal.classAttendance.withNow', { name: columnName(column) })
-                        : columnName(column)}
+                    <div className="font-bold">
+                      {columnName(column)}
+                      {column.now && (
+                        <span className="font-semibold">
+                          {' '}
+                          {t('journal.classAttendance.nowMark')}
+                        </span>
+                      )}
                     </div>
-                    <div className="font-normal text-muted-foreground">{columnTime(column)}</div>
-                    <div className="font-normal">{first?.subject[language] ?? ''}</div>
-                    <div className="font-normal text-muted-foreground">
-                      {groups > 1
-                        ? t('journal.classAttendance.groups', { count: groups })
-                        : (first?.group ?? first?.teacher ?? '')}
-                    </div>
+                    <div className="text-muted-foreground">{columnTime(column)}</div>
+                    {first !== undefined && (
+                      <div className="mt-1 flex items-center gap-1.5 font-semibold">
+                        <SubjectSwatch colour={first.colour} className="size-2.5 rounded-[2px]" />
+                        {first.subject[language]}
+                      </div>
+                    )}
+                    <div className="text-muted-foreground">{caption(column)}</div>
                   </th>
                 );
               })}
-              <th scope="col" className="px-3 py-2 text-left">
+              <th scope="col" className="border-l border-border px-2.5 py-3 font-semibold">
                 {t('journal.classAttendance.day')}
-              </th>
-              <th scope="col" className="min-w-40 px-3 py-2 text-left">
-                {t('journal.classAttendance.reason')}
               </th>
             </tr>
           </thead>
@@ -286,141 +387,129 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
             {answer.students.map((student) => {
               const problem = student.covers.length > 0;
               const reason = reasonText(student);
+              const name = studentNameOf(student);
               return (
-                <tr key={student.id} className="border-t border-border" data-student={student.id}>
-                  <td className="sticky left-0 z-10 bg-card px-3 py-2 tabular-nums">
+                <tr
+                  key={student.id}
+                  className="border-b border-border text-sm"
+                  data-student={student.id}
+                >
+                  <td className="sticky left-0 z-10 bg-card px-2.5 py-2 text-[0.8125rem]/[1.125rem] text-muted-foreground tabular-nums">
                     {student.number}
                   </td>
-                  <th
-                    scope="row"
-                    className="sticky left-10 z-10 bg-card px-3 py-2 text-left font-semibold"
-                  >
-                    {studentNameOf(student)}
+                  <th scope="row" className="sticky left-10 z-10 bg-card px-2.5 py-2 font-normal">
+                    {opensRecord ? (
+                      <Link
+                        to="/people/students"
+                        search={{ open: student.id }}
+                        className="font-semibold text-link underline-offset-4 hover:underline"
+                      >
+                        {name}
+                      </Link>
+                    ) : (
+                      <span className="font-semibold">{name}</span>
+                    )}
+                    {student.exemption !== null && (
+                      <span
+                        className="block text-xs text-muted-foreground"
+                        data-student-exemption={student.exemption}
+                      >
+                        {student.exemption === 'exempt'
+                          ? answer.date === answer.today
+                            ? t('journal.classAttendance.exemptToday')
+                            : t('journal.classAttendance.exemptOnDay')
+                          : t('journal.classAttendance.backToday')}
+                      </span>
+                    )}
                   </th>
                   {answer.columns.map((column, index) => {
                     const cell = student.cells[index] ?? { kind: 'none' as const };
-                    const text = cellText(cell);
-                    const group =
-                      cell.kind === 'none' || column.lessons.length < 2
-                        ? null
-                        : (column.lessons.find((one) => one.id === cell.lessonId)?.group ?? null);
-                    const label = t('journal.classAttendance.cellLabel', {
-                      name: studentNameOf(student),
-                      lesson: columnName(column),
-                      word: word(cell),
-                      reason:
-                        reason === null
-                          ? t('journal.classAttendance.reasonMissing')
-                          : t('journal.classAttendance.reasonGiven', { category: reason }),
-                    });
                     return (
                       <td
                         key={column.start}
-                        className={`px-3 py-2 ${column.now ? 'bg-accent/40' : ''}`}
+                        className={`border-l border-border px-2.5 py-1.5 ${nowTint(column)}`}
                         data-cell={cell.kind}
                       >
-                        <span className="inline-flex items-center gap-1.5">
-                          {opensReason(cell) ? (
-                            <button
-                              type="button"
-                              aria-label={label}
-                              aria-haspopup="dialog"
-                              aria-expanded={open?.student === student.id}
-                              data-opens-day="true"
-                              data-has-reason={reason !== null ? 'true' : undefined}
-                              className={`inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-md px-1.5 font-semibold ${cellTint(cell)} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
-                              onClick={(event) => {
-                                setOpen({ student: student.id, anchor: event.currentTarget });
-                              }}
-                            >
-                              {text}
-                              {reason !== null && (
-                                <DescriptionIcon className="size-3.5" aria-hidden="true" />
-                              )}
-                            </button>
-                          ) : text === '' ? null : (
-                            <span
-                              className={`inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1.5 ${cellTint(cell)}`}
-                              title={word(cell)}
-                            >
-                              {text}
-                            </span>
-                          )}
-                          {group !== null && (
-                            <span className="text-xs text-muted-foreground">{group}</span>
-                          )}
+                        <span className="flex items-center gap-1.5">
+                          <CellLabel
+                            cell={cell}
+                            column={column}
+                            open={
+                              open?.student === student.id &&
+                              open.anchor.dataset.place === String(index)
+                            }
+                            place={index}
+                            labelValues={{
+                              name,
+                              lesson: columnName(column),
+                              word: shortWord(cell),
+                              reason:
+                                reason === null
+                                  ? t('journal.classAttendance.reasonMissing')
+                                  : t('journal.classAttendance.reasonGiven', { category: reason }),
+                            }}
+                            title={shortWord(cell)}
+                            hasReason={reason !== null}
+                            onOpen={(anchor) => {
+                              setOpen({ student: student.id, anchor });
+                            }}
+                          />
                         </span>
                       </td>
                     );
                   })}
-                  <td
-                    className={`px-3 py-2 tabular-nums ${problem ? 'font-semibold text-destructive' : ''}`}
-                    data-day="true"
-                  >
-                    {student.day.marked === 0
-                      ? null
-                      : t('journal.classAttendance.dayValue', {
+                  <td className="border-l border-border px-2.5 py-2" data-day="true">
+                    {student.day.marked > 0 && (
+                      <div
+                        className={`font-semibold tabular-nums ${problem ? 'text-destructive' : ''}`}
+                      >
+                        {t('journal.classAttendance.dayValue', {
                           attended: student.day.attended,
                           marked: student.day.marked,
                         })}
-                  </td>
-                  <td className="px-3 py-2" data-reason="true">
-                    {reason !== null ? (
-                      <span className="text-muted-foreground">{reason}</span>
-                    ) : problem ? (
-                      <span className="font-semibold text-warning">
-                        {t('journal.classAttendance.noReason')}
-                      </span>
-                    ) : null}
+                      </div>
+                    )}
+                    {problem && (
+                      <div
+                        className={`text-xs ${reason === null ? 'font-semibold text-warning' : 'text-muted-foreground'}`}
+                        data-reason={reason === null ? 'none' : 'given'}
+                      >
+                        {reason ?? t('journal.classAttendance.noReason')}
+                      </div>
+                    )}
                   </td>
                 </tr>
               );
             })}
           </tbody>
           <tfoot>
-            <tr className="border-t border-border bg-muted">
-              <th
-                scope="row"
-                colSpan={2}
-                className="sticky left-0 z-10 bg-muted px-3 py-2 text-left"
-              >
+            <tr className="bg-muted text-[0.8125rem]/[1.125rem] font-semibold">
+              <td className="sticky left-0 z-10 bg-muted" />
+              <th scope="row" className="sticky left-10 z-10 bg-muted p-2.5">
                 {t('journal.classAttendance.total')}
               </th>
               {answer.columns.map((column) => (
-                <td key={column.start} className="px-3 py-2" data-footer="true">
-                  {column.state === 'not_started' ? (
-                    <span className="text-muted-foreground">
-                      {t('journal.classAttendance.notStarted')}
-                    </span>
-                  ) : column.state === 'not_held' ? (
-                    <span className="text-muted-foreground">
-                      {t('journal.classAttendance.notHeld')}
-                    </span>
-                  ) : (
-                    <span className="grid">
-                      {column.figure !== null && column.figure.marked > 0 && (
-                        <span>
-                          {t('journal.classAttendance.came', {
-                            attended: column.figure.attended,
-                            marked: column.figure.marked,
-                          })}
-                        </span>
-                      )}
-                      {column.notEntered.length > 0 && (
-                        <span className="font-semibold text-warning">
-                          {t('journal.classAttendance.notEntered')}
-                        </span>
-                      )}
-                    </span>
-                  )}
+                <td
+                  key={column.start}
+                  className={`border-l border-border p-2.5 ${column.now ? 'bg-today' : ''}`}
+                  data-footer="true"
+                >
+                  <FootText column={column} />
                 </td>
               ))}
-              <td colSpan={2} />
+              <td className="border-l border-border p-2.5 tabular-nums" data-day-total="true">
+                {/* The class's day from the server (`dailyAttendance`), never added up here. */}
+                {answer.dayFigure !== null &&
+                  answer.dayFigure.marked > 0 &&
+                  t('journal.classAttendance.dayValue', {
+                    attended: answer.dayFigure.attended,
+                    marked: answer.dayFigure.marked,
+                  })}
+              </td>
             </tr>
           </tfoot>
         </table>
       </div>
-      <Legend />
       {open !== null && openStudent !== undefined && (
         <DayCard answer={answer} student={openStudent} anchor={open.anchor} onClose={close} />
       )}
@@ -428,7 +517,96 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
   );
 }
 
-/** The legend under the grid (frame A). */
+/**
+ * A cell's label (frame A): the digit on its status tint, 24 high; a 0 or 3 is the button itself,
+ * with the 14 px document icon when a reason covers it, and keeps a 2 px navy outline while its
+ * card is open; the group of a parallel lesson as a 12 px caption after it.
+ */
+function CellLabel({
+  cell,
+  column,
+  open,
+  place,
+  labelValues,
+  title,
+  hasReason,
+  onOpen,
+}: {
+  cell: ClassAttendanceCell;
+  column: ClassAttendanceColumn;
+  open: boolean;
+  place: number;
+  /** The words of the button's name: "<name>, <n>-soat: Kelmadi. Sabab: Kasallik". */
+  labelValues: { name: string; lesson: string; word: string; reason: string };
+  title: string;
+  hasReason: boolean;
+  onOpen: (anchor: HTMLElement) => void;
+}) {
+  const { t } = useTranslation();
+  const text = cellText(cell);
+  const group =
+    cell.kind === 'none' || column.lessons.length < 2
+      ? null
+      : (column.lessons.find((one) => one.id === cell.lessonId)?.group ?? null);
+  return (
+    <>
+      {opensReason(cell) ? (
+        <button
+          type="button"
+          aria-label={t('journal.classAttendance.cellLabel', labelValues)}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          data-opens-day="true"
+          data-place={place}
+          data-open={open ? 'true' : undefined}
+          data-has-reason={hasReason ? 'true' : undefined}
+          className={`inline-flex h-6 min-w-6 cursor-pointer items-center justify-center gap-[3px] rounded-md px-1.5 text-[0.8125rem] font-semibold ${cellTint(cell)} outline-offset-2 ${open ? 'outline-2 outline-foreground' : 'focus-visible:outline-2 focus-visible:outline-ring'}`}
+          onClick={(event) => {
+            onOpen(event.currentTarget);
+          }}
+        >
+          {text}
+          {hasReason && <DescriptionIcon className="size-3.5" aria-hidden="true" />}
+        </button>
+      ) : text === '' ? null : (
+        <span
+          className={`inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1.5 text-[0.8125rem] font-semibold ${cellTint(cell)}`}
+          title={title}
+        >
+          {text}
+        </span>
+      )}
+      {group !== null && <span className="text-xs text-muted-foreground">{group}</span>}
+    </>
+  );
+}
+
+/** The foot of a column: attended of marked, "Not entered", "Now" for the lesson now. */
+function FootText({ column }: { column: ClassAttendanceColumn }) {
+  const { t } = useTranslation();
+  if (column.now) return <span>{t('journal.classAttendance.foot.now')}</span>;
+  if (column.state === 'not_started') return null;
+  if (column.state === 'not_held') {
+    return <span className="text-muted-foreground">{t('journal.classAttendance.notHeld')}</span>;
+  }
+  return (
+    <span className="grid">
+      {column.figure !== null && column.figure.marked > 0 && (
+        <span>
+          {t('journal.classAttendance.came', {
+            attended: column.figure.attended,
+            marked: column.figure.marked,
+          })}
+        </span>
+      )}
+      {column.notEntered.length > 0 && (
+        <span className="text-warning">{t('journal.classAttendance.notEntered')}</span>
+      )}
+    </span>
+  );
+}
+
+/** The legend under the panel (frame A), a caption line of labels and words. */
 function Legend() {
   const { t } = useTranslation();
   const items: [string, string, string][] = [
@@ -436,31 +614,37 @@ function Legend() {
     ['2', 'bg-warning-bg text-warning', t('journal.classAttendance.legend.late')],
     ['0', 'bg-destructive-bg text-destructive', t('journal.classAttendance.legend.absent')],
     ['3', 'bg-destructive-bg text-destructive', t('journal.classAttendance.legend.skipped')],
-    ['4 5', 'bg-muted text-muted-foreground', t('journal.classAttendance.legend.exempt')],
-    ['–', 'text-muted-foreground', t('journal.classAttendance.legend.notEntered')],
   ];
+  const label =
+    'inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1.5 font-semibold';
   return (
-    <div className="grid gap-2 border-t border-border px-6 py-4 text-sm" data-legend="true">
-      <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        {items.map(([mark, tint, text]) => (
-          <li key={mark} className="inline-flex items-center gap-1.5">
-            <span
-              className={`inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1.5 font-semibold ${tint}`}
-            >
-              {mark}
-            </span>
-            {text}
-          </li>
-        ))}
-        <li className="inline-flex items-center gap-1.5">
-          <span className="inline-flex h-6 items-center gap-0.5 rounded-md bg-destructive-bg px-1.5 font-semibold text-destructive">
-            0
-            <DescriptionIcon className="size-3.5" aria-hidden="true" />
-          </span>
-          {t('journal.classAttendance.legend.reasonGiven')}
+    <ul
+      className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.8125rem]/[1.125rem] text-muted-foreground"
+      data-legend="true"
+    >
+      {items.map(([mark, tint, text]) => (
+        <li key={mark} className="inline-flex items-center gap-1.5">
+          <span className={`${label} ${tint === '' ? 'text-foreground' : tint}`}>{mark}</span>
+          {text}
         </li>
-      </ul>
-      <p className="text-muted-foreground">{t('journal.classAttendance.legend.day')}</p>
-    </div>
+      ))}
+      <li className="inline-flex items-center gap-1.5">
+        <span className={`${label} gap-[3px] bg-destructive-bg text-destructive`}>
+          0
+          <DescriptionIcon className="size-3.5" aria-hidden="true" />
+        </span>
+        {t('journal.classAttendance.legend.reasonGiven')}
+      </li>
+      <li className="inline-flex items-center gap-1.5">
+        <span className={`${label} bg-muted text-muted-foreground`}>4</span>
+        {t('journal.classAttendance.legend.exempt')}
+      </li>
+      <li className="inline-flex items-center gap-1.5">
+        <span className={label}>–</span>
+        {t('journal.classAttendance.legend.notEntered')}
+      </li>
+      <li>{t('journal.classAttendance.legend.day')}</li>
+      <li data-legend-click="true">{t('journal.classAttendance.legend.click')}</li>
+    </ul>
   );
 }

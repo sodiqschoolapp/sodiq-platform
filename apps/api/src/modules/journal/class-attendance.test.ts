@@ -6,6 +6,7 @@ import {
   type ClassAttendanceCell,
   type ExemptionCreate,
 } from '@sodiq/shared';
+import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import type { Response } from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -113,7 +114,13 @@ describe('the Class attendance page', () => {
   async function tutorOf(
     branch: string,
     classId: string,
-    input: { kind?: 'tutor' | 'acting'; from?: Date; until?: Date } = {},
+    input: {
+      kind?: 'tutor' | 'acting';
+      from?: Date;
+      until?: Date;
+      first?: string;
+      last?: string;
+    } = {},
   ): Promise<Browser & { assignment: string }> {
     const browser = await account();
     const assignment = await t.kit.giveRole(browser.account.id, {
@@ -121,7 +128,11 @@ describe('the Class attendance page', () => {
       branchId: branch,
       validFrom: new Date('2026-09-01T00:00:00+05:00'),
     });
-    await load.classes.person(branch, ['uz'], { accountId: browser.account.id });
+    await load.classes.person(branch, ['uz'], {
+      accountId: browser.account.id,
+      ...(input.first === undefined ? {} : { first: input.first }),
+      ...(input.last === undefined ? {} : { last: input.last }),
+    });
     await load.classes.tutorRow(branch, classId, assignment.id, {
       ...(input.kind === undefined ? {} : { kind: input.kind }),
       ...(input.from === undefined ? {} : { from: input.from }),
@@ -471,6 +482,12 @@ describe('the Class attendance page', () => {
       expect(answer.columns[columnOf(answer, 2)]?.figure).toBeNull();
     });
 
+    it('gives the class’s day under Kun from `dailyAttendance` over every student’s counted cells (task 11.51)', () => {
+      // Soat 1: Anvar 0, Botir 1, Charos 3, Dilnoza not entered, Erkin exempt; soat 3: Anvar 3,
+      // Botir 2, Charos 1, Dilnoza 0. The not-held soat 2 and the lesson not started count nothing.
+      expect(answer.dayFigure).toMatchObject({ attended: 3, marked: 7, unmarked: 1, exempt: 1 });
+    });
+
     it('lists in "covers" the columns of the day’s 0 and 3 cells', () => {
       const covers = Object.fromEntries(answer.students.map((one) => [one.id, one.covers]));
       const [one, three] = [columnOf(answer, 1), columnOf(answer, 3)];
@@ -782,6 +799,263 @@ describe('the Class attendance page', () => {
         },
         '2026-11-10T10:00:00+05:00',
       );
+    });
+  });
+
+  // Task 11.51: the Tutor named in the header, and the exemption beside the name.
+  describe('the Tutor of the date and the marks beside the names (task 11.51)', () => {
+    const headTutor = async (branch: string) => {
+      const browser = await account();
+      await t.kit.giveRole(browser.account.id, {
+        role: 'head_tutor',
+        branchId: branch,
+        validFrom: new Date('2026-09-01T00:00:00+05:00'),
+      });
+      return browser;
+    };
+
+    it('names the Tutor row in force at the clock for today and at the end of another date, the acting one first', async () => {
+      const s = await publishedScene(t, load, { graded: true, grade: 7 });
+      // A handover in the middle of today at 09:00; the clock reads 10:00.
+      const handover = new Date('2026-10-26T09:00:00+05:00');
+      const earlier = await tutorOf(s.branch, s.classId, {
+        until: handover,
+        first: 'Aziza',
+        last: 'Oldingi',
+      });
+      const next = await tutorOf(s.branch, s.classId, {
+        from: handover,
+        first: 'Bahrom',
+        last: 'Keyingi',
+      });
+      const head = await headTutor(s.branch);
+      await as(s.branch, head, [], async ({ get }) => {
+        const today = read(await get(`${PAGE}?classId=${s.classId}`));
+        expect(today.grade).toBe(7);
+        expect(today.tutor).toEqual({ firstName: 'Bahrom', lastName: 'Keyingi', kind: 'tutor' });
+        expect(today.readerIsTutor).toBe(false);
+        const before = read(await get(`${PAGE}?classId=${s.classId}&date=2026-10-25`));
+        expect(before.tutor).toEqual({ firstName: 'Aziza', lastName: 'Oldingi', kind: 'tutor' });
+        // A class with no Tutor row.
+        expect(read(await get(`${PAGE}?classId=${s.otherClass}`)).tutor).toBeNull();
+      });
+      // Before the handover on the same day, the earlier Tutor.
+      await as(
+        s.branch,
+        head,
+        [],
+        async ({ get }) => {
+          expect(read(await get(`${PAGE}?classId=${s.classId}`)).tutor?.lastName).toBe('Oldingi');
+        },
+        '2026-10-26T08:30:00+05:00',
+      );
+      // The Tutor reads own class today: no name; a date before the row began: the Tutor of then.
+      await as(s.branch, next, [], async ({ get }) => {
+        expect(read(await get(PAGE)).readerIsTutor).toBe(true);
+        const earlier = read(await get(`${PAGE}?date=2026-10-25`));
+        expect(earlier.readerIsTutor).toBe(false);
+        expect(earlier.tutor?.lastName).toBe('Oldingi');
+      });
+      // An acting Tutor from today: named first, with the kind; both row holders are its Tutor.
+      const acting = await tutorOf(s.branch, s.classId, {
+        kind: 'acting',
+        from: new Date('2026-10-26T00:00:00+05:00'),
+        until: new Date('2026-10-28T00:00:00+05:00'),
+        first: 'Dilfuza',
+        last: 'Vaqtincha',
+      });
+      await as(s.branch, head, [], async ({ get }) => {
+        const answer = read(await get(`${PAGE}?classId=${s.classId}`));
+        expect(answer.tutor).toEqual({
+          firstName: 'Dilfuza',
+          lastName: 'Vaqtincha',
+          kind: 'acting',
+        });
+        expect(answer.readerIsTutor).toBe(false);
+      });
+      // A Tutor who is the Head Tutor too is its Tutor through the Tutor assignment; the Tutor whose
+      // row ended at 09:00 today, reading as Head Tutor with the Tutor assignment still current, is not.
+      await as(s.branch, next, [{ role: 'head_tutor', branchId: s.branch }], async ({ get }) => {
+        expect(read(await get(`${PAGE}?classId=${s.classId}`)).readerIsTutor).toBe(true);
+      });
+      await as(s.branch, earlier, [{ role: 'head_tutor', branchId: s.branch }], async ({ get }) => {
+        expect(read(await get(`${PAGE}?classId=${s.classId}`)).readerIsTutor).toBe(false);
+        expect(read(await get(`${PAGE}?classId=${s.classId}&date=2026-10-25`)).readerIsTutor).toBe(
+          true,
+        );
+      });
+      for (const holder of [acting, next]) {
+        await as(s.branch, holder, [], async ({ get }) => {
+          expect(read(await get(`${PAGE}?classId=${s.classId}`)).readerIsTutor).toBe(true);
+        });
+      }
+    });
+
+    it('counts the Class teacher of a grade 0–4 class as its Tutor', async () => {
+      const s = await publishedScene(t, load, { graded: true, grade: 3 });
+      const teacher = await tutorOf(s.branch, s.classId, { first: 'Gulnora', last: 'Sinfiy' });
+      await as(s.branch, teacher, [], async ({ get }) => {
+        const own = read(await get(PAGE));
+        expect(own.readerIsTutor).toBe(true);
+        expect(own.grade).toBe(3);
+      });
+      await as(s.branch, await headTutor(s.branch), [], async ({ get }) => {
+        const answer = read(await get(`${PAGE}?classId=${s.classId}`));
+        expect(answer.readerIsTutor).toBe(false);
+        expect(answer.tutor).toEqual({ firstName: 'Gulnora', lastName: 'Sinfiy', kind: 'tutor' });
+      });
+    });
+
+    it('marks a student exempt that day (any exemption covering it) or back from one that ended the day before', async () => {
+      const s = await publishedScene(t, load, { graded: true, grade: 7 });
+      const elsewhere = await publishedScene(t, load, { graded: true, grade: 7 });
+      const ids: Record<string, string> = {};
+      for (const name of [
+        'Full',
+        'Subject',
+        'Slot',
+        'Back',
+        'Both',
+        'Voided',
+        'Earlier',
+        'Elsewhere',
+        'None',
+      ]) {
+        ids[name] = await student(s.branch, s.classId, name);
+      }
+      const granter = await load.classes.account();
+      type Row = {
+        student: string;
+        from: string;
+        to: string;
+        kind?: 'full' | 'temporary';
+        subject?: string;
+        slot?: boolean;
+        voided?: boolean;
+        branch?: string;
+        year?: string;
+      };
+      const rows: Row[] = [
+        { student: ids.Full ?? '', from: '2026-10-20', to: '2026-10-30' },
+        { student: ids.Subject ?? '', from: DAY, to: DAY, subject: s.subject },
+        { student: ids.Slot ?? '', from: DAY, to: DAY, kind: 'temporary', slot: true },
+        { student: ids.Back ?? '', from: '2026-10-19', to: '2026-10-25' },
+        { student: ids.Both ?? '', from: '2026-10-19', to: '2026-10-25' },
+        { student: ids.Both ?? '', from: DAY, to: '2026-10-27' },
+        { student: ids.Voided ?? '', from: '2026-10-20', to: '2026-10-30', voided: true },
+        { student: ids.Earlier ?? '', from: '2026-10-19', to: '2026-10-24' },
+        {
+          student: ids.Elsewhere ?? '',
+          from: '2026-10-20',
+          to: '2026-10-30',
+          branch: elsewhere.branch,
+          year: elsewhere.year,
+        },
+      ];
+      await t.database.migrator.transaction().execute(async (transaction) => {
+        // The exemption trigger reads the moment of the transaction (`class_tutors_moment`).
+        await sql`select set_config('app.now', ${MOMENT}, true)`.execute(transaction);
+        for (const row of rows) {
+          const branch = row.branch ?? s.branch;
+          await transaction
+            .insertInto('audit_log')
+            .values({ occurred_at: new Date(MOMENT), branch_id: branch, action: 'test.exemptions' })
+            .execute();
+          const made = await transaction
+            .insertInto('exemptions')
+            .values({
+              branch_id: branch,
+              student_id: row.student,
+              year_id: row.year ?? s.year,
+              batch_id: randomUUID(),
+              kind: row.kind ?? 'temporary',
+              all_subjects: row.subject === undefined,
+              start_date: row.from,
+              end_date: row.to,
+              ...(row.slot === true ? { start_time: '08:00', end_time: '08:45' } : {}),
+              category: 'illness',
+              detail: 'A certificate from the clinic',
+              granted_by: granter,
+              granted_at: new Date(0),
+              ...(row.voided === true
+                ? {
+                    voided_at: new Date(0),
+                    voided_by: granter,
+                    void_cause: 'error',
+                    void_reason: 'Given by mistake',
+                  }
+                : {}),
+              version: 0,
+              changed_at: new Date(0),
+            })
+            .returning('id')
+            .executeTakeFirstOrThrow();
+          if (row.subject !== undefined) {
+            await transaction
+              .insertInto('exemption_subjects')
+              .values({ exemption_id: made.id, branch_id: branch, subject_id: row.subject })
+              .execute();
+          }
+        }
+      });
+      await as(s.branch, await headTutor(s.branch), [], async ({ get }) => {
+        const answer = read(await get(`${PAGE}?classId=${s.classId}&date=${DAY}`));
+        const markOf = (name: string) =>
+          answer.students.find((one) => one.id === ids[name])?.exemption;
+        expect(markOf('Full')).toBe('exempt');
+        expect(markOf('Subject')).toBe('exempt');
+        expect(markOf('Slot')).toBe('exempt');
+        expect(markOf('Back')).toBe('back');
+        expect(markOf('Both')).toBe('exempt');
+        expect(markOf('Voided')).toBeNull();
+        expect(markOf('Earlier')).toBeNull();
+        expect(markOf('Elsewhere')).toBeNull();
+        expect(markOf('None')).toBeNull();
+      });
+      // Every reader of the route reads the same marks and the Tutor's name (`.claude/rules/api.md`:
+      // a value read in a new way is tested at every reader); the Super Admin, across branches,
+      // still gets no other branch's exemption.
+      const tutor = await tutorOf(s.branch, s.classId, { first: 'Ozoda', last: 'Ismoilova' });
+      const readers: [string, Browser, Omit<Held, 'validFrom'>[]][] = [
+        ['tutor', tutor, []],
+        ['principal', await account(), [{ role: 'principal', branchId: s.branch }]],
+        [
+          'academic_vice_principal',
+          await account(),
+          [{ role: 'academic_vice_principal', branchId: s.branch }],
+        ],
+        ['super_admin', await account(), [{ role: 'super_admin' }]],
+      ];
+      for (const [who, browser, roles] of readers) {
+        await as(s.branch, browser, roles, async ({ get }) => {
+          const answer = read(await get(`${PAGE}?classId=${s.classId}&date=${DAY}`));
+          const markOf = (name: string) =>
+            answer.students.find((one) => one.id === ids[name])?.exemption;
+          expect(markOf('Full'), who).toBe('exempt');
+          expect(markOf('Back'), who).toBe('back');
+          expect(markOf('Elsewhere'), who).toBeNull();
+          expect(answer.tutor?.lastName, who).toBe('Ismoilova');
+          expect(answer.readerIsTutor, who).toBe(who === 'tutor');
+        });
+      }
+    });
+
+    it('gives each lesson the colour of its subject', async () => {
+      const s = await publishedScene(t, load, { graded: true, grade: 7 });
+      await t.database.migrator
+        .updateTable('subjects')
+        .set({ colour: 'violet' })
+        .where('id', '=', s.subject)
+        .execute();
+      await student(s.branch, s.classId, 'Rangli');
+      await as(s.branch, await headTutor(s.branch), [], async ({ get }) => {
+        const answer = read(await get(`${PAGE}?classId=${s.classId}&date=${DAY}`));
+        const lessons = answer.columns.flatMap((one) => one.lessons);
+        expect(lessons.length).toBeGreaterThan(0);
+        expect(lessons.every((one) => one.colour === 'violet')).toBe(true);
+        // The class's day under Kun: `dailyAttendance` over every student's counted cells.
+        expect(answer.dayFigure).not.toBeNull();
+      });
     });
   });
 });

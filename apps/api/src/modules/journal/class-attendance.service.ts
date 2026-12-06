@@ -3,6 +3,7 @@ import { dailyAttendance, type AttendanceCell, type DailyAttendance } from '@sod
 import {
   absenceCategorySchema,
   classAttendanceSchema,
+  classTutorKindSchema,
   classDisplayName,
   compareStudentNames,
   isOwnClassRole,
@@ -11,6 +12,8 @@ import {
   permits,
   ROLES,
   schoolDateOf,
+  subjectColourSchema,
+  type ClassTutorKind,
   type AbsenceReason,
   type AttendanceFigure,
   type ClassAttendance,
@@ -20,6 +23,7 @@ import {
   type ClassAttendanceQuery,
   type Role,
 } from '@sodiq/shared';
+import { tutorRowAt, type TutorRow } from '@sodiq/timetable-rules';
 import { sql } from 'kysely';
 import { Transactions, transactionMoment, type Transaction } from '../../database/transactions.js';
 import { ApiException } from '../../http/api-exception.js';
@@ -28,6 +32,7 @@ import { branchOf } from '../classes/classes.service.js';
 import { closingOf } from '../setup/closed-quarters.js';
 import { notFound } from '../setup/setup-refusals.js';
 import { awayLessons } from '../timetable/away-read.js';
+import { versionTutorMoment } from '../timetable/load-facts.js';
 import { namedAccounts } from './cell-lines.query.js';
 import { exemptionMarksOf } from './exemption-read.js';
 import { slotNumbers } from './journal-grid.query.js';
@@ -90,6 +95,7 @@ interface LessonRow {
   readonly name_uz: string;
   readonly name_ru: string;
   readonly name_en: string;
+  readonly colour: string;
 }
 
 interface ColumnOf {
@@ -141,15 +147,19 @@ export class ClassAttendanceService {
       } else {
         classId = classes[0]?.id ?? null;
       }
-      const empty = (className: string | null): ClassAttendance =>
+      const empty = (head: ClassHead | null): ClassAttendance =>
         classAttendanceSchema.parse({
           date,
           today,
           classes,
           classId,
-          className,
+          className: head?.className ?? null,
+          grade: head?.grade ?? null,
+          tutor: head?.tutor ?? null,
+          readerIsTutor: head?.readerIsTutor ?? false,
           columns: [],
           students: [],
+          dayFigure: null,
           editsReasons: false,
         });
       if (classId === null) return empty(null);
@@ -160,6 +170,16 @@ export class ClassAttendanceService {
         .where('id', '=', classId)
         .executeTakeFirstOrThrow();
       const className = classDisplayName(schoolClass.grade, schoolClass.name);
+      // Task 11.51: the Tutor in force at the clock for today, else at the last moment of the date.
+      const tutorMoment =
+        date === today
+          ? now
+          : await versionTutorMoment(transaction, { statusOn: date, timeZone: branch.time_zone });
+      const head: ClassHead = {
+        className,
+        grade: schoolClass.grade,
+        ...(await tutorOf(transaction, access, classId, tutorMoment)),
+      };
 
       // The class's students on the date (class rows in force on the date).
       const members = await transaction
@@ -179,7 +199,7 @@ export class ClassAttendanceService {
         .execute();
       const editsReasons = await editsOf(transaction, access, branchId, classId, own, date);
       if (members.length === 0) {
-        return classAttendanceSchema.parse({ ...empty(className), editsReasons });
+        return classAttendanceSchema.parse({ ...empty(head), editsReasons });
       }
       const studentIds = members.map((one) => one.id);
 
@@ -192,7 +212,7 @@ export class ClassAttendanceService {
           (extract(epoch from (l.ends_at at time zone ${branch.time_zone})::time) / 60)::int
             as end_minutes,
           l.teacher_id, st.kind as teacher_kind, st.first_name as teacher_first,
-          st.last_name as teacher_last, s.name_uz, s.name_ru, s.name_en
+          st.last_name as teacher_last, s.name_uz, s.name_ru, s.name_en, s.colour
         from lessons l
         join subjects s on s.id = l.subject_id
         left join groups g on g.id = l.group_id
@@ -319,6 +339,8 @@ export class ClassAttendanceService {
         ),
       );
       const footerCells = ordered.map(() => [] as AttendanceCell[]);
+      // Task 11.51: the class's day under Kun, over every student's counted cells of the day.
+      const classDayCells: AttendanceCell[] = [];
       // The held lessons with an expected student and an attendance mark of one (per lesson,
       // never per column: parallel groups have their own teacher and their own marks).
       const expectedIn = new Set<string>();
@@ -353,6 +375,7 @@ export class ClassAttendanceService {
             ? { kind: 'not_entered', lessonId: lesson.id, counted: held }
             : { kind: 'mark', lessonId: lesson.id, mark: stored, counted: held };
         });
+        classDayCells.push(...dayCells);
         return {
           id: student.id,
           number: index + 1,
@@ -432,6 +455,7 @@ export class ClassAttendanceService {
           lessons: column.lessons.map((one) => ({
             id: one.id,
             subject: { uz: one.name_uz, ru: one.name_ru, en: one.name_en },
+            colour: subjectColourSchema.parse(one.colour),
             group: one.group_name,
             teacher:
               one.teacher_kind === 'vacancy' || one.teacher_last === null
@@ -448,18 +472,114 @@ export class ClassAttendanceService {
         };
       });
 
+      const exemptions = await exemptionsBesideName(transaction, branchId, studentIds, date);
+
       return classAttendanceSchema.parse({
-        date,
-        today,
-        classes,
-        classId,
-        className,
+        ...empty(head),
         columns: answerColumns,
-        students: rows.map((row) => ({ ...row, reason: reasonOf.get(row.id) ?? null })),
+        dayFigure: shown(dailyAttendance(classDayCells)),
+        students: rows.map((row) => ({
+          ...row,
+          exemption: exemptions.get(lower(row.id)) ?? null,
+          reason: reasonOf.get(row.id) ?? null,
+        })),
         editsReasons,
       });
     });
   }
+}
+
+interface ClassHead {
+  readonly className: string;
+  readonly grade: number;
+  readonly tutor: { firstName: string; lastName: string; kind: ClassTutorKind } | null;
+  readonly readerIsTutor: boolean;
+}
+
+/**
+ * Task 11.51: the class's Tutor row in force at the moment (`tutorRowAt`, the acting one first;
+ * 11.47), with the person's name, and whether the reader holds a row of the class (either kind) in
+ * force at that moment, matched on the row's assignment, never on the role shown.
+ */
+async function tutorOf(
+  transaction: Transaction,
+  access: Access,
+  classId: string,
+  moment: Date,
+): Promise<Pick<ClassHead, 'tutor' | 'readerIsTutor'>> {
+  const rows = await transaction
+    .selectFrom('class_tutors')
+    .innerJoin('assignments', 'assignments.id', 'class_tutors.assignment_id')
+    .innerJoin('staff', 'staff.account_id', 'assignments.account_id')
+    .select([
+      'class_tutors.id',
+      'class_tutors.assignment_id',
+      'class_tutors.kind',
+      'class_tutors.valid_from',
+      'class_tutors.valid_until',
+      'staff.id as staff_id',
+      'staff.first_name',
+      'staff.last_name',
+    ])
+    .where('class_tutors.class_id', '=', classId)
+    .orderBy('class_tutors.valid_from')
+    .orderBy('class_tutors.id')
+    .execute();
+  const read = rows.map((row) => ({
+    row,
+    tutor: {
+      staffId: row.staff_id,
+      kind: classTutorKindSchema.parse(row.kind),
+      validFrom: new Date(row.valid_from),
+      validUntil: row.valid_until === null ? null : new Date(row.valid_until),
+    } satisfies TutorRow,
+  }));
+  const chosen = tutorRowAt(
+    read.map((one) => one.tutor),
+    moment,
+  );
+  const found = read.find((one) => one.tutor === chosen);
+  const mine = new Set(access.assignments.map((one) => lower(one.id)));
+  const readerIsTutor = read.some(
+    (one) => mine.has(lower(one.row.assignment_id)) && tutorRowAt([one.tutor], moment) !== null,
+  );
+  return {
+    tutor:
+      found === undefined
+        ? null
+        : {
+            firstName: found.row.first_name ?? '',
+            lastName: found.row.last_name ?? '',
+            kind: found.tutor.kind,
+          },
+    readerIsTutor,
+  };
+}
+
+/**
+ * Task 11.51 (`07`, Class attendance, Cells; `edge/exemptions`): each student's mark beside the
+ * name on the date, in one read: `exempt` when an exemption of the branch, not voided, covers the
+ * date (any kind, any subjects, a slot exemption too); `back` when none does and one ended the
+ * day before (the rule of `ExemptionsService.today`).
+ */
+async function exemptionsBesideName(
+  transaction: Transaction,
+  branchId: string,
+  studentIds: readonly string[],
+  date: string,
+): Promise<Map<string, 'exempt' | 'back'>> {
+  const { rows } = await sql<{ student_id: string; covers: boolean }>`
+    select e.student_id, bool_or(e.start_date <= ${date}::date and ${date}::date <= e.end_date)
+      as covers
+    from exemptions e
+    where e.branch_id = ${branchId}::uuid
+      and e.voided_at is null
+      and e.student_id = any(${studentIds}::uuid[])
+      and e.start_date <= ${date}::date
+      and e.end_date >= ${date}::date - 1
+    group by e.student_id
+  `.execute(transaction);
+  return new Map(rows.map((row) => [lower(row.student_id), row.covers ? 'exempt' : 'back']));
 }
 
 /**

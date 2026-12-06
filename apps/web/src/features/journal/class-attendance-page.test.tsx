@@ -28,6 +28,7 @@ const subject = (en: string) => ({ uz: en, ru: en, en });
 const lesson = (id: string, name: string, group: string | null, state = 'held' as const) => ({
   id,
   subject: subject(name),
+  colour: 'blue' as const,
   group,
   teacher: group === null ? 'Karimov A.' : null,
   state,
@@ -40,6 +41,11 @@ const ANSWER: ClassAttendance = {
   classes: [{ id: CLASS, name: '7 Oxford' }],
   classId: CLASS,
   className: '7 Oxford',
+  grade: 7,
+  tutor: { firstName: 'Ozoda', lastName: 'Ismoilova', kind: 'tutor' },
+  readerIsTutor: true,
+  // Deliberately not the sum of the rows: the page shows the server's figure, never its own sum.
+  dayFigure: figure(5, 7),
   editsReasons: true,
   columns: [
     {
@@ -91,6 +97,7 @@ const ANSWER: ClassAttendance = {
       ],
       day: figure(0, 2),
       covers: [0, 1],
+      exemption: null,
       reason: null,
     },
     {
@@ -106,6 +113,7 @@ const ANSWER: ClassAttendance = {
       ],
       day: figure(2, 2),
       covers: [],
+      exemption: null,
       reason: null,
     },
     {
@@ -121,6 +129,7 @@ const ANSWER: ClassAttendance = {
       ],
       day: figure(0, 1, 1),
       covers: [1],
+      exemption: null,
       reason: {
         studentId: DILNOZA,
         date: '2026-10-26',
@@ -154,7 +163,7 @@ describe('the Class attendance page', () => {
     expect(heads).toEqual(['1', '3', '3']);
     const english = document.querySelectorAll('thead th[data-column-soat]')[1] as HTMLElement;
     expect(within(english).getByText('3 groups')).toBeDefined();
-    expect(within(english).getByText('Period 3 · now')).toBeDefined();
+    expect(english.querySelector('.font-bold')?.textContent).toBe('Period 3 · now');
     // Each student's own group in the column of the three groups.
     const anvarCells = rowOf(ANVAR).querySelectorAll('td[data-cell]');
     expect(within(anvarCells[1] as HTMLElement).getByText('English 1')).toBeDefined();
@@ -174,7 +183,7 @@ describe('the Class attendance page', () => {
     expect((dilnozaCells[0] as HTMLElement).textContent).toBe('–');
     expect((dilnozaCells[2] as HTMLElement).textContent).toBe('4');
     // The day and the reason of each row.
-    expect(rowOf(ANVAR).querySelector('[data-day]')?.textContent).toBe('0/2');
+    expect(rowOf(ANVAR).querySelector('[data-day]')?.firstElementChild?.textContent).toBe('0/2');
     expect(rowOf(ANVAR).querySelector('[data-reason]')?.textContent).toBe(
       en.journal.classAttendance.noReason,
     );
@@ -183,7 +192,10 @@ describe('the Class attendance page', () => {
     );
     // The footer: attended of marked per held column; a column not started says so.
     const footer = [...document.querySelectorAll('td[data-footer]')].map((one) => one.textContent);
-    expect(footer).toEqual(['1/2 came', '2/3 came', en.journal.classAttendance.notStarted]);
+    // Task 11.51: the lesson now says "Now"; a lesson not started is left empty (frame A).
+    expect(footer).toEqual(['1/2 came', en.journal.classAttendance.foot.now, '']);
+    // The class's day under Kun is the server's `dailyAttendance` figure (`07`, Figures).
+    expect(document.querySelector('[data-day-total]')?.textContent).toBe('5/7');
     expect(document.querySelector('[data-legend]')).not.toBeNull();
   });
 
@@ -211,7 +223,7 @@ describe('the Class attendance page', () => {
     const card = await screen.findByRole('dialog');
     expect(within(card).getByText('Abdullayev Anvar')).toBeDefined();
     expect(card.querySelector('[data-day-covers]')?.textContent).toBe(
-      'The reason covers periods 1, 3',
+      'The reason covers lessons 1 and 3',
     );
     // The form of the reason, for a writer.
     fireEvent.change(within(card).getByRole('combobox'), {
@@ -316,5 +328,160 @@ describe('the Class attendance page', () => {
     });
     renderApp('/journal/class-attendance');
     expect(await screen.findByText(en.journal.classAttendance.noClasses)).toBeDefined();
+  });
+
+  // Task 11.51: the page as the frames draw it.
+  describe('as the design draws it (task 11.51)', () => {
+    const open = async (answer: ClassAttendance, role: Role = 'tutor') => {
+      fakeApi({
+        'GET /api/auth/session': () => json(sessionAs(role)),
+        'GET /api/journal/class-attendance': () => json(answer),
+      });
+      renderApp('/journal/class-attendance');
+      await waitFor(() => {
+        expect(rowOf(ANVAR)).not.toBeNull();
+      });
+    };
+    const fact = (text: string) => screen.findByText(text);
+
+    it('names the Tutor to a reader who is not the Tutor, and not to the Tutor', async () => {
+      await open({ ...ANSWER, readerIsTutor: false }, 'head_tutor');
+      expect(await fact('7 Oxford · 3 students · Tutor: Ismoilova Ozoda')).toBeDefined();
+    });
+
+    it('says nothing of the Tutor to the Tutor', async () => {
+      await open(ANSWER);
+      expect(await fact('7 Oxford · 3 students')).toBeDefined();
+      expect(screen.queryByText(/Tutor:/)).toBeNull();
+    });
+
+    it('names a Class teacher for grades 0–4, says "Acting" while one acts, and says when there is none', async () => {
+      await open(
+        {
+          ...ANSWER,
+          grade: 3,
+          readerIsTutor: false,
+          tutor: { firstName: 'Gulnora', lastName: 'Sinfiy', kind: 'acting' },
+        },
+        'head_tutor',
+      );
+      expect(
+        await fact('7 Oxford · 3 students · Acting Class teacher: Sinfiy Gulnora'),
+      ).toBeDefined();
+    });
+
+    it('names a Class teacher of grades 0–4 and an acting Tutor of grades 5–11 by their own words', async () => {
+      await open(
+        {
+          ...ANSWER,
+          grade: 2,
+          readerIsTutor: false,
+          tutor: { firstName: 'Gulnora', lastName: 'Sinfiy', kind: 'tutor' },
+        },
+        'head_tutor',
+      );
+      expect(await fact('7 Oxford · 3 students · Class teacher: Sinfiy Gulnora')).toBeDefined();
+    });
+
+    it('names an acting Tutor of grades 5–11 as acting', async () => {
+      await open(
+        {
+          ...ANSWER,
+          readerIsTutor: false,
+          tutor: { firstName: 'Dilfuza', lastName: 'Vaqtincha', kind: 'acting' },
+        },
+        'principal',
+      );
+      expect(await fact('7 Oxford · 3 students · Acting Tutor: Vaqtincha Dilfuza')).toBeDefined();
+    });
+
+    it('says "exempt that day" rather than "today" on a date other than today', async () => {
+      const [anvar, botir, dilnoza] = ANSWER.students;
+      if (anvar === undefined || botir === undefined || dilnoza === undefined) {
+        throw new Error('scene');
+      }
+      await open({
+        ...ANSWER,
+        date: '2026-10-23',
+        students: [{ ...anvar, exemption: 'exempt' }, botir, dilnoza],
+      });
+      expect(rowOf(ANVAR).querySelector('th [data-student-exemption]')?.textContent).toBe(
+        en.journal.classAttendance.exemptOnDay,
+      );
+    });
+
+    it('says "no Tutor" when the class has none on the date', async () => {
+      await open({ ...ANSWER, readerIsTutor: false, tutor: null }, 'head_tutor');
+      expect(await fact('7 Oxford · 3 students · no Tutor')).toBeDefined();
+    });
+
+    it('writes "Exempt today" and "Back from exemption" under the name', async () => {
+      const [anvar, botir, dilnoza] = ANSWER.students;
+      if (anvar === undefined || botir === undefined || dilnoza === undefined)
+        throw new Error('scene');
+      await open({
+        ...ANSWER,
+        students: [{ ...anvar, exemption: 'exempt' }, { ...botir, exemption: 'back' }, dilnoza],
+      });
+      const caption = (id: string) =>
+        rowOf(id).querySelector('th [data-student-exemption]')?.textContent ?? null;
+      expect(caption(ANVAR)).toBe(en.journal.classAttendance.exemptToday);
+      expect(caption(BOTIR)).toBe(en.journal.classAttendance.backToday);
+      expect(caption(DILNOZA)).toBeNull();
+    });
+
+    it('puts the reason under the day figure, in the danger colour on a day with a 0 or 3, with no Reason column', async () => {
+      await open(ANSWER);
+      const heads = [...document.querySelectorAll('thead th')].map((one) => one.textContent);
+      expect(heads).not.toContain(en.journal.classAttendance.reason);
+      const day = rowOf(ANVAR).querySelector('[data-day]') as HTMLElement;
+      expect(day.firstElementChild?.textContent).toBe('0/2');
+      expect(day.firstElementChild?.className).toContain('text-destructive');
+      expect(day.querySelector('[data-reason="none"]')?.textContent).toBe(
+        en.journal.classAttendance.noReason,
+      );
+      const botir = rowOf(BOTIR).querySelector('[data-day]') as HTMLElement;
+      expect(botir.firstElementChild?.className).not.toContain('text-destructive');
+      expect(botir.querySelector('[data-reason]')).toBeNull();
+    });
+
+    it('draws the legend under the panel, not inside it, ending with the line about a 0 or 3', async () => {
+      await open(ANSWER);
+      const legend = document.querySelector('[data-legend]') as HTMLElement;
+      expect(legend.closest('.rounded-xl')).toBeNull();
+      expect(legend.lastElementChild?.textContent).toBe(en.journal.classAttendance.legend.click);
+    });
+
+    it('opens a card 380 wide with a border, and keeps the navy outline on its button while it is open', async () => {
+      await open(ANSWER);
+      const zero = within(rowOf(ANVAR)).getAllByRole('button')[0] as HTMLElement;
+      expect(zero.className).not.toContain('outline-foreground');
+      fireEvent.click(zero);
+      const card = await screen.findByRole('dialog');
+      expect(card.className).toContain('w-[380px]');
+      expect(card.className).toContain('border-border');
+      expect(zero.className).toContain('outline-foreground');
+      expect(card.querySelector('[data-day-covers] svg')).not.toBeNull();
+      expect(card.querySelector('[data-day-covers]')?.className).toContain('bg-info-bg');
+      // The day as words on their tints (the frames' short words).
+      const words = [...card.querySelectorAll('[data-day-word]')].map((one) => one.textContent);
+      expect(words).toEqual([
+        en.journal.classAttendance.short.mark0,
+        en.journal.classAttendance.short.mark3,
+      ]);
+      fireEvent.keyDown(document, { key: 'Escape' });
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull();
+      });
+      expect(zero.className).not.toContain('outline-foreground');
+    });
+
+    it('draws each soat with its subject colour, the caption of its groups and "now"', async () => {
+      await open(ANSWER);
+      const head = document.querySelector('thead th[data-column-now]') as HTMLElement;
+      expect(head.className).toContain('bg-today');
+      expect(within(head).getByText(en.journal.classAttendance.nowMark)).toBeDefined();
+      expect(head.querySelector('[class*="bg-subject-blue"]')).not.toBeNull();
+    });
   });
 });

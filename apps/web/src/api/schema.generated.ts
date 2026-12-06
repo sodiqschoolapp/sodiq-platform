@@ -191416,6 +191416,14 @@ export interface operations {
                         /** Format: uuid */
                         classId: string | null;
                         className: string | null;
+                        grade: number | null;
+                        tutor: {
+                            firstName: string;
+                            lastName: string;
+                            /** @enum {string} */
+                            kind: "tutor" | "acting";
+                        } | null;
+                        readerIsTutor: boolean;
                         columns: {
                             soat: number | null;
                             start: number;
@@ -191431,6 +191439,8 @@ export interface operations {
                                     ru: string;
                                     en: string;
                                 };
+                                /** @enum {string} */
+                                colour: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "brown";
                                 group: string | null;
                                 teacher: string | null;
                                 /** @enum {string} */
@@ -191489,6 +191499,8 @@ export interface operations {
                                 percent: number | null;
                             };
                             covers: number[];
+                            /** @enum {string|null} */
+                            exemption: "exempt" | "back" | null;
                             reason: {
                                 /** Format: uuid */
                                 studentId: string;
@@ -191511,6 +191523,13 @@ export interface operations {
                                 changedAt: string;
                             } | null;
                         }[];
+                        dayFigure: {
+                            attended: number;
+                            marked: number;
+                            unmarked: number;
+                            exempt: number;
+                            percent: number | null;
+                        } | null;
                         editsReasons: boolean;
                     };
                 };
