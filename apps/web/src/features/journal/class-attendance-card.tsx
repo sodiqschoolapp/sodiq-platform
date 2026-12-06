@@ -92,6 +92,10 @@ export function subjectOf(
 
 const CARD_WIDTH = 360;
 const GAP = 6;
+/** The least room below a cell in which the card still opens down, scrolling inside itself. */
+const ROOM = 320;
+/** The space kept between the card and the window's edge. */
+const EDGE = 8;
 
 /**
  * The card of a student's day (the proposed `07` text, Class attendance: "A 0 or 3 is a button: it
@@ -115,37 +119,54 @@ export function DayCard({
   const { t, i18n } = useTranslation();
   const language = languageOf(i18n.language);
   const word = useCellWord();
+  const columnName = useColumnName();
   const phone = !useMinWidth(SM);
   const card = useRef<HTMLDivElement>(null);
-  const [place, setPlace] = useState<{ top: number; left: number; up: boolean } | null>(null);
+  const [place, setPlace] = useState<{
+    top: number;
+    left: number;
+    up: boolean;
+    maxHeight: number;
+  } | null>(null);
   const queryClient = useQueryClient();
   // The reason form is a record form: every way of closing asks about typed text first
   // (`.claude/rules/web.md`, a dialog that draws a record form).
   const leave = useLeave();
   const closing = useRef(false);
+  // A close by the person hands the focus back to the cell or button the card came from, when it is
+  // still there (a saved reason can take "Write the reason" away; `.claude/rules/web.md`).
+  const done = useCallback(() => {
+    onClose();
+    if (anchor.isConnected) anchor.focus();
+  }, [anchor, onClose]);
   const close = useCallback(async () => {
     if (closing.current) return;
     closing.current = true;
     try {
-      if (await leave.leave()) onClose();
+      if (await leave.leave()) done();
     } finally {
       closing.current = false;
     }
-  }, [leave, onClose]);
+  }, [leave, done]);
   const save = useMutation({
     mutationFn: (record: AbsenceReasonRecord) => setAbsenceReason(student.id, answer.date, record),
     onSuccess: () => invalidateJournal(queryClient),
   });
 
   // Down when it fits below the cell, else up; kept inside the window sideways.
+  // Below the cell when the room there holds the card or at least `ROOM`; above it when the room
+  // above is larger; the card scrolls inside itself when it is taller than its room.
   useLayoutEffect(() => {
     if (phone || card.current === null) return;
     const cell = anchor.getBoundingClientRect();
-    const height = card.current.offsetHeight;
-    const below = window.innerHeight - cell.bottom;
-    const up = below < height + GAP && cell.top > below;
-    const left = Math.max(8, Math.min(cell.left, window.innerWidth - CARD_WIDTH - 8));
-    setPlace({ top: up ? cell.top - height - GAP : cell.bottom + GAP, left, up });
+    const height = card.current.scrollHeight;
+    const below = window.innerHeight - cell.bottom - GAP - EDGE;
+    const above = cell.top - GAP - EDGE;
+    const up = below < Math.min(height, ROOM) && above > below;
+    const room = Math.max(up ? above : below, 120);
+    const shown = Math.min(height, room);
+    const left = Math.max(EDGE, Math.min(cell.left, window.innerWidth - CARD_WIDTH - EDGE));
+    setPlace({ top: up ? cell.top - GAP - shown : cell.bottom + GAP, left, up, maxHeight: room });
   }, [anchor, phone, save.isSuccess]);
 
   // Escape and a click outside close it; the focus goes into it and back to the cell.
@@ -172,13 +193,16 @@ export function DayCard({
     };
     document.addEventListener('keydown', keydown);
     document.addEventListener('pointerdown', pointer);
-    card.current?.querySelector<HTMLElement>('[data-card-close]')?.focus();
     return () => {
       document.removeEventListener('keydown', keydown);
       document.removeEventListener('pointerdown', pointer);
-      anchor.focus();
     };
   }, [anchor, close]);
+
+  // The focus goes into the card once, when it opens.
+  useEffect(() => {
+    card.current?.querySelector<HTMLElement>('[data-card-close]')?.focus();
+  }, []);
 
   const lessons = answer.columns.flatMap((column, index) => {
     const cell = student.cells[index];
@@ -207,7 +231,7 @@ export function DayCard({
           ? undefined
           : place === null
             ? { top: 0, left: 0, visibility: 'hidden' }
-            : { top: place.top, left: place.left }
+            : { top: place.top, left: place.left, maxHeight: place.maxHeight }
       }
     >
       <div className="mb-3 flex items-start gap-2">
@@ -235,11 +259,11 @@ export function DayCard({
         </Button>
       </div>
       <ul className="mb-3 grid gap-1 text-sm" data-day-lessons="true">
-        {lessons.map(({ column, index, cell }) => (
+        {lessons.map(({ column, cell }) => (
           <li key={column.start} className="flex items-center justify-between gap-3">
             <span>
               {t('journal.classAttendance.card.lessonLine', {
-                soat: soatOf(column, index),
+                lesson: columnName(column),
                 subject: subjectOf(column, cell, language),
               })}
             </span>
@@ -253,7 +277,7 @@ export function DayCard({
         <p className="mb-3 text-sm font-semibold" data-day-covers="true">
           {t('journal.classAttendance.card.covers', {
             count: covers.length,
-            list: covers.join(', '),
+            list: covers.map((place) => coverText(answer, place)).join(', '),
           })}
         </p>
       )}
@@ -264,7 +288,7 @@ export function DayCard({
             reason={reason}
             onSave={async (record) => {
               await save.mutateAsync(record);
-              onClose();
+              done();
             }}
             onCancel={() => {
               void close();
@@ -289,6 +313,57 @@ export function DayCard({
     </div>,
     document.body,
   );
+}
+
+/** Today's attendance is read again at most once a minute, after a key or a pointer. */
+const READ_AGAIN_EVERY = 60_000;
+
+/**
+ * Reads a day again on the person's activity, at most every minute, while it shows today, so that
+ * an exemption given during the day reaches the cells (`edge/exemptions`; plan decision 11 as
+ * corrected by the code review: never on a timer alone, `.claude/rules/web.md`). The query also
+ * reads again when the window regains focus.
+ */
+export function useReadAgainOnActivity(active: boolean, readAgain: () => void): void {
+  useEffect(() => {
+    if (!active) return undefined;
+    // Resting for a minute after the page's own read, then after each read again.
+    let resting = true;
+    let timer: ReturnType<typeof setTimeout> | undefined = setTimeout(() => {
+      resting = false;
+    }, READ_AGAIN_EVERY);
+    const onActivity = () => {
+      if (resting) return;
+      resting = true;
+      readAgain();
+      timer = setTimeout(() => {
+        resting = false;
+      }, READ_AGAIN_EVERY);
+    };
+    window.addEventListener('keydown', onActivity);
+    window.addEventListener('pointerdown', onActivity);
+    return () => {
+      window.removeEventListener('keydown', onActivity);
+      window.removeEventListener('pointerdown', onActivity);
+      if (timer !== undefined) clearTimeout(timer);
+    };
+  }, [active, readAgain]);
+}
+
+/** The name of a column: "Period 3", or its start ("11:00") where it has no soat. */
+export function useColumnName(): (column: ClassAttendanceColumn) => string {
+  const { t } = useTranslation();
+  return (column) =>
+    column.soat === null
+      ? timeText(column.start)
+      : t('journal.classAttendance.soat', { soat: column.soat });
+}
+
+/** A column named in "covers": its soat, or its start where it has none (code review, 6). */
+export function coverText(answer: ClassAttendance, place: number): string {
+  const column = answer.columns[place];
+  if (column === undefined) return '';
+  return column.soat === null ? timeText(column.start) : String(column.soat);
 }
 
 /** "08:30–09:15" of a column. */

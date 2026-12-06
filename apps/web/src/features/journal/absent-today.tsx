@@ -1,4 +1,4 @@
-import type { ClassAttendance, ClassAttendanceStudent } from '@sodiq/shared';
+import { timeText, type ClassAttendance, type ClassAttendanceStudent } from '@sodiq/shared';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,9 +9,9 @@ import { PANEL, SECTION_TITLE } from '@/components/ui/control';
 import { useView } from '@/features/access/use-view';
 import {
   DayCard,
-  columnTime,
+  coverText,
   languageOf,
-  soatOf,
+  useColumnName,
   studentNameOf,
   subjectOf,
 } from './class-attendance-card';
@@ -61,13 +61,17 @@ export function AbsentToday(): React.JSX.Element {
 function ClassPanel({ answer }: { answer: ClassAttendance }) {
   const { t, i18n } = useTranslation();
   const language = languageOf(i18n.language);
+  const columnName = useColumnName();
   const [open, setOpen] = useState<{ student: string; anchor: HTMLElement } | null>(null);
   const close = useCallback(() => {
     setOpen(null);
   }, []);
   const listed = answer.students.filter((one) => one.covers.length > 0);
-  const missing = answer.columns.flatMap((column, index) =>
-    column.notEntered ? [{ column, index }] : [],
+  // Each held lesson with no attendance yet, a group of a parallel soat on its own.
+  const missing = answer.columns.flatMap((column) =>
+    column.lessons
+      .filter((lesson) => column.notEntered.includes(lesson.id))
+      .map((lesson) => ({ column, lesson })),
   );
   const openStudent = answer.students.find((one) => one.id === open?.student);
 
@@ -129,7 +133,7 @@ function ClassPanel({ answer }: { answer: ClassAttendance }) {
                       {t('home.absentToday.lessonsLine', {
                         periods: t('home.absentToday.periods', {
                           count: student.covers.length,
-                          list: student.covers.join(', '),
+                          list: student.covers.map((place) => coverText(answer, place)).join(', '),
                         }),
                         subjects: subjects.join(', '),
                       })}
@@ -164,17 +168,20 @@ function ClassPanel({ answer }: { answer: ClassAttendance }) {
           })}
         </ul>
       )}
-      {missing.map(({ column, index }) => (
+      {missing.map(({ column, lesson }) => (
         <p
-          key={column.start}
+          key={lesson.id}
           data-attendance-missing="true"
           className="flex items-center gap-2 border-t border-border bg-warning-bg px-6 py-3 text-sm text-warning"
         >
           <WarningIcon className="size-5 shrink-0" aria-hidden="true" />
           {t('home.absentToday.missing', {
-            soat: soatOf(column, index),
-            subject: column.lessons[0]?.subject[language] ?? '',
-            time: columnTime(column).split('–')[0] ?? '',
+            lesson: columnName(column),
+            subject:
+              lesson.group === null
+                ? lesson.subject[language]
+                : `${lesson.subject[language]} · ${lesson.group}`,
+            time: timeText(column.start),
           })}
         </p>
       ))}

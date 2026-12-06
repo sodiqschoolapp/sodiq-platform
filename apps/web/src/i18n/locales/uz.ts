@@ -2042,6 +2042,7 @@ export const uz: Texts<'one' | 'other'> = {
       StaffPhotosController_removePhoto: 'Xodim suratini olib tashlash',
       StaffPhotosController_setPhoto: 'Xodim suratini yuklash',
       StudentAbsencesController_list: 'Oʻquvchilarning dars qoldirishlari',
+      ClassAttendanceController_read: 'Sinfning kunlik davomati',
       StudentAbsencesController_putFile: 'Dars qoldirish sababiga fayl biriktirish',
       StudentAbsencesController_readFile: 'Dars qoldirish sababi faylini ochish',
       StudentAbsencesController_removeFile: 'Dars qoldirish sababi faylini olib tashlash',
@@ -2180,6 +2181,7 @@ export const uz: Texts<'one' | 'other'> = {
       announcements_feed: 'Eʼlonlar tasmasi',
       attendance_report: 'Davomat hisoboti',
       attendance_today: 'Bugungi davomat',
+      class_attendance: 'Sinf davomati',
       audit_log: 'Audit jurnali',
       branch_moves: 'Filiallar orasida koʻchirish',
       branch_summary: 'Filial xulosasi',
@@ -5222,7 +5224,7 @@ export const uz: Texts<'one' | 'other'> = {
       write: 'Sabab yozish',
       lessonsLine: '{{periods}} · {{subjects}}',
       missing:
-        '{{soat}}-soat, {{subject}} ({{time}}): davomat hali kiritilmagan, roʻyxat toʻliq boʻlmasligi mumkin.',
+        '{{lesson}}, {{subject}} ({{time}}): davomat hali kiritilmagan, roʻyxat toʻliq boʻlmasligi mumkin.',
     },
     status: {
       title: 'Tizim holati',
@@ -8629,7 +8631,7 @@ export const uz: Texts<'one' | 'other'> = {
       student: 'Oʻquvchi',
       soat: '{{soat}}-soat',
       now: 'hozir',
-      soatNow: '{{soat}}-soat · hozir',
+      withNow: '{{name}} · hozir',
       dayValue: '{{attended}}/{{marked}}',
       groups_one: '{{count}} guruh',
       groups_other: '{{count}} guruh',
@@ -8655,7 +8657,7 @@ export const uz: Texts<'one' | 'other'> = {
         notStarted: 'Boshlanmagan',
         none: 'Dars yoʻq',
       },
-      cellLabel: '{{name}}, {{soat}}-soat: {{word}}. {{reason}}',
+      cellLabel: '{{name}}, {{lesson}}: {{word}}. {{reason}}',
       reasonGiven: 'Sabab: {{category}}',
       reasonMissing: 'Sabab kiritilmagan',
       legend: {
@@ -8667,13 +8669,12 @@ export const uz: Texts<'one' | 'other'> = {
         exempt: 'ozod',
         notEntered: 'davomat kiritilmagan',
         day: 'Kun: kelgan darslar / belgilangan darslar, va kunning sababi.',
-        click: '0 yoki 3 ni bosing: kunning sababi ochiladi.',
       },
       card: {
         subtitle: '{{class}} · {{date}}',
         covers_one: 'Sabab {{list}}-soatga tegishli',
         covers_other: 'Sabab {{list}}-soatlarga tegishli',
-        lessonLine: '{{soat}}-soat · {{subject}}',
+        lessonLine: '{{lesson}} · {{subject}}',
         close: 'Yopish',
         readOnly:
           'Sababni sinf tyutori, akademik ishlar boʻyicha direktor oʻrinbosari yoki Super Admin kiritadi.',
@@ -8681,6 +8682,7 @@ export const uz: Texts<'one' | 'other'> = {
       },
       related: {
         absences: 'Oʻquvchilar yoʻqliklari va sabablari',
+        timetable: '{{class}} dars jadvali',
       },
     },
     exports: {

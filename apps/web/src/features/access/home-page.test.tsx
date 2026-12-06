@@ -424,7 +424,7 @@ describe('the home page', () => {
             },
           ],
           figure,
-          notEntered: false,
+          notEntered: [],
         },
         {
           soat: 5,
@@ -442,7 +442,7 @@ describe('the home page', () => {
             },
           ],
           figure: { ...figure, marked: 0, unmarked: 1, percent: null },
-          notEntered: true,
+          notEntered: [uid(11)],
         },
       ],
       students: [
@@ -457,7 +457,7 @@ describe('the home page', () => {
             { kind: 'not_entered', lessonId: uid(11), counted: true },
           ],
           day: figure,
-          covers: [2],
+          covers: [0],
           reason: null,
         },
         {

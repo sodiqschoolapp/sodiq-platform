@@ -202,7 +202,7 @@ describe('the Class attendance page', () => {
    * - 11:00 (no soat of the day) a class lesson not yet started;
    * - 12:00 a class lesson cancelled.
    */
-  async function content() {
+  async function content(input: { markEnglish3?: boolean; english2Teacher?: boolean } = {}) {
     const s = await publishedScene(t, load, { graded: true, secondSubject: true });
     const quarter = await t.database.migrator
       .selectFrom('quarters')
@@ -330,7 +330,7 @@ describe('the Class attendance page', () => {
       { lessonId: e1, studentId: a.botir, value: 2 },
       { lessonId: e1, studentId: gulnora, value: 1 },
       { lessonId: e2, studentId: a.charos, value: 1 },
-      { lessonId: e3, studentId: a.dilnoza, value: 0 },
+      ...(input.markEnglish3 === false ? [] : [{ lessonId: e3, studentId: a.dilnoza, value: 0 }]),
     ]);
     // The soat-2 lesson loses its teacher after the mark was stored: started, not held.
     await t.database.migrator
@@ -338,6 +338,14 @@ describe('the Class attendance page', () => {
       .set({ teacher_id: null })
       .where('id', '=', notHeld)
       .execute();
+    // The mixed soat (spec review of the code, 3): English 2 loses its teacher too.
+    if (input.english2Teacher === false) {
+      await t.database.migrator
+        .updateTable('lessons')
+        .set({ teacher_id: null })
+        .where('id', '=', e2)
+        .execute();
+    }
     const vice = await account();
     await as(
       s.branch,
@@ -351,6 +359,12 @@ describe('the Class attendance page', () => {
         );
         expect(created.status, JSON.stringify(created.body).slice(0, 600)).toBe(200);
         exemptionCreatedSchema.parse(created.body);
+        // Botir exempt from 10:50 to 12:00 today: the lesson at 11:00, not yet started, shows 4.
+        const temporary = await post('/api/exemptions', {
+          ...exemption(a.botir, [], 'temporary'),
+          slots: { start: '10:50', end: '12:00' },
+        });
+        expect(temporary.status, JSON.stringify(temporary.body).slice(0, 600)).toBe(200);
       },
       '2026-10-26T10:30:00+05:00',
     );
@@ -452,18 +466,28 @@ describe('the Class attendance page', () => {
       });
       // Maths 0, English 3: the held lessons only.
       expect(anvar?.day).toMatchObject({ attended: 0, marked: 2, unmarked: 0 });
-      expect(anvar?.covers).toEqual([1, 3]);
+      // The columns of soats 1 and 3.
+      expect(anvar?.covers).toEqual([columnOf(answer, 1), columnOf(answer, 3)]);
       expect(answer.columns[columnOf(answer, 2)]?.figure).toBeNull();
     });
 
-    it('lists in "covers" the soats of the day’s 0 and 3 cells', () => {
+    it('lists in "covers" the columns of the day’s 0 and 3 cells', () => {
       const covers = Object.fromEntries(answer.students.map((one) => [one.id, one.covers]));
+      const [one, three] = [columnOf(answer, 1), columnOf(answer, 3)];
       expect(covers).toEqual({
-        [c.a.anvar]: [1, 3],
+        [c.a.anvar]: [one, three],
         [c.a.botir]: [],
-        [c.a.charos]: [1],
-        [c.a.dilnoza]: [3],
+        [c.a.charos]: [one],
+        [c.a.dilnoza]: [three],
         [c.a.erkin]: [],
+      });
+    });
+
+    it('shows a temporary exemption as 4, on a lesson not yet started too', () => {
+      expect(cellAt(answer, c.a.botir, columnOf(answer, null, 660))).toEqual<ClassAttendanceCell>({
+        kind: 'exempt',
+        lessonId: c.later,
+        exemption: 'temporary',
       });
     });
 
@@ -471,7 +495,8 @@ describe('the Class attendance page', () => {
       const maths = answer.columns[columnOf(answer, 1)];
       // Botir 1 of Anvar 0, Botir 1, Charos 3; Dilnoza unmarked; Erkin exempt.
       expect(maths?.figure).toMatchObject({ attended: 1, marked: 3, unmarked: 1, exempt: 1 });
-      expect(maths?.notEntered).toBe(false);
+      expect(maths?.notEntered).toEqual([]);
+      expect(answer.columns[columnOf(answer, 3)]?.notEntered).toEqual([]);
       // The class's students only: Anvar 3, Botir 2, Charos 1, Dilnoza 0 (Gulnora left out).
       expect(answer.columns[columnOf(answer, 3)]?.figure).toMatchObject({
         attended: 2,
@@ -488,8 +513,37 @@ describe('the Class attendance page', () => {
     const answer = await as(s.branch, admin, [{ role: 'super_admin' }], async ({ get }) =>
       read(await get(`${PAGE}?classId=${s.classId}&date=${DAY}`)),
     );
-    expect(answer.columns.map((one) => [one.soat, one.notEntered])).toEqual([[1, true]]);
+    const lessonId = answer.columns[0]?.lessons[0]?.id;
+    expect(answer.columns.map((one) => [one.soat, one.notEntered])).toEqual([[1, [lessonId]]]);
     expect(answer.columns[0]?.figure).toMatchObject({ attended: 0, marked: 0, unmarked: 1 });
+  });
+
+  it('decides a soat of parallel lessons lesson by lesson: one not held, one held with no mark', async () => {
+    const c = await content({ markEnglish3: false, english2Teacher: false });
+    const admin = await account();
+    const answer = await as(c.s.branch, admin, [{ role: 'super_admin' }], async ({ get }) =>
+      read(await get(`${PAGE}?classId=${c.s.classId}&date=${DAY}`)),
+    );
+    const place = columnOf(answer, 3);
+    const english = answer.columns[place];
+    // Held while one of its lessons is held, whichever lesson comes first.
+    expect(english?.state).toBe('held');
+    expect(english?.lessons.map((one) => one.state)).toEqual(['held', 'not_held', 'held']);
+    // English 3 is held and has no mark: "Not entered", though English 1 is marked.
+    expect(english?.notEntered).toEqual([c.english[2]]);
+    expect(cellAt(answer, c.a.dilnoza, place)).toEqual({
+      kind: 'not_entered',
+      lessonId: c.english[2],
+      counted: true,
+    });
+    // Charos's English 2 has no teacher: drawn, not counted; the footer counts English 1 only.
+    expect(cellAt(answer, c.a.charos, place)).toEqual({
+      kind: 'mark',
+      lessonId: c.english[1],
+      mark: 1,
+      counted: false,
+    });
+    expect(english?.figure).toMatchObject({ attended: 1, marked: 2, unmarked: 1 });
   });
 
   it('leaves out a student who joined after the date and one who left before it', async () => {
@@ -536,6 +590,8 @@ describe('the Class attendance page', () => {
         expect(own.classes.map((one) => one.id)).toEqual([s.classId]);
         expect(own.classId).toBe(s.classId);
         expect(own.date).toBe(DAY);
+        // Any date of an own class, also one before the Tutor row began (plan decision 13).
+        expect(read(await get(`${PAGE}?date=2026-09-28`)).classId).toBe(s.classId);
         const other = await get(`${PAGE}?classId=${s.otherClass}`);
         expect(other.status).toBe(403);
         expect(codeOf(other)).toBe('class_attendance_scope');
@@ -587,7 +643,7 @@ describe('the Class attendance page', () => {
     });
   });
 
-  it('gives the Head Tutor, the Academic Vice Principal, the Principal and the Super Admin every class of the branch, never another branch’s', async () => {
+  it('gives the Head Tutor, the Academic Vice Principal, the Principal and the Super Admin every class of the branch, never another branch’s or an unknown one', async () => {
     const s = await publishedScene(t, load, { graded: true });
     const elsewhere = await publishedScene(t, load, { graded: true });
     for (const role of [
@@ -604,7 +660,9 @@ describe('the Class attendance page', () => {
           [s.classId, s.otherClass].sort(),
         );
         expect(read(await get(`${PAGE}?classId=${s.otherClass}`)).classId, role).toBe(s.otherClass);
-        expect((await get(`${PAGE}?classId=${elsewhere.classId}`)).status, role).toBe(404);
+        for (const id of [elsewhere.classId, randomUUID()]) {
+          expect((await get(`${PAGE}?classId=${id}`)).status, role).toBe(404);
+        }
       });
       await endTestSuperAdmins(t.database.migrator, t.adminAssignment);
     }
@@ -634,6 +692,15 @@ describe('the Class attendance page', () => {
       const own = read(await get(`${PAGE}?own=true`));
       expect(own.classes.map((one) => one.id)).toEqual([s.classId]);
       expect(codeOf(await get(`${PAGE}?own=true&classId=${s.otherClass}`))).toBe(
+        'class_attendance_scope',
+      );
+    });
+    // A whole reader with no own class: no class with own=true, a named class refused.
+    const head = await account();
+    await as(s.branch, head, [{ role: 'head_tutor', branchId: s.branch }], async ({ get }) => {
+      const own = read(await get(`${PAGE}?own=true`));
+      expect([own.classes, own.classId]).toEqual([[], null]);
+      expect(codeOf(await get(`${PAGE}?own=true&classId=${s.classId}`))).toBe(
         'class_attendance_scope',
       );
     });
@@ -671,11 +738,13 @@ describe('the Class attendance page', () => {
       ).toHaveLength(1);
       for (const [role, edits] of [
         ['academic_vice_principal', true],
+        ['super_admin', true],
         ['head_tutor', false],
         ['principal', false],
       ] as const) {
         const browser = await account();
-        await as(s.branch, browser, [{ role, branchId: s.branch }], async ({ get }) => {
+        const held = role === 'super_admin' ? { role } : { role, branchId: s.branch };
+        await as(s.branch, browser, [held], async ({ get }) => {
           const answer = read(await get(`${PAGE}?classId=${s.classId}&date=${DAY}`));
           expect(answer.editsReasons, role).toBe(edits);
           expect(answer.students[0]?.reason?.note, role).toBe('Fever since Sunday');

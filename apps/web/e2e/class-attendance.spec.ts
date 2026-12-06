@@ -70,10 +70,23 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   const zero = abdullayev.locator('[data-opens-day]').first();
   await zero.click();
   await expect(card).toHaveAttribute('data-day-card', 'down');
-  await expect(card.locator('[data-day-covers]')).toHaveText('The reason covers periods 1, 2');
+  await expect(card.locator('[data-day-covers]')).toHaveText(
+    'The reason covers periods 08:00, 08:55',
+  );
   await page.keyboard.press('Escape');
   await expect(card).toHaveCount(0);
   await expect(zero).toBeFocused();
+  // A reason saved from the card is the day's one record: the 0 then shows the document icon.
+  await expect(zero).not.toHaveAttribute('data-has-reason', 'true');
+  await zero.click();
+  await card.getByRole('combobox').selectOption('illness');
+  await card.getByRole('button', { name: en.form.save, exact: true }).click();
+  await expect(card).toHaveCount(0);
+  await expect(zero).toHaveAttribute('data-has-reason', 'true');
+  await expect(zero.locator('svg')).toBeVisible();
+  await expect(abdullayev.locator('[data-reason]')).toHaveText(
+    en.journal.absences.categories.illness,
+  );
   // In a short window, a cell near the bottom opens the card above it.
   await page.setViewportSize({ width: 1440, height: 420 });
   const three = grid

@@ -300,7 +300,9 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 - 1 present, 2 late, 0 absent, 3 at school but not at the lesson, 4 and 5 exempt, "–" not entered; a lesson that has not started shows nothing. Cancelled lessons are not shown.
 - An exempt lesson is left out of the day's figure. A lesson with no teacher recorded is shown but counts for nothing.
 - The reason is the one reason of the student's day: the same record as on **Student absences**, with the same rights. A date in a closed quarter cannot be changed.
-- The page reads again every minute while it shows today, so an exemption given during the day shows at once.
+- While it shows today, the page reads again when you come back to its window, and when you use it, at most once a minute, so an exemption given during the day shows.
+- Any day of your own class can be opened, also one from before you became its Tutor.
+- A period with no number in the bell schedule is named by its start time.
 - Every figure comes from the same calculation as the journal.
 
 ## Editing a lesson

@@ -12150,9 +12150,9 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "id": "features/journal/class-attendance-page.tsx#button:journal.classAttendance.cellLabel",
    "kind": "button",
    "label": {
-    "uz": "…, …-soat: …. …",
-    "ru": "…, …-й урок: …. …",
-    "en": "…, period …: …. …"
+    "uz": "…, …: …. …",
+    "ru": "…, …: …. …",
+    "en": "…, …: …. …"
    },
    "pages": [
     "/journal/class-attendance"

@@ -7,6 +7,7 @@ import { DateField, SelectField } from '@/components/field';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
+  CalendarMonthIcon,
   DescriptionIcon,
   EventBusyIcon,
 } from '@/components/icons';
@@ -23,6 +24,8 @@ import {
   columnTime,
   languageOf,
   opensReason,
+  useColumnName,
+  useReadAgainOnActivity,
   soatOf,
   studentNameOf,
   useCellWord,
@@ -70,6 +73,11 @@ export function ClassAttendancePage(): React.JSX.Element {
     }),
   );
   const data = query.data;
+  // An exemption given during the day reaches the cells: read again on activity while it is today.
+  const readAgain = useCallback(() => {
+    void query.refetch();
+  }, [query]);
+  useReadAgainOnActivity(data !== undefined && data.date === data.today, readAgain);
 
   const go = (next: ClassAttendanceSearch) => {
     void navigate({
@@ -101,11 +109,23 @@ export function ClassAttendancePage(): React.JSX.Element {
               }),
             })}
         related={
-          readsReasons && (
-            <PageLink to="/journal/student-absences" icon={EventBusyIcon}>
-              {t('journal.classAttendance.related.absences')}
-            </PageLink>
-          )
+          <>
+            {readsReasons && (
+              <PageLink to="/journal/student-absences" icon={EventBusyIcon}>
+                {t('journal.classAttendance.related.absences')}
+              </PageLink>
+            )}
+            {/* The class's timetable of the day, which every reader of the page may open. */}
+            {data?.classId !== null && data !== undefined && (
+              <PageLink
+                to="/timetable/views"
+                search={{ kind: 'class', id: data.classId, date: data.date, span: 'day' }}
+                icon={CalendarMonthIcon}
+              >
+                {t('journal.classAttendance.related.timetable', { class: data.className ?? '' })}
+              </PageLink>
+            )}
+          </>
         }
       />
       {query.isError ? (
@@ -122,7 +142,7 @@ export function ClassAttendancePage(): React.JSX.Element {
           />
         </div>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
           <div className="flex flex-wrap items-end gap-3" data-class-attendance-controls="true">
             <div className="w-full sm:w-56">
               <SelectField
@@ -137,7 +157,7 @@ export function ClassAttendancePage(): React.JSX.Element {
                 }}
               />
             </div>
-            <div className="flex items-end gap-2">
+            <div className="flex flex-wrap items-end gap-2">
               <Button
                 variant="secondary"
                 size="icon"
@@ -148,7 +168,7 @@ export function ClassAttendancePage(): React.JSX.Element {
               >
                 <ChevronLeftIcon />
               </Button>
-              <div className="w-44">
+              <div className="w-40">
                 <DateField
                   label={t('journal.classAttendance.date')}
                   value={data.date}
@@ -190,6 +210,7 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
   const { t, i18n } = useTranslation();
   const language = languageOf(i18n.language);
   const word = useCellWord();
+  const columnName = useColumnName();
   const [open, setOpen] = useState<{ student: string; anchor: HTMLElement } | null>(null);
   const close = useCallback(() => {
     setOpen(null);
@@ -240,8 +261,8 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                   >
                     <div>
                       {column.now
-                        ? t('journal.classAttendance.soatNow', { soat: soatOf(column, index) })
-                        : t('journal.classAttendance.soat', { soat: soatOf(column, index) })}
+                        ? t('journal.classAttendance.withNow', { name: columnName(column) })
+                        : columnName(column)}
                     </div>
                     <div className="font-normal text-muted-foreground">{columnTime(column)}</div>
                     <div className="font-normal">{first?.subject[language] ?? ''}</div>
@@ -285,7 +306,7 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                         : (column.lessons.find((one) => one.id === cell.lessonId)?.group ?? null);
                     const label = t('journal.classAttendance.cellLabel', {
                       name: studentNameOf(student),
-                      soat: soatOf(column, index),
+                      lesson: columnName(column),
                       word: word(cell),
                       reason:
                         reason === null
@@ -306,6 +327,7 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                               aria-haspopup="dialog"
                               aria-expanded={open?.student === student.id}
                               data-opens-day="true"
+                              data-has-reason={reason !== null ? 'true' : undefined}
                               className={`inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-md px-1.5 font-semibold ${cellTint(cell)} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
                               onClick={(event) => {
                                 setOpen({ student: student.id, anchor: event.currentTarget });
@@ -374,15 +396,22 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                     <span className="text-muted-foreground">
                       {t('journal.classAttendance.notHeld')}
                     </span>
-                  ) : column.notEntered ? (
-                    <span className="font-semibold text-warning">
-                      {t('journal.classAttendance.notEntered')}
+                  ) : (
+                    <span className="grid">
+                      {column.figure !== null && column.figure.marked > 0 && (
+                        <span>
+                          {t('journal.classAttendance.came', {
+                            attended: column.figure.attended,
+                            marked: column.figure.marked,
+                          })}
+                        </span>
+                      )}
+                      {column.notEntered.length > 0 && (
+                        <span className="font-semibold text-warning">
+                          {t('journal.classAttendance.notEntered')}
+                        </span>
+                      )}
                     </span>
-                  ) : column.figure === null ? null : (
-                    t('journal.classAttendance.came', {
-                      attended: column.figure.attended,
-                      marked: column.figure.marked,
-                    })
                   )}
                 </td>
               ))}
@@ -431,9 +460,7 @@ function Legend() {
           {t('journal.classAttendance.legend.reasonGiven')}
         </li>
       </ul>
-      <p className="text-muted-foreground">
-        {t('journal.classAttendance.legend.day')} {t('journal.classAttendance.legend.click')}
-      </p>
+      <p className="text-muted-foreground">{t('journal.classAttendance.legend.day')}</p>
     </div>
   );
 }

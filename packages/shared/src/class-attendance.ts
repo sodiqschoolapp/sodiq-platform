@@ -23,9 +23,10 @@ export const classAttendanceQuerySchema = z.strictObject({
 export type ClassAttendanceQuery = z.infer<typeof classAttendanceQuerySchema>;
 
 /**
- * The state of a column's lessons (plan decision 5): `not_started` (the start is after the
+ * The state of a lesson (plan decision 5): `not_started` (the start is after the
  * clock), `held` (`edge/00-definitions`, Held lesson), `not_held` (started, no teacher recorded:
- * "needs a teacher" or "unresolved"). A column of several lessons takes the state of its first.
+ * "needs a teacher" or "unresolved"). A column is held when one of its lessons is, else not held
+ * once one has started (spec review of the code, 3).
  */
 export const CLASS_ATTENDANCE_LESSON_STATES = ['not_started', 'held', 'not_held'] as const;
 
@@ -63,8 +64,11 @@ export const classAttendanceColumnSchema = z.object({
    * (`dailyAttendance`, review correction 2); `null` for a column that is not held.
    */
   figure: attendanceFigureSchema.nullable(),
-  /** A held column whose cells hold no attendance mark at all ("Not entered"). */
-  notEntered: z.boolean(),
+  /**
+   * The held lessons of the column with an expected student and no attendance mark at all ("Not
+   * entered"), each lesson apart: parallel groups have their own teachers (spec review of the code, 3).
+   */
+  notEntered: z.array(z.uuid()),
 });
 
 export type ClassAttendanceColumn = z.infer<typeof classAttendanceColumnSchema>;
@@ -105,8 +109,11 @@ export const classAttendanceStudentSchema = z.object({
   cells: z.array(classAttendanceCellSchema),
   /** The day: attended of the lessons marked (`dailyAttendance`), held lessons only. */
   day: attendanceFigureSchema,
-  /** The soats (or the columns' places, from 1, where a column has none) of the day's counted 0 and 3 cells. */
-  covers: z.array(z.int().min(1)),
+  /**
+   * The columns (their places in `columns`, from 0) of the day's counted 0 and 3 cells; the screen
+   * names each by its soat, or by its start where it has none (spec review of the code, 6).
+   */
+  covers: z.array(z.int().min(0)),
   /** The day's reason (`edge/journal`: one record per student and date); `null`: none. */
   reason: absenceReasonSchema.nullable(),
 });

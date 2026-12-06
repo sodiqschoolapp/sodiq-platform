@@ -50,7 +50,7 @@ const ANSWER: ClassAttendance = {
       now: false,
       lessons: [lesson(MATHS, 'Maths', null)],
       figure: figure(1, 2, 1),
-      notEntered: false,
+      notEntered: [],
     },
     {
       soat: 3,
@@ -64,7 +64,7 @@ const ANSWER: ClassAttendance = {
         lesson(E3, 'English', 'English 3'),
       ],
       figure: figure(2, 3),
-      notEntered: false,
+      notEntered: [],
     },
     {
       soat: null,
@@ -74,7 +74,7 @@ const ANSWER: ClassAttendance = {
       now: false,
       lessons: [{ ...lesson(LATER, 'History', null), state: 'not_started' }],
       figure: null,
-      notEntered: false,
+      notEntered: [],
     },
   ],
   students: [
@@ -90,7 +90,7 @@ const ANSWER: ClassAttendance = {
         { kind: 'not_started', lessonId: LATER },
       ],
       day: figure(0, 2),
-      covers: [1, 3],
+      covers: [0, 1],
       reason: null,
     },
     {
@@ -120,7 +120,7 @@ const ANSWER: ClassAttendance = {
         { kind: 'exempt', lessonId: LATER, exemption: 'temporary' },
       ],
       day: figure(0, 1, 1),
-      covers: [3],
+      covers: [1],
       reason: {
         studentId: DILNOZA,
         date: '2026-10-26',
@@ -238,6 +238,54 @@ describe('the Class attendance page', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
     expect(document.activeElement).toBe(zero);
+  });
+
+  it('asks before Escape takes away a typed reason, and keeps the card when the person stays', async () => {
+    fakeApi({
+      'GET /api/auth/session': () => json(sessionAs('tutor')),
+      'GET /api/journal/class-attendance': () => json(ANSWER),
+    });
+    renderApp('/journal/class-attendance');
+    await waitFor(() => {
+      expect(rowOf(ANVAR)).not.toBeNull();
+    });
+    fireEvent.click(within(rowOf(ANVAR)).getAllByRole('button')[0] as HTMLElement);
+    const card = await screen.findByRole('dialog');
+    fireEvent.change(within(card).getByRole('textbox'), { target: { value: 'Typed, not saved' } });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    const question = await screen.findByRole('alertdialog');
+    fireEvent.click(within(question).getByRole('button', { name: en.unsent.stay }));
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+    expect(screen.getByRole('dialog')).toBe(card);
+    expect(within(card).getByRole<HTMLTextAreaElement>('textbox').value).toBe('Typed, not saved');
+    // A click outside asks too; leaving takes the card away.
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: en.unsent.leave }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
+
+  it('marks a 0 or 3 already covered by a reason with the document icon', async () => {
+    fakeApi({
+      'GET /api/auth/session': () => json(sessionAs('tutor')),
+      'GET /api/journal/class-attendance': () => json(ANSWER),
+    });
+    renderApp('/journal/class-attendance');
+    await waitFor(() => {
+      expect(rowOf(DILNOZA)).not.toBeNull();
+    });
+    expect(rowOf(DILNOZA).querySelector('[data-opens-day]')?.getAttribute('data-has-reason')).toBe(
+      'true',
+    );
+    expect(rowOf(DILNOZA).querySelector('[data-opens-day] svg')).not.toBeNull();
+    expect(rowOf(ANVAR).querySelector('[data-opens-day]')?.hasAttribute('data-has-reason')).toBe(
+      false,
+    );
   });
 
   it('shows the reason read only to the Head Tutor, and closes on a click outside', async () => {

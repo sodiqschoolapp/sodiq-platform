@@ -2019,6 +2019,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       StaffPhotosController_removePhoto: 'Удалить фото сотрудника',
       StaffPhotosController_setPhoto: 'Загрузить фото сотрудника',
       StudentAbsencesController_list: 'Пропуски учеников',
+      ClassAttendanceController_read: 'Посещаемость класса за день',
       StudentAbsencesController_putFile: 'Прикрепить файл к причине пропуска',
       StudentAbsencesController_readFile: 'Открыть файл причины пропуска',
       StudentAbsencesController_removeFile: 'Удалить файл причины пропуска',
@@ -2157,6 +2158,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       announcements_feed: 'Лента объявлений',
       attendance_report: 'Отчёт о посещаемости',
       attendance_today: 'Посещаемость сегодня',
+      class_attendance: 'Посещаемость класса',
       audit_log: 'Журнал аудита',
       branch_moves: 'Переводы между филиалами',
       branch_summary: 'Сводка филиала',
@@ -5475,7 +5477,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       write: 'Указать причину',
       lessonsLine: '{{periods}} · {{subjects}}',
       missing:
-        '{{soat}}-й урок, {{subject}} ({{time}}): посещаемость ещё не отмечена, список может быть неполным.',
+        '{{lesson}}, {{subject}} ({{time}}): посещаемость ещё не отмечена, список может быть неполным.',
     },
     status: {
       title: 'Состояние системы',
@@ -9108,7 +9110,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       student: 'Ученик',
       soat: '{{soat}}-й урок',
       now: 'сейчас',
-      soatNow: '{{soat}}-й урок · сейчас',
+      withNow: '{{name}} · сейчас',
       dayValue: '{{attended}}/{{marked}}',
       groups_one: '{{count}} группа',
       groups_few: '{{count}} группы',
@@ -9136,7 +9138,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         notStarted: 'Не начался',
         none: 'Нет урока',
       },
-      cellLabel: '{{name}}, {{soat}}-й урок: {{word}}. {{reason}}',
+      cellLabel: '{{name}}, {{lesson}}: {{word}}. {{reason}}',
       reasonGiven: 'Причина: {{category}}',
       reasonMissing: 'Причина не указана',
       legend: {
@@ -9148,7 +9150,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         exempt: 'освобождён',
         notEntered: 'посещаемость не отмечена',
         day: 'День: посещённые уроки из отмеченных и причина дня.',
-        click: 'Нажмите на 0 или 3: откроется причина дня.',
       },
       card: {
         subtitle: '{{class}} · {{date}}',
@@ -9156,7 +9157,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         covers_few: 'Причина относится к урокам {{list}}',
         covers_many: 'Причина относится к урокам {{list}}',
         covers_other: 'Причина относится к урокам {{list}}',
-        lessonLine: '{{soat}}-й урок · {{subject}}',
+        lessonLine: '{{lesson}} · {{subject}}',
         close: 'Закрыть',
         readOnly:
           'Причину указывает тьютор класса, заместитель директора по учебной работе или суперадминистратор.',
@@ -9164,6 +9165,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       },
       related: {
         absences: 'Пропуски учеников и причины',
+        timetable: 'Расписание {{class}}',
       },
     },
     exports: {

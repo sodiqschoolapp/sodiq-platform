@@ -7180,6 +7180,10 @@ try {
           })
           .returning('id')
           .executeTakeFirstOrThrow();
+        // The cells are written at the lesson's end, as a teacher would (`journal_cell_moment`).
+        await sql`select set_config('app.now', ${`${date}T${end}:00+05:00`}, true)`.execute(
+          transaction,
+        );
         for (const [index, studentId] of students.entries()) {
           await transaction
             .insertInto('journal_cells')

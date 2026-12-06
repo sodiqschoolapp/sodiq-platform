@@ -191443,7 +191443,7 @@ export interface operations {
                                 exempt: number;
                                 percent: number | null;
                             } | null;
-                            notEntered: boolean;
+                            notEntered: string[];
                         }[];
                         students: {
                             /** Format: uuid */

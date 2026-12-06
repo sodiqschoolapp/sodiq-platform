@@ -241,9 +241,8 @@ export const classAttendanceQuery = (
         ),
       ),
     enabled: branchId !== null,
-    // Same-day exemptions change the cells (`edge/exemptions`): read again every minute while
-    // the date is today (no date sent), and on focus (plan decision 11).
-    refetchInterval: query.date === undefined ? 60_000 : false,
+    // Same-day exemptions change the cells (`edge/exemptions`): read again on focus, and on the
+    // person's activity (`useReadAgainOnActivity`); never on a timer (`.claude/rules/web.md`).
     refetchOnWindowFocus: true,
   });
 

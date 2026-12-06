@@ -7,6 +7,9 @@ import {
   compareStudentNames,
   isOwnClassRole,
   lessonStateOf,
+  PERMISSIONS,
+  permits,
+  ROLES,
   schoolDateOf,
   type AbsenceReason,
   type AttendanceFigure,
@@ -42,16 +45,19 @@ import { slotNumbers } from './journal-grid.query.js';
  * `packages/calc` (`dailyAttendance`).
  */
 
-/** The readers of every class of the branch (the owner, 5 December 2026). */
-const WHOLE_READERS: readonly Role[] = [
-  'super_admin',
-  'principal',
-  'academic_vice_principal',
-  'head_tutor',
-];
+/**
+ * The readers of every class of the branch: the roles of `class_attendance` that are not an
+ * own-class role (the owner, 5 December 2026), read from the permission table so that the table
+ * stays the one source (code review should-fix 10).
+ */
+const WHOLE_READERS: readonly Role[] = ROLES.filter(
+  (role) => !isOwnClassRole(role) && permits(PERMISSIONS, role, 'class_attendance', 'view'),
+);
 
-/** The writers of the reasons of every class (`absence_reasons` edit; task 6.3, decision 6). */
-const WHOLE_WRITERS: readonly Role[] = ['super_admin', 'academic_vice_principal'];
+/** The writers of the reasons of every class: `absence_reasons` edit, not an own-class role. */
+const WHOLE_WRITERS: readonly Role[] = ROLES.filter(
+  (role) => !isOwnClassRole(role) && permits(PERMISSIONS, role, 'absence_reasons', 'edit'),
+);
 
 const lower = (id: string) => id.toLowerCase();
 
@@ -313,7 +319,10 @@ export class ClassAttendanceService {
         ),
       );
       const footerCells = ordered.map(() => [] as AttendanceCell[]);
-      const footerMarked = ordered.map(() => false);
+      // The held lessons with an expected student and an attendance mark of one (per lesson,
+      // never per column: parallel groups have their own teacher and their own marks).
+      const expectedIn = new Set<string>();
+      const markedIn = new Set<string>();
       const rows = sorted.map((student, index) => {
         const dayCells: AttendanceCell[] = [];
         const covers: number[] = [];
@@ -336,8 +345,9 @@ export class ClassAttendanceService {
             const cell = { mark: stored, exempt: false };
             dayCells.push(cell);
             footerCells[place]?.push(cell);
-            if (stored !== null) footerMarked[place] = true;
-            if (stored === 0 || stored === 3) covers.push(column.soat ?? place + 1);
+            expectedIn.add(lesson.id);
+            if (stored !== null) markedIn.add(lesson.id);
+            if (stored === 0 || stored === 3) covers.push(place);
           }
           return stored === null
             ? { kind: 'not_entered', lessonId: lesson.id, counted: held }
@@ -398,9 +408,14 @@ export class ClassAttendanceService {
       );
 
       const answerColumns: ClassAttendanceColumn[] = ordered.map((column, place) => {
-        const first = column.lessons[0];
-        // `noUncheckedIndexedAccess`: a column holds at least one lesson (made from one above).
-        const state = first?.state ?? 'not_started';
+        // Held when one of its lessons is held; else not held once one has started (spec review of
+        // the code, 3: never from the first lesson alone).
+        const states = column.lessons.map((one) => one.state);
+        const state: ClassAttendanceLessonState = states.includes('held')
+          ? 'held'
+          : states.includes('not_held')
+            ? 'not_held'
+            : 'not_started';
         const start = Math.min(...column.lessons.map((one) => one.start_minutes));
         const end = Math.max(...column.lessons.map((one) => one.end_minutes));
         const startsAt = Math.min(
@@ -427,10 +442,9 @@ export class ClassAttendanceService {
           // `dailyAttendance` used per column here, over the column's held, expected cells: the
           // footer's attended of marked, not a day figure (review correction 2).
           figure: held ? shown(dailyAttendance(footerCells[place] ?? [])) : null,
-          notEntered:
-            held &&
-            !(footerMarked[place] ?? false) &&
-            (footerCells[place] ?? []).some((one) => !one.exempt),
+          notEntered: column.lessons
+            .filter((one) => expectedIn.has(one.id) && !markedIn.has(one.id))
+            .map((one) => one.id),
         };
       });
 

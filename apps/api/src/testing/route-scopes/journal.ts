@@ -323,7 +323,12 @@ export const JOURNAL_SCOPES: RouteScopes = {
       roles: ['tutor', 'class_teacher'],
       scope: 'class',
       rule: 'the proposed 07 text, Class attendance: "the Tutor and the Class teacher, own classes only" (task 11.50)',
-      refusedIn: [at(CLASS_ATTENDANCE, 'refuses a Tutor another class of the branch')],
+      refusedIn: [
+        at(
+          CLASS_ATTENDANCE,
+          'gives a Tutor own classes, and refuses another class of the branch, a former one and another branch’s',
+        ),
+      ],
     },
   ],
   'GET /api/journal/discipline': [

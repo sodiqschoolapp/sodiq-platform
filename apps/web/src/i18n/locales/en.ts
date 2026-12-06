@@ -2018,6 +2018,7 @@ export const en = {
       StaffPhotosController_removePhoto: 'Remove a staff photo',
       StaffPhotosController_setPhoto: 'Set a staff photo',
       StudentAbsencesController_list: 'Read the student absences',
+      ClassAttendanceController_read: 'Read a class’s attendance on a day',
       StudentAbsencesController_putFile: 'Attach a file to an absence reason',
       StudentAbsencesController_readFile: 'Open the file of an absence reason',
       StudentAbsencesController_removeFile: 'Remove the file of an absence reason',
@@ -2156,6 +2157,7 @@ export const en = {
       announcements_feed: 'Announcements to read',
       attendance_report: 'Attendance report',
       attendance_today: 'Attendance today',
+      class_attendance: 'Class attendance',
       audit_log: 'Audit log',
       branch_moves: 'Moves between branches',
       branch_summary: 'Branch summary',
@@ -5172,7 +5174,7 @@ export const en = {
       write: 'Write the reason',
       lessonsLine: '{{periods}} · {{subjects}}',
       missing:
-        'Period {{soat}}, {{subject}} ({{time}}): attendance not entered yet, the list may be incomplete.',
+        '{{lesson}}, {{subject}} ({{time}}): attendance not entered yet, the list may be incomplete.',
     },
     status: {
       title: 'System status',
@@ -8555,7 +8557,7 @@ export const en = {
       student: 'Student',
       soat: 'Period {{soat}}',
       now: 'now',
-      soatNow: 'Period {{soat}} · now',
+      withNow: '{{name}} · now',
       dayValue: '{{attended}}/{{marked}}',
       groups_one: '{{count}} group',
       groups_other: '{{count}} groups',
@@ -8581,7 +8583,7 @@ export const en = {
         notStarted: 'Not started',
         none: 'No lesson',
       },
-      cellLabel: '{{name}}, period {{soat}}: {{word}}. {{reason}}',
+      cellLabel: '{{name}}, {{lesson}}: {{word}}. {{reason}}',
       reasonGiven: 'Reason: {{category}}',
       reasonMissing: 'No reason entered',
       legend: {
@@ -8593,13 +8595,12 @@ export const en = {
         exempt: 'exempt',
         notEntered: 'attendance not entered',
         day: 'Day: lessons attended of lessons marked, and the day’s reason.',
-        click: 'Click a 0 or 3: the day’s reason opens.',
       },
       card: {
         subtitle: '{{class}} · {{date}}',
         covers_one: 'The reason covers period {{list}}',
         covers_other: 'The reason covers periods {{list}}',
-        lessonLine: 'Period {{soat}} · {{subject}}',
+        lessonLine: '{{lesson}} · {{subject}}',
         close: 'Close',
         readOnly:
           'The reason is written by the class Tutor, the Academic Vice Principal or the Super Admin.',
@@ -8607,6 +8608,7 @@ export const en = {
       },
       related: {
         absences: 'Student absences and reasons',
+        timetable: 'Timetable of {{class}}',
       },
     },
     exports: {
