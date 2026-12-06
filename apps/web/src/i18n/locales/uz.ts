@@ -978,9 +978,11 @@ export const uz: Texts<'one' | 'other'> = {
     class_attendance_scope: 'Bu sizning sinfingiz emas. Oʻz sinflaringizdan birini tanlang.',
     student_comments_scope:
       'Bu oʻquvchi sizning sinfingizda emas. Oʻz sinfingiz oʻquvchisini tanlang.',
-    student_note_not_author: 'Bu izohni faqat uni yozgan kishi oʻzgartira oladi.',
-    student_note_changed: 'Izoh hozirgina oʻzgartirildi. Uni qayta koʻrib, keyin oʻzgartiring.',
-    student_note_archived: 'Izoh arxivda. Avval uni tiklang yoki roʻyxatni qayta oching.',
+    student_note_not_author:
+      'Bu yozuvni faqat uni yozgan kishi tahrirlay oladi. Uni muallif, oʻquv ishlari boʻyicha direktor oʻrinbosari va super administrator arxivlashi yoki tiklashi mumkin.',
+    student_note_changed: 'Yozuv hozirgina oʻzgartirildi. Uni qayta koʻrib, keyin oʻzgartiring.',
+    student_note_archived:
+      'Yozuv arxivda. Uni hozirgi holida koʻrish uchun roʻyxatni qayta oching.',
     absence_not_member:
       'Oʻquvchi bu sanada filialning hech bir sinfida boʻlmagan. Sanani tekshiring.',
     student_merge_absence_reasons:
@@ -3920,6 +3922,10 @@ export const uz: Texts<'one' | 'other'> = {
       noCells: 'Baholar va davomat yoʻq.',
       pastMarksTitle: 'Ishga tushishdan oldingi baholar',
       noPastMarks: 'Oʻtgan baholar yoʻq.',
+      notesTitle: 'Oʻquvchi haqidagi yozuvlar',
+      noNotes: 'Yozuvlar yoʻq.',
+      noteEdited: '{{moment}} tahrirlangan',
+      noteBy: 'Muallif: {{name}}',
       pastWithdrawn: 'qaytarib olingan: {{moment}}',
       workHistoryTitle: 'Jamilar va «oʻtkazilmadi» belgilari',
       ratingHistoryTitle: 'Reyting imtihoni yozuvlari',
@@ -4542,12 +4548,12 @@ export const uz: Texts<'one' | 'other'> = {
       restore: 'Tiklash',
       archiveTitle: 'Yozuv arxivlansinmi?',
       archiveText:
-        'Ota-onalar va xodimlar uni endi koʻrmaydi. Muallif, oʻquv ishlari boʻyicha direktor oʻrinbosari va Super Admin uni tiklay oladi.',
+        'Uni ota-onalar va xodimlar koʻrmaydi. Muallif, oʻquv ishlari boʻyicha direktor oʻrinbosari va super administrator uni koʻradi va tiklay oladi.',
       onWork: '{{work}}: {{title}}',
       onRating: 'Reyting imtihoni, {{quarter}}-chorak',
       works: {
-        classwork: 'Sinf ishi {{n}}',
-        homework: 'Uy ishi {{n}}',
+        classwork: '{{n}}-sinf ishi',
+        homework: 'Uyga vazifa {{n}}',
       },
     },
     resetEntries: {
@@ -5720,7 +5726,7 @@ export const uz: Texts<'one' | 'other'> = {
       assistant_conversation: 'Yordamchi suhbati',
       past_mark_upload: 'Oʻtgan baholar yuklamasi',
       assistant_file: 'Yordamchi fayli',
-      student_note: 'Oʻquvchi haqidagi izoh',
+      student_note: 'Oʻquvchi haqidagi yozuv',
     },
     actions: {
       auth: {
@@ -6024,10 +6030,10 @@ export const uz: Texts<'one' | 'other'> = {
         personal_data_report: 'Oʻquvchining shaxsiy maʼlumotlar hisoboti tuzildi',
       },
       student_note: {
-        create: 'Oʻquvchi haqida izoh yozildi',
-        edit: 'Oʻquvchi haqidagi izoh oʻzgartirildi',
-        archive: 'Oʻquvchi haqidagi izoh arxivlandi',
-        restore: 'Oʻquvchi haqidagi izoh tiklandi',
+        create: 'Oʻquvchi haqida yozuv qoʻshildi',
+        edit: 'Oʻquvchi haqidagi yozuv oʻzgartirildi',
+        archive: 'Oʻquvchi haqidagi yozuv arxivlandi',
+        restore: 'Oʻquvchi haqidagi yozuv tiklandi',
       },
       relative: {
         create: 'Yaqin qarindosh yaratildi',

@@ -1,5 +1,6 @@
 import {
   classDisplayName,
+  personalDataReportSchema,
   studentCommentsClassSchema,
   studentCommentsSchema,
   studentNoteSchema,
@@ -112,15 +113,24 @@ describe('the comments on a student', () => {
     return id;
   };
 
-  /** The Tutor (or Class teacher) of the class from 1 September. */
-  async function tutorOf(branch: string, classId: string): Promise<Browser> {
-    const browser = await account();
+  /**
+   * The Tutor (or Class teacher) of the class from 1 September; `teaches`: the account is the
+   * scene's teacher already, with a staff record of its own.
+   */
+  async function tutorOf(
+    branch: string,
+    classId: string,
+    given?: { browser: Browser; teaches: true },
+  ): Promise<Browser> {
+    const browser = given?.browser ?? (await account());
     const assignment = await t.kit.giveRole(browser.account.id, {
       role: ownRoleOf(await gradeOf(t.database.migrator, classId)),
       branchId: branch,
       validFrom: new Date('2026-09-01T00:00:00+05:00'),
     });
-    await load.classes.person(branch, ['uz'], { accountId: browser.account.id });
+    if (given === undefined) {
+      await load.classes.person(branch, ['uz'], { accountId: browser.account.id });
+    }
     await load.classes.tutorRow(branch, classId, assignment.id);
     return browser;
   }
@@ -130,8 +140,12 @@ describe('the comments on a student', () => {
    * A, Gulnora in class B; a teacher's comment on Anvar on Monday 12 October and one on Monday
    * 19 October, and a cleared one on 12 October that is never listed.
    */
-  async function scene(input: { grade?: number } = {}) {
-    const s = await publishedScene(t, load, { graded: true, grade: input.grade ?? 7 });
+  async function scene(input: { grade?: number; teacher?: string } = {}) {
+    const s = await publishedScene(t, load, {
+      graded: true,
+      grade: input.grade ?? 7,
+      ...(input.teacher === undefined ? {} : { accounts: { teacher: input.teacher } }),
+    });
     const anvar = await student(s.branch, s.classId, 'Abdullayev');
     const botir = await student(s.branch, s.classId, 'Boboyev');
     const gulnora = await student(s.branch, s.otherClass, 'Gulomova');
@@ -199,6 +213,14 @@ describe('the comments on a student', () => {
       .execute(),
     audit: await t.database.migrator.selectFrom('audit_log').select('id').orderBy('id').execute(),
   });
+
+  /** The stored row of a note, every column. */
+  const rowOf = (noteId: string) =>
+    t.database.migrator
+      .selectFrom('student_notes')
+      .selectAll()
+      .where('id', '=', noteId)
+      .executeTakeFirstOrThrow();
 
   const entriesOf = (noteId: string) =>
     t.database.migrator
@@ -424,12 +446,23 @@ describe('the comments on a student', () => {
   });
 
   it('refuses another student to a Tutor who also teaches', async () => {
-    const s = await scene();
-    const tutor = await tutorOf(s.branch, s.classId);
+    // The Tutor of class B teaches the maths of class A in the published timetable: as a
+    // Teacher the account reads Anvar's record, never his comments (the readers of the area only).
+    const browser = await account();
+    const s = await scene({ teacher: browser.account.id });
+    const tutor = await tutorOf(s.branch, s.otherClass, { browser, teaches: true });
     await as(s.branch, tutor, [{ role: 'teacher', branchId: s.branch }], async ({ get }) => {
-      expect(codeOf(await get(`/api/people/students/${s.gulnora}/comments`))).toBe(
-        'student_comments_scope',
+      const taught = await get(`/api/people/students/${s.anvar}/comments`);
+      expect([taught.status, codeOf(taught)]).toEqual([403, 'student_comments_scope']);
+      const taughtClass = await get(`${PAGE}?classId=${s.classId}`);
+      expect([taughtClass.status, codeOf(taughtClass)]).toEqual([403, 'student_comments_scope']);
+      // The own class is read.
+      expect(readTab(await get(`/api/people/students/${s.gulnora}/comments`)).studentId).toBe(
+        s.gulnora,
       );
+      expect(readPage(await get(PAGE)).classes.map((one) => one.id)).toEqual([s.otherClass]);
+      // As a Teacher the account does read Anvar's record: the refusal above is the area's.
+      expect((await get(`/api/people/students/${s.anvar}`)).status).toBe(200);
     });
   });
 
@@ -572,6 +605,209 @@ describe('the comments on a student', () => {
     );
   });
 
+  it('names the work of a work comment and the quarter and exam date of a rating comment in a group journal', async () => {
+    const s = await scene();
+    // The subject has the rating exam (`05`), as in the rating tests of the timetable.
+    await t.database.migrator
+      .updateTable('subjects')
+      .set({ rating_exam: true })
+      .where('id', '=', s.subject)
+      .execute();
+    const writer = await load.classes.account();
+    const quarter = await t.database.migrator
+      .selectFrom('quarters')
+      .select('id')
+      .where('academic_year_id', '=', s.year)
+      .where('number', '=', 1)
+      .executeTakeFirstOrThrow();
+    const group = await load.classes.group(s.branch, s.year, s.subject, [s.classId, s.otherClass], {
+      name: 'Maths set 1',
+    });
+    const lesson = await t.database.migrator
+      .selectFrom('lessons')
+      .select('id')
+      .where('class_id', '=', s.classId)
+      .where('lesson_date', '=', '2026-10-12')
+      .executeTakeFirstOrThrow();
+    const at = '2026-10-14T09:00:00+05:00';
+    const { titled, untitled, rated } = await t.database.migrator
+      .transaction()
+      .execute(async (transaction) => {
+        await sql`select set_config('app.now', ${at}, true)`.execute(transaction);
+        const work = (kind: 'classwork' | 'homework', title: string | null) =>
+          transaction
+            .insertInto('journal_works')
+            .values({
+              branch_id: s.branch,
+              lesson_id: lesson.id,
+              source_lesson_id: lesson.id,
+              kind,
+              title,
+              changed_by: writer,
+              changed_how: 'entry',
+            })
+            .returning(['id', 'position'])
+            .executeTakeFirstOrThrow();
+        const quiz = await work('classwork', 'Fractions quiz');
+        const reading = await work('homework', null);
+        const journal = await transaction
+          .insertInto('journals')
+          .values({
+            branch_id: s.branch,
+            academic_year_id: s.year,
+            class_id: null,
+            group_id: group,
+            subject_id: s.subject,
+            runs: '{}',
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        const exam = await transaction
+          .insertInto('journal_rating_exams')
+          .values({
+            branch_id: s.branch,
+            journal_id: journal.id,
+            quarter_id: quarter.id,
+            exam_date: '2026-10-05',
+            version: 1,
+            changed_by: writer,
+            changed_at: new Date(at),
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        const comment = (
+          values:
+            | { target: 'work'; lesson_id: string; work_id: string }
+            | {
+                target: 'rating';
+                rating_exam_id: string;
+              },
+          body: string,
+        ) =>
+          transaction
+            .insertInto('journal_comments')
+            .values({
+              ...values,
+              branch_id: s.branch,
+              student_id: s.anvar,
+              body,
+              visibility: 'staff',
+              version: 1,
+              changed_by: writer,
+              changed_how: 'entry',
+              changed_at: new Date(at),
+            })
+            .returning('id')
+            .executeTakeFirstOrThrow();
+        return {
+          titled: {
+            ...quiz,
+            comment: await comment(
+              { target: 'work', lesson_id: lesson.id, work_id: quiz.id },
+              'Solved every task',
+            ),
+          },
+          untitled: {
+            ...reading,
+            comment: await comment(
+              { target: 'work', lesson_id: lesson.id, work_id: reading.id },
+              'Read only half',
+            ),
+          },
+          rated: await comment({ target: 'rating', rating_exam_id: exam.id }, 'Sat the exam late'),
+        };
+      });
+    await as(
+      s.branch,
+      await account(),
+      [{ role: 'academic_vice_principal', branchId: s.branch }],
+      async ({ get }) => {
+        const tab = readTab(await get(`/api/people/students/${s.anvar}/comments`));
+        const line = (id: string) => tab.journal.find((one) => one.id === id);
+        expect(line(rated.id)).toMatchObject({
+          target: 'rating',
+          body: 'Sat the exam late',
+          // The exam's date, not a lesson's.
+          date: '2026-10-05',
+          quarter: 1,
+          taughtTo: 'Maths set 1',
+          work: null,
+        });
+        expect(line(titled.comment.id)).toMatchObject({
+          target: 'work',
+          date: '2026-10-12',
+          quarter: null,
+          work: { kind: 'classwork', position: titled.position, title: 'Fractions quiz' },
+        });
+        expect(line(untitled.comment.id)).toMatchObject({
+          target: 'work',
+          work: { kind: 'homework', position: untitled.position, title: null },
+        });
+        // The trigger stamps the three with the moment of their transaction: the same moment
+        // is ordered by id, the latest written first.
+        expect(tab.journal.map((one) => one.id)).toEqual([
+          s.newer,
+          rated.id,
+          untitled.comment.id,
+          titled.comment.id,
+          s.older,
+        ]);
+      },
+    );
+  });
+
+  it('gives the personal data report of the Super Admin every note on the student, archived ones marked, and counts them in its entry', async () => {
+    const s = await scene();
+    const older = await noteBy(s.branch, s.anvar, 'head_tutor', 'An older note', 'parents');
+    const archived = await noteBy(s.branch, s.anvar, 'academic_vice_principal', 'Archived since');
+    await archivedBy(archived.note.id, archived.browser.account.id);
+    // Another student's note is never in it.
+    await noteBy(s.branch, s.botir, 'head_tutor', 'About Botir');
+    // The report is the Super Admin's (task 2.6b); the kit's session is not used at `MOMENT`.
+    const admin = await account();
+    const response = await as(s.branch, admin, [{ role: 'super_admin' }], () =>
+      t.post(`/api/people/students/${s.anvar}/report`, s.branch, undefined, admin.cookie),
+    );
+    expect(response.status, JSON.stringify(response.body).slice(0, 600)).toBe(200);
+    const report = personalDataReportSchema.parse(response.body);
+    if (report.kind !== 'student') throw new Error('A student report was asked for.');
+    const branch = await t.database.migrator
+      .selectFrom('branches')
+      .select('name')
+      .where('id', '=', s.branch)
+      .executeTakeFirstOrThrow();
+    // Newest first: both were written at the same moment, so by id.
+    expect(report.notes).toEqual([
+      {
+        id: archived.note.id,
+        branch: branch.name,
+        body: 'Archived since',
+        visibility: 'staff',
+        writtenBy: archived.note.writtenBy,
+        writtenAt: archived.note.writtenAt,
+        editedAt: null,
+        archivedAt: new Date(MOMENT).toISOString(),
+      },
+      {
+        id: older.note.id,
+        branch: branch.name,
+        body: 'An older note',
+        visibility: 'parents',
+        writtenBy: older.note.writtenBy,
+        writtenAt: older.note.writtenAt,
+        editedAt: null,
+        archivedAt: null,
+      },
+    ]);
+    const entry = await t.database.migrator
+      .selectFrom('audit_log')
+      .select('details')
+      .where('action', '=', 'student.personal_data_report')
+      .where('record_id', '=', s.anvar)
+      .executeTakeFirstOrThrow();
+    expect(entry.details).toMatchObject({ notes: 2 });
+  });
+
   it('lets only the author edit a note, refuses a stale version and an archived note, and marks it edited', async () => {
     const s = await scene();
     const { browser: author, note } = await noteBy(s.branch, s.anvar, 'academic_vice_principal');
@@ -675,6 +911,18 @@ describe('the comments on a student', () => {
         });
       },
     );
+    // Only the author, the Academic Vice Principal and the Super Admin restore it: the route's own
+    // check refuses a Principal and a Head Tutor whom the guard lets in, and writes nothing.
+    const beforeRestore = { note: await rowOf(note.id), entries: await entriesOf(note.id) };
+    for (const role of ['principal', 'head_tutor'] as const) {
+      await as(s.branch, await account(), [{ role, branchId: s.branch }], async ({ post }) => {
+        const refused = await post(`${path}/restore`, { version: 2 });
+        expect([refused.status, codeOf(refused)], role).toEqual([403, 'student_note_not_author']);
+      });
+    }
+    expect({ note: await rowOf(note.id), entries: await entriesOf(note.id) }).toEqual(
+      beforeRestore,
+    );
     // The Principal no longer sees it; its author does, to restore it.
     await as(
       s.branch,
@@ -699,15 +947,87 @@ describe('the comments on a student', () => {
       const active = await post(`${path}/restore`, { version: 3 });
       expect([active.status, codeOf(active)]).toEqual([409, 'student_note_changed']);
     });
-    // The author archives own note again.
+    // The author archives own note again and restores it; the Super Admin archives it, and the
+    // Academic Vice Principal restores another's note.
     await as(s.branch, author, [], async ({ post }) => {
       expect(readNote(await post(`${path}/archive`, { version: 3 })).version).toBe(4);
+      const restored = readNote(await post(`${path}/restore`, { version: 4 }));
+      expect([restored.version, restored.archivedAt]).toEqual([5, null]);
+    });
+    await as(s.branch, await account(), [{ role: 'super_admin' }], async ({ post }) => {
+      expect(readNote(await post(`${path}/archive`, { version: 5 })).archivedAt).not.toBeNull();
+    });
+    await as(s.branch, avp, [], async ({ post }) => {
+      const restored = readNote(await post(`${path}/restore`, { version: 6 }));
+      expect([restored.version, restored.archivedAt]).toEqual([7, null]);
+      // Archiving an active note with a version no longer stored is refused as changed.
+      const stale = await post(`${path}/archive`, { version: 6 });
+      expect([stale.status, codeOf(stale)]).toEqual([409, 'student_note_changed']);
     });
     expect((await entriesOf(note.id)).map((one) => one.action)).toEqual([
       'student_note.create',
       'student_note.archive',
       'student_note.restore',
       'student_note.archive',
+      'student_note.restore',
+      'student_note.archive',
+      'student_note.restore',
+    ]);
+  });
+
+  it('names in the audit the Academic Vice Principal role that archives another’s note, not the first role of the account', async () => {
+    const s = await scene();
+    const { note } = await noteBy(s.branch, s.anvar, 'principal');
+    const both = await account();
+    // The Head Tutor role first (the lower id, `access.assignmentId`), which archives only its own.
+    await as(
+      s.branch,
+      both,
+      [
+        { role: 'head_tutor', branchId: s.branch },
+        { role: 'academic_vice_principal', branchId: s.branch },
+      ],
+      async ({ post, assignment }) => {
+        const vice = await t.database.migrator
+          .selectFrom('assignments')
+          .select('id')
+          .where('account_id', '=', both.account.id)
+          .where('role', '=', 'academic_vice_principal')
+          .executeTakeFirstOrThrow();
+        expect(vice.id).not.toBe(assignment);
+        readNote(
+          await post(`/api/people/students/${s.anvar}/notes/${note.id}/archive`, { version: 1 }),
+        );
+        const entries = await entriesOf(note.id);
+        expect(entries.map((one) => [one.action, one.assignment_id])).toEqual([
+          ['student_note.create', entries[0]?.assignment_id],
+          ['student_note.archive', vice.id],
+        ]);
+      },
+    );
+  });
+
+  it('lets the Principal edit and archive own note, the one change the Principal makes', async () => {
+    const s = await scene();
+    const { browser: principal, note } = await noteBy(s.branch, s.anvar, 'principal');
+    const path = `/api/people/students/${s.anvar}/notes/${note.id}`;
+    await as(s.branch, principal, [], async ({ get, post }) => {
+      const tab = readTab(await get(`/api/people/students/${s.anvar}/comments`));
+      expect(tab.notes.map((one) => [one.id, one.canEdit, one.canArchive])).toEqual([
+        [note.id, true, true],
+      ]);
+      const edited = readNote(
+        await post(path, { body: 'Met the father too', visibility: 'parents', version: 1 }),
+      );
+      expect([edited.version, edited.edited, edited.visibility]).toEqual([2, true, 'parents']);
+      expect(readNote(await post(`${path}/archive`, { version: 2 })).archivedAt).not.toBeNull();
+      expect(readNote(await post(`${path}/restore`, { version: 3 })).archivedAt).toBeNull();
+    });
+    expect((await entriesOf(note.id)).map((one) => one.action)).toEqual([
+      'student_note.create',
+      'student_note.edit',
+      'student_note.archive',
+      'student_note.restore',
     ]);
   });
 });

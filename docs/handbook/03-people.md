@@ -69,6 +69,7 @@ Staff, vacancies and working hours, students, relatives and parents, Head Teache
 - An archived note is hidden from everyone but those who may restore it, and never reaches parents.
 - A note visible to parents appears on the portal's Grades page (in the quarter it was written) and in the Telegram digest; if it is later changed or archived, the digest says "corrected" or "removed".
 - A cleared journal comment is not listed. Every note written, changed, archived or restored is in the audit log.
+- A note stays in the branch where it was written: after a student moves to another branch, the notes written before are read in the old branch, and the new branch starts with none. All of them are in the student's personal data report.
 
 ## Relatives
 

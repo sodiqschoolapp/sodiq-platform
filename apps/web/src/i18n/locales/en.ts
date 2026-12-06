@@ -961,10 +961,11 @@ export const en = {
     class_attendance_scope: 'This class is not one of yours. Choose one of your own classes.',
     student_comments_scope:
       'This student is not in your class. Choose a student of your own class.',
-    student_note_not_author: 'Only the person who wrote this note can change it.',
+    student_note_not_author:
+      'Only the person who wrote this note can edit it. The author, the Academic Vice Principal and the Super Admin can archive or restore it.',
     student_note_changed:
       'Someone changed this note a moment ago. Look at it again, then make your change.',
-    student_note_archived: 'This note is archived. Restore it first, or open the list again.',
+    student_note_archived: 'This note is archived. Open the list again to see it as it is now.',
     absence_not_member:
       'The student was not in a class of this branch on that date. Check the date.',
     student_merge_absence_reasons:
@@ -3884,6 +3885,10 @@ export const en = {
       noCells: 'No marks or attendance.',
       pastMarksTitle: 'Past marks from before go-live',
       noPastMarks: 'No past marks.',
+      notesTitle: 'Notes on the student',
+      noNotes: 'No notes.',
+      noteEdited: 'edited {{moment}}',
+      noteBy: 'Written by {{name}}',
       pastWithdrawn: 'withdrawn {{moment}}',
       workHistoryTitle: 'Totals and "not held" marks',
       ratingHistoryTitle: 'Rating exam entries',
@@ -4502,7 +4507,7 @@ export const en = {
       restore: 'Restore',
       archiveTitle: 'Archive this note?',
       archiveText:
-        'Parents and the staff no longer see it. The author, the Academic Vice Principal and the Super Admin can restore it.',
+        'It is hidden from parents and from the staff. The author, the Academic Vice Principal and the Super Admin still see it and can restore it.',
       onWork: '{{work}}: {{title}}',
       onRating: 'Rating exam, quarter {{quarter}}',
       works: {

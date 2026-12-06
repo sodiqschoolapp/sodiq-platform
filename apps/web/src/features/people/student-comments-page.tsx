@@ -1,8 +1,9 @@
 import { listName, type StudentCommentsClass } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ApiFailure } from '@/api/failure';
 import { SelectField } from '@/components/field';
 import { ListPage } from '@/components/list/list-page';
 import { listSearch, type Column, type ListSearch } from '@/components/list/list-state';
@@ -50,6 +51,20 @@ export function StudentCommentsPage(): React.JSX.Element {
     });
   };
   const keep = search.class === undefined ? {} : { class: search.class };
+  // A class named by an old address that is gone or no longer the reader's (another branch's,
+  // a Tutor's former class): the page falls back to the default class, in place of a refusal
+  // that a retry never changes (spec review of task 11.53).
+  const staleClass =
+    search.class !== undefined &&
+    answer.error instanceof ApiFailure &&
+    (answer.error.code === 'not_found' || answer.error.code === 'student_comments_scope');
+  useEffect(() => {
+    if (!staleClass) return;
+    const { class: _left, open: _closed, ...rest } = search;
+    go(rest, 'replace');
+    // `go` and `search` are read when the class turns stale, once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [staleClass]);
   const columns = useMemo(
     (): Column<Row>[] => [
       {
@@ -123,7 +138,7 @@ export function StudentCommentsPage(): React.JSX.Element {
           listId="people-student-comments"
           caption={t('people.studentComments.title')}
           rows={data?.students}
-          error={answer.isError ? answer.error : undefined}
+          error={answer.isError && !staleClass ? answer.error : undefined}
           onRetry={() => void answer.refetch()}
           rowId={(row) => row.id}
           rowName={(row) => listName(row)}

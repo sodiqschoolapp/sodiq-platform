@@ -159334,6 +159334,26 @@ export interface operations {
                                 withdrawnAt: string | null;
                             }[];
                         };
+                        notes: {
+                            /** Format: uuid */
+                            id: string;
+                            branch: string;
+                            body: string;
+                            /** @enum {string} */
+                            visibility: "staff" | "parents";
+                            writtenBy: {
+                                /** Format: uuid */
+                                accountId: string;
+                                login: string | null;
+                                name: string | null;
+                            };
+                            /** Format: date-time */
+                            writtenAt: string;
+                            /** Format: date-time */
+                            editedAt: string | null;
+                            /** Format: date-time */
+                            archivedAt: string | null;
+                        }[];
                         relatives: {
                             /** Format: uuid */
                             id: string;

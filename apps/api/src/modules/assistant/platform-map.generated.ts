@@ -20950,7 +20950,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": "How many notes not tied to a lesson the reader sees on the student."
+   "description": "How many notes not tied to a lesson the student has, archived ones left out."
   },
   {
    "id": "features/people/student-comments-page.tsx#column:people.studentComments.student",

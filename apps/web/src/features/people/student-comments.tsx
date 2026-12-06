@@ -41,7 +41,15 @@ export function StudentComments({ studentId, name }: { studentId: string; name: 
   // One form at a time: a new note (`new`) or the note being edited (its id).
   const [editing, setEditing] = useState<string | null>(null);
   if (query.isError) {
-    return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+    // A student outside the reader's own class is a refusal a retry never changes: it reads as
+    // the refusal of a role does, with no retry (spec review of task 11.53).
+    const outside =
+      query.error instanceof ApiFailure && query.error.code === 'student_comments_scope';
+    return outside ? (
+      <p role="alert">{t('problems.noAccessPart')}</p>
+    ) : (
+      <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+    );
   }
   const data = query.data;
   if (data === undefined) {

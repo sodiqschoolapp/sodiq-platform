@@ -327,17 +327,19 @@ export async function journalEntriesOf(
   // Task 11.53 (`10`, The parents' digest: "notes on the child marked 'visible to parents', with
   // the date they were written"): shown while visible to parents and not archived; an archive or
   // a change to "staff only" after it was sent lists it "removed". The date is the day it was
-  // written in the branch's time zone; a note has no subject.
+  // written in the branch's time zone; a note has no subject. Its value is a key of its text
+  // (`hashtext`), never its version: an archive and a restore, or a change to "staff only" and
+  // back, raise the version and leave the text, so the note sent is not "corrected" (spec review).
   const notes = await sql<{
     id: string;
     body: string;
     visibility: string;
-    version: number;
+    text_key: number;
     changed_at: Date;
     archived: boolean;
     written_on: string;
   }>`
-    select n.id, n.body, n.visibility, n.version, n.changed_at, n.archived_at is not null as archived,
+    select n.id, n.body, n.visibility, hashtext(n.body) as text_key, n.changed_at, n.archived_at is not null as archived,
       (n.written_at at time zone b.time_zone)::date::text as written_on
     from student_notes n
     join branches b on b.id = n.branch_id
@@ -358,7 +360,7 @@ export async function journalEntriesOf(
       subjectId: null,
       subject: null,
       savedInPeriod: inPeriod(row.changed_at),
-      value: shown ? { mark: null, score: null, total: null, version: row.version } : null,
+      value: shown ? { mark: null, score: null, total: null, version: row.text_key } : null,
       ...(shown ? { body: row.body } : {}),
     });
   }

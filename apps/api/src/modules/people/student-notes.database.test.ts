@@ -11,6 +11,8 @@ const CHECK_VIOLATION = '23514';
 
 const HASH =
   '$argon2id$v=19$m=19456,t=2,p=1$c2FsdHNhbHRzYWx0$aGFzaGhhc2hoYXNoaGFzaGhhc2hoYXNoaGFzaGhhc2g';
+class RolledBack extends Error {}
+
 const MOMENT = '2026-12-07T10:00:00+05:00';
 
 // Task 11.53 (db/migrations/0211, 0212): the notes on a student, not tied to a lesson (`04`,
@@ -230,7 +232,7 @@ describe('the notes on a student in the database', () => {
     ).rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: 'student_notes_archived_check' });
   });
 
-  it('refuses a write without the moment of the clock', async () => {
+  it('refuses a write and a change without the moment of the clock', async () => {
     const id = await student(north);
     await expect(
       database.app.transaction().execute(async (transaction) => {
@@ -251,6 +253,72 @@ describe('the notes on a student in the database', () => {
           .execute();
       }),
     ).rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: 'student_notes_moment' });
+    // An update needs the moment too: an edit is stamped from it.
+    clock.set(MOMENT);
+    const note = await write(north, id);
+    await expect(
+      database.app.transaction().execute(async (transaction) => {
+        await sql`select set_config('app.branch_ids', ${`{${north}}`}, true)`.execute(transaction);
+        await transaction
+          .updateTable('student_notes')
+          .set({ body: 'Changed without a moment', changed_by: author })
+          .where('id', '=', note.id)
+          .execute();
+      }),
+    ).rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: 'student_notes_moment' });
+    expect((await noteOf(note.id)).body).toBe('Talked with the family');
+  });
+
+  it('moves a note to the record that stays in a merge, and refuses a merge that changes anything else', async () => {
+    clock.set(MOMENT);
+    const kept = await student(north);
+    const merged = await student(north);
+    const note = await write(north, merged);
+    const uidOf = async (id: string) =>
+      (
+        await database.migrator
+          .selectFrom('students')
+          .select('uid')
+          .where('id', '=', id)
+          .executeTakeFirstOrThrow()
+      ).uid;
+    const merging = async (set: { student_id: string; body?: string }) =>
+      database.migrator.transaction().execute(async (transaction) => {
+        await sql`select set_config('app.now', ${MOMENT}, true)`.execute(transaction);
+        await transaction
+          .insertInto('student_merges')
+          .values({
+            branch_id: north,
+            kept_id: kept,
+            merged_id: merged,
+            merged_branch_id: north,
+            kept_uid: await uidOf(kept),
+            merged_uid: await uidOf(merged),
+            merged_uids: [await uidOf(merged)],
+            merged_record: JSON.stringify({ id: merged }),
+            left_rows: '{}',
+            reason: 'Created twice by mistake',
+            merged_by: author,
+            merged_at: new Date(MOMENT),
+          })
+          .execute();
+        await transaction.updateTable('student_notes').set(set).where('id', '=', note.id).execute();
+        // Nothing of the merge is kept: the test reads the note only.
+        throw new RolledBack();
+      });
+    // The merge that also changes the text is refused by the trigger.
+    await expect(merging({ student_id: kept, body: 'Changed in the merge' })).rejects.toMatchObject(
+      {
+        code: CHECK_VIOLATION,
+        constraint: 'student_notes_merge',
+      },
+    );
+    // The same merge that moves the note only passes, so the refusal above is the text's.
+    await expect(merging({ student_id: kept })).rejects.toBeInstanceOf(RolledBack);
+    expect(await noteOf(note.id)).toMatchObject({
+      student_id: merged,
+      body: 'Talked with the family',
+    });
   });
 
   it('never deletes a note, never changes its author, and never moves it to another student outside a merge', async () => {

@@ -1365,27 +1365,55 @@ describe('the parents digest', () => {
         .execute(),
     ).toEqual([{ kind: 'note', subject_id: null }]);
 
-    await at('2026-12-08T10:00:00+05:00', () =>
-      t.app.get(Transactions).run([s.branch], (transaction) =>
-        transaction
-          .updateTable('student_notes')
-          .set({
-            archived_at: new Date('2026-12-08T10:00:00+05:00'),
-            archived_by: writer,
-            changed_by: writer,
-          })
-          .where('id', '=', shown)
-          .execute(),
-      ),
-    );
-    const next = messagesTo(motherA.chat).length;
+    const change = (
+      moment: string,
+      set: {
+        body?: string;
+        visibility?: string;
+        archived_at?: Date | null;
+        archived_by?: string | null;
+      },
+    ) =>
+      at(moment, () =>
+        t.app.get(Transactions).run([s.branch], (transaction) =>
+          transaction
+            .updateTable('student_notes')
+            .set({ ...set, changed_by: writer })
+            .where('id', '=', shown)
+            .execute(),
+        ),
+      );
+    // An archive and a restore, then "staff only" and back: the version rises, the text stays,
+    // and the note already sent is not listed again (spec review of task 11.53).
+    await change('2026-12-08T10:00:00+05:00', {
+      archived_at: new Date('2026-12-08T10:00:00+05:00'),
+      archived_by: writer,
+    });
+    await change('2026-12-08T10:05:00+05:00', { archived_at: null, archived_by: null });
+    await change('2026-12-08T10:10:00+05:00', { visibility: 'staff' });
+    await change('2026-12-08T10:15:00+05:00', { visibility: 'parents' });
+    const quiet = messagesTo(motherA.chat).length;
     await run('2026-12-08T19:00:00+05:00');
+    expect(messagesTo(motherA.chat).slice(quiet).join('\n')).not.toContain('NOTE-parents');
+    // A change of its text is listed again, "corrected".
+    await change('2026-12-09T10:00:00+05:00', { body: 'NOTE-parents, edited' });
+    const edited = messagesTo(motherA.chat).length;
+    await run('2026-12-09T19:00:00+05:00');
+    expect(messagesTo(motherA.chat).slice(edited).join('\n')).toContain(
+      '<i>NOTE-parents, edited</i> (corrected)',
+    );
+    await change('2026-12-10T10:00:00+05:00', {
+      archived_at: new Date('2026-12-10T10:00:00+05:00'),
+      archived_by: writer,
+    });
+    const next = messagesTo(motherA.chat).length;
+    await run('2026-12-10T19:00:00+05:00');
     const removed = messagesTo(motherA.chat).slice(next).join('\n');
     expect(removed).toContain('• 7 Dec\n— comment removed');
     expect(removed).not.toContain('NOTE-parents');
     // Listed "removed" once: the next day has nothing new.
     const after = messagesTo(motherA.chat).length;
-    await run('2026-12-09T19:00:00+05:00');
+    await run('2026-12-11T19:00:00+05:00');
     expect(messagesTo(motherA.chat).length).toBe(after);
   });
 });

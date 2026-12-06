@@ -75,6 +75,19 @@ const REPORT: StudentReport = {
   },
   // Task 6.1c: the marks and attendance.
   pastMarks: { attendance: [], works: [] },
+  // Task 11.53: an archived note of another branch, edited before.
+  notes: [
+    {
+      id: uid(95),
+      branch: 'South',
+      body: 'Talked with the mother about the reading club.',
+      visibility: 'parents',
+      writtenBy: { accountId: uid(96), login: 'd.saidova', name: 'Saidova Dilnoza' },
+      writtenAt: '2026-12-04T06:30:00.000Z',
+      editedAt: '2026-12-04T07:00:00.000Z',
+      archivedAt: '2026-12-05T07:00:00.000Z',
+    },
+  ],
   journal: {
     cells: [
       {
@@ -300,6 +313,30 @@ describe('the personal data report page', () => {
       `1 (${en.journal.marks.present}) → 2 (${en.journal.marks.late})`,
     );
     expect(report.getByText(/^Older lines not shown: 3/)).toBeTruthy();
+  });
+
+  it('lists the notes on the student of every branch, the edited and archived ones marked (task 11.53)', async () => {
+    openReport();
+    renderApp(PATH);
+    await screen.findByRole('heading', { name: 'Ismoilova Gulnoza', level: 2 });
+    expect(
+      within(sheet()).getByRole('heading', { name: en.people.report.notesTitle }),
+    ).toBeTruthy();
+    const note = sheet().querySelector(`[data-report="notes"] [data-note="${uid(95)}"]`);
+    const text = note?.textContent ?? '';
+    expect(text).toContain('Talked with the mother about the reading club.');
+    expect(text).toContain('South');
+    expect(text).toContain(en.journal.comments.visibilities.parents);
+    expect(text).toContain(en.people.report.noteEdited.replace('{{moment}}', '').trim());
+    expect(text).toContain(en.people.studentComments.archivedAt.replace('{{when}}', '').trim());
+    expect(text).toContain('Saidova Dilnoza');
+  });
+
+  it('says so when the student has no note', async () => {
+    openReport(() => json({ ...REPORT, notes: [] }));
+    renderApp(PATH);
+    await screen.findByRole('heading', { name: 'Ismoilova Gulnoza', level: 2 });
+    expect(within(sheet()).getByText(en.people.report.noNotes)).toBeTruthy();
   });
 
   it('names the entries left out with their count and the oldest moment', async () => {

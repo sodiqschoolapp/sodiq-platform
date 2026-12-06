@@ -5,6 +5,7 @@ import { announcementDeliveryStatusSchema } from './announcements.js';
 import { studentMergeFieldSchema } from './student-merges.js';
 import { schoolDateSchema } from './academic-year.js';
 import { auditEntrySchema } from './audit.js';
+import { COMMENT_VISIBILITIES } from './journal-rating.js';
 import { relationshipSchema } from './relatives.js';
 import {
   accountNamedSchema,
@@ -284,6 +285,24 @@ export const studentReportSchema = z.strictObject({
       }),
     ),
   }),
+  /**
+   * Task 11.53 (`04`, Notes on a student; `edge/people-roles-accounts`: "a copy of everything held
+   * about their child"): every note on the student in every branch, archived ones included and
+   * marked, newest first.
+   */
+  notes: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      branch: z.string(),
+      body: z.string(),
+      visibility: z.enum(COMMENT_VISIBILITIES),
+      writtenBy: accountNamedSchema,
+      writtenAt: z.iso.datetime(),
+      /** The last change of its text or visibility; `null` for none. */
+      editedAt: z.iso.datetime().nullable(),
+      archivedAt: z.iso.datetime().nullable(),
+    }),
+  ),
   /** Every relative ever linked to the student, with every link (decision 2). */
   relatives: z.array(
     z.strictObject({

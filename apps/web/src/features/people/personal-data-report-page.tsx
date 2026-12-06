@@ -294,6 +294,7 @@ function StudentParts({ report, words }: { report: StudentReport; words: Words }
       />
       <StudentJournal report={report} words={words} />
       <StudentPastMarks report={report} words={words} />
+      <StudentNotes report={report} words={words} />
     </>
   );
 }
@@ -502,6 +503,55 @@ function StudentPastMarks({ report, words }: { report: StudentReport; words: Wor
                 one.fileName,
               ].join(' · ')}
               {withdrawn(one.withdrawnAt)}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Task 11.53 (`04`, Notes on a student): the notes on the student in every branch, archived ones
+ * marked, newest first.
+ */
+function StudentNotes({ report, words }: { report: StudentReport; words: Words }) {
+  const { t } = words;
+  return (
+    <section className="grid gap-3">
+      <h3 className={SECTION_TITLE}>{t('people.report.notesTitle')}</h3>
+      {report.notes.length === 0 ? (
+        <p className="text-sm">{t('people.report.noNotes')}</p>
+      ) : (
+        <ol className="grid gap-2 text-sm" data-report="notes">
+          {report.notes.map((note) => (
+            <li key={note.id} className="grid gap-0.5 break-inside-avoid" data-note={note.id}>
+              <p className="font-semibold">
+                {[
+                  words.moment(note.writtenAt),
+                  note.branch,
+                  t(`journal.comments.visibilities.${note.visibility}`),
+                ]
+                  .concat(
+                    note.editedAt === null
+                      ? []
+                      : [t('people.report.noteEdited', { moment: words.moment(note.editedAt) })],
+                  )
+                  .concat(
+                    note.archivedAt === null
+                      ? []
+                      : [
+                          t('people.studentComments.archivedAt', {
+                            when: words.moment(note.archivedAt),
+                          }),
+                        ],
+                  )
+                  .join(' · ')}
+              </p>
+              <p className="whitespace-pre-wrap">{note.body}</p>
+              <p className="text-muted-foreground print:text-current">
+                {t('people.report.noteBy', { name: accountText(note.writtenBy, words.empty) })}
+              </p>
             </li>
           ))}
         </ol>

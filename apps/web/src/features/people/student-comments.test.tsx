@@ -387,7 +387,7 @@ describe('the Student comments page', () => {
     expect(within(noteItem(panel, NOTE.id)).queryAllByRole('button')).toEqual([]);
   });
 
-  it('says so when the reader has no class, and offers a retry when the read fails', async () => {
+  it('says so when the reader has no class', async () => {
     open('tutor', {
       'GET /api/people/student-comments': () =>
         json(classAnswer({ classes: [], classId: null, students: [], canWrite: false })),
@@ -396,6 +396,53 @@ describe('the Student comments page', () => {
     await screen.findByText(en.people.studentComments.noClasses);
     expect(screen.queryByLabelText(en.people.studentComments.class)).toBeNull();
   });
+
+  it('says a student outside the own class is not for the role, with no retry', async () => {
+    const calls = open('tutor', {
+      'GET /api/people/student-comments': () =>
+        json(classAnswer({ classes: [OXFORD], canWrite: false })),
+      [STUDENT_COMMENTS]: () => refusal('student_comments_scope', 403),
+    });
+    renderApp(PATH);
+    const panel = await openStudent('Karimova Gulnora', 'Gulnora Karimova');
+    const alert = await within(panel).findByRole('alert');
+    expect(alert.textContent).toBe(en.problems.noAccessPart);
+    expect(within(panel).queryByRole('button', { name: en.problems.retry })).toBeNull();
+    expect(calls.filter((call) => call.route === STUDENT_COMMENTS)).toHaveLength(1);
+  });
+
+  it.each([
+    ['not_found', 404],
+    ['student_comments_scope', 403],
+  ] as const)(
+    'falls back to the default class when the address names one answered %s',
+    async (code, status) => {
+      // The first read names the class of the address; the next one names none.
+      let first = true;
+      const calls = open('tutor', {
+        'GET /api/people/student-comments': () => {
+          const refused = first;
+          first = false;
+          return refused
+            ? refusal(code, status)
+            : json(classAnswer({ classes: [OXFORD], canWrite: false }));
+        },
+      });
+      const { router } = renderApp(`${PATH}?class=${YALE.id}&open=${GULNORA.id}`);
+      await screen.findByRole('button', { name: 'Karimova Gulnora' });
+      await waitFor(() => {
+        expect(router.state.location.search).toEqual({});
+      });
+      expect(screen.queryByRole('button', { name: en.problems.retry })).toBeNull();
+      // The class of the address first, then the default one, and the panel closed.
+      expect(
+        calls
+          .filter((call) => call.route === 'GET /api/people/student-comments')
+          .map((call) => call.query),
+      ).toEqual([`?classId=${YALE.id}`, undefined]);
+      expect(screen.queryByRole('complementary')).toBeNull();
+    },
+  );
 
   it('shows a failed read with a retry', async () => {
     let fails = true;

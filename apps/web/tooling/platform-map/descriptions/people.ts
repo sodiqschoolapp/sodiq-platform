@@ -666,7 +666,7 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'features/people/student-comments-page.tsx#column:people.studentComments.journalCount':
     'How many comments the journals hold on the student, in the branch.',
   'features/people/student-comments-page.tsx#column:people.studentComments.noteCount':
-    'How many notes not tied to a lesson the reader sees on the student.',
+    'How many notes not tied to a lesson the student has, archived ones left out.',
   'features/people/student-comments-page.tsx#column:people.studentComments.latest':
     'When the latest comment or note on the student was written.',
   'features/people/student-comments-page.tsx#field:people.studentComments.class':
