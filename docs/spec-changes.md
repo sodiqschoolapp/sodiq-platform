@@ -13,7 +13,7 @@ The spec in `docs/spec/` was taken from the full spec document on 3 October 2026
 - Not changed: the reason of absence (one record per student and date, its categories, who edits it), the attendance marks and figures and their calculation, the early-warning list and who sees it (on its own page), the Head Tutor's home, "back from exemption" (now beside the name on the new page). The Vice Principal for Spiritual and Moral Education, who reads attendance and reasons, was not named for the page.
 - Side effect: `absentNow` in `packages/calc` is no longer used by the Tutor's home; it stays until the owner approves its removal (a change to `packages/calc`). The row "An exemption is created at 11:40" of `edge/exemptions` is pinned again in `packages/calc/src/spec-rows.test.ts` (its hash only).
 - Files: `docs/spec/07-journal.md` (Class attendance, new), `docs/spec/08-results-rating-analytics.md` (Home pages by role: the Tutor row), `docs/spec/edge-cases/exemptions.md` (an exemption created at 11:40), `docs/spec/edge-cases/journal.md` (Attendance figures: "Absent or skipped today").
-- Task: 11.50.
+- Tasks: 11.50 (built before this change was merged, pull request #460) and 11.51 (what 11.50 left different from the design).
 
 ## 4 December 2026: no legend under the whole school's week
 
