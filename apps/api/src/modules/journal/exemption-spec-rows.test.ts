@@ -175,13 +175,15 @@ const EDGE_ROWS: readonly Row[] = [
   },
   {
     case: "An exemption is created at 11:40 for today's remaining lessons, or changes last week's marks.",
-    rule: '9f74c953a3037404',
+    // Spec change of 6 December 2026: "exempt today" moves from the Tutor's home to the Class
+    // attendance page, built by 11.50.
+    rule: 'e0d77201a6a8e77a',
     tests: [
       [ROUTES, 'the notices (edge/exemptions, row 11)'],
       [ROUTES, 'the teaching home (edge/exemptions, row 11; 07, "An exemption ends")'],
     ],
-    // The cells changing live for an open journal.
-    tasks: ['8.3b'],
+    // The cells changing live for an open journal; the Class attendance page.
+    tasks: ['8.3b', '11.50'],
   },
   {
     case: 'A student with an exemption transfers, leaves, or moves to another branch.',
