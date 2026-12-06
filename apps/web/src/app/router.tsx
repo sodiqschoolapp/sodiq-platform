@@ -88,6 +88,10 @@ import { PortalTodayPage } from '@/features/portal/portal-today-page';
 import { TelegramClaimPage } from '@/features/portal/telegram-claim-page';
 import { TelegramStartPage } from '@/features/portal/telegram-start-page';
 import { ResetEntriesPage, resetEntriesSearch } from '@/features/people/reset-entries-page';
+import {
+  StudentCommentsPage,
+  studentCommentsSearch,
+} from '@/features/people/student-comments-page';
 import { PeoplePage } from '@/features/people/people-page';
 import { PersonalDataReportPage } from '@/features/people/personal-data-report-page';
 import { StaffPage } from '@/features/people/staff-page';
@@ -1038,6 +1042,14 @@ const resetEntriesRoute = createRoute({
   component: guarded('account_access', ResetEntriesPage),
 });
 
+// Task 11.53: the comments and notes on the students of a class.
+const studentCommentsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/people/student-comments',
+  validateSearch: studentCommentsSearch,
+  component: guarded('student_comments', StudentCommentsPage),
+});
+
 const yearsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/setup/years',
@@ -1219,6 +1231,7 @@ const routeTree = rootRoute.addChildren([
     vacanciesRoute,
     headTeachersRoute,
     resetEntriesRoute,
+    studentCommentsRoute,
     parentSlipsRoute,
     splitFamiliesRoute,
     familySwitchRoute,

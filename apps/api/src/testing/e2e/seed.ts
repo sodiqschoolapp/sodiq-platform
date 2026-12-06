@@ -6688,6 +6688,17 @@ try {
       givenBy: null,
     }),
   );
+  // Task 11.53: a Head Tutor of the same branch of its own, who writes a note on a student of
+  // 7 Cambridge on the Student comments page.
+  const commentsHeadTutor = await create('Shahnoza', 'Mirzayeva');
+  await transactions.run([attendanceBranch], (transaction) =>
+    assignments.give(transaction, {
+      accountId: commentsHeadTutor.id,
+      role: 'head_tutor',
+      branchId: attendanceBranch,
+      givenBy: null,
+    }),
+  );
   {
     const yesterday = isoDate(new Date(tashkentToday.getTime() - dayMs));
     const lessonsKit = await LessonsKit.create(migrator);
@@ -6902,6 +6913,10 @@ try {
   seeded.attendanceHeadTutor = {
     login: attendanceHeadTutor.login,
     password: attendanceHeadTutor.firstPassword,
+  };
+  seeded.commentsHeadTutor = {
+    login: commentsHeadTutor.login,
+    password: commentsHeadTutor.firstPassword,
   };
 
   // Task 11.50: a branch of its own for the Class attendance page and the Tutor's home: a class

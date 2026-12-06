@@ -267,6 +267,13 @@ const LABELS: Record<string, Record<string, ParseKeys>> = {
     works: 'setup.pastMarks.fields.works',
     reason: 'setup.pastMarks.reason',
   },
+  // Task 11.53: a note on a student, as its form names its fields.
+  student_note: {
+    studentId: 'people.studentComments.student',
+    body: 'people.studentComments.body',
+    visibility: 'journal.comments.visibility',
+    archived: 'people.studentComments.archivedField',
+  },
   // Task 11.22: a file of a conversation, uploaded or downloaded.
   assistant_file: {
     kind: 'assistant.files.fields.kind',
@@ -293,6 +300,8 @@ const CODES: Record<string, string> = {
   scholarshipType: 'people.students.scholarshipTypes',
   scholarshipCoverage: 'people.students.scholarshipCoverages',
   journalType: 'setup.subjects.journalTypes',
+  // Task 11.53: who sees a note on a student (as a journal comment's).
+  visibility: 'journal.comments.visibilities',
 };
 
 /** Where the names of the stored codes of a field are, for a record type. */

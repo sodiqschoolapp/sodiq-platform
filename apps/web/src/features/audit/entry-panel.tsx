@@ -63,6 +63,8 @@ const RECORD_TYPES = [
   'telegram_link',
   // Task 11.36: a one-time key the bot gave a chat to choose the family's password.
   'bot_claim_key',
+  // Task 11.53: a note on a student, not tied to a lesson.
+  'student_note',
 ] as const;
 
 /** The name of a kind of record; a kind the list does not hold shows as stored. */

@@ -48,6 +48,28 @@ Staff, vacancies and working hours, students, relatives and parents, Head Teache
 - A Tutor exports the students of their own class only, never the students they only teach.
 - A Tutor whose class has no students yet sees "No students in your class yet".
 
+## Comments and notes on a student
+
+<!-- Sources: spec 04 (Comments tab and the Student comments page; Notes on a student), spec 02 (Principal, Academic Vice Principal, Head Tutor, Tutor), spec 10 (Grades; The parents' digest); docs/spec-changes.md, 6 December 2026; task 11.53 -->
+
+**What it is.** Everything written about a student in one place: the comments teachers wrote in the class and group journals (on a mark, a score, a rating exam or a note for a lesson), and **notes**, which are comments on the student not tied to any lesson or mark. They are shown in the **Comments** tab of the student's profile and on **People → Student comments**, where a class is chosen and its students are listed with how many journal comments and notes each has.
+
+**Who can use it.**
+
+| Role | What the role may do |
+| --- | --- |
+| Super Admin, Academic Vice Principal | Read every student of the branch; write notes; archive and restore any note |
+| Principal, Head Tutor | Read every student of the branch; write notes; archive and restore their own notes |
+| Tutor, Class teacher | Read the students of their own class; write nothing |
+
+**Rules.**
+
+- A note is at most 1000 characters and is either **staff only** (the default) or **visible to parents**.
+- Only the person who wrote a note can change it; a changed note shows "edited".
+- An archived note is hidden from everyone but those who may restore it, and never reaches parents.
+- A note visible to parents appears on the portal's Grades page (in the quarter it was written) and in the Telegram digest; if it is later changed or archived, the digest says "corrected" or "removed".
+- A cleared journal comment is not listed. Every note written, changed, archived or restored is in the audit log.
+
 ## Relatives
 
 <!-- Sources: spec 04 (Close relatives: Main phone, Adding a relative, Main contact, Change responsible); edge/close-relatives (the branch row, the shared phone, the main contact unlinked, brothers and sisters, the responsible relative changes); docs/spec-changes.md, 30 November 2026; task 11.32, plan of pull request #420 -->

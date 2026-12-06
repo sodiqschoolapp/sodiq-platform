@@ -65,6 +65,21 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 6 December 2026: the comments on a student and the notes not tied to a lesson (task 11.53)
+
+Built in the owner's session (branch `claude/serene-cori-z9j3vd`), from the owner's request and answers in chat on 6 December 2026. Decided without the owner; on issue #42:
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** The Principal writes, edits and archives notes on students (`PRINCIPAL_WRITE_AREAS`, the one named exception of the table's check that the Principal changes nothing). | The owner's answers named the Principal both among the writers ("Head Tutor and Principal should be able to add comments just like AVP and SA") and as "read only"; the sentence that names the Principal as a writer is the more specific one. `02` and `edge/people-roles-accounts` say so since the spec change of 6 December 2026. |
+| **Look first.** A Tutor and a Class teacher read every journal comment on the students of their own class, the staff-only ones too. | Staff-only means "not shown to parents"; a Tutor is staff and looks after the class. The owner named the Tutor and the Class teacher as readers of own class without a narrower rule. |
+| The Student comments page is a tab of People (`/people/student-comments`), not an item of the menu. | `MENU_MAX_ITEMS` is 12 and the Super Admin's menu holds 12 already; People is where a student's record is. The build plan's "the menu item" is amended. |
+| A new note is "staff only" until the writer chooses "visible to parents". | The safer default: nothing reaches a family by a missed choice. |
+| A note belongs to the branch where it was written and is read there only; a student's merge carries the notes to the record that stays. | Every table of a branch has its branch row (`CLAUDE.md`); a note is about the student's life in that branch. |
+| Only the author edits a note; the author, the Academic Vice Principal and the Super Admin archive and restore it; an archived note is listed only to those who may restore it. An edit marks the note "edited" (`edited_at`, set by the trigger on a change of text or visibility, not on an archive). | `04`, Notes on a student. The trigger writes the moments from `app.now`, as `journal_comments` does. |
+| The page lists the students of a class today with the count of journal comments and of the notes the reader sees; a class is chosen above the list (the first of the reader's when none is named). | `04`: "a class is chosen, its students are listed with the number of journal comments and notes of each". |
+| In the digest a note has no subject and is written "• date — text"; an archived one is "removed" and an edited one "corrected", as a comment is. In the portal the notes of the quarter shown are a section of the Grades page, in both views. | `10`, The parents' digest and Grades. |
+
 ## 6 December 2026: the Class attendance page and the Tutor's home list (task 11.50)
 
 Pull request #460, plan approved at 5b47704. The decisions confirmed by the review, in short (the full list is in the pull request and on issue #42):

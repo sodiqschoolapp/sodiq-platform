@@ -5,7 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { useScrollRow } from '@/components/scroll-row';
 import { useView } from '@/features/access/use-view';
 
-type Section = 'staff' | 'students' | 'parents' | 'vacancies' | 'head-teachers' | 'reset-entries';
+type Section =
+  | 'staff'
+  | 'students'
+  | 'parents'
+  | 'vacancies'
+  | 'head-teachers'
+  | 'reset-entries'
+  | 'student-comments';
 
 const SECTIONS: readonly {
   key: Section;
@@ -15,7 +22,8 @@ const SECTIONS: readonly {
     | '/people/parents'
     | '/people/vacancies'
     | '/people/head-teachers'
-    | '/people/reset-entries';
+    | '/people/reset-entries'
+    | '/people/student-comments';
   area: string;
   title:
     | 'people.staff.title'
@@ -23,7 +31,8 @@ const SECTIONS: readonly {
     | 'people.relatives.title'
     | 'people.vacancies.title'
     | 'people.headTeachers.title'
-    | 'people.resetEntries.title';
+    | 'people.resetEntries.title'
+    | 'people.studentComments.title';
 }[] = [
   { key: 'staff', to: '/people/staff', area: 'staff', title: 'people.staff.title' },
   // Task 2.4a: the students of the branch.
@@ -54,6 +63,14 @@ const SECTIONS: readonly {
     to: '/people/reset-entries',
     area: 'account_access',
     title: 'people.resetEntries.title',
+  },
+  // Task 11.53: the comments and notes on the students of a class. A section of People, not an
+  // item of the menu, which holds its most (`MENU_MAX_ITEMS`) for the Super Admin already.
+  {
+    key: 'student-comments',
+    to: '/people/student-comments',
+    area: 'student_comments',
+    title: 'people.studentComments.title',
   },
 ];
 

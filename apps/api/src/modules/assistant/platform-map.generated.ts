@@ -1626,6 +1626,47 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Imports staff from an Excel file: download the template, upload the filled file, see each row's problems and decisions, then confirm. The new passwords are shown once for printing slips."
   },
   {
+   "id": "page:/people/student-comments",
+   "path": "/people/student-comments",
+   "title": {
+    "uz": "Oʻquvchi izohlari",
+    "ru": "Комментарии об учениках",
+    "en": "Student comments"
+   },
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "params": {},
+   "search": {
+    "q": {
+     "kind": "text"
+    },
+    "sort": {
+     "kind": "text"
+    },
+    "f": {
+     "kind": "record",
+     "keys": {}
+    },
+    "open": {
+     "kind": "id"
+    },
+    "class": {
+     "kind": "id"
+    }
+   },
+   "operations": [
+    "StudentCommentsController_archiveNote",
+    "StudentCommentsController_restoreNote"
+   ],
+   "description": "Student comments: a class is chosen and its students are listed with the number of journal comments and notes of each; a student opens the comments of the journals and the notes not tied to a lesson, where the Super Admin, the Principal, the Academic Vice Principal and the Head Tutor write notes. A Tutor and a Class teacher read the students of their own class."
+  },
+  {
    "id": "page:/people/students",
    "path": "/people/students",
    "title": {
@@ -1720,6 +1761,8 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "RelativesController_changeResponsible",
     "RelativesController_ofStudent",
     "RelativesController_unlink",
+    "StudentCommentsController_archiveNote",
+    "StudentCommentsController_restoreNote",
     "StudentPhotosController_removePhoto",
     "StudentsController_detail",
     "StudentsController_identity",
@@ -3966,6 +4009,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/journal/unlocks",
     "/people/parents",
     "/people/staff",
+    "/people/student-comments",
     "/people/students",
     "/people/vacancies",
     "/plans/masters",
@@ -4033,6 +4077,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/journal/unlocks",
     "/people/parents",
     "/people/staff",
+    "/people/student-comments",
     "/people/students",
     "/people/vacancies",
     "/plans/masters",
@@ -4113,6 +4158,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
+    "/people/student-comments",
     "/people/students",
     "/people/students/import",
     "/people/vacancies",
@@ -4204,6 +4250,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
+    "/people/student-comments",
     "/people/students",
     "/people/students/import",
     "/people/vacancies",
@@ -4295,6 +4342,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
+    "/people/student-comments",
     "/people/students",
     "/people/students/import",
     "/people/vacancies",
@@ -4386,6 +4434,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
+    "/people/student-comments",
     "/people/students",
     "/people/students/import",
     "/people/vacancies",
@@ -4477,6 +4526,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
+    "/people/student-comments",
     "/people/students",
     "/people/students/import",
     "/people/vacancies",
@@ -4568,6 +4618,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
+    "/people/student-comments",
     "/people/students",
     "/people/students/import",
     "/people/vacancies",
@@ -4659,6 +4710,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
+    "/people/student-comments",
     "/people/students",
     "/people/students/import",
     "/people/vacancies",
@@ -4750,6 +4802,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
+    "/people/student-comments",
     "/people/students",
     "/people/students/import",
     "/people/vacancies",
@@ -4841,6 +4894,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
+    "/people/student-comments",
     "/people/students",
     "/people/students/import",
     "/people/vacancies",
@@ -4932,6 +4986,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
+    "/people/student-comments",
     "/people/students",
     "/people/students/import",
     "/people/vacancies",
@@ -5023,6 +5078,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
+    "/people/student-comments",
     "/people/students",
     "/people/students/import",
     "/people/vacancies",
@@ -5339,6 +5395,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
+    "/people/student-comments",
     "/people/students",
     "/people/students/import",
     "/people/vacancies",
@@ -5426,6 +5483,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/staff",
     "/people/staff/import",
+    "/people/student-comments",
     "/people/students",
     "/people/students/import",
     "/people/vacancies",
@@ -18758,6 +18816,33 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Opens the Staff list of People (/people/staff)."
   },
   {
+   "id": "features/people/people-page.tsx#tab:people.studentCommentsLink",
+   "kind": "tab",
+   "label": {
+    "uz": "Oʻquvchi izohlari",
+    "ru": "Комментарии об учениках",
+    "en": "Student comments"
+   },
+   "pages": [
+    "/people"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": "/people/student-comments",
+   "description": "Opens Student comments: the comments of the journals and the notes on the students of a class."
+  },
+  {
    "id": "features/people/people-page.tsx#tab:people.studentsLink",
    "kind": "tab",
    "label": {
@@ -18824,6 +18909,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/reset-entries",
     "/people/staff",
+    "/people/student-comments",
     "/people/students",
     "/people/vacancies"
    ],
@@ -18857,6 +18943,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/reset-entries",
     "/people/staff",
+    "/people/student-comments",
     "/people/students",
     "/people/vacancies"
    ],
@@ -18890,6 +18977,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/reset-entries",
     "/people/staff",
+    "/people/student-comments",
     "/people/students",
     "/people/vacancies"
    ],
@@ -18923,6 +19011,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/reset-entries",
     "/people/staff",
+    "/people/student-comments",
     "/people/students",
     "/people/vacancies"
    ],
@@ -18944,6 +19033,40 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "The Staff tab of People: switches to that list (/people/staff), with its own search, filters and open record."
   },
   {
+   "id": "features/people/people-tabs.tsx#tab:people.studentComments.title",
+   "kind": "tab",
+   "label": {
+    "uz": "Oʻquvchi izohlari",
+    "ru": "Комментарии об учениках",
+    "en": "Student comments"
+   },
+   "pages": [
+    "/people/head-teachers",
+    "/people/parents",
+    "/people/reset-entries",
+    "/people/staff",
+    "/people/student-comments",
+    "/people/students",
+    "/people/vacancies"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": "/people/student-comments",
+   "description": "The Student comments tab of People: switches to that list (/people/student-comments), with its own search and open student."
+  },
+  {
    "id": "features/people/people-tabs.tsx#tab:people.students.title",
    "kind": "tab",
    "label": {
@@ -18956,6 +19079,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/reset-entries",
     "/people/staff",
+    "/people/student-comments",
     "/people/students",
     "/people/vacancies"
    ],
@@ -18989,6 +19113,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/people/parents",
     "/people/reset-entries",
     "/people/staff",
+    "/people/student-comments",
     "/people/students",
     "/people/vacancies"
    ],
@@ -20754,6 +20879,298 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "The side panel of a staff member: the record, photo, subjects and languages, branches, status, availability, account and roles, and sign-in access."
+  },
+  {
+   "id": "features/people/student-comments-page.tsx#column:people.studentComments.journalCount",
+   "kind": "column",
+   "label": {
+    "uz": "Jurnal izohlari",
+    "ru": "Комментарии в журналах",
+    "en": "Journal comments"
+   },
+   "pages": [
+    "/people/student-comments"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "How many comments the journals hold on the student, in the branch."
+  },
+  {
+   "id": "features/people/student-comments-page.tsx#column:people.studentComments.latest",
+   "kind": "column",
+   "label": {
+    "uz": "Oxirgisi",
+    "ru": "Последний",
+    "en": "Latest"
+   },
+   "pages": [
+    "/people/student-comments"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "When the latest comment or note on the student was written."
+  },
+  {
+   "id": "features/people/student-comments-page.tsx#column:people.studentComments.noteCount",
+   "kind": "column",
+   "label": {
+    "uz": "Yozuvlar",
+    "ru": "Заметки",
+    "en": "Notes"
+   },
+   "pages": [
+    "/people/student-comments"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "How many notes not tied to a lesson the reader sees on the student."
+  },
+  {
+   "id": "features/people/student-comments-page.tsx#column:people.studentComments.student",
+   "kind": "column",
+   "label": {
+    "uz": "Oʻquvchi",
+    "ru": "Ученик",
+    "en": "Student"
+   },
+   "pages": [
+    "/people/student-comments"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The student's name, surname first; opens the student's comments and notes in the side panel."
+  },
+  {
+   "id": "features/people/student-comments-page.tsx#column:people.studentComments.uid",
+   "kind": "column",
+   "label": {
+    "uz": "UID",
+    "ru": "UID",
+    "en": "UID"
+   },
+   "pages": [
+    "/people/student-comments"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The student's UID."
+  },
+  {
+   "id": "features/people/student-comments-page.tsx#field:people.studentComments.class",
+   "kind": "field",
+   "label": {
+    "uz": "Sinf",
+    "ru": "Класс",
+    "en": "Class"
+   },
+   "pages": [
+    "/people/student-comments"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The class whose students are listed; only the classes the reader may read are offered."
+  },
+  {
+   "id": "features/people/student-comments.tsx#button:form.edit",
+   "kind": "button",
+   "label": {
+    "uz": "Tahrirlash",
+    "ru": "Изменить",
+    "en": "Edit"
+   },
+   "pages": [
+    "/people/student-comments",
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Opens the form to change the text or who sees it; only the author of the note may."
+  },
+  {
+   "id": "features/people/student-comments.tsx#button:people.studentComments.newNote",
+   "kind": "button",
+   "label": {
+    "uz": "Yozuv qoʻshish",
+    "ru": "Написать заметку",
+    "en": "Write a note"
+   },
+   "pages": [
+    "/people/student-comments",
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Opens the form of a new note on the student, not tied to a lesson or a mark."
+  },
+  {
+   "id": "features/people/student-comments.tsx#button:people.studentComments.restore",
+   "kind": "button",
+   "label": {
+    "uz": "Tiklash",
+    "ru": "Восстановить",
+    "en": "Restore"
+   },
+   "pages": [
+    "/people/student-comments",
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [
+    "StudentCommentsController_archiveNote",
+    "StudentCommentsController_restoreNote"
+   ],
+   "opens": null,
+   "description": "Archives the note after a confirmation, or restores an archived one; the author, the Academic Vice Principal and the Super Admin may."
+  },
+  {
+   "id": "features/people/student-comments.tsx#field:journal.comments.visibility",
+   "kind": "field",
+   "label": {
+    "uz": "Kim koʻradi",
+    "ru": "Кто видит",
+    "en": "Who sees it"
+   },
+   "pages": [
+    "/people/student-comments",
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Who sees the note: the staff only (the default), or the parents too, in the portal and the digest."
+  },
+  {
+   "id": "features/people/student-comments.tsx#field:people.studentComments.body",
+   "kind": "field",
+   "label": {
+    "uz": "Matn",
+    "ru": "Текст",
+    "en": "Text"
+   },
+   "pages": [
+    "/people/student-comments",
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The text of the note, at most 1000 characters."
   },
   {
    "id": "features/people/student-form.tsx#button:people.relatives.searchAgain",
@@ -22834,6 +23251,30 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Shows the student's attendance: absences and lateness by subject and quarter."
+  },
+  {
+   "id": "features/people/student-panel.tsx#tab:people.students.tabs.comments",
+   "kind": "tab",
+   "label": {
+    "uz": "Izohlar",
+    "ru": "Комментарии",
+    "en": "Comments"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": "features/people/student-panel.tsx#panel",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the comments of the journals on the student and the notes not tied to a lesson, newest first, with the form of a new note for its writers."
   },
   {
    "id": "features/people/student-panel.tsx#tab:people.students.tabs.contract",
