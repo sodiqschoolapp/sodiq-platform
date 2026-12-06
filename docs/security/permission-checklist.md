@@ -138,12 +138,12 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 
 ## The routes in numbers
 
-- Routes of the application: 593, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
-- Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 553.
+- Routes of the application: 599, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
+- Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 559.
 - Open to integration keys: 108 (tasks 10.10 and 10.11).
-- Routes with a limit inside the route: 178.
-- Routes that take an id: 453, with 960 ids (branch 798, school 107, own 22, none 33).
-- Areas of the permission table: 75.
+- Routes with a limit inside the route: 180.
+- Routes that take an id: 459, with 969 ids (branch 807, school 107, own 22, none 33).
+- Areas of the permission table: 76.
 
 ## Routes without a role
 
@@ -417,6 +417,7 @@ For every route that lets in a role for less than its whole branch, the limit of
 | `GET /api/journal/unlocks` | head_teacher, senior_head_teacher | subjects | 02, Head Teachers and Senior Head Teachers, Who approves: "A teacher's unlock ... goes to the Head Teacher of the subject"; the Senior Head Teacher of the subject sees it too; 02, Own requests; task 8.4: the requests the person sent; "deciding" lists only those the reader may decide; "branch" is the whole-branch readers' | `src/modules/journal/scope-refusals.test.ts > lists, decides and withdraws only own requests and those of own subjects, refusing the rest and writing nothing, with a %s` |
 | `GET /api/people/relatives/:id` | principal | narrower | edge/people, Personal data: relatives’ workplaces and emails hidden from the Principal, with a logged show | `src/modules/people/relatives.test.ts > hides workplace and email from the Principal behind a logged show (decision 5)` |
 | `GET /api/people/staff/:id` | principal | narrower | edge/people, Personal data: identity fields hidden from the Principal, with a logged show (task 2.2a, decision 9) | `src/modules/people/staff.test.ts > hides birth date and JSHSHIR from the Principal, with a logged show` |
+| `GET /api/people/student-comments` | tutor, class_teacher | class | 02, Tutor: "Reads the comments on the students of own class, read only" (task 11.53) | `src/modules/people/student-comments.test.ts > gives a Tutor and a Class teacher the students of own class, read only, and refuses another class’s` |
 | `GET /api/people/students` | tutor, class_teacher | class | 02, Tutor: "Views the student list of own class or classes ... no other student of the branch" (task 11.48) | `src/modules/people/who-sees-what.test.ts > lists own class only: no other class of the branch, no other branch, nothing for an ended row`<br>`src/modules/people/who-sees-what.test.ts > lists the acting class only while acting`<br>`src/modules/people/who-sees-what.test.ts > lists a Class teacher own class only` |
 | `GET /api/people/students` | head_teacher, senior_head_teacher | branch | 02, Head Teacher: "Full student list across classes and groups" (class-wide, decision 11 of #90) | — |
 | `GET /api/people/students` | teacher | taught_students | 02, Teacher: "The students they teach ... and no other student" (task 3.6a, L48) | `src/modules/people/who-sees-what.test.ts > lists the taught students only: a taught class, a taught group, a planned move into it` |
@@ -427,6 +428,7 @@ For every route that lets in a role for less than its whole branch, the limit of
 | `GET /api/people/students/:id` | head_teacher, senior_head_teacher | narrower | edge/people: Basic for all staff of the branch; the diagnostic score for the Head Teachers; Contact, Identity and Financial not theirs | `src/modules/people/students.test.ts > answers Basic and the diagnostic score to a Head Teacher and a Senior Head Teacher` |
 | `GET /api/people/students/:id` | principal | narrower | edge/people, Personal data: Identity "the Principal sees them hidden, with a logged show" | `src/modules/people/students.test.ts > hides the identity from the Principal, with a show` |
 | `GET /api/people/students/:id` | spiritual_vice_principal | narrower | 02, Spiritual VP: "Overview with the Basic and Contact fields"; no Identity, Financial or diagnostic score | `src/modules/people/students.test.ts > answers Basic and Contact to the Spiritual VP, no birth date, address or score` |
+| `GET /api/people/students/:id/comments` | tutor, class_teacher | class | 02, Tutor: "Reads the comments on the students of own class, read only" (task 11.53) | `src/modules/people/student-comments.test.ts > gives a Tutor and a Class teacher the students of own class, read only, and refuses another class’s`<br>`src/modules/people/student-comments.test.ts > refuses another student to a Tutor who also teaches` |
 | `GET /api/people/students/:id/history` | tutor, class_teacher | class | 04, Profile tabs (History); the Tutor reads own classes (task 3.3a, decision 9 as changed by correction 3) | `src/modules/people/group-transfers.test.ts > lets the %s of the class read it and refuses one of another class` |
 | `GET /api/people/students/:id/history` | head_teacher, senior_head_teacher | branch | 02, Head Teacher: "Full student list across classes and groups"; 04, Movements: Head Teachers move students between groups (task 3.3a, decision 9: class-wide) | — |
 | `GET /api/people/students/:id/leaving-results` | tutor, class_teacher | class | 02, Tutor: "the profiles of own class"; a student who left is of no class now | `src/modules/journal/leaving-results.test.ts > refuses the %s of the class alone, a student who left being of no class now, and answers one who also reads the record` |
@@ -817,7 +819,9 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `GET /api/people/staff/:id/account/suggestion` | `path:id` | staff | branch | `src/modules/people/staff-accounts.test.ts > answers 404 for a record of another branch and an unknown one` |
 | `GET /api/people/staff/:id/availability` | `path:id` | staff | branch | `src/modules/people/availability-vacancies.test.ts > answers 404 for a record of another branch or an unknown one, changing nothing` |
 | `GET /api/people/staff/:id/photo` | `path:id` | staff | branch | `src/modules/people/staff-photos.test.ts > answers 404 for a vacancy, an unknown id and a person of another branch, also with no store` |
+| `GET /api/people/student-comments` | `query:classId` | class | branch | `src/modules/people/student-comments.test.ts > answers 404 for a class of another branch or an unknown one on the page, also as the Super Admin` |
 | `GET /api/people/students/:id` | `path:id` | student | branch | `src/modules/people/students.test.ts > answers 404 for a student of another branch or an unknown id on every record route` |
+| `GET /api/people/students/:id/comments` | `path:id` | student | branch | `src/modules/people/student-comments.test.ts > answers 404 for a student of another branch or an unknown one on every route, also as the Super Admin, with nothing written` |
 | `GET /api/people/students/:id/history` | `path:id` | student | branch | `src/modules/people/other-branch-ids.test.ts > answers 404 to the History of a student of another branch or an unknown one`<br>`src/modules/people/branch-moves.test.ts > answers 404 to the History of a student of another branch, for the Super Admin too` |
 | `GET /api/people/students/:id/leaving-results` | `path:id` | student | branch | `src/modules/journal/leaving-results.test.ts > answers 404 for another branch’s student and an unknown one` |
 | `GET /api/people/students/:id/merge` | `path:id` | student | branch | `src/modules/people/student-merges.test.ts > answers 404 for another branch's path record and an unknown one on both routes, as the Super Admin, with nothing written` |
@@ -1170,6 +1174,13 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `POST /api/people/students/:id/leaving/undo` | `path:id` | student | branch | `src/modules/people/student-statuses.test.ts > answers 404 for a student of another branch or an unknown id on every route` |
 | `POST /api/people/students/:id/merge` | `path:id` | student | branch | `src/modules/people/student-merges.test.ts > answers 404 for another branch's path record and an unknown one on both routes, as the Super Admin, with nothing written` |
 | `POST /api/people/students/:id/merge` | `body:journalEntries.seen[].id` | journal entry | branch | `src/modules/journal/journal-transfers.test.ts > on a merge, for an entry of a third branch, of another student and an unknown one` |
+| `POST /api/people/students/:id/notes` | `path:id` | student | branch | `src/modules/people/student-comments.test.ts > answers 404 for a student of another branch or an unknown one on every route, also as the Super Admin, with nothing written` |
+| `POST /api/people/students/:id/notes/:noteId` | `path:id` | student | branch | `src/modules/people/student-comments.test.ts > answers 404 for a student of another branch or an unknown one on every route, also as the Super Admin, with nothing written` |
+| `POST /api/people/students/:id/notes/:noteId` | `path:noteId` | student note | branch | `src/modules/people/student-comments.test.ts > answers 404 for a note of another branch, of another student or unknown, also as the Super Admin, with nothing written` |
+| `POST /api/people/students/:id/notes/:noteId/archive` | `path:id` | student | branch | `src/modules/people/student-comments.test.ts > answers 404 for a student of another branch or an unknown one on every route, also as the Super Admin, with nothing written` |
+| `POST /api/people/students/:id/notes/:noteId/archive` | `path:noteId` | student note | branch | `src/modules/people/student-comments.test.ts > answers 404 for a note of another branch, of another student or unknown, also as the Super Admin, with nothing written` |
+| `POST /api/people/students/:id/notes/:noteId/restore` | `path:id` | student | branch | `src/modules/people/student-comments.test.ts > answers 404 for a student of another branch or an unknown one on every route, also as the Super Admin, with nothing written` |
+| `POST /api/people/students/:id/notes/:noteId/restore` | `path:noteId` | student note | branch | `src/modules/people/student-comments.test.ts > answers 404 for a note of another branch, of another student or unknown, also as the Super Admin, with nothing written` |
 | `POST /api/people/students/:id/relatives` | `path:id` | student | branch | `src/modules/people/relatives.test.ts > answers 404 for the links of another branch, and refuses the readers`<br>`src/modules/people/relative-owners.test.ts > answers 404 to a new owner on a relative or a student of another branch and an unknown one` |
 | `POST /api/people/students/:id/relatives` | `body<kind=existing>.relativeId` | relative | none | 04, Close relatives, and edge/close-relatives: the holder of a phone found by the phone match, in any branch; checked against the phone sent (relative_phone_changed), never read for the request |
 | `POST /api/people/students/:id/relatives` | `body<kind=new_owner>.previousId` | relative | none | 04, Close relatives, and edge/close-relatives: the holder of a phone found by the phone match, in any branch; checked against the phone sent (relative_phone_changed), never read for the request |
@@ -2242,6 +2253,17 @@ Every area of `PERMISSIONS` (`packages/shared/src/permissions.ts`), the table th
 | super_admin | yes |  | yes |  |  |
 | principal | yes |  |  |  |  |
 | academic_vice_principal | yes |  | yes |  |  |
+
+### `student_comments`
+
+| Role | view | create | edit | archive | export |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| super_admin | yes | yes | yes | yes |  |
+| principal | yes | yes | yes | yes |  |
+| academic_vice_principal | yes | yes | yes | yes |  |
+| head_tutor | yes | yes | yes | yes |  |
+| tutor | yes |  |  |  |  |
+| class_teacher | yes |  |  |  |  |
 
 ### `student_contact`
 

@@ -959,6 +959,10 @@ export const en = {
       'This lesson has no teacher recorded (it needs a teacher or is unresolved), so nothing can be entered. The Academic Vice Principal resolves it first.',
     absence_scope: 'This class is not one of yours. Choose one of your own classes.',
     class_attendance_scope: 'This class is not one of yours. Choose one of your own classes.',
+    student_comments_scope: 'This student is not in your class. Choose a student of your own class.',
+    student_note_not_author: 'Only the person who wrote this note can change it.',
+    student_note_changed: 'Someone changed this note a moment ago. Look at it again, then make your change.',
+    student_note_archived: 'This note is archived. Restore it first, or open the list again.',
     absence_not_member:
       'The student was not in a class of this branch on that date. Check the date.',
     student_merge_absence_reasons:
@@ -2024,6 +2028,12 @@ export const en = {
       StudentAbsencesController_removeFile: 'Remove the file of an absence reason',
       StudentAbsencesController_set: 'Set the reason of an absence',
       StudentHistoryController_history: 'Read a student’s history',
+      StudentCommentsController_classStudents: 'Read the comments of a class’s students',
+      StudentCommentsController_studentComments: 'Read the comments on a student',
+      StudentCommentsController_createNote: 'Write a note on a student',
+      StudentCommentsController_editNote: 'Change a note on a student',
+      StudentCommentsController_archiveNote: 'Archive a note on a student',
+      StudentCommentsController_restoreNote: 'Restore a note on a student',
       StudentMergesController_merge: 'Merge two student records',
       StudentMergesController_preview: 'Preview a student merge',
       StudentPhotosController_readPhoto: 'Read a student photo',
@@ -2158,6 +2168,7 @@ export const en = {
       attendance_report: 'Attendance report',
       attendance_today: 'Attendance today',
       class_attendance: 'Class attendance',
+      student_comments: 'Comments on students',
       audit_log: 'Audit log',
       branch_moves: 'Moves between branches',
       branch_summary: 'Branch summary',
@@ -5616,6 +5627,7 @@ export const en = {
       assistant_conversation: 'Assistant conversation',
       past_mark_upload: 'Upload of past marks',
       assistant_file: 'File of the assistant',
+      student_note: 'Note on a student',
     },
     actions: {
       auth: {
@@ -5917,6 +5929,12 @@ export const en = {
         export: 'Students exported',
         identity_shown: 'Hidden fields of a student record shown',
         personal_data_report: 'Personal data report of a student produced',
+      },
+      student_note: {
+        create: 'Note on a student written',
+        edit: 'Note on a student changed',
+        archive: 'Note on a student archived',
+        restore: 'Note on a student restored',
       },
       relative: {
         create: 'Relative created',

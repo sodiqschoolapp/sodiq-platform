@@ -166,6 +166,8 @@ describe('the merge of two student records', () => {
       t.database.migrator.selectFrom('early_warning_handled').selectAll().orderBy('id').execute(),
       // Task 6.3: the reasons of absence a merge carries (permission review, must-fix 1).
       t.database.migrator.selectFrom('student_absence_reasons').selectAll().orderBy('id').execute(),
+      // Task 11.53: the notes on a student a merge carries.
+      t.database.migrator.selectFrom('student_notes').selectAll().orderBy('id').execute(),
       // Task 8.5: the exemptions and what names the student beside them (review finding 5).
       t.database.migrator.selectFrom('exemptions').selectAll().orderBy('id').execute(),
       t.database.migrator.selectFrom('exemption_clears').selectAll().orderBy('id').execute(),
@@ -1258,6 +1260,56 @@ describe('the merge of two student records', () => {
         reason: 'Entered on the record created twice',
       });
     });
+  });
+
+  // Task 11.53 (`04`, Notes on a student): the notes of both records stay, on the kept one, as
+  // they were written (no version, no moment, no author of a change).
+  it('carries the notes on the merged record to the kept one, unchanged', async () => {
+    const east = await insertBranch(t.database.migrator, 'East notes');
+    const eastYear = await classes.year(east);
+    const classId = await classes.schoolClass(east, eastYear, { grade: 7 });
+    const kept = await pupil({ branch: east, classId, from: '2026-09-02' });
+    const twice = await pupil({ branch: east, classId, from: '2026-09-10' });
+    const by = await classes.account();
+    const note = (studentId: string, body: string) =>
+      t.database.migrator.transaction().execute(async (transaction) => {
+        await sql`select set_config('app.now', ${t.clock.now().toISOString()}, true)`.execute(
+          transaction,
+        );
+        return (
+          await transaction
+            .insertInto('student_notes')
+            .values({
+              branch_id: east,
+              student_id: studentId,
+              body,
+              visibility: 'parents',
+              version: 1,
+              written_at: t.clock.now(),
+              changed_at: t.clock.now(),
+              written_by: by,
+              changed_by: by,
+            })
+            .returning('id')
+            .executeTakeFirstOrThrow()
+        ).id;
+      });
+    const own = await note(kept.id, 'On the kept record');
+    const carried = await note(twice.id, 'On the record created twice');
+    const before = await t.database.migrator
+      .selectFrom('student_notes')
+      .selectAll()
+      .where('id', 'in', [own, carried])
+      .orderBy('id')
+      .execute();
+    merged(await merge(kept.id, twice.uid, east));
+    const after = await t.database.migrator
+      .selectFrom('student_notes')
+      .selectAll()
+      .where('id', 'in', [own, carried])
+      .orderBy('id')
+      .execute();
+    expect(after).toEqual(before.map((row) => ({ ...row, student_id: kept.id })));
   });
 
   describe('reasons of absence (task 6.3, correction 2)', () => {

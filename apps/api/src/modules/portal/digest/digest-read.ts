@@ -11,7 +11,8 @@ import { exemptionMarksOf } from '../../journal/exemption-read.js';
  * build line: "the same attendance service as the staff pages").
  */
 
-export type DigestEntryKind = 'attendance' | 'score' | 'rating' | 'comment';
+// Task 11.53: `note`, a note on the child not tied to a lesson (`04`, Notes on a student).
+export type DigestEntryKind = 'attendance' | 'score' | 'rating' | 'comment' | 'note';
 
 /** The subject of an entry in the three languages. */
 export interface SubjectNames {
@@ -47,7 +48,7 @@ export interface JournalEntry {
     readonly position: number;
     readonly title: string | null;
   };
-  /** For a comment: its text. */
+  /** For a comment or a note: its text. */
   readonly body?: string;
 }
 
@@ -320,6 +321,45 @@ export async function journalEntriesOf(
       savedInPeriod: inPeriod(row.changed_at),
       value: shown ? { mark: null, score: null, total: null, version: row.version } : null,
       ...(shown && row.body !== null ? { body: row.body } : {}),
+    });
+  }
+
+  // Task 11.53 (`10`, The parents' digest: "notes on the child marked 'visible to parents', with
+  // the date they were written"): shown while visible to parents and not archived; an archive or
+  // a change to "staff only" after it was sent lists it "removed". The date is the day it was
+  // written in the branch's time zone; a note has no subject.
+  const notes = await sql<{
+    id: string;
+    body: string;
+    visibility: string;
+    version: number;
+    changed_at: Date;
+    archived: boolean;
+    written_on: string;
+  }>`
+    select n.id, n.body, n.visibility, n.version, n.changed_at, n.archived_at is not null as archived,
+      (n.written_at at time zone b.time_zone)::date::text as written_on
+    from student_notes n
+    join branches b on b.id = n.branch_id
+    where n.student_id = ${studentId}::uuid
+      and n.branch_id = ${branchId}::uuid
+      and (
+        (n.changed_at >= ${from} and n.changed_at < ${until})
+        or n.id = any(${sentOf('note')}::uuid[])
+      )
+  `.execute(transaction);
+  for (const row of notes.rows) {
+    const shown = row.visibility === 'parents' && !row.archived;
+    found.push({
+      kind: 'note',
+      sourceId: row.id,
+      branchId,
+      date: row.written_on,
+      subjectId: null,
+      subject: null,
+      savedInPeriod: inPeriod(row.changed_at),
+      value: shown ? { mark: null, score: null, total: null, version: row.version } : null,
+      ...(shown ? { body: row.body } : {}),
     });
   }
   return found;

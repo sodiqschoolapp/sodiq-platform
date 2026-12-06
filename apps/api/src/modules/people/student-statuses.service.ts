@@ -109,6 +109,8 @@ const DATA_KEYS: Readonly<Record<string, true>> = {
   // "A student is created twice by mistake": no delete with an exemption).
   exemptions_student_fkey: true,
   exemption_move_offers_student_fkey: true,
+  // Task 11.53: the notes on a student (0211).
+  student_notes_student_fkey: true,
 };
 
 /** The database guards of 0033 and 0045 and the refusal each gives. */

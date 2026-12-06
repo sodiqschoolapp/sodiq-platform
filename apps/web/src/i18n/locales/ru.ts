@@ -952,6 +952,10 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       'У этого урока не записан учитель (нужен учитель или не решено), поэтому вносить нельзя. Сначала это решает заместитель директора по учебной работе.',
     absence_scope: 'Это не ваш класс. Выберите один из своих классов.',
     class_attendance_scope: 'Это не ваш класс. Выберите один из своих классов.',
+    student_comments_scope: 'Этот ученик не из вашего класса. Выберите ученика своего класса.',
+    student_note_not_author: 'Изменить эту заметку может только её автор.',
+    student_note_changed: 'Заметку только что изменили. Посмотрите её ещё раз и внесите изменение.',
+    student_note_archived: 'Заметка в архиве. Сначала восстановите её или откройте список снова.',
     absence_not_member:
       'В этот день ученик не был ни в одном классе этого филиала. Проверьте дату.',
     student_merge_absence_reasons:
@@ -2025,6 +2029,12 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       StudentAbsencesController_removeFile: 'Удалить файл причины пропуска',
       StudentAbsencesController_set: 'Указать причину пропуска',
       StudentHistoryController_history: 'История ученика',
+      StudentCommentsController_classStudents: 'Комментарии об учениках класса',
+      StudentCommentsController_studentComments: 'Комментарии об ученике',
+      StudentCommentsController_createNote: 'Написать заметку об ученике',
+      StudentCommentsController_editNote: 'Изменить заметку об ученике',
+      StudentCommentsController_archiveNote: 'Архивировать заметку об ученике',
+      StudentCommentsController_restoreNote: 'Восстановить заметку об ученике',
       StudentMergesController_merge: 'Объединить записи учеников',
       StudentMergesController_preview: 'Предпросмотр объединения учеников',
       StudentPhotosController_readPhoto: 'Фото ученика',
@@ -2159,6 +2169,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       attendance_report: 'Отчёт о посещаемости',
       attendance_today: 'Посещаемость сегодня',
       class_attendance: 'Посещаемость класса',
+      student_comments: 'Комментарии об учениках',
       audit_log: 'Журнал аудита',
       branch_moves: 'Переводы между филиалами',
       branch_summary: 'Сводка филиала',
@@ -5981,6 +5992,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       assistant_conversation: 'Разговор с помощником',
       past_mark_upload: 'Загрузка прошлых оценок',
       assistant_file: 'Файл помощника',
+      student_note: 'Заметка об ученике',
     },
     actions: {
       auth: {
@@ -6282,6 +6294,12 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         export: 'Ученики выгружены',
         identity_shown: 'Показаны скрытые поля ученика',
         personal_data_report: 'Сформирован отчёт о персональных данных ученика',
+      },
+      student_note: {
+        create: 'Заметка об ученике написана',
+        edit: 'Заметка об ученике изменена',
+        archive: 'Заметка об ученике в архиве',
+        restore: 'Заметка об ученике восстановлена',
       },
       relative: {
         create: 'Родственник создан',

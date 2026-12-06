@@ -62,6 +62,8 @@ const MERGE_DOES: Readonly<
   student_branch_moves: 'carried',
   student_contracts: 'carried',
   student_merges: 'follows',
+  // Task 11.53: the notes on a student go to the kept record, in the branch they were written in.
+  student_notes: 'carried',
   student_moves: 'carried',
   student_relatives: 'carried',
   student_statuses: 'carried',

@@ -1290,4 +1290,67 @@ describe('the portal grades and attendance', () => {
       expect([asStaff.status, codeOf(asStaff)], path).toEqual([403, 'permission_denied']);
     }
   });
+
+  // Task 11.53 (`10`, Grades; `04`, Notes on a student; the owner, 6 December 2026).
+  it('lists the notes visible to parents written in the quarter, newest first, by the day in the branch’s time zone, never a staff-only, archived or other child’s note', async () => {
+    const writer = await load.classes.account();
+    const note = async (
+      moment: string,
+      studentId: string,
+      body: string,
+      visibility: 'staff' | 'parents',
+      archived = false,
+    ) => {
+      t.clock.set(moment);
+      try {
+        await t.app.get(Transactions).run([s.branch], async (transaction) => {
+          const row = await transaction
+            .insertInto('student_notes')
+            .values({
+              branch_id: s.branch,
+              student_id: studentId,
+              body,
+              visibility,
+              version: 1,
+              written_at: new Date(moment),
+              changed_at: new Date(moment),
+              written_by: writer,
+              changed_by: writer,
+            })
+            .returning('id')
+            .executeTakeFirstOrThrow();
+          if (archived) {
+            await transaction
+              .updateTable('student_notes')
+              .set({ archived_at: new Date(moment), archived_by: writer, changed_by: writer })
+              .where('id', '=', row.id)
+              .execute();
+          }
+        });
+      } finally {
+        t.clock.set(START);
+      }
+    };
+    // 1 September at 02:00 in Tashkent is still 31 August by UTC: in the quarter all the same.
+    await note('2026-09-01T02:00:00+05:00', child, 'Settled in well, parents note', 'parents');
+    await note('2026-08-31T23:00:00+05:00', child, 'Before the quarter, parents note', 'parents');
+    await note(
+      '2026-10-20T10:00:00+05:00',
+      child,
+      'Ready for the olympiad, parents note',
+      'parents',
+    );
+    await note('2026-10-21T10:00:00+05:00', child, 'Spoke with the Tutor, staff note', 'staff');
+    await note('2026-10-22T10:00:00+05:00', child, 'Withdrawn, parents note', 'parents', true);
+    await note('2026-10-23T10:00:00+05:00', otherChild, 'OTHER child, parents note', 'parents');
+    expect((await gradesOf(child)).notes).toEqual([
+      { date: '2026-10-20', body: 'Ready for the olympiad, parents note' },
+      { date: '2026-09-01', body: 'Settled in well, parents note' },
+    ]);
+    expect((await gradesOf(child, q1)).notes).toHaveLength(2);
+    const body = JSON.stringify((await get(parent, `/api/portal/children/${child}/grades`)).body);
+    for (const text of ['staff note', 'Withdrawn', 'OTHER child', 'Before the quarter']) {
+      expect(body).not.toContain(text);
+    }
+  });
 });

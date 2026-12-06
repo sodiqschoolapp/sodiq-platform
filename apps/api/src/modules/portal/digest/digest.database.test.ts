@@ -1313,4 +1313,79 @@ describe('the parents digest', () => {
       expect(messagesTo(mother.chat).slice(before).join('\n')).toContain('5/10');
     });
   });
+
+  // Task 11.53 (`10`, The parents' digest: "notes on the child marked 'visible to parents', with
+  // the date they were written"; `04`, Notes on a student).
+  // The last test of the file: its dates come after every other run.
+  it('sends a note visible to parents under its date with no subject, never a staff-only one, and lists it "removed" once archived', async () => {
+    const writer = await load.classes.account();
+    const note = (
+      moment: string,
+      studentId: string,
+      body: string,
+      visibility: 'staff' | 'parents',
+    ) =>
+      at(moment, () =>
+        t.app.get(Transactions).run(
+          [s.branch],
+          async (transaction) =>
+            (
+              await transaction
+                .insertInto('student_notes')
+                .values({
+                  branch_id: s.branch,
+                  student_id: studentId,
+                  body,
+                  visibility,
+                  version: 1,
+                  written_at: new Date(moment),
+                  changed_at: new Date(moment),
+                  written_by: writer,
+                  changed_by: writer,
+                })
+                .returning('id')
+                .executeTakeFirstOrThrow()
+            ).id,
+        ),
+      );
+    const shown = await note('2026-12-07T10:00:00+05:00', kamron, 'NOTE-parents', 'parents');
+    await note('2026-12-07T10:05:00+05:00', kamron, 'NOTE-staff', 'staff');
+    await note('2026-12-07T10:10:00+05:00', dilnoza, 'NOTE-other-family', 'parents');
+    const before = messagesTo(motherA.chat).length;
+    await run('2026-12-07T19:00:00+05:00');
+    const text = messagesTo(motherA.chat).slice(before).join('\n');
+    expect(text).toContain('• 7 Dec\n— <i>NOTE-parents</i>');
+    expect(text).not.toContain('NOTE-staff');
+    expect(text).not.toContain('NOTE-other-family');
+    expect(
+      await t.database.migrator
+        .selectFrom('digest_entries')
+        .select(['kind', 'subject_id'])
+        .where('source_id', '=', shown)
+        .execute(),
+    ).toEqual([{ kind: 'note', subject_id: null }]);
+
+    await at('2026-12-08T10:00:00+05:00', () =>
+      t.app.get(Transactions).run([s.branch], (transaction) =>
+        transaction
+          .updateTable('student_notes')
+          .set({
+            archived_at: new Date('2026-12-08T10:00:00+05:00'),
+            archived_by: writer,
+            changed_by: writer,
+          })
+          .where('id', '=', shown)
+          .execute(),
+      ),
+    );
+    const next = messagesTo(motherA.chat).length;
+    await run('2026-12-08T19:00:00+05:00');
+    const removed = messagesTo(motherA.chat).slice(next).join('\n');
+    expect(removed).toContain('• 7 Dec\n— comment removed');
+    expect(removed).not.toContain('NOTE-parents');
+    // Listed "removed" once: the next day has nothing new.
+    const after = messagesTo(motherA.chat).length;
+    await run('2026-12-09T19:00:00+05:00');
+    expect(messagesTo(motherA.chat).length).toBe(after);
+  });
 });

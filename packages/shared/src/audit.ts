@@ -199,6 +199,11 @@ export const AUDIT_ACTION_GROUPS = {
     'student.branch_moved',
     'student.merged',
     'student.stays_joined',
+    // Task 11.53: the notes on a student (`04`, Notes on a student).
+    'student_note.create',
+    'student_note.edit',
+    'student_note.archive',
+    'student_note.restore',
     'relative.create',
     'relative.edit',
     'relative.archive',

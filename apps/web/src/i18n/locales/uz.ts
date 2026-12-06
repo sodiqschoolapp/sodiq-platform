@@ -976,6 +976,10 @@ export const uz: Texts<'one' | 'other'> = {
       'Bu darsda oʻqituvchi yozilmagan (oʻqituvchi kerak yoki hal qilinmagan), shuning uchun hech narsa kiritib boʻlmaydi. Avval oʻquv ishlari boʻyicha direktor oʻrinbosari buni hal qiladi.',
     absence_scope: 'Bu sizning sinfingiz emas. Oʻz sinflaringizdan birini tanlang.',
     class_attendance_scope: 'Bu sizning sinfingiz emas. Oʻz sinflaringizdan birini tanlang.',
+    student_comments_scope: 'Bu oʻquvchi sizning sinfingizda emas. Oʻz sinfingiz oʻquvchisini tanlang.',
+    student_note_not_author: 'Bu izohni faqat uni yozgan kishi oʻzgartira oladi.',
+    student_note_changed: 'Izoh hozirgina oʻzgartirildi. Uni qayta koʻrib, keyin oʻzgartiring.',
+    student_note_archived: 'Izoh arxivda. Avval uni tiklang yoki roʻyxatni qayta oching.',
     absence_not_member:
       'Oʻquvchi bu sanada filialning hech bir sinfida boʻlmagan. Sanani tekshiring.',
     student_merge_absence_reasons:
@@ -2048,6 +2052,12 @@ export const uz: Texts<'one' | 'other'> = {
       StudentAbsencesController_removeFile: 'Dars qoldirish sababi faylini olib tashlash',
       StudentAbsencesController_set: 'Dars qoldirish sababini koʻrsatish',
       StudentHistoryController_history: 'Oʻquvchi tarixi',
+      StudentCommentsController_classStudents: 'Sinf oʻquvchilari haqidagi izohlar',
+      StudentCommentsController_studentComments: 'Oʻquvchi haqidagi izohlar',
+      StudentCommentsController_createNote: 'Oʻquvchi haqida qayd yozish',
+      StudentCommentsController_editNote: 'Oʻquvchi haqidagi qaydni oʻzgartirish',
+      StudentCommentsController_archiveNote: 'Oʻquvchi haqidagi qaydni arxivlash',
+      StudentCommentsController_restoreNote: 'Oʻquvchi haqidagi qaydni tiklash',
       StudentMergesController_merge: 'Oʻquvchi yozuvlarini birlashtirish',
       StudentMergesController_preview: 'Oʻquvchilarni birlashtirishni oldindan koʻrish',
       StudentPhotosController_readPhoto: 'Oʻquvchi surati',
@@ -2182,6 +2192,7 @@ export const uz: Texts<'one' | 'other'> = {
       attendance_report: 'Davomat hisoboti',
       attendance_today: 'Bugungi davomat',
       class_attendance: 'Sinf davomati',
+      student_comments: 'Oʻquvchilar haqidagi izohlar',
       audit_log: 'Audit jurnali',
       branch_moves: 'Filiallar orasida koʻchirish',
       branch_summary: 'Filial xulosasi',
@@ -5669,6 +5680,7 @@ export const uz: Texts<'one' | 'other'> = {
       assistant_conversation: 'Yordamchi suhbati',
       past_mark_upload: 'Oʻtgan baholar yuklamasi',
       assistant_file: 'Yordamchi fayli',
+      student_note: 'Oʻquvchi haqidagi izoh',
     },
     actions: {
       auth: {
@@ -5970,6 +5982,12 @@ export const uz: Texts<'one' | 'other'> = {
         export: 'Oʻquvchilar eksport qilindi',
         identity_shown: 'Oʻquvchi yozuvining yashirin maydonlari koʻrsatildi',
         personal_data_report: 'Oʻquvchining shaxsiy maʼlumotlar hisoboti tuzildi',
+      },
+      student_note: {
+        create: 'Oʻquvchi haqida izoh yozildi',
+        edit: 'Oʻquvchi haqidagi izoh oʻzgartirildi',
+        archive: 'Oʻquvchi haqidagi izoh arxivlandi',
+        restore: 'Oʻquvchi haqidagi izoh tiklandi',
       },
       relative: {
         create: 'Yaqin qarindosh yaratildi',

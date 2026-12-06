@@ -1270,6 +1270,14 @@ export class StudentMerges {
       }
     }
 
+    // Task 11.53: the notes on the student go to the kept record, each staying in its branch
+    // (`04`, Notes on a student); a note has no key that two records could both hold.
+    await transaction
+      .updateTable('student_notes')
+      .set({ student_id: kept.id })
+      .where('student_id', '=', merged.id)
+      .execute();
+
     // Task 8.5 (From 3.3d): the exemptions go to the kept record, each staying in the branch of
     // its lessons, with what names the student beside them; two that overlap refuse the merge by
     // the exclusion of their spans (`exemption_spans_no_overlap`, 0123).

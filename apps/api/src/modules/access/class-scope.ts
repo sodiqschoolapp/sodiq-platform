@@ -61,6 +61,8 @@ export const CLASS_SCOPED_AREAS: readonly string[] = [
   'results_reports',
   // Task 11.50: the Class attendance page of own classes.
   'class_attendance',
+  // Task 11.53: the comments on the students of own classes.
+  'student_comments',
 ];
 
 /**

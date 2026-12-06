@@ -93,6 +93,18 @@ const BRANCH_MOVE_READERS: readonly Role[] = [
   'principal',
   'academic_vice_principal',
 ];
+// Task 11.53: the area `student_comments`.
+const STUDENT_NOTE_WRITERS: readonly Role[] = [
+  'super_admin',
+  'principal',
+  'academic_vice_principal',
+  'head_tutor',
+];
+const STUDENT_COMMENT_READERS: readonly Role[] = [
+  ...STUDENT_NOTE_WRITERS,
+  'tutor',
+  'class_teacher',
+];
 const HISTORY_READERS: readonly Role[] = [
   'super_admin',
   'principal',
@@ -927,6 +939,24 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   'POST /api/groups/moves/:moveId/cancel': { branch: 'request', roles: GROUP_MOVERS },
   'POST /api/groups/moves/:moveId/undo': { branch: 'request', roles: GROUP_MOVERS },
   'GET /api/people/students/:id/history': { branch: 'request', roles: HISTORY_READERS },
+  // Task 11.53 (the owner, 6 December 2026): the comments on a student, read by the four whole
+  // readers and the Tutor (own class, checked in the route); notes written by the four, the
+  // Principal included (`PRINCIPAL_WRITE_AREAS`); author and archiver checked in the route.
+  'GET /api/people/student-comments': { branch: 'request', roles: STUDENT_COMMENT_READERS },
+  'GET /api/people/students/:id/comments': { branch: 'request', roles: STUDENT_COMMENT_READERS },
+  'POST /api/people/students/:id/notes': { branch: 'request', roles: STUDENT_NOTE_WRITERS },
+  'POST /api/people/students/:id/notes/:noteId': {
+    branch: 'request',
+    roles: STUDENT_NOTE_WRITERS,
+  },
+  'POST /api/people/students/:id/notes/:noteId/archive': {
+    branch: 'request',
+    roles: STUDENT_NOTE_WRITERS,
+  },
+  'POST /api/people/students/:id/notes/:noteId/restore': {
+    branch: 'request',
+    roles: STUDENT_NOTE_WRITERS,
+  },
   // Task 3.3c (pull request #97): the move to another branch under the new area
   // `branch_moves`; the side of each route (sending or receiving branch) is
   // checked in the route (people/branch-moves.test.ts).

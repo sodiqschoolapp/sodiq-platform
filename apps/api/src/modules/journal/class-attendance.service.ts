@@ -744,11 +744,13 @@ async function exemptionsBesideName(
  * latest year that has classes), as the Student absences list (task 11.49); an own-class reader's
  * classes of their Tutor rows in force. Archived classes are left out.
  */
-async function classesOf(
+export async function classesOf(
   transaction: Transaction,
   whole: boolean,
   own: ReadonlySet<string>,
   date: string,
+  // Task 11.53: the branch of the request, kept also in a transaction that sees more.
+  branchId?: string,
 ): Promise<{ id: string; name: string }[]> {
   let query = transaction
     .selectFrom('classes')
@@ -761,6 +763,7 @@ async function classesOf(
       sql<string>`academic_years.end_date::text`.as('end'),
     ])
     .where('classes.archived_at', 'is', null);
+  if (branchId !== undefined) query = query.where('classes.branch_id', '=', branchId);
   if (!whole) {
     if (own.size === 0) return [];
     query = query.where('classes.id', 'in', [...own]);
