@@ -145,8 +145,11 @@ test('a teacher opens the journal from today’s lesson on the home page and rea
   await note.getByLabel(en.journal.comments.body, { exact: true }).fill('Helped a classmate');
   // The owner, 5 December 2026: saved as it is typed; the choice of readers saves at once.
   await note.getByLabel(en.journal.comments.visibility, { exact: true }).selectOption('parents');
+  // The history shows after the save, the journal's read again and the history's read again: on a
+  // loaded CI runner that took over the default 5 s (CI of pull request #460), so it waits longer.
   await expect(note.getByRole('list', { name: en.journal.comments.history })).toContainText(
     'Helped a classmate',
+    { timeout: 15_000 },
   );
   await comments.getByRole('button', { name: en.journal.entry.close, exact: true }).click();
   await expect(attendance).toHaveClass(/after:border-t-info/);
