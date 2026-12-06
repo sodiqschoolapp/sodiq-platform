@@ -2,8 +2,8 @@ import type { ClassAttendance, Role } from '@sodiq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
-import { fakeApi, json, NORTH, renderApp, sessionOf } from '@/testing/render-app';
-import { nameColumnWidth, shortGroup } from './class-attendance-page';
+import { fakeApi, json, NORTH, renderApp, sessionOf, type ApiCall } from '@/testing/render-app';
+import { nameColumnWidth, shortGroup } from './class-attendance-card';
 
 const uid = (n: number): string => `0199a000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 
@@ -503,7 +503,10 @@ describe('the Class attendance page', () => {
           state: 'held',
           now: false,
           lessons: [
-            { ...lesson(PE, 'Physical education', '7 Oxford Physical education girls'), colour: 'green' },
+            {
+              ...lesson(PE, 'Physical education', '7 Oxford Physical education girls'),
+              colour: 'green',
+            },
             { ...lesson(TECH, 'Technology', '7 Oxford Technology boys'), colour: 'lime' },
           ],
           figure: figure(1, 2),
@@ -571,10 +574,145 @@ describe('the Class attendance page', () => {
       expect(nameColumnWidth(['Abdurahmonova-Saidaliyeva Mohinur Ulugʻbekovna'])).toBe(220);
       await open(ANSWER);
       const name = document.querySelectorAll('colgroup col')[1] as HTMLElement;
-      expect(name.style.width).toBe(`${nameColumnWidth(['Abdullayev Anvar', 'Boboyev Botir', 'Davronova Dilnoza'])}px`);
+      expect(name.style.width).toBe(
+        `${nameColumnWidth(['Abdullayev Anvar', 'Boboyev Botir', 'Davronova Dilnoza'])}px`,
+      );
       const cell = rowOf(ANVAR).querySelector('th') as HTMLElement;
       expect(cell.className).toContain('truncate');
       expect(cell.title).toBe('Abdullayev Anvar');
+    });
+  });
+
+  // Task 11.52 (`07`, Class attendance, Week; the owner, 6 December 2026: "marks only").
+  describe('the week', () => {
+    const TUESDAY = uid(17);
+    /** Monday 26 to Tuesday 27 October: Monday's day of ANSWER, and Tuesday's one maths lesson. */
+    const WEEK: ClassAttendance = {
+      ...ANSWER,
+      columns: [],
+      students: [],
+      dayFigure: null,
+      week: {
+        from: '2026-10-26',
+        to: '2026-11-01',
+        days: [
+          { date: '2026-10-26', columns: ANSWER.columns, dayFigure: figure(5, 7) },
+          {
+            date: '2026-10-27',
+            columns: [
+              {
+                soat: 1,
+                start: 480,
+                end: 525,
+                state: 'not_started',
+                now: false,
+                lessons: [{ ...lesson(TUESDAY, 'Maths', null), state: 'not_started' }],
+                figure: null,
+                notEntered: [],
+              },
+            ],
+            dayFigure: figure(0, 0),
+          },
+        ],
+        students: ANSWER.students.map((student) => ({
+          id: student.id,
+          number: student.number,
+          firstName: student.firstName,
+          lastName: student.lastName,
+          paternalName: student.paternalName,
+          days: [student.cells, [{ kind: 'not_started', lessonId: TUESDAY }]],
+          week: student.day,
+        })),
+        // Deliberately not the sum of the rows: the page shows the server's figure.
+        weekFigure: figure(9, 11),
+      },
+    };
+    let calls: ApiCall[] = [];
+    const openWeek = async (role: Role = 'tutor') => {
+      calls = fakeApi({
+        'GET /api/auth/session': () => json(sessionAs(role)),
+        // The day for a request without span, the week for one with it.
+        'GET /api/journal/class-attendance': () =>
+          json((calls.at(-1)?.query ?? '').includes('span=week') ? WEEK : ANSWER),
+      });
+      renderApp('/journal/class-attendance?view=week');
+      await waitFor(() => {
+        expect(document.querySelector('[data-class-attendance-week]')).not.toBeNull();
+      });
+    };
+
+    it('asks for the week, and draws the school days with one square per lesson and the server’s figures', async () => {
+      await openWeek();
+      expect(
+        calls.find((one) => one.route === 'GET /api/journal/class-attendance')?.query,
+      ).toContain('span=week');
+      const days = [...document.querySelectorAll('thead th[data-week-day]')];
+      expect(days.map((one) => one.getAttribute('data-week-day'))).toEqual([
+        '2026-10-26',
+        '2026-10-27',
+      ]);
+      expect(days[0]?.getAttribute('data-today')).toBe('true');
+      expect(within(days[1] as HTMLElement).getByText('1 lesson')).toBeDefined();
+      // Monday: Anvar's 0 and 3 are buttons, the lesson not yet started an empty square.
+      const monday = rowOf(ANVAR).querySelector('[data-week-cells="2026-10-26"]') as HTMLElement;
+      expect(
+        within(monday)
+          .getAllByRole('button')
+          .map((one) => one.textContent),
+      ).toEqual(['0', '3']);
+      expect(monday.querySelector('[data-square="not_started"]')?.textContent).toBe('');
+      // The week of each student and of the class, and each day's foot, from the server.
+      expect(rowOf(ANVAR).querySelector('[data-week]')?.textContent).toBe('0/2');
+      expect(document.querySelector('[data-week-total]')?.textContent).toBe('9/11');
+      expect(document.querySelector('[data-week-footer="2026-10-26"]')?.textContent).toBe('5/7');
+      // The header counts the week's students; the legend ends with the week's line.
+      expect(await screen.findByText('7 Oxford · 3 students')).toBeDefined();
+      const legend = document.querySelector('[data-legend]') as HTMLElement;
+      expect(legend.lastElementChild?.textContent).toBe(en.journal.classAttendance.week.legend);
+      // The switch shows the week chosen; "This week" is off while the week holds today.
+      expect(
+        screen.getByRole('radio', { name: en.journal.classAttendance.week.week }),
+      ).toHaveProperty('checked', true);
+      expect(
+        screen.getByRole('button', { name: en.journal.classAttendance.week.thisWeek }),
+      ).toHaveProperty('disabled', true);
+    });
+
+    it('opens the card of a 0 from the day’s own answer', async () => {
+      await openWeek();
+      const monday = rowOf(ANVAR).querySelector('[data-week-cells="2026-10-26"]') as HTMLElement;
+      fireEvent.click(within(monday).getAllByRole('button')[0] as HTMLElement);
+      const card = await screen.findByRole('dialog');
+      expect(within(card).getByText('Abdullayev Anvar')).toBeDefined();
+      expect(card.querySelector('[data-day-covers]')?.textContent).toBe(
+        'The reason covers lessons 1 and 3',
+      );
+      const day = calls.filter((one) => one.route === 'GET /api/journal/class-attendance').at(-1);
+      expect(day?.query).toContain('date=2026-10-26');
+      expect(day?.query).not.toContain('span');
+      fireEvent.keyDown(document, { key: 'Escape' });
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull();
+      });
+    });
+
+    it('opens a day from its name, moves a week at a time, and goes back to the day by the switch', async () => {
+      await openWeek();
+      const tuesday = document.querySelector(
+        'thead th[data-week-day="2026-10-27"] a',
+      ) as HTMLElement;
+      expect(tuesday.getAttribute('href')).toContain('date=2026-10-27');
+      expect(tuesday.getAttribute('href')).not.toContain('view=week');
+      fireEvent.click(screen.getByRole('button', { name: en.journal.classAttendance.week.next }));
+      await waitFor(() => {
+        expect(calls.some((one) => (one.query ?? '').includes('date=2026-11-02'))).toBe(true);
+      });
+      expect(calls.at(-1)?.query).toContain('span=week');
+      fireEvent.click(screen.getByRole('radio', { name: en.journal.classAttendance.week.day }));
+      await waitFor(() => {
+        expect(document.querySelector('[data-class-attendance-grid]')).not.toBeNull();
+      });
+      expect(document.querySelector('[data-class-attendance-week]')).toBeNull();
     });
   });
 });

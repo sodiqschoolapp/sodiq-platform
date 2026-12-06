@@ -845,6 +845,12 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     },
     "date": {
      "kind": "date"
+    },
+    "view": {
+     "kind": "enum",
+     "values": [
+      "week"
+     ]
     }
    },
    "operations": [],
@@ -12322,6 +12328,54 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Chooses the day shown; today by default."
+  },
+  {
+   "id": "features/journal/class-attendance-page.tsx#tab:journal.classAttendance.week.view",
+   "kind": "tab",
+   "label": {
+    "uz": "Koʻrinish",
+    "ru": "Вид",
+    "en": "View"
+   },
+   "pages": [
+    "/journal/class-attendance"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Switches between the day (one column per lesson) and the week (each school day a row of small squares, one per lesson, with the week's lessons attended out of those marked); in the week the arrows move a week at a time."
+  },
+  {
+   "id": "features/journal/class-attendance-week.tsx#button:journal.classAttendance.week.cellLabel",
+   "kind": "button",
+   "label": {
+    "uz": "…, …: …",
+    "ru": "…, …: …",
+    "en": "…, …: …"
+   },
+   "pages": [
+    "/journal/class-attendance"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "A 0 or 3 in a school day of the week: opens the card of that student's day, with its lessons, the lessons the day's reason covers and the reason (written there by those who write reasons)."
   },
   {
    "id": "features/journal/discipline-items-dialog.tsx#button:app.close",

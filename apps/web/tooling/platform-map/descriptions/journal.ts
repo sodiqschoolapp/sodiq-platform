@@ -315,6 +315,10 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Shows the day before.',
   'features/journal/class-attendance-page.tsx#field:journal.classAttendance.date':
     'Chooses the day shown; today by default.',
+  'features/journal/class-attendance-week.tsx#button:journal.classAttendance.week.cellLabel':
+    'A 0 or 3 in a school day of the week: opens the card of that student\'s day, with its lessons, the lessons the day\'s reason covers and the reason (written there by those who write reasons).',
+  'features/journal/class-attendance-page.tsx#tab:journal.classAttendance.week.view':
+    'Switches between the day (one column per lesson) and the week (each school day a row of small squares, one per lesson, with the week\'s lessons attended out of those marked); in the week the arrows move a week at a time.',
   'features/journal/class-attendance-page.tsx#button:journal.classAttendance.nextDay':
     'Shows the day after.',
   'features/journal/class-attendance-page.tsx#button:journal.classAttendance.today':

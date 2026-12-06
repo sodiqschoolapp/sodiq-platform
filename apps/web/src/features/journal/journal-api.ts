@@ -228,7 +228,7 @@ export const studentAbsencesQuery = (
 /** The Class attendance page: a class's day (task 11.50); `own` for the Tutor's home. */
 export const classAttendanceQuery = (
   branchId: string | null,
-  query: { classId?: string; date?: string; own?: 'true' },
+  query: { classId?: string; date?: string; own?: 'true'; span?: 'week' },
 ) =>
   queryOptions({
     queryKey: [...journalKey(branchId), 'class-attendance', query],
