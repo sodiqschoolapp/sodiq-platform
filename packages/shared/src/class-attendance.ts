@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { schoolDateSchema } from './academic-year.js';
 import { absenceReasonSchema } from './attendance.js';
+import { classTutorKindSchema } from './classes.js';
 import { attendanceFigureSchema } from './home.js';
+import { subjectColourSchema } from './subjects.js';
 
 /**
  * The Class attendance page (task 11.50; the proposed `07` text, Class attendance: "A class and a
@@ -39,6 +41,8 @@ const subjectNameSchema = z.object({ uz: z.string(), ru: z.string(), en: z.strin
 export const classAttendanceLessonSchema = z.object({
   id: z.uuid(),
   subject: subjectNameSchema,
+  /** The subject's colour, for the square of the head row (task 11.51). */
+  colour: subjectColourSchema,
   /** The group of a group lesson; `null` for a class lesson. */
   group: z.string().nullable(),
   /** The teacher recorded, "Surname N."; `null` for nobody or a vacancy. */
@@ -114,6 +118,12 @@ export const classAttendanceStudentSchema = z.object({
    * names each by its soat, or by its start where it has none (spec review of the code, 6).
    */
   covers: z.array(z.int().min(0)),
+  /**
+   * Task 11.51 (`07`, Class attendance, Cells: "A student exempt that day, or back from exemption
+   * that day, is marked so beside the name"): `exempt` when an exemption not voided covers the
+   * date, `back` when none does and one ended the day before (as `ExemptionsService.today`).
+   */
+  exemption: z.enum(['exempt', 'back']).nullable(),
   /** The day's reason (`edge/journal`: one record per student and date); `null`: none. */
   reason: absenceReasonSchema.nullable(),
 });
@@ -130,6 +140,17 @@ export const classAttendanceSchema = z.object({
   classId: z.uuid().nullable(),
   /** Its name, as the choice shows it. */
   className: z.string().nullable(),
+  /** Its grade (the header names a Class teacher for grades 0–4, a Tutor for 5–11); `null` with no class. */
+  grade: z.int().min(0).max(11).nullable(),
+  /**
+   * Task 11.51: the class's Tutor row in force (`tutorRowAt`: the acting one first) at the clock's
+   * moment for today, else at the last moment of the date; `null` when none.
+   */
+  tutor: z
+    .object({ firstName: z.string(), lastName: z.string(), kind: classTutorKindSchema })
+    .nullable(),
+  /** The reader holds a Tutor row of the class (either kind) in force at that same moment. */
+  readerIsTutor: z.boolean(),
   columns: z.array(classAttendanceColumnSchema),
   students: z.array(classAttendanceStudentSchema),
   /** The reader may write the reasons of this class on this date (not in a closed quarter). */

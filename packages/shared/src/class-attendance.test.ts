@@ -25,6 +25,9 @@ describe('the Class attendance schemas', () => {
       classes: [{ id: CLASS, name: '7 Oxford' }],
       classId: CLASS,
       className: '7 Oxford',
+      grade: 7,
+      tutor: { firstName: 'Ozoda', lastName: 'Ismoilova', kind: 'acting' },
+      readerIsTutor: false,
       editsReasons: true,
       columns: [
         {
@@ -37,6 +40,7 @@ describe('the Class attendance schemas', () => {
             {
               id: LESSON,
               subject: { uz: 'Matematika', ru: 'Математика', en: 'Maths' },
+              colour: 'red',
               group: null,
               teacher: 'Karimov A.',
               state: 'held',
@@ -56,6 +60,7 @@ describe('the Class attendance schemas', () => {
           cells: [{ kind: 'mark', lessonId: LESSON, mark: 0, counted: true }],
           day: figure,
           covers: [0],
+          exemption: 'back',
           reason: null,
         },
       ],
@@ -74,5 +79,10 @@ describe('the Class attendance schemas', () => {
     const [column] = answer.columns;
     const empty = { ...answer, columns: [{ ...column, lessons: [] }] };
     expect(classAttendanceSchema.safeParse(empty).success).toBe(false);
+    // Task 11.51: the exemption beside the name is one of two words, the Tutor of one kind.
+    const unknown = { ...answer, students: [{ ...student, exemption: 'ended' }] };
+    expect(classAttendanceSchema.safeParse(unknown).success).toBe(false);
+    const kind = { ...answer, tutor: { firstName: 'A', lastName: 'B', kind: 'deputy' } };
+    expect(classAttendanceSchema.safeParse(kind).success).toBe(false);
   });
 });

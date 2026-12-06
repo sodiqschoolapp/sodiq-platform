@@ -1090395,6 +1090395,40 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "grade": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 11
+                    },
+                    "tutor": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "firstName": {
+                          "type": "string"
+                        },
+                        "lastName": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "tutor",
+                            "acting"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "firstName",
+                        "lastName",
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "readerIsTutor": {
+                      "type": "boolean"
+                    },
                     "columns": {
                       "type": "array",
                       "items": {
@@ -1090458,6 +1090492,23 @@
                                   ],
                                   "additionalProperties": false
                                 },
+                                "colour": {
+                                  "type": "string",
+                                  "enum": [
+                                    "red",
+                                    "orange",
+                                    "amber",
+                                    "lime",
+                                    "green",
+                                    "teal",
+                                    "cyan",
+                                    "blue",
+                                    "indigo",
+                                    "violet",
+                                    "pink",
+                                    "brown"
+                                  ]
+                                },
                                 "group": {
                                   "nullable": true,
                                   "type": "string"
@@ -1090478,6 +1090529,7 @@
                               "required": [
                                 "id",
                                 "subject",
+                                "colour",
                                 "group",
                                 "teacher",
                                 "state"
@@ -1090770,6 +1090822,14 @@
                               "maximum": 9007199254740991
                             }
                           },
+                          "exemption": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "exempt",
+                              "back"
+                            ]
+                          },
                           "reason": {
                             "nullable": true,
                             "type": "object",
@@ -1090866,6 +1090926,7 @@
                           "cells",
                           "day",
                           "covers",
+                          "exemption",
                           "reason"
                         ],
                         "additionalProperties": false
@@ -1090881,6 +1090942,9 @@
                     "classes",
                     "classId",
                     "className",
+                    "grade",
+                    "tutor",
+                    "readerIsTutor",
                     "columns",
                     "students",
                     "editsReasons"
