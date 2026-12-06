@@ -12,15 +12,16 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { FailureAlert } from '@/components/failure-alert';
-import { CloseIcon } from '@/components/icons';
+import { CloseIcon, InfoIcon } from '@/components/icons';
 import { useLeave } from '@/components/unsent/unsent-changes';
 import { Button } from '@/components/ui/button';
 import { SECTION_TITLE } from '@/components/ui/control';
-import { schoolDateText } from '@/lib/dates';
+import { schoolDateText, weekdayName } from '@/lib/dates';
 import { SM, useMinWidth } from '@/lib/use-min-width';
 import { ReasonForm } from './absence-reason-form';
+import { reachText } from './class-attendance-reach';
 import { invalidateJournal, setAbsenceReason } from './journal-api';
-import { MARK_TINT } from './journal-grid';
+import { MARK_TINT, weekdayOf as weekdayOfDate } from './journal-grid';
 
 type Language = 'uz' | 'ru' | 'en';
 
@@ -75,6 +76,39 @@ export function useCellWord(): (cell: ClassAttendanceCell) => string {
   };
 }
 
+/** The short word of a cell, as the card and the cell's name say it (the frames: "Kelmadi"). */
+export function useShortWord(): (cell: ClassAttendanceCell) => string {
+  const { t } = useTranslation();
+  return (cell) => {
+    switch (cell.kind) {
+      case 'mark':
+        return t(`journal.classAttendance.short.mark${String(cell.mark) as '0' | '1' | '2' | '3'}`);
+      case 'exempt':
+        return t('journal.classAttendance.short.exempt');
+      case 'not_entered':
+        return t('journal.classAttendance.short.notEntered');
+      case 'not_started':
+        return t('journal.classAttendance.short.notStarted');
+      default:
+        return t('journal.classAttendance.short.none');
+    }
+  };
+}
+
+/**
+ * The tint of a mark said as a word in the card (the design file, "The day"): Keldi on the success
+ * tint, Kech on the warning tint, Kelmadi and Kirmadi on the danger tint (600), Ozod and
+ * Kiritilmagan muted.
+ */
+export function wordTint(cell: ClassAttendanceCell): string {
+  if (cell.kind === 'mark') {
+    if (cell.mark === 1) return 'bg-success-bg text-success';
+    if (cell.mark === 2) return 'bg-warning-bg text-warning font-semibold';
+    return 'bg-destructive-bg text-destructive font-semibold';
+  }
+  return 'bg-muted text-muted-foreground';
+}
+
 /** A counted 0 or 3: the cell opens the day's reason (`07`, Class attendance). */
 export const opensReason = (cell: ClassAttendanceCell): boolean =>
   cell.kind === 'mark' && cell.counted && (cell.mark === 0 || cell.mark === 3);
@@ -90,7 +124,9 @@ export function subjectOf(
   return lesson === undefined ? '' : lesson.subject[language];
 }
 
-const CARD_WIDTH = 360;
+const CARD_WIDTH = 380;
+/** The card starts 12 px to the left of its cell's edge (the frame: `left: -12px`). */
+const OUTSET = 12;
 const GAP = 6;
 /** The least room below a cell in which the card still opens down, scrolling inside itself. */
 const ROOM = 320;
@@ -118,8 +154,11 @@ export function DayCard({
 }) {
   const { t, i18n } = useTranslation();
   const language = languageOf(i18n.language);
-  const word = useCellWord();
-  const columnName = useColumnName();
+  const shortWord = useShortWord();
+  const soatName = (column: ClassAttendanceColumn, index: number) =>
+    column.soat === null
+      ? timeText(column.start)
+      : t('journal.classAttendance.soat', { soat: soatOf(column, index) });
   const phone = !useMinWidth(SM);
   const card = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{
@@ -158,14 +197,18 @@ export function DayCard({
   // above is larger; the card scrolls inside itself when it is taller than its room.
   useLayoutEffect(() => {
     if (phone || card.current === null) return;
-    const cell = anchor.getBoundingClientRect();
+    // Anchored to the cell (the frame), not to the label inside it.
+    const cell = (anchor.closest('td') ?? anchor).getBoundingClientRect();
     const height = card.current.scrollHeight;
     const below = window.innerHeight - cell.bottom - GAP - EDGE;
     const above = cell.top - GAP - EDGE;
     const up = below < Math.min(height, ROOM) && above > below;
     const room = Math.max(up ? above : below, 120);
     const shown = Math.min(height, room);
-    const left = Math.max(EDGE, Math.min(cell.left, window.innerWidth - CARD_WIDTH - EDGE));
+    const left = Math.max(
+      EDGE,
+      Math.min(cell.left - OUTSET, window.innerWidth - CARD_WIDTH - EDGE),
+    );
     setPlace({ top: up ? cell.top - GAP - shown : cell.bottom + GAP, left, up, maxHeight: room });
   }, [anchor, phone, save.isSuccess]);
 
@@ -206,10 +249,13 @@ export function DayCard({
 
   const lessons = answer.columns.flatMap((column, index) => {
     const cell = student.cells[index];
-    if (cell === undefined || cell.kind === 'none') return [];
+    if (cell === undefined || cell.kind === 'none' || cell.kind === 'not_started') return [];
     return [{ column, index, cell }];
   });
-  const covers = student.covers;
+  const covers = student.covers.flatMap((place) => {
+    const column = answer.columns[place];
+    return column === undefined ? [] : [column];
+  });
   const reason = student.reason;
   const titleId = `day-card-${student.id}`;
 
@@ -223,8 +269,8 @@ export function DayCard({
       data-day-sheet={phone ? 'true' : undefined}
       className={
         phone
-          ? 'fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-xl bg-popover p-4 text-popover-foreground shadow-[0_8px_24px_-8px_rgb(6_17_60/0.2)]'
-          : 'fixed z-50 max-h-[80vh] w-[360px] overflow-y-auto rounded-xl bg-popover p-4 text-popover-foreground shadow-[0_8px_24px_-8px_rgb(6_17_60/0.2)]'
+          ? 'fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col overflow-y-auto rounded-t-xl border border-border bg-popover text-sm text-popover-foreground shadow-[0_8px_24px_-8px_rgb(6_17_60/0.2)]'
+          : 'fixed z-50 flex max-h-[80vh] w-[380px] flex-col overflow-y-auto rounded-xl border border-border bg-popover text-sm text-popover-foreground shadow-[0_8px_24px_-8px_rgb(6_17_60/0.2)]'
       }
       style={
         phone
@@ -234,15 +280,15 @@ export function DayCard({
             : { top: place.top, left: place.left, maxHeight: place.maxHeight }
       }
     >
-      <div className="mb-3 flex items-start gap-2">
+      <div className="flex items-start gap-2 pt-4 pr-4 pb-2 pl-5">
         <div className="grow">
           <h2 id={titleId} className={SECTION_TITLE}>
             {studentNameOf(student)}
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-[0.8125rem]/[1.125rem] text-muted-foreground">
             {t('journal.classAttendance.card.subtitle', {
               class: answer.className ?? '',
-              date: schoolDateText(answer.date, i18n.language, false),
+              date: `${weekdayName(i18n.language, weekdayOfDate(answer.date))}, ${schoolDateText(answer.date, i18n.language, false)}`,
             })}
           </p>
         </div>
@@ -258,31 +304,31 @@ export function DayCard({
           <CloseIcon />
         </Button>
       </div>
-      <ul className="mb-3 grid gap-1 text-sm" data-day-lessons="true">
-        {lessons.map(({ column, cell }) => (
-          <li key={column.start} className="flex items-center justify-between gap-3">
-            <span>
-              {t('journal.classAttendance.card.lessonLine', {
-                lesson: columnName(column),
-                subject: subjectOf(column, cell, language),
-              })}
-            </span>
-            <span className={`rounded-md px-2 py-0.5 font-semibold ${cellTint(cell)}`}>
-              {word(cell)}
+      <ul className="grid px-5" data-day-lessons="true">
+        {lessons.map(({ column, index, cell }) => (
+          <li key={column.start} className="flex items-center gap-2.5 py-[5px]">
+            <span className="w-[52px] shrink-0 font-semibold">{soatName(column, index)}</span>
+            <span className="grow">{subjectOf(column, cell, language)}</span>
+            <span
+              className={`rounded-md px-2 py-px text-[0.8125rem] ${wordTint(cell)}`}
+              data-day-word={cell.kind}
+            >
+              {shortWord(cell)}
             </span>
           </li>
         ))}
       </ul>
       {covers.length > 0 && (
-        <p className="mb-3 text-sm font-semibold" data-day-covers="true">
-          {t('journal.classAttendance.card.covers', {
-            count: covers.length,
-            list: covers.map((place) => coverText(answer, place)).join(', '),
-          })}
+        <p
+          className="mx-5 mt-3 flex items-center gap-2 rounded-lg bg-info-bg px-3 py-2 font-semibold text-info"
+          data-day-covers="true"
+        >
+          <InfoIcon className="size-5 shrink-0" aria-hidden="true" />
+          {reachText(t, covers)}
         </p>
       )}
       {answer.editsReasons ? (
-        <>
+        <div className="px-6 pt-4" data-day-reason="edit">
           <ReasonForm
             key={`${reason?.category ?? ''}|${reason?.note ?? ''}`}
             reason={reason}
@@ -295,20 +341,38 @@ export function DayCard({
             }}
           />
           <FailureAlert error={save.error} />
-        </>
-      ) : (
-        <div className="grid gap-1 text-sm" data-day-reason="read">
-          <p className="font-semibold">{t('journal.classAttendance.reason')}</p>
-          {reason === null || reason.category === null ? (
-            <p className="text-muted-foreground">{t('journal.classAttendance.card.noReason')}</p>
-          ) : (
-            <>
-              <p>{t(`journal.absences.categories.${reason.category}`)}</p>
-              {reason.note !== '' && <p className="text-muted-foreground">{reason.note}</p>}
-            </>
-          )}
-          <p className="text-muted-foreground">{t('journal.classAttendance.card.readOnly')}</p>
         </div>
+      ) : (
+        <>
+          <div className="grid gap-1 px-5 py-4" data-day-reason="read">
+            <p className="text-[0.8125rem]/[1.125rem] text-muted-foreground">
+              {t('journal.classAttendance.reason')}
+            </p>
+            {reason === null || reason.category === null ? (
+              <p className="text-muted-foreground">{t('journal.classAttendance.card.noReason')}</p>
+            ) : (
+              <>
+                <p className="font-semibold">
+                  {t(`journal.absences.categories.${reason.category}`)}
+                </p>
+                {reason.note !== '' && <p>{reason.note}</p>}
+              </>
+            )}
+            <p className="mt-2 text-[0.8125rem]/[1.125rem] text-muted-foreground">
+              {t('journal.classAttendance.card.readOnly')}
+            </p>
+          </div>
+          <div className="flex justify-end border-t border-border px-4 py-3">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                void close();
+              }}
+            >
+              {t('journal.classAttendance.card.close')}
+            </Button>
+          </div>
+        </>
       )}
     </div>,
     document.body,

@@ -4,7 +4,9 @@ import { Link } from '@tanstack/react-router';
 import { cn } from 'cn';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CalendarMonthIcon, CampaignIcon, FactCheckIcon } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
+import { PageLink } from '@/components/page-links';
 import { ErrorState, LoadingOutline } from '@/components/states';
 import { FOCUS_RING, PANEL } from '@/components/ui/control';
 import { useView } from '@/features/access/use-view';
@@ -87,6 +89,41 @@ export function TeachingHomeHeader() {
             count: data.quarter.schoolDaysLeft,
           });
   const week = !(phone && tabOpensViews);
+  // Task 11.51 (the design file, The Tutor's home; frame "Home · absent and skipped today"): the
+  // Tutor's and Class teacher's home takes its pages as related pages, "My weekly timetable",
+  // "Class attendance" and the announcements; the teaching home keeps design D's quiet links.
+  if (role !== null && HOME_KIND[role] === 'tutor') {
+    return (
+      <PageHeader
+        title={t('home.title')}
+        {...(shown === undefined ? {} : { shown })}
+        {...(under === undefined ? {} : { under })}
+        {...(week || reads || attendance
+          ? {
+              related: (
+                <>
+                  {week && (
+                    <PageLink to="/timetable/views" icon={CalendarMonthIcon}>
+                      {t('home.teachingDay.myWeek')}
+                    </PageLink>
+                  )}
+                  {attendance && (
+                    <PageLink to="/journal/class-attendance" icon={FactCheckIcon}>
+                      {t('journal.classAttendance.title')}
+                    </PageLink>
+                  )}
+                  {reads && (
+                    <PageLink to="/announcements" icon={CampaignIcon}>
+                      {t('announcements.title')}
+                    </PageLink>
+                  )}
+                </>
+              ),
+            }
+          : {})}
+      />
+    );
+  }
   return (
     <PageHeader
       title={t('home.title')}

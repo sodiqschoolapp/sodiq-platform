@@ -406,6 +406,9 @@ describe('the home page', () => {
       classes: [{ id: uid(1), name: '6 Oxford' }],
       classId: uid(1),
       className: '6 Oxford',
+      grade: 6,
+      tutor: { firstName: 'Ozoda', lastName: 'Ismoilova', kind: 'tutor' },
+      readerIsTutor: true,
       editsReasons: true,
       columns: [
         {
@@ -418,6 +421,7 @@ describe('the home page', () => {
             {
               id: uid(10),
               subject: { uz: 'Adabiyot', ru: 'Литература', en: 'Literature' },
+              colour: 'violet',
               group: null,
               teacher: 'Yoqubov Y.',
               state: 'held',
@@ -436,6 +440,7 @@ describe('the home page', () => {
             {
               id: uid(11),
               subject: { uz: 'Matematika', ru: 'Математика', en: 'Maths' },
+              colour: 'red',
               group: null,
               teacher: 'Ibragimov B.',
               state: 'held',
@@ -458,6 +463,7 @@ describe('the home page', () => {
           ],
           day: figure,
           covers: [0],
+          exemption: null,
           reason: null,
         },
         {
@@ -472,6 +478,7 @@ describe('the home page', () => {
           ],
           day: { ...figure, attended: 1, percent: 100 },
           covers: [],
+          exemption: null,
           reason: null,
         },
       ],
@@ -496,7 +503,11 @@ describe('the home page', () => {
       const row = rows[0] as HTMLElement;
       expect(within(row).getByText('Qosimov Diyorbek')).toBeDefined();
       expect(within(row).getByText(en.home.absentToday.skipped)).toBeDefined();
-      expect(within(row).getByText('Period 2 · Literature')).toBeDefined();
+      // Task 11.51 (frame "Home · absent and skipped today"): "3-soat · Adabiyot, 10:20".
+      expect(within(row).getByText('Period 2 · Literature, 08:55')).toBeDefined();
+      expect(panel.querySelector('[data-absent-head]')?.textContent).toBe(
+        `${en.home.absentToday.student}${en.home.absentToday.lessons}${en.home.absentToday.reason}`,
+      );
       expect(row.querySelector('[data-absent-reason="none"]')?.textContent).toBe(
         en.home.absentToday.notEntered,
       );
@@ -507,7 +518,7 @@ describe('the home page', () => {
       fireEvent.click(within(row).getByRole('button', { name: en.home.absentToday.write }));
       const card = await screen.findByRole('dialog');
       expect(card.querySelector('[data-day-covers]')?.textContent).toBe(
-        'The reason covers period 2',
+        'The reason covers lesson 2',
       );
       // The class card, the attendance today and the early-warning card left the home.
       expect(document.querySelector('[data-card="tutor-class"]')).toBeNull();
@@ -516,6 +527,96 @@ describe('the home page', () => {
       expect(calls.some((call) => call.route === 'GET /api/results/early-warning')).toBe(false);
       expect(calls.find((call) => call.route === 'GET /api/journal/class-attendance')?.query).toBe(
         '?own=true',
+      );
+    });
+
+    it('writes one line for the 0s and one for the 3s, "whole day" when no lesson was attended, and the reason with its note (task 11.51)', async () => {
+      const [maths, literature] = [today.columns[0], today.columns[1]];
+      const [first, second] = today.students;
+      if (
+        maths === undefined ||
+        literature === undefined ||
+        first === undefined ||
+        second === undefined
+      ) {
+        throw new Error('scene');
+      }
+      const third = {
+        ...maths,
+        soat: 3,
+        start: 590,
+        end: 635,
+        lessons: [
+          {
+            ...(maths.lessons[0] ?? {
+              id: '',
+              subject: { uz: '', ru: '', en: '' },
+              colour: 'red' as const,
+              group: null,
+              teacher: null,
+              state: 'held' as const,
+            }),
+            id: uid(12),
+          },
+        ],
+      };
+      const answer: ClassAttendance = {
+        ...today,
+        columns: [maths, third, { ...literature, soat: 4, start: 645, end: 690, notEntered: [] }],
+        students: [
+          {
+            ...first,
+            cells: [
+              { kind: 'mark', lessonId: uid(10), mark: 1, counted: true },
+              { kind: 'mark', lessonId: uid(12), mark: 0, counted: true },
+              { kind: 'mark', lessonId: uid(11), mark: 3, counted: true },
+            ],
+            covers: [1, 2],
+          },
+          {
+            ...second,
+            cells: [
+              { kind: 'mark', lessonId: uid(10), mark: 0, counted: true },
+              { kind: 'mark', lessonId: uid(12), mark: 0, counted: true },
+              { kind: 'mark', lessonId: uid(11), mark: 0, counted: true },
+            ],
+            covers: [0, 1, 2],
+            reason: {
+              studentId: second.id,
+              date: '2026-10-26',
+              category: 'illness',
+              note: 'Fever',
+              file: null,
+              changedBy: { accountId: uid(40), login: 'tutor.one', name: 'Ismoilova Ozoda' },
+              changedAt: '2026-10-26T05:00:00.000Z',
+            },
+          },
+        ],
+      };
+      fakeApi({
+        'GET /api/auth/session': () => json(sessionAs('tutor')),
+        'GET /api/journal/class-attendance': () => json(answer),
+        'GET /api/journal/exemptions-today': () =>
+          json({ date: '2026-10-26', exemptToday: [], backToday: [] }),
+      });
+      renderApp('/');
+      const rowOf = async (id: string) =>
+        waitFor(() => {
+          const found = document.querySelector(`[data-absent-student="${id}"]`);
+          expect(found).not.toBeNull();
+          return found as HTMLElement;
+        });
+      const both = await rowOf(uid(20));
+      const lines = [...both.querySelectorAll('[data-absent-line]')];
+      expect(lines.map((one) => one.getAttribute('data-absent-line'))).toEqual(['0', '3']);
+      expect(lines[0]?.textContent).toContain('Period 3, from 09:50 · present in period 2');
+      expect(lines[1]?.textContent).toContain('Period 4 · Maths, 10:45');
+      const whole = await rowOf(uid(21));
+      expect(whole.querySelector('[data-absent-line="0"]')?.textContent).toContain(
+        'Whole day · Periods 2–4',
+      );
+      expect(whole.querySelector('[data-absent-reason="true"]')?.textContent).toBe(
+        'Illness · Fever',
       );
     });
 
