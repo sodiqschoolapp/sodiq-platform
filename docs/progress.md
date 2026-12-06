@@ -2,6 +2,18 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 6 December 2026: Class attendance matched to the design (task 11.51)
+
+- Built: the route answers the class's Tutor row in force (`tutorRowAt`, now for today, the date's last moment otherwise), its grade, `readerIsTutor`, each student's `exemption` (exempt that day or back from one) and each lesson's subject colour. The page as frames A: the header names the Tutor to other readers (Class teacher for grades 0–4, Acting while one acts), "Exempt today" / "Back from exemption" under the name, the reason under the day figure (no Reason column), the table filling its panel, the head row's colour squares and "· now" on `--today`, "Now" in the foot, the toolbar's date as "Weekday, date", the legend under the panel.
+- Built: the day card 380 wide with a border, the day as short words on their tints, the reach line on the info tint ("Sabab 2-, 3- va 4-soatlarga tegishli", `reachText`), a Close footer for readers; the open 0 or 3 keeps a navy outline. The Tutor's home as its frame: related pages as `PageLink`s, a head row, one line for the 0s and one for the 3s, "Whole day", the reason with its note, the name linked to the record.
+- Tests: `class-attendance.test.ts` (4 new: the Tutor of the moment, a handover, acting, a Class teacher; the exemption marks; the colour), `class-attendance-reach.test.ts`, `class-attendance-page.test.tsx` (10 new), `home-page.test.tsx`; browser `class-attendance.spec.ts` with four screenshots (1440 × 900 down and up, 375 px, the home).
+- Left out: the reason form keeps the shared `RecordForm` footer (Save before Cancel, at the left) where the frame draws Cancel then Save at the right.
+
+The next sessions must know:
+
+- The reach line is `reachText` (`journal/class-attendance-reach.ts`); the home's lines use `home.absentToday.*`.
+- `PANEL` with `p-0` keeps its `p-6`: a panel without padding is `rounded-xl bg-card`.
+
 ## 6 December 2026: the Class attendance page and the Tutor's home list of who was absent or skipped today (task 11.50)
 
 - Built: `GET /api/journal/class-attendance` (area `class_attendance`, class-scoped): a class's day, the students in rows, the lessons by soat in columns (parallel groups in one), each cell the mark, exempt 4 or 5, not entered or not started; the day and the footer from `dailyAttendance`; the "covers" soats; the day's reason; `editsReasons`.
