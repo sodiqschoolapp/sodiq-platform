@@ -89,6 +89,7 @@ describe('class scope', () => {
       'attendance_today',
       'attendance_report',
       'results_reports',
+      'class_attendance',
     ]);
   });
 

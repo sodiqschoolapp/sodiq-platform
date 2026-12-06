@@ -598,5 +598,5 @@ A new timetable version normally starts tomorrow at the earliest. It may start *
 
 - Lock moments and the end of an edit are written in the branch's time.
 - The page reads only the teacher's own lessons and requests; the journal parts only where the person may read the journal, the requests only where they may read requests.
-- Students exempt today and back from exemption show on the Tutor's home page, not on a teacher's.
+- Students back from exemption show on the Tutor's home page, not on a teacher's; a lesson exempt today shows as 4 or 5 on the Class attendance page (task 11.50).
 

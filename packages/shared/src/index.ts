@@ -2809,3 +2809,4 @@ export * from './required-when.js';
 export * from './subscriptions.js';
 export * from './group-sets.js';
 export * from './closest-students.js';
+export * from './class-attendance.js';

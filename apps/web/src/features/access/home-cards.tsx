@@ -1,6 +1,5 @@
 import type {
   AttendanceFigure,
-  AttendanceTodayClass,
   ClosingItemKind,
   EarlyWarningEntry,
   EarlyWarningList,
@@ -14,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from 'cn';
 import { PreparedStamp } from '@/components/prepared-stamp';
 import { ErrorState, LoadingOutline } from '@/components/states';
-import { PANEL, SECTION_TITLE, SUBSECTION_TITLE } from '@/components/ui/control';
+import { PANEL, SECTION_TITLE } from '@/components/ui/control';
 import {
   Table,
   TableBody,
@@ -28,7 +27,6 @@ import { closingCounts } from '@/features/results/closing-effect';
 import { tenthsText } from '@/features/results/rating-page';
 import { planRequestsQuery } from '@/features/plans/plans-api';
 import { unlocksQuery } from '@/features/journal/unlocks-api';
-import { timetableViewQuery } from '@/features/timetable/timetable-api';
 import { schoolDateText } from '@/lib/dates';
 import {
   attendanceTodayQuery,
@@ -207,113 +205,6 @@ export function RequestsCard({ unlocks }: { unlocks: boolean }): React.JSX.Eleme
         </ul>
       )}
     </Card>
-  );
-}
-
-/** One own class of a Tutor (`08`, Tutor row): today's timetable, absent now, the day and week. */
-export function TutorClassCard({
-  one,
-  date,
-}: {
-  one: AttendanceTodayClass;
-  date: string;
-}): React.JSX.Element {
-  const { t, i18n } = useTranslation();
-  const language = languageOf(i18n.language);
-  const { branchId } = useView();
-  const view = useQuery(
-    timetableViewQuery(branchId, { kind: 'class', id: one.class.id, date, span: 'day' }),
-  );
-  const lessons = (view.data?.lessons ?? []).filter((lesson) => lesson.date === date);
-  const absent = one.absentNow ?? [];
-  return (
-    <Card title={t('home.tutorClass.classTitle', { name: one.class.name })} name="tutor-class">
-      <dl className="grid gap-1">
-        <div>
-          <dt className="inline font-semibold">{t('home.attendance.today')}: </dt>
-          <dd className="inline" data-figure="day">
-            <FigureLine figure={one.day} />
-          </dd>
-        </div>
-        <div>
-          <dt className="inline font-semibold">{t('home.attendance.week')}: </dt>
-          <dd className="inline" data-figure="week">
-            <FigureLine figure={one.week} />
-          </dd>
-        </div>
-      </dl>
-      <div className="grid gap-1" data-absent-now="">
-        <h4 className={SUBSECTION_TITLE}>{t('home.tutorClass.absentNow')}</h4>
-        {absent.length === 0 ? (
-          <p className="text-muted-foreground">{t('home.tutorClass.nobodyAbsent')}</p>
-        ) : (
-          <ul className="grid gap-1">
-            {absent.map((entry) => (
-              <li key={entry.student.id} data-student={entry.student.id}>
-                {studentName(entry.student)}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      <div className="grid gap-1" data-class-today="">
-        <h4 className={SUBSECTION_TITLE}>{t('home.tutorClass.timetable')}</h4>
-        {waiting(view) ??
-          (lessons.length === 0 ? (
-            <p className="text-muted-foreground">{t('home.lessons.noToday')}</p>
-          ) : (
-            <ul className="grid gap-1">
-              {lessons.map((lesson) => (
-                <li key={lesson.id} className="tabular-nums">
-                  {[
-                    t('home.attention.range', {
-                      from: timeText(lesson.start),
-                      to: timeText(lesson.end),
-                    }),
-                    lesson.subject.names[language],
-                    // Lessons in parallel (the groups of English, the halves of physical
-                    // education) differ by their group, teacher and room, never by subject alone.
-                    ...(lesson.unit.id === one.class.id ? [] : [lesson.unit.name]),
-                    ...(lesson.teacher === null ? [] : [lesson.teacher.name]),
-                    ...(lesson.room === null ? [] : [lesson.room.name]),
-                    ...(lesson.cancelCause === null ? [] : [t('home.tutorClass.cancelled')]),
-                  ].join(' · ')}
-                </li>
-              ))}
-            </ul>
-          ))}
-      </div>
-    </Card>
-  );
-}
-
-/** The Tutor's home (`08`, Tutor row): one card per own class, then its early-warning list. */
-export function TutorClasses(): React.JSX.Element {
-  const { t } = useTranslation();
-  const { branchId } = useView();
-  const attendance = useQuery(attendanceTodayQuery(branchId));
-  const pending = waiting(attendance);
-  if (pending !== null) return <section className={PANEL}>{pending}</section>;
-  const classes = attendance.data?.classes ?? [];
-  if (classes.length === 0) {
-    return (
-      <section className={PANEL}>
-        <p className="text-muted-foreground">{t('home.tutorClass.noClass')}</p>
-      </section>
-    );
-  }
-  return (
-    <div className="grid gap-6">
-      {classes.map((one) => (
-        <div key={one.class.id} className="grid gap-6 lg:grid-cols-2">
-          <TutorClassCard one={one} date={attendance.data?.date ?? ''} />
-          <EarlyWarningCard
-            scope={{ kind: 'class', classId: one.class.id }}
-            title={t('home.earlyWarning.forClass', { name: one.class.name })}
-          />
-        </div>
-      ))}
-    </div>
   );
 }
 

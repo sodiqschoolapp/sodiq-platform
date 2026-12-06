@@ -928,6 +928,22 @@ export const PERMISSIONS = freezeTable({
     tutor: ['view'],
   }),
   /**
+   * The Class attendance page (task 11.50; the proposed `07` text, Class attendance: "Who opens
+   * it: the Tutor and the Class teacher, own classes only; the Head Tutor, the Academic Vice
+   * Principal, the Principal and the Super Admin, every class of the branch"). Approved by the
+   * owner in chat on 5 December 2026 (stop item 5): the attendance marks each of them reads through
+   * the journal and the reasons they read through `absence_reasons`; no role reads or edits
+   * more. The Spiritual Vice Principal was not named (plan decision 3, Look first). The Tutor
+   * reads own classes (class-scoped, decided in the route). A new area for a new route.
+   */
+  class_attendance: rows({
+    super_admin: ['view'],
+    principal: ['view'],
+    academic_vice_principal: ['view'],
+    head_tutor: ['view'],
+    tutor: ['view'],
+  }),
+  /**
    * The branch summary of the Principal's and the Super Admin's home (task 9.4b, plan decision
    * 1, Look first): `08`, Home pages by role, "Branch summary: students, staff, attendance today,
    * results by grade". Counts and means only, no names. A new area for a new route.

@@ -59,6 +59,8 @@ export const CLASS_SCOPED_AREAS: readonly string[] = [
   // Task 9.3b-2, decision 1: the results table of own classes, and subject mastery of own
   // class journals and of the groups whose every class is an own class (as `rating`).
   'results_reports',
+  // Task 11.50: the Class attendance page of own classes.
+  'class_attendance',
 ];
 
 /**

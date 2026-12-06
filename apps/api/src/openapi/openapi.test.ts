@@ -153,6 +153,7 @@ describe('OpenAPI document', () => {
         '/api/integration-keys/{id}/revoke',
         '/api/integration/people',
         '/api/journal/attendance-today',
+        '/api/journal/class-attendance',
         '/api/journal/comments',
         '/api/journal/comments/history',
         '/api/journal/discipline',

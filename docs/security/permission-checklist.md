@@ -138,12 +138,12 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 
 ## The routes in numbers
 
-- Routes of the application: 592, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
-- Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 552.
+- Routes of the application: 593, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
+- Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 553.
 - Open to integration keys: 108 (tasks 10.10 and 10.11).
-- Routes with a limit inside the route: 177.
-- Routes that take an id: 452, with 958 ids (branch 796, school 107, own 22, none 33).
-- Areas of the permission table: 74.
+- Routes with a limit inside the route: 178.
+- Routes that take an id: 453, with 959 ids (branch 797, school 107, own 22, none 33).
+- Areas of the permission table: 75.
 
 ## Routes without a role
 
@@ -369,6 +369,7 @@ For every route that lets in a role for less than its whole branch, the limit of
 | `GET /api/groups/sets` | tutor, class_teacher | class | 05, Group sets, Who: "A Tutor reads the sets that draw from own classes" | `src/modules/classes/group-sets.test.ts > lets a Tutor read the sets of own classes only, and names only own students` |
 | `GET /api/groups/sets` | head_teacher, senior_head_teacher | subjects | 05, Group sets, Who: "The Head Teacher: the sets of own subjects in own branch. The Senior Head Teacher: own subjects in every branch" | `src/modules/classes/group-sets.test.ts > lets a Head Teacher of English read only English sets, and refuses a maths set, its withdraw and take-out`<br>`src/modules/classes/group-sets.test.ts > lets the Senior Head Teacher read, place automatically, take out and withdraw in own subjects in another branch, and refuses mathematics there` |
 | `GET /api/journal/attendance-today` | tutor, class_teacher | class | 08, Home pages by role, Tutor; 02, Tutor: "attendance per lesson and daily attendance in percent" of own class (task 9.4b) | `src/modules/results/home-pages.test.ts > gives a Tutor the own class: the day, the week, below the threshold and who is absent now` |
+| `GET /api/journal/class-attendance` | tutor, class_teacher | class | the proposed 07 text, Class attendance: "the Tutor and the Class teacher, own classes only" (task 11.50) | `src/modules/journal/class-attendance.test.ts > gives a Tutor own classes, and refuses another class of the branch, a former one and another branch’s` |
 | `GET /api/journal/comments/history` | teacher | own_lessons | 02, Teacher: "Journals of own classes and groups"; 07, Who can do what (a substitute: the substituted lesson only; task 6.2, decision 19) | `src/modules/journal/scope-refusals.test.ts > refuses a Senior Head Teacher of another subject the history of a cell, of a rating entry and of a comment, and a teacher of another journal the history of a comment` |
 | `GET /api/journal/comments/history` | head_teacher | subjects | 02, Head Teacher: "Views journals and lesson plans of those subjects"; 07, Who can do what: "View all journals of their subjects, a Head Teacher in own branch" | `src/modules/journal/rating-readers.test.ts > lets a Head Teacher of the subject read both histories, and refuses one of another subject and a Teacher with no lesson` |
 | `GET /api/journal/comments/history` | senior_head_teacher | subjects | 02, Senior Head Teacher: everything a Head Teacher can do, for the subjects given to them, in every branch; 07, Who can do what | `src/modules/journal/scope-refusals.test.ts > refuses a Senior Head Teacher of another subject the history of a cell, of a rating entry and of a comment, and a teacher of another journal the history of a comment` |
@@ -780,6 +781,7 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `GET /api/groups/sets` | `query:teacherId` | staff | branch | `src/modules/classes/other-branch-ids.test.ts > answers none of another branch’s sets for its year, a person of it, an unknown subject or year` |
 | `GET /api/groups/sets` | `query:academicYearId` | academic year | branch | `src/modules/classes/other-branch-ids.test.ts > answers none of another branch’s sets for its year, a person of it, an unknown subject or year` |
 | `GET /api/groups/slot-check` | `query:classIds` | class | branch | `src/modules/classes/groups.test.ts > lets the form ask for the shared slots before the save, and refuses an id outside the branch` |
+| `GET /api/journal/class-attendance` | `query:classId` | class | branch | `src/modules/journal/class-attendance.test.ts > gives the Head Tutor, the Academic Vice Principal, the Principal and the Super Admin every class of the branch, never another branch’s or an unknown one` |
 | `GET /api/journal/comments/history` | `query:studentId` | student | branch | `src/modules/journal/rating-readers.test.ts > answers 404 for every id of the comment history that the branch does not hold, and for a work of another lesson` |
 | `GET /api/journal/comments/history` | `query:lessonId` | lesson | branch | `src/modules/journal/rating-readers.test.ts > answers 404 for every id of the comment history that the branch does not hold, and for a work of another lesson` |
 | `GET /api/journal/comments/history` | `query:workId` | journal work | branch | `src/modules/journal/rating-readers.test.ts > answers 404 for every id of the comment history that the branch does not hold, and for a work of another lesson` |
@@ -1835,6 +1837,17 @@ Every area of `PERMISSIONS` (`packages/shared/src/permissions.ts`), the table th
 | super_admin | yes | yes | yes | yes |  |
 | principal | yes |  |  |  |  |
 | academic_vice_principal | yes | yes | yes | yes |  |
+
+### `class_attendance`
+
+| Role | view | create | edit | archive | export |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| super_admin | yes |  |  |  |  |
+| principal | yes |  |  |  |  |
+| academic_vice_principal | yes |  |  |  |  |
+| head_tutor | yes |  |  |  |  |
+| tutor | yes |  |  |  |  |
+| class_teacher | yes |  |  |  |  |
 
 ### `classes`
 

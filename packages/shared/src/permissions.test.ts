@@ -683,6 +683,29 @@ describe('a frozen permission table', () => {
     }
   });
 
+  it('gives the Class attendance page to the six roles the owner named (task 11.50)', () => {
+    const rows: Partial<Record<Role, readonly string[]>> = {
+      super_admin: ['view'],
+      principal: ['view'],
+      academic_vice_principal: ['view'],
+      head_tutor: ['view'],
+      tutor: ['view'],
+      class_teacher: ['view'],
+    };
+    for (const role of ROLES) {
+      expect(PERMISSIONS.class_attendance[role], role).toEqual(rows[role] ?? []);
+    }
+  });
+
+  it('lets every reader of the Class attendance page read the reasons of absence (task 11.50, decision 7)', () => {
+    // The page sends the reason's note and file to every reader: each must read `absence_reasons`.
+    for (const role of ROLES) {
+      if (permits(PERMISSIONS, role, 'class_attendance', 'view')) {
+        expect(permits(PERMISSIONS, role, 'absence_reasons', 'view'), role).toBe(true);
+      }
+    }
+  });
+
   it('gives the branch summary to the Principal and the Super Admin (task 9.4b, decision 1)', () => {
     for (const role of ROLES) {
       expect(PERMISSIONS.branch_summary[role], role).toEqual(
@@ -795,6 +818,7 @@ describe('a frozen permission table', () => {
       'branch_summary',
       'branches',
       'calendar',
+      'class_attendance',
       'classes',
       'current_period',
       'day_templates',

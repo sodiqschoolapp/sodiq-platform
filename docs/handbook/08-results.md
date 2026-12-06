@@ -265,7 +265,7 @@ A subject the person may not read is not shown at all. A tab with nothing the pe
 | --- | --- |
 | Teacher | Today's lessons with their status ("3 of 5 lessons complete"), the reminders, the week, the early-warning list of own journals. A journal is opened from its lesson or from **Journals**. |
 | Head Teacher, Senior Head Teacher | The same, and **Requests waiting for you**: the plan requests and the unlock requests they may decide, the late ones counted |
-| Tutor | One card per own class: today's timetable of the class, who is absent now, attendance today and this week; the early-warning list of the class; then the Tutor's own lessons |
+| Tutor, Class teacher | For each own class, the students who were absent (0) or skipped a lesson (3) today, with their lessons and the day's reason; **Write the reason** (**Sabab yozish**) where none is written; a line when a held lesson of the class has no attendance yet; the students back from exemption today; then the Tutor's own lessons, and a link to **Class attendance** (task 11.50). The early-warning list of the class is under **Results** |
 | Head Tutor, Vice Principal for Spiritual and Moral Education | Attendance of all classes today, the classes below the branch's attendance threshold first and marked |
 | Academic Vice Principal | Lessons today and their status, quarter progress with the closing checklist, timetable conflicts, the plan requests waiting, the lessons and exams that need a teacher or a room, students with no class, parents with no valid phone, the early-warning list of the branch |
 | Principal, Super Admin | The branch summary: students, staff, attendance today, results by grade |

@@ -1004,6 +1004,8 @@ export const ERROR_CODES = [
   'lesson_not_held',
   /** The class is outside the Tutor's own classes (edge/journal, "A Tutor records why a student was absent"; task 6.3, decision 8). */
   'absence_scope',
+  /** The class is outside the reader's classes on the Class attendance page (task 11.50). */
+  'class_attendance_scope',
   /** The student was in no class of the branch on that date (task 6.3, decision 8). */
   'absence_not_member',
   /** Both records have a reason of absence for the same date in one branch (task 6.3, correction 2). */

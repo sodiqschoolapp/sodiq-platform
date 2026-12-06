@@ -1,7 +1,6 @@
 import {
   EXEMPTION_FILE_TYPES,
   ABSENCE_CATEGORIES,
-  absenceReasonRecordSchema,
   listName,
   timeText,
   type AbsenceReasonRecord,
@@ -13,9 +12,7 @@ import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '@/components/confirm-dialog';
 import { FailureAlert } from '@/components/failure-alert';
-import { DateField, SelectField, TextAreaField } from '@/components/field';
-import { RecordForm } from '@/components/form/record-form';
-import { useRecordForm } from '@/components/form/use-record-form';
+import { DateField, SelectField } from '@/components/field';
 import { ListPage } from '@/components/list/list-page';
 import {
   listSearch,
@@ -31,6 +28,7 @@ import { useView } from '@/features/access/use-view';
 import { accountText } from '@/features/people/cell-lines';
 import { schoolDateText } from '@/lib/dates';
 import { downloadAbsenceFile, putAbsenceFile, removeAbsenceFile } from './exemptions-api';
+import { ReasonForm } from './absence-reason-form';
 import { invalidateJournal, setAbsenceReason, studentAbsencesQuery } from './journal-api';
 
 /** The address of the page: the class and the days, as the server reads them, and the list's own. */
@@ -338,7 +336,7 @@ function ReasonPanel({
     <div className="grid gap-6">
       {day.canEdit && panel.editing === 'reason' ? (
         <ReasonForm
-          day={day}
+          reason={day.reason}
           onSave={async (record) => {
             await save.mutateAsync(record);
             panel.stop({ saved: true, key: 'reason' });
@@ -482,49 +480,5 @@ function ReasonFile({ day }: { day: StudentAbsenceDay }) {
       </div>
       <FailureAlert error={upload.error ?? download.error ?? remove.error} />
     </div>
-  );
-}
-
-function ReasonForm({
-  day,
-  onSave,
-  onCancel,
-}: {
-  day: StudentAbsenceDay;
-  onSave: (record: AbsenceReasonRecord) => Promise<void>;
-  onCancel: () => void;
-}) {
-  const { t } = useTranslation();
-  const form = useRecordForm({
-    // A reason is set here with a category; clearing is its own action.
-    schema: absenceReasonRecordSchema.refine((record) => record.category !== null, {
-      path: ['category'],
-    }),
-    initial: { category: day.reason?.category ?? '', note: day.reason?.note ?? '' },
-    read: (typed) => ({
-      category: ABSENCE_CATEGORIES.find((category) => category === typed.category) ?? null,
-      note: typed.note,
-    }),
-    message: (field) => (field === 'category' ? t('journal.absences.noCategory') : undefined),
-    // The refine above makes the category required here; zod reports it as a
-    // custom issue, so the red asterisk is told (task 11.18, decision 2).
-    requiredWhen: { category: () => true },
-    save: onSave,
-  });
-  return (
-    <RecordForm form={form} label={t('journal.absences.setReason')} onCancel={onCancel}>
-      <SelectField
-        label={t('journal.absences.category')}
-        options={[
-          { value: '', label: t('journal.absences.noCategory') },
-          ...ABSENCE_CATEGORIES.map((category) => ({
-            value: category,
-            label: t(`journal.absences.categories.${category}`),
-          })),
-        ]}
-        {...form.bind('category')}
-      />
-      <TextAreaField label={t('journal.absences.note')} rows={3} {...form.bind('note')} />
-    </RecordForm>
   );
 }

@@ -1,0 +1,139 @@
+import { z } from 'zod';
+import { schoolDateSchema } from './academic-year.js';
+import { absenceReasonSchema } from './attendance.js';
+import { attendanceFigureSchema } from './home.js';
+
+/**
+ * The Class attendance page (task 11.50; the proposed `07` text, Class attendance: "A class and a
+ * date are chosen (today by default ...). Rows are the class's students on that date, columns
+ * the class's lessons of the day in soat order; lessons of one soat in parallel ... share one
+ * column, and each cell shows the student's own lesson with its group").
+ *
+ * Without a class: the first class of the reader's choice; without a date: today in branch time.
+ * `own: 'true'` (the Tutor's home, plan decision 8): the classes of the reader's Tutor and Class
+ * teacher rows in force only. A `strictObject`: a misspelled field is refused, never dropped
+ * (`.claude/rules/api.md`).
+ */
+export const classAttendanceQuerySchema = z.strictObject({
+  classId: z.uuid().optional(),
+  date: schoolDateSchema.optional(),
+  own: z.enum(['true', 'false']).optional(),
+});
+
+export type ClassAttendanceQuery = z.infer<typeof classAttendanceQuerySchema>;
+
+/**
+ * The state of a lesson (plan decision 5): `not_started` (the start is after the
+ * clock), `held` (`edge/00-definitions`, Held lesson), `not_held` (started, no teacher recorded:
+ * "needs a teacher" or "unresolved"). A column is held when one of its lessons is, else not held
+ * once one has started (spec review of the code, 3).
+ */
+export const CLASS_ATTENDANCE_LESSON_STATES = ['not_started', 'held', 'not_held'] as const;
+
+export const classAttendanceLessonStateSchema = z.enum(CLASS_ATTENDANCE_LESSON_STATES);
+
+export type ClassAttendanceLessonState = z.infer<typeof classAttendanceLessonStateSchema>;
+
+const subjectNameSchema = z.object({ uz: z.string(), ru: z.string(), en: z.string() });
+
+export const classAttendanceLessonSchema = z.object({
+  id: z.uuid(),
+  subject: subjectNameSchema,
+  /** The group of a group lesson; `null` for a class lesson. */
+  group: z.string().nullable(),
+  /** The teacher recorded, "Surname N."; `null` for nobody or a vacancy. */
+  teacher: z.string().nullable(),
+  state: classAttendanceLessonStateSchema,
+});
+
+export type ClassAttendanceLesson = z.infer<typeof classAttendanceLessonSchema>;
+
+/** One column: the lessons of one soat (or, with no soat, of one start), in parallel. */
+export const classAttendanceColumnSchema = z.object({
+  /** The soat of the bell schedule; `null` where the lesson has none (plan decision 4). */
+  soat: z.int().min(1).nullable(),
+  /** Minutes from midnight in branch time, of the earliest lesson of the column. */
+  start: z.int().min(0),
+  end: z.int().min(0),
+  state: classAttendanceLessonStateSchema,
+  /** In progress at the clock's moment (the "now" tint). */
+  now: z.boolean(),
+  lessons: z.array(classAttendanceLessonSchema).min(1),
+  /**
+   * The footer: attended of marked over the column's held, expected, non-exempt cells
+   * (`dailyAttendance`, review correction 2); `null` for a column that is not held.
+   */
+  figure: attendanceFigureSchema.nullable(),
+  /**
+   * The held lessons of the column with an expected student and no attendance mark at all ("Not
+   * entered"), each lesson apart: parallel groups have their own teachers (spec review of the code, 3).
+   */
+  notEntered: z.array(z.uuid()),
+});
+
+export type ClassAttendanceColumn = z.infer<typeof classAttendanceColumnSchema>;
+
+/**
+ * A student's cell in a column: `none` (in no lesson of it), `not_started`, `exempt` (4 for
+ * `temporary`, 5 for `full`, over a stored mark too), `mark` (0–3 as stored), `not_entered`
+ * (a started lesson with no mark). `counted`: a held lesson where the student is expected; only a
+ * counted 0 or 3 opens the card and enters the "covers" line (plan, spec review 2).
+ */
+export const classAttendanceCellSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('none') }),
+  z.object({ kind: z.literal('not_started'), lessonId: z.uuid() }),
+  z.object({
+    kind: z.literal('exempt'),
+    lessonId: z.uuid(),
+    exemption: z.enum(['temporary', 'full']),
+  }),
+  z.object({
+    kind: z.literal('mark'),
+    lessonId: z.uuid(),
+    mark: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
+    counted: z.boolean(),
+  }),
+  z.object({ kind: z.literal('not_entered'), lessonId: z.uuid(), counted: z.boolean() }),
+]);
+
+export type ClassAttendanceCell = z.infer<typeof classAttendanceCellSchema>;
+
+export const classAttendanceStudentSchema = z.object({
+  id: z.uuid(),
+  /** The number in the class's list of the date, from 1. */
+  number: z.int().min(1),
+  firstName: z.string(),
+  lastName: z.string(),
+  paternalName: z.string().nullable(),
+  /** One cell per column, in the columns' order. */
+  cells: z.array(classAttendanceCellSchema),
+  /** The day: attended of the lessons marked (`dailyAttendance`), held lessons only. */
+  day: attendanceFigureSchema,
+  /**
+   * The columns (their places in `columns`, from 0) of the day's counted 0 and 3 cells; the screen
+   * names each by its soat, or by its start where it has none (spec review of the code, 6).
+   */
+  covers: z.array(z.int().min(0)),
+  /** The day's reason (`edge/journal`: one record per student and date); `null`: none. */
+  reason: absenceReasonSchema.nullable(),
+});
+
+export type ClassAttendanceStudent = z.infer<typeof classAttendanceStudentSchema>;
+
+export const classAttendanceSchema = z.object({
+  date: schoolDateSchema,
+  /** Today in branch time, by the injected clock. */
+  today: schoolDateSchema,
+  /** The classes the reader may choose. */
+  classes: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  /** The class read; `null` when `classes` is empty. */
+  classId: z.uuid().nullable(),
+  /** Its name, as the choice shows it. */
+  className: z.string().nullable(),
+  columns: z.array(classAttendanceColumnSchema),
+  students: z.array(classAttendanceStudentSchema),
+  /** The reader may write the reasons of this class on this date (not in a closed quarter). */
+  editsReasons: z.boolean(),
+});
+
+export type ClassAttendance = z.infer<typeof classAttendanceSchema>;

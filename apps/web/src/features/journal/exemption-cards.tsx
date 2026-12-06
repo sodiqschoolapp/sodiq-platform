@@ -14,7 +14,12 @@ import { exemptionsTodayQuery } from './exemptions-api';
  * students of the reader's own classes and of the reader's lessons today,
  * as the server scopes them; nothing is drawn while both lists are empty.
  */
-export function ExemptionCards(): React.JSX.Element | null {
+export function ExemptionCards({
+  only,
+}: {
+  /** Task 11.50: the Tutor's home keeps "back from exemption" only (plan decision 9). */
+  only?: 'exemptToday' | 'backToday';
+} = {}): React.JSX.Element | null {
   const { t, i18n } = useTranslation();
   const { branchId } = useView();
   const reads = useMayView('journal');
@@ -55,7 +60,7 @@ export function ExemptionCards(): React.JSX.Element | null {
       title: t('journal.exemptions.home.backToday'),
       items: cards.data.backToday,
     },
-  ].filter((part) => part.items.length > 0);
+  ].filter((part) => part.items.length > 0 && (only === undefined || part.key === only));
   if (parts.length === 0) return null;
   return (
     <>

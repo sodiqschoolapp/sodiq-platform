@@ -6904,6 +6904,310 @@ try {
     password: attendanceHeadTutor.firstPassword,
   };
 
+  // Task 11.50: a branch of its own for the Class attendance page and the Tutor's home: a class
+  // 7 Oxford of three students, a teacher of its "Geography" with two lessons yesterday (08:00
+  // and 08:55) and one today at 00:05 (held whatever the hour of the test), the marks stored,
+  // the class's Tutor and the branch's Head Tutor. Yesterday: Abdullayev 0 and 0, Boboyev 1 and
+  // 1, Davronova 3 and 1; today: Abdullayev 0, Boboyev 1, Davronova 3. All names are invented.
+  const classAttendanceBranch = await insertBranch(
+    migrator,
+    'Class attendance browser test branch',
+  );
+  const caTeacher = await create('Farrux', 'Rashidov');
+  const caTutor = await create('Ozoda', 'Ismoilova');
+  const caHeadTutor = await create('Nilufar', 'Saidova');
+  const caTutorRole = await transactions.run([classAttendanceBranch], (transaction) =>
+    assignments.give(transaction, {
+      accountId: caTutor.id,
+      role: 'tutor',
+      branchId: classAttendanceBranch,
+      givenBy: null,
+    }),
+  );
+  for (const [accountId, role] of [
+    [caTeacher.id, 'teacher'],
+    [caHeadTutor.id, 'head_tutor'],
+  ] as const) {
+    await transactions.run([classAttendanceBranch], (transaction) =>
+      assignments.give(transaction, {
+        accountId,
+        role,
+        branchId: classAttendanceBranch,
+        givenBy: null,
+      }),
+    );
+  }
+  {
+    const yesterday = isoDate(new Date(tashkentToday.getTime() - dayMs));
+    const today = isoDate(tashkentToday);
+    const lessonsKit = await LessonsKit.create(migrator);
+    const geography = await lessonsKit.load.classes.subject({
+      grades: [7],
+      name: 'Regional geography',
+      journalType: 'graded',
+    });
+    const { yearId, classId, staffId, quarterId, students } = await migrator
+      .transaction()
+      .execute(async (transaction) => {
+        const person = await transaction
+          .insertInto('staff')
+          .values({
+            kind: 'person',
+            staff_id: 'S-777811',
+            account_id: caTeacher.id,
+            first_name: 'Farrux',
+            last_name: 'Rashidov',
+            sex: 'male',
+            birth_date: '1987-03-04',
+            phone: '+998935558111',
+            admission_date: '2026-09-01',
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        await transaction
+          .insertInto('staff_branches')
+          .values({ staff_id: person.id, branch_id: classAttendanceBranch, is_main: true })
+          .execute();
+        const academic = await transaction
+          .selectFrom('divisions')
+          .select('id')
+          .where('name_en', '=', 'Academic')
+          .executeTakeFirstOrThrow();
+        const steam = await transaction
+          .selectFrom('departments')
+          .select('id')
+          .where('name_en', '=', 'STEAM')
+          .executeTakeFirstOrThrow();
+        await transaction
+          .insertInto('staff_divisions')
+          .values({
+            staff_id: person.id,
+            division_id: academic.id,
+            department_id: steam.id,
+            is_main: true,
+          })
+          .execute();
+        await transaction
+          .insertInto('staff_languages')
+          .values({ staff_id: person.id, language: 'uz' })
+          .execute();
+        await transaction
+          .insertInto('staff_statuses')
+          .values({ staff_id: person.id, status: 'active', valid_from: '2026-09-01' })
+          .execute();
+        await transaction
+          .insertInto('staff_subjects')
+          .values({ staff_id: person.id, subject_id: geography, grades: [7] })
+          .execute();
+        // The Tutor: a staff record teaching in Uzbek, as the class's language needs.
+        const tutorPerson = await transaction
+          .insertInto('staff')
+          .values({
+            kind: 'person',
+            staff_id: 'S-777812',
+            account_id: caTutor.id,
+            first_name: 'Ozoda',
+            last_name: 'Ismoilova',
+            sex: 'female',
+            birth_date: '1990-07-08',
+            phone: '+998935558112',
+            admission_date: '2026-09-01',
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        await transaction
+          .insertInto('staff_branches')
+          .values({ staff_id: tutorPerson.id, branch_id: classAttendanceBranch, is_main: true })
+          .execute();
+        await transaction
+          .insertInto('staff_divisions')
+          .values({
+            staff_id: tutorPerson.id,
+            division_id: academic.id,
+            department_id: steam.id,
+            is_main: true,
+          })
+          .execute();
+        await transaction
+          .insertInto('staff_languages')
+          .values({ staff_id: tutorPerson.id, language: 'uz' })
+          .execute();
+        await transaction
+          .insertInto('staff_statuses')
+          .values({ staff_id: tutorPerson.id, status: 'active', valid_from: '2026-09-01' })
+          .execute();
+        const year = await transaction
+          .insertInto('academic_years')
+          .values({
+            branch_id: classAttendanceBranch,
+            start_date: startDate,
+            end_date: isoDate(new Date(yearStart.getTime() + 364 * dayMs)),
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        const plus = (days: number) => isoDate(new Date(tashkentToday.getTime() + days * dayMs));
+        const quarters = await transaction
+          .insertInto('quarters')
+          .values(
+            [
+              [startDate, plus(20)],
+              [plus(30), plus(90)],
+              [plus(100), plus(170)],
+              [plus(180), isoDate(new Date(yearStart.getTime() + 364 * dayMs))],
+            ].map(([start, end], index) => ({
+              branch_id: classAttendanceBranch,
+              academic_year_id: year.id,
+              number: index + 1,
+              start_date: start,
+              end_date: end,
+            })),
+          )
+          .returning('id')
+          .execute();
+        await transaction
+          .insertInto('subject_quarter_weights')
+          .values(
+            quarters.map((quarter) => ({
+              branch_id: classAttendanceBranch,
+              subject_id: geography,
+              quarter_id: quarter.id,
+              attendance: 20,
+              classwork: 40,
+              homework: 40,
+            })),
+          )
+          .execute();
+        const oxford = await transaction
+          .insertInto('classes')
+          .values({
+            branch_id: classAttendanceBranch,
+            academic_year_id: year.id,
+            grade: 7,
+            name: 'Oxford',
+            language: 'uz',
+            max_size: 24,
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        await transaction
+          .insertInto('class_tutors')
+          .values({
+            branch_id: classAttendanceBranch,
+            class_id: oxford.id,
+            assignment_id: caTutorRole.id,
+            kind: 'tutor',
+            valid_from: new Date(),
+            own_until: null,
+            given_by: caTutor.id,
+          })
+          .execute();
+        const ids: string[] = [];
+        for (const [uid, first, last, phone] of [
+          ['9999911', 'Anvar', 'Abdullayev', '+998935553911'],
+          ['9999912', 'Botir', 'Boboyev', '+998935553912'],
+          ['9999913', 'Dilnoza', 'Davronova', '+998935553913'],
+        ] as const) {
+          ids.push(
+            await studentInClass(transaction, {
+              branch: classAttendanceBranch,
+              classId: oxford.id,
+              uid,
+              first,
+              last,
+              createdBy: caTeacher.id,
+              phone,
+            }),
+          );
+        }
+        return {
+          yearId: year.id,
+          classId: oxford.id,
+          staffId: person.id,
+          quarterId: quarters[0]?.id ?? '',
+          students: ids,
+        };
+      });
+    const source = await lessonsKit.source(
+      classAttendanceBranch,
+      yearId,
+      [{ classId, groupId: null, subjectId: geography, rowTeacherId: staffId }],
+      startDate,
+    );
+    await migrator
+      .insertInto('journals')
+      .values({
+        branch_id: classAttendanceBranch,
+        academic_year_id: yearId,
+        class_id: classId,
+        group_id: null,
+        subject_id: geography,
+        runs: `{[${startDate},)}`,
+      })
+      .execute();
+    for (const [date, start, end, marks] of [
+      [yesterday, '08:00', '08:45', [0, 1, 3]],
+      [yesterday, '08:55', '09:40', [0, 1, 1]],
+      [today, '00:05', '00:50', [0, 1, 3]],
+    ] as const) {
+      await migrator.transaction().execute(async (transaction) => {
+        const block = await transaction
+          .insertInto('lesson_blocks')
+          .values({
+            branch_id: classAttendanceBranch,
+            academic_year_id: yearId,
+            quarter_id: quarterId,
+            lesson_date: date,
+            starts_at: new Date(`${date}T${start}:00+05:00`),
+            ends_at: new Date(`${date}T${end}:00+05:00`),
+            version_id: source.versionId,
+            pattern_block_id: source.patternBlockId,
+          })
+          .returning(['id', 'lesson_date', 'starts_at', 'ends_at'])
+          .executeTakeFirstOrThrow();
+        const lesson = await transaction
+          .insertInto('lessons')
+          .values({
+            branch_id: classAttendanceBranch,
+            block_id: block.id,
+            lesson_date: block.lesson_date,
+            starts_at: block.starts_at,
+            ends_at: block.ends_at,
+            class_id: classId,
+            subject_id: geography,
+            teacher_id: staffId,
+            load_row_id: source.lessons[0]?.loadRowId ?? '',
+            pattern_entry_id: source.lessons[0]?.patternEntryId ?? '',
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        // The cells are written at the lesson's end, as a teacher would (`journal_cell_moment`).
+        await sql`select set_config('app.now', ${`${date}T${end}:00+05:00`}, true)`.execute(
+          transaction,
+        );
+        for (const [index, studentId] of students.entries()) {
+          await transaction
+            .insertInto('journal_cells')
+            .values({
+              branch_id: classAttendanceBranch,
+              lesson_id: lesson.id,
+              student_id: studentId,
+              mark: marks[index] ?? 1,
+              version: 1,
+              changed_by: caTeacher.id,
+              changed_how: 'entry',
+              changed_at: new Date(`${date}T${end}:00+05:00`),
+            })
+            .execute();
+        }
+      });
+    }
+  }
+  seeded.classAttendanceTutor = { login: caTutor.login, password: caTutor.firstPassword };
+  seeded.classAttendanceHeadTutor = {
+    login: caHeadTutor.login,
+    password: caHeadTutor.firstPassword,
+  };
+
   // Task 8.7: a branch of its own for the lesson status: a class of two students, a teacher
   // of its "Cartography" (graded) with one lesson today at 00:05 (held whatever the hour of
   // the test) and a classwork of total 10 on it. The browser test marks attendance, types one

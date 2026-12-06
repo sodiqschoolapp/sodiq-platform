@@ -225,7 +225,12 @@ const PAGE_READS: Record<
   },
   'home:tutor': {
     role: 'tutor',
-    reads: () => ['/api/journal/attendance-today', '/api/timetable/home', '/api/journal/reminders'],
+    // Task 11.50: the list of who was absent or skipped today, from the Class attendance route.
+    reads: () => [
+      '/api/journal/class-attendance?own=true',
+      '/api/timetable/home',
+      '/api/journal/reminders',
+    ],
   },
   'home:attendance_overview': {
     role: 'head_tutor',
@@ -253,6 +258,11 @@ const PAGE_READS: Record<
     ],
   },
   journal: { role: 'teacher', reads: () => ['/api/journal/journals'] },
+  // Task 11.50: the Class attendance page of a class, as the Head Tutor opens it.
+  class_attendance: {
+    role: 'head_tutor',
+    reads: (ids) => [`/api/journal/class-attendance?classId=${ids.classId}&date=${ids.date}`],
+  },
   results: {
     role: 'academic_vice_principal',
     reads: (ids) => [
@@ -1419,7 +1429,7 @@ function actionsOf(role: Role, ids: Awaited<ReturnType<typeof idsOf>>): LoadActi
     ];
   }
   if (role === 'tutor') {
-    return [get('home (tutor)', '/api/journal/attendance-today'), search, classWeek];
+    return [get('home (tutor)', '/api/journal/class-attendance?own=true'), search, classWeek];
   }
   if (role === 'head_teacher') {
     // Head Teachers see no class's week (`views.service.ts`, the scope table).
