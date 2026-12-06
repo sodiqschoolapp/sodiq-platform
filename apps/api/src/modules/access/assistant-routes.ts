@@ -246,6 +246,10 @@ const SUPER_ADMIN_READS: Readonly<Record<string, AssistantReadLine>> = {
     group: 'journal',
     description: 'Today’s attendance of the branch, by class.',
   },
+  'GET /api/journal/class-attendance': {
+    group: 'journal',
+    description: 'One class’s attendance on a day: its students, its lessons and the day’s reasons.',
+  },
   'GET /api/journal/discipline': {
     group: 'journal',
     description: 'The journal discipline report: lessons left unfilled, by teacher.',

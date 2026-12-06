@@ -12,6 +12,9 @@ export const MENU_ITEMS = [
   'classes',
   'timetable',
   'journal',
+  // Task 11.50: the Class attendance page (the proposed `07` text: "A page of its own, Class
+  // attendance (Sinf davomati), in the menu").
+  'class_attendance',
   'results',
   'plans',
   'requests',
@@ -23,7 +26,9 @@ export const MENU_ITEMS = [
 export type MenuItem = (typeof MENU_ITEMS)[number];
 
 /** `12`: "a left menu that shows only what the role can use, with no more than about ten items". */
-export const MENU_MAX_ITEMS = 11;
+// Task 11.50, plan decision 2 with review correction 1 (Look first, a spec contradiction): the
+// Class attendance item makes twelve for the Super Admin and the Academic Vice Principal.
+export const MENU_MAX_ITEMS = 12;
 
 const MANAGEMENT: readonly MenuItem[] = [
   'home',
@@ -32,6 +37,7 @@ const MANAGEMENT: readonly MenuItem[] = [
   'classes',
   'timetable',
   'journal',
+  'class_attendance',
   'results',
   'plans',
 ];
@@ -63,11 +69,12 @@ export const MENU: Readonly<Record<Role, readonly MenuItem[]>> = Object.freeze({
   principal: [...MANAGEMENT, 'audit_log'],
   academic_vice_principal: [...MANAGEMENT, 'requests', 'audit_log', 'assistant'],
   spiritual_vice_principal: ['home', 'people', 'classes', 'timetable', 'journal', 'results'],
-  head_tutor: ['home', 'people', 'classes', 'timetable', 'journal', 'results'],
+  // Task 11.50: Class attendance after Journal for the Head Tutor, the Tutor and the Class teacher.
+  head_tutor: ['home', 'people', 'classes', 'timetable', 'journal', 'class_attendance', 'results'],
   // Own classes (task 3.1c, decision 4 of pull request #90, Look first).
-  tutor: ['home', 'people', 'classes', 'timetable', 'journal', 'results'],
+  tutor: ['home', 'people', 'classes', 'timetable', 'journal', 'class_attendance', 'results'],
   // The Tutor's menu (task 9.4e, decision 2 of pull request #275).
-  class_teacher: ['home', 'people', 'classes', 'timetable', 'journal', 'results'],
+  class_teacher: ['home', 'people', 'classes', 'timetable', 'journal', 'class_attendance', 'results'],
   senior_head_teacher: HEAD_TEACHER,
   head_teacher: HEAD_TEACHER,
   teacher: ['home', 'timetable', 'journal', 'plans', 'results', 'assistant'],

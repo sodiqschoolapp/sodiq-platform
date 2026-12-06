@@ -10,6 +10,7 @@ const ATTENDANCE = 'src/modules/journal/attendance.test.ts';
 const EXPORTS = 'src/modules/journal/journal-exports.test.ts';
 const STATUS = 'src/modules/journal/lesson-status.test.ts';
 const HOME = 'src/modules/results/home-pages.test.ts';
+const CLASS_ATTENDANCE = 'src/modules/journal/class-attendance.test.ts';
 const DELIVERY = 'src/modules/plans/plan-delivery.test.ts';
 const EXEMPTIONS = 'src/modules/journal/exemptions.test.ts';
 const EXEMPTIONS_ACCESS = 'src/modules/journal/exemptions-access.test.ts';
@@ -315,6 +316,14 @@ export const JOURNAL_SCOPES: RouteScopes = {
           'gives a Tutor the own class: the day, the week, below the threshold and who is absent now',
         ),
       ],
+    },
+  ],
+  'GET /api/journal/class-attendance': [
+    {
+      roles: ['tutor', 'class_teacher'],
+      scope: 'class',
+      rule: 'the proposed 07 text, Class attendance: "the Tutor and the Class teacher, own classes only" (task 11.50)',
+      refusedIn: [at(CLASS_ATTENDANCE, 'refuses a Tutor another class of the branch')],
     },
   ],
   'GET /api/journal/discipline': [

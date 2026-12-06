@@ -975,6 +975,7 @@ export const uz: Texts<'one' | 'other'> = {
     lesson_not_held:
       'Bu darsda oʻqituvchi yozilmagan (oʻqituvchi kerak yoki hal qilinmagan), shuning uchun hech narsa kiritib boʻlmaydi. Avval oʻquv ishlari boʻyicha direktor oʻrinbosari buni hal qiladi.',
     absence_scope: 'Bu sizning sinfingiz emas. Oʻz sinflaringizdan birini tanlang.',
+    class_attendance_scope: 'Bu sizning sinfingiz emas. Oʻz sinflaringizdan birini tanlang.',
     absence_not_member:
       'Oʻquvchi bu sanada filialning hech bir sinfida boʻlmagan. Sanani tekshiring.',
     student_merge_absence_reasons:

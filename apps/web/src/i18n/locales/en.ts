@@ -958,6 +958,7 @@ export const en = {
     lesson_not_held:
       'This lesson has no teacher recorded (it needs a teacher or is unresolved), so nothing can be entered. The Academic Vice Principal resolves it first.',
     absence_scope: 'This class is not one of yours. Choose one of your own classes.',
+    class_attendance_scope: 'This class is not one of yours. Choose one of your own classes.',
     absence_not_member:
       'The student was not in a class of this branch on that date. Check the date.',
     student_merge_absence_reasons:

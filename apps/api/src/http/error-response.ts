@@ -636,6 +636,7 @@ const MESSAGE: Record<ErrorCode, string> = {
   entry_not_started: 'The lesson has not started.',
   lesson_not_held: 'The lesson needs a teacher or is unresolved.',
   absence_scope: "The class is outside the Tutor's own classes.",
+  class_attendance_scope: 'The class is outside the classes you may open on this page.',
   absence_not_member: 'The student was in no class of the branch on that date.',
   student_merge_absence_reasons: 'Both records have a reason of absence for the same date.',
   plan_item_covered: "The item is no longer 'not covered' in this journal.",
