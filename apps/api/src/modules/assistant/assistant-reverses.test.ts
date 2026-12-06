@@ -107,21 +107,18 @@ describe('the reverses of Undo', () => {
       ['archive', 'restore'],
       ['restore', 'archive'],
     ] as const) {
-      expect(
-        reverseOf(
-          {
-            route: `${base}/${from}`,
-            url: `/api/people/students/${id}/notes/${noteId}/${from}`,
-            body: { version: 3 },
-          },
-          null,
-        ),
-      ).toEqual({
-        reverse: expect.objectContaining({ route: `${base}/${to}` }),
-        pathArgs: { id, noteId },
-        // The change raised the version from 3 to 4.
-        body: { version: 4 },
-      });
+      const made = reverseOf(
+        {
+          route: `${base}/${from}`,
+          url: `/api/people/students/${id}/notes/${noteId}/${from}`,
+          body: { version: 3 },
+        },
+        null,
+      );
+      if ('reason' in made) throw new Error(`No reverse of the ${from}: ${made.reason}`);
+      expect(made.reverse.route).toBe(`${base}/${to}`);
+      // The change raised the version from 3 to 4.
+      expect([made.pathArgs, made.body]).toEqual([{ id, noteId }, { version: 4 }]);
     }
   });
 });
