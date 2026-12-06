@@ -315,6 +315,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Reads the day of the card again after a failed read.',
   'features/journal/class-attendance-reasons.tsx#column:journal.classAttendance.reasons.action':
     'The button of each day: Write the reason, or Open for a day with a reason or one the reader may not change.',
+  'features/journal/missing-reasons.tsx#button:home.missingReasons.write':
+    "On the home page, beside an earlier day of the quarter with a 0 or 3 and no reason: opens the card of that student's day to write the reason.",
   'features/journal/class-attendance-reasons.tsx#button:journal.classAttendance.reasons.write':
     "Opens the card of the student's day, with its lessons, the lessons the reason covers and the reason (written there by those who write reasons).",
   'features/journal/class-attendance-reasons.tsx#field:journal.classAttendance.reasons.quarter':

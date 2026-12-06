@@ -7,6 +7,7 @@ import { PageLink } from '@/components/page-links';
 import { EmptyState } from '@/components/states';
 import { relativeNoValidPhoneQuery, studentNoClassQuery } from '@/features/people/people-api';
 import { AbsentToday } from '@/features/journal/absent-today';
+import { MissingReasons } from '@/features/journal/missing-reasons';
 import { ExemptionCards } from '@/features/journal/exemption-cards';
 import { TeachingHome, TeachingHomeHeader } from '@/features/timetable/teaching-home';
 import { attentionQuery } from '@/features/timetable/timetable-api';
@@ -68,6 +69,8 @@ export function HomePage() {
         // Problem cases; plan decision 9, Look first).
         <div className="grid gap-6">
           <AbsentToday />
+          {/* Task 11.52: the earlier days of the quarter with no reason yet. */}
+          <MissingReasons />
           <ExemptionCards only="backToday" />
           <TeachingHome />
         </div>

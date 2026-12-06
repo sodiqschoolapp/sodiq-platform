@@ -5457,6 +5457,31 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
   },
   home: {
     // Task 11.50: the Tutor's home, who was absent or skipped today.
+    // Task 11.52: the absences with no reason on the Tutor's home (`08`, the Tutor row).
+    missingReasons: {
+      title: 'Пропуски без причины',
+      caption_one:
+        '{{count}} пропуск · сначала самые старые · {{number}}-я четверть закрывается {{date}}',
+      caption_few:
+        '{{count}} пропуска · сначала самые старые · {{number}}-я четверть закрывается {{date}}',
+      caption_many:
+        '{{count}} пропусков · сначала самые старые · {{number}}-я четверть закрывается {{date}}',
+      caption_other:
+        '{{count}} пропуска · сначала самые старые · {{number}}-я четверть закрывается {{date}}',
+      count_one: '{{count}} пропуск · сначала самые старые',
+      count_few: '{{count}} пропуска · сначала самые старые',
+      count_many: '{{count}} пропусков · сначала самые старые',
+      count_other: '{{count}} пропуска · сначала самые старые',
+      student: 'Ученик',
+      day: 'День',
+      lessons: 'Уроки',
+      write: 'Указать причину',
+      all: 'Показать все',
+      allMore_one: 'Показать все · ещё {{count}}',
+      allMore_few: 'Показать все · ещё {{count}}',
+      allMore_many: 'Показать все · ещё {{count}}',
+      allMore_other: 'Показать все · ещё {{count}}',
+    },
     absentToday: {
       title: 'Отсутствовали и не пришли на урок сегодня',
       students_one: '{{class}} · {{count}} ученик',

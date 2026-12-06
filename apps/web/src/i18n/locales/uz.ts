@@ -5208,6 +5208,23 @@ export const uz: Texts<'one' | 'other'> = {
   },
   home: {
     // Task 11.50: the Tutor's home, who was absent or skipped today.
+    // Task 11.52: the absences with no reason on the Tutor's home (`08`, the Tutor row).
+    missingReasons: {
+      title: 'Sababi yozilmagan yoʻqliklar',
+      caption_one:
+        '{{count}} ta yoʻqlik · eng eskisi birinchi · {{number}}-chorak {{date}} kuni yopiladi',
+      caption_other:
+        '{{count}} ta yoʻqlik · eng eskisi birinchi · {{number}}-chorak {{date}} kuni yopiladi',
+      count_one: '{{count}} ta yoʻqlik · eng eskisi birinchi',
+      count_other: '{{count}} ta yoʻqlik · eng eskisi birinchi',
+      student: 'Oʻquvchi',
+      day: 'Kun',
+      lessons: 'Darslar',
+      write: 'Sabab yozish',
+      all: 'Hammasini koʻrish',
+      allMore_one: 'Hammasini koʻrish · yana {{count}} ta',
+      allMore_other: 'Hammasini koʻrish · yana {{count}} ta',
+    },
     absentToday: {
       title: 'Bugun kelmaganlar va darsga kirmaganlar',
       students_one: '{{class}} · {{count}} oʻquvchi',

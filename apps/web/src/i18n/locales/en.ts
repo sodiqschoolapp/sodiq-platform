@@ -5158,6 +5158,21 @@ export const en = {
   },
   home: {
     // Task 11.50: the Tutor's home, who was absent or skipped today.
+    // Task 11.52: the absences with no reason on the Tutor's home (`08`, the Tutor row).
+    missingReasons: {
+      title: 'Absences without a reason',
+      caption_one: '{{count}} absence · oldest first · quarter {{number}} closes on {{date}}',
+      caption_other: '{{count}} absences · oldest first · quarter {{number}} closes on {{date}}',
+      count_one: '{{count}} absence · oldest first',
+      count_other: '{{count}} absences · oldest first',
+      student: 'Student',
+      day: 'Day',
+      lessons: 'Lessons',
+      write: 'Write the reason',
+      all: 'See them all',
+      allMore_one: 'See them all · {{count}} more',
+      allMore_other: 'See them all · {{count}} more',
+    },
     absentToday: {
       title: 'Absent and skipped today',
       students_one: '{{class}} · {{count}} student',

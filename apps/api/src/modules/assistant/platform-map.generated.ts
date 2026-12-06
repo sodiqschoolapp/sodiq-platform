@@ -28,7 +28,11 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "params": {},
    "search": {},
-   "operations": [],
+   "operations": [
+    "StudentAbsencesController_readFile",
+    "StudentAbsencesController_removeFile",
+    "StudentAbsencesController_set"
+   ],
    "description": "The first screen after signing in, filled for the active role: today's lessons, own journals, early warnings, requests waiting, lessons that need a teacher or a room, or the branch summary. A link opens the announcements and events."
   },
   {
@@ -4086,6 +4090,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Loading…"
    },
    "pages": [
+    "/",
     "/announcements/manage",
     "/assistant-conversations",
     "/audit",
@@ -4157,7 +4162,11 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "class_teacher",
     "senior_head_teacher",
     "head_teacher",
-    "teacher"
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -4172,6 +4181,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Clear search and filters"
    },
    "pages": [
+    "/",
     "/announcements/manage",
     "/assistant-conversations",
     "/audit",
@@ -4243,7 +4253,11 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "class_teacher",
     "senior_head_teacher",
     "head_teacher",
-    "teacher"
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -4258,6 +4272,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Clear selection"
    },
    "pages": [
+    "/",
     "/announcements/manage",
     "/assistant-conversations",
     "/audit",
@@ -4329,7 +4344,11 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "class_teacher",
     "senior_head_teacher",
     "head_teacher",
-    "teacher"
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -4344,6 +4363,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Columns"
    },
    "pages": [
+    "/",
     "/announcements/manage",
     "/assistant-conversations",
     "/audit",
@@ -4415,7 +4435,11 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "class_teacher",
     "senior_head_teacher",
     "head_teacher",
-    "teacher"
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -4430,6 +4454,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Also export: … groups"
    },
    "pages": [
+    "/",
     "/announcements/manage",
     "/assistant-conversations",
     "/audit",
@@ -4501,7 +4526,11 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "class_teacher",
     "senior_head_teacher",
     "head_teacher",
-    "teacher"
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -4516,6 +4545,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Exporting…"
    },
    "pages": [
+    "/",
     "/announcements/manage",
     "/assistant-conversations",
     "/audit",
@@ -4587,7 +4617,11 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "class_teacher",
     "senior_head_teacher",
     "head_teacher",
-    "teacher"
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -4602,6 +4636,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Filters"
    },
    "pages": [
+    "/",
     "/announcements/manage",
     "/assistant-conversations",
     "/audit",
@@ -4673,7 +4708,11 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "class_teacher",
     "senior_head_teacher",
     "head_teacher",
-    "teacher"
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -4688,6 +4727,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Loading…"
    },
    "pages": [
+    "/",
     "/announcements/manage",
     "/assistant-conversations",
     "/audit",
@@ -4759,7 +4799,11 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "class_teacher",
     "senior_head_teacher",
     "head_teacher",
-    "teacher"
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -4774,6 +4818,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Next page"
    },
    "pages": [
+    "/",
     "/announcements/manage",
     "/assistant-conversations",
     "/audit",
@@ -4845,7 +4890,11 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "class_teacher",
     "senior_head_teacher",
     "head_teacher",
-    "teacher"
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -4860,6 +4909,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Page …"
    },
    "pages": [
+    "/",
     "/announcements/manage",
     "/assistant-conversations",
     "/audit",
@@ -4931,7 +4981,11 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "class_teacher",
     "senior_head_teacher",
     "head_teacher",
-    "teacher"
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -4946,6 +5000,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Previous page"
    },
    "pages": [
+    "/",
     "/announcements/manage",
     "/assistant-conversations",
     "/audit",
@@ -5017,7 +5072,11 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "class_teacher",
     "senior_head_teacher",
     "head_teacher",
-    "teacher"
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -5032,6 +5091,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "More actions"
    },
    "pages": [
+    "/",
     "/announcements/manage",
     "/assistant-conversations",
     "/classes",
@@ -5069,7 +5129,11 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "class_teacher",
     "senior_head_teacher",
     "head_teacher",
-    "teacher"
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -5252,6 +5316,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Close"
    },
    "pages": [
+    "/",
     "/announcements/manage",
     "/assistant-conversations",
     "/audit",
@@ -5323,7 +5388,11 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "class_teacher",
     "senior_head_teacher",
     "head_teacher",
-    "teacher"
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -5334,6 +5403,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "kind": "panel",
    "label": null,
    "pages": [
+    "/",
     "/announcements/manage",
     "/assistant-conversations",
     "/audit",
@@ -5405,7 +5475,11 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "class_teacher",
     "senior_head_teacher",
     "head_teacher",
-    "teacher"
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -12449,6 +12523,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Clear the reason"
    },
    "pages": [
+    "/",
     "/journal/class-attendance"
    ],
    "parent": null,
@@ -12456,9 +12531,17 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "super_admin",
     "principal",
     "academic_vice_principal",
+    "spiritual_vice_principal",
     "head_tutor",
     "tutor",
-    "class_teacher"
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [
     "StudentAbsencesController_set"
@@ -12475,6 +12558,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Attach a file"
    },
    "pages": [
+    "/",
     "/journal/class-attendance"
    ],
    "parent": null,
@@ -12482,9 +12566,17 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "super_admin",
     "principal",
     "academic_vice_principal",
+    "spiritual_vice_principal",
     "head_tutor",
     "tutor",
-    "class_teacher"
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -12499,6 +12591,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Open …"
    },
    "pages": [
+    "/",
     "/journal/class-attendance"
    ],
    "parent": null,
@@ -12506,9 +12599,17 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "super_admin",
     "principal",
     "academic_vice_principal",
+    "spiritual_vice_principal",
     "head_tutor",
     "tutor",
-    "class_teacher"
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [
     "StudentAbsencesController_readFile"
@@ -12525,6 +12626,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Remove the file"
    },
    "pages": [
+    "/",
     "/journal/class-attendance"
    ],
    "parent": null,
@@ -12532,9 +12634,17 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "super_admin",
     "principal",
     "academic_vice_principal",
+    "spiritual_vice_principal",
     "head_tutor",
     "tutor",
-    "class_teacher"
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [
     "StudentAbsencesController_removeFile"
@@ -12551,6 +12661,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Set the reason"
    },
    "pages": [
+    "/",
     "/journal/class-attendance"
    ],
    "parent": null,
@@ -12558,9 +12669,17 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "super_admin",
     "principal",
     "academic_vice_principal",
+    "spiritual_vice_principal",
     "head_tutor",
     "tutor",
-    "class_teacher"
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -12575,6 +12694,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Write the reason"
    },
    "pages": [
+    "/",
     "/journal/class-attendance"
    ],
    "parent": null,
@@ -12582,9 +12702,17 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "super_admin",
     "principal",
     "academic_vice_principal",
+    "spiritual_vice_principal",
     "head_tutor",
     "tutor",
-    "class_teacher"
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -12599,6 +12727,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Reason"
    },
    "pages": [
+    "/",
     "/journal/class-attendance"
    ],
    "parent": null,
@@ -12606,9 +12735,17 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "super_admin",
     "principal",
     "academic_vice_principal",
+    "spiritual_vice_principal",
     "head_tutor",
     "tutor",
-    "class_teacher"
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -12623,6 +12760,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Date"
    },
    "pages": [
+    "/",
     "/journal/class-attendance"
    ],
    "parent": null,
@@ -12630,9 +12768,17 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "super_admin",
     "principal",
     "academic_vice_principal",
+    "spiritual_vice_principal",
     "head_tutor",
     "tutor",
-    "class_teacher"
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -12647,6 +12793,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Lessons missed"
    },
    "pages": [
+    "/",
     "/journal/class-attendance"
    ],
    "parent": null,
@@ -12654,9 +12801,17 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "super_admin",
     "principal",
     "academic_vice_principal",
+    "spiritual_vice_principal",
     "head_tutor",
     "tutor",
-    "class_teacher"
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -12671,6 +12826,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Student"
    },
    "pages": [
+    "/",
     "/journal/class-attendance"
    ],
    "parent": null,
@@ -12678,9 +12834,17 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "super_admin",
     "principal",
     "academic_vice_principal",
+    "spiritual_vice_principal",
     "head_tutor",
     "tutor",
-    "class_teacher"
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -12695,6 +12859,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Reason"
    },
    "pages": [
+    "/",
     "/journal/class-attendance"
    ],
    "parent": null,
@@ -12702,9 +12867,17 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "super_admin",
     "principal",
     "academic_vice_principal",
+    "spiritual_vice_principal",
     "head_tutor",
     "tutor",
-    "class_teacher"
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -12719,6 +12892,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Classes"
    },
    "pages": [
+    "/",
     "/journal/class-attendance"
    ],
    "parent": null,
@@ -12726,9 +12900,17 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "super_admin",
     "principal",
     "academic_vice_principal",
+    "spiritual_vice_principal",
     "head_tutor",
     "tutor",
-    "class_teacher"
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -12743,6 +12925,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Quarter"
    },
    "pages": [
+    "/",
     "/journal/class-attendance"
    ],
    "parent": null,
@@ -12750,9 +12933,17 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "super_admin",
     "principal",
     "academic_vice_principal",
+    "spiritual_vice_principal",
     "head_tutor",
     "tutor",
-    "class_teacher"
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -12767,6 +12958,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Show"
    },
    "pages": [
+    "/",
     "/journal/class-attendance"
    ],
    "parent": null,
@@ -12774,9 +12966,17 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "super_admin",
     "principal",
     "academic_vice_principal",
+    "spiritual_vice_principal",
     "head_tutor",
     "tutor",
-    "class_teacher"
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -15683,6 +15883,38 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Chooses which work of this kind the tab shows, when the lesson has two to four of them; each shows the students with an entry out of the students it waits for."
+  },
+  {
+   "id": "features/journal/missing-reasons.tsx#button:home.missingReasons.write",
+   "kind": "button",
+   "label": {
+    "uz": "Sabab yozish",
+    "ru": "Указать причину",
+    "en": "Write the reason"
+   },
+   "pages": [
+    "/"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "On the home page, beside an earlier day of the quarter with a 0 or 3 and no reason: opens the card of that student's day to write the reason."
   },
   {
    "id": "features/journal/orphans-page.tsx#button:journal.orphans.withdraw",
