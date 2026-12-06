@@ -5775,7 +5775,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       classes: 'Классы',
       timetable: 'Уроки',
       journal: 'Журнал',
-      class_attendance: 'Посещаемость',
+      class_attendance: 'Явка',
       results: 'Итоги',
       plans: 'Планы',
       requests: 'Запросы',

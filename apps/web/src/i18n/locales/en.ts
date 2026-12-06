@@ -5426,7 +5426,7 @@ export const en = {
       classes: 'Classes',
       timetable: 'Timetable',
       journal: 'Journal',
-      class_attendance: 'Attendance',
+      class_attendance: 'Register',
       results: 'Results',
       plans: 'Plans',
       requests: 'Requests',
