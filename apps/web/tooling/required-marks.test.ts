@@ -196,6 +196,10 @@ const NOT_FORM_FIELDS: Readonly<Record<string, { count: number; reason: string }
     count: 4,
     reason: 'Class and date filters of the page, and the hidden upload input behind a button.',
   },
+  'features/journal/class-attendance-page.tsx': {
+    count: 2,
+    reason: 'The class and the date chosen for the page (task 11.50): choices of what is shown.',
+  },
   'features/journal/support-page.tsx': {
     count: 3,
     reason: 'Filters of the support view.',

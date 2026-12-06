@@ -295,16 +295,32 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Shows the note written with the reason.',
   'features/journal/student-absences-page.tsx#column:journal.absences.student':
     'Shows the absent student; pressing the row opens the day with its reason.',
-  'features/journal/student-absences-page.tsx#field:journal.absences.category':
-    'Chooses the reason category of the absence.',
   'features/journal/student-absences-page.tsx#field:journal.absences.classes':
     'Chooses All classes (every class the person may read, the default) or one class whose absences are listed.',
   'features/journal/student-absences-page.tsx#field:journal.absences.from':
     'Sets the first day of the range listed (at most 31 days).',
-  'features/journal/student-absences-page.tsx#field:journal.absences.note':
-    'Holds a short note about the reason.',
   'features/journal/student-absences-page.tsx#field:journal.absences.to':
     'Sets the last day of the range listed.',
+  'features/journal/absence-reason-form.tsx#field:journal.absences.category':
+    'Chooses the reason category of the absence.',
+  'features/journal/absence-reason-form.tsx#field:journal.absences.note':
+    'Holds a short note about the reason.',
+  'features/journal/absent-today.tsx#button:home.absentToday.write':
+    "Opens the student's day with the form of the day's reason, on the Tutor's home.",
+  'features/journal/class-attendance-card.tsx#button:journal.classAttendance.card.close':
+    "Closes the card of the student's day.",
+  'features/journal/class-attendance-page.tsx#field:journal.classAttendance.class':
+    'Chooses the class shown: the own classes for a Tutor, every class of the branch for the others.',
+  'features/journal/class-attendance-page.tsx#button:journal.classAttendance.previousDay':
+    'Shows the day before.',
+  'features/journal/class-attendance-page.tsx#field:journal.classAttendance.date':
+    'Chooses the day shown; today by default.',
+  'features/journal/class-attendance-page.tsx#button:journal.classAttendance.nextDay':
+    'Shows the day after.',
+  'features/journal/class-attendance-page.tsx#button:journal.classAttendance.today':
+    'Goes back to today.',
+  'features/journal/class-attendance-page.tsx#button:journal.classAttendance.cellLabel':
+    "A 0 or 3 of a student: opens the card of the student's day, with the lessons the day's reason covers and the reason.",
   'features/journal/student-photo.tsx#button:journal.entry.close': 'Closes the photo.',
   'features/journal/student-photo.tsx#button:journal.grid.photoOpen':
     "Opens the student's photo larger in a dialog.",

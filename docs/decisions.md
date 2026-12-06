@@ -65,6 +65,17 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 6 December 2026: the Class attendance page and the Tutor's home list (task 11.50)
+
+Pull request #460, plan approved at 5b47704. The decisions confirmed by the review, in short (the full list is in the pull request and on issue #42):
+
+- **Look first.** The owner's `/spec-change` for the three texts of the task (`07` Class attendance, `08` the Tutor row, `edge/exemptions` the row of an exemption created during the day) is not on `main`; the task is built against the texts as the build plan quotes them, which are the proposed wording.
+- **Look first** (a spec contradiction). `MENU_MAX_ITEMS` 11 → 12: the page is "in the menu" (the new `07` text) and the Super Admin's and the Academic Vice Principal's rows were full. Proposed `/spec-change` of `12`, Navigation: "A left menu that shows only what the role can use, with no more than about ten items (twelve for the Super Admin and the Academic Vice Principal)."
+- **Look first.** The Spiritual Vice Principal does not get the page (the owner did not name the role).
+- **Look first.** "Back from exemption" stays on the Tutor's home with the category (`07`, Exemptions, Problem cases; `edge/exemptions`); only "exempt today" left, as the third text says. The Tutor's class cards and their two web tests left with the requirement.
+- A new area `class_attendance` (view: Super Admin, Principal, Academic Vice Principal, Head Tutor, Tutor and Class teacher; approved by the owner on 5 December 2026), class-scoped; no other row changed (`attendance_today` keeps its Tutor row). The reason is the one record of `absence_reasons`, written through its route; `editsReasons` is false in a closed quarter.
+- Columns by the bell schedule's soat (`slotNumbers`), a lesson with none a column of its own start; only a 0 or 3 of a held lesson where the student is expected opens the card and counts; an exempt cell shows 4 or 5 over a stored mark; a started lesson with no teacher is shown and counts for nothing. The Tutor's home reads the route with `own=true`; the page and the home read again on focus and on the person's activity, at most once a minute, while they show today (code review: never on a timer). A column is held when one of its lessons is held; "Not entered" is per lesson; "covers" names the columns, a soat-less one by its start. A Tutor reads any date of an own class, also before the Tutor row began (as the journal of an own class).
+
 ## 5 December 2026: one way of saving in the journal and the plans, and a simpler lesson plan (owner's request, not a build-plan task)
 
 The owner, in a cloud session on 5 December 2026: "in some places we have auto save, in some we have saqlash btn. We should fix that"; "Jami ball in CW and HW has always placeholder value. remove that at all"; "Each lesson plan should have Topic, CW and HW. No other thing is needed for now"; "If I can edit the row, open the edit form straight away"; "The plans page should also save while typing, like the journal: no Saqlash button". Branch `claude/determined-ritchie-zcyi2n`, pull request #457.

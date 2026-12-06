@@ -1264,6 +1264,18 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
     branch: 'request',
     roles: ['super_admin', 'spiritual_vice_principal', 'head_tutor', 'tutor', 'class_teacher'],
   },
+  // Task 11.50: the Class attendance page (the owner, 5 December 2026).
+  'GET /api/journal/class-attendance': {
+    branch: 'request',
+    roles: [
+      'super_admin',
+      'principal',
+      'academic_vice_principal',
+      'head_tutor',
+      'tutor',
+      'class_teacher',
+    ],
+  },
   'GET /api/journal/discipline': {
     branch: 'request',
     roles: [

@@ -159,6 +159,18 @@ function openHome(answer: () => Response | Promise<Response>, role: Role = 'teac
         }),
       ),
     'GET /api/timetable/home': answer,
+    // Task 11.50: the Tutor's home list of who was absent or skipped today, here with no class.
+    'GET /api/journal/class-attendance': () =>
+      json({
+        date: '2026-10-19',
+        today: '2026-10-19',
+        classes: [],
+        classId: null,
+        className: null,
+        columns: [],
+        students: [],
+        editsReasons: false,
+      }),
   });
   const shell = renderApp('/', 'en');
   return Object.assign(calls, { shell });
@@ -426,7 +438,7 @@ describe('the teaching home page (design D)', () => {
     expect(document.querySelector('[data-home-links]')?.textContent).toBe(en.announcements.title);
   });
 
-  it('shows a failure with a retry, and the Tutor gets the same part with the exempt students', async () => {
+  it('shows a failure with a retry, and the Tutor gets the same part with the students back from exemption', async () => {
     let failing = true;
     const calls = openHome(
       () => (failing ? refusal('internal_error', 500) : json(homeOf({ lessons: [lesson(1)] }))),
@@ -441,7 +453,7 @@ describe('the teaching home page (design D)', () => {
     expect(calls.filter((call) => call.route === 'GET /api/timetable/home').length).toBeGreaterThan(
       1,
     );
-    // `edge/exemptions`: "The Tutor's home page shows 'exempt today'".
+    // `07`, Exemptions, Problem cases: the Tutor sees "back from exemption" (task 11.50 keeps it).
     await waitFor(() => {
       expect(calls.some((call) => call.route === 'GET /api/journal/exemptions-today')).toBe(true);
     });

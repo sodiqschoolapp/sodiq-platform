@@ -129,6 +129,10 @@ import {
   StudentAbsencesPage,
   studentAbsencesSearch,
 } from '@/features/journal/student-absences-page';
+import {
+  ClassAttendancePage,
+  classAttendanceSearch,
+} from '@/features/journal/class-attendance-page';
 import { UnlockRequestsPage, unlockRequestsSearch } from '@/features/journal/unlock-requests-page';
 import { DisciplinePage, disciplineSearch } from '@/features/journal/discipline-page';
 import { OrphansPage, orphansSearch } from '@/features/journal/orphans-page';
@@ -631,6 +635,14 @@ const journalsRoute = createRoute({
   path: '/journal',
   validateSearch: journalsSearch,
   component: guarded('journal', JournalsPage),
+});
+
+/** Class attendance (task 11.50). */
+const classAttendanceRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/journal/class-attendance',
+  validateSearch: classAttendanceSearch,
+  component: guarded('class_attendance', ClassAttendancePage),
 });
 
 /** Student absences and their reasons (task 6.3). */
@@ -1165,6 +1177,7 @@ const routeTree = rootRoute.addChildren([
     viewsRoute,
     journalsRoute,
     studentAbsencesRoute,
+    classAttendanceRoute,
     unlockRequestsRoute,
     disciplineRoute,
     ratingRoute,

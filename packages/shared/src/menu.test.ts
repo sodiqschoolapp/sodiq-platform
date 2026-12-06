@@ -29,6 +29,7 @@ const EXPECTED: Record<Role, MenuItem[]> = {
     'classes',
     'timetable',
     'journal',
+    'class_attendance',
     'results',
     'plans',
     'requests',
@@ -43,6 +44,7 @@ const EXPECTED: Record<Role, MenuItem[]> = {
     'classes',
     'timetable',
     'journal',
+    'class_attendance',
     'results',
     'plans',
     'audit_log',
@@ -54,6 +56,7 @@ const EXPECTED: Record<Role, MenuItem[]> = {
     'classes',
     'timetable',
     'journal',
+    'class_attendance',
     'results',
     'plans',
     'requests',
@@ -61,11 +64,20 @@ const EXPECTED: Record<Role, MenuItem[]> = {
     'assistant',
   ],
   spiritual_vice_principal: ['home', 'people', 'classes', 'timetable', 'journal', 'results'],
-  head_tutor: ['home', 'people', 'classes', 'timetable', 'journal', 'results'],
+  // Task 11.50: Class attendance.
+  head_tutor: ['home', 'people', 'classes', 'timetable', 'journal', 'class_attendance', 'results'],
   // Task 3.1c, decision 4 of pull request #90 (Look first): own classes.
-  tutor: ['home', 'people', 'classes', 'timetable', 'journal', 'results'],
+  tutor: ['home', 'people', 'classes', 'timetable', 'journal', 'class_attendance', 'results'],
   // Task 9.4e: the Tutor's menu.
-  class_teacher: ['home', 'people', 'classes', 'timetable', 'journal', 'results'],
+  class_teacher: [
+    'home',
+    'people',
+    'classes',
+    'timetable',
+    'journal',
+    'class_attendance',
+    'results',
+  ],
   senior_head_teacher: [
     'home',
     'people',
@@ -104,8 +116,9 @@ describe('the menu per role', () => {
     }
   });
 
-  it('has no more than about ten items (eleven since 11.16), each once, home first', () => {
-    expect(MENU_MAX_ITEMS).toBe(11);
+  it('has no more than about ten items (twelve since 11.50), each once, home first', () => {
+    // Task 11.50, plan decision 2 (Look first): the Class attendance item.
+    expect(MENU_MAX_ITEMS).toBe(12);
     for (const role of ROLES) {
       const items = MENU[role];
       expect(items.length, role).toBeLessThanOrEqual(MENU_MAX_ITEMS);

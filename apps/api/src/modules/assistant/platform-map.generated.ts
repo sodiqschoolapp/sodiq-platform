@@ -823,6 +823,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "The class journal of one class or group and subject for a quarter: attendance, marks and work scores in a grid or in lesson mode, with the quarter results and grades worked out by the platform. Cells are entered and undone here while the lesson is open."
   },
   {
+   "id": "page:/journal/class-attendance",
+   "path": "/journal/class-attendance",
+   "title": {
+    "uz": "Sinf davomati",
+    "ru": "Посещаемость класса",
+    "en": "Class attendance"
+   },
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "params": {},
+   "search": {
+    "class": {
+     "kind": "id"
+    },
+    "date": {
+     "kind": "date"
+    }
+   },
+   "operations": [],
+   "description": "Shows one class's attendance on one day: the students in rows, the lessons of the day in columns by period (parallel groups in one column), each cell the attendance mark, and each row the day's lessons attended of marked and the day's reason. A 0 or 3 opens a card with the student's day and the reason, which the class Tutor, the Academic Vice Principal and the Super Admin write there."
+  },
+  {
    "id": "page:/journal/discipline",
    "path": "/journal/discipline",
    "title": {
@@ -3941,10 +3969,12 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Cancel"
    },
    "pages": [
+    "/",
     "/announcements/manage",
     "/classes",
     "/groups",
     "/integration-keys",
+    "/journal/class-attendance",
     "/journal/orphans",
     "/journal/student-absences",
     "/journal/unlocks",
@@ -3988,7 +4018,11 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "class_teacher",
     "senior_head_teacher",
     "head_teacher",
-    "teacher"
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -4003,10 +4037,12 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "en": "Save"
    },
    "pages": [
+    "/",
     "/announcements/manage",
     "/classes",
     "/groups",
     "/integration-keys",
+    "/journal/class-attendance",
     "/journal/orphans",
     "/journal/student-absences",
     "/journal/unlocks",
@@ -4050,7 +4086,11 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "class_teacher",
     "senior_head_teacher",
     "head_teacher",
-    "teacher"
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
    ],
    "operations": [],
    "opens": null,
@@ -11522,6 +11562,106 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Chooses the period for the outside services: 24 hours, 7 days or 14 days."
   },
   {
+   "id": "features/journal/absence-reason-form.tsx#field:journal.absences.category",
+   "kind": "field",
+   "label": {
+    "uz": "Sabab",
+    "ru": "Причина",
+    "en": "Reason"
+   },
+   "pages": [
+    "/",
+    "/journal/class-attendance",
+    "/journal/student-absences"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Chooses the reason category of the absence."
+  },
+  {
+   "id": "features/journal/absence-reason-form.tsx#field:journal.absences.note",
+   "kind": "field",
+   "label": {
+    "uz": "Izoh",
+    "ru": "Заметка",
+    "en": "Note"
+   },
+   "pages": [
+    "/",
+    "/journal/class-attendance",
+    "/journal/student-absences"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Holds a short note about the reason."
+  },
+  {
+   "id": "features/journal/absent-today.tsx#button:home.absentToday.write",
+   "kind": "button",
+   "label": {
+    "uz": "Sabab yozish",
+    "ru": "Указать причину",
+    "en": "Write the reason"
+   },
+   "pages": [
+    "/"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Opens the student's day with the form of the day's reason, on the Tutor's home."
+  },
+  {
    "id": "features/journal/branch-exports-page.tsx#button:journal.exports.ask",
    "kind": "button",
    "label": {
@@ -11972,6 +12112,183 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Appears when a cell you typed was changed by someone else meanwhile; it shows the saved value, who saved it and when, beside your value, so you choose which stays."
+  },
+  {
+   "id": "features/journal/class-attendance-card.tsx#button:journal.classAttendance.card.close",
+   "kind": "button",
+   "label": {
+    "uz": "Yopish",
+    "ru": "Закрыть",
+    "en": "Close"
+   },
+   "pages": [
+    "/",
+    "/journal/class-attendance"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Closes the card of the student's day."
+  },
+  {
+   "id": "features/journal/class-attendance-page.tsx#button:journal.classAttendance.cellLabel",
+   "kind": "button",
+   "label": {
+    "uz": "…, …: …. …",
+    "ru": "…, …: …. …",
+    "en": "…, …: …. …"
+   },
+   "pages": [
+    "/journal/class-attendance"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "A 0 or 3 of a student: opens the card of the student's day, with the lessons the day's reason covers and the reason."
+  },
+  {
+   "id": "features/journal/class-attendance-page.tsx#button:journal.classAttendance.nextDay",
+   "kind": "button",
+   "label": {
+    "uz": "Keyingi kun",
+    "ru": "Следующий день",
+    "en": "Next day"
+   },
+   "pages": [
+    "/journal/class-attendance"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the day after."
+  },
+  {
+   "id": "features/journal/class-attendance-page.tsx#button:journal.classAttendance.previousDay",
+   "kind": "button",
+   "label": {
+    "uz": "Oldingi kun",
+    "ru": "Предыдущий день",
+    "en": "Previous day"
+   },
+   "pages": [
+    "/journal/class-attendance"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the day before."
+  },
+  {
+   "id": "features/journal/class-attendance-page.tsx#button:journal.classAttendance.today",
+   "kind": "button",
+   "label": {
+    "uz": "Bugun",
+    "ru": "Сегодня",
+    "en": "Today"
+   },
+   "pages": [
+    "/journal/class-attendance"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Goes back to today."
+  },
+  {
+   "id": "features/journal/class-attendance-page.tsx#field:journal.classAttendance.class",
+   "kind": "field",
+   "label": {
+    "uz": "Sinf",
+    "ru": "Класс",
+    "en": "Class"
+   },
+   "pages": [
+    "/journal/class-attendance"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Chooses the class shown: the own classes for a Tutor, every class of the branch for the others."
+  },
+  {
+   "id": "features/journal/class-attendance-page.tsx#field:journal.classAttendance.date",
+   "kind": "field",
+   "label": {
+    "uz": "Sana",
+    "ru": "Дата",
+    "en": "Date"
+   },
+   "pages": [
+    "/journal/class-attendance"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Chooses the day shown; today by default."
   },
   {
    "id": "features/journal/discipline-items-dialog.tsx#button:app.close",
@@ -15348,31 +15665,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Shows the absent student; pressing the row opens the day with its reason."
   },
   {
-   "id": "features/journal/student-absences-page.tsx#field:journal.absences.category",
-   "kind": "field",
-   "label": {
-    "uz": "Sabab",
-    "ru": "Причина",
-    "en": "Reason"
-   },
-   "pages": [
-    "/journal/student-absences"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Chooses the reason category of the absence."
-  },
-  {
    "id": "features/journal/student-absences-page.tsx#field:journal.absences.classes",
    "kind": "field",
    "label": {
@@ -15421,31 +15713,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Sets the first day of the range listed (at most 31 days)."
-  },
-  {
-   "id": "features/journal/student-absences-page.tsx#field:journal.absences.note",
-   "kind": "field",
-   "label": {
-    "uz": "Izoh",
-    "ru": "Заметка",
-    "en": "Note"
-   },
-   "pages": [
-    "/journal/student-absences"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "Holds a short note about the reason."
   },
   {
    "id": "features/journal/student-absences-page.tsx#field:journal.absences.to",

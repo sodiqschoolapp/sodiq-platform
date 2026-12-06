@@ -1,5 +1,5 @@
-import type { Attention, AttentionGroup, Role } from '@sodiq/shared';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import type { Attention, AttentionGroup, ClassAttendance, Role } from '@sodiq/shared';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
@@ -393,6 +393,173 @@ describe('the home page', () => {
       renderApp('/');
       expect(await screen.findByText(en.home.lessons.noToday)).toBeDefined();
       expect(calls.some((call) => call.route === 'GET /api/timetable/attention')).toBe(false);
+    });
+  });
+
+  // Task 11.50 (the proposed `08` text, the Tutor row): who was absent or skipped today.
+  describe("the Tutor's home", () => {
+    const uid = (n: number): string => `0199a000-0000-7000-8000-${String(n).padStart(12, '0')}`;
+    const figure = { attended: 0, marked: 1, unmarked: 0, exempt: 0, percent: 0 };
+    const today: ClassAttendance = {
+      date: '2026-10-26',
+      today: '2026-10-26',
+      classes: [{ id: uid(1), name: '6 Oxford' }],
+      classId: uid(1),
+      className: '6 Oxford',
+      editsReasons: true,
+      columns: [
+        {
+          soat: 2,
+          start: 535,
+          end: 580,
+          state: 'held',
+          now: false,
+          lessons: [
+            {
+              id: uid(10),
+              subject: { uz: 'Adabiyot', ru: 'Литература', en: 'Literature' },
+              group: null,
+              teacher: 'Yoqubov Y.',
+              state: 'held',
+            },
+          ],
+          figure,
+          notEntered: [],
+        },
+        {
+          soat: 5,
+          start: 750,
+          end: 795,
+          state: 'held',
+          now: false,
+          lessons: [
+            {
+              id: uid(11),
+              subject: { uz: 'Matematika', ru: 'Математика', en: 'Maths' },
+              group: null,
+              teacher: 'Ibragimov B.',
+              state: 'held',
+            },
+          ],
+          figure: { ...figure, marked: 0, unmarked: 1, percent: null },
+          notEntered: [uid(11)],
+        },
+      ],
+      students: [
+        {
+          id: uid(20),
+          number: 1,
+          firstName: 'Diyorbek',
+          lastName: 'Qosimov',
+          paternalName: null,
+          cells: [
+            { kind: 'mark', lessonId: uid(10), mark: 3, counted: true },
+            { kind: 'not_entered', lessonId: uid(11), counted: true },
+          ],
+          day: figure,
+          covers: [0],
+          reason: null,
+        },
+        {
+          id: uid(21),
+          number: 2,
+          firstName: 'Sardor',
+          lastName: 'Toshmatov',
+          paternalName: null,
+          cells: [
+            { kind: 'mark', lessonId: uid(10), mark: 1, counted: true },
+            { kind: 'not_entered', lessonId: uid(11), counted: true },
+          ],
+          day: { ...figure, attended: 1, percent: 100 },
+          covers: [],
+          reason: null,
+        },
+      ],
+    };
+
+    it('lists the students with a 0 or 3 today and the lesson with no attendance yet, with no class card, exemption card or early-warning card', async () => {
+      const calls = fakeApi({
+        'GET /api/auth/session': () => json(sessionAs('tutor')),
+        'GET /api/journal/class-attendance': () => json(today),
+        'GET /api/journal/exemptions-today': () =>
+          json({ date: '2026-10-26', exemptToday: [], backToday: [] }),
+      });
+      renderApp('/');
+      const panel = await waitFor(() => {
+        const found = document.querySelector(`[data-absent-today="${uid(1)}"]`);
+        expect(found).not.toBeNull();
+        return found as HTMLElement;
+      });
+      expect(within(panel).getByRole('heading', { name: en.home.absentToday.title })).toBeDefined();
+      const rows = panel.querySelectorAll('[data-absent-student]');
+      expect([...rows].map((one) => one.getAttribute('data-absent-student'))).toEqual([uid(20)]);
+      const row = rows[0] as HTMLElement;
+      expect(within(row).getByText('Qosimov Diyorbek')).toBeDefined();
+      expect(within(row).getByText(en.home.absentToday.skipped)).toBeDefined();
+      expect(within(row).getByText('Period 2 · Literature')).toBeDefined();
+      expect(row.querySelector('[data-absent-reason="none"]')?.textContent).toBe(
+        en.home.absentToday.notEntered,
+      );
+      expect(panel.querySelector('[data-attendance-missing]')?.textContent).toBe(
+        'Period 5, Maths (12:30): attendance not entered yet, the list may be incomplete.',
+      );
+      // "Write the reason" opens the card of the day.
+      fireEvent.click(within(row).getByRole('button', { name: en.home.absentToday.write }));
+      const card = await screen.findByRole('dialog');
+      expect(card.querySelector('[data-day-covers]')?.textContent).toBe(
+        'The reason covers period 2',
+      );
+      // The class card, the attendance today and the early-warning card left the home.
+      expect(document.querySelector('[data-card="tutor-class"]')).toBeNull();
+      expect(document.querySelector('[data-home-exemptions="exemptToday"]')).toBeNull();
+      expect(calls.some((call) => call.route === 'GET /api/journal/attendance-today')).toBe(false);
+      expect(calls.some((call) => call.route === 'GET /api/results/early-warning')).toBe(false);
+      expect(calls.find((call) => call.route === 'GET /api/journal/class-attendance')?.query).toBe(
+        '?own=true',
+      );
+    });
+
+    it('keeps "back from exemption" and leaves "exempt today" out', async () => {
+      const student = {
+        id: uid(30),
+        uid: 'A-0030',
+        firstName: 'Laylo',
+        lastName: 'Mahmudova',
+        paternalName: null,
+        className: '6 Oxford',
+      };
+      const card = (startDate: string) => ({
+        student,
+        kind: 'temporary',
+        startDate,
+        endDate: '2026-10-25',
+        slots: null,
+        category: 'illness',
+      });
+      fakeApi({
+        'GET /api/auth/session': () => json(sessionAs('tutor')),
+        'GET /api/journal/class-attendance': () => json(today),
+        'GET /api/journal/exemptions-today': () =>
+          json({
+            date: '2026-10-26',
+            exemptToday: [card('2026-10-20')],
+            backToday: [card('2026-10-19')],
+          }),
+      });
+      renderApp('/');
+      expect(await screen.findByText(en.journal.exemptions.home.backToday)).toBeDefined();
+      expect(screen.queryByText(en.journal.exemptions.home.exemptToday)).toBeNull();
+    });
+
+    it("leaves the Teacher's home without the list", async () => {
+      const calls = fakeApi({ 'GET /api/auth/session': () => json(sessionAs('teacher')) });
+      renderApp('/');
+      await screen.findByRole('heading', { name: en.home.title });
+      await waitFor(() => {
+        expect(calls.some((call) => call.route === 'GET /api/timetable/home')).toBe(true);
+      });
+      expect(calls.some((call) => call.route === 'GET /api/journal/class-attendance')).toBe(false);
+      expect(document.querySelector('[data-absent-today]')).toBeNull();
     });
   });
 

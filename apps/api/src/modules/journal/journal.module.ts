@@ -33,6 +33,8 @@ import { RatingService } from './rating.service.js';
 import { ExtensionsService } from './extensions.service.js';
 import { UnlocksController } from './unlocks.controller.js';
 import { UnlocksService } from './unlocks.service.js';
+import { ClassAttendanceController } from './class-attendance.controller.js';
+import { ClassAttendanceService } from './class-attendance.service.js';
 import { StudentAbsencesController } from './student-absences.controller.js';
 import { StudentAbsences } from './student-absences.service.js';
 import { WorksController } from './works.controller.js';
@@ -51,6 +53,7 @@ import { WorksService } from './works.service.js';
     JournalsController,
     AttendanceController,
     StudentAbsencesController,
+    ClassAttendanceController,
     WorksController,
     RatingController,
     CommentsController,
@@ -69,6 +72,7 @@ import { WorksService } from './works.service.js';
     AttendanceService,
     AttendanceTodayService,
     StudentAbsences,
+    ClassAttendanceService,
     WorksService,
     RatingService,
     CommentsService,
