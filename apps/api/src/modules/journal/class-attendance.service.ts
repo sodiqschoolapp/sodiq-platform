@@ -24,7 +24,7 @@ import {
   type ClassAttendanceWeek,
   type Role,
 } from '@sodiq/shared';
-import { mondayOf, tutorRowAt, type TutorRow } from '@sodiq/timetable-rules';
+import { addDays, mondayOf, tutorRowAt, type TutorRow } from '@sodiq/timetable-rules';
 import { sql } from 'kysely';
 import { Transactions, transactionMoment, type Transaction } from '../../database/transactions.js';
 import { ApiException } from '../../http/api-exception.js';
@@ -559,12 +559,6 @@ async function dayOf(
   return { columns: answerColumns, counted: classDayCells, rows };
 }
 
-const DAY_MS = 86_400_000;
-
-/** A school date some days from another. */
-const plusDays = (date: string, days: number): string =>
-  new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
-
 /**
  * The week of a date (task 11.52; `07`, Class attendance, Week): each of its school days read by
  * `dayOf`, the same rules as the day; the students of any of them, in the list's order, with
@@ -579,7 +573,7 @@ async function weekOf(
   date: string,
 ): Promise<ClassAttendanceWeek> {
   const from = mondayOf(date);
-  const dates = Array.from({ length: 7 }, (_, index) => plusDays(from, index));
+  const dates = Array.from({ length: 7 }, (_, index) => addDays(from, index));
   const branch = await transaction
     .selectFrom('branches')
     .select('working_weekdays')
@@ -629,7 +623,7 @@ async function weekOf(
   const none: ClassAttendanceCell = { kind: 'none' };
   return {
     from,
-    to: plusDays(from, 6),
+    to: addDays(from, 6),
     days: days.map((day, index) => ({
       date: schoolDays[index] ?? from,
       columns: day.columns,

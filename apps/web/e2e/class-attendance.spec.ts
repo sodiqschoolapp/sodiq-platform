@@ -148,9 +148,11 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   await expect(grid).toBeVisible();
   expect(await noSidewaysScroll(page)).toBe(true);
   // Task 11.52: the Day / Week switch takes a row of its own at 375 px, so the first row starts
-  // under the tab bar; the cell is opened from the keyboard, as a person can.
-  await zero.focus();
-  await page.keyboard.press('Enter');
+  // under the tab bar: the window is scrolled down past it (the grid's own sideways scroll is left
+  // as it is), and given a moment to settle after the resize, then the cell is clicked there.
+  await page.evaluate('window.scrollBy(0, 300)');
+  await page.waitForTimeout(300);
+  await zero.click();
   await expect(card).toHaveAttribute('data-day-sheet', 'true');
   expect(await noSidewaysScroll(page)).toBe(true);
   await shot(page, 'tutor-sheet-375');

@@ -183,7 +183,9 @@ export function WeekGrid({ answer, week }: { answer: ClassAttendance; week: Clas
                             soat: columnName(column),
                             subject: subjectOf(column, cell, language),
                           });
+                          // Open once the card is drawn: the day's answer has come (review, 5).
                           const isOpen =
+                            dayStudent !== undefined &&
                             open?.student === student.id &&
                             open.date === one.date &&
                             open.anchor.dataset.weekPlace === String(index);
@@ -301,7 +303,7 @@ function Square({
 }) {
   const { t } = useTranslation();
   const text = cellText(cell);
-  const square = `inline-flex h-[22px] w-5 shrink-0 items-center justify-center rounded-[4px] text-xs font-semibold ${cellTint(cell)}`;
+  const square = `inline-flex h-[22px] w-5 shrink-0 items-center justify-center rounded-md text-xs font-semibold ${cellTint(cell)}`;
   if (opensReason(cell)) {
     return (
       <button

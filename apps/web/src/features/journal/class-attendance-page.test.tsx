@@ -678,6 +678,25 @@ describe('the Class attendance page', () => {
       ).toHaveProperty('disabled', true);
     });
 
+    // Review should-fix 6: the week's empty states.
+    it.each<[string, Partial<NonNullable<ClassAttendance['week']>>, string]>([
+      ['no school day', { days: [] }, en.journal.classAttendance.week.noDays],
+      ['no student', { students: [] }, en.journal.classAttendance.noStudents],
+    ])('says so for a week with %s', async (_what, change, text) => {
+      const empty: ClassAttendance = {
+        ...WEEK,
+        week: { ...(WEEK.week as NonNullable<ClassAttendance['week']>), ...change },
+      };
+      fakeApi({
+        'GET /api/auth/session': () => json(sessionAs('tutor')),
+        'GET /api/journal/class-attendance': () => json(empty),
+      });
+      renderApp('/journal/class-attendance?view=week');
+      expect(await screen.findByText(text)).toBeDefined();
+      expect(document.querySelector('[data-class-attendance-week]')).toBeNull();
+      expect(document.querySelector('[data-legend]')).toBeNull();
+    });
+
     it('opens the card of a 0 from the day’s own answer', async () => {
       await openWeek();
       const monday = rowOf(ANVAR).querySelector('[data-week-cells="2026-10-26"]') as HTMLElement;
