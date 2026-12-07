@@ -1148260,6 +1148260,99 @@
                             ],
                             "additionalProperties": false
                           },
+                          "departmentId": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "filled": {
+                            "type": "object",
+                            "properties": {
+                              "complete": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "held": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "percent": {
+                                "nullable": true,
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              "band": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "high",
+                                  "middle",
+                                  "low"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "complete",
+                              "held",
+                              "percent",
+                              "band"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "days": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "date": {
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                },
+                                "complete": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "held": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "date",
+                                "complete",
+                                "held"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "today": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "complete": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "held": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "complete",
+                              "held"
+                            ],
+                            "additionalProperties": false
+                          },
                           "held": {
                             "type": "integer",
                             "minimum": 0,
@@ -1148313,6 +1148406,10 @@
                         },
                         "required": [
                           "teacher",
+                          "departmentId",
+                          "filled",
+                          "days",
+                          "today",
                           "held",
                           "notStarted",
                           "inProgress",
@@ -1148325,6 +1148422,132 @@
                           "lateEntries"
                         ],
                         "additionalProperties": false
+                      }
+                    },
+                    "totals": {
+                      "type": "object",
+                      "properties": {
+                        "filled": {
+                          "type": "object",
+                          "properties": {
+                            "complete": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "held": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "percent": {
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "band": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "high",
+                                "middle",
+                                "low"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "complete",
+                            "held",
+                            "percent",
+                            "band"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "inProgress": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "notStarted": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "lockedIncomplete": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "teachers": {
+                          "type": "object",
+                          "properties": {
+                            "high": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "middle": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "low": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "high",
+                            "middle",
+                            "low"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "filled",
+                        "inProgress",
+                        "notStarted",
+                        "lockedIncomplete",
+                        "teachers"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "today": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "date": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "complete": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "held": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "date",
+                        "complete",
+                        "held"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "schoolDays": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                       }
                     },
                     "prepared": {
@@ -1148353,6 +1148576,9 @@
                     "yearId",
                     "departments",
                     "teachers",
+                    "totals",
+                    "today",
+                    "schoolDays",
                     "prepared"
                   ],
                   "additionalProperties": false
@@ -1150332,6 +1150558,18 @@
                 "worksMissing",
                 "unplanned",
                 "lateEntries"
+              ]
+            }
+          },
+          {
+            "name": "today",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
               ]
             }
           },

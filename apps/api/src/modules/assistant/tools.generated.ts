@@ -1137,6 +1137,18 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
             "lateEntries"
           ]
         }
+      },
+      {
+        "name": "today",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "true",
+            "false"
+          ]
+        }
       }
     ]
   },

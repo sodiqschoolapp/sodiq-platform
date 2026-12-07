@@ -2324,6 +2324,22 @@ Answer `200`:
       id: uuid;
       name: string;
     };
+    departmentId: uuid | null;
+    filled: {
+      complete: integer;  // min 0
+      held: integer;  // min 0
+      percent: integer | null;  // min 0, max 100
+      band: "high" | "middle" | "low";
+    };
+    days: {
+      date: date;
+      complete: integer;  // min 0
+      held: integer;  // min 1
+    }[];
+    today: {
+      complete: integer;  // min 0
+      held: integer;  // min 1
+    } | null;
     held: integer;  // min 0
     notStarted: integer;  // min 0
     inProgress: integer;  // min 0
@@ -2335,6 +2351,28 @@ Answer `200`:
     unplanned: integer;  // min 0
     lateEntries: integer;  // min 0
   }[];
+  totals: {
+    filled: {
+      complete: integer;  // min 0
+      held: integer;  // min 0
+      percent: integer | null;  // min 0, max 100
+      band: "high" | "middle" | "low";
+    };
+    inProgress: integer;  // min 0
+    notStarted: integer;  // min 0
+    lockedIncomplete: integer;  // min 0
+    teachers: {
+      high: integer;  // min 0
+      middle: integer;  // min 0
+      low: integer;  // min 0
+    };
+  };
+  today: {
+    date: date;
+    complete: integer;  // min 0
+    held: integer;  // min 0
+  } | null;
+  schoolDays: date[];
   prepared: {
     updatedAt: date-time | null;
     updating: boolean;
@@ -2355,6 +2393,7 @@ Needs `X-Branch-Id`.
 | `departmentId` | query | no | `uuid` |
 | `teacherId` | query | yes | `uuid` |
 | `column` | query | yes | `"held" \| "notStarted" \| "inProgress" \| "complete" \| "lockedIncomplete" \| "noAttendance" \| "noTopic" \| "worksMissing" \| "unplanned" \| "lateEntries"` |
+| `today` | query | no | `"true" \| "false"` |
 
 Answer `200`:
 

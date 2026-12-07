@@ -200603,6 +200603,25 @@ export interface operations {
                                 id: string;
                                 name: string;
                             };
+                            /** Format: uuid */
+                            departmentId: string | null;
+                            filled: {
+                                complete: number;
+                                held: number;
+                                percent: number | null;
+                                /** @enum {string|null} */
+                                band: "high" | "middle" | "low" | null;
+                            };
+                            days: {
+                                /** Format: date */
+                                date: string;
+                                complete: number;
+                                held: number;
+                            }[];
+                            today: {
+                                complete: number;
+                                held: number;
+                            } | null;
                             held: number;
                             notStarted: number;
                             inProgress: number;
@@ -200614,6 +200633,30 @@ export interface operations {
                             unplanned: number;
                             lateEntries: number;
                         }[];
+                        totals: {
+                            filled: {
+                                complete: number;
+                                held: number;
+                                percent: number | null;
+                                /** @enum {string|null} */
+                                band: "high" | "middle" | "low" | null;
+                            };
+                            inProgress: number;
+                            notStarted: number;
+                            lockedIncomplete: number;
+                            teachers: {
+                                high: number;
+                                middle: number;
+                                low: number;
+                            };
+                        };
+                        today: {
+                            /** Format: date */
+                            date: string;
+                            complete: number;
+                            held: number;
+                        } | null;
+                        schoolDays: string[];
                         prepared: {
                             /** Format: date-time */
                             updatedAt: string | null;
@@ -200913,6 +200956,7 @@ export interface operations {
                 departmentId?: string;
                 teacherId: string;
                 column: "held" | "notStarted" | "inProgress" | "complete" | "lockedIncomplete" | "noAttendance" | "noTopic" | "worksMissing" | "unplanned" | "lateEntries";
+                today?: "true" | "false";
             };
             header: {
                 "X-Branch-Id": string;
