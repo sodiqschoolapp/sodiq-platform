@@ -107,12 +107,14 @@ test('the staff list and its side panel are drawn with the design system in ligh
     ['ru', ru],
     ['en', en],
   ] as const) {
-    await more.getByRole('combobox').selectOption(language);
-    const track = more.getByRole('radiogroup', { name: texts.theme.label, exact: true });
+    // The sheet's own name follows the language ("Yana", "Ещё"): found by its role alone.
+    const sheet = page.getByRole('dialog');
+    await sheet.getByRole('combobox').selectOption(language);
+    const track = sheet.getByRole('radiogroup', { name: texts.theme.label, exact: true });
     await expect(track.getByRole('radio', { name: texts.theme.device })).toBeAttached();
     await expect(track.getByText(texts.theme.short.device, { exact: true })).toBeVisible();
-    const fits = await track.evaluate<boolean>(
-      '(element) => [...element.querySelectorAll("label span span")].every((word) => word.scrollWidth <= word.clientWidth)',
+    const fits = await page.evaluate<boolean>(
+      '(() => [...document.querySelectorAll("[role=dialog] [role=radiogroup] label span span")].every((word) => word.scrollWidth <= word.clientWidth))()',
     );
     expect(fits, language).toBe(true);
     // One row: the track is 52 high (44 and its padding), as one row of the control is.

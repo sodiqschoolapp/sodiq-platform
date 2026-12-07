@@ -158,8 +158,8 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   const names = grid.locator('tbody th[data-student-name]');
   await expect(names).toHaveText(['A. Anvar', 'B. Botir', 'D. Dilnoza']);
   expect(
-    await grid.evaluate<boolean>(
-      '(element) => [...element.querySelectorAll("tbody th[data-student-name]")].every((cell) => cell.scrollWidth <= cell.clientWidth)',
+    await page.evaluate<boolean>(
+      '(() => [...document.querySelectorAll("[data-class-attendance-grid] tbody th[data-student-name]")].every((cell) => cell.scrollWidth <= cell.clientWidth))()',
     ),
   ).toBe(true);
   await expect(grid.locator('thead th[data-column-soat]')).toHaveText(['1', '2']);
@@ -193,7 +193,9 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   ).toBeVisible();
   expect(await noSidewaysScroll(page)).toBe(true);
   expect(
-    await phoneMissing.evaluate<boolean>('(row) => row.scrollWidth <= row.clientWidth'),
+    await page.evaluate<boolean>(
+      '(() => [...document.querySelectorAll("[data-missing-reasons] [data-missing-day]")].every((row) => row.scrollWidth <= row.clientWidth))()',
+    ),
   ).toBe(true);
   await shot(page, 'tutor-home-375');
 
