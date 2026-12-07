@@ -254,6 +254,38 @@ export const JOURNAL_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     group: 'journal',
     description: 'The journal discipline report between two dates as an Excel file.',
   },
+  // Not in this group (task 11.56; `07`, Entering data; `05`, Roster reports).
+  'POST /api/journal/roster-reports': {
+    kind: 'change',
+    group: 'journal',
+    description:
+      'Reports from a lesson of the journal that a student is not in its group or class, with an optional message of at most 500 characters, to the people who place students. One open report per student and journal.',
+    basis: { kind: 'create' },
+    outdatedCodes: ['roster_report_open'],
+    records: ['body:studentId'],
+  },
+  'GET /api/journal/journals/:journalId/roster-reports': {
+    group: 'journal',
+    description:
+      'The students of one journal with an open "Not in this group" report: the rows the journal marks Reported.',
+  },
+  'GET /api/journal/roster-reports': {
+    group: 'journal',
+    description:
+      'The "Not in this group" reports of the branch in the reader’s subjects, newest first: the student, the class or group, the lesson, the sender, the message and whether it was marked handled.',
+  },
+  'GET /api/journal/roster-reports/:id': {
+    group: 'journal',
+    description: 'One "Not in this group" report.',
+  },
+  'POST /api/journal/roster-reports/:id/handled': {
+    kind: 'change',
+    group: 'journal',
+    description:
+      'Marks a "Not in this group" report handled (handled true) or new again (handled false).',
+    basis: { kind: 'read', route: 'GET /api/journal/roster-reports/:id', args: { id: 'path:id' } },
+    outdatedCodes: ['roster_report_state'],
+  },
   'GET /api/journal/orphans': {
     group: 'journal',
     description:

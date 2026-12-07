@@ -778,7 +778,12 @@ export function JournalGridView({
               </span>
               {/* Task 11.56: a student folded as left or moved is not reported from here. */}
               {!row.student.folded && (
-                <RosterMenu compact roster={roster} student={row.student} lessonId={reportFrom(row.student)} />
+                <RosterMenu
+                  compact
+                  roster={roster}
+                  student={row.student}
+                  lessonId={reportFrom(row.student)}
+                />
               )}
             </span>
           );

@@ -55,7 +55,11 @@ const names = z.strictObject({ uz: z.string(), ru: z.string(), en: z.string() })
 export const rosterReportSchema = z.strictObject({
   id: z.uuid(),
   /** `name` and `uid` are empty when the student is now in another branch. */
-  student: z.strictObject({ id: z.uuid(), name: z.string().nullable(), uid: z.string().nullable() }),
+  student: z.strictObject({
+    id: z.uuid(),
+    name: z.string().nullable(),
+    uid: z.string().nullable(),
+  }),
   /** The class or group of the journal; a group's set opens on the Groups page. */
   unit: z.strictObject({
     kind: z.enum(['class', 'group']),

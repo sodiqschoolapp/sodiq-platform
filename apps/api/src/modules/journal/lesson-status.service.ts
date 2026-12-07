@@ -248,8 +248,7 @@ function countsOf(facts: DisciplineFacts): Discipline {
       .sort((a, b) => a.date.localeCompare(b.date)),
     today: today.get(id) ?? null,
   }));
-  const sum = (column: DisciplineColumn) =>
-    teachers.reduce((total, one) => total + one[column], 0);
+  const sum = (column: DisciplineColumn) => teachers.reduce((total, one) => total + one[column], 0);
   const bands = { high: 0, middle: 0, low: 0 };
   for (const one of teachers) if (one.filled.band !== null) bands[one.filled.band] += 1;
   const todayHeld = facts.todayLessons.length;
@@ -275,10 +274,10 @@ function countsOf(facts: DisciplineFacts): Discipline {
       : null,
     schoolDays: facts.schoolDays,
     teachers: teachers.sort(
-        (a, b) =>
-          a.teacher.name.localeCompare(b.teacher.name, 'en') ||
-          a.teacher.id.localeCompare(b.teacher.id),
-      ),
+      (a, b) =>
+        a.teacher.name.localeCompare(b.teacher.name, 'en') ||
+        a.teacher.id.localeCompare(b.teacher.id),
+    ),
   });
 }
 
