@@ -20,6 +20,12 @@ export {
   type EarlyWarningThresholds,
 } from './early-warning.js';
 export { Fraction } from './fraction.js';
+export {
+  FILLING_BANDS,
+  journalFilling,
+  type FillingBand,
+  type JournalFilling,
+} from './journal-filling.js';
 export { groupAverage, type GroupAverage } from './group.js';
 export { GRADE_BANDS, gradeOf, type Grade, type GradeBand } from './grade.js';
 export { CalcInputError, type CalcInputErrorCode } from './input.js';
