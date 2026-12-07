@@ -28,6 +28,7 @@ import { notFound } from '../setup/setup-refusals.js';
 import { departmentInForce, todayOf } from './department-moves.js';
 import { namedAccounts } from '../journal/cell-lines.query.js';
 import { studentJournal } from '../journal/student-cells.query.js';
+import { staffNames } from '../journal/journal-grid.query.js';
 import { studentPastMarks } from './personal-data-past-marks.query.js';
 import { readPersonEntries, type ReportPerson } from './personal-data.query.js';
 import { branchOf, neverUsedAccounts } from './staff-account-records.js';
@@ -210,6 +211,52 @@ export class PersonalData {
         editedAt: iso(row.edited_at),
         archivedAt: iso(row.archived_at),
       }));
+      // Task 11.56: the reports that the student is not in a group or class, in every branch.
+      const reportRows = await transaction
+        .selectFrom('roster_reports as r')
+        .innerJoin('branches as b', 'b.id', 'r.branch_id')
+        .innerJoin('journals as j', 'j.id', 'r.journal_id')
+        .innerJoin('subjects as s', 's.id', 'j.subject_id')
+        .leftJoin('classes as c', 'c.id', 'j.class_id')
+        .leftJoin('groups as g', 'g.id', 'j.group_id')
+        .select([
+          'r.id',
+          'b.name as branch',
+          's.name_uz',
+          's.name_ru',
+          's.name_en',
+          'c.grade',
+          'c.name as class_name',
+          'g.name as group_name',
+          // Kept on the report: a forced delete of the lesson empties `lesson_id` only.
+          'r.lesson_date',
+          'r.sent_by_staff',
+          'r.sent_at',
+          'r.message',
+          'r.handled_at',
+        ])
+        .where('r.student_id', '=', id)
+        .orderBy('r.sent_at', 'desc')
+        .orderBy('r.id', 'desc')
+        .execute();
+      const senders = await staffNames(
+        transaction,
+        reportRows.map((row) => row.sent_by_staff),
+      );
+      const rosterReports: StudentReport['rosterReports'] = reportRows.map((row) => ({
+        id: row.id,
+        branch: row.branch,
+        subject: { uz: row.name_uz, ru: row.name_ru, en: row.name_en },
+        unit:
+          row.class_name === null
+            ? (row.group_name ?? '')
+            : `${String(row.grade ?? '')} ${row.class_name}`.trim(),
+        lessonDate: row.lesson_date,
+        sentBy: senders.get(row.sent_by_staff) ?? '',
+        sentAt: row.sent_at.toISOString(),
+        message: row.message,
+        handledAt: iso(row.handled_at),
+      }));
       const frame = await this.frame(
         transaction,
         access,
@@ -229,6 +276,8 @@ export class PersonalData {
           pastWorks: pastMarks.works.length,
           // Task 11.53: the notes on the student.
           notes: notes.length,
+          // Task 11.56: the roster reports on the student.
+          rosterReports: rosterReports.length,
         },
       );
       // A relative with no live link left is hidden from `entryAnswers`'s
@@ -249,6 +298,7 @@ export class PersonalData {
         journal,
         pastMarks,
         notes,
+        rosterReports,
         student: {
           id: student.id,
           uid: student.uid,
@@ -954,6 +1004,7 @@ const SECTIONS: Readonly<Record<PersonalDataKind, readonly string[]>> = {
     'journal',
     'pastMarks',
     'notes',
+    'rosterReports',
     'entries',
   ],
   staff: [

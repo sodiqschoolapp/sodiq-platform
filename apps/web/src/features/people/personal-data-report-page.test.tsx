@@ -88,6 +88,20 @@ const REPORT: StudentReport = {
       archivedAt: '2026-12-05T07:00:00.000Z',
     },
   ],
+  // Task 11.56: a handled report of another branch, with its message.
+  rosterReports: [
+    {
+      id: uid(97),
+      branch: 'South',
+      subject: { uz: 'Ingliz tili', ru: 'Английский язык', en: 'English' },
+      unit: '7B English 2',
+      lessonDate: '2026-12-03',
+      sentBy: 'Karimova Nodira',
+      sentAt: '2026-12-03T06:00:00.000Z',
+      message: 'Moved to group 1 in November.',
+      handledAt: '2026-12-04T05:00:00.000Z',
+    },
+  ],
   journal: {
     cells: [
       {
@@ -330,6 +344,30 @@ describe('the personal data report page', () => {
     expect(text).toContain(en.people.report.noteEdited.replace('{{moment}}', '').trim());
     expect(text).toContain(en.people.studentComments.archivedAt.replace('{{when}}', '').trim());
     expect(text).toContain('Saidova Dilnoza');
+  });
+
+  it('lists the roster reports on the student of every branch, the handled ones marked (task 11.56)', async () => {
+    openReport();
+    renderApp(PATH);
+    await screen.findByRole('heading', { name: 'Ismoilova Gulnoza', level: 2 });
+    expect(
+      within(sheet()).getByRole('heading', { name: en.people.report.rosterTitle }),
+    ).toBeTruthy();
+    const report = sheet().querySelector(`[data-report="roster"] [data-roster="${uid(97)}"]`);
+    const text = report?.textContent ?? '';
+    expect(text).toContain('Moved to group 1 in November.');
+    expect(text).toContain('South');
+    expect(text).toContain('7B English 2');
+    expect(text).toContain('English');
+    expect(text).toContain(en.people.report.rosterHandled.replace('{{moment}}', '').trim());
+    expect(text).toContain('Karimova Nodira');
+  });
+
+  it('says so when the student has no roster report', async () => {
+    openReport(() => json({ ...REPORT, rosterReports: [] }));
+    renderApp(PATH);
+    await screen.findByRole('heading', { name: 'Ismoilova Gulnoza', level: 2 });
+    expect(within(sheet()).getByText(en.people.report.noRoster)).toBeTruthy();
   });
 
   it('says so when the student has no note', async () => {

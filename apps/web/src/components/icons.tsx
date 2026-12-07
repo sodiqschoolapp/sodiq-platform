@@ -18,6 +18,7 @@ import LightModeSvg from '@material-symbols/svg-500/rounded/light_mode-fill.svg?
 import LogoutSvg from '@material-symbols/svg-500/rounded/logout-fill.svg?react';
 import MenuBookSvg from '@material-symbols/svg-500/rounded/menu_book-fill.svg?react';
 import MoreHorizSvg from '@material-symbols/svg-500/rounded/more_horiz-fill.svg?react';
+import MoreVertSvg from '@material-symbols/svg-500/rounded/more_vert-fill.svg?react';
 import TuneSvg from '@material-symbols/svg-500/rounded/tune-fill.svg?react';
 import AddSvg from '@material-symbols/svg-500/rounded/add-fill.svg?react';
 import ErrorSvg from '@material-symbols/svg-500/rounded/error-fill.svg?react';
@@ -150,6 +151,8 @@ export const LightModeIcon = icon(LightModeSvg);
 export const LogoutIcon = icon(LogoutSvg);
 export const MenuBookIcon = icon(MenuBookSvg);
 export const MoreHorizIcon = icon(MoreHorizSvg);
+// Task 11.56: the ⋮ menu of a student's row in the journal (owner, 7 December 2026).
+export const MoreVertIcon = icon(MoreVertSvg);
 export const TuneIcon = icon(TuneSvg);
 export const AddIcon = icon(AddSvg);
 export const ErrorIcon = icon(ErrorSvg);

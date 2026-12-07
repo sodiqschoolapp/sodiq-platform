@@ -562,4 +562,16 @@ export const NARROWER_SCOPES: RouteScopes = {
       ],
     },
   ],
+  // Task 11.56: the guard lets the Academic Vice Principal and the Super Admin send a roster report;
+  // the route takes it only from a lesson they teach or own, never as a correction.
+  'POST /api/journal/roster-reports': [
+    {
+      roles: ['academic_vice_principal', 'super_admin'],
+      scope: 'narrower',
+      rule: '07, Entering data, Not in this group: a report from a lesson of their own; they read and handle every report of the branch (task 11.56)',
+      refusedIn: [
+        'src/modules/journal/roster-reports.test.ts > refuses a teacher of another journal, the Tutor of the class and a Head Teacher of the subject who do not teach the lesson, a student not in it and a lesson not held, writing nothing',
+      ],
+    },
+  ],
 };

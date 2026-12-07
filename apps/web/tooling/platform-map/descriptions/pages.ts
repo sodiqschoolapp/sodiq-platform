@@ -24,6 +24,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Lists lessons, buildings, floors and rooms deleted for good in the last 30 days, with the reason and who deleted them. A record can be restored from here while its 30 days run. It opens on the records that can still be restored; the restored ones and those past 30 days are shown by their numbers beside the filters or the state filter.',
   'page:/groups':
     'Lists the groups of the branch by set (the groups of one subject joined by a shared class), with the students placed, not placed and exempt in no group, and opens the page of a set; "All groups" lists every group with subject, classes, language, students and teacher. Here one adds a group, edits or archives it.',
+  'page:/groups/roster-reports':
+    'Lists the reports teachers sent from the journal that a student is not in their group or class: student, class or group, subject, lesson date, sender, time and message, the open ones first. A report links to the student and the class or group set, and is marked handled or back to new.',
   'page:/groups/sets/$groupId':
     'The group set of a group: its groups side by side, the students not placed and the exempt students in no group; places, moves, takes out and withdraws.',
   'page:/integration-keys':
@@ -33,7 +35,7 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'page:/journal/$journalId':
     'The class journal of one class or group and subject for a quarter: attendance, marks and work scores in a grid or in lesson mode, with the quarter results and grades worked out by the platform. Cells are entered and undone here while the lesson is open.',
   'page:/journal/discipline':
-    'Shows per teacher, for a date range and department, how journals were kept: lessons held, nothing entered, in progress, complete, locked incomplete, attendance not marked, no topic, missing scores and late entries. Each count opens what is counted; it exports to Excel.',
+    "Shows which teachers fill their journals and how much, for a date range (the 7 days before today by default) and department: the branch's share of lessons filled up to yesterday, the teachers under 70% and at 90% or over, the lessons not complete by status and today's lessons apart; then each teacher, lowest share first, with the share, lessons complete out of held, what is missing and late entries. A day view shows a week of squares per teacher. Each count opens what is counted; it exports to Excel with the share.",
   'page:/journal/exemptions':
     'Lists the exemptions of students from subjects or whole days, with their dates and reasons. Here one enters new exemptions, ends or voids them, attaches documents, and acts on absences with a reason and exemptions offered by a branch move. It opens on the exemptions in force or coming; the ended and voided ones are shown by their numbers beside the filters or the state filter.',
   'page:/journal/exports':

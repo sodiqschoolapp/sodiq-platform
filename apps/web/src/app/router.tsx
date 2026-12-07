@@ -51,6 +51,7 @@ import { PatternImportPage } from '@/features/timetable/pattern-import-page';
 import { ClassesPage } from '@/features/classes/classes-page';
 import { GroupSetPage } from '@/features/classes/group-set-page';
 import { GroupsPage, groupsSearch } from '@/features/classes/groups-page';
+import { RosterReportsPage } from '@/features/journal/roster-reports-page';
 import { LoadPage } from '@/features/timetable/load-page';
 import { loadSearch } from '@/features/timetable/load-search';
 import { BuilderPage } from '@/features/timetable/builder-page';
@@ -548,6 +549,14 @@ const groupSetRoute = createRoute({
   path: '/groups/sets/$groupId',
   validateSearch: listSearch,
   component: guarded('groups', GroupSetPage),
+});
+
+/** Task 11.56: the Roster reports page (`05`, Roster reports), linked from Groups and Classes. */
+const rosterReportsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/groups/roster-reports',
+  validateSearch: listSearch,
+  component: guarded('roster_reports', RosterReportsPage),
 });
 
 /** The entry of the Timetable item (task 3.4a). */
@@ -1185,6 +1194,7 @@ const routeTree = rootRoute.addChildren([
     classesRoute,
     groupsRoute,
     groupSetRoute,
+    rosterReportsRoute,
     timetableRoute,
     builderRoute,
     dayRoute,

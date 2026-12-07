@@ -78,6 +78,7 @@ const LESSON_ROW = {
   month: '2026-10',
   canEnter: true,
   canEnterWorks: true,
+  canReport: false,
   planItem: true,
   number: null,
   topic: null,

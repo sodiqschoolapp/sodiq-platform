@@ -65,6 +65,8 @@ const RECORD_TYPES = [
   'bot_claim_key',
   // Task 11.53: a note on a student, not tied to a lesson.
   'student_note',
+  // Task 11.56: a report that a student is not in a group or class.
+  'roster_report',
 ] as const;
 
 /** The name of a kind of record; a kind the list does not hold shows as stored. */

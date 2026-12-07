@@ -554,11 +554,17 @@ describe('the home pages (08, Home pages by role)', () => {
       );
       // At 08:30 both maths lessons are held, the second subject at 08:55 is ahead.
       expect(vice.today).toMatchObject({ date: '2026-10-26', held: 2, ahead: 1 });
-      const sum = (key: 'notStarted' | 'inProgress' | 'complete') =>
-        vice.discipline.teachers.reduce((total, one) => total + one[key], 0);
-      expect(vice.today.notStarted).toBe(sum('notStarted'));
-      expect(vice.today.inProgress).toBe(sum('inProgress'));
+      // Task 11.57 (`08`, Journal discipline): the report counts today's lessons apart, complete
+      // out of held per teacher, and in no other figure; the home page's statuses add up to them.
+      const sum = (key: 'complete' | 'held') =>
+        vice.discipline.teachers.reduce((total, one) => total + (one.today?.[key] ?? 0), 0);
       expect(vice.today.complete).toBe(sum('complete'));
+      expect(vice.today.notStarted + vice.today.inProgress + vice.today.complete).toBe(sum('held'));
+      expect(sum('held')).toBe(2);
+      // The range is today alone: no status count of the range holds a lesson.
+      expect(
+        vice.discipline.teachers.map((one) => one.notStarted + one.inProgress + one.complete),
+      ).toEqual(vice.discipline.teachers.map(() => 0));
       expect(vice.today.incomplete).toHaveLength(2 - vice.today.complete);
       expect(vice.today.incomplete.every((one) => one.teacher !== null)).toBe(true);
 

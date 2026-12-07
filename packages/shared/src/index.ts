@@ -2313,14 +2313,18 @@ export {
 export {
   ABOUT_TO_LOCK_HOURS,
   DISCIPLINE_DAYS_MAX,
+  FILLING_BAND_VALUES,
   NOT_GRADED_WORKS_MAX,
   ORPHAN_DAYS_MAX,
   ORPHAN_DAYS_MIN,
   ORPHAN_REASON_MAX_LENGTH,
   RATING_REMINDER_DAYS,
   REMINDER_KINDS,
+  disciplineDaySchema,
   disciplineQuerySchema,
   disciplineRowSchema,
+  fillingBandSchema,
+  fillingSchema,
   disciplineSchema,
   notGradedAnswerSchema,
   notGradedSchema,
@@ -2334,8 +2338,10 @@ export {
   remindersSchema,
   statusLessonSchema,
   type Discipline,
+  type DisciplineDay,
   type DisciplineQuery,
   type DisciplineRow,
+  type Filling,
   type NotGraded,
   type NotGradedAnswer,
   type OrphanAssign,
@@ -2812,3 +2818,4 @@ export * from './group-sets.js';
 export * from './closest-students.js';
 export * from './class-attendance.js';
 export * from './student-comments.js';
+export * from './roster-reports.js';

@@ -1137,6 +1137,18 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
             "lateEntries"
           ]
         }
+      },
+      {
+        "name": "today",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "true",
+            "false"
+          ]
+        }
       }
     ]
   },
@@ -1256,6 +1268,23 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       }
     ]
   },
+  "GET /api/journal/journals/:journalId/roster-reports": {
+    "name": "RosterReportsController_open",
+    "method": "GET",
+    "path": "/api/journal/journals/:journalId/roster-reports",
+    "parameters": [
+      {
+        "name": "journalId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      }
+    ]
+  },
   "GET /api/journal/lessons-today": {
     "name": "LessonStatusController_lessonsToday",
     "method": "GET",
@@ -1317,6 +1346,42 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
     "method": "GET",
     "path": "/api/journal/reminders",
     "parameters": []
+  },
+  "GET /api/journal/roster-reports": {
+    "name": "RosterReportsController_list",
+    "method": "GET",
+    "path": "/api/journal/roster-reports",
+    "parameters": [
+      {
+        "name": "state",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "open",
+            "handled"
+          ]
+        }
+      }
+    ]
+  },
+  "GET /api/journal/roster-reports/:id": {
+    "name": "RosterReportsController_one",
+    "method": "GET",
+    "path": "/api/journal/roster-reports/:id",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      }
+    ]
   },
   "GET /api/journal/student-absences": {
     "name": "StudentAbsencesController_list",
@@ -8748,6 +8813,66 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
         }
       }
     ]
+  },
+  "POST /api/journal/roster-reports": {
+    "name": "RosterReportsController_send",
+    "method": "POST",
+    "path": "/api/journal/roster-reports",
+    "parameters": [],
+    "body": {
+      "type": "object",
+      "properties": {
+        "lessonId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "studentId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "message": {
+          "nullable": true,
+          "type": "string",
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "lessonId",
+        "studentId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "POST /api/journal/roster-reports/:id/handled": {
+    "name": "RosterReportsController_mark",
+    "method": "POST",
+    "path": "/api/journal/roster-reports/:id/handled",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "handled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "handled"
+      ],
+      "additionalProperties": false
+    }
   },
   "POST /api/journal/unlocks/:unlockId/decide": {
     "name": "UnlocksController_decide",

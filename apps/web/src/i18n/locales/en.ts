@@ -962,6 +962,15 @@ export const en = {
     class_attendance_scope: 'This class is not one of yours. Choose one of your own classes.',
     student_comments_scope:
       'This student is not in your class. Choose a student of your own class.',
+    roster_report_scope:
+      'You can report a student only from a lesson you teach or were given to complete in this branch. Open one of those lessons.',
+    roster_report_not_member:
+      'This student was not in the class or group on the day of this lesson. Choose a lesson where the student is listed.',
+    roster_report_open:
+      'This student is reported already. The report stays open until it is marked handled.',
+    roster_report_state: 'Someone changed this report a moment ago. Open the list again.',
+    roster_report_subject:
+      'This report is about a subject that is not yours. Choose a report of your own subjects.',
     student_note_not_author:
       'Only the person who wrote this note can edit it. The author, the Academic Vice Principal and the Super Admin can archive or restore it.',
     student_note_changed:
@@ -1980,6 +1989,11 @@ export const en = {
       ResultsReportsController_export: 'Export a results report',
       ResultsReportsController_mastery: 'Read the subject mastery report',
       ResultsReportsController_table: 'Read the results table',
+      RosterReportsController_list: 'Read the roster reports',
+      RosterReportsController_mark: 'Mark a roster report handled or new',
+      RosterReportsController_one_op: 'Read one roster report',
+      RosterReportsController_open: 'Read the students of a journal with a roster report',
+      RosterReportsController_send: 'Report a student not in a group or class',
       RoomClosuresController_create: 'Close a room',
       RoomClosuresController_edit: 'Change the dates of a room closure',
       RoomClosuresController_lessons: 'Read the lessons of a closed room',
@@ -2218,6 +2232,7 @@ export const en = {
       results_recalculation: 'Recalculating closed results',
       results_reports: 'Results reports',
       rooms: 'Buildings and rooms',
+      roster_reports: 'Roster reports',
       school_settings: 'School settings',
       settings: 'Branch settings',
       staff: 'Staff',
@@ -3887,6 +3902,11 @@ export const en = {
       pastMarksTitle: 'Past marks from before go-live',
       noPastMarks: 'No past marks.',
       notesTitle: 'Notes on the student',
+      rosterTitle: 'Reports: not in the group or class',
+      noRoster: 'No reports.',
+      rosterLesson: 'lesson of {{date}}',
+      rosterHandled: 'handled {{moment}}',
+      rosterBy: 'Sent by {{name}}',
       noNotes: 'No notes.',
       noteEdited: 'edited {{moment}}',
       noteBy: 'Written by {{name}}',
@@ -5675,6 +5695,7 @@ export const en = {
       past_mark_upload: 'Upload of past marks',
       assistant_file: 'File of the assistant',
       student_note: 'Note on a student',
+      roster_report: 'Report: not in the group',
     },
     actions: {
       auth: {
@@ -5976,6 +5997,11 @@ export const en = {
         export: 'Students exported',
         identity_shown: 'Hidden fields of a student record shown',
         personal_data_report: 'Personal data report of a student produced',
+      },
+      roster_report: {
+        send: 'Report sent: a student not in the group or class',
+        handled: 'Report marked handled',
+        reopened: 'Report marked new',
       },
       student_note: {
         create: 'Note on a student written',
@@ -6697,6 +6723,10 @@ export const en = {
           'The edit request prepared for {{unit}}, quarter {{quarter}} is still waiting to be sent.',
         request_refused:
           'Your edit request for {{unit}}, quarter {{quarter}} is refused: {{reason}}.',
+      },
+      roster: {
+        reported:
+          '{{sender}} reports that {{student}} is not in {{unit}} (lesson of {{date}}). It is on the Roster reports page.',
       },
       portal: {
         bot_claims_limit:
@@ -8630,6 +8660,42 @@ export const en = {
     },
   },
   journal: {
+    // Task 11.56: "Not in this group" and the Roster reports page (`07`, `05`).
+    rosterReports: {
+      title: 'Roster reports',
+      caption: 'Roster reports',
+      menu: 'More for {{name}}',
+      notIn: { class: 'Not in this class', group: 'Not in this group' },
+      reported: 'Reported',
+      message: 'Message',
+      send: 'Send',
+      fields: {
+        student: 'Student',
+        journal: 'Journal',
+        lesson: 'Lesson',
+        message: 'Message',
+        handled: 'Handled',
+        keptRecord: 'Record that stays',
+      },
+      unit: 'Class or group',
+      unit_class: 'Class',
+      unit_group: 'Group',
+      subject: 'Subject',
+      lessonDate: 'Lesson date',
+      lessonAt: '{{date}}, {{time}}',
+      studentElsewhere: 'Student now in another branch',
+      sentBy: 'Sent by',
+      sentAt: 'Sent',
+      state: 'State',
+      state_open: 'Open',
+      state_handled: 'Handled',
+      handledBy: 'Handled by {{name}}, {{moment}}',
+      markHandled: 'Mark handled',
+      markNew: 'Mark new',
+      rowName: 'Report on {{name}}, {{moment}}',
+      emptyTitle: 'No reports yet',
+      empty: 'Reports that teachers send from the journal with "Not in this group" appear here.',
+    },
     // Task 11.50: the Class attendance page.
     classAttendance: {
       title: 'Class attendance',
@@ -8987,6 +9053,37 @@ export const en = {
       unplanned: 'Unplanned works',
       lateEntries: 'Entries after the edit period',
       empty: 'No lesson was held in these days.',
+      rank: 'Rank',
+      filled: 'Filled',
+      percent: '{{percent}}%',
+      noShare: 'No lesson yet',
+      lessons: 'Lessons complete',
+      ofHeld: '{{complete}} / {{held}}',
+      missing: 'What is missing',
+      missingAttendance: 'Attendance',
+      missingTopic: 'Topic',
+      missingScores: 'Scores',
+      nothingMissing: 'Nothing missing',
+      last7: 'Last 7 days',
+      last30: 'Last 30 days',
+      view: 'View',
+      viewList: 'List',
+      viewDays: 'Days',
+      previousWeek: 'Previous week',
+      nextWeek: 'Next week',
+      allColumns: 'All columns',
+      cardFilled: 'Filled up to yesterday',
+      cardFilledLine_one: '{{complete}} of {{count}} lesson complete',
+      cardFilledLine_other: '{{complete}} of {{count}} lessons complete',
+      cardLow: 'Teachers under 70%',
+      cardLowLine: '70% to 89%: {{middle}} · 90% and over: {{high}}',
+      cardOpen: 'Lessons not complete',
+      cardToday: 'Today, not counted',
+      cardTodayLine: 'Lessons complete so far',
+      daySquare: '{{date}}: {{complete}} of {{held}} complete',
+      todaySquare: 'Today, so far: {{complete}} of {{held}} complete',
+      itemsDayTitle: '{{teacher}}: lessons of {{date}}',
+      legend: { all: 'All complete', some: 'Some complete', none: 'None complete' },
     },
     orphans: {
       title: 'Orphan lessons',

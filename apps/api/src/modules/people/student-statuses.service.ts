@@ -111,6 +111,8 @@ const DATA_KEYS: Readonly<Record<string, true>> = {
   exemption_move_offers_student_fkey: true,
   // Task 11.53: the notes on a student (0211).
   student_notes_student_fkey: true,
+  // Task 11.56: the roster reports on a student (0213).
+  roster_reports_student_fkey: true,
 };
 
 /** The database guards of 0033 and 0045 and the refusal each gives. */

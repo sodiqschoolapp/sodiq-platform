@@ -135,8 +135,43 @@ export const disciplineQuerySchema = z
 export type DisciplineQuery = z.infer<typeof disciplineQuerySchema>;
 
 /** The counts of one teacher (`07`, Lesson status; `08`, Journal discipline, decision 14). */
+/** The band of a share filled (`08`, Journal discipline: 90% and over, 70% to 89%, under 70%). */
+export const FILLING_BAND_VALUES = ['high', 'middle', 'low'] as const;
+
+export const fillingBandSchema = z.enum(FILLING_BAND_VALUES);
+
+/**
+ * A share of lessons filled (task 11.57): the lessons complete out of the lessons held, and the
+ * whole percent and band of `journalFilling` of `packages/calc`; none when nothing was held.
+ */
+export const fillingSchema = z.object({
+  complete: z.int().min(0),
+  held: z.int().min(0),
+  percent: z.int().min(0).max(100).nullable(),
+  band: fillingBandSchema.nullable(),
+});
+
+export type Filling = z.infer<typeof fillingSchema>;
+
+/** Lessons complete out of held on one day (task 11.57, the day view). */
+export const disciplineDaySchema = z.object({
+  date: schoolDateSchema,
+  complete: z.int().min(0),
+  held: z.int().min(1),
+});
+
+export type DisciplineDay = z.infer<typeof disciplineDaySchema>;
+
 export const disciplineRowSchema = z.object({
   teacher: z.object({ id: z.uuid(), name: z.string() }),
+  /** The department of most of the teacher's lessons of the range; ties by its position. */
+  departmentId: z.uuid().nullable(),
+  /** `held` and `complete` of the range, up to yesterday (`08`, Journal discipline: Filled). */
+  filled: fillingSchema,
+  /** Each day of the range before today with a lesson counted for the teacher. */
+  days: z.array(disciplineDaySchema),
+  /** The lessons held today, when the range reaches today: in no other figure. */
+  today: z.object({ complete: z.int().min(0), held: z.int().min(1) }).nullable(),
   held: z.int().min(0),
   notStarted: z.int().min(0),
   inProgress: z.int().min(0),
@@ -164,6 +199,26 @@ export const disciplineSchema = z.object({
     z.object({ id: z.uuid(), names: z.object({ uz: z.string(), ru: z.string(), en: z.string() }) }),
   ),
   teachers: z.array(disciplineRowSchema),
+  /**
+   * The figures above the table (task 11.57): every lesson of the range the reader reads, up to
+   * yesterday; the teachers per band; the lessons not complete by status.
+   */
+  totals: z.object({
+    filled: fillingSchema,
+    inProgress: z.int().min(0),
+    notStarted: z.int().min(0),
+    lockedIncomplete: z.int().min(0),
+    teachers: z.object({ high: z.int().min(0), middle: z.int().min(0), low: z.int().min(0) }),
+  }),
+  /** Today's lessons complete out of held so far, when the range reaches today. */
+  today: z
+    .object({ date: schoolDateSchema, complete: z.int().min(0), held: z.int().min(0) })
+    .nullable(),
+  /**
+   * The school days of the range (`08`, Journal discipline: Days): the days the branch works, and
+   * another day only when it holds a lesson counted for a teacher; up to today.
+   */
+  schoolDays: z.array(schoolDateSchema),
   /** Task 9.3b-1: the prepared lesson facts the counts were read from. */
   prepared: preparedStampSchema,
 });

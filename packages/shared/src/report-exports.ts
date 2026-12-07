@@ -55,6 +55,8 @@ export interface ReportExportTexts {
     readonly worksMissing: string;
     readonly unplanned: string;
     readonly lateEntries: string;
+    /** Task 11.57: the share of lessons filled. */
+    readonly filled: string;
     readonly lessons: string;
     readonly planned: string;
     readonly elsewhere: string;
@@ -135,6 +137,7 @@ const en: ReportExportTexts = {
     worksMissing: 'Works with scores missing',
     unplanned: 'Unplanned works',
     lateEntries: 'Entries after the edit period',
+    filled: 'Filled, %',
     lessons: 'Lessons this week',
     planned: 'Planned load',
     elsewhere: 'Other branches',
@@ -214,6 +217,7 @@ const ru: ReportExportTexts = {
     worksMissing: 'Работы без баллов',
     unplanned: 'Незапланированные работы',
     lateEntries: 'Записи после срока',
+    filled: 'Заполнено, %',
     lessons: 'Уроков за неделю',
     planned: 'Плановая нагрузка',
     elsewhere: 'Другие филиалы',
@@ -293,6 +297,7 @@ const uz: ReportExportTexts = {
     worksMissing: 'Ballari yoʻq ishlar',
     unplanned: 'Rejadan tashqari ishlar',
     lateEntries: 'Muddatdan keyingi yozuvlar',
+    filled: 'Toʻldirilgan, %',
     lessons: 'Haftadagi darslar',
     planned: 'Rejadagi yuklama',
     elsewhere: 'Boshqa filiallar',

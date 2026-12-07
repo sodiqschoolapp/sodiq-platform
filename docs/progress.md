@@ -2,6 +2,38 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 7 December 2026: "Not in this group" from the journal and the Roster reports page (task 11.56)
+
+- Built in the owner's session (branch `claude/eager-carson-d44wgr`), from the owner's request in chat ("beside Comment put one more feature like three dots … 'Not in this group' … optional message … In admin panel we recieve those"), then "vertical three dots", the wording, the area and the migration approved.
+- Spec: `07` (Entering data: Not in this group), `05` (Roster reports), `10` (Notifications to staff), `02`; `docs/spec-changes.md`, 7 December 2026.
+- Database: `roster_reports` (0213): the branch filter, the moments from `app.now`, one open report per student and journal, the message 1 to 500 characters or none, no delete, what was sent never changed, the student moved only by a merge; the lesson's date and start copied onto the report, and its lesson reference emptied when a forced delete removes the lesson (the report stays).
+- Permission: the area `roster_reports` (view and edit: Super Admin, Academic Vice Principal, Senior Head Teacher, Head Teacher, own subjects; create: Super Admin, Academic Vice Principal, Teacher, Tutor and so the Class teacher), approved by the owner in chat.
+- API (`journal/roster-reports.*`): send from a lesson the reader may enter (also after the edit period), the open reports of a journal, the list, one report, handled and new; each change audited in its transaction; the assistant's lines of the five routes (`assistant/lines/journal.ts`); `roster.reported` notifies the Academic Vice Principal and the subject's Head Teachers and Senior Head Teacher, never the sender; `canReport` on each lesson of the grid; the merge carries the reports; a student with a report counts as one with data and is never deleted; the personal data report lists them.
+- Web: the ⋮ (`MoreVertIcon`) beside the comment button in lesson mode and in the grid's name column, its dialog, "Reported" under the name (`roster-report.tsx`); the page `/groups/roster-reports` with its panel and the handled mark (`roster-reports-page.tsx`), linked from Groups and Classes; the section of the personal data report; the audit record type; the texts in three languages; the assistant's map; the handbook (`04-classes-and-groups.md`, `06-journal.md`).
+- Tests: `roster-reports.test.ts` (16: the Tutor and Class teacher, the acting teacher, a substitute and an orphan lesson after the edit period, the Super Admin who teaches, `canReport`, the refusals, a send at the same moment) and `roster-reports.database.test.ts` (8) of the API, `forced-deletes.test.ts` (+1), the merge (a report on each record of the 404 test), status, notice and route lists; `roster-reports-page.test.tsx` (9), `journal-page.test.tsx` (+4, the grid), `lesson-mode.test.tsx` (+5), `personal-data-report-page.test.tsx` (+2).
+- Browser: checked at 375 px (lesson mode) and 1440 px (the grid and the page) with Playwright against a stubbed API. Not done: a browser test (`e2e/`) on the seeded database; the seed has no lesson whose reader may report and no roster report. Left for a later task.
+- Decided without the owner: in `docs/decisions.md` (7 December 2026, task 11.56) and on issue #42; two are **Look first** (the open reports of a journal read under the journal's view area; the lesson-mode test of extra buttons now leaves out the ⋮).
+
+The next sessions must know:
+
+- A migrator insert into `roster_reports` needs `app.now` set in its transaction, or the trigger refuses it (`roster_reports_moment`).
+- The roster queries sit under the journal's key (`[..., 'roster', ...]`); a write calls `invalidateRoster`.
+
+## 7 December 2026: Journal discipline, the share filled and the days of a week (task 11.57)
+
+- Built in the owner's session (branch `claude/eager-carson-d44wgr`), from the owner's request and answers in chat ("we really struggle which teachers are filling their lessons fully, how much percent …"; the share up to yesterday, since the edit period is about 30 days on purpose; layout A with the day squares of C on the design canvas "Jurnal intizomi: layout options").
+- Spec: `08` (Reports row; the new section Journal discipline); `docs/spec-changes.md`, 7 December 2026.
+- `packages/calc`: `journalFilling` (the share as an exact fraction, rounded once half up, its band); `CALC_VERSION` 11 (owner's approval of stop list item 4 in chat).
+- API: the discipline answer holds each teacher's share, department, days and today's lessons, the totals (share, teachers per band, lessons by status), today's lessons and the school days; a lesson held today is in no figure of the range; the items route reads today's lessons with `today=true`; the Excel file has the share column. No migration, no permission change.
+- Web: the page rebuilt (`discipline-page.tsx`): the 7 days before today by default with "Last 7 days" and "Last 30 days", the figures above the table, the list by share with place, bar, complete out of held, what is missing as links and late entries, "All columns", and the Kunlar view (a week of squares, its arrows, a square opening the day's lessons); the texts in three languages; the assistant's map; the handbook (`06-journal.md`).
+- Tests: `journal-filling.test.ts` (6, with fast-check), `version.test.ts`, `closing.test.ts`, `discipline-report.test.ts` and `lesson-status.test.ts` of the API (today apart, totals, days, export); `lesson-status-pages.test.tsx` (+4: order and ranks, figures, a missing count, All columns, the default range, the week and today's square), `reports-pages.test.tsx`.
+- Browser: checked at 1440 px in Uzbek and English with Playwright against a stubbed API (both views, the week holding today). Not done: a browser test on the seeded database; the seed has no branch with lessons of past days in several statuses for a reader of the report.
+- Decided without the owner: in `docs/decisions.md` (7 December 2026, task 11.57) and on issue #42. One is **Look first**: the home page test of the Academic Vice Principal now reads today's lessons apart from the range (`08`), found by CI on pull request #467.
+
+The next sessions must know:
+
+- A figure of a report that compares people over days counts a lesson from the day after it was held; today's lessons are shown apart.
+
 ## 7 December 2026: the Speed run's filler within PostgreSQL's lock table (task 11.55)
 
 - Built in the owner's session. The Speed run of 6 December 2026 (run 47714415114) stopped in its build phase: "out of shared memory" at the advisory lock of `journal_cells_classwork_absent` (0208, task 11.43), which takes one lock per student and lesson written with an absence or a classwork, held to the commit. The filler wrote a triple branch's whole day (about 12,000 pairs) in one transaction, three branches at once, past the lock table of the workflow's database (64 × 100 entries).

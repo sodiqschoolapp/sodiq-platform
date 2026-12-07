@@ -962,6 +962,23 @@ export const PERMISSIONS = freezeTable({
     tutor: ['view'],
   }),
   /**
+   * Reports that a student is not in a group or class (task 11.56; `07`, Entering data: Not in
+   * this group; `05`, Roster reports; approved by the owner in chat on 7 December 2026, stop-list
+   * item 5). `create`: whoever may enter the lesson sends one (the Teacher, the Tutor and so the
+   * Class teacher, and the Academic Vice Principal and the Super Admin of a lesson they teach;
+   * the lesson's scope decided in the route). `view` and `edit` (the handled mark): the Super
+   * Admin and the Academic Vice Principal every report of the branch, the Head Teacher and the
+   * Senior Head Teacher those of own subjects (decided in the route). A new area for new routes.
+   */
+  roster_reports: rows({
+    super_admin: ['view', 'create', 'edit'],
+    academic_vice_principal: ['view', 'create', 'edit'],
+    senior_head_teacher: ['view', 'edit'],
+    head_teacher: ['view', 'edit'],
+    teacher: ['create'],
+    tutor: ['create'],
+  }),
+  /**
    * The branch summary of the Principal's and the Super Admin's home (task 9.4b, plan decision
    * 1, Look first): `08`, Home pages by role, "Branch summary: students, staff, attendance today,
    * results by grade". Counts and means only, no names. A new area for a new route.

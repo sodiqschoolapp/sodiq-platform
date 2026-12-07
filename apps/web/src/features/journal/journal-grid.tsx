@@ -47,6 +47,7 @@ import { SaveSign } from './cell-saves';
 import type { CommentCell, CommentsInput } from './comment-dialog';
 import { ratingEntryOf, useEntryText, type RatingInput } from './rating-entry';
 import { StudentPhotoCell } from './student-photo';
+import { ReportedMark, RosterMenu, type RosterInput } from './roster-report';
 import { workKey, type WorksEntry } from './works-entry';
 import { CodedName } from '@/components/coded-name';
 
@@ -501,6 +502,11 @@ interface GridProps {
   readonly rating?: RatingInput | undefined;
   /** Comments (task 8.2): a marker on a cell with one, and the dialog at `KeyC`. */
   readonly comments?: CommentsInput | undefined;
+  /**
+   * Task 11.56: the ⋮ menu of the name with "Not in this group", sent from the latest lesson of
+   * the quarter the reader may report from, and "Reported" beside the name.
+   */
+  readonly roster?: RosterInput | undefined;
   /** Full screen: the grid fills the height its parent gives it (a column of flex). */
   readonly fill?: boolean;
   /** The columns the person hid with the column chooser (owner, 27 October 2026). */
@@ -603,6 +609,7 @@ export function JournalGridView({
   onRefusedNumber,
   rating,
   comments,
+  roster,
   fill = false,
   hidden = NONE_HIDDEN,
 }: GridProps): React.JSX.Element {
@@ -654,6 +661,18 @@ export function JournalGridView({
     return shown;
   }, [members, folded, foldedCount, foldedOpen, exempt, exemptOpen]);
 
+  // Task 11.56: for each student, the latest lesson of the quarter the reader may report from
+  // (held, theirs) whose cell is open to the student (a member on its date); none, no ⋮.
+  const reportFrom = useCallback(
+    (student: JournalStudent): string | null => {
+      for (let index = grid.lessons.length - 1; index >= 0; index -= 1) {
+        const lesson = grid.lessons[index];
+        if (lesson?.canReport === true && student.cells[index]?.closed === false) return lesson.id;
+      }
+      return null;
+    },
+    [grid.lessons],
+  );
   const columnDefs = useMemo((): (ColDef<GridRow> | ColGroupDef<GridRow>)[] => {
     // Task 8.5: an exemption as the teacher reads it: kind and dates (the category for the Tutor).
     const exemptionText = (one: JournalStudent['exemptions'][number]): string =>
@@ -723,32 +742,48 @@ export function JournalGridView({
             (one) => one.slots === null && dayAfter(one.endDate) === grid.today,
           );
           return (
-            <span>
-              {[row.student.lastName, row.student.firstName].join(' ')}
-              {row.student.exemptions.length > 0 && (
-                <span className="ml-1 text-xs text-muted-foreground" data-exemption="true">
-                  {row.student.exemptions.map((one) => exemptionText(one)).join('; ')}
-                </span>
-              )}
-              {back && (
-                <span className="ml-1 text-xs text-info" data-back="true">
-                  {t('journal.grid.backFromExemption')}
-                </span>
-              )}
-              {/* Task 8.6 (edge/calculation): the labels of the folded section. */}
-              {row.student.folded && row.student.atLeaving !== null && (
-                <span className="ml-1 text-xs text-muted-foreground" data-at-leaving="true">
-                  {t('journal.grid.resultAtLeaving', {
-                    date: schoolDateText(row.student.atLeaving, language, false),
-                  })}
-                </span>
-              )}
-              {row.student.folded && row.student.leftSubjectOn !== null && (
-                <span className="ml-1 text-xs text-muted-foreground" data-left-subject="true">
-                  {t('journal.grid.leftSubjectOn', {
-                    date: schoolDateText(row.student.leftSubjectOn, language, false),
-                  })}
-                </span>
+            <span className="flex items-center gap-1">
+              <span className="min-w-0 flex-1 truncate">
+                {[row.student.lastName, row.student.firstName].join(' ')}
+                {row.student.exemptions.length > 0 && (
+                  <span className="ml-1 text-xs text-muted-foreground" data-exemption="true">
+                    {row.student.exemptions.map((one) => exemptionText(one)).join('; ')}
+                  </span>
+                )}
+                {back && (
+                  <span className="ml-1 text-xs text-info" data-back="true">
+                    {t('journal.grid.backFromExemption')}
+                  </span>
+                )}
+                {/* Task 8.6 (edge/calculation): the labels of the folded section. */}
+                {row.student.folded && row.student.atLeaving !== null && (
+                  <span className="ml-1 text-xs text-muted-foreground" data-at-leaving="true">
+                    {t('journal.grid.resultAtLeaving', {
+                      date: schoolDateText(row.student.atLeaving, language, false),
+                    })}
+                  </span>
+                )}
+                {row.student.folded && row.student.leftSubjectOn !== null && (
+                  <span className="ml-1 text-xs text-muted-foreground" data-left-subject="true">
+                    {t('journal.grid.leftSubjectOn', {
+                      date: schoolDateText(row.student.leftSubjectOn, language, false),
+                    })}
+                  </span>
+                )}
+                {roster !== undefined && (
+                  <span className="ml-1">
+                    <ReportedMark roster={roster} studentId={row.student.id} />
+                  </span>
+                )}
+              </span>
+              {/* Task 11.56: a student folded as left or moved is not reported from here. */}
+              {!row.student.folded && (
+                <RosterMenu
+                  compact
+                  roster={roster}
+                  student={row.student}
+                  lessonId={reportFrom(row.student)}
+                />
               )}
             </span>
           );
@@ -1472,6 +1507,8 @@ export function JournalGridView({
     rating,
     marked,
     entryText,
+    roster,
+    reportFrom,
   ]);
 
   // New column definitions make the grid stop an edit and drop what is typed in it. A save

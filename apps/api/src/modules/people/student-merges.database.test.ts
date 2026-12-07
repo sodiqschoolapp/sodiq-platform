@@ -64,6 +64,8 @@ const MERGE_DOES: Readonly<
   student_merges: 'follows',
   // Task 11.53: the notes on a student go to the kept record, in the branch they were written in.
   student_notes: 'carried',
+  // Task 11.56: the roster reports go to the kept record, in their branch.
+  roster_reports: 'carried',
   student_moves: 'carried',
   student_relatives: 'carried',
   student_statuses: 'carried',

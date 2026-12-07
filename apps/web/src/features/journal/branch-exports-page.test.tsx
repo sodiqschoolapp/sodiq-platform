@@ -176,6 +176,7 @@ const SUPPORT: JournalSupport = {
         canEnter: false,
         works: [],
         canEnterWorks: false,
+        canReport: false,
         planItem: true,
         number: 7,
         topic: null,

@@ -274,6 +274,15 @@ const LABELS: Record<string, Record<string, ParseKeys>> = {
     visibility: 'journal.comments.visibility',
     archived: 'people.studentComments.archivedField',
   },
+  // Task 11.56: a report that a student is not in a group or class, and its handled mark.
+  roster_report: {
+    studentId: 'journal.rosterReports.fields.student',
+    journalId: 'journal.rosterReports.fields.journal',
+    lessonId: 'journal.rosterReports.fields.lesson',
+    message: 'journal.rosterReports.fields.message',
+    handled: 'journal.rosterReports.fields.handled',
+    keptId: 'journal.rosterReports.fields.keptRecord',
+  },
   // Task 11.22: a file of a conversation, uploaded or downloaded.
   assistant_file: {
     kind: 'assistant.files.fields.kind',

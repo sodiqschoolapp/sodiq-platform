@@ -150,6 +150,7 @@ const journalLesson = (id: string): JournalLesson => ({
   month: '2026-10',
   canEnter: false,
   canEnterWorks: false,
+  canReport: false,
   planItem: true,
   number: 7,
   topic: 'Fractions',

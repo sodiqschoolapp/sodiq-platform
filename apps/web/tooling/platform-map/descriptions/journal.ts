@@ -38,18 +38,38 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'The list behind one count of a teacher on the journal discipline report: the lessons, or works and rating exam entries, with the date, the class and subject, and how many of the count each holds.',
   'features/journal/discipline-items-dialog.tsx#panel:journal.discipline.itemsTitle':
     'Lists what one count of a teacher stands for: each lesson or rating exam behind it, with its date and time, class or group, subject and count.',
+  'features/journal/discipline-page.tsx#button:journal.discipline.daySquare':
+    "Shows the teacher's lessons complete out of held on that day (all, some or none, by colour; today's without a colour and not counted) and opens that day's lessons of the teacher.",
+  'features/journal/discipline-page.tsx#button:journal.discipline.last7':
+    'Sets the range to the 7 days before today (the default) or the 30 days before today.',
+  'features/journal/discipline-page.tsx#button:journal.discipline.nextWeek':
+    'Shows the next week in the day view; off once the week holds today.',
+  'features/journal/discipline-page.tsx#button:journal.discipline.previousWeek':
+    'Shows the week before in the day view.',
+  'features/journal/discipline-page.tsx#column:journal.discipline.filled':
+    "Shows the teacher's share of lessons filled: lessons complete out of lessons held up to yesterday, as a whole percent with a bar in its band's colour (90% and over, 70% to 89%, under 70%).",
+  'features/journal/discipline-page.tsx#column:journal.discipline.lateEntries':
+    'Shows how many entries the teacher made after the edit period in the range; a number above zero opens them.',
+  'features/journal/discipline-page.tsx#column:journal.discipline.lessons':
+    'Shows the lessons complete out of the lessons held in the range, up to yesterday.',
+  'features/journal/discipline-page.tsx#column:journal.discipline.missing':
+    "Shows what is missing in the teacher's lessons: lessons with attendance not marked, with no topic, and works with scores missing, only the counts above zero; each opens its lessons.",
+  'features/journal/discipline-page.tsx#column:journal.discipline.rank':
+    "Shows the teacher's place by share filled, the lowest first; teachers at the same percent share a place, and a teacher with no lesson held before today has none.",
+  'features/journal/discipline-page.tsx#tab:journal.discipline.view':
+    'Switches between the list of teachers over the range and the day view, which shows a week of squares per teacher, moved a week at a time.',
   'features/journal/discipline-page.tsx#button:journal.discipline.showItems':
     'Opens the list of lessons or works behind this count of the teacher.',
   'features/journal/discipline-page.tsx#column:journal.discipline.teacher':
     "Shows the teacher whose lessons the counts of the row are about; the name opens the teacher's journals of the year on the Journals page.",
   'features/journal/discipline-page.tsx#column:journal.discipline.unplanned':
-    "Shows a count of the teacher's lessons in the range (held, nothing entered, in progress, complete, locked incomplete, no attendance, no topic, works missing scores, unplanned works, late entries); a count above zero opens its list.",
+    "Shown with All columns: a count of the teacher's lessons in the range (held, nothing entered, in progress, complete, locked incomplete, no attendance, no topic, works missing scores, unplanned works); a count above zero opens its list.",
   'features/journal/discipline-page.tsx#field:journal.discipline.department':
     'Limits the report to the teachers of one department, or shows all departments.',
   'features/journal/discipline-page.tsx#field:journal.discipline.from':
-    "Sets the first day of the range the counts cover; the range starts on this week's Monday by default.",
+    'Sets the first day of the range the counts cover; the range is the 7 days before today by default.',
   'features/journal/discipline-page.tsx#field:journal.discipline.to':
-    'Sets the last day of the range the counts cover; today by default.',
+    'Sets the last day of the range the counts cover; yesterday by default. Lessons held today are shown apart and counted in no figure.',
   'features/journal/edit-period.tsx#button:journal.locks.approve':
     'Sends the decision: approves the unlock for the chosen days, or, when Refuse is chosen, refuses it with the reason.',
   'features/journal/edit-period.tsx#button:journal.locks.back':
@@ -331,6 +351,36 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Goes back to today.',
   'features/journal/class-attendance-page.tsx#button:journal.classAttendance.cellLabel':
     "A 0 or 3 of a student: opens the card of the student's day, with the lessons the day's reason covers and the reason.",
+  'features/journal/roster-report.tsx#button:confirm.cancel':
+    'Closes the report without sending it; what was typed is kept for this student until the tab closes.',
+  'features/journal/roster-report.tsx#button:journal.rosterReports.menu':
+    'Opens the menu of the student’s row with "Not in this group" ("Not in this class" in a class journal).',
+  'features/journal/roster-report.tsx#button:journal.rosterReports.reported':
+    'The item "Not in this group", or "Reported" and switched off while a report on the student and journal is open; it opens the report.',
+  'features/journal/roster-report.tsx#button:journal.rosterReports.send':
+    'Sends the report that the student is not in this group or class to the Academic Vice Principal and the Head Teachers of the subject, the Senior Head Teacher included; it changes nothing in the journal.',
+  'features/journal/roster-report.tsx#field:journal.rosterReports.message':
+    'An optional message with the report, at most 500 characters.',
+  'features/journal/roster-report.tsx#panel:journal.rosterReports.notIn.class':
+    'The report that a student of the list is not in this group or class, sent from a lesson the reader teaches or owns (in the grid the latest such lesson where the student was in the list), also after the edit period, with an optional message.',
+  'features/journal/roster-reports-page.tsx#button:journal.rosterReports.markNew':
+    'Marks the report handled, which takes "Reported" off the journal row, or a handled report back as new.',
+  'features/journal/roster-reports-page.tsx#column:journal.rosterReports.fields.message':
+    'The message the teacher added, if any.',
+  'features/journal/roster-reports-page.tsx#column:journal.rosterReports.fields.student':
+    'The student reported as not in the group or class; opens the report.',
+  'features/journal/roster-reports-page.tsx#column:journal.rosterReports.lessonDate':
+    'The date of the lesson the report was sent from.',
+  'features/journal/roster-reports-page.tsx#column:journal.rosterReports.sentAt':
+    'When the report was sent.',
+  'features/journal/roster-reports-page.tsx#column:journal.rosterReports.sentBy':
+    'The teacher who sent the report.',
+  'features/journal/roster-reports-page.tsx#column:journal.rosterReports.state':
+    'Whether the report is open or handled.',
+  'features/journal/roster-reports-page.tsx#column:journal.rosterReports.subject':
+    'The subject of the journal the report was sent from.',
+  'features/journal/roster-reports-page.tsx#column:journal.rosterReports.unit':
+    'The class or group of the journal the report was sent from.',
   'features/journal/student-photo.tsx#button:journal.entry.close': 'Closes the photo.',
   'features/journal/student-photo.tsx#button:journal.grid.photoOpen':
     "Opens the student's photo larger in a dialog.",

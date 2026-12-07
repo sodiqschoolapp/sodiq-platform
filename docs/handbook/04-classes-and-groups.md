@@ -64,3 +64,37 @@ Head Teachers and Senior Head Teachers cannot exempt a student, and cannot creat
 - "A past date is only for the Academic Vice Principal or the Super Admin, in an open quarter."
 
 <!-- Sources: spec 05 (Group, Group sets), 04 (Movements, Excel import), 07 (Exemptions, Effect on totals), 02 (Head Teacher), edge/students-classes-groups (the rows of 29 November 2026); task 11.29, pull request #415 -->
+
+## Roster reports
+
+**What it is.** A teacher who finds a student in their journal who does not come to their group or class reports it from the journal (**Bu guruhda emas**, see the journal chapter). The reports come to the page **Roster reports** (**Roʻyxat xabarlari**), so the people who place students can put the lists right. A report changes nothing by itself.
+
+**Who can use it.**
+
+| Role | What the role may do | Where |
+| --- | --- | --- |
+| Super Admin | See every report; mark it handled or new | Every branch |
+| Academic Vice Principal | See every report; mark it handled or new | Own branch |
+| Senior Head Teacher | See the reports of own subjects; mark them handled or new | Own subjects, every branch |
+| Head Teacher | See the reports of own subjects; mark them handled or new | Own subjects, own branch |
+
+The Principal and the other roles do not open the page.
+
+**How it works.**
+
+1. Open Classes and groups → Classes or Groups, then **Roʻyxat xabarlari** at the top.
+2. The list shows the open reports first, newest first: the student, the class or group, the subject, the date of the lesson (with its time in the side panel), who sent it, when, the message, and the state. **Filtrlar** shows the open or the handled ones.
+3. Open a report by the student's name. The side panel shows every field, with links to the student's record and to the class or to the group's set.
+4. Put the list right on the group set's page or in the class, then press **Koʻrib chiqildi deb belgilash** (Mark handled). **Yangi deb belgilash** (Mark new) opens it again.
+
+**Rules.**
+
+- A new report notifies the Academic Vice Principal and the Head Teachers of the subject, the Senior Head Teacher included; never the person who sent it.
+- A student whose record moved to another branch since is shown as "Student now in another branch", without a link; the report can still be marked.
+- When a lesson is deleted by force, its reports stay, with the lesson's date and time.
+- A report is never deleted. Marking it handled or new is recorded in the audit log.
+- While a report on a student is open, the journal row shows **Xabar berilgan** (Reported) and nobody can send another one for that student in that journal. Once it is handled, the mark goes and a new report may be sent.
+- When two records of one student are merged, their reports go to the record that stays; if both had an open report in the same journal, the merged record's one is marked handled.
+- The reports are part of the student's personal data report.
+
+<!-- Sources: spec 05 (Roster reports), 07 (Entering data: Not in this group), 10 (Notifications to staff), 02; task 11.56 (owner, 7 December 2026) -->

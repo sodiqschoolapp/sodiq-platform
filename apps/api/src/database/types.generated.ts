@@ -2059,6 +2059,23 @@ export interface Rooms {
   type: string;
 }
 
+export interface RosterReports {
+  branch_id: string;
+  created_at: Generated<Timestamp>;
+  handled_at: Timestamp | null;
+  handled_by: string | null;
+  id: Generated<string>;
+  journal_id: string;
+  lesson_date: string;
+  lesson_id: string | null;
+  lesson_starts_at: Timestamp;
+  message: string | null;
+  sent_at: Timestamp;
+  sent_by: string;
+  sent_by_staff: string;
+  student_id: string;
+}
+
 export interface ScheduledRuns {
   branch_id: string;
   day: string;
@@ -2889,6 +2906,7 @@ export interface DB {
   retired_logins: RetiredLogins;
   room_closures: RoomClosures;
   rooms: Rooms;
+  roster_reports: RosterReports;
   scheduled_runs: ScheduledRuns;
   schema_migrations: SchemaMigrations;
   school_settings: SchoolSettings;

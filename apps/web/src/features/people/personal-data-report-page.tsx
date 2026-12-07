@@ -295,6 +295,7 @@ function StudentParts({ report, words }: { report: StudentReport; words: Words }
       <StudentJournal report={report} words={words} />
       <StudentPastMarks report={report} words={words} />
       <StudentNotes report={report} words={words} />
+      <StudentRosterReports report={report} words={words} />
     </>
   );
 }
@@ -1090,5 +1091,47 @@ export function PersonalDataReportPage({ kind, id }: { kind: PersonalDataKind; i
           document.body,
         )}
     </div>
+  );
+}
+
+/**
+ * Task 11.56 (`05`, Roster reports): the reports that the student is not in a group or class, in
+ * every branch, newest first, handled ones marked.
+ */
+function StudentRosterReports({ report, words }: { report: StudentReport; words: Words }) {
+  const { t, language } = words;
+  return (
+    <section className="grid gap-3">
+      <h3 className={SECTION_TITLE}>{t('people.report.rosterTitle')}</h3>
+      {report.rosterReports.length === 0 ? (
+        <p className="text-sm">{t('people.report.noRoster')}</p>
+      ) : (
+        <ol className="grid gap-2 text-sm" data-report="roster">
+          {report.rosterReports.map((one) => (
+            <li key={one.id} className="grid gap-0.5 break-inside-avoid" data-roster={one.id}>
+              <p className="font-semibold">
+                {[
+                  words.moment(one.sentAt),
+                  one.branch,
+                  one.unit,
+                  one.subject[isLanguage(language) ? language : 'uz'],
+                  t('people.report.rosterLesson', { date: words.date(one.lessonDate) }),
+                ]
+                  .concat(
+                    one.handledAt === null
+                      ? []
+                      : [t('people.report.rosterHandled', { moment: words.moment(one.handledAt) })],
+                  )
+                  .join(' · ')}
+              </p>
+              {one.message !== null && <p className="whitespace-pre-wrap">{one.message}</p>}
+              <p className="text-muted-foreground print:text-current">
+                {t('people.report.rosterBy', { name: words.text(one.sentBy) })}
+              </p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }

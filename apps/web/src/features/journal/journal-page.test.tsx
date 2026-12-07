@@ -146,6 +146,7 @@ const GRID: JournalGrid = {
         },
       ],
       canEnterWorks: false,
+      canReport: false,
       planItem: true,
       number: null,
       topic: null,
@@ -171,6 +172,7 @@ const GRID: JournalGrid = {
       canEnter: false,
       works: [],
       canEnterWorks: false,
+      canReport: false,
       planItem: true,
       number: null,
       topic: null,
@@ -195,6 +197,7 @@ const GRID: JournalGrid = {
       canEnter: false,
       works: [],
       canEnterWorks: false,
+      canReport: false,
       planItem: true,
       number: null,
       topic: null,
@@ -1549,5 +1552,176 @@ describe('the journal on a phone', () => {
     open(GRID);
     await screen.findByRole('radio', { name: en.journal.page.lessonMode });
     expect(document.querySelector('[data-journal-choose]')).toBeNull();
+  });
+});
+
+// Task 11.56 (`07`, Entering data: Not in this group): the ⋮ of the grid's name column.
+describe('"Not in this class" from the grid', () => {
+  beforeEach(() => {
+    showEveryJournalColumn();
+    setWindowWidth(1440);
+  });
+
+  const ROSTER = `GET /api/journal/journals/${JOURNAL}/roster-reports`;
+  const SEND = 'POST /api/journal/roster-reports';
+  // The reader enters the lesson of 20 October: they may report from it.
+  const REPORTING: JournalGrid = {
+    ...GRID,
+    lessons: GRID.lessons.map((one) => (one.id === uid(61) ? { ...one, canReport: true } : one)),
+  };
+
+  function openReporting(grid: JournalGrid, reported: () => string[] | null) {
+    const calls = fakeApi({
+      'GET /api/auth/session': () =>
+        json(sessionOf({ assignments: [{ role: 'teacher', branchId: NORTH.id }] })),
+      [GRID_ROUTE]: () => json(grid),
+      'GET /api/journal/journals': () => json(LIST),
+      [CONTACTS]: () => json(TUTOR_LINE),
+      [ROSTER]: () => {
+        const ids = reported();
+        return ids === null ? refusal('internal_error', 500) : json({ studentIds: ids });
+      },
+      [SEND]: (body) =>
+        json({
+          id: uid(900),
+          student: { id: uid(101), name: 'Zokirov Ali', uid: 'S-1' },
+          unit: UNIT,
+          subject: { id: SUBJECT.id, names: SUBJECT.names },
+          journalId: JOURNAL,
+          lesson: { id: uid(61), date: '2026-10-20', start: 480 },
+          sentBy: { staffId: uid(50), name: 'Karimova Aziza' },
+          sentAt: '2026-10-27T06:00:00.000Z',
+          message: (body as { message: string | null }).message,
+          handledAt: null,
+          handledBy: null,
+        }),
+    });
+    renderApp(`/journal/${JOURNAL}`, 'en');
+    return calls;
+  }
+
+  const menuOf = (studentId: string) =>
+    document.querySelector<HTMLElement>(
+      `[row-id="${studentId}"] [col-id="name"] [data-roster-menu="${studentId}"]`,
+    );
+
+  it('sends the report with its message from the lesson the reader enters, then marks the row "Reported"', async () => {
+    let reported = [uid(102)];
+    const calls = openReporting(REPORTING, () => reported);
+    await waitFor(() => {
+      expect(menuOf(uid(101))).not.toBeNull();
+    });
+    // A student folded as left or moved has no ⋮; one reported shows "Reported" and no item to send.
+    expect(menuOf(uid(103))).toBeNull();
+    await waitFor(() => {
+      expect(
+        document.querySelector(`[row-id="${uid(102)}"] [data-roster-reported]`)?.textContent,
+      ).toBe(en.journal.rosterReports.reported);
+    });
+    fireEvent.click(menuOf(uid(102)) as HTMLElement);
+    const done = await screen.findByRole('menuitem', { name: en.journal.rosterReports.reported });
+    expect(done.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.keyDown(done, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('menuitem')).toBeNull();
+    });
+
+    fireEvent.click(menuOf(uid(101)) as HTMLElement);
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: en.journal.rosterReports.notIn.class }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: en.journal.rosterReports.notIn.class,
+    });
+    expect(within(dialog).getByText('Zokirov Ali')).toBeTruthy();
+    fireEvent.change(
+      within(dialog).getByRole('textbox', { name: en.journal.rosterReports.message }),
+      {
+        target: { value: 'Moved to 7 Cambridge' },
+      },
+    );
+    reported = [uid(101), uid(102)];
+    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.rosterReports.send }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(calls.filter((call) => call.route === SEND).map((call) => call.body)).toEqual([
+      { lessonId: uid(61), studentId: uid(101), message: 'Moved to 7 Cambridge' },
+    ]);
+    await waitFor(() => {
+      expect(
+        document.querySelector(`[row-id="${uid(101)}"] [data-roster-reported]`),
+      ).not.toBeNull();
+    });
+  });
+
+  it('sends from the latest lesson the reader may report from where the student was a member, and shows no ⋮ where there is none', async () => {
+    const closed = cell(null, [], null, true);
+    const grid: JournalGrid = {
+      ...GRID,
+      lessons: GRID.lessons.map((one) =>
+        one.id === uid(60) || one.id === uid(61) ? { ...one, canReport: true } : one,
+      ),
+      students: GRID.students.map((one) =>
+        one.id === uid(101)
+          ? // Not a member on either lesson the reader may report from.
+            { ...one, cells: [closed, closed, cell(null)] }
+          : one.id === uid(102)
+            ? // Not a member on the 19th: the report goes from the 12th.
+              { ...one, cells: [cell(null), closed, cell(null)] }
+            : one,
+      ),
+    };
+    const calls = openReporting(grid, () => [uid(101)]);
+    await waitFor(() => {
+      expect(menuOf(uid(102))).not.toBeNull();
+    });
+    expect(menuOf(uid(101))).toBeNull();
+    // The marks are drawn before the menu is opened (the row is drawn again with them).
+    await waitFor(() => {
+      expect(
+        document.querySelector(`[row-id="${uid(101)}"] [data-roster-reported]`),
+      ).not.toBeNull();
+    });
+    fireEvent.click(menuOf(uid(102)) as HTMLElement);
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: en.journal.rosterReports.notIn.class }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: en.journal.rosterReports.notIn.class,
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.rosterReports.send }));
+    await waitFor(() => {
+      expect(calls.filter((call) => call.route === SEND).map((call) => call.body)).toEqual([
+        { lessonId: uid(60), studentId: uid(102), message: null },
+      ]);
+    });
+  });
+
+  it('shows no ⋮ where the reader may report from no lesson, and reads no reports', async () => {
+    const calls = openReporting(GRID, () => []);
+    await waitFor(() => {
+      expect(document.querySelector(`[row-id="${uid(101)}"] [col-id="name"]`)).not.toBeNull();
+    });
+    expect(document.querySelector('[data-roster-menu]')).toBeNull();
+    expect(calls.some((call) => call.route === ROSTER)).toBe(false);
+  });
+
+  it('says that the "Reported" marks could not be read, with a retry', async () => {
+    let fail = true;
+    openReporting(REPORTING, () => (fail ? null : [uid(101)]));
+    const notice = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-roster-failed]');
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    fail = false;
+    fireEvent.click(within(notice).getByRole('button', { name: en.problems.retry }));
+    await waitFor(() => {
+      expect(
+        document.querySelector(`[row-id="${uid(101)}"] [data-roster-reported]`),
+      ).not.toBeNull();
+    });
+    expect(document.querySelector('[data-roster-failed]')).toBeNull();
   });
 });

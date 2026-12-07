@@ -350,6 +350,10 @@ describe('the journal discipline report (task 9.3b-2)', () => {
           teachers: [
             {
               teacher: ITEMS.teacher,
+              departmentId: null,
+              filled: { complete: 1, held: 3, percent: 33, band: 'low' },
+              days: [],
+              today: null,
               held: 3,
               notStarted: 0,
               inProgress: 0,
@@ -362,6 +366,15 @@ describe('the journal discipline report (task 9.3b-2)', () => {
               lateEntries: 2,
             },
           ],
+          totals: {
+            filled: { complete: 1, held: 3, percent: 33, band: 'low' },
+            inProgress: 0,
+            notStarted: 0,
+            lockedIncomplete: 2,
+            teachers: { high: 0, middle: 0, low: 1 },
+          },
+          today: null,
+          schoolDays: [],
         }),
       'GET /api/journal/discipline/items': () => json(ITEMS),
       'POST /api/journal/discipline/export': file,

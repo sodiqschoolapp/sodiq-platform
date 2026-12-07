@@ -979,6 +979,15 @@ export const uz: Texts<'one' | 'other'> = {
     class_attendance_scope: 'Bu sizning sinfingiz emas. Oʻz sinflaringizdan birini tanlang.',
     student_comments_scope:
       'Bu oʻquvchi sizning sinfingizda emas. Oʻz sinfingiz oʻquvchisini tanlang.',
+    roster_report_scope:
+      'Oʻquvchi haqida faqat shu filialda oʻzingiz oʻtadigan yoki toʻldirish sizga topshirilgan darsdan xabar berish mumkin. Shunday darsni oching.',
+    roster_report_not_member:
+      'Bu oʻquvchi dars kuni bu sinf yoki guruhda boʻlmagan. Oʻquvchi roʻyxatda turgan darsni tanlang.',
+    roster_report_open:
+      'Bu oʻquvchi haqida allaqachon xabar berilgan. Xabar koʻrib chiqilmaguncha ochiq turadi.',
+    roster_report_state: 'Bu xabar hozirgina oʻzgartirildi. Roʻyxatni qayta oching.',
+    roster_report_subject:
+      'Bu xabar sizga tegishli boʻlmagan fan haqida. Oʻz fanlaringiz xabarini tanlang.',
     student_note_not_author:
       'Bu yozuvni faqat uni yozgan kishi tahrirlay oladi. Uni muallif, oʻquv ishlari boʻyicha direktor oʻrinbosari va super administrator arxivlashi yoki tiklashi mumkin.',
     student_note_changed: 'Yozuv hozirgina oʻzgartirildi. Uni qayta koʻrib, keyin oʻzgartiring.',
@@ -2004,6 +2013,11 @@ export const uz: Texts<'one' | 'other'> = {
       ResultsReportsController_export: 'Natijalar hisobotini eksport qilish',
       ResultsReportsController_mastery: 'Fanlarni oʻzlashtirish hisoboti',
       ResultsReportsController_table: 'Natijalar jadvali',
+      RosterReportsController_list: 'Roʻyxat xabarlarini oʻqish',
+      RosterReportsController_mark: 'Roʻyxat xabarini koʻrib chiqilgan yoki yangi deb belgilash',
+      RosterReportsController_one_op: 'Bitta roʻyxat xabarini oʻqish',
+      RosterReportsController_open: 'Jurnalning roʻyxat xabari bor oʻquvchilarini oʻqish',
+      RosterReportsController_send: 'Oʻquvchi guruh yoki sinfda emasligini xabar qilish',
       RoomClosuresController_create: 'Xonani yopish',
       RoomClosuresController_edit: 'Xona yopilishi sanalarini oʻzgartirish',
       RoomClosuresController_lessons: 'Yopilgan xonadagi darslar',
@@ -2242,6 +2256,7 @@ export const uz: Texts<'one' | 'other'> = {
       results_recalculation: 'Yopilgan natijalarni qayta hisoblash',
       results_reports: 'Natijalar hisobotlari',
       rooms: 'Binolar va xonalar',
+      roster_reports: 'Roʻyxat xabarlari',
       school_settings: 'Maktab sozlamalari',
       settings: 'Filial sozlamalari',
       staff: 'Xodimlar',
@@ -3924,6 +3939,11 @@ export const uz: Texts<'one' | 'other'> = {
       pastMarksTitle: 'Ishga tushishdan oldingi baholar',
       noPastMarks: 'Oʻtgan baholar yoʻq.',
       notesTitle: 'Oʻquvchi haqidagi yozuvlar',
+      rosterTitle: 'Xabarlar: guruh yoki sinfda emas',
+      noRoster: 'Xabar yoʻq.',
+      rosterLesson: '{{date}} darsi',
+      rosterHandled: 'koʻrib chiqilgan {{moment}}',
+      rosterBy: 'Yuborgan: {{name}}',
       noNotes: 'Yozuvlar yoʻq.',
       noteEdited: '{{moment}} tahrirlangan',
       noteBy: 'Muallif: {{name}}',
@@ -5728,6 +5748,7 @@ export const uz: Texts<'one' | 'other'> = {
       past_mark_upload: 'Oʻtgan baholar yuklamasi',
       assistant_file: 'Yordamchi fayli',
       student_note: 'Oʻquvchi haqidagi yozuv',
+      roster_report: 'Xabar: guruhda emas',
     },
     actions: {
       auth: {
@@ -6029,6 +6050,11 @@ export const uz: Texts<'one' | 'other'> = {
         export: 'Oʻquvchilar eksport qilindi',
         identity_shown: 'Oʻquvchi yozuvining yashirin maydonlari koʻrsatildi',
         personal_data_report: 'Oʻquvchining shaxsiy maʼlumotlar hisoboti tuzildi',
+      },
+      roster_report: {
+        send: 'Xabar yuborildi: oʻquvchi guruh yoki sinfda emas',
+        handled: 'Xabar koʻrib chiqilgan deb belgilandi',
+        reopened: 'Xabar yangi deb belgilandi',
       },
       student_note: {
         create: 'Oʻquvchi haqida yozuv qoʻshildi',
@@ -6762,6 +6788,10 @@ export const uz: Texts<'one' | 'other'> = {
           '{{unit}}, {{quarter}}-chorak uchun tayyorlangan tahrir soʻrovi hali yuborilmagan.',
         request_refused:
           '{{unit}}, {{quarter}}-chorak boʻyicha soʻrovingiz rad etildi: {{reason}}.',
+      },
+      roster: {
+        reported:
+          '{{sender}} xabar berdi: {{student}} {{unit}} tarkibida emas ({{date}} darsi). Xabar Roʻyxat xabarlari sahifasida.',
       },
       portal: {
         bot_claims_limit:
@@ -8706,6 +8736,43 @@ export const uz: Texts<'one' | 'other'> = {
     },
   },
   journal: {
+    // Task 11.56: "Not in this group" and the Roster reports page (`07`, `05`).
+    rosterReports: {
+      title: 'Roʻyxat xabarlari',
+      caption: 'Roʻyxat xabarlari',
+      menu: '{{name}}: boshqa amallar',
+      notIn: { class: 'Bu sinfda emas', group: 'Bu guruhda emas' },
+      reported: 'Xabar berilgan',
+      message: 'Xabar',
+      send: 'Yuborish',
+      fields: {
+        student: 'Oʻquvchi',
+        journal: 'Jurnal',
+        lesson: 'Dars',
+        message: 'Xabar',
+        handled: 'Koʻrib chiqilgan',
+        keptRecord: 'Qoladigan yozuv',
+      },
+      unit: 'Sinf yoki guruh',
+      unit_class: 'Sinf',
+      unit_group: 'Guruh',
+      subject: 'Fan',
+      lessonDate: 'Dars sanasi',
+      lessonAt: '{{date}}, {{time}}',
+      studentElsewhere: 'Oʻquvchi endi boshqa filialda',
+      sentBy: 'Yuborgan',
+      sentAt: 'Yuborilgan',
+      state: 'Holati',
+      state_open: 'Ochiq',
+      state_handled: 'Koʻrib chiqilgan',
+      handledBy: '{{name}} koʻrib chiqdi, {{moment}}',
+      markHandled: 'Koʻrib chiqildi deb belgilash',
+      markNew: 'Yangi deb belgilash',
+      rowName: '{{name}} haqida xabar, {{moment}}',
+      emptyTitle: 'Hali xabar yoʻq',
+      empty:
+        'Oʻqituvchilar jurnaldan «Bu guruhda emas» orqali yuborgan xabarlar shu yerda chiqadi.',
+    },
     // Task 11.50: the Class attendance page.
     classAttendance: {
       title: 'Sinf davomati',
@@ -9064,6 +9131,37 @@ export const uz: Texts<'one' | 'other'> = {
       unplanned: 'Rejadan tashqari ishlar',
       lateEntries: 'Muddatdan keyingi yozuvlar',
       empty: 'Bu kunlarda dars oʻtilmagan.',
+      rank: 'Oʻrin',
+      filled: 'Toʻldirish',
+      percent: '{{percent}}%',
+      noShare: 'Hali dars yoʻq',
+      lessons: 'Toʻldirilgan darslar',
+      ofHeld: '{{complete}} / {{held}}',
+      missing: 'Nima yetishmayapti',
+      missingAttendance: 'Davomat',
+      missingTopic: 'Mavzu',
+      missingScores: 'Ballar',
+      nothingMissing: 'Hammasi toʻldirilgan',
+      last7: 'Oxirgi 7 kun',
+      last30: 'Oxirgi 30 kun',
+      view: 'Koʻrinish',
+      viewList: 'Roʻyxat',
+      viewDays: 'Kunlar',
+      previousWeek: 'Oldingi hafta',
+      nextWeek: 'Keyingi hafta',
+      allColumns: 'Barcha ustunlar',
+      cardFilled: 'Kechagacha toʻldirish',
+      cardFilledLine_one: '{{count}} ta darsdan {{complete}} tasi toʻldirilgan',
+      cardFilledLine_other: '{{count}} ta darsdan {{complete}} tasi toʻldirilgan',
+      cardLow: '70% dan past oʻqituvchilar',
+      cardLowLine: '70–89%: {{middle}} · 90% va yuqori: {{high}}',
+      cardOpen: 'Toʻldirilmagan darslar',
+      cardToday: 'Bugun, hisobga kirmaydi',
+      cardTodayLine: 'Hozircha toʻldirilgan darslar',
+      daySquare: '{{date}}: {{held}} ta darsdan {{complete}} tasi toʻldirilgan',
+      todaySquare: 'Bugun, hozircha: {{held}} ta darsdan {{complete}} tasi toʻldirilgan',
+      itemsDayTitle: '{{teacher}}: {{date}} darslari',
+      legend: { all: 'Hammasi toʻldirilgan', some: 'Qisman', none: 'Hech biri' },
     },
     orphans: {
       title: 'Oʻqituvchisiz darslar',

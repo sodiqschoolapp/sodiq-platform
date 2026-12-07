@@ -33,23 +33,44 @@ export function DisciplineItemsDialog({
   range,
   teacher,
   column,
+  day,
   onClose,
 }: {
   range: { from: string; to: string; departmentId: string | null };
   teacher: { id: string; name: string };
   column: DisciplineColumn;
+  /**
+   * A square of the day view (task 11.57): the teacher's lessons of that day, and whether the day
+   * is today (its lessons are in no figure of the range and are read apart).
+   */
+  day?: { date: string; today: boolean } | undefined;
   onClose: () => void;
 }): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
   const { branchId } = useView();
   const items = useQuery(
-    disciplineItemsQuery(branchId, { ...range, teacherId: teacher.id, column }, true),
+    disciplineItemsQuery(
+      branchId,
+      {
+        ...range,
+        ...(day === undefined ? {} : { from: day.date, to: day.date, today: day.today }),
+        teacherId: teacher.id,
+        column,
+      },
+      true,
+    ),
   );
-  const title = t('journal.discipline.itemsTitle', {
-    teacher: teacher.name,
-    column: t(`journal.discipline.${column}`),
-  });
+  const title =
+    day === undefined
+      ? t('journal.discipline.itemsTitle', {
+          teacher: teacher.name,
+          column: t(`journal.discipline.${column}`),
+        })
+      : t('journal.discipline.itemsDayTitle', {
+          teacher: teacher.name,
+          date: schoolDateText(day.date, language, false),
+        });
   let content: React.ReactNode;
   if (items.isError) {
     content = <ErrorState error={items.error} onRetry={() => void items.refetch()} />;

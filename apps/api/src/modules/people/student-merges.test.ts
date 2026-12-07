@@ -168,6 +168,8 @@ describe('the merge of two student records', () => {
       t.database.migrator.selectFrom('student_absence_reasons').selectAll().orderBy('id').execute(),
       // Task 11.53: the notes on a student a merge carries.
       t.database.migrator.selectFrom('student_notes').selectAll().orderBy('id').execute(),
+      // Task 11.56: the roster reports a merge carries.
+      t.database.migrator.selectFrom('roster_reports').selectAll().orderBy('id').execute(),
       // Task 8.5: the exemptions and what names the student beside them (review finding 5).
       t.database.migrator.selectFrom('exemptions').selectAll().orderBy('id').execute(),
       t.database.migrator.selectFrom('exemption_clears').selectAll().orderBy('id').execute(),
@@ -213,6 +215,61 @@ describe('the merge of two student records', () => {
         })
         .execute();
     });
+
+  /**
+   * A roster report on the student (task 11.56), sent from a lesson of a class of the branch, as
+   * the route writes it (the moments from the clock); answers the report.
+   */
+  async function rosterReportOf(branch: string, studentId: string): Promise<string> {
+    // The year of the lesson's date (an earlier one of the branch may be closed).
+    const year = await t.database.migrator
+      .selectFrom('academic_years')
+      .select('id')
+      .where('branch_id', '=', branch)
+      .where('start_date', '<=', '2026-10-12')
+      .where('end_date', '>=', '2026-10-12')
+      .executeTakeFirstOrThrow();
+    const classId = await classes.schoolClass(branch, year.id, { grade: 7 });
+    const cells = await CellsKit.create(t.database.migrator);
+    const lesson = await cells.lesson(branch, year.id, classId, '2026-10-12');
+    const journal = await t.database.migrator
+      .insertInto('journals')
+      .values({
+        branch_id: branch,
+        academic_year_id: year.id,
+        class_id: classId,
+        group_id: null,
+        subject_id: cells.subject,
+        runs: '{[2026-09-01,)}',
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    const sender = await classes.person(branch, ['uz']);
+    return t.database.migrator.transaction().execute(async (transaction) => {
+      await sql`select set_config('app.now', ${t.clock.now().toISOString()}, true)`.execute(
+        transaction,
+      );
+      return (
+        await transaction
+          .insertInto('roster_reports')
+          .values({
+            branch_id: branch,
+            student_id: studentId,
+            journal_id: journal.id,
+            lesson_id: lesson,
+            // Copied by the trigger from the lesson.
+            lesson_date: '2020-01-01',
+            lesson_starts_at: new Date('2020-01-01T00:00:00Z'),
+            sent_by: sender.accountId,
+            sent_by_staff: sender.staffId,
+            message: 'Studies in another class',
+            sent_at: t.clock.now(),
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow()
+      ).id;
+    });
+  }
 
   let pastCount = 0;
 
@@ -1312,6 +1369,101 @@ describe('the merge of two student records', () => {
     expect(after).toEqual(before.map((row) => ({ ...row, student_id: kept.id })));
   });
 
+  // Task 11.56 (`05`, Roster reports): the reports go to the kept record; one report is open per
+  // student and journal, so the merged record's open report on a journal where the kept record
+  // has one open is marked handled by the person of the merge, with an entry of its own.
+  it('carries the roster reports to the kept record, and marks handled an open one that the kept record also has open', async () => {
+    const east = await insertBranch(t.database.migrator, 'East roster');
+    const eastYear = await classes.year(east);
+    const classId = await classes.schoolClass(east, eastYear, { grade: 7 });
+    const kept = await pupil({ branch: east, classId, from: '2026-09-02' });
+    const twice = await pupil({ branch: east, classId, from: '2026-09-10' });
+    const sender = await classes.person(east, ['uz']);
+    // Two kits: two subjects, so two journals of the class.
+    const journalOf = async (cells: CellsKit) => {
+      const lesson = await cells.lesson(east, eastYear, classId, '2026-10-12');
+      const subject = (
+        await t.database.migrator
+          .selectFrom('lessons')
+          .select('subject_id')
+          .where('id', '=', lesson)
+          .executeTakeFirstOrThrow()
+      ).subject_id;
+      const journal =
+        (
+          await t.database.migrator
+            .selectFrom('journals')
+            .select('id')
+            .where('class_id', '=', classId)
+            .where('subject_id', '=', subject)
+            .executeTakeFirst()
+        )?.id ??
+        (
+          await t.database.migrator
+            .insertInto('journals')
+            .values({
+              branch_id: east,
+              academic_year_id: eastYear,
+              class_id: classId,
+              group_id: null,
+              subject_id: subject,
+              runs: '{[2026-09-01,)}',
+            })
+            .returning('id')
+            .executeTakeFirstOrThrow()
+        ).id;
+      return { lesson, journal };
+    };
+    const shared = await journalOf(await CellsKit.create(t.database.migrator));
+    const own = await journalOf(await CellsKit.create(t.database.migrator));
+    const report = (studentId: string, at: { lesson: string; journal: string }) =>
+      t.database.migrator.transaction().execute(async (transaction) => {
+        await sql`select set_config('app.now', ${t.clock.now().toISOString()}, true)`.execute(
+          transaction,
+        );
+        return (
+          await transaction
+            .insertInto('roster_reports')
+            .values({
+              branch_id: east,
+              student_id: studentId,
+              journal_id: at.journal,
+              lesson_id: at.lesson,
+              // Copied by the trigger from the lesson.
+              lesson_date: '2020-01-01',
+              lesson_starts_at: new Date('2020-01-01T00:00:00Z'),
+              sent_by: sender.accountId,
+              sent_by_staff: sender.staffId,
+              message: null,
+              sent_at: t.clock.now(),
+            })
+            .returning('id')
+            .executeTakeFirstOrThrow()
+        ).id;
+      });
+    const keptOpen = await report(kept.id, shared);
+    const clash = await report(twice.id, shared);
+    const carried = await report(twice.id, own);
+    merged(await merge(kept.id, twice.uid, east));
+    const after = await t.database.migrator
+      .selectFrom('roster_reports')
+      .select(['id', 'student_id', 'handled_at', 'handled_by'])
+      .where('id', 'in', [keptOpen, clash, carried])
+      .execute();
+    const byId = new Map(after.map((row) => [row.id, row]));
+    expect(byId.get(keptOpen)).toMatchObject({ student_id: kept.id, handled_at: null });
+    expect(byId.get(carried)).toMatchObject({ student_id: kept.id, handled_at: null });
+    expect(byId.get(clash)).toMatchObject({ student_id: kept.id });
+    expect(byId.get(clash)?.handled_at).not.toBeNull();
+    expect(byId.get(clash)?.handled_by).not.toBeNull();
+    const entries = await t.entries('roster_report.handled', clash);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      branch_id: east,
+      new_value: { studentId: twice.id, handled: true, keptId: kept.id },
+    });
+  });
+
   describe('reasons of absence (task 6.3, correction 2)', () => {
     const reason = reasonOf;
 
@@ -2087,6 +2239,9 @@ describe('the merge of two student records', () => {
       // Task 11.26: past marks on each record, which a merge would carry.
       await pastMarks(t.south, south.id);
       await pastMarks(t.north, north.id, { date: '2026-09-08' });
+      // Task 11.56: a roster report on each record, which a merge would carry.
+      await rosterReportOf(t.south, south.id);
+      await rosterReportOf(t.north, north.id);
       const before = await rowsOf();
       for (const id of [south.id, UNKNOWN]) {
         refusedWith(await preview(id, north.uid), 404, 'not_found');

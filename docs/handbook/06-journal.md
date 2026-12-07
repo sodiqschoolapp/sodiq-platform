@@ -194,9 +194,9 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 
 ## Journal discipline
 
-<!-- Sources: spec 07 (Lesson status), 08 (Journal discipline), edge/journal (the Head Tutor sees the Tutors' journal discipline); task 8.7, decisions 1, 6 and 14 with review correction 1 -->
+<!-- Sources: spec 07 (Lesson status), 08 (Journal discipline), edge/journal (the Head Tutor sees the Tutors' journal discipline); task 8.7, decisions 1, 6 and 14 with review correction 1; task 11.57 (owner, 7 December 2026) -->
 
-**What it is.** The counts of each teacher over a date range: lessons held, not started, in progress, complete and locked incomplete, lessons with attendance not marked, lessons with no topic, works with scores missing, unplanned works, and entries made after the edit period.
+**What it is.** Which teachers fill their journals, how much, and what is missing. Each teacher's **share filled** is the lessons complete out of the lessons held, up to yesterday, as a whole percent. Behind it are the counts of each teacher over a date range: lessons held, not started, in progress, complete and locked incomplete, lessons with attendance not marked, lessons with no topic, works with scores missing, unplanned works, and entries made after the edit period.
 
 **Who can use it.**
 
@@ -207,14 +207,21 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 | Senior Head Teacher | See the lessons of own subjects | Every branch |
 | Head Tutor | See the lessons of the Tutor subjects (Ma'naviyat soati and the Homework slot), read only | Own branch |
 
-**How it works.** Journal → **Journal discipline** (**Jurnal intizomi**). Choose the dates and, if wanted, a department. The table has one row per teacher. A teacher's name opens the Journals page with that teacher's journals of the year.
+**How it works.** Journal → **Journal discipline** (**Jurnal intizomi**). The page opens on the 7 days before today; **Oxirgi 7 kun**, **Oxirgi 30 kun** or the two dates choose another range, and **Filtrlar** a department.
+
+1. Above the table: the share filled of all the lessons you read (the branch, or your subjects), the number of teachers under 70% with those at 70% to 89% and at 90% or over, the lessons not complete by status, and, when the range reaches today, today's lessons complete so far.
+2. **Roʻyxat** (List): one row per teacher, the lowest share first, with the place, the department, the share with a bar (green at 90% and over, amber 70% to 89%, red under 70%; the percent is always written), the lessons complete out of held, what is missing (**Davomat**, **Mavzu**, **Ballar**, only the counts above zero) and the late entries. Each number opens the lessons behind it. **Barcha ustunlar** adds every count. A column header turns the order round.
+3. **Kunlar** (Days): one week, moved with the arrows. Each school day is a square per teacher with the lessons complete out of held that day: green all, amber some, red none; empty when the teacher had no lesson. Today's square is white and not counted. A square opens that day's lessons.
+4. A teacher's name opens the Journals page with that teacher's journals of the year.
 
 **Rules.**
 
 - At most 92 days, inside one academic year.
+- A lesson counts from the day after it was held, whatever the edit period, so nobody is marked down on the day of the lesson. Lessons held today are shown apart and are in no other figure.
+- The share is worked out by the calculation module, rounded once; a branch's share counts its lessons, never a mean of teachers' percents. The Excel file has the share beside every count.
+- A teacher's department is the department of most of their lessons in the range.
 - The department filter takes the lessons of that department's subjects.
 - "Entries made after the edit period" counts the entries a teacher made under their own unlock. A correction by the Academic Vice Principal, an entry in an optional cell and an entry of an assigned orphan lesson do not count against anyone.
-- Not built yet: the report with prepared totals and its export (task 9.3b).
 
 ## Orphan lessons
 
@@ -304,6 +311,27 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 ### On the home page: absences without a reason
 
 The Tutor's and the Class teacher's home shows, under today's list, **Absences without a reason** (**Sababi yozilmagan yoʻqliklar**): the earlier days of the open quarter on which a student of your classes was absent or skipped a lesson and no reason is written yet, oldest first, five of them, each with **Write the reason**. **See them all** (**Hammasini koʻrish**) opens the Reasons tab. The section shows only when there is one; today's absences are in the list above it.
+
+## Not in this group
+
+<!-- Sources: spec 07 (Entering data: Not in this group), 05 (Roster reports); task 11.56 (owner, 7 December 2026) -->
+
+**What it is.** A way to tell the school that a student in your journal list is not in your group or class: for example a student who moved to another group but is still listed in yours. The report goes to the Academic Vice Principal and the Head Teachers of the subject, the Senior Head Teacher included (Classes and groups → **Roʻyxat xabarlari**). It changes nothing in the journal: the student stays in the list and is marked as usual until someone moves them.
+
+**Who can use it.** Whoever may enter the lesson as its teacher: its teacher, a substitute, the acting teacher, the Tutor or Class teacher in their own Ma'naviyat soati, and a teacher given the lesson to complete after its teacher left. The Academic Vice Principal and the Super Admin send it only from a lesson they teach themselves, not from one they correct. It can be sent also after the edit period.
+
+**How it works.**
+
+1. In lesson mode, or in the name column of the grid, press **⋮** beside the student's comment button.
+2. Choose **Bu guruhda emas** (Not in this group), or **Bu sinfda emas** (Not in this class) in a class journal.
+3. Write a message if you want (at most 500 characters), then **Yuborish** (Send). **Bekor qilish** closes the window; what you typed is kept until you close the tab.
+4. The row then shows **Xabar berilgan** (Reported) under the name, and the item is switched off until the report is handled.
+
+**Rules.**
+
+- In the grid the report is sent from the latest lesson of the quarter that you may report from and in which the student was in the list; a student with no such lesson has no ⋮.
+- A student who left or moved (folded at the bottom) and an exempt student in lesson mode have no ⋮.
+- One open report per student and journal. A second one is refused with "This student is reported already".
 
 ## Editing a lesson
 

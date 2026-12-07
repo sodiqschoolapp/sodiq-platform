@@ -618,6 +618,49 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Lists the groups of the branch by set (the groups of one subject joined by a shared class), with the students placed, not placed and exempt in no group, and opens the page of a set; \"All groups\" lists every group with subject, classes, language, students and teacher. Here one adds a group, edits or archives it."
   },
   {
+   "id": "page:/groups/roster-reports",
+   "path": "/groups/roster-reports",
+   "title": {
+    "uz": "Roʻyxat xabarlari",
+    "ru": "Сообщения о списках",
+    "en": "Roster reports"
+   },
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "params": {},
+   "search": {
+    "q": {
+     "kind": "text"
+    },
+    "sort": {
+     "kind": "text"
+    },
+    "f": {
+     "kind": "record",
+     "keys": {
+      "state": {
+       "kind": "enum",
+       "values": [
+        "handled",
+        "open"
+       ]
+      }
+     }
+    },
+    "open": {
+     "kind": "id"
+    }
+   },
+   "operations": [
+    "RosterReportsController_mark"
+   ],
+   "description": "Lists the reports teachers sent from the journal that a student is not in their group or class: student, class or group, subject, lesson date, sender, time and message, the open ones first. A report links to the student and the class or group set, and is marked handled or back to new."
+  },
+  {
    "id": "page:/groups/sets/$groupId",
    "path": "/groups/sets/$groupId",
    "title": {
@@ -821,6 +864,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     }
    },
    "operations": [
+    "RosterReportsController_send",
     "UnlocksController_decide",
     "UnlocksController_withdraw"
    ],
@@ -940,10 +984,25 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     },
     "department": {
      "kind": "id"
+    },
+    "view": {
+     "kind": "enum",
+     "values": [
+      "days"
+     ]
+    },
+    "week": {
+     "kind": "date"
+    },
+    "all": {
+     "kind": "enum",
+     "values": [
+      "1"
+     ]
     }
    },
    "operations": [],
-   "description": "Shows per teacher, for a date range and department, how journals were kept: lessons held, nothing entered, in progress, complete, locked incomplete, attendance not marked, no topic, missing scores and late entries. Each count opens what is counted; it exports to Excel."
+   "description": "Shows which teachers fill their journals and how much, for a date range (the 7 days before today by default) and department: the branch's share of lessons filled up to yesterday, the teachers under 70% and at 90% or over, the lessons not complete by status and today's lessons apart; then each teacher, lowest share first, with the share, lessons complete out of held, what is missing and late entries. A day view shows a week of squares per teacher. Each count opens what is counted; it exports to Excel with the share."
   },
   {
    "id": "page:/journal/exemptions",
@@ -4143,6 +4202,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -4235,6 +4295,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -4327,6 +4388,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -4419,6 +4481,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -4511,6 +4574,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -4603,6 +4667,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -4695,6 +4760,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -4787,6 +4853,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -4879,6 +4946,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -4971,6 +5039,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -5063,6 +5132,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -5153,6 +5223,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/classes",
     "/feedback-reports",
     "/groups",
+    "/groups/roster-reports",
     "/integration-keys",
     "/journal/class-attendance",
     "/people/parents",
@@ -5380,6 +5451,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -5468,6 +5540,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -13133,6 +13206,102 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Lists what one count of a teacher stands for: each lesson or rating exam behind it, with its date and time, class or group, subject and count."
   },
   {
+   "id": "features/journal/discipline-page.tsx#button:journal.discipline.daySquare",
+   "kind": "button",
+   "label": {
+    "uz": "…: … ta darsdan … tasi toʻldirilgan",
+    "ru": "…: заполнено … из …",
+    "en": "…: … of … complete"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the teacher's lessons complete out of held on that day (all, some or none, by colour; today's without a colour and not counted) and opens that day's lessons of the teacher."
+  },
+  {
+   "id": "features/journal/discipline-page.tsx#button:journal.discipline.last7",
+   "kind": "button",
+   "label": {
+    "uz": "Oxirgi 7 kun",
+    "ru": "Последние 7 дней",
+    "en": "Last 7 days"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Sets the range to the 7 days before today (the default) or the 30 days before today."
+  },
+  {
+   "id": "features/journal/discipline-page.tsx#button:journal.discipline.nextWeek",
+   "kind": "button",
+   "label": {
+    "uz": "Keyingi hafta",
+    "ru": "Следующая неделя",
+    "en": "Next week"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the next week in the day view; off once the week holds today."
+  },
+  {
+   "id": "features/journal/discipline-page.tsx#button:journal.discipline.previousWeek",
+   "kind": "button",
+   "label": {
+    "uz": "Oldingi hafta",
+    "ru": "Предыдущая неделя",
+    "en": "Previous week"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the week before in the day view."
+  },
+  {
    "id": "features/journal/discipline-page.tsx#button:journal.discipline.showItems",
    "kind": "button",
    "label": {
@@ -13155,6 +13324,126 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Opens the list of lessons or works behind this count of the teacher."
+  },
+  {
+   "id": "features/journal/discipline-page.tsx#column:journal.discipline.filled",
+   "kind": "column",
+   "label": {
+    "uz": "Toʻldirish",
+    "ru": "Заполнение",
+    "en": "Filled"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the teacher's share of lessons filled: lessons complete out of lessons held up to yesterday, as a whole percent with a bar in its band's colour (90% and over, 70% to 89%, under 70%)."
+  },
+  {
+   "id": "features/journal/discipline-page.tsx#column:journal.discipline.lateEntries",
+   "kind": "column",
+   "label": {
+    "uz": "Muddatdan keyingi yozuvlar",
+    "ru": "Записи после срока",
+    "en": "Entries after the edit period"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows how many entries the teacher made after the edit period in the range; a number above zero opens them."
+  },
+  {
+   "id": "features/journal/discipline-page.tsx#column:journal.discipline.lessons",
+   "kind": "column",
+   "label": {
+    "uz": "Toʻldirilgan darslar",
+    "ru": "Заполненные уроки",
+    "en": "Lessons complete"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the lessons complete out of the lessons held in the range, up to yesterday."
+  },
+  {
+   "id": "features/journal/discipline-page.tsx#column:journal.discipline.missing",
+   "kind": "column",
+   "label": {
+    "uz": "Nima yetishmayapti",
+    "ru": "Чего не хватает",
+    "en": "What is missing"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows what is missing in the teacher's lessons: lessons with attendance not marked, with no topic, and works with scores missing, only the counts above zero; each opens its lessons."
+  },
+  {
+   "id": "features/journal/discipline-page.tsx#column:journal.discipline.rank",
+   "kind": "column",
+   "label": {
+    "uz": "Oʻrin",
+    "ru": "Место",
+    "en": "Rank"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the teacher's place by share filled, the lowest first; teachers at the same percent share a place, and a teacher with no lesson held before today has none."
   },
   {
    "id": "features/journal/discipline-page.tsx#column:journal.discipline.teacher",
@@ -13202,7 +13491,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": "Shows a count of the teacher's lessons in the range (held, nothing entered, in progress, complete, locked incomplete, no attendance, no topic, works missing scores, unplanned works, late entries); a count above zero opens its list."
+   "description": "Shown with All columns: a count of the teacher's lessons in the range (held, nothing entered, in progress, complete, locked incomplete, no attendance, no topic, works missing scores, unplanned works); a count above zero opens its list."
   },
   {
    "id": "features/journal/discipline-page.tsx#field:journal.discipline.department",
@@ -13250,7 +13539,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": "Sets the first day of the range the counts cover; the range starts on this week's Monday by default."
+   "description": "Sets the first day of the range the counts cover; the range is the 7 days before today by default."
   },
   {
    "id": "features/journal/discipline-page.tsx#field:journal.discipline.to",
@@ -13274,7 +13563,31 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": "Sets the last day of the range the counts cover; today by default."
+   "description": "Sets the last day of the range the counts cover; yesterday by default. Lessons held today are shown apart and counted in no figure."
+  },
+  {
+   "id": "features/journal/discipline-page.tsx#tab:journal.discipline.view",
+   "kind": "tab",
+   "label": {
+    "uz": "Koʻrinish",
+    "ru": "Вид",
+    "en": "View"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Switches between the list of teachers over the range and the day view, which shows a week of squares per teacher, moved a week at a time."
   },
   {
    "id": "features/journal/edit-period.tsx#button:journal.locks.approve",
@@ -16163,6 +16476,378 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Lists what needs doing in the journals: lessons with no attendance, planned works with numbers missing, lessons with no topic, rating exam scores missing and lessons about to lock; each item opens its journal."
+  },
+  {
+   "id": "features/journal/roster-report.tsx#button:confirm.cancel",
+   "kind": "button",
+   "label": {
+    "uz": "Bekor qilish",
+    "ru": "Отмена",
+    "en": "Cancel"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": "features/journal/roster-report.tsx#panel:journal.rosterReports.notIn.class",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [
+    "RosterReportsController_send"
+   ],
+   "opens": null,
+   "description": "Closes the report without sending it; what was typed is kept for this student until the tab closes."
+  },
+  {
+   "id": "features/journal/roster-report.tsx#button:journal.rosterReports.menu",
+   "kind": "button",
+   "label": {
+    "uz": "…: boshqa amallar",
+    "ru": "Ещё: …",
+    "en": "More for …"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Opens the menu of the student’s row with \"Not in this group\" (\"Not in this class\" in a class journal)."
+  },
+  {
+   "id": "features/journal/roster-report.tsx#button:journal.rosterReports.reported",
+   "kind": "button",
+   "label": {
+    "uz": "Xabar berilgan",
+    "ru": "Сообщено",
+    "en": "Reported"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The item \"Not in this group\", or \"Reported\" and switched off while a report on the student and journal is open; it opens the report."
+  },
+  {
+   "id": "features/journal/roster-report.tsx#button:journal.rosterReports.send",
+   "kind": "button",
+   "label": {
+    "uz": "Yuborish",
+    "ru": "Отправить",
+    "en": "Send"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": "features/journal/roster-report.tsx#panel:journal.rosterReports.notIn.class",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [
+    "RosterReportsController_send"
+   ],
+   "opens": null,
+   "description": "Sends the report that the student is not in this group or class to the Academic Vice Principal and the Head Teachers of the subject, the Senior Head Teacher included; it changes nothing in the journal."
+  },
+  {
+   "id": "features/journal/roster-report.tsx#field:journal.rosterReports.message",
+   "kind": "field",
+   "label": {
+    "uz": "Xabar",
+    "ru": "Сообщение",
+    "en": "Message"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": "features/journal/roster-report.tsx#panel:journal.rosterReports.notIn.class",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "An optional message with the report, at most 500 characters."
+  },
+  {
+   "id": "features/journal/roster-report.tsx#panel:journal.rosterReports.notIn.class",
+   "kind": "panel",
+   "label": {
+    "uz": "Bu sinfda emas",
+    "ru": "Не в этом классе",
+    "en": "Not in this class"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The report that a student of the list is not in this group or class, sent from a lesson the reader teaches or owns (in the grid the latest such lesson where the student was in the list), also after the edit period, with an optional message."
+  },
+  {
+   "id": "features/journal/roster-reports-page.tsx#button:journal.rosterReports.markNew",
+   "kind": "button",
+   "label": {
+    "uz": "Yangi deb belgilash",
+    "ru": "Отметить как новое",
+    "en": "Mark new"
+   },
+   "pages": [
+    "/groups/roster-reports"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [
+    "RosterReportsController_mark"
+   ],
+   "opens": null,
+   "description": "Marks the report handled, which takes \"Reported\" off the journal row, or a handled report back as new."
+  },
+  {
+   "id": "features/journal/roster-reports-page.tsx#column:journal.rosterReports.fields.message",
+   "kind": "column",
+   "label": {
+    "uz": "Xabar",
+    "ru": "Сообщение",
+    "en": "Message"
+   },
+   "pages": [
+    "/groups/roster-reports"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The message the teacher added, if any."
+  },
+  {
+   "id": "features/journal/roster-reports-page.tsx#column:journal.rosterReports.fields.student",
+   "kind": "column",
+   "label": {
+    "uz": "Oʻquvchi",
+    "ru": "Ученик",
+    "en": "Student"
+   },
+   "pages": [
+    "/groups/roster-reports"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The student reported as not in the group or class; opens the report."
+  },
+  {
+   "id": "features/journal/roster-reports-page.tsx#column:journal.rosterReports.lessonDate",
+   "kind": "column",
+   "label": {
+    "uz": "Dars sanasi",
+    "ru": "Дата урока",
+    "en": "Lesson date"
+   },
+   "pages": [
+    "/groups/roster-reports"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The date of the lesson the report was sent from."
+  },
+  {
+   "id": "features/journal/roster-reports-page.tsx#column:journal.rosterReports.sentAt",
+   "kind": "column",
+   "label": {
+    "uz": "Yuborilgan",
+    "ru": "Отправлено",
+    "en": "Sent"
+   },
+   "pages": [
+    "/groups/roster-reports"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "When the report was sent."
+  },
+  {
+   "id": "features/journal/roster-reports-page.tsx#column:journal.rosterReports.sentBy",
+   "kind": "column",
+   "label": {
+    "uz": "Yuborgan",
+    "ru": "Отправитель",
+    "en": "Sent by"
+   },
+   "pages": [
+    "/groups/roster-reports"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The teacher who sent the report."
+  },
+  {
+   "id": "features/journal/roster-reports-page.tsx#column:journal.rosterReports.state",
+   "kind": "column",
+   "label": {
+    "uz": "Holati",
+    "ru": "Состояние",
+    "en": "State"
+   },
+   "pages": [
+    "/groups/roster-reports"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Whether the report is open or handled."
+  },
+  {
+   "id": "features/journal/roster-reports-page.tsx#column:journal.rosterReports.subject",
+   "kind": "column",
+   "label": {
+    "uz": "Fan",
+    "ru": "Предмет",
+    "en": "Subject"
+   },
+   "pages": [
+    "/groups/roster-reports"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The subject of the journal the report was sent from."
+  },
+  {
+   "id": "features/journal/roster-reports-page.tsx#column:journal.rosterReports.unit",
+   "kind": "column",
+   "label": {
+    "uz": "Sinf yoki guruh",
+    "ru": "Класс или группа",
+    "en": "Class or group"
+   },
+   "pages": [
+    "/groups/roster-reports"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The class or group of the journal the report was sent from."
   },
   {
    "id": "features/journal/student-photo.tsx#button:journal.entry.close",
