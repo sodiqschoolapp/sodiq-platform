@@ -1,7 +1,7 @@
 import { performance } from 'node:perf_hooks';
 import { sql } from 'kysely';
 import { Audit } from '../modules/audit/audit.service.js';
-import { Transactions } from '../database/transactions.js';
+import { assertLessonChangesAudited, Transactions } from '../database/transactions.js';
 import type { AppKit } from './day-templates-kit.js';
 import type { BranchOfRun } from './real-size.js';
 
@@ -27,21 +27,27 @@ import type { BranchOfRun } from './real-size.js';
  * The most lessons one transaction of the filler writes. Each student and
  * lesson a transaction writes an absence or a classwork for takes an advisory
  * lock until its commit (`journal_cells_classwork_absent`, 0208), held in
- * PostgreSQL's shared lock table: `max_locks_per_transaction` (64) times the
- * connections (100) of the Speed workflow's database, about 6,400 entries for
- * the whole server. A whole school day of a triple branch in one transaction
+ * PostgreSQL's shared lock table: `max_locks_per_transaction` (64) times
+ * every backend slot of the server (about 135 at PostgreSQL 18's defaults, the
+ * Speed workflow's database), about 8,700 entries for the whole server. A whole school day of a triple branch in one transaction
  * (about 12,000 pairs), three branches at once, ran out of it ("out of shared
- * memory", the Speed run of 6 December 2026). The school's own writes take a
- * lesson or one student at a time.
+ * memory", the Speed run of 6 December 2026). The school's writes take a
+ * lesson or one student at a time, except the end and the void of an
+ * exemption batch (up to 60 students, task 11.55, on issue #42). About 500
+ * pairs at triple (25 students a lesson).
  */
-export const LESSONS_PER_TRANSACTION = 30;
+export const LESSONS_PER_TRANSACTION = 20;
 
 /**
- * The most lock-table entries one transaction of the filler may hold: under a
- * third of the 6,400 (three branches write at once), with room for the
- * sessions of the run.
+ * The most lock-table entries one transaction of the filler may hold at its
+ * commit. Beside the guard's pairs, the commit check of every writing
+ * transaction (`lesson_history_unaudited`, 0149, run by `Transactions.run`)
+ * locks every partition of the history tables and the audit log: about 560
+ * entries with their indexes at the run's dates, 1,904 the first time a
+ * connection plans it (the small run of task 11.55). 2,500 covers that and
+ * the pairs; three branches at once stay under the 8,700 even then.
  */
-export const LOCK_BUDGET = 1500;
+export const LOCK_BUDGET = 2500;
 
 /** The measuring day: Thursday 20 May 2027, 10:00 in Tashkent, in quarter 4. */
 export const SPEED_CLOCK = '2027-05-20T10:00:00+05:00';
@@ -74,8 +80,12 @@ export interface Filled {
   readonly seconds: number;
   /** The transactions the branch's days were written in. */
   readonly transactions: number;
-  /** The most lock-table entries one of them held before its commit. */
+  /** The most lock-table entries one of them held at its commit, its checks run. */
   readonly mostLocks: number;
+  /** The most students and lessons one of them wrote an absence or a number for. */
+  readonly mostPairs: number;
+  /** Such pairs written without an advisory lock counted for them: 0 when the count is true. */
+  readonly pairsUncounted: number;
 }
 
 /**
@@ -125,20 +135,35 @@ export async function fillJournals(
         cells: 0,
         transactions: 0,
         mostLocks: 0,
+        mostPairs: 0,
+        pairsUncounted: 0,
       };
-      const one = written[index] ?? { lessons: 0, cells: 0, transactions: 0, mostLocks: 0 };
+      const one = written[index] ?? NO_DAY;
       filled.set(branch.id, {
         days: known.days + (one.lessons > 0 ? 1 : 0),
         lessons: known.lessons + one.lessons,
         cells: known.cells + one.cells,
         transactions: known.transactions + one.transactions,
         mostLocks: Math.max(known.mostLocks, one.mostLocks),
+        mostPairs: Math.max(known.mostPairs, one.mostPairs),
+        pairsUncounted: known.pairsUncounted + one.pairsUncounted,
       });
     }
   }
   const seconds = (performance.now() - started) / 1000;
   return new Map([...filled].map(([id, one]) => [id, { ...one, seconds }]));
 }
+
+type Day = Omit<Filled, 'days' | 'seconds'>;
+
+const NO_DAY: Day = {
+  lessons: 0,
+  cells: 0,
+  transactions: 0,
+  mostLocks: 0,
+  mostPairs: 0,
+  pairsUncounted: 0,
+};
 
 /**
  * One branch's school day, in transactions of the branch of up to
@@ -151,7 +176,7 @@ async function fillDay(
   date: string,
   density: Density,
   perTransaction: number,
-): Promise<{ lessons: number; cells: number; transactions: number; mostLocks: number }> {
+): Promise<Day> {
   // A homework on every second lesson of the day, counted over the whole day.
   const lessons = await t.database.migrator
     .selectFrom('lessons')
@@ -161,7 +186,7 @@ async function fillDay(
     .where('cancel_cause', 'is', null)
     .orderBy('id')
     .execute();
-  const day = { lessons: lessons.length, cells: 0, transactions: 0, mostLocks: 0 };
+  const day = { ...NO_DAY, lessons: lessons.length };
   for (let at = 0; at < lessons.length; at += perTransaction) {
     const part = lessons.slice(at, at + perTransaction);
     const written = await fillLessons(t, branch, writer, date, density, {
@@ -171,6 +196,8 @@ async function fillDay(
     day.cells += written.cells;
     day.transactions += 1;
     day.mostLocks = Math.max(day.mostLocks, written.locks);
+    day.mostPairs = Math.max(day.mostPairs, written.pairs);
+    day.pairsUncounted += Math.max(0, written.pairs - written.advisory);
   }
   return day;
 }
@@ -183,7 +210,7 @@ async function fillLessons(
   date: string,
   density: Density,
   lessons: { readonly ids: readonly string[]; readonly numbers: readonly number[] },
-): Promise<{ cells: number; locks: number }> {
+): Promise<{ cells: number; locks: number; advisory: number; pairs: number }> {
   const audit = t.app.get(Audit);
   const ids = [...lessons.ids];
   return t.app.get(Transactions).run([branch.id], async (transaction) => {
@@ -256,14 +283,26 @@ async function fillLessons(
       action: 'test.speed_fill',
       details: { date },
     });
-    // The checks of the commit now, so the locks they take are counted: the
-    // lock-table entries (no fast-path lock) this transaction holds.
+    // The checks of the commit now (the deferred triggers, then the check of
+    // `Transactions.run`, which runs it again after this, finding the same),
+    // so the locks they take are counted: the lock-table entries (no fast-path
+    // lock) this transaction holds, its advisory locks among them, and the
+    // students and lessons written with an absence or a number, each of which
+    // takes one in `journal_cells_classwork_absent` (0208).
     await sql`set constraints all immediate`.execute(transaction);
-    const locks = await sql<{ n: number }>`
-        select count(*)::int as n from pg_locks
-        where pid = pg_backend_pid() and not fastpath
+    await assertLessonChangesAudited(transaction);
+    const held = await sql<{ locks: number; advisory: number; pairs: number }>`
+        select
+          (select count(*)::int from pg_locks
+            where pid = pg_backend_pid() and not fastpath) as locks,
+          (select count(*)::int from pg_locks
+            where pid = pg_backend_pid() and locktype = 'advisory') as advisory,
+          (select count(distinct (c.lesson_id, c.student_id))::int from journal_cells c
+            where c.branch_id = ${branch.id}::uuid and c.lesson_id = any(${ids}::uuid[])
+              and (c.mark in (0, 3) or c.score is not null or c.not_graded)) as pairs
       `.execute(transaction);
-    return { cells: marks.rows[0]?.n ?? 0, locks: locks.rows[0]?.n ?? 0 };
+    const found = held.rows[0] ?? { locks: 0, advisory: 0, pairs: 0 };
+    return { cells: marks.rows[0]?.n ?? 0, ...found };
   });
 }
 

@@ -71,8 +71,8 @@ Built in the owner's session (branch `claude/serene-cori-z9j3vd`). Decided witho
 
 | Decision | Reason |
 | --- | --- |
-| The fix is in the test filler; the journal guard of 0208 keeps its lock per student and lesson. | Every school write of cells covers one lesson or one student (at most about a thousand pairs for a year's exemption), far under the lock table; a lock per lesson would make two writers of one lesson wait for each other and change a guard on production for a test's sake. |
-| 30 lessons a transaction, and the run fails above 1,500 lock-table entries in one. | About 750 pairs and 140 other entries at triple, under a third of the workflow database's 6,400 with three branches writing at once. |
+| **Look first** (a production risk). The fix here is in the test filler; the journal guard of 0208 keeps its lock per student and lesson. The end and the void of an exemption batch (up to 60 students in one transaction) can give back thousands of pairs, each taking a lock: a follow-up decides between a guard that takes fewer locks and a cap on the batch. | The other school writes cover one lesson or one student. A change of a production guard of the journal needs its own plan and same-moment tests; a void that fails rolls back whole and loses nothing. |
+| 20 lessons a transaction, and the run fails above 2,500 lock-table entries in one. | About 500 pairs at triple beside the commit check's 560 (1,904 the first time on a connection); three branches at once stay under the about 8,700 entries of the workflow's database even then. |
 | The small run on every pull request writes 4 lessons a transaction and checks that each day was split. | Its days have about 16 lessons a branch: with 30 a pull request would never run the split, and the budget alone cannot fail at that size. |
 
 ## 7 December 2026: phone width of the home's absences, the theme and Class attendance (task 11.54)
