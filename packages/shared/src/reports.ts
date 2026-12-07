@@ -283,6 +283,8 @@ export const disciplineItemsQuerySchema = z
     departmentId: z.uuid().optional(),
     teacherId: z.uuid(),
     column: z.enum(DISCIPLINE_COLUMNS),
+    /** Task 11.57: the items of the lessons held today, which no count of the range holds. */
+    today: z.enum(['true', 'false']).optional(),
   })
   .refine((value) => value.from <= value.to, {
     path: ['to'],

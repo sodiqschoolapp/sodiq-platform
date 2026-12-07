@@ -344,6 +344,16 @@ describe('lesson status, reminders and the counts per teacher', () => {
             worksMissing: third === 'in_progress' ? 1 : 0,
             unplanned: 0,
             lateEntries: 0,
+            // Task 11.57: the share filled of the three lessons, all before today.
+            departmentId: expect.any(String) as string,
+            filled: {
+              complete: third === 'in_progress' ? 1 : 2,
+              held: 3,
+              percent: third === 'in_progress' ? 33 : 67,
+              band: 'low',
+            },
+            days: expect.any(Array) as unknown[],
+            today: null,
           },
         ]);
         const week = ok(

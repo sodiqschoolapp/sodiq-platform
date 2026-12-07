@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { journalFilling } from '@sodiq/calc';
 import {
   DISCIPLINE_COLUMNS,
   DISCIPLINE_DAYS_MAX,
@@ -94,6 +95,12 @@ async function subjectScopeOf(
   return scope;
 }
 
+/** 1 for a Monday to 7 for a Sunday, read from the date alone. */
+function isoWeekday(date: string): number {
+  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return day === 0 ? 7 : day;
+}
+
 /** What the counts per teacher, their items and their file are read from. */
 interface DisciplineFacts {
   readonly from: string;
@@ -102,14 +109,28 @@ interface DisciplineFacts {
   readonly yearId: string;
   readonly now: Date;
   readonly timeZone: string;
+  /** The branch's date of the request's moment. */
+  readonly today: string;
   readonly freshness: Freshness;
   readonly departments: readonly { id: string; names: { uz: string; ru: string; en: string } }[];
   /** Every started lesson of the range in scope, held or not. */
   readonly rows: readonly CandidateRow[];
   readonly statuses: ReadonlyMap<string, LessonStatusRow>;
   readonly journals: ReadonlyMap<string, JournalRow>;
-  /** The held lessons counted for a teacher, with their status at the request's moment. */
+  /**
+   * The held lessons counted for a teacher, with their status at the request's moment, up to
+   * yesterday (task 11.57; `08`, Journal discipline: "a lesson counts from the day after it was
+   * held").
+   */
   readonly lessons: readonly CountedStatus[];
+  /** The lessons of today counted for a teacher: in today's figures only. */
+  readonly todayLessons: readonly CountedStatus[];
+  /** Whether the range reaches today. */
+  readonly reachesToday: boolean;
+  /** The school days of the range up to today (`08`, Journal discipline: Days). */
+  readonly schoolDays: readonly string[];
+  /** Each readable subject's department and the department's position. */
+  readonly departmentOf: ReadonlyMap<string, { id: string; position: number }>;
   readonly late: readonly { lessonId: string; staffId: string; lines: number }[];
   readonly examLate: readonly {
     journalId: string;
@@ -167,20 +188,93 @@ function countsOf(facts: DisciplineFacts): Discipline {
     byTeacher.set(staffId, found);
     return found;
   };
+  // Task 11.57: per teacher, the lessons per department and per day, and today's lessons apart.
+  const departments = new Map<string, Map<string, number>>();
+  const days = new Map<string, Map<string, { complete: number; held: number }>>();
+  const today = new Map<string, { complete: number; held: number }>();
   for (const one of facts.lessons) {
     const into = count(one.staffId);
     for (const column of DISCIPLINE_COLUMNS) into[column] += lessonCount(one, column);
+    const department = facts.departmentOf.get(one.row.subject_id);
+    if (department !== undefined) {
+      const own = departments.get(one.staffId) ?? new Map<string, number>();
+      own.set(department.id, (own.get(department.id) ?? 0) + 1);
+      departments.set(one.staffId, own);
+    }
+    const own = days.get(one.staffId) ?? new Map<string, { complete: number; held: number }>();
+    const day = own.get(one.row.lesson_date) ?? { complete: 0, held: 0 };
+    day.held += 1;
+    day.complete += lessonCount(one, 'complete');
+    own.set(one.row.lesson_date, day);
+    days.set(one.staffId, own);
   }
   for (const one of [...facts.late, ...facts.examLate]) count(one.staffId).lateEntries += one.lines;
+  for (const one of facts.todayLessons) {
+    count(one.staffId);
+    const own = today.get(one.staffId) ?? { complete: 0, held: 0 };
+    own.held += 1;
+    own.complete += lessonCount(one, 'complete');
+    today.set(one.staffId, own);
+  }
+  const filledOf = (complete: number, held: number) => {
+    const figure = journalFilling(complete, held);
+    return {
+      complete,
+      held,
+      percent: figure.percent === null ? null : Number(figure.percent),
+      band: figure.band,
+    };
+  };
+  const positions = new Map(
+    [...facts.departmentOf.values()].map((one) => [one.id, one.position] as const),
+  );
+  const departmentOf = (staffId: string): string | null => {
+    const own = [...(departments.get(staffId) ?? new Map<string, number>())];
+    own.sort(
+      (a, b) =>
+        b[1] - a[1] ||
+        (positions.get(a[0]) ?? 0) - (positions.get(b[0]) ?? 0) ||
+        a[0].localeCompare(b[0]),
+    );
+    return own[0]?.[0] ?? null;
+  };
+  const teachers = [...byTeacher].map(([id, counts]) => ({
+    teacher: { id, name: facts.names.get(id) ?? '' },
+    ...counts,
+    departmentId: departmentOf(id),
+    filled: filledOf(counts.complete, counts.held),
+    days: [...(days.get(id) ?? new Map<string, { complete: number; held: number }>())]
+      .map(([date, day]) => ({ date, ...day }))
+      .sort((a, b) => a.date.localeCompare(b.date)),
+    today: today.get(id) ?? null,
+  }));
+  const sum = (column: DisciplineColumn) =>
+    teachers.reduce((total, one) => total + one[column], 0);
+  const bands = { high: 0, middle: 0, low: 0 };
+  for (const one of teachers) if (one.filled.band !== null) bands[one.filled.band] += 1;
+  const todayHeld = facts.todayLessons.length;
   return disciplineSchema.parse({
     from: facts.from,
     to: facts.to,
     yearId: facts.yearId,
     departments: facts.departments,
     prepared: facts.freshness.stamp,
-    teachers: [...byTeacher]
-      .map(([id, counts]) => ({ teacher: { id, name: facts.names.get(id) ?? '' }, ...counts }))
-      .sort(
+    totals: {
+      filled: filledOf(sum('complete'), sum('held')),
+      inProgress: sum('inProgress'),
+      notStarted: sum('notStarted'),
+      lockedIncomplete: sum('lockedIncomplete'),
+      teachers: bands,
+    },
+    today: facts.reachesToday
+      ? {
+          date: facts.today,
+          complete: facts.todayLessons.filter((one) => lessonCount(one, 'complete') > 0).length,
+          held: todayHeld,
+        }
+      : null,
+    schoolDays: facts.schoolDays,
+    teachers: teachers.sort(
         (a, b) =>
           a.teacher.name.localeCompare(b.teacher.name, 'en') ||
           a.teacher.id.localeCompare(b.teacher.id),
@@ -332,7 +426,9 @@ export class LessonStatusService {
           count,
         };
       };
-      for (const one of facts.lessons) {
+      // Task 11.57: today's lessons are in no count of the range; `today` reads their items.
+      const today = query.today === 'true';
+      for (const one of today ? facts.todayLessons : facts.lessons) {
         if (one.staffId !== teacherId) continue;
         const count = lessonCount(one, query.column);
         if (count > 0) {
@@ -345,7 +441,7 @@ export class LessonStatusService {
           items.push(lessonItem(one.row, kind, count));
         }
       }
-      if (query.column === 'lateEntries') {
+      if (query.column === 'lateEntries' && !today) {
         for (const one of facts.late) {
           if (one.staffId !== teacherId) continue;
           const row = facts.rows.find((candidate) => candidate.id === one.lessonId);
@@ -421,9 +517,11 @@ export class LessonStatusService {
         }),
         fillText(texts.exportedAt, { moment: read.moment }),
       ],
-      headings: [c.teacher, ...columns],
+      // Task 11.57: the share filled beside every count, empty when nothing was held.
+      headings: [c.teacher, c.filled, ...columns],
       rows: read.counts.teachers.map((row) => [
         row.teacher.name,
+        row.filled.percent ?? '',
         ...DISCIPLINE_COLUMNS.map((column) => row[column]),
       ]),
     };
@@ -442,7 +540,7 @@ export class LessonStatusService {
     query: { readonly from: string; readonly to: string; readonly departmentId?: string },
   ): Promise<DisciplineFacts> {
     const branchId = branchOf(access);
-    const { now, timeZone } = await clockOf(transaction, branchId);
+    const { now, timeZone, today } = await clockOf(transaction, branchId);
     // Any academic year, a closed one too (spec review should-fix 1).
     const year = await openYearOn(transaction, branchId, query.from, true);
     if (
@@ -494,18 +592,24 @@ export class LessonStatusService {
       now,
       freshness,
     );
-    const lessons = rows.flatMap((row) => {
+    const counting = rows.flatMap((row) => {
       const staffId = counted.get(row.id) ?? null;
       const status = statuses.get(row.id);
       return staffId === null || status === undefined || status.answer === null
         ? []
         : [{ row, staffId, status, answer: status.answer }];
     });
+    // Task 11.57 (`08`, Journal discipline: Filled): a lesson counts from the day after it was
+    // held; the lessons of today are in today's figures only.
+    const lessons = counting.filter((one) => one.row.lesson_date < today);
+    const todayLessons = counting.filter((one) => one.row.lesson_date === today);
     // "Entries made after the edit period" (From 8.4): the history lines written under the
     // person's own unlock, never a correction, an optional cell or an orphan assignment.
     // Task 10.1b: found by the unlocks of the branch (a few rows; 0145), then kept to the lessons
     // counted; read by the lessons, a quarter's ids were planned over every history partition.
-    const countedLessons = new Set(rows.map((row) => row.id));
+    const countedLessons = new Set(
+      rows.filter((row) => row.lesson_date < today).map((row) => row.id),
+    );
     const unlocks = (
       await transaction
         .selectFrom('journal_unlocks')
@@ -549,6 +653,7 @@ export class LessonStatusService {
               where h.branch_id = ${branchId}::uuid and h.changed_how = 'late_entry'
                 and h.unlock_id is not null
                 and e.exam_date between ${query.from}::date and ${query.to}::date
+                and e.exam_date < ${today}::date
                 and j.subject_id = any(${chosen}::uuid[])
               group by h.journal_id, e.exam_date, u.staff_id
             `.execute(transaction)
@@ -577,18 +682,40 @@ export class LessonStatusService {
       .map(([id, one]) => ({ id, names: one.name }));
     const teacherIds = [
       ...new Set([
-        ...lessons.map((one) => one.staffId),
+        ...counting.map((one) => one.staffId),
         ...late.map((one) => one.staff_id),
         ...examLate.map((one) => one.staff_id),
       ]),
     ];
+    // The school days of the range up to today: the branch's working weekdays (1 Monday to 7
+    // Sunday), and another day only when it holds a lesson counted for a teacher.
+    const branch = await transaction
+      .selectFrom('branches')
+      .select('working_weekdays')
+      .where('id', '=', branchId)
+      .executeTakeFirstOrThrow();
+    const working = new Set(branch.working_weekdays.map(Number));
+    const taught = new Set(counting.map((one) => one.row.lesson_date));
+    const schoolDays: string[] = [];
+    const last = query.to < today ? query.to : today;
+    for (let day = query.from; day <= last; day = addDays(day, 1)) {
+      if (working.has(isoWeekday(day)) || taught.has(day)) schoolDays.push(day);
+    }
+    const departmentOf = new Map(
+      readable.map((one) => [one.id, { id: one.department_id, position: one.position }] as const),
+    );
     return {
       from: query.from,
       to: query.to,
       yearId: year.id,
       now,
       timeZone,
+      today,
       freshness,
+      todayLessons,
+      reachesToday: query.from <= today && today <= query.to,
+      schoolDays,
+      departmentOf,
       departments,
       rows,
       statuses,

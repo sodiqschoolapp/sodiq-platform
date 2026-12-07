@@ -6,6 +6,7 @@ import {
   REQUEST_KEY_HEADER,
   type Discipline,
 } from '@sodiq/shared';
+import { journalFilling } from '@sodiq/calc';
 import ExcelJS from 'exceljs';
 import { randomUUID } from 'node:crypto';
 import request, { type Response } from 'supertest';
@@ -280,6 +281,85 @@ describe('the journal discipline report: its items and its file (task 9.3b-2)', 
     });
   });
 
+  // Task 11.57, `08`, Journal discipline: "a lesson counts from the day after it was held … the
+  // lessons held today are shown apart … and are in no other figure"; the share, the totals,
+  // the days and the school days.
+  it('counts a lesson from the day after it was held: today’s lessons in today’s figures only, with the share, the totals and the days', async () => {
+    const c = await scene();
+    const monday = '2026-10-26T12:00:00+05:00';
+    const range = 'from=2026-10-12&to=2026-10-26';
+    await as(
+      c.vice,
+      c.s.branch,
+      c.viceIn,
+      async (calls) => {
+        const counts = disciplineSchema.parse(
+          ok(await calls.get(`/api/journal/discipline?${range}`)),
+        );
+        const row = counts.teachers.find((one) => one.teacher.id === c.s.teacher.staffId);
+        // The 26th was held this morning: in no count of the range.
+        expect(row?.held).toBe(2);
+        expect(row?.filled.held).toBe(2);
+        expect(row?.filled.complete).toBe(row?.complete);
+        expect(row?.days.map((one) => [one.date, one.held])).toEqual([
+          ['2026-10-12', 1],
+          ['2026-10-19', 1],
+        ]);
+        expect(row?.today).toEqual({ complete: 0, held: 1 });
+        // The branch's line of today is the sum of the teachers' lines.
+        expect(counts.today).toEqual({
+          date: '2026-10-26',
+          complete: counts.teachers.reduce((total, one) => total + (one.today?.complete ?? 0), 0),
+          held: counts.teachers.reduce((total, one) => total + (one.today?.held ?? 0), 0),
+        });
+        // Not complete today: nothing of the 26th is in the statuses of the range either.
+        expect(
+          (row?.notStarted ?? 0) +
+            (row?.inProgress ?? 0) +
+            (row?.complete ?? 0) +
+            (row?.lockedIncomplete ?? 0),
+        ).toBe(2);
+        // The totals are the sums of the teachers' counts, the share from the calculation module.
+        const held = counts.teachers.reduce((total, one) => total + one.held, 0);
+        const complete = counts.teachers.reduce((total, one) => total + one.complete, 0);
+        expect(counts.totals.filled).toMatchObject({ held, complete });
+        const share = journalFilling(complete, held).percent;
+        expect(counts.totals.filled.percent).toBe(share === null ? null : Number(share));
+        const banded = counts.teachers.filter((one) => one.filled.band !== null).length;
+        const { high, middle, low } = counts.totals.teachers;
+        expect(high + middle + low).toBe(banded);
+        // School days: the branch's working days up to today, the Sunday left out.
+        expect(counts.schoolDays[0]).toBe('2026-10-12');
+        expect(counts.schoolDays.at(-1)).toBe('2026-10-26');
+        expect(counts.schoolDays).not.toContain('2026-10-25');
+        // The items of today, which no count of the range holds.
+        const items = (today: boolean) =>
+          calls.get(
+            `/api/journal/discipline/items?${range}&teacherId=${c.s.teacher.staffId}&column=held${today ? '&today=true' : ''}`,
+          );
+        expect(
+          disciplineItemsSchema.parse(ok(await items(true))).items.map((one) => one.date),
+        ).toEqual(['2026-10-26']);
+        expect(
+          disciplineItemsSchema.parse(ok(await items(false))).items.map((one) => one.date),
+        ).toEqual(['2026-10-12', '2026-10-19']);
+      },
+      monday,
+    );
+    // Two days later the 26th counts like any lesson, and a range that does not reach today has
+    // no line of today.
+    await as(c.vice, c.s.branch, c.viceIn, async (calls) => {
+      const counts = disciplineSchema.parse(
+        ok(await calls.get('/api/journal/discipline?from=2026-10-12&to=2026-10-26')),
+      );
+      const row = counts.teachers.find((one) => one.teacher.id === c.s.teacher.staffId);
+      expect(row?.held).toBe(3);
+      expect(row?.today).toBeNull();
+      expect(counts.today).toBeNull();
+      expect(counts.schoolDays.at(-1)).toBe('2026-10-26');
+    });
+  });
+
   it('answers 404 for a teacher outside the counts, unknown or of another branch, and for the teacher of another subject to a Head Teacher', async () => {
     const c = await scene();
     const other = await scene();
@@ -346,13 +426,18 @@ describe('the journal discipline report: its items and its file (task 9.3b-2)', 
       expect(file.status).toBe(200);
       const lines = await linesOf(file.body as Buffer);
       expect(String(lines[0]?.[0])).toContain('12.10.2026');
-      // The rows of the file are the rows of the screen: the name, then each count in order.
+      // The rows of the file are the rows of the screen: the name, the share filled (task
+      // 11.57), then each count in order.
       const counts = disciplineSchema.parse(
         ok(await calls.get(`/api/journal/discipline?${RANGE}`)),
       );
+      expect(counts.teachers.map((row) => row.filled.percent ?? -1).sort((a, b) => a - b)).toEqual([
+        33, 100,
+      ]);
       expect(lines.slice(3)).toEqual(
         counts.teachers.map((row) => [
           row.teacher.name,
+          row.filled.percent,
           ...DISCIPLINE_COLUMNS.map((column) => row[column as keyof typeof row]),
         ]),
       );
