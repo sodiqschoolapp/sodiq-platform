@@ -940,10 +940,25 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     },
     "department": {
      "kind": "id"
+    },
+    "view": {
+     "kind": "enum",
+     "values": [
+      "days"
+     ]
+    },
+    "week": {
+     "kind": "date"
+    },
+    "all": {
+     "kind": "enum",
+     "values": [
+      "1"
+     ]
     }
    },
    "operations": [],
-   "description": "Shows per teacher, for a date range and department, how journals were kept: lessons held, nothing entered, in progress, complete, locked incomplete, attendance not marked, no topic, missing scores and late entries. Each count opens what is counted; it exports to Excel."
+   "description": "Shows which teachers fill their journals and how much, for a date range (the 7 days before today by default) and department: the branch's share of lessons filled up to yesterday, the teachers under 70% and at 90% or over, the lessons not complete by status and today's lessons apart; then each teacher, lowest share first, with the share, lessons complete out of held, what is missing and late entries. A day view shows a week of squares per teacher. Each count opens what is counted; it exports to Excel with the share."
   },
   {
    "id": "page:/journal/exemptions",
@@ -13133,6 +13148,102 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Lists what one count of a teacher stands for: each lesson or rating exam behind it, with its date and time, class or group, subject and count."
   },
   {
+   "id": "features/journal/discipline-page.tsx#button:journal.discipline.daySquare",
+   "kind": "button",
+   "label": {
+    "uz": "…: … ta darsdan … tasi toʻldirilgan",
+    "ru": "…: заполнено … из …",
+    "en": "…: … of … complete"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the teacher's lessons complete out of held on that day (all, some or none, by colour; today's without a colour and not counted) and opens that day's lessons of the teacher."
+  },
+  {
+   "id": "features/journal/discipline-page.tsx#button:journal.discipline.last7",
+   "kind": "button",
+   "label": {
+    "uz": "Oxirgi 7 kun",
+    "ru": "Последние 7 дней",
+    "en": "Last 7 days"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Sets the range to the 7 days before today (the default) or the 30 days before today."
+  },
+  {
+   "id": "features/journal/discipline-page.tsx#button:journal.discipline.nextWeek",
+   "kind": "button",
+   "label": {
+    "uz": "Keyingi hafta",
+    "ru": "Следующая неделя",
+    "en": "Next week"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the next week in the day view; off once the week holds today."
+  },
+  {
+   "id": "features/journal/discipline-page.tsx#button:journal.discipline.previousWeek",
+   "kind": "button",
+   "label": {
+    "uz": "Oldingi hafta",
+    "ru": "Предыдущая неделя",
+    "en": "Previous week"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the week before in the day view."
+  },
+  {
    "id": "features/journal/discipline-page.tsx#button:journal.discipline.showItems",
    "kind": "button",
    "label": {
@@ -13155,6 +13266,126 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Opens the list of lessons or works behind this count of the teacher."
+  },
+  {
+   "id": "features/journal/discipline-page.tsx#column:journal.discipline.filled",
+   "kind": "column",
+   "label": {
+    "uz": "Toʻldirish",
+    "ru": "Заполнение",
+    "en": "Filled"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the teacher's share of lessons filled: lessons complete out of lessons held up to yesterday, as a whole percent with a bar in its band's colour (90% and over, 70% to 89%, under 70%)."
+  },
+  {
+   "id": "features/journal/discipline-page.tsx#column:journal.discipline.lateEntries",
+   "kind": "column",
+   "label": {
+    "uz": "Muddatdan keyingi yozuvlar",
+    "ru": "Записи после срока",
+    "en": "Entries after the edit period"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows how many entries the teacher made after the edit period in the range; a number above zero opens them."
+  },
+  {
+   "id": "features/journal/discipline-page.tsx#column:journal.discipline.lessons",
+   "kind": "column",
+   "label": {
+    "uz": "Toʻldirilgan darslar",
+    "ru": "Заполненные уроки",
+    "en": "Lessons complete"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the lessons complete out of the lessons held in the range, up to yesterday."
+  },
+  {
+   "id": "features/journal/discipline-page.tsx#column:journal.discipline.missing",
+   "kind": "column",
+   "label": {
+    "uz": "Nima yetishmayapti",
+    "ru": "Чего не хватает",
+    "en": "What is missing"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows what is missing in the teacher's lessons: lessons with attendance not marked, with no topic, and works with scores missing, only the counts above zero; each opens its lessons."
+  },
+  {
+   "id": "features/journal/discipline-page.tsx#column:journal.discipline.rank",
+   "kind": "column",
+   "label": {
+    "uz": "Oʻrin",
+    "ru": "Место",
+    "en": "Rank"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Shows the teacher's place by share filled, the lowest first; teachers at the same percent share a place, and a teacher with no lesson held before today has none."
   },
   {
    "id": "features/journal/discipline-page.tsx#column:journal.discipline.teacher",
@@ -13202,7 +13433,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": "Shows a count of the teacher's lessons in the range (held, nothing entered, in progress, complete, locked incomplete, no attendance, no topic, works missing scores, unplanned works, late entries); a count above zero opens its list."
+   "description": "Shown with All columns: a count of the teacher's lessons in the range (held, nothing entered, in progress, complete, locked incomplete, no attendance, no topic, works missing scores, unplanned works); a count above zero opens its list."
   },
   {
    "id": "features/journal/discipline-page.tsx#field:journal.discipline.department",
@@ -13250,7 +13481,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": "Sets the first day of the range the counts cover; the range starts on this week's Monday by default."
+   "description": "Sets the first day of the range the counts cover; the range is the 7 days before today by default."
   },
   {
    "id": "features/journal/discipline-page.tsx#field:journal.discipline.to",
@@ -13274,7 +13505,31 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": "Sets the last day of the range the counts cover; today by default."
+   "description": "Sets the last day of the range the counts cover; yesterday by default. Lessons held today are shown apart and counted in no figure."
+  },
+  {
+   "id": "features/journal/discipline-page.tsx#tab:journal.discipline.view",
+   "kind": "tab",
+   "label": {
+    "uz": "Koʻrinish",
+    "ru": "Вид",
+    "en": "View"
+   },
+   "pages": [
+    "/journal/discipline"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Switches between the list of teachers over the range and the day view, which shows a week of squares per teacher, moved a week at a time."
   },
   {
    "id": "features/journal/edit-period.tsx#button:journal.locks.approve",

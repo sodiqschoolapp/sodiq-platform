@@ -151,6 +151,8 @@ export const disciplineItemsQuery = (
     departmentId: string | null;
     teacherId: string;
     column: DisciplineColumn;
+    /** Task 11.57: the lessons held today, in no figure of the range (a square of today). */
+    today?: boolean;
   },
   enabled: boolean,
 ) =>
@@ -168,6 +170,7 @@ export const disciplineItemsQuery = (
                 teacherId: input.teacherId,
                 column: input.column,
                 ...(input.departmentId === null ? {} : { departmentId: input.departmentId }),
+                ...(input.today === true ? { today: 'true' as const } : {}),
               },
             },
           }),

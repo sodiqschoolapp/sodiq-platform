@@ -2,6 +2,21 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 7 December 2026: Journal discipline, the share filled and the days of a week (task 11.57)
+
+- Built in the owner's session (branch `claude/eager-carson-d44wgr`), from the owner's request and answers in chat ("we really struggle which teachers are filling their lessons fully, how much percent …"; the share up to yesterday, since the edit period is about 30 days on purpose; layout A with the day squares of C on the design canvas "Jurnal intizomi: layout options").
+- Spec: `08` (Reports row; the new section Journal discipline); `docs/spec-changes.md`, 7 December 2026.
+- `packages/calc`: `journalFilling` (the share as an exact fraction, rounded once half up, its band); `CALC_VERSION` 11 (owner's approval of stop list item 4 in chat).
+- API: the discipline answer holds each teacher's share, department, days and today's lessons, the totals (share, teachers per band, lessons by status), today's lessons and the school days; a lesson held today is in no figure of the range; the items route reads today's lessons with `today=true`; the Excel file has the share column. No migration, no permission change.
+- Web: the page rebuilt (`discipline-page.tsx`): the 7 days before today by default with "Last 7 days" and "Last 30 days", the figures above the table, the list by share with place, bar, complete out of held, what is missing as links and late entries, "All columns", and the Kunlar view (a week of squares, its arrows, a square opening the day's lessons); the texts in three languages; the assistant's map; the handbook (`06-journal.md`).
+- Tests: `journal-filling.test.ts` (6, with fast-check), `version.test.ts`, `closing.test.ts`, `discipline-report.test.ts` and `lesson-status.test.ts` of the API (today apart, totals, days, export); `lesson-status-pages.test.tsx` (+4: order and ranks, figures, a missing count, All columns, the default range, the week and today's square), `reports-pages.test.tsx`.
+- Browser: checked at 1440 px in Uzbek and English with Playwright against a stubbed API (both views, the week holding today). Not done: a browser test on the seeded database; the seed has no branch with lessons of past days in several statuses for a reader of the report.
+- Decided without the owner: in `docs/decisions.md` (7 December 2026, task 11.57) and on issue #42.
+
+The next sessions must know:
+
+- A figure of a report that compares people over days counts a lesson from the day after it was held; today's lessons are shown apart.
+
 ## 7 December 2026: phone width of the home's absences, the theme in "More" and Class attendance (task 11.54)
 
 - Built in the owner's session from their screenshots of the test site and their choices on the design "Mobile fixes" (claude.ai artifact 7YJ7scQisf2Er83MSiuRaj): frames "Absences C", "Theme A" and "Class attendance D".

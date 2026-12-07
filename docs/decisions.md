@@ -65,6 +65,23 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 7 December 2026: Journal discipline, the share filled and the days of a week (task 11.57)
+
+Built in the owner's session (branch `claude/eager-carson-d44wgr`), from the owner's answers in chat on 7 December 2026 (the share up to yesterday; layout A with the day squares of C). Decided without the owner; on issue #42:
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** `CALC_VERSION` is raised to 11 for the new `journalFilling`, though no existing calculation changed; a closed quarter compared on 11 reads its stored version 10 as before. | The version test pins a hash of every source of `packages/calc`; a new file changes it. The owner approved the new function (stop list item 4). |
+| A range may reach today: today's lessons are in no figure of the range, only in `today` of the answer and of each teacher; the items of today's square are read with `today=true` on the items route. | `08`: "When the range reaches today, the lessons held today are shown apart … and are in no other figure"; the square of today still opens its lessons. |
+| A teacher's department is the department of most of their lessons in the range; a tie goes to the department listed first. | `08` asks for "the teacher with the department"; a teacher may teach subjects of two departments, and a staff record holds none. |
+| The rank is the place by share, lowest first; teachers at the same percent share a place (1, 2, 2, 4); a teacher with no lesson held before today has no share and no place and is listed last. | `08`: "the teachers by share, the lowest first … the rank"; a share of nothing is not 0%. |
+| The ranges offered with one tap are the 7 and the 30 days before today; the canvas's "Chorak" is left out. | The quarter's dates are the top bar's and a quarter often passes the report's 92 days with today; the date fields choose any range. |
+| The day view opens on the week that holds yesterday and reads Monday to Sunday, or to today in the current week; its figures above the table are the week's. | `08`, Days: "The share is then the week's, up to yesterday"; on a Monday the current week holds only today, which counts in nothing. |
+| A square opens the lessons held that day (the `held` items of that one day). | `08`: "A square opens that day's lessons of the teacher". |
+| The squares take the status tints with their own text colour, as grade labels do; today's square is white. The legend shows a square of each kind. | `docs/design-system.md`, Status labels; `08`: today's square "without a colour". |
+| "Lessons not complete" lists its three statuses with their numbers and no sum; the teachers line names those at 70% to 89% and at 90% or over. | A total is a figure of the answer, never a sum in the browser (`.claude/rules/web.md`); the answer holds the counts per status and per band. |
+| "All columns" (`all=1` in the address) adds the nine counts of the old table; the entries after the edit period are always shown. | `08`: "'All columns' shows every count of the report." |
+
 ## 7 December 2026: phone width of the home's absences, the theme and Class attendance (task 11.54)
 
 Built in the owner's session (branch `claude/serene-cori-z9j3vd`), from the owner's choices on the design "Mobile fixes" on 7 December 2026. Decided without the owner; on issue #42:

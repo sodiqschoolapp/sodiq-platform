@@ -38,18 +38,38 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'The list behind one count of a teacher on the journal discipline report: the lessons, or works and rating exam entries, with the date, the class and subject, and how many of the count each holds.',
   'features/journal/discipline-items-dialog.tsx#panel:journal.discipline.itemsTitle':
     'Lists what one count of a teacher stands for: each lesson or rating exam behind it, with its date and time, class or group, subject and count.',
+  'features/journal/discipline-page.tsx#button:journal.discipline.daySquare':
+    "Shows the teacher's lessons complete out of held on that day (all, some or none, by colour; today's without a colour and not counted) and opens that day's lessons of the teacher.",
+  'features/journal/discipline-page.tsx#button:journal.discipline.last7':
+    'Sets the range to the 7 days before today (the default) or the 30 days before today.',
+  'features/journal/discipline-page.tsx#button:journal.discipline.nextWeek':
+    'Shows the next week in the day view; off once the week holds today.',
+  'features/journal/discipline-page.tsx#button:journal.discipline.previousWeek':
+    'Shows the week before in the day view.',
+  'features/journal/discipline-page.tsx#column:journal.discipline.filled':
+    "Shows the teacher's share of lessons filled: lessons complete out of lessons held up to yesterday, as a whole percent with a bar in its band's colour (90% and over, 70% to 89%, under 70%).",
+  'features/journal/discipline-page.tsx#column:journal.discipline.lateEntries':
+    'Shows how many entries the teacher made after the edit period in the range; a number above zero opens them.',
+  'features/journal/discipline-page.tsx#column:journal.discipline.lessons':
+    'Shows the lessons complete out of the lessons held in the range, up to yesterday.',
+  'features/journal/discipline-page.tsx#column:journal.discipline.missing':
+    "Shows what is missing in the teacher's lessons: lessons with attendance not marked, with no topic, and works with scores missing, only the counts above zero; each opens its lessons.",
+  'features/journal/discipline-page.tsx#column:journal.discipline.rank':
+    "Shows the teacher's place by share filled, the lowest first; teachers at the same percent share a place, and a teacher with no lesson held before today has none.",
+  'features/journal/discipline-page.tsx#tab:journal.discipline.view':
+    'Switches between the list of teachers over the range and the day view, which shows a week of squares per teacher, moved a week at a time.',
   'features/journal/discipline-page.tsx#button:journal.discipline.showItems':
     'Opens the list of lessons or works behind this count of the teacher.',
   'features/journal/discipline-page.tsx#column:journal.discipline.teacher':
     "Shows the teacher whose lessons the counts of the row are about; the name opens the teacher's journals of the year on the Journals page.",
   'features/journal/discipline-page.tsx#column:journal.discipline.unplanned':
-    "Shows a count of the teacher's lessons in the range (held, nothing entered, in progress, complete, locked incomplete, no attendance, no topic, works missing scores, unplanned works, late entries); a count above zero opens its list.",
+    "Shown with All columns: a count of the teacher's lessons in the range (held, nothing entered, in progress, complete, locked incomplete, no attendance, no topic, works missing scores, unplanned works); a count above zero opens its list.",
   'features/journal/discipline-page.tsx#field:journal.discipline.department':
     'Limits the report to the teachers of one department, or shows all departments.',
   'features/journal/discipline-page.tsx#field:journal.discipline.from':
-    "Sets the first day of the range the counts cover; the range starts on this week's Monday by default.",
+    'Sets the first day of the range the counts cover; the range is the 7 days before today by default.',
   'features/journal/discipline-page.tsx#field:journal.discipline.to':
-    'Sets the last day of the range the counts cover; today by default.',
+    'Sets the last day of the range the counts cover; yesterday by default. Lessons held today are shown apart and counted in no figure.',
   'features/journal/edit-period.tsx#button:journal.locks.approve':
     'Sends the decision: approves the unlock for the chosen days, or, when Refuse is chosen, refuses it with the reason.',
   'features/journal/edit-period.tsx#button:journal.locks.back':
