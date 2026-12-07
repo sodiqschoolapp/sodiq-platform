@@ -251,6 +251,10 @@ describe('the absences without a reason on the Tutor’s home', () => {
     expect(name.title).toBe('Jurayev Olim');
     expect(first.textContent).toContain('Tue, 13 October');
     expect(within(first).getByRole('button', { name: en.home.missingReasons.write })).toBeDefined();
+    // The mark's short word, the whole one its title.
+    const marks = first.querySelector('[data-day-marks]') as HTMLElement;
+    expect(marks.textContent).toBe(en.journal.classAttendance.short.mark0);
+    expect(marks.title).toBe(en.journal.lessonMode.marks.absent);
   });
 
   it('shows the whole names on a wide window', async () => {

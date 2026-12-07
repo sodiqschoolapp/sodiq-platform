@@ -66,7 +66,10 @@ export function DayLessons({
   compact = false,
 }: {
   day: StudentAbsenceDay;
-  /** In smaller type, the lessons on one line cut at the end (the home at phone width). */
+  /**
+   * In smaller type, the marks' short words ("Kirmadi") and the lessons each on one line cut at
+   * the end, the whole text their title (the home at phone width).
+   */
   compact?: boolean;
 }) {
   const { t, i18n } = useTranslation();
@@ -93,12 +96,36 @@ export function DayLessons({
         ))}
       </span>
       <span className="grid min-w-0">
-        <span className="font-semibold">
+        <span
+          className={compact ? 'truncate font-semibold' : 'font-semibold'}
+          title={
+            compact
+              ? marks
+                  .map((mark) =>
+                    t(
+                      mark === 0
+                        ? 'journal.lessonMode.marks.absent'
+                        : 'journal.lessonMode.marks.skipped',
+                    ),
+                  )
+                  .join(', ')
+              : undefined
+          }
+          data-day-marks="true"
+        >
           {marks
             .map((mark) =>
-              t(
-                mark === 0 ? 'journal.lessonMode.marks.absent' : 'journal.lessonMode.marks.skipped',
-              ),
+              compact
+                ? t(
+                    mark === 0
+                      ? 'journal.classAttendance.short.mark0'
+                      : 'journal.classAttendance.short.mark3',
+                  )
+                : t(
+                    mark === 0
+                      ? 'journal.lessonMode.marks.absent'
+                      : 'journal.lessonMode.marks.skipped',
+                  ),
             )
             .join(', ')}
         </span>

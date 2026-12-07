@@ -69,7 +69,7 @@ export function MissingReasons(): React.JSX.Element | null {
   // At phone width the same table in smaller type (the owner, 7 December 2026, the design "Mobile
   // fixes", frame "Absences C": "keep the exact table ... make texts smaller"), with the short names.
   const columns = phone
-    ? 'grid-cols-[6.5rem_4.5rem_minmax(0,1fr)_4rem] gap-2 px-3'
+    ? 'grid-cols-[6rem_4.25rem_minmax(0,1fr)_3.75rem] gap-1.5 px-3'
     : 'grid-cols-[minmax(10rem,1.1fr)_minmax(9rem,0.9fr)_minmax(12rem,1.6fr)_8rem] gap-4 px-6';
   const short = shortNames(shown.map((day) => day.student));
   const caption = phone ? 'text-[0.6875rem]/[0.875rem]' : 'text-[0.8125rem]/[1.125rem]';

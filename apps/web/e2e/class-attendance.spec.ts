@@ -182,7 +182,8 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   await expect(card).toHaveCount(0);
 
   // The home at 375 px (frame "Absences C"): yesterday's days with no reason in the same table,
-  // smaller, Davronova's 3 by her short name; nothing reaches past the window.
+  // smaller, Davronova's 3 by her short name; nothing reaches past the window, the mark's short
+  // word is whole, and the lessons (cut with an ellipsis) stop before the button.
   await page.goto('/');
   const phoneMissing = page.locator('[data-missing-reasons] [data-missing-day]');
   await expect(phoneMissing).toHaveCount(1);
@@ -194,9 +195,21 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   expect(await noSidewaysScroll(page)).toBe(true);
   expect(
     await page.evaluate<boolean>(
-      '(() => [...document.querySelectorAll("[data-missing-reasons] [data-missing-day]")].every((row) => row.scrollWidth <= row.clientWidth))()',
+      `(() => [...document.querySelectorAll('[data-missing-reasons] [data-missing-day]')].every((row) => {
+      const marks = row.querySelector('[data-day-marks]');
+      const lessons = row.querySelector('[data-day-lessons-cell]');
+      const button = row.querySelector('[data-write-reason]');
+      return (
+        row.scrollWidth <= row.clientWidth &&
+        marks.scrollWidth <= marks.clientWidth &&
+        [...lessons.querySelectorAll('span')].every(
+          (part) => part.getBoundingClientRect().right <= button.getBoundingClientRect().left,
+        )
+      );
+    }))()`,
     ),
   ).toBe(true);
+  await phoneMissing.scrollIntoViewIfNeeded();
   await shot(page, 'tutor-home-375');
 
   // The Head Tutor reads the same day, with the reason read only.
