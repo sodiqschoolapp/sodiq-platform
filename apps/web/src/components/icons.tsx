@@ -100,6 +100,7 @@ import EventAvailableSvg from '@material-symbols/svg-500/rounded/event_available
 import TableChartSvg from '@material-symbols/svg-500/rounded/table_chart-fill.svg?react';
 import QueryStatsSvg from '@material-symbols/svg-500/rounded/query_stats-fill.svg?react';
 import DescriptionSvg from '@material-symbols/svg-500/rounded/description-fill.svg?react';
+import DevicesSvg from '@material-symbols/svg-500/rounded/devices-fill.svg?react';
 import PhoneDisabledSvg from '@material-symbols/svg-500/rounded/phone_disabled-fill.svg?react';
 
 /** What an icon takes: the props of an `svg` without children. */
@@ -231,4 +232,6 @@ export const EventAvailableIcon = icon(EventAvailableSvg);
 export const TableChartIcon = icon(TableChartSvg);
 export const QueryStatsIcon = icon(QueryStatsSvg);
 export const DescriptionIcon = icon(DescriptionSvg);
+// The theme "as the device" in "More" (the owner, 7 December 2026).
+export const DevicesIcon = icon(DevicesSvg);
 export const PhoneDisabledIcon = icon(PhoneDisabledSvg);

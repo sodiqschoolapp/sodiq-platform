@@ -152,17 +152,74 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   await page.setViewportSize(PHONE);
   await expect(grid).toBeVisible();
   expect(await noSidewaysScroll(page)).toBe(true);
+  // The owner, 7 December 2026 (the design "Mobile fixes", frame "Class attendance D"): the same
+  // table smaller, with the short names, whole in their column, and the soat numbers alone.
+  await expect(grid.locator('table')).toHaveAttribute('data-phone', 'true');
+  const names = grid.locator('tbody th[data-student-name] [data-short-name]');
+  await expect(names).toHaveText(['A. Anvar', 'B. Botir', 'D. Dilnoza']);
+  // Each short name on one line of its column (a name that does not fit would wrap, never cut).
+  expect(
+    await page.evaluate<boolean>(
+      '(() => [...document.querySelectorAll("[data-class-attendance-grid] tbody th[data-student-name] [data-short-name]")].every((name) => name.getClientRects().length === 1 && name.closest("th").scrollWidth <= name.closest("th").clientWidth))()',
+    ),
+  ).toBe(true);
+  await expect(grid.locator('thead th[data-column-soat]')).toHaveText(['1', '2']);
+  await shot(page, 'tutor-grid-375');
+  const phoneZero = grid
+    .locator('tbody tr')
+    .filter({ hasText: 'A. Anvar' })
+    .locator('[data-opens-day]')
+    .first();
   // Task 11.52: the Day / Week switch takes a row of its own at 375 px, so the first row starts
   // under the tab bar: the window is scrolled down past it (the grid's own sideways scroll is left
   // as it is), and given a moment to settle after the resize, then the cell is clicked there.
   await page.evaluate('window.scrollBy(0, 300)');
   await page.waitForTimeout(300);
-  await zero.click();
+  await phoneZero.click();
   await expect(card).toHaveAttribute('data-day-sheet', 'true');
   expect(await noSidewaysScroll(page)).toBe(true);
   await shot(page, 'tutor-sheet-375');
   await page.keyboard.press('Escape');
   await expect(card).toHaveCount(0);
+
+  // The home at 375 px (frame "Absences C"): yesterday's days with no reason in the same table,
+  // smaller, Davronova's 3 by her short name; nothing reaches past the window, the mark's short
+  // word is whole, and the lessons (cut with an ellipsis) stop before the button.
+  await page.goto('/');
+  const phoneMissing = page.locator('[data-missing-reasons] [data-missing-day]');
+  await expect(phoneMissing).toHaveCount(1);
+  await expect(phoneMissing).toHaveAttribute('data-phone', 'true');
+  await expect(phoneMissing.locator('[data-missing-name] [data-short-name]')).toHaveText(
+    'D. Dilnoza',
+  );
+  // The button keeps its size with the short word; its name is the whole "Write the reason".
+  const phoneWrite = phoneMissing.getByRole('button', {
+    name: en.home.missingReasons.write,
+    exact: true,
+  });
+  await expect(phoneWrite).toBeVisible();
+  await expect(phoneWrite).toHaveText(en.journal.classAttendance.reasons.action);
+  expect((await phoneWrite.boundingBox())?.height).toBe(44);
+  expect(await noSidewaysScroll(page)).toBe(true);
+  expect(
+    await page.evaluate<boolean>(
+      `(() => [...document.querySelectorAll('[data-missing-reasons] [data-missing-day]')].every((row) => {
+      const marks = row.querySelector('[data-day-marks]');
+      const lessons = row.querySelector('[data-day-lessons-cell]');
+      const button = row.querySelector('[data-write-reason]');
+      return (
+        row.scrollWidth <= row.clientWidth &&
+        marks.scrollWidth <= marks.clientWidth &&
+        button.scrollWidth <= button.clientWidth &&
+        [...lessons.querySelectorAll('span')].every(
+          (part) => part.getBoundingClientRect().right <= button.getBoundingClientRect().left,
+        )
+      );
+    }))()`,
+    ),
+  ).toBe(true);
+  await phoneMissing.scrollIntoViewIfNeeded();
+  await shot(page, 'tutor-home-375');
 
   // The Head Tutor reads the same day, with the reason read only.
   const headContext = await browser.newContext({ viewport: COMPUTER });

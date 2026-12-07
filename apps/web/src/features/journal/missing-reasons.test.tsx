@@ -11,6 +11,7 @@ import {
   sessionOf,
   type ApiCall,
 } from '@/testing/render-app';
+import { setWindowWidth } from '@/testing/window-width';
 
 const uid = (n: number): string => `0199f000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 
@@ -214,6 +215,82 @@ describe('the absences without a reason on the Tutor’s home', () => {
     expect(href).toContain('/journal/class-attendance');
     expect(href).toContain('tab=reasons');
     expect(href).toContain('"category":"none"');
+  });
+
+  // The owner, 7 December 2026, the design "Mobile fixes", frame "Absences C".
+  it('keeps the table at phone width, with the short names and the short weekday', async () => {
+    setWindowWidth(375);
+    const surnames = [
+      'Abdullayev',
+      'Boboyev',
+      'Choriyev',
+      'Davronov',
+      'Ergashev',
+      'Fayzullayev',
+      'Gʻulomov',
+      'Hasanov',
+      'Ismoilov',
+      'Jurayev',
+    ];
+    open({
+      ...ANSWER,
+      days: ANSWER.days.map((day, index) => ({
+        ...day,
+        student: { ...day.student, lastName: surnames[index % surnames.length] ?? 'Gulomov' },
+      })),
+    });
+    const found = await section();
+    // The column heads stay, as on a wide window.
+    expect(found.textContent).toContain(en.home.missingReasons.lessons);
+    const first = found.querySelector('[data-missing-day="2026-10-13"]') as HTMLElement;
+    expect(first.dataset.phone).toBe('true');
+    const name = first.querySelector('[data-missing-name]') as HTMLElement;
+    // The short name on screen; the whole name its title and what a screen reader reads.
+    expect(name.querySelector('[data-short-name]')?.textContent).toBe('J. Olim');
+    expect(name.querySelector('[data-short-name]')?.getAttribute('aria-hidden')).toBe('true');
+    expect(name.querySelector('.sr-only')?.textContent).toBe('Jurayev Olim');
+    expect(name.title).toBe('Jurayev Olim');
+    expect(first.textContent).toContain('Tue, 13 October');
+    // The button keeps its size and shows the short word; its name holds that word.
+    const write = within(first).getByRole('button', {
+      name: en.home.missingReasons.write,
+    });
+    expect(write.textContent).toBe(en.journal.classAttendance.reasons.action);
+    expect(write.className).toContain('max-sm:h-11 max-sm:text-sm');
+    expect(write.className).not.toMatch(/h-auto|min-h-|text-\[0\.6875rem\]/);
+    // The mark's short word, the whole one its title.
+    const marks = first.querySelector('[data-day-marks]') as HTMLElement;
+    expect(marks.textContent).toBe(en.journal.classAttendance.short.mark0);
+    expect(marks.title).toBe(en.journal.lessonMode.marks.absent);
+  });
+
+  it('names a student absent on two days by one short name at phone width', async () => {
+    setWindowWidth(375);
+    const jurayev = { ...dayOf(10, '2026-10-13').student, lastName: 'Jurayev' };
+    open({
+      ...ANSWER,
+      days: ANSWER.days.map((day, index) => ({
+        ...day,
+        student: index >= 8 ? jurayev : { ...day.student, lastName: `Sobirov${String(index)}` },
+      })),
+    });
+    const found = await section();
+    const names = ['2026-10-13', '2026-10-14'].map(
+      (date) => found.querySelector(`[data-missing-day="${date}"] [data-short-name]`)?.textContent,
+    );
+    expect(names).toEqual(['J. Olim', 'J. Olim']);
+  });
+
+  it('shows the whole names on a wide window', async () => {
+    open();
+    const found = await section();
+    const first = found.querySelector('[data-missing-day="2026-10-13"]') as HTMLElement;
+    expect(first.dataset.phone).toBeUndefined();
+    expect(first.querySelector('[data-missing-name]')?.textContent).toBe('Talaba10 Olim');
+    expect(first.textContent).toContain('Tuesday, 13 October');
+    expect(
+      within(first).getByRole('button', { name: en.home.missingReasons.write }).textContent,
+    ).toBe(en.home.missingReasons.write);
   });
 
   it('opens the card of the day from Write the reason', async () => {

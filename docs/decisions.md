@@ -65,6 +65,23 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 7 December 2026: phone width of the home's absences, the theme and Class attendance (task 11.54)
+
+Built in the owner's session (branch `claude/serene-cori-z9j3vd`), from the owner's choices on the design "Mobile fixes" on 7 December 2026. Decided without the owner; on issue #42:
+
+| Decision | Reason |
+| --- | --- |
+| The theme's chosen third shows its icon, white and bold, without the check mark the segmented control otherwise draws. | Frame "Theme A", which the owner chose, has none; the white part and the bold word still mark the choice without colour alone. The design system says so now. |
+| Two students who would read the same short name get up to three letters of the surname ("Ab. Madina", "Al. Madina"), then the whole name. | The owner's form ("A. Madina") cannot tell two such students apart; past three letters a short name ("Talaba1." for "Talaba10") reads as another person. |
+| The home's absences also take the short names at phone width. | Asked together with option C ("with the shortened names?") and answered "C for home page"; the same rule as Class attendance. |
+| The short names, the short weekday and the narrow columns start below 640 px, the design system's phone width; a wider window keeps the tables as they were. | The owner asked for the phone; the breakpoint is the one every phone layout of the platform uses. |
+| In the foot of a soat at phone width, "11/12" without "came", and "–" (with "Not entered" read out) for not entered. | A 52 px column holds neither word; "–" is the legend's sign for not entered. |
+| On the home at phone width, a mark is named by its short word ("Kirmadi", "Kelmadi"), the whole word its title; a longer Russian word ("Отсутствовал") is cut with an ellipsis. | The lessons column holds about 55 px for the word beside the mark's digit, which stays whole and says the same. |
+| On the home at phone width, "Write the reason" keeps the small button's size (44 high, 14 px) and shows "Sabab" / "Причина" / "Reason" (`journal.classAttendance.reasons.action`); its name is the whole "Sabab yozish", led by the shown word where it does not hold it ("Причина (Указать причину)"). | The spec review found one-off sizes (11 px, no fixed height) on the first version; the short word is the one the Sababi tab's column already uses. |
+| A short name, an exemption line and the Kun reason that do not fit at phone width wrap, never cut; the whole name is read out from hidden text, the short one hidden from a screen reader. | A title does not show on a touch screen; `aria-label` on a plain text is not read by every screen reader (the spec review). |
+| A student on several rows of the home's list is one student for the short names; the ʻ joins only o and g ("Aʼzamov" is "A."). | The spec review: the same student on two days grew to "Jur. Olim", and "Aʼ." read as a letter of its own. |
+| A choice of the theme that shows a shorter word is named by the whole word where it holds the short one, else "short (whole)" (`shownName`). | Russian "Система" for "Как на устройстве": a person who says what they see must reach the choice (WCAG 2.5.3). |
+
 ## 6 December 2026: the comments on a student and the notes not tied to a lesson (task 11.53)
 
 Built in the owner's session (branch `claude/serene-cori-z9j3vd`), from the owner's request and answers in chat on 6 December 2026. Decided without the owner; on issue #42:

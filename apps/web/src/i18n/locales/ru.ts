@@ -20,6 +20,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     device: 'Как на устройстве',
     light: 'Светлая',
     dark: 'Тёмная',
+    short: { device: 'Система', light: 'Светлая', dark: 'Тёмная' },
   },
   problems: {
     noAccessPart: 'Ваша роль не позволяет это видеть.',

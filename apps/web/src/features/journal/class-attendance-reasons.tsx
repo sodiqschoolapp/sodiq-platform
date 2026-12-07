@@ -61,7 +61,17 @@ export function useAgo(): (date: string, today: string) => string {
 }
 
 /** The day's marks as words on their tints, and its lessons ("08:00 Matematika, 09:25 Tarix"). */
-export function DayLessons({ day }: { day: StudentAbsenceDay }) {
+export function DayLessons({
+  day,
+  compact = false,
+}: {
+  day: StudentAbsenceDay;
+  /**
+   * In smaller type, the marks' short words ("Kirmadi") and the lessons each on one line cut at
+   * the end, the whole text their title (the home at phone width).
+   */
+  compact?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
   const subject = (names: { uz: string; ru: string; en: string }) =>
@@ -71,28 +81,62 @@ export function DayLessons({ day }: { day: StudentAbsenceDay }) {
     .map((one) => `${timeText(one.start)} ${subject(one.subject)}`)
     .join(', ');
   return (
-    <span className="flex items-center gap-2.5" data-day-lessons-cell="true">
+    <span
+      className={`flex min-w-0 items-center ${compact ? 'gap-1.5' : 'gap-2.5'}`}
+      data-day-lessons-cell="true"
+    >
       <span className="flex shrink-0 gap-1">
         {marks.map((mark) => (
           <span
             key={mark}
-            className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-destructive-bg px-1.5 text-[0.8125rem] font-semibold text-destructive"
+            className={`inline-flex items-center justify-center rounded-md bg-destructive-bg font-semibold text-destructive ${compact ? 'h-5 min-w-5 px-1 text-[0.6875rem]' : 'h-6 min-w-6 px-1.5 text-[0.8125rem]'}`}
           >
             {mark}
           </span>
         ))}
       </span>
-      <span className="grid">
-        <span className="font-semibold">
+      <span className="grid min-w-0">
+        <span
+          className={compact ? 'truncate font-semibold' : 'font-semibold'}
+          title={
+            compact
+              ? marks
+                  .map((mark) =>
+                    t(
+                      mark === 0
+                        ? 'journal.lessonMode.marks.absent'
+                        : 'journal.lessonMode.marks.skipped',
+                    ),
+                  )
+                  .join(', ')
+              : undefined
+          }
+          data-day-marks="true"
+        >
           {marks
             .map((mark) =>
-              t(
-                mark === 0 ? 'journal.lessonMode.marks.absent' : 'journal.lessonMode.marks.skipped',
-              ),
+              compact
+                ? t(
+                    mark === 0
+                      ? 'journal.classAttendance.short.mark0'
+                      : 'journal.classAttendance.short.mark3',
+                  )
+                : t(
+                    mark === 0
+                      ? 'journal.lessonMode.marks.absent'
+                      : 'journal.lessonMode.marks.skipped',
+                  ),
             )
             .join(', ')}
         </span>
-        <span className="text-[0.8125rem]/[1.125rem] text-muted-foreground">
+        <span
+          className={
+            compact
+              ? 'truncate text-[0.6875rem]/[0.875rem] text-muted-foreground'
+              : 'text-[0.8125rem]/[1.125rem] text-muted-foreground'
+          }
+          title={compact ? lessons : undefined}
+        >
           {day.presentEarlier
             ? t('journal.classAttendance.reasons.lessonsEarlier', { lessons })
             : lessons}

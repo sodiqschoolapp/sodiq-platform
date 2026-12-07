@@ -28,6 +28,7 @@ export const en = {
     device: 'As the device',
     light: 'Light',
     dark: 'Dark',
+    short: { device: 'Device', light: 'Light', dark: 'Dark' },
   },
   problems: {
     noAccessPart: 'Your role may not see this.',
