@@ -11,7 +11,7 @@ import { listSearch, type Column, type ListSearch } from '@/components/list/list
 import { PageHeader } from '@/components/page-header';
 import { PreparedStamp } from '@/components/prepared-stamp';
 import { Button } from '@/components/ui/button';
-import { CHECKBOX, PANEL, SECTION_TITLE } from '@/components/ui/control';
+import { CHECKBOX, CHECKBOX_TARGET, PANEL, SECTION_TITLE } from '@/components/ui/control';
 import { Segmented } from '@/components/ui/segmented';
 import { useView } from '@/features/access/use-view';
 import { ExcelButton, useDownload } from '@/features/results/report-parts';
@@ -431,7 +431,7 @@ export function DisciplinePage(): React.JSX.Element {
                   }}
                 />
               </div>
-              <label className="flex h-10 items-center gap-2 text-sm max-sm:h-11">
+              <label className={cn(CHECKBOX_TARGET, 'h-10 text-sm max-sm:h-11')}>
                 <input
                   type="checkbox"
                   className={CHECKBOX}

@@ -963,7 +963,7 @@ export const en = {
     student_comments_scope:
       'This student is not in your class. Choose a student of your own class.',
     roster_report_scope:
-      'You can report a student only from a lesson you teach. Open one of your own lessons.',
+      'You can report a student only from a lesson you teach or were given to complete in this branch. Open one of those lessons.',
     roster_report_not_member:
       'This student was not in the class or group on the day of this lesson. Choose a lesson where the student is listed.',
     roster_report_open:
@@ -8676,6 +8676,8 @@ export const en = {
       unit_group: 'Group',
       subject: 'Subject',
       lessonDate: 'Lesson date',
+      lessonAt: '{{date}}, {{time}}',
+      studentElsewhere: 'Student now in another branch',
       sentBy: 'Sent by',
       sentAt: 'Sent',
       state: 'State',

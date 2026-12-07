@@ -316,9 +316,9 @@ The Tutor's and the Class teacher's home shows, under today's list, **Absences w
 
 <!-- Sources: spec 07 (Entering data: Not in this group), 05 (Roster reports); task 11.56 (owner, 7 December 2026) -->
 
-**What it is.** A way to tell the school that a student in your journal list is not in your group or class: for example a student who moved to another group but is still listed in yours. The report goes to the Academic Vice Principal and the Head Teachers of the subject (Classes and groups → **Roʻyxat xabarlari**). It changes nothing in the journal: the student stays in the list and is marked as usual until someone moves them.
+**What it is.** A way to tell the school that a student in your journal list is not in your group or class: for example a student who moved to another group but is still listed in yours. The report goes to the Academic Vice Principal and the Head Teachers of the subject, the Senior Head Teacher included (Classes and groups → **Roʻyxat xabarlari**). It changes nothing in the journal: the student stays in the list and is marked as usual until someone moves them.
 
-**Who can use it.** Whoever may enter the lesson: its teacher, a substitute, the acting teacher, the Tutor in their own Ma'naviyat soati, and the Academic Vice Principal and the Super Admin. It can be sent also after the edit period.
+**Who can use it.** Whoever may enter the lesson as its teacher: its teacher, a substitute, the acting teacher, the Tutor or Class teacher in their own Ma'naviyat soati, and a teacher given the lesson to complete after its teacher left. The Academic Vice Principal and the Super Admin send it only from a lesson they teach themselves, not from one they correct. It can be sent also after the edit period.
 
 **How it works.**
 
@@ -329,7 +329,7 @@ The Tutor's and the Class teacher's home shows, under today's list, **Absences w
 
 **Rules.**
 
-- In the grid the report is sent from the latest lesson of the quarter that you may enter.
+- In the grid the report is sent from the latest lesson of the quarter that you may report from and in which the student was in the list; a student with no such lesson has no ⋮.
 - A student who left or moved (folded at the bottom) and an exempt student in lesson mode have no ⋮.
 - One open report per student and journal. A second one is refused with "This student is reported already".
 

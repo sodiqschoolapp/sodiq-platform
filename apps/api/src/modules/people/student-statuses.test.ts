@@ -1173,6 +1173,9 @@ describe('leaving, return and delete of a student', () => {
             student_id: student.id,
             journal_id: journal,
             lesson_id: lesson,
+            // Copied by the trigger from the lesson.
+            lesson_date: '2020-01-01',
+            lesson_starts_at: new Date('2020-01-01T00:00:00Z'),
             sent_by: sender.accountId,
             sent_by_staff: sender.staffId,
             message: 'Written on the wrong record',

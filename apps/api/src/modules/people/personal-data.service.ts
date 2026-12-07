@@ -217,7 +217,6 @@ export class PersonalData {
         .innerJoin('branches as b', 'b.id', 'r.branch_id')
         .innerJoin('journals as j', 'j.id', 'r.journal_id')
         .innerJoin('subjects as s', 's.id', 'j.subject_id')
-        .innerJoin('lessons as l', 'l.id', 'r.lesson_id')
         .leftJoin('classes as c', 'c.id', 'j.class_id')
         .leftJoin('groups as g', 'g.id', 'j.group_id')
         .select([
@@ -229,7 +228,8 @@ export class PersonalData {
           'c.grade',
           'c.name as class_name',
           'g.name as group_name',
-          'l.lesson_date',
+          // Kept on the report: a forced delete of the lesson empties `lesson_id` only.
+          'r.lesson_date',
           'r.sent_by_staff',
           'r.sent_at',
           'r.message',

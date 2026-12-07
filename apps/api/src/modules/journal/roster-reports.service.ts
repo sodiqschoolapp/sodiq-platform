@@ -48,9 +48,10 @@ import { staffNames } from './journal-grid.query.js';
 interface ReportRow {
   readonly id: string;
   readonly student_id: string;
-  readonly first_name: string;
-  readonly last_name: string;
-  readonly uid: string;
+  /** Empty when the student is now in another branch (the row filter hides the record). */
+  readonly first_name: string | null;
+  readonly last_name: string | null;
+  readonly uid: string | null;
   readonly journal_id: string;
   readonly subject_id: string;
   readonly name_uz: string;
@@ -58,9 +59,10 @@ interface ReportRow {
   readonly name_en: string;
   readonly class_id: string | null;
   readonly group_id: string | null;
-  readonly lesson_id: string;
+  /** Empty once a forced delete removed the lesson; the date and start stay on the report. */
+  readonly lesson_id: string | null;
   readonly lesson_date: string;
-  readonly starts_at: Date | string;
+  readonly lesson_starts_at: Date | string;
   readonly sent_by_staff: string;
   readonly sent_at: Date | string;
   readonly message: string | null;
@@ -96,12 +98,6 @@ export class RosterReportsService {
       () =>
         this.transactions.run(access.branchIds, async (transaction) => {
           const lesson = await lockedLesson(transaction, branchId, input.lessonId);
-          const student = await transaction
-            .selectFrom('students')
-            .select('id')
-            .where('id', '=', input.studentId)
-            .executeTakeFirst();
-          if (student === undefined) throw notFound();
           const now = await transactionMoment(transaction);
           const branch = await transaction
             .selectFrom('branches')
@@ -125,6 +121,14 @@ export class RosterReportsService {
           ) {
             throw new ApiException('roster_report_scope', 403);
           }
+          // The student after the scope: a person who may not enter the lesson learns nothing of
+          // the student named (`.claude/rules/api.md`).
+          const student = await transaction
+            .selectFrom('students')
+            .select('id')
+            .where('id', '=', input.studentId)
+            .executeTakeFirst();
+          if (student === undefined) throw notFound();
           refuseState(await entryStateOf(transaction, lesson, now));
           const { rows: member } = await sql<{ member: boolean }>`
             select lesson_student_member(${lesson.id}, ${student.id}) as member
@@ -145,6 +149,9 @@ export class RosterReportsService {
               student_id: student.id,
               journal_id: lesson.journalId,
               lesson_id: lesson.id,
+              // The trigger copies the date and the start from the lesson.
+              lesson_date: lesson.date,
+              lesson_starts_at: lesson.startsAt,
               sent_by: access.accountId,
               sent_by_staff: staffId,
               message: input.message,
@@ -311,8 +318,9 @@ export class RosterReportsService {
       .selectFrom('roster_reports as r')
       .innerJoin('journals as j', 'j.id', 'r.journal_id')
       .innerJoin('subjects as s', 's.id', 'j.subject_id')
-      .innerJoin('lessons as l', 'l.id', 'r.lesson_id')
-      .innerJoin('students as st', 'st.id', 'r.student_id')
+      // A student now in another branch is hidden by the row filter: the report stays listed and
+      // can be marked, without the name.
+      .leftJoin('students as st', 'st.id', 'r.student_id')
       .select([
         'r.id',
         'r.student_id',
@@ -327,8 +335,8 @@ export class RosterReportsService {
         'j.class_id',
         'j.group_id',
         'r.lesson_id',
-        'l.lesson_date',
-        'l.starts_at',
+        'r.lesson_date',
+        'r.lesson_starts_at',
         'r.sent_by_staff',
         'r.sent_at',
         'r.message',
@@ -390,7 +398,10 @@ export class RosterReportsService {
         id: row.id,
         student: {
           id: row.student_id,
-          name: `${row.last_name} ${row.first_name}`.trim(),
+          name:
+            row.last_name === null || row.first_name === null
+              ? null
+              : `${row.last_name} ${row.first_name}`.trim(),
           uid: row.uid,
         },
         unit: {
@@ -406,7 +417,7 @@ export class RosterReportsService {
         lesson: {
           id: row.lesson_id,
           date: row.lesson_date,
-          start: clockMinutesOf(new Date(row.starts_at), branch.time_zone),
+          start: clockMinutesOf(new Date(row.lesson_starts_at), branch.time_zone),
         },
         sentBy: { staffId: row.sent_by_staff, name: senders.get(row.sent_by_staff) ?? '' },
         sentAt: iso(row.sent_at),
@@ -443,7 +454,7 @@ export class RosterReportsService {
       kind: 'roster.reported',
       data: {
         sender: report.sentBy.name === '' ? '—' : report.sentBy.name,
-        student: report.student.name,
+        student: report.student.name ?? '—',
         unit: report.unit.name === '' ? '—' : report.unit.name,
         date: report.lesson.date,
       },

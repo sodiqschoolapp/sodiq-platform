@@ -15,10 +15,12 @@ import {
   storedQuarterOutcome,
 } from '@sodiq/calc';
 import {
+  PERMISSIONS,
   compareStudentNames,
   journalGridSchema,
   journalListSchema,
   lessonStateOf,
+  permits,
   schoolDateOf,
   type JournalBottom,
   type JournalCell,
@@ -1104,6 +1106,15 @@ export class JournalGridReader {
               .execute()
           ).map((row) => row.lesson_id),
     );
+    // Task 11.56: the send route's own gate (`roster_reports` create), so the two never drift apart;
+    // an integration key reports nothing (the send route is not open to keys).
+    const reports =
+      access.integrationKeyId === undefined &&
+      access.assignments.some(
+        (assignment) =>
+          (assignment.branchId === null || assignment.branchId === branchId.toLowerCase()) &&
+          permits(PERMISSIONS, assignment.role, 'roster_reports', 'create'),
+      );
     const theirs = (lesson: GridLessonRow): boolean =>
       entering &&
       !outNow &&
@@ -1280,7 +1291,7 @@ export class JournalGridReader {
         canEnter: canEnter(lesson),
         canEnterWorks: canEnter(lesson) && worksTaken(lesson),
         // Task 11.56: whoever may enter the lesson reports from it, also after the edit period.
-        canReport: theirs(lesson),
+        canReport: reports && theirs(lesson),
         lock: lockOf(lesson),
         copyFrom: copyFroms.get(lesson.id) ?? null,
         planItem: columnsOf.get(lesson.id)?.planItem ?? false,

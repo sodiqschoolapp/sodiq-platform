@@ -205133,8 +205133,8 @@ export interface operations {
                             student: {
                                 /** Format: uuid */
                                 id: string;
-                                name: string;
-                                uid: string;
+                                name: string | null;
+                                uid: string | null;
                             };
                             unit: {
                                 /** @enum {string} */
@@ -205156,7 +205156,7 @@ export interface operations {
                             journalId: string;
                             lesson: {
                                 /** Format: uuid */
-                                id: string;
+                                id: string | null;
                                 /** Format: date */
                                 date: string;
                                 start: number;
@@ -205496,8 +205496,8 @@ export interface operations {
                         student: {
                             /** Format: uuid */
                             id: string;
-                            name: string;
-                            uid: string;
+                            name: string | null;
+                            uid: string | null;
                         };
                         unit: {
                             /** @enum {string} */
@@ -205519,7 +205519,7 @@ export interface operations {
                         journalId: string;
                         lesson: {
                             /** Format: uuid */
-                            id: string;
+                            id: string | null;
                             /** Format: date */
                             date: string;
                             start: number;
@@ -206156,8 +206156,8 @@ export interface operations {
                         student: {
                             /** Format: uuid */
                             id: string;
-                            name: string;
-                            uid: string;
+                            name: string | null;
+                            uid: string | null;
                         };
                         unit: {
                             /** @enum {string} */
@@ -206179,7 +206179,7 @@ export interface operations {
                         journalId: string;
                         lesson: {
                             /** Format: uuid */
-                            id: string;
+                            id: string | null;
                             /** Format: date */
                             date: string;
                             start: number;
@@ -206516,8 +206516,8 @@ export interface operations {
                         student: {
                             /** Format: uuid */
                             id: string;
-                            name: string;
-                            uid: string;
+                            name: string | null;
+                            uid: string | null;
                         };
                         unit: {
                             /** @enum {string} */
@@ -206539,7 +206539,7 @@ export interface operations {
                         journalId: string;
                         lesson: {
                             /** Format: uuid */
-                            id: string;
+                            id: string | null;
                             /** Format: date */
                             date: string;
                             start: number;

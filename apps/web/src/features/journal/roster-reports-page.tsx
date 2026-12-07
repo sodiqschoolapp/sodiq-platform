@@ -9,6 +9,7 @@ import { PanelActions } from '@/components/list/panel-actions';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { formatMoment, schoolDateText } from '@/lib/dates';
+import { clockText } from '@/features/results/report-parts';
 import { languageOf } from './class-attendance-card';
 import { useView } from '@/features/access/use-view';
 import { invalidateRoster, markRosterReport, rosterReportsQuery } from './roster-reports-api';
@@ -34,15 +35,17 @@ export function RosterReportsPage() {
   const language = languageOf(i18n.language);
 
   const columns = useMemo((): Column<RosterReport>[] => {
+    const studentOf = (row: RosterReport) =>
+      row.student.name ?? t('journal.rosterReports.studentElsewhere');
     const subjectOf = (row: RosterReport) => row.subject.names[language];
     const messageOf = (row: RosterReport) => row.message ?? '';
     return [
       {
         key: 'student',
         header: t('journal.rosterReports.fields.student'),
-        cell: (row) => row.student.name,
-        sortValue: (row) => row.student.name,
-        searchText: (row) => `${row.student.name} ${row.student.uid}`,
+        cell: studentOf,
+        sortValue: studentOf,
+        searchText: (row) => `${studentOf(row)} ${row.student.uid ?? ''}`,
         opens: true,
       },
       {
@@ -137,7 +140,7 @@ export function RosterReportsPage() {
         rowId={(row) => row.id}
         rowName={(row) =>
           t('journal.rosterReports.rowName', {
-            name: row.student.name,
+            name: row.student.name ?? t('journal.rosterReports.studentElsewhere'),
             moment: formatMoment(i18n.language, row.sentAt),
           })
         }
@@ -194,7 +197,10 @@ function RosterReportPanel({ report }: { report: RosterReport }) {
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         <dt className="font-semibold">{t('journal.rosterReports.fields.student')}</dt>
         <dd>
-          {may('students') ? (
+          {report.student.name === null ? (
+            // Now in another branch: the record does not open from this one.
+            t('journal.rosterReports.studentElsewhere')
+          ) : may('students') ? (
             <Link
               to="/people/students"
               search={{ open: report.student.id }}
@@ -234,7 +240,12 @@ function RosterReportPanel({ report }: { report: RosterReport }) {
         <dt className="font-semibold">{t('journal.rosterReports.subject')}</dt>
         <dd>{report.subject.names[language]}</dd>
         <dt className="font-semibold">{t('journal.rosterReports.fields.lesson')}</dt>
-        <dd>{schoolDateText(report.lesson.date, i18n.language)}</dd>
+        <dd>
+          {t('journal.rosterReports.lessonAt', {
+            date: schoolDateText(report.lesson.date, i18n.language),
+            time: clockText(report.lesson.start),
+          })}
+        </dd>
         <dt className="font-semibold">{t('journal.rosterReports.sentBy')}</dt>
         <dd>{report.sentBy.name}</dd>
         <dt className="font-semibold">{t('journal.rosterReports.sentAt')}</dt>

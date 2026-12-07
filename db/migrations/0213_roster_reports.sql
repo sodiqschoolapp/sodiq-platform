@@ -20,7 +20,12 @@ create table roster_reports (
   -- No action (From 2.4b-1): a student with a report is never deleted.
   student_id uuid not null,
   journal_id uuid not null references journals (id),
-  lesson_id uuid not null references lessons (id),
+  -- Empty once a forced delete removes the lesson (06, Protection): the report stays (05: "A report
+  -- is never deleted"), named by the lesson's date and start kept below.
+  lesson_id uuid references lessons (id) on delete set null,
+  -- The lesson's date and start, copied by the trigger from the lesson when the report is sent.
+  lesson_date date not null,
+  lesson_starts_at timestamptz not null,
   sent_by uuid not null references accounts (id),
   -- The sender's staff record in the branch, as the journal names a teacher.
   sent_by_staff uuid not null references staff (id),
@@ -53,9 +58,11 @@ create policy branch_filter on roster_reports for all to sodiq_app
 
 -- What was sent never changes; the handled mark and, in a merge, the student do.
 grant select on roster_reports to sodiq_app;
--- `sent_at` is in the insert for the generated types; the trigger writes it from the clock.
+-- `sent_at`, `lesson_date` and `lesson_starts_at` are in the insert for the generated types; the
+-- trigger writes them from the clock and the lesson.
 grant insert (
-  id, branch_id, student_id, journal_id, lesson_id, sent_by, sent_by_staff, message, sent_at
+  id, branch_id, student_id, journal_id, lesson_id, lesson_date, lesson_starts_at, sent_by,
+  sent_by_staff, message, sent_at
 ) on roster_reports to sodiq_app;
 grant update (student_id, handled_at, handled_by) on roster_reports to sodiq_app;
 
@@ -77,12 +84,23 @@ begin
     end if;
     return new;
   end if;
+  -- A forced delete of the lesson empties the reference (on delete set null) and nothing else.
+  if tg_op = 'UPDATE' and old.lesson_id is not null and new.lesson_id is null
+    and (to_jsonb(new) - 'lesson_id') is not distinct from (to_jsonb(old) - 'lesson_id') then
+    return new;
+  end if;
   moment := class_tutors_moment();
   if moment is null then
     raise exception 'roster_reports_moment'
       using errcode = 'check_violation', constraint = 'roster_reports_moment';
   end if;
   if tg_op = 'INSERT' then
+    select l.lesson_date, l.starts_at into new.lesson_date, new.lesson_starts_at
+    from lessons l where l.id = new.lesson_id;
+    if new.lesson_date is null then
+      raise exception 'roster_reports_lesson'
+        using errcode = 'check_violation', constraint = 'roster_reports_lesson';
+    end if;
     new.sent_at := moment;
     new.handled_at := null;
     new.handled_by := null;

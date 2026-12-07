@@ -980,7 +980,7 @@ export const uz: Texts<'one' | 'other'> = {
     student_comments_scope:
       'Bu oʻquvchi sizning sinfingizda emas. Oʻz sinfingiz oʻquvchisini tanlang.',
     roster_report_scope:
-      'Oʻquvchi haqida faqat oʻzingiz oʻtadigan darsdan xabar berish mumkin. Oʻz darsingizni oching.',
+      'Oʻquvchi haqida faqat shu filialda oʻzingiz oʻtadigan yoki toʻldirish sizga topshirilgan darsdan xabar berish mumkin. Shunday darsni oching.',
     roster_report_not_member:
       'Bu oʻquvchi dars kuni bu sinf yoki guruhda boʻlmagan. Oʻquvchi roʻyxatda turgan darsni tanlang.',
     roster_report_open:
@@ -8752,6 +8752,8 @@ export const uz: Texts<'one' | 'other'> = {
       unit_group: 'Guruh',
       subject: 'Fan',
       lessonDate: 'Dars sanasi',
+      lessonAt: '{{date}}, {{time}}',
+      studentElsewhere: 'Oʻquvchi endi boshqa filialda',
       sentBy: 'Yuborgan',
       sentAt: 'Yuborilgan',
       state: 'Holati',
@@ -8762,7 +8764,8 @@ export const uz: Texts<'one' | 'other'> = {
       markNew: 'Yangi deb belgilash',
       rowName: '{{name}} haqida xabar, {{moment}}',
       emptyTitle: 'Hali xabar yoʻq',
-      empty: 'Oʻqituvchilar jurnaldan «Bu guruhda emas» orqali yuborgan xabarlar shu yerda chiqadi.',
+      empty:
+        'Oʻqituvchilar jurnaldan «Bu guruhda emas» orqali yuborgan xabarlar shu yerda chiqadi.',
     },
     // Task 11.50: the Class attendance page.
     classAttendance: {

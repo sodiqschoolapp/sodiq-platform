@@ -189,4 +189,53 @@ describe('the Roster reports page', () => {
     const link = await screen.findByRole('link', { name: en.journal.rosterReports.title });
     expect(link.getAttribute('href')).toBe('/groups/roster-reports');
   });
+
+  it('is linked from the Classes page for a reader of the reports', async () => {
+    fakeApi({
+      'GET /api/auth/session': () => json(session()),
+      'GET /api/classes': () => json({ classes: [] }),
+    });
+    renderApp('/classes', 'en');
+    const link = await screen.findByRole('link', { name: en.journal.rosterReports.title });
+    expect(link.getAttribute('href')).toBe('/groups/roster-reports');
+  });
+
+  it('is not linked from the Groups and Classes pages for the Principal, who does not read the reports', async () => {
+    fakeApi({
+      'GET /api/auth/session': () => json(session('principal')),
+      'GET /api/groups': () => json({ groups: [] }),
+      'GET /api/classes': () => json({ classes: [] }),
+    });
+    renderApp('/groups', 'en');
+    await screen.findByRole('heading', { level: 1 });
+    // The page's own links are drawn with the header: the reports' is not among them.
+    await waitFor(() => {
+      expect(document.querySelector('a[href="/groups/roster-reports"]')).toBeNull();
+    });
+    renderApp('/classes', 'en');
+    await screen.findByRole('heading', { name: en.classes.title, level: 1 });
+    expect(document.querySelector('a[href="/groups/roster-reports"]')).toBeNull();
+  });
+
+  it('names a student now in another branch by that, with no link, and shows the lesson time', async () => {
+    fakeApi({
+      'GET /api/auth/session': () => json(session()),
+      [LIST]: () =>
+        json({
+          reports: [
+            report(4, {
+              student: { id: uid(204), name: null, uid: null },
+              lesson: { id: null, date: '2026-12-04', start: 8 * 60 + 30 },
+            }),
+          ],
+        }),
+    });
+    renderApp('/groups/roster-reports', 'en');
+    const panel = await openRow(en.journal.rosterReports.studentElsewhere);
+    expect(valueOf(panel, en.journal.rosterReports.fields.student)?.textContent).toBe(
+      en.journal.rosterReports.studentElsewhere,
+    );
+    expect(panel.querySelector('a[data-roster-student]')).toBeNull();
+    expect(valueOf(panel, en.journal.rosterReports.fields.lesson)?.textContent).toContain('08:30');
+  });
 });

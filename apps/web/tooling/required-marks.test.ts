@@ -154,8 +154,8 @@ const NOT_FORM_FIELDS: Readonly<Record<string, { count: number; reason: string }
     reason: 'Quarter and month of a branch export: the choice of a report, not a record.',
   },
   'features/journal/discipline-page.tsx': {
-    count: 3,
-    reason: 'Filters of the discipline report.',
+    count: 4,
+    reason: 'Filters of the discipline report, and the switch "All columns" (task 11.57).',
   },
   'features/journal/exemptions-page.tsx': {
     count: 1,

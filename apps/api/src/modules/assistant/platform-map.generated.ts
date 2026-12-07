@@ -16591,7 +16591,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "RosterReportsController_send"
    ],
    "opens": null,
-   "description": "Sends the report that the student is not in this group or class to the Academic Vice Principal and the Head Teachers of the subject; it changes nothing in the journal."
+   "description": "Sends the report that the student is not in this group or class to the Academic Vice Principal and the Head Teachers of the subject, the Senior Head Teacher included; it changes nothing in the journal."
   },
   {
    "id": "features/journal/roster-report.tsx#field:journal.rosterReports.message",
@@ -16647,7 +16647,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": "The report that a student of the list is not in this group or class, sent from a lesson the reader may enter, with an optional message."
+   "description": "The report that a student of the list is not in this group or class, sent from a lesson the reader teaches or owns (in the grid the latest such lesson where the student was in the list), also after the edit period, with an optional message."
   },
   {
    "id": "features/journal/roster-reports-page.tsx#button:journal.rosterReports.markNew",

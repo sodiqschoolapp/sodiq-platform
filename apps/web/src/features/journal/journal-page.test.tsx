@@ -1579,7 +1579,7 @@ describe('"Not in this class" from the grid', () => {
       [CONTACTS]: () => json(TUTOR_LINE),
       [ROSTER]: () => {
         const ids = reported();
-        return ids === null ? refusal('internal', 500) : json({ studentIds: ids });
+        return ids === null ? refusal('internal_error', 500) : json({ studentIds: ids });
       },
       [SEND]: (body) =>
         json({
@@ -1630,11 +1630,16 @@ describe('"Not in this class" from the grid', () => {
     fireEvent.click(
       await screen.findByRole('menuitem', { name: en.journal.rosterReports.notIn.class }),
     );
-    const dialog = await screen.findByRole('dialog', { name: en.journal.rosterReports.notIn.class });
-    expect(within(dialog).getByText('Zokirov Ali')).toBeTruthy();
-    fireEvent.change(within(dialog).getByRole('textbox', { name: en.journal.rosterReports.message }), {
-      target: { value: 'Moved to 7 Cambridge' },
+    const dialog = await screen.findByRole('dialog', {
+      name: en.journal.rosterReports.notIn.class,
     });
+    expect(within(dialog).getByText('Zokirov Ali')).toBeTruthy();
+    fireEvent.change(
+      within(dialog).getByRole('textbox', { name: en.journal.rosterReports.message }),
+      {
+        target: { value: 'Moved to 7 Cambridge' },
+      },
+    );
     reported = [uid(101), uid(102)];
     fireEvent.click(within(dialog).getByRole('button', { name: en.journal.rosterReports.send }));
     await waitFor(() => {
@@ -1644,7 +1649,52 @@ describe('"Not in this class" from the grid', () => {
       { lessonId: uid(61), studentId: uid(101), message: 'Moved to 7 Cambridge' },
     ]);
     await waitFor(() => {
-      expect(document.querySelector(`[row-id="${uid(101)}"] [data-roster-reported]`)).not.toBeNull();
+      expect(
+        document.querySelector(`[row-id="${uid(101)}"] [data-roster-reported]`),
+      ).not.toBeNull();
+    });
+  });
+
+  it('sends from the latest lesson the reader may report from where the student was a member, and shows no ⋮ where there is none', async () => {
+    const closed = cell(null, [], null, true);
+    const grid: JournalGrid = {
+      ...GRID,
+      lessons: GRID.lessons.map((one) =>
+        one.id === uid(60) || one.id === uid(61) ? { ...one, canReport: true } : one,
+      ),
+      students: GRID.students.map((one) =>
+        one.id === uid(101)
+          ? // Not a member on either lesson the reader may report from.
+            { ...one, cells: [closed, closed, cell(null)] }
+          : one.id === uid(102)
+            ? // Not a member on the 19th: the report goes from the 12th.
+              { ...one, cells: [cell(null), closed, cell(null)] }
+            : one,
+      ),
+    };
+    const calls = openReporting(grid, () => [uid(101)]);
+    await waitFor(() => {
+      expect(menuOf(uid(102))).not.toBeNull();
+    });
+    expect(menuOf(uid(101))).toBeNull();
+    // The marks are drawn before the menu is opened (the row is drawn again with them).
+    await waitFor(() => {
+      expect(
+        document.querySelector(`[row-id="${uid(101)}"] [data-roster-reported]`),
+      ).not.toBeNull();
+    });
+    fireEvent.click(menuOf(uid(102)) as HTMLElement);
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: en.journal.rosterReports.notIn.class }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: en.journal.rosterReports.notIn.class,
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.rosterReports.send }));
+    await waitFor(() => {
+      expect(calls.filter((call) => call.route === SEND).map((call) => call.body)).toEqual([
+        { lessonId: uid(60), studentId: uid(102), message: null },
+      ]);
     });
   });
 
@@ -1668,7 +1718,9 @@ describe('"Not in this class" from the grid', () => {
     fail = false;
     fireEvent.click(within(notice).getByRole('button', { name: en.problems.retry }));
     await waitFor(() => {
-      expect(document.querySelector(`[row-id="${uid(101)}"] [data-roster-reported]`)).not.toBeNull();
+      expect(
+        document.querySelector(`[row-id="${uid(101)}"] [data-roster-reported]`),
+      ).not.toBeNull();
     });
     expect(document.querySelector('[data-roster-failed]')).toBeNull();
   });

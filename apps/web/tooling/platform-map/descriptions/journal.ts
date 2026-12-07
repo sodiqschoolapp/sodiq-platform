@@ -358,11 +358,11 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'features/journal/roster-report.tsx#button:journal.rosterReports.reported':
     'The item "Not in this group", or "Reported" and switched off while a report on the student and journal is open; it opens the report.',
   'features/journal/roster-report.tsx#button:journal.rosterReports.send':
-    'Sends the report that the student is not in this group or class to the Academic Vice Principal and the Head Teachers of the subject; it changes nothing in the journal.',
+    'Sends the report that the student is not in this group or class to the Academic Vice Principal and the Head Teachers of the subject, the Senior Head Teacher included; it changes nothing in the journal.',
   'features/journal/roster-report.tsx#field:journal.rosterReports.message':
     'An optional message with the report, at most 500 characters.',
   'features/journal/roster-report.tsx#panel:journal.rosterReports.notIn.class':
-    'The report that a student of the list is not in this group or class, sent from a lesson the reader may enter, with an optional message.',
+    'The report that a student of the list is not in this group or class, sent from a lesson the reader teaches or owns (in the grid the latest such lesson where the student was in the list), also after the edit period, with an optional message.',
   'features/journal/roster-reports-page.tsx#button:journal.rosterReports.markNew':
     'Marks the report handled, which takes "Reported" off the journal row, or a handled report back as new.',
   'features/journal/roster-reports-page.tsx#column:journal.rosterReports.fields.message':

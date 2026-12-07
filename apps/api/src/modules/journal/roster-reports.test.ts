@@ -1,19 +1,29 @@
 import {
   REQUEST_KEY_HEADER,
+  journalGridSchema,
   personalDataReportSchema,
   rosterReportSchema,
   rosterReportsOpenSchema,
   rosterReportsSchema,
   type RosterReport,
 } from '@sodiq/shared';
+import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import type { Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Transactions, type Transaction } from '../../database/transactions.js';
+import { ActingKit } from '../../testing/acting-kit.js';
 import { CellsKit } from '../../testing/cells-kit.js';
-import { dayTemplatesKit, START, type DayTemplatesKit } from '../../testing/day-templates-kit.js';
+import {
+  dayTemplatesKit,
+  START,
+  UNKNOWN,
+  type DayTemplatesKit,
+} from '../../testing/day-templates-kit.js';
+import { setEditDays } from '../../testing/branch-filter-sql.js';
 import { LoadKit } from '../../testing/load-kit.js';
-import { MembersKit } from '../../testing/members-kit.js';
-import { gradeOf, ownRoleOf } from '../../testing/own-class-cases.js';
+import { MembersKit, moveStudentBranch } from '../../testing/members-kit.js';
+import { OWN_CLASS_CASES, gradeOf, ownRoleOf } from '../../testing/own-class-cases.js';
 import { publishedScene } from '../../testing/published-scene.js';
 
 /** Tuesday 27 October 2026, noon in Tashkent: the Mondays 12, 19 and 26 October are held. */
@@ -155,21 +165,25 @@ describe('roster reports', () => {
     return rosterReportsSchema.parse(response.body).reports;
   };
 
-  /** Every report row and every roster report entry, to compare before and after a refusal. */
+  /**
+   * Every report row, every audit entry, every notice and every queued job (the delivery job of
+   * `notifications.send`), to compare before and after a refusal. The roles a test gives its people
+   * as it goes (`assignment.given`) are its own setup, not the route's.
+   */
   const written = async () => [
     await t.database.migrator.selectFrom('roster_reports').selectAll().orderBy('id').execute(),
     await t.database.migrator
       .selectFrom('audit_log')
-      .select(['id'])
-      .where('action', 'like', 'roster_report.%')
+      .select(['id', 'action'])
+      .where('action', '!=', 'assignment.given')
       .orderBy('id')
       .execute(),
-    await t.database.migrator
-      .selectFrom('notifications')
-      .select('id')
-      .where('kind', '=', 'roster.reported')
-      .orderBy('id')
-      .execute(),
+    await t.database.migrator.selectFrom('notifications').select('id').orderBy('id').execute(),
+    (
+      await sql<{ id: string }>`select id::text as id from pgboss.job order by id`.execute(
+        t.database.migrator,
+      )
+    ).rows,
   ];
 
   const noticesOf = async (accountId: string) =>
@@ -211,6 +225,12 @@ describe('roster reports', () => {
     const vice = await account();
     const head = await account();
     const otherHead = await account();
+    const senior = await account();
+    await t.kit.giveRole(senior.account.id, {
+      role: 'senior_head_teacher',
+      subjectIds: [s.subject],
+      validFrom: new Date('2026-09-01T00:00:00+05:00'),
+    });
     await t.kit.giveRole(vice.account.id, {
       role: 'academic_vice_principal',
       branchId: s.branch,
@@ -278,9 +298,10 @@ describe('roster reports', () => {
         message: 'Moved to the other class in October',
       },
     });
-    // `05`: the Academic Vice Principal and the Head Teachers of the subject; never the sender,
-    // never a Head Teacher of another subject.
-    for (const reader of [vice, head]) {
+    // `05`: the Academic Vice Principal and the Head Teachers of the subject, the Senior Head
+    // Teacher of it among them (decision of 7 December 2026); never the sender, never a Head
+    // Teacher of another subject.
+    for (const reader of [vice, head, senior]) {
       expect(await noticesOf(reader.account.id)).toEqual([
         {
           sender: report.sentBy.name,
@@ -383,6 +404,8 @@ describe('roster reports', () => {
       .set({ teacher_id: s.spareTeacher.staffId })
       .where('id', '=', s.first)
       .execute();
+    // The edit period of 30 days (`07`): the October lessons are locked on the 21st of December.
+    await setEditDays(t.database.migrator, s.branch, 30);
     await as(
       substitute,
       [{ role: 'teacher', branchId: s.branch }],
@@ -422,10 +445,15 @@ describe('roster reports', () => {
     const s = await scene({ teacher: owner.account.id, spare: other.account.id });
     const tutor = await tutorOf(s.branch, s.classId);
     const head = await account();
+    // A staff record in the branch: the Head Teacher is refused for teaching none of the lesson.
+    await load.classes.person(s.branch, ['uz'], { accountId: head.account.id });
     const before = await written();
     await as(other, [{ role: 'teacher', branchId: s.branch }], async (calls) => {
       const refused = await send(calls, s.branch, { lessonId: s.second, studentId: s.ahmedov });
       expect([refused.status, codeOf(refused)]).toEqual([403, 'roster_report_scope']);
+      // The scope first: the person learns nothing of the student named.
+      const unknown = await send(calls, s.branch, { lessonId: s.second, studentId: UNKNOWN });
+      expect([unknown.status, codeOf(unknown)]).toEqual([403, 'roster_report_scope']);
       const notOpened = await calls.get(
         s.branch,
         `/api/journal/journals/${s.journal}/roster-reports`,
@@ -450,11 +478,17 @@ describe('roster reports', () => {
         { role: 'academic_vice_principal', branchId: s.branch },
       ],
       async (calls) => {
-        // Reads every report of the branch, sends from none of its lessons (no staff record).
+        // Reads every report of the branch, sends from none of its lessons (teaches none).
         const refused = await send(calls, s.branch, { lessonId: s.second, studentId: s.ahmedov });
         expect([refused.status, codeOf(refused)]).toEqual([403, 'roster_report_scope']);
       },
     );
+    // The Super Admin too: a report comes from a lesson of their own, never as a correction.
+    const admin = await account();
+    await as(admin, [{ role: 'super_admin' }], async (calls) => {
+      const refused = await send(calls, s.branch, { lessonId: s.second, studentId: s.ahmedov });
+      expect([refused.status, codeOf(refused)]).toEqual([403, 'roster_report_scope']);
+    });
     await as(owner, [{ role: 'teacher', branchId: s.branch }], async (calls) => {
       const outside = await send(calls, s.branch, { lessonId: s.second, studentId: s.karimov });
       expect([outside.status, codeOf(outside)]).toEqual([409, 'roster_report_not_member']);
@@ -603,7 +637,10 @@ describe('roster reports', () => {
         const one = await calls.get(s.branch, `/api/journal/roster-reports/${first.id}`);
         expect([one.status, codeOf(one)]).toEqual([403, 'roster_report_subject']);
         // Nor the "Reported" marks of a journal of another subject.
-        const marks = await calls.get(s.branch, `/api/journal/journals/${s.journal}/roster-reports`);
+        const marks = await calls.get(
+          s.branch,
+          `/api/journal/journals/${s.journal}/roster-reports`,
+        );
         expect([marks.status, codeOf(marks)]).toEqual([403, 'journal_scope']);
         const marked = await calls.post(
           s.branch,
@@ -619,7 +656,10 @@ describe('roster reports', () => {
       [{ role: 'senior_head_teacher', subjectIds: [await load.classes.subject()] }],
       async (calls) => {
         expect(await listOf(calls, s.branch)).toEqual([]);
-        const marks = await calls.get(s.branch, `/api/journal/journals/${s.journal}/roster-reports`);
+        const marks = await calls.get(
+          s.branch,
+          `/api/journal/journals/${s.journal}/roster-reports`,
+        );
         expect([marks.status, codeOf(marks)]).toEqual([403, 'journal_scope']);
         const marked = await calls.post(
           s.branch,
@@ -760,5 +800,389 @@ describe('roster reports', () => {
       .where('record_id', '=', s.ahmedov)
       .executeTakeFirstOrThrow();
     expect(entry.details).toMatchObject({ rosterReports: 2 });
+  });
+  /** The grid's `canReport` of each lesson of the scene's journal, in the order of the lessons. */
+  /** The lessons' `canEnter` and `canReport` of the grid, of the quarter given or of today. */
+  const reportable = async (calls: Calls, branch: string, journal: string, quarterId?: string) => {
+    const response = await calls.get(
+      branch,
+      `/api/journal/journals/${journal}${quarterId === undefined ? '' : `?quarterId=${quarterId}`}`,
+    );
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    return Object.fromEntries(
+      journalGridSchema
+        .parse(response.body)
+        .lessons.map((one) => [one.id, [one.canEnter, one.canReport]]),
+    );
+  };
+
+  it.each(OWN_CLASS_CASES)(
+    'lets the %s send from the Ma\u02BCnaviyat soati of own class they teach, and the grid offers it',
+    async (_name, grade) => {
+      const owner = await account();
+      const s = await scene({ teacher: owner.account.id });
+      const classId =
+        grade === s.grade ? s.classId : await load.classes.schoolClass(s.branch, s.year, { grade });
+      const pupil = grade === s.grade ? s.ahmedov : await student(s.branch, classId, 'Ahmedov');
+      const own = await tutorOf(s.branch, classId);
+      const staff = await t.database.migrator
+        .selectFrom('staff')
+        .select('id')
+        .where('account_id', '=', own.account.id)
+        .executeTakeFirstOrThrow();
+      // A subject of the Tutors department, attendance only, taught by the Tutor (3.6c-2).
+      const cells = await CellsKit.create(t.database.migrator);
+      const lesson = await cells.lesson(s.branch, s.year, classId, '2026-10-21');
+      const tutors = await t.database.migrator
+        .selectFrom('departments')
+        .select('id')
+        .where('name_en', '=', 'Tutors')
+        .executeTakeFirstOrThrow();
+      await t.database.migrator
+        .updateTable('subjects')
+        .set({ department_id: tutors.id, journal_type: 'attendance_only' })
+        .where('id', '=', cells.subject)
+        .execute();
+      await t.database.migrator
+        .updateTable('lessons')
+        .set({ teacher_id: staff.id })
+        .where('id', '=', lesson)
+        .execute();
+      const journal = (
+        await t.database.migrator
+          .insertInto('journals')
+          .values({
+            branch_id: s.branch,
+            academic_year_id: s.year,
+            class_id: classId,
+            group_id: null,
+            subject_id: cells.subject,
+            runs: '{[2026-09-01,)}',
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow()
+      ).id;
+      await as(own, [], async (calls) => {
+        expect(await reportable(calls, s.branch, journal)).toEqual({ [lesson]: [true, true] });
+        const report = sent(await send(calls, s.branch, { lessonId: lesson, studentId: pupil }));
+        expect(report).toMatchObject({
+          unit: { kind: 'class', id: classId },
+          journalId: journal,
+          sentBy: { staffId: staff.id },
+        });
+        // Not the maths lesson of the class, which another teacher teaches.
+        if (grade === s.grade) {
+          const graded = await send(calls, s.branch, { lessonId: s.second, studentId: s.boboyev });
+          expect([graded.status, codeOf(graded)]).toEqual([403, 'roster_report_scope']);
+        }
+      });
+    },
+  );
+
+  it('lets the acting teacher of a vacancy send from a lesson of the journal they own, held by a substitute', async () => {
+    const cells = await CellsKit.create(t.database.migrator);
+    const acting = new ActingKit(t.database.migrator);
+    const branch = await t.newBranch();
+    const { year } = await cells.lessons.year(branch);
+    const classId = await load.classes.schoolClass(branch, year, { grade: 7 });
+    const vacancy = await load.vacancy(branch, {
+      languages: ['uz'],
+      subjects: [{ subject: cells.subject, grades: [7] }],
+    });
+    const actingBrowser = await account();
+    const person = await load.teacher(branch, {
+      subjects: [{ subject: cells.subject, grades: [7] }],
+      accountId: actingBrowser.account.id,
+    });
+    const substitute = await load.teacher(branch, {
+      subjects: [{ subject: cells.subject, grades: [7] }],
+    });
+    const lesson = await cells.lesson(branch, year, classId, '2026-10-26');
+    const scene = { branch, year, classId, subject: cells.subject };
+    await acting.published(scene, '2026-10-19', vacancy);
+    const journal = await acting.journal(branch, year, classId, cells.subject);
+    await acting.period(
+      {
+        ...scene,
+        vacancy,
+        person: person.staffId,
+        personAccount: actingBrowser.account.id,
+        version: '',
+        journal,
+      },
+      '2026-10-19',
+    );
+    // Held by a substitute (the lesson's teacher); the acting teacher owns the journal.
+    await t.database.migrator
+      .updateTable('lessons')
+      .set({ teacher_id: substitute.staffId })
+      .where('id', '=', lesson)
+      .execute();
+    const ahmedov = await student(branch, classId, 'Ahmedov');
+    await as(actingBrowser, [{ role: 'teacher', branchId: branch }], async (calls) => {
+      const report = sent(await send(calls, branch, { lessonId: lesson, studentId: ahmedov }));
+      expect(report).toMatchObject({
+        journalId: journal,
+        lesson: { id: lesson, date: '2026-10-26' },
+        sentBy: { staffId: person.staffId },
+      });
+    });
+  });
+
+  it('keeps listing a report whose student is now in another branch, without the name, and lets it be marked', async () => {
+    const owner = await account();
+    const s = await scene({ teacher: owner.account.id });
+    const vice = await account();
+    const report = await as(owner, [{ role: 'teacher', branchId: s.branch }], async (calls) =>
+      sent(await send(calls, s.branch, { lessonId: s.second, studentId: s.ahmedov })),
+    );
+    // The record now belongs to another branch (a move accepted there).
+    await moveStudentBranch(
+      t.database.migrator,
+      s.ahmedov,
+      s.branch,
+      t.north === s.branch ? t.south : t.north,
+    );
+    await as(vice, [{ role: 'academic_vice_principal', branchId: s.branch }], async (calls) => {
+      const [listed] = (await listOf(calls, s.branch)).filter((one) => one.id === report.id);
+      expect(listed?.student).toEqual({ id: s.ahmedov, name: null, uid: null });
+      expect(listed?.lesson).toEqual(report.lesson);
+      const handled = await calls.post(
+        s.branch,
+        `/api/journal/roster-reports/${report.id}/handled`,
+        { handled: true },
+      );
+      expect(handled.status, JSON.stringify(handled.body)).toBe(200);
+      expect(rosterReportSchema.parse(handled.body).student.name).toBeNull();
+    });
+  });
+
+  it('lets a Super Admin send from a lesson they teach', async () => {
+    const owner = await account();
+    const s = await scene({ teacher: owner.account.id });
+    const report = await as(owner, [{ role: 'super_admin' }], async (calls) =>
+      sent(await send(calls, s.branch, { lessonId: s.second, studentId: s.ahmedov })),
+    );
+    expect(report.sentBy.staffId).toBe(s.teacher.staffId);
+    const [entry] = await t.entries('roster_report.send', report.id);
+    expect(entry?.['actor_id']).toBe(owner.account.id);
+  });
+
+  it('answers canReport for whoever may enter a held lesson, also after the edit period, and false for every other reader and lesson', async () => {
+    const owner = await account();
+    const substitute = await account();
+    const s = await scene({ teacher: owner.account.id, spare: substitute.account.id });
+    await t.database.migrator
+      .updateTable('lessons')
+      .set({ teacher_id: s.spareTeacher.staffId })
+      .where('id', '=', s.first)
+      .execute();
+    // The edit period of 30 days (`07`): the October lessons are locked on the 21st of December.
+    await setEditDays(t.database.migrator, s.branch, 30);
+    await t.database.migrator
+      .updateTable('lessons')
+      .set({ cancel_cause: 'reason', cancel_reason: 'School trip' })
+      .where('id', '=', s.third)
+      .execute();
+    const { quarter_id: quarter } = await t.database.migrator
+      .selectFrom('lessons')
+      .innerJoin('lesson_blocks', 'lesson_blocks.id', 'lessons.block_id')
+      .select('lesson_blocks.quarter_id')
+      .where('lessons.id', '=', s.first)
+      .executeTakeFirstOrThrow();
+    // The substitute after the edit period: enters nothing, reports from their lesson only.
+    await as(
+      substitute,
+      [{ role: 'teacher', branchId: s.branch }],
+      async (calls) => {
+        // The October quarter: on the 21st of December the grid opens on the next one.
+        expect(await reportable(calls, s.branch, s.journal, quarter)).toEqual({
+          [s.first]: [false, true],
+        });
+      },
+      LATE,
+    );
+    // The owner: the held lessons, not the cancelled one; before a lesson starts, not that one.
+    await as(owner, [{ role: 'teacher', branchId: s.branch }], async (calls) => {
+      const shown = await reportable(calls, s.branch, s.journal);
+      expect([shown[s.first]?.[1], shown[s.second]?.[1], shown[s.third]?.[1]]).toEqual([
+        true,
+        true,
+        false,
+      ]);
+    });
+    await as(
+      owner,
+      [],
+      async (calls) => {
+        const shown = await reportable(calls, s.branch, s.journal);
+        expect([shown[s.first]?.[1], shown[s.second]?.[1]]).toEqual([true, false]);
+      },
+      '2026-10-19T07:59:00+05:00',
+    );
+    // The Tutor of the class and an Academic Vice Principal who teach none of it: nothing.
+    const tutor = await tutorOf(s.branch, s.classId);
+    const vice = await account();
+    for (const [reader, roles] of [
+      [tutor, []],
+      [vice, [{ role: 'academic_vice_principal' as const, branchId: s.branch }]],
+    ] as const) {
+      await as(reader, roles, async (calls) => {
+        const shown = await reportable(calls, s.branch, s.journal);
+        expect(Object.values(shown).map((one) => one[1])).not.toContain(true);
+        expect(Object.keys(shown).length).toBeGreaterThan(0);
+      });
+    }
+  });
+
+  it('lets a teacher given an orphan lesson send from it, and from no other lesson', async () => {
+    const owner = await account();
+    const helper = await account();
+    const s = await scene({ teacher: owner.account.id, spare: helper.account.id });
+    const vice = await account();
+    await t.kit.giveRole(helper.account.id, {
+      role: 'teacher',
+      branchId: s.branch,
+      validFrom: new Date('2026-09-01T00:00:00+05:00'),
+    });
+    // The owner left the school from the 27th (as the status routes write it): the lessons they
+    // did not complete are orphans.
+    await t.database.migrator
+      .updateTable('staff_statuses')
+      .set({ valid_until: '2026-10-27' })
+      .where('staff_id', '=', s.teacher.staffId)
+      .where('valid_until', 'is', null)
+      .execute();
+    await t.database.migrator
+      .insertInto('staff_statuses')
+      .values({ staff_id: s.teacher.staffId, status: 'left', valid_from: '2026-10-27' })
+      .execute();
+    await as(vice, [{ role: 'academic_vice_principal', branchId: s.branch }], async (calls) => {
+      const assigned = await calls.post(s.branch, `/api/journal/orphans/${s.first}/assign`, {
+        staffId: s.spareTeacher.staffId,
+        days: 2,
+        reason: 'Completes the lessons',
+      });
+      expect(assigned.status, JSON.stringify(assigned.body)).toBeLessThan(300);
+    });
+    await as(helper, [], async (calls) => {
+      expect((await reportable(calls, s.branch, s.journal))[s.first]).toEqual([true, true]);
+      const report = sent(await send(calls, s.branch, { lessonId: s.first, studentId: s.ahmedov }));
+      expect(report.sentBy.staffId).toBe(s.spareTeacher.staffId);
+      // Only the lesson assigned.
+      const before = await written();
+      const other = await send(calls, s.branch, { lessonId: s.second, studentId: s.boboyev });
+      expect([other.status, codeOf(other)]).toEqual([403, 'roster_report_scope']);
+      expect(await written()).toEqual(before);
+    });
+  });
+
+  it('refuses the teacher of the lesson who moved to another branch, writing nothing', async () => {
+    const owner = await account();
+    const s = await scene({ teacher: owner.account.id });
+    await t.kit.giveRole(owner.account.id, {
+      role: 'teacher',
+      branchId: s.branch,
+      validFrom: new Date('2026-09-01T00:00:00+05:00'),
+    });
+    // The owner moved to another branch: no longer linked to this one (out of it, decision 7),
+    // and still signs in with the Teacher role here (a person who left cannot sign in at all).
+    const away = s.branch === t.north ? t.south : t.north;
+    await t.database.migrator.transaction().execute(async (transaction) => {
+      await transaction
+        .deleteFrom('staff_branches')
+        .where('staff_id', '=', s.teacher.staffId)
+        .where('branch_id', '=', s.branch)
+        .execute();
+      await transaction
+        .insertInto('staff_branches')
+        .values({ staff_id: s.teacher.staffId, branch_id: away, is_main: true })
+        .onConflict((conflict) =>
+          conflict.columns(['staff_id', 'branch_id']).doUpdateSet({ is_main: true }),
+        )
+        .execute();
+    });
+    const before = await written();
+    await as(owner, [], async (calls) => {
+      // Their own lesson, held, the student in it: refused, as the staff record is not in the
+      // branch now. A person out of the school (left, inactive) is refused at every request
+      // before the route (`staff_account_blocked`), so the route's `outToday` check is a
+      // second guard no session reaches (decision of 7 December 2026, row 6).
+      const refused = await send(calls, s.branch, { lessonId: s.second, studentId: s.ahmedov });
+      expect([refused.status, codeOf(refused)]).toEqual([403, 'roster_report_scope']);
+    });
+    expect(await written()).toEqual(before);
+  });
+
+  it('refuses a send whose report a send at the same moment committed first, by the open key, with one report written', async () => {
+    const owner = await account();
+    const s = await scene({ teacher: owner.account.id });
+    await as(owner, [{ role: 'teacher', branchId: s.branch }], async (calls) => {
+      let release: () => void = () => undefined;
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let ready: (pid: number) => void = () => undefined;
+      const isReady = new Promise<number>((resolve) => {
+        ready = resolve;
+      });
+      // The other send, held before its commit: it wrote its report as the route writes it.
+      const held = t.app
+        .get(Transactions)
+        .run([s.branch], async (transaction: Transaction) => {
+          await transaction
+            .insertInto('roster_reports')
+            .values({
+              branch_id: s.branch,
+              student_id: s.ahmedov,
+              journal_id: s.journal,
+              lesson_id: s.first,
+              // Copied by the trigger from the lesson.
+              lesson_date: '2020-01-01',
+              lesson_starts_at: new Date('2020-01-01T00:00:00Z'),
+              sent_by: owner.account.id,
+              sent_by_staff: s.teacher.staffId,
+              message: null,
+              sent_at: new Date(MOMENT),
+            })
+            .execute();
+          const pid = await sql<{ pid: number }>`select pg_backend_pid() as pid`.execute(
+            transaction,
+          );
+          ready(pid.rows[0]?.pid ?? 0);
+          await released;
+        })
+        .catch((error: unknown) => error);
+      const heldPid = await isReady;
+      // A supertest request is sent only once it is awaited: start it now.
+      const answer = new Promise<Response>((resolve, reject) => {
+        send(calls, s.branch, { lessonId: s.second, studentId: s.ahmedov }).then(resolve, reject);
+      });
+      let waited = false;
+      for (let tries = 0; tries < 800 && !waited; tries += 1) {
+        const found = await sql<{ n: number }>`
+          select count(*)::int as n from pg_stat_activity a
+          where a.datname = current_database() and ${heldPid}::int = any (pg_blocking_pids(a.pid))
+        `.execute(t.database.migrator);
+        waited = (found.rows[0]?.n ?? 0) >= 1;
+        if (!waited) await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      release();
+      expect(waited, 'the send waited on the held report').toBe(true);
+      expect(await held).toBeUndefined();
+      const refused = await answer;
+      expect([refused.status, codeOf(refused)]).toEqual([409, 'roster_report_open']);
+    });
+    const rows = await t.database.migrator
+      .selectFrom('roster_reports')
+      .select('lesson_id')
+      .where('journal_id', '=', s.journal)
+      .execute();
+    expect(rows).toEqual([{ lesson_id: s.first }]);
+    // No entry of a send from the refused side's lesson.
+    const lessons = (await t.entries('roster_report.send')).map(
+      (entry) => (entry['new_value'] as { lessonId?: string } | null)?.lessonId,
+    );
+    expect(lessons).not.toContain(s.second);
   });
 });

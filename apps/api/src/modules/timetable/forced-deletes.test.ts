@@ -5,6 +5,7 @@ import {
   forcedDeleteListSchema,
   forcedDeleteSchema,
   lessonHistorySchema,
+  rosterReportsSchema,
 } from '@sodiq/shared';
 import { sql } from 'kysely';
 import request, { type Response } from 'supertest';
@@ -465,6 +466,78 @@ describe('the forced delete of a dated lesson and its restore', () => {
         .where('branch_id', '=', s.branch)
         .execute();
       expect(rows).toEqual([{ end_cause: 'forced_delete', lesson_id: null }]);
+    });
+
+    it('keeps a roster report sent from the lesson, its lesson emptied and its date and start kept (task 11.56)', async () => {
+      const s = await scene();
+      const lesson = await lessonOf(s, NEXT_MONDAY);
+      const studentId = await mark(s, lesson.id);
+      const block = await blockOf(lesson.block_id);
+      if (block === undefined) throw new Error('No block.');
+      const journalId =
+        (
+          await t.database.migrator
+            .selectFrom('journals')
+            .select('id')
+            .where('class_id', '=', s.classId)
+            .where('subject_id', '=', s.subject)
+            .executeTakeFirst()
+        )?.id ??
+        (
+          await t.database.migrator
+            .insertInto('journals')
+            .values({
+              branch_id: s.branch,
+              academic_year_id: block.academic_year_id,
+              class_id: s.classId,
+              group_id: null,
+              subject_id: s.subject,
+              runs: '{[2026-09-01,)}',
+            })
+            .returning('id')
+            .executeTakeFirstOrThrow()
+        ).id;
+      // The report as the route writes it, the moment from the clock (0213).
+      const report = await t.database.migrator.transaction().execute(async (transaction) => {
+        await sql`select set_config('app.now', ${START}, true)`.execute(transaction);
+        return transaction
+          .insertInto('roster_reports')
+          .values({
+            branch_id: s.branch,
+            student_id: studentId,
+            journal_id: journalId,
+            lesson_id: lesson.id,
+            lesson_date: '2020-01-01',
+            lesson_starts_at: new Date('2020-01-01T00:00:00Z'),
+            sent_by: adminAccount,
+            sent_by_staff: s.teacher.staffId,
+            message: 'Moved to the other class',
+            sent_at: new Date(START),
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+      });
+      done(await forceDelete(s.branch, lesson.id));
+      expect(await rowOf(lesson.id)).toBeUndefined();
+      const kept = await t.database.migrator
+        .selectFrom('roster_reports')
+        .select(['lesson_id', 'lesson_date', 'lesson_starts_at', 'message', 'handled_at'])
+        .where('id', '=', report.id)
+        .executeTakeFirstOrThrow();
+      expect(kept).toEqual({
+        lesson_id: null,
+        lesson_date: NEXT_MONDAY,
+        lesson_starts_at: lesson.starts_at,
+        message: 'Moved to the other class',
+        handled_at: null,
+      });
+      // The Roster reports page still lists it, at the lesson's date and start.
+      const listed = await t.get('/api/journal/roster-reports', s.branch);
+      expect(listed.status, JSON.stringify(listed.body)).toBe(200);
+      const [shown] = rosterReportsSchema
+        .parse(listed.body)
+        .reports.filter((one) => one.id === report.id);
+      expect(shown?.lesson).toEqual({ id: null, date: NEXT_MONDAY, start: 8 * 60 });
     });
 
     it('refuses a reason missing, of spaces only or of 501 characters as an input error', async () => {

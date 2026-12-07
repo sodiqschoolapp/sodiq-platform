@@ -171,6 +171,10 @@ interface Options {
   staleTopic?: string;
   /** The lesson of 27 October starts after now: not held, every cell of it closed. */
   ahead?: boolean;
+  /** Task 11.56: the reader may report from the lesson of 27 October (by default as `enters`). */
+  reports?: boolean;
+  /** Task 11.56: the journal is a group's. */
+  group?: boolean;
 }
 
 const NAMES: [string, string][] = [
@@ -199,7 +203,10 @@ const gridOf = (options: Options = {}): JournalGrid => {
     journal: {
       codesOn: options.codesOn ?? false,
       id: JOURNAL,
-      unit: UNIT,
+      unit:
+        options.group === true
+          ? { kind: 'group' as const, id: uid(21), name: '7 English A' }
+          : UNIT,
       subject: SUBJECT,
       year: { id: uid(40), startDate: '2026-09-01', endDate: '2027-05-31', closed: false },
       attendanceOnly: options.attendanceOnly ?? false,
@@ -222,6 +229,7 @@ const gridOf = (options: Options = {}): JournalGrid => {
         addedInJournal: options.addedInJournal ?? [],
         topic: options.topic ?? 'Fractions',
         held: options.ahead !== true,
+        canReport: options.reports ?? options.enters ?? true,
       },
     ],
     students: seats.map((seat, at) => {
@@ -2074,6 +2082,37 @@ describe('"Not in this class" in lesson mode', () => {
     fireEvent.click(send);
     expect(await within(dialog).findByText(en.errors.roster_report_open)).toBeTruthy();
     expect(send.hasAttribute('disabled')).toBe(true);
+  });
+
+  it('offers the report from a lesson the reader may no longer enter (after the edit period)', async () => {
+    const calls = open(
+      { enters: false, reports: true },
+      { [ROSTER]: () => json({ studentIds: [] }) },
+    );
+    await section();
+    await waitFor(() => {
+      expect(rowOf(1).querySelector('[data-roster-menu]')).not.toBeNull();
+    });
+    expect(calls.some((call) => call.route === ROSTER)).toBe(true);
+    fireEvent.click(rowOf(1).querySelector('[data-roster-menu]') as HTMLElement);
+    expect(
+      await screen.findByRole('menuitem', { name: en.journal.rosterReports.notIn.class }),
+    ).toBeTruthy();
+  });
+
+  it('says "Not in this group" in a group journal', async () => {
+    open({ group: true }, { [ROSTER]: () => json({ studentIds: [] }) });
+    await section();
+    await waitFor(() => {
+      expect(rowOf(1).querySelector('[data-roster-menu]')).not.toBeNull();
+    });
+    fireEvent.click(rowOf(1).querySelector('[data-roster-menu]') as HTMLElement);
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: en.journal.rosterReports.notIn.group }),
+    );
+    expect(
+      await screen.findByRole('dialog', { name: en.journal.rosterReports.notIn.group }),
+    ).toBeTruthy();
   });
 
   it('shows no ⋮ where the reader may not enter the lesson', async () => {

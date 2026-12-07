@@ -54,7 +54,8 @@ const names = z.strictObject({ uz: z.string(), ru: z.string(), en: z.string() })
 /** One report, as the list and the side panel show it (`05`, Roster reports: The list). */
 export const rosterReportSchema = z.strictObject({
   id: z.uuid(),
-  student: z.strictObject({ id: z.uuid(), name: z.string(), uid: z.string() }),
+  /** `name` and `uid` are empty when the student is now in another branch. */
+  student: z.strictObject({ id: z.uuid(), name: z.string().nullable(), uid: z.string().nullable() }),
   /** The class or group of the journal; a group's set opens on the Groups page. */
   unit: z.strictObject({
     kind: z.enum(['class', 'group']),
@@ -63,7 +64,12 @@ export const rosterReportSchema = z.strictObject({
   }),
   subject: z.strictObject({ id: z.uuid(), names }),
   journalId: z.uuid(),
-  lesson: z.strictObject({ id: z.uuid(), date: schoolDateSchema, start: z.int().min(0) }),
+  /** `id` is empty once a forced delete removed the lesson; its date and start stay. */
+  lesson: z.strictObject({
+    id: z.uuid().nullable(),
+    date: schoolDateSchema,
+    start: z.int().min(0),
+  }),
   sentBy: z.strictObject({ staffId: z.uuid(), name: z.string() }),
   sentAt: z.iso.datetime(),
   message: z.string().nullable(),

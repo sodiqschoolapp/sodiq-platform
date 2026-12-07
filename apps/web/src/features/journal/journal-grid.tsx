@@ -661,9 +661,16 @@ export function JournalGridView({
     return shown;
   }, [members, folded, foldedCount, foldedOpen, exempt, exemptOpen]);
 
-  // Task 11.56: the latest lesson of the quarter the reader may report from (held, theirs).
-  const reportFrom = useMemo(
-    () => [...grid.lessons].reverse().find((one) => one.canReport)?.id ?? null,
+  // Task 11.56: for each student, the latest lesson of the quarter the reader may report from
+  // (held, theirs) whose cell is open to the student (a member on its date); none, no ⋮.
+  const reportFrom = useCallback(
+    (student: JournalStudent): string | null => {
+      for (let index = grid.lessons.length - 1; index >= 0; index -= 1) {
+        const lesson = grid.lessons[index];
+        if (lesson?.canReport === true && student.cells[index]?.closed === false) return lesson.id;
+      }
+      return null;
+    },
     [grid.lessons],
   );
   const columnDefs = useMemo((): (ColDef<GridRow> | ColGroupDef<GridRow>)[] => {
@@ -771,7 +778,7 @@ export function JournalGridView({
               </span>
               {/* Task 11.56: a student folded as left or moved is not reported from here. */}
               {!row.student.folded && (
-                <RosterMenu compact roster={roster} student={row.student} lessonId={reportFrom} />
+                <RosterMenu compact roster={roster} student={row.student} lessonId={reportFrom(row.student)} />
               )}
             </span>
           );

@@ -2066,7 +2066,9 @@ export interface RosterReports {
   handled_by: string | null;
   id: Generated<string>;
   journal_id: string;
-  lesson_id: string;
+  lesson_date: string;
+  lesson_id: string | null;
+  lesson_starts_at: Timestamp;
   message: string | null;
   sent_at: Timestamp;
   sent_by: string;

@@ -76,6 +76,9 @@ describe('roster reports in the database', () => {
           student_id: at.student,
           journal_id: at.journal,
           lesson_id: at.lesson,
+          // Replaced by the trigger from the lesson.
+          lesson_date: '2020-01-01',
+          lesson_starts_at: new Date('2020-01-01T00:00:00Z'),
           sent_by: sender,
           sent_by_staff: senderStaff,
           message,
@@ -134,6 +137,35 @@ describe('roster reports in the database', () => {
       handled_at: null,
       handled_by: null,
     });
+  });
+
+  it('copies the date and start of the lesson, refuses a lesson the branch cannot see, and empties the lesson when it is deleted', async () => {
+    clock.set(MOMENT);
+    const at = await place(north);
+    const report = await send(at);
+    const lesson = await database.migrator
+      .selectFrom('lessons')
+      .select(['lesson_date', 'starts_at'])
+      .where('id', '=', at.lesson)
+      .executeTakeFirstOrThrow();
+    expect(await reportOf(report.id)).toMatchObject({
+      lesson_id: at.lesson,
+      lesson_date: lesson.lesson_date,
+      lesson_starts_at: lesson.starts_at,
+    });
+    // Another branch's lesson is hidden by the row filter: no date to copy.
+    const away = await place(south);
+    await expect(send({ ...at, lesson: away.lesson })).rejects.toMatchObject({
+      code: CHECK_VIOLATION,
+      constraint: 'roster_reports_lesson',
+    });
+    // A forced delete of the lesson (06, Protection) empties the reference and keeps the rest:
+    // tested through its route in forced-deletes.test.ts.
+    const reference = await sql<{ confdeltype: string }>`
+      select confdeltype from pg_constraint
+      where conname = 'roster_reports_lesson_id_fkey' and conrelid = 'roster_reports'::regclass
+    `.execute(database.migrator);
+    expect(reference.rows).toEqual([{ confdeltype: 'n' }]);
   });
 
   it('stamps "handled" from the clock, keeps the stored moment on a write of the same state, and clears the person on "Mark new"', async () => {
@@ -220,6 +252,9 @@ describe('roster reports in the database', () => {
             student_id: at.student,
             journal_id: at.journal,
             lesson_id: at.lesson,
+            // Replaced by the trigger from the lesson.
+            lesson_date: '2020-01-01',
+            lesson_starts_at: new Date('2020-01-01T00:00:00Z'),
             sent_by: sender,
             sent_by_staff: senderStaff,
             message: null,
@@ -250,7 +285,15 @@ describe('roster reports in the database', () => {
         transaction.deleteFrom('roster_reports').where('id', '=', report.id).execute(),
       ),
     ).rejects.toMatchObject({ code: INSUFFICIENT_PRIVILEGE });
-    for (const column of ['message', 'sent_at', 'sent_by', 'lesson_id', 'journal_id']) {
+    for (const column of [
+      'message',
+      'sent_at',
+      'sent_by',
+      'lesson_id',
+      'lesson_date',
+      'lesson_starts_at',
+      'journal_id',
+    ]) {
       await expect(
         transactions.run([north], (transaction) =>
           sql`update roster_reports set ${sql.ref(column)} = ${sql.ref(column)} where id = ${report.id}::uuid`.execute(
@@ -309,6 +352,12 @@ describe('roster reports in the database', () => {
     await expect(
       merging({ student_id: other, handled_at: new Date(MOMENT), handled_by: reader }),
     ).rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: 'roster_reports_merge' });
+    // A merge is written, but the report goes to a third student, not the record that stays.
+    const third = await cells.lessons.members.student(north, { startsOn: '2026-09-01', grade: 7 });
+    await expect(merging({ student_id: third })).rejects.toMatchObject({
+      code: CHECK_VIOLATION,
+      constraint: 'roster_reports_merge',
+    });
     await expect(merging({ student_id: other })).rejects.toBeInstanceOf(RolledBack);
     // A student with a report is never deleted: the reference takes no action.
     const reference = await sql<{ confdeltype: string }>`
@@ -326,7 +375,14 @@ describe('roster reports in the database', () => {
       transaction.selectFrom('roster_reports').select('id').where('id', '=', report.id).execute(),
     );
     expect(seen).toEqual([]);
+    // A south report from a north request: the trigger finds no lesson the request may see.
     await expect(send(away, null, [north])).rejects.toMatchObject({
+      code: CHECK_VIOLATION,
+      constraint: 'roster_reports_lesson',
+    });
+    // With a lesson the request sees, the row filter refuses the south row itself.
+    const home = await place(north);
+    await expect(send({ ...away, lesson: home.lesson }, null, [north])).rejects.toMatchObject({
       code: INSUFFICIENT_PRIVILEGE,
     });
   });

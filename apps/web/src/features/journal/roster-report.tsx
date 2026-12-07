@@ -28,7 +28,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { cn } from '@/lib/utils';
 import { useView } from '@/features/access/use-view';
 import { invalidateRoster, rosterOpenQuery, sendRosterReport } from './roster-reports-api';
 
@@ -105,10 +104,9 @@ export function useRosterReports(grid: JournalGrid): {
           setDrafts((all) => ({ ...all, [asked.student.id]: text }));
         }}
         onSent={() => {
-          setDrafts((all) => {
-            const { [asked.student.id]: _sent, ...rest } = all;
-            return rest;
-          });
+          setDrafts((all) =>
+            Object.fromEntries(Object.entries(all).filter(([id]) => id !== asked.student.id)),
+          );
           close();
         }}
         onClose={close}
@@ -131,7 +129,7 @@ export function RosterMenu({
   student: JournalStudent;
   /** The lesson the report is sent from; `null` for none the reader may report from. */
   lessonId: string | null;
-  /** In a row of the grid (36 high): the small square at every width. */
+  /** In a row of the grid (36 high, never drawn below 640 px): the small square. */
   compact?: boolean;
 }) {
   const { t } = useTranslation();
@@ -145,10 +143,7 @@ export function RosterMenu({
           <Button
             variant="ghost"
             size={compact ? 'icon-sm' : 'icon'}
-            className={cn(
-              'shrink-0 text-muted-foreground [&_svg]:size-5',
-              compact && 'max-sm:size-8',
-            )}
+            className="shrink-0 text-muted-foreground [&_svg]:size-5"
             aria-label={t('journal.rosterReports.menu', { name })}
             title={t('journal.rosterReports.menu', { name })}
             data-roster-menu={student.id}
