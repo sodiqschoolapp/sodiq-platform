@@ -2,6 +2,18 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 7 December 2026: the Speed run's filler within PostgreSQL's lock table (task 11.55)
+
+- Built in the owner's session. The Speed run of 6 December 2026 (run 47714415114) stopped in its build phase: "out of shared memory" at the advisory lock of `journal_cells_classwork_absent` (0208, task 11.43), which takes one lock per student and lesson written with an absence or a classwork, held to the commit. The filler wrote a triple branch's whole day (about 12,000 pairs) in one transaction, three branches at once, past the lock table of the workflow's database (64 × 100 entries).
+- `speed-data.ts`: a branch's day in transactions of at most 30 lessons (`LESSONS_PER_TRANSACTION`), the homework still on every second lesson of the day; each transaction runs its commit checks before it ends and counts its lock-table entries. `speed.database.test.ts` reports the transactions and the most entries, and fails when a day is not split or above 1,500 (`LOCK_BUDGET`); the small run writes 4 lessons a transaction.
+- Small run here: 148 transactions for 37 days of each branch, at most 187 entries a transaction (309 with a day in one transaction, which fails the split check). At triple about 750 pairs and 140 other entries a transaction.
+- Production is not concerned: every school write of cells covers one lesson ("All present", copy attendance, a forced delete's restore) or one student (an exemption, a give-back), at most about a thousand pairs for a year; the demo data workflow passed on 5 December with 0208. The guard is unchanged.
+- Decided without the owner: in `docs/decisions.md` (7 December 2026, task 11.55) and on issue #42.
+
+The next sessions must know:
+
+- A filler that writes many students' journal cells keeps a transaction to a few dozen lessons: each pair of an absence and a classwork takes a lock-table entry to the commit (0208).
+
 ## 7 December 2026: phone width of the home's absences, the theme in "More" and Class attendance (task 11.54)
 
 - Built in the owner's session from their screenshots of the test site and their choices on the design "Mobile fixes" (claude.ai artifact 7YJ7scQisf2Er83MSiuRaj): frames "Absences C", "Theme A" and "Class attendance D".
@@ -14,7 +26,7 @@ Newest entry first. Each finished task adds an entry: what was built, what was l
 
 The next sessions must know:
 
-- A table of students at phone width names them with `shortNames`, the whole name as title and `aria-label`; a browser test finds such a row by its short name.
+- A table of students at phone width names them with `shortNames`, the whole name as title and as hidden text for a screen reader (`ShortName` of `short-name.tsx`); a browser test finds such a row by its short name (`[data-short-name]`).
 
 ## 6 December 2026: the comments on a student and the notes not tied to a lesson (task 11.53)
 
