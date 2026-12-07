@@ -155,11 +155,12 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   // The owner, 7 December 2026 (the design "Mobile fixes", frame "Class attendance D"): the same
   // table smaller, with the short names, whole in their column, and the soat numbers alone.
   await expect(grid.locator('table')).toHaveAttribute('data-phone', 'true');
-  const names = grid.locator('tbody th[data-student-name]');
+  const names = grid.locator('tbody th[data-student-name] [data-short-name]');
   await expect(names).toHaveText(['A. Anvar', 'B. Botir', 'D. Dilnoza']);
+  // Each short name on one line of its column (a name that does not fit would wrap, never cut).
   expect(
     await page.evaluate<boolean>(
-      '(() => [...document.querySelectorAll("[data-class-attendance-grid] tbody th[data-student-name]")].every((cell) => cell.scrollWidth <= cell.clientWidth))()',
+      '(() => [...document.querySelectorAll("[data-class-attendance-grid] tbody th[data-student-name] [data-short-name]")].every((name) => name.getClientRects().length === 1 && name.closest("th").scrollWidth <= name.closest("th").clientWidth))()',
     ),
   ).toBe(true);
   await expect(grid.locator('thead th[data-column-soat]')).toHaveText(['1', '2']);
@@ -188,10 +189,17 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   const phoneMissing = page.locator('[data-missing-reasons] [data-missing-day]');
   await expect(phoneMissing).toHaveCount(1);
   await expect(phoneMissing).toHaveAttribute('data-phone', 'true');
-  await expect(phoneMissing.locator('[data-missing-name]')).toHaveText('D. Dilnoza');
-  await expect(
-    phoneMissing.getByRole('button', { name: en.home.missingReasons.write, exact: true }),
-  ).toBeVisible();
+  await expect(phoneMissing.locator('[data-missing-name] [data-short-name]')).toHaveText(
+    'D. Dilnoza',
+  );
+  // The button keeps its size with the short word; its name is the whole "Write the reason".
+  const phoneWrite = phoneMissing.getByRole('button', {
+    name: en.home.missingReasons.write,
+    exact: true,
+  });
+  await expect(phoneWrite).toBeVisible();
+  await expect(phoneWrite).toHaveText(en.journal.classAttendance.reasons.action);
+  expect((await phoneWrite.boundingBox())?.height).toBe(44);
   expect(await noSidewaysScroll(page)).toBe(true);
   expect(
     await page.evaluate<boolean>(
@@ -202,6 +210,7 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
       return (
         row.scrollWidth <= row.clientWidth &&
         marks.scrollWidth <= marks.clientWidth &&
+        button.scrollWidth <= button.clientWidth &&
         [...lessons.querySelectorAll('span')].every(
           (part) => part.getBoundingClientRect().right <= button.getBoundingClientRect().left,
         )

@@ -56,6 +56,24 @@ describe('the short names of students', () => {
     expect(names.get('b')).toBe('Karimov Javohir');
   });
 
+  it('joins the ʻ only to o and g', () => {
+    const names = shortNames([
+      person('a', 'Aʼzamov', 'Madina'),
+      person('b', "A'zamova", 'Laylo'),
+      person('c', "O'rinov", 'Aziz'),
+    ]);
+    expect(names.get('a')).toBe('A. Madina');
+    expect(names.get('b')).toBe('A. Laylo');
+    expect(names.get('c')).toBe("O'. Aziz");
+  });
+
+  it('counts a student named on several rows once', () => {
+    const madina = person('a', 'Abdullayeva', 'Madina');
+    const names = shortNames([madina, person('b', 'Karimov', 'Javohir'), madina, madina]);
+    expect(names.get('a')).toBe('A. Madina');
+    expect(names.get('b')).toBe('K. Javohir');
+  });
+
   it('shows the first name alone where the surname is empty', () => {
     expect(shortNames([person('a', '', 'Madina')]).get('a')).toBe('Madina');
   });

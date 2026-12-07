@@ -224,7 +224,11 @@ describe('the Class attendance page', () => {
     const anvar = rowOf(ANVAR).querySelector('th[data-student-name]') as HTMLElement;
     expect(anvar.dataset.studentName).toBe('short');
     expect(anvar.title).toBe('Abdullayev Anvar');
-    expect(within(anvar).getByText('A. Anvar').getAttribute('aria-label')).toBe('Abdullayev Anvar');
+    expect(anvar.querySelector('[data-short-name]')?.textContent).toBe('A. Anvar');
+    expect(anvar.querySelector('[data-short-name]')?.getAttribute('aria-hidden')).toBe('true');
+    expect(anvar.querySelector('.sr-only')?.textContent).toBe('Abdullayev Anvar');
+    // A short name that does not fit wraps, never cut.
+    expect(anvar.className).not.toContain('truncate');
     // Each soat's head is its number; its name, time, subject and caption are its name read out.
     const heads = [...document.querySelectorAll('thead th[data-column-soat]')];
     expect(heads.map((one) => one.textContent)).toEqual(['1', '3', '3']);

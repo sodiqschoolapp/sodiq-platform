@@ -47,6 +47,7 @@ import {
   shortGroup,
 } from './class-attendance-card';
 import { weekdayOf } from './journal-grid';
+import { ShortName } from './short-name';
 import { shortNames } from './short-names';
 import { MISSING_FILTER, ReasonsTab } from './class-attendance-reasons';
 import { WeekGrid } from './class-attendance-week';
@@ -661,7 +662,9 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                   </td>
                   <th
                     scope="row"
-                    className={`sticky ${nameLeft} z-10 truncate bg-card font-normal ${phone ? 'px-1.5 py-2' : 'px-2.5 py-2'}`}
+                    // At phone width a short name that does not fit wraps, never cut (a title does not show on
+                    // a touch screen; design-system.md, Tables at phone width).
+                    className={`sticky ${nameLeft} z-10 bg-card font-normal ${phone ? 'px-1.5 py-2 [overflow-wrap:anywhere]' : 'truncate px-2.5 py-2'}`}
                     title={name}
                     data-student-name={phone ? 'short' : 'full'}
                   >
@@ -670,21 +673,17 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                         to="/people/students"
                         search={{ open: student.id }}
                         className="font-semibold text-link underline-offset-4 hover:underline"
-                        aria-label={shown === name ? undefined : name}
                       >
-                        {shown}
+                        <ShortName shown={shown} name={shown === name ? undefined : name} />
                       </Link>
                     ) : (
-                      <span
-                        className="font-semibold"
-                        aria-label={shown === name ? undefined : name}
-                      >
-                        {shown}
+                      <span className="font-semibold">
+                        <ShortName shown={shown} name={shown === name ? undefined : name} />
                       </span>
                     )}
                     {student.exemption !== null && (
                       <span
-                        className={`block truncate text-muted-foreground ${phone ? 'text-[0.6875rem]' : 'text-xs'}`}
+                        className={`block text-muted-foreground ${phone ? 'text-[0.6875rem] [overflow-wrap:anywhere]' : 'truncate text-xs'}`}
                         data-student-exemption={student.exemption}
                       >
                         {student.exemption === 'exempt'
@@ -751,11 +750,8 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                     )}
                     {problem && (
                       <div
-                        className={`${phone ? 'truncate text-[0.6875rem]' : 'text-xs'} ${reason === null ? 'font-semibold text-warning' : 'text-muted-foreground'}`}
+                        className={`${phone ? 'text-[0.6875rem] [overflow-wrap:anywhere]' : 'text-xs'} ${reason === null ? 'font-semibold text-warning' : 'text-muted-foreground'}`}
                         data-reason={reason === null ? 'none' : 'given'}
-                        title={
-                          phone ? (reason ?? t('journal.classAttendance.noReason')) : undefined
-                        }
                       >
                         {reason ?? t('journal.classAttendance.noReason')}
                       </div>

@@ -15,7 +15,9 @@ import { LoadedDayCard } from './class-attendance-card';
 import { DayLessons, MISSING_FILTER, useAgo } from './class-attendance-reasons';
 import { weekdayOf } from './journal-grid';
 import { studentAbsencesQuery } from './journal-api';
+import { ShortName } from './short-name';
 import { shortNames } from './short-names';
+import { shownName } from '@/lib/shown-name';
 
 /** The rows the home shows; the rest are in the Sabablar tab (the design, frame "Home"). */
 export const MISSING_SHOWN = 5;
@@ -69,7 +71,7 @@ export function MissingReasons(): React.JSX.Element | null {
   // At phone width the same table in smaller type (the owner, 7 December 2026, the design "Mobile
   // fixes", frame "Absences C": "keep the exact table ... make texts smaller"), with the short names.
   const columns = phone
-    ? 'grid-cols-[6rem_4.25rem_minmax(0,1fr)_3.75rem] gap-1.5 px-3'
+    ? 'grid-cols-[5rem_4.25rem_minmax(0,1fr)_4.75rem] gap-1 px-3'
     : 'grid-cols-[minmax(10rem,1.1fr)_minmax(9rem,0.9fr)_minmax(12rem,1.6fr)_8rem] gap-4 px-6';
   const short = shortNames(shown.map((day) => day.student));
   const caption = phone ? 'text-[0.6875rem]/[0.875rem]' : 'text-[0.8125rem]/[1.125rem]';
@@ -102,8 +104,8 @@ export function MissingReasons(): React.JSX.Element | null {
       <ul className="grid">
         {shown.map((day) => {
           const name = studentName(day);
-          const shownName = phone ? (short.get(day.student.id) ?? name) : name;
-          const named = shownName === name ? undefined : name;
+          const nameShown = phone ? (short.get(day.student.id) ?? name) : name;
+          const named = nameShown === name ? undefined : name;
           return (
             <li
               key={`${day.student.id}/${day.date}`}
@@ -119,19 +121,17 @@ export function MissingReasons(): React.JSX.Element | null {
                     search={{ open: day.student.id }}
                     className="font-semibold [overflow-wrap:anywhere] text-link underline-offset-4 hover:underline"
                     title={named}
-                    aria-label={named}
                     data-missing-name="true"
                   >
-                    {shownName}
+                    <ShortName shown={nameShown} name={named} />
                   </Link>
                 ) : (
                   <span
                     className="font-semibold [overflow-wrap:anywhere]"
                     title={named}
-                    aria-label={named}
                     data-missing-name="true"
                   >
-                    {shownName}
+                    <ShortName shown={nameShown} name={named} />
                   </span>
                 )}
                 {severalClasses && (
@@ -159,10 +159,17 @@ export function MissingReasons(): React.JSX.Element | null {
                   <Button
                     variant="secondary"
                     size="sm"
-                    className={
+                    // At phone width the column is narrow: the button keeps its size and shows
+                    // "Sabab", its name the whole "Sabab yozish" (design-system.md, Tables at phone
+                    // width).
+                    className={phone ? 'w-full min-w-0 px-2' : 'min-w-28'}
+                    aria-label={
                       phone
-                        ? 'h-auto min-h-11 w-full min-w-0 px-1 text-[0.6875rem]/[0.8125rem] whitespace-normal max-sm:h-auto max-sm:text-[0.6875rem]/[0.8125rem]'
-                        : 'min-w-28'
+                        ? shownName(
+                            t('home.missingReasons.write'),
+                            t('journal.classAttendance.reasons.action'),
+                          )
+                        : undefined
                     }
                     aria-haspopup="dialog"
                     data-write-reason="true"
@@ -170,7 +177,9 @@ export function MissingReasons(): React.JSX.Element | null {
                       setOpen({ day, anchor: event.currentTarget });
                     }}
                   >
-                    {t('home.missingReasons.write')}
+                    {!phone
+                      ? t('home.missingReasons.write')
+                      : t('journal.classAttendance.reasons.action')}
                   </Button>
                 )}
               </span>

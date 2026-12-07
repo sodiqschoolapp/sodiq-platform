@@ -101,7 +101,9 @@ test('the staff list and its side panel are drawn with the design system in ligh
   await expect(theme.getByRole('radio', { name: en.theme.dark })).toBeChecked();
   await expect(page.locator('html')).toHaveClass(/dark/);
   // The owner, 7 December 2026 (the design "Mobile fixes", frame "Theme A"): the three choices in
-  // equal thirds on one line, each word whole, in every language ("Qurilma boʻyicha" wrapped).
+  // equal thirds on one line, each word whole, in every language ("Qurilma boʻyicha" wrapped),
+  // at 375 px, the narrowest phone the platform is drawn for.
+  await page.setViewportSize({ width: 375, height: 812 });
   for (const [language, texts] of [
     ['uz', uz],
     ['ru', ru],

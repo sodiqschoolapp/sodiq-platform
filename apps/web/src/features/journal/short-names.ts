@@ -2,7 +2,9 @@
  * The short names of students at phone width (the owner, 7 December 2026, the design "Mobile
  * fixes", frames "Absences C" and "Class attendance D": "just show the name only with one letter
  * of surname like A. Madina"). The first letter of the surname, a dot and the first name; oʻ, gʻ,
- * sh, ch and ng count as one letter, as the Uzbek alphabet has them ("Sh. Dilnoza").
+ * sh and ch count as one letter, as the Uzbek alphabet has them ("Sh. Dilnoza"). The tutuq belgisi
+ * after another letter ("Aʼzamov") is a sign of its own, not part of the letter ("A. Madina").
+ * A student named on several rows of the list (two days of the home's absences) is one student.
  *
  * Two students of one list who would read the same are told apart by more letters of the surname
  * ("Ab. Madina", "Al. Madina"), up to three letters; past that ("Talaba1" and "Talaba10" would read
@@ -18,8 +20,10 @@ interface Named {
   readonly lastName: string;
 }
 
-const DIGRAPHS = ['sh', 'ch', 'ng'];
-const OKINA = /^[ʻʼ'ʻʼ`‘’]/u;
+const DIGRAPHS = ['sh', 'ch'];
+/** The letters an ʻ (or a mark typed for it) joins: oʻ and gʻ. */
+const TAKES_OKINA = ['o', 'g'];
+const OKINA = /^[ʻʼ'`‘’]$/u;
 
 /** The surname's letters, a digraph or a letter with its ʻ counted as one. */
 function lettersOf(surname: string): string[] {
@@ -29,7 +33,7 @@ function lettersOf(surname: string): string[] {
   while (index < chars.length) {
     const char = chars[index] ?? '';
     const next = chars[index + 1] ?? '';
-    if (next !== '' && OKINA.test(next)) {
+    if (TAKES_OKINA.includes(char.toLowerCase()) && OKINA.test(next)) {
       letters.push(char + next);
       index += 2;
     } else if (DIGRAPHS.includes((char + next).toLowerCase())) {
@@ -50,7 +54,8 @@ const shortOf = (person: Named, count: number): string => {
 };
 
 /** The short name of each student of the list, by id, unique within the list where it can be. */
-export function shortNames(people: readonly Named[]): Map<string, string> {
+export function shortNames(rows: readonly Named[]): Map<string, string> {
+  const people = [...new Map(rows.map((person) => [person.id, person])).values()];
   const counts = new Map(people.map((person) => [person.id, 1]));
   const names = new Map<string, string>();
   for (;;) {

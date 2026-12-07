@@ -118,6 +118,7 @@ The theme follows the device by default; the person can choose light or dark, an
 | Field text | 14 / 20 (16 below 640 px) | 400 | What is typed in a field, select, text area or search box: 16 px at phone width, so iOS Safari does not zoom on focus (task 11.46) |
 | Table | 13 / 18 | 400 | Dense tables; 14 / 20 in ordinary lists |
 | Caption | 12 or 13 / 16 | 400 | Second lines, legends |
+| Phone table | 12 / 16 rows, 11 / 14 heads and captions | 400–700 | Tables at phone width only (below) |
 | Brand title | 40 / 44 (empty page), 56 / 58 (sign-in slogan) | 700–800 | Bitter, brand moments only |
 
 ## Spacing, corners, elevation
@@ -167,13 +168,15 @@ Three sizes, four kinds, one shape. Every button is a fill with no border.
 - A select draws a filled "expand more" icon on the right, never a text caret.
 - A segmented control (two to four choices) is a `--accent` track with 4 px padding; the chosen item is white with navy text, the others muted text, 32 high (44 at phone width, so the track is 52).
   - Its equal form (`equal` of `Segmented`) fills the width in equal parts, each with its icon and a short word on one line; the full word stays the choice's name for a screen reader, and the chosen part is white and bold with its icon, without the check mark. Only the theme in "More" uses it (the owner, 7 December 2026: "Qurilma boʻyicha" wrapped the track onto two lines).
+- Checkboxes use navy in the light theme and the foreground colour in the dark theme.
 
 ## Tables at phone width
 
 - A table that a person reads row by row on a phone (Class attendance, the home's absences without a reason) stays the same table below 640 px, in smaller type: 12 px rows, 11 px heads and captions, never under 11 px (the owner, 7 December 2026: "keep the exact table … make texts smaller").
-- Students are named by their short name there ("A. Madina": the surname's first letter, oʻ, gʻ, sh and ch counted as one, then the first name; `shortNames` of `features/journal/short-names.ts`). Two who would read the same get up to three letters of the surname, then the whole name. The whole name is the short name's title and what a screen reader reads.
+- Students are named by their short name there ("A. Madina": the surname's first letter, oʻ, gʻ, sh and ch counted as one, then the first name; one student named on several rows is one name; `shortNames` of `features/journal/short-names.ts`). Two who would read the same get up to three letters of the surname, then the whole name. The whole name is the short name's title and what a screen reader reads.
 - Class attendance shows each soat by its number alone, 52 wide; its time, subjects and caption are the head's name for a screen reader.
-- Checkboxes use navy in the light theme and the foreground colour in the dark theme.
+- A name or a reason that does not fit its column wraps onto a second line; it is never cut, since a title does not show on a touch screen. The lessons line of the home's absences is the one cut line (its words stand on the day's card).
+- A button keeps its size there (small: 44 high, 14 px at phone width), with a shorter word where its column is narrow ("Sabab" for "Sabab yozish", the whole word its name).
 
 ## Icons
 

@@ -7,7 +7,8 @@ Newest entry first. Each finished task adds an entry: what was built, what was l
 - Built in the owner's session from their screenshots of the test site and their choices on the design "Mobile fixes" (claude.ai artifact 7YJ7scQisf2Er83MSiuRaj): frames "Absences C", "Theme A" and "Class attendance D".
 - Web: `Segmented`'s `equal` form (icons, short words, equal thirds) for `ThemeSwitch`; `MissingReasons` keeps its table below 640 px in smaller type, the marks by their short words ("Kirmadi", the whole word their title); the day grid of Class attendance below 640 px (short names, soat numbers alone, narrow columns, short foot); `shortNames` (`features/journal/short-names.ts`); the texts `theme.short.*` in three languages; `DevicesIcon`.
 - Docs: `docs/design-system.md` (the equal segmented control; Tables at phone width).
-- Tests: `short-names.test.ts` (6), `class-attendance-page.test.tsx` (+2), `missing-reasons.test.tsx` (+2), the browser tests `class-attendance.spec.ts` and `design.spec.ts` at 375 and 390 px.
+- Tests: `short-names.test.ts` (8), `shown-name.test.ts` (3), `class-attendance-page.test.tsx` (+2), `missing-reasons.test.tsx` (+3), the browser tests `class-attendance.spec.ts` and `design.spec.ts` at 375 px.
+- After the spec review: one student on two days is one short name; the ʻ joins only o and g; the home's button keeps its size with "Sabab"; names and the Kun reason wrap, never cut; the whole name is hidden text for a screen reader; the Russian theme choice's name holds its shown word.
 - Decided without the owner: in `docs/decisions.md` (7 December 2026, task 11.54) and on issue #42.
 - Not done: the week view of Class attendance at phone width (not asked; its squares already fit more days than the day grid's columns).
 

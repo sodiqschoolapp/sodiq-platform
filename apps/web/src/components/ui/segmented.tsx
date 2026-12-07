@@ -1,6 +1,7 @@
 import { cn } from 'cn';
 import { useId } from 'react';
 import { CheckIcon, type IconProps } from '@/components/icons';
+import { shownName } from '@/lib/shown-name';
 import { QUICK } from './control';
 
 interface SegmentedProps<Value extends string> {
@@ -62,7 +63,9 @@ export function Segmented<Value extends string>({
             value={option.value}
             checked={option.value === value}
             className="peer sr-only"
-            aria-label={option.short === undefined ? undefined : option.label}
+            aria-label={
+              option.short === undefined ? undefined : shownName(option.label, option.short)
+            }
             onChange={() => {
               onChange(option.value);
             }}
