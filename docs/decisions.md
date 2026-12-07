@@ -76,6 +76,7 @@ Built in the owner's session (branch `claude/serene-cori-z9j3vd`), from the owne
 | The home's absences also take the short names at phone width. | Asked together with option C ("with the shortened names?") and answered "C for home page"; the same rule as Class attendance. |
 | The short names, the short weekday and the narrow columns start below 640 px, the design system's phone width; a wider window keeps the tables as they were. | The owner asked for the phone; the breakpoint is the one every phone layout of the platform uses. |
 | In the foot of a soat at phone width, "11/12" without "came", and "–" (with "Not entered" read out) for not entered. | A 52 px column holds neither word; "–" is the legend's sign for not entered. |
+| On the home at phone width, a mark is named by its short word ("Kirmadi", "Kelmadi"), the whole word its title; a longer Russian word is cut with an ellipsis. | The lessons column holds about 50 px for the word beside the mark's digit. |
 
 ## 6 December 2026: the comments on a student and the notes not tied to a lesson (task 11.53)
 

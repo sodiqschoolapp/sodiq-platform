@@ -5,7 +5,7 @@ Newest entry first. Each finished task adds an entry: what was built, what was l
 ## 7 December 2026: phone width of the home's absences, the theme in "More" and Class attendance (task 11.54)
 
 - Built in the owner's session from their screenshots of the test site and their choices on the design "Mobile fixes" (claude.ai artifact 7YJ7scQisf2Er83MSiuRaj): frames "Absences C", "Theme A" and "Class attendance D".
-- Web: `Segmented`'s `equal` form (icons, short words, equal thirds) for `ThemeSwitch`; `MissingReasons` keeps its table below 640 px in smaller type; the day grid of Class attendance below 640 px (short names, soat numbers alone, narrow columns, short foot); `shortNames` (`features/journal/short-names.ts`); the texts `theme.short.*` in three languages; `DevicesIcon`.
+- Web: `Segmented`'s `equal` form (icons, short words, equal thirds) for `ThemeSwitch`; `MissingReasons` keeps its table below 640 px in smaller type, the marks by their short words ("Kirmadi", the whole word their title); the day grid of Class attendance below 640 px (short names, soat numbers alone, narrow columns, short foot); `shortNames` (`features/journal/short-names.ts`); the texts `theme.short.*` in three languages; `DevicesIcon`.
 - Docs: `docs/design-system.md` (the equal segmented control; Tables at phone width).
 - Tests: `short-names.test.ts` (6), `class-attendance-page.test.tsx` (+2), `missing-reasons.test.tsx` (+2), the browser tests `class-attendance.spec.ts` and `design.spec.ts` at 375 and 390 px.
 - Decided without the owner: in `docs/decisions.md` (7 December 2026, task 11.54) and on issue #42.
