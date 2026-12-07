@@ -41,6 +41,9 @@ const SOURCE_HASHES: readonly string[] = [
   // placed, no lessons" and the flag `not_placed`, and the year's `decision_missing` (the owner,
   // 29 November 2026); every pinned row gives the same answer as version 9.
   'ce633a4b227bcabef8ec2a63ddd00722cf2009cb3acb487d613c98428e510642',
+  // 11: task 11.57, the share of lessons filled of the journal discipline report
+  // (`journalFilling`), approved by the owner on 7 December 2026; no existing formula changes.
+  '1194b088f1ad69c5d84964bcaf1c88d14464c72cf02f21af0a20c515ef19c2ee',
 ];
 
 const directory = new URL('./', import.meta.url);

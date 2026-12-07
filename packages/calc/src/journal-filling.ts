@@ -20,7 +20,7 @@ export interface JournalFilling {
   /** `complete / held` as a percent, exact; `null` when nothing was held. */
   readonly share: Fraction | null;
   /** The share rounded once, half up, to a whole percent. */
-  readonly percent: number | null;
+  readonly percent: bigint | null;
   readonly band: FillingBand | null;
 }
 
@@ -47,5 +47,5 @@ export function journalFilling(complete: number, held: number): JournalFilling {
       : rounded >= BigInt(FILLING_BANDS.middle)
         ? 'middle'
         : 'low';
-  return { complete, held, share, percent: Number(rounded), band };
+  return { complete, held, share, percent: rounded, band };
 }
