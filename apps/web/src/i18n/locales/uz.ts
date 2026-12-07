@@ -976,6 +976,13 @@ export const uz: Texts<'one' | 'other'> = {
       'Bu darsda oʻqituvchi yozilmagan (oʻqituvchi kerak yoki hal qilinmagan), shuning uchun hech narsa kiritib boʻlmaydi. Avval oʻquv ishlari boʻyicha direktor oʻrinbosari buni hal qiladi.',
     absence_scope: 'Bu sizning sinfingiz emas. Oʻz sinflaringizdan birini tanlang.',
     class_attendance_scope: 'Bu sizning sinfingiz emas. Oʻz sinflaringizdan birini tanlang.',
+    student_comments_scope:
+      'Bu oʻquvchi sizning sinfingizda emas. Oʻz sinfingiz oʻquvchisini tanlang.',
+    student_note_not_author:
+      'Bu yozuvni faqat uni yozgan kishi tahrirlay oladi. Uni muallif, oʻquv ishlari boʻyicha direktor oʻrinbosari va super administrator arxivlashi yoki tiklashi mumkin.',
+    student_note_changed: 'Yozuv hozirgina oʻzgartirildi. Uni qayta koʻrib, keyin oʻzgartiring.',
+    student_note_archived:
+      'Yozuv arxivda. Uni hozirgi holida koʻrish uchun roʻyxatni qayta oching.',
     absence_not_member:
       'Oʻquvchi bu sanada filialning hech bir sinfida boʻlmagan. Sanani tekshiring.',
     student_merge_absence_reasons:
@@ -2048,6 +2055,12 @@ export const uz: Texts<'one' | 'other'> = {
       StudentAbsencesController_removeFile: 'Dars qoldirish sababi faylini olib tashlash',
       StudentAbsencesController_set: 'Dars qoldirish sababini koʻrsatish',
       StudentHistoryController_history: 'Oʻquvchi tarixi',
+      StudentCommentsController_classStudents: 'Sinf oʻquvchilari haqidagi izohlar',
+      StudentCommentsController_studentComments: 'Oʻquvchi haqidagi izohlar',
+      StudentCommentsController_createNote: 'Oʻquvchi haqida yozuv qoʻshish',
+      StudentCommentsController_editNote: 'Oʻquvchi haqidagi yozuvni oʻzgartirish',
+      StudentCommentsController_archiveNote: 'Oʻquvchi haqidagi yozuvni arxivlash',
+      StudentCommentsController_restoreNote: 'Oʻquvchi haqidagi yozuvni tiklash',
       StudentMergesController_merge: 'Oʻquvchi yozuvlarini birlashtirish',
       StudentMergesController_preview: 'Oʻquvchilarni birlashtirishni oldindan koʻrish',
       StudentPhotosController_readPhoto: 'Oʻquvchi surati',
@@ -2182,6 +2195,7 @@ export const uz: Texts<'one' | 'other'> = {
       attendance_report: 'Davomat hisoboti',
       attendance_today: 'Bugungi davomat',
       class_attendance: 'Sinf davomati',
+      student_comments: 'Oʻquvchilar haqidagi izohlar',
       audit_log: 'Audit jurnali',
       branch_moves: 'Filiallar orasida koʻchirish',
       branch_summary: 'Filial xulosasi',
@@ -3828,6 +3842,7 @@ export const uz: Texts<'one' | 'other'> = {
       },
       scores: 'Ballar',
       noScores: 'Bu chorakda hozircha ballar yoʻq.',
+      notes: 'Maktab yozuvlari',
       classworkN: '{{n}}-sinf ishi',
       homeworkN: 'Uyga vazifa {{n}}',
       kinds: { classwork: 'Sinf ishi', homework: 'Uyga vazifa' },
@@ -3907,6 +3922,10 @@ export const uz: Texts<'one' | 'other'> = {
       noCells: 'Baholar va davomat yoʻq.',
       pastMarksTitle: 'Ishga tushishdan oldingi baholar',
       noPastMarks: 'Oʻtgan baholar yoʻq.',
+      notesTitle: 'Oʻquvchi haqidagi yozuvlar',
+      noNotes: 'Yozuvlar yoʻq.',
+      noteEdited: '{{moment}} tahrirlangan',
+      noteBy: 'Muallif: {{name}}',
       pastWithdrawn: 'qaytarib olingan: {{moment}}',
       workHistoryTitle: 'Jamilar va «oʻtkazilmadi» belgilari',
       ratingHistoryTitle: 'Reyting imtihoni yozuvlari',
@@ -3978,6 +3997,7 @@ export const uz: Texts<'one' | 'other'> = {
     staffLink: 'Xodimlar',
     vacanciesLink: 'Vakansiyalar',
     headTeachersLink: 'Fan rahbarlari',
+    studentCommentsLink: 'Oʻquvchi izohlari',
     studentsLink: 'Oʻquvchilar',
     parentsLink: 'Ota-onalar',
     staffImport: {
@@ -4473,6 +4493,7 @@ export const uz: Texts<'one' | 'other'> = {
         contract: 'Shartnoma va grant',
         relatives: 'Qarindoshlar',
         history: 'Tarix',
+        comments: 'Izohlar',
       },
     },
     access: {
@@ -4498,6 +4519,42 @@ export const uz: Texts<'one' | 'other'> = {
       lockTitle: '{{name}} hisobini bloklash',
       reason: 'Sabab',
       reasonNeeded: 'Hisob nima uchun bloklanayotganini 500 belgidan oshirmay yozing.',
+    },
+    studentComments: {
+      title: 'Oʻquvchi izohlari',
+      archivedField: 'Arxivlangan',
+      class: 'Sinf',
+      student: 'Oʻquvchi',
+      uid: 'UID',
+      journalCount: 'Jurnal izohlari',
+      noteCount: 'Yozuvlar',
+      latest: 'Oxirgisi',
+      noStudents:
+        'Bu yerda sinf oʻquvchilari izohlari bilan roʻyxatlanadi. Bugun sinfda oʻquvchi yoʻq.',
+      noClasses:
+        'Bu yerda sinflaringiz oʻquvchilari haqidagi izohlar roʻyxatlanadi. Bu filialda sinfingiz yoʻq.',
+      notes: 'Yozuvlar',
+      journal: 'Jurnal izohlari',
+      newNote: 'Yozuv qoʻshish',
+      newNoteOf: 'Yangi yozuv: {{name}}',
+      noteOf: 'Yozuv: {{name}}',
+      body: 'Matn',
+      noNotes: 'Hozircha yozuv yoʻq.',
+      noJournal: 'Jurnallarda izoh yoʻq.',
+      by: '{{who}}, {{when}}',
+      edited: 'tahrirlangan',
+      archivedAt: '{{when}} arxivlangan',
+      archive: 'Arxivlash',
+      restore: 'Tiklash',
+      archiveTitle: 'Yozuv arxivlansinmi?',
+      archiveText:
+        'Uni ota-onalar va xodimlar koʻrmaydi. Muallif, oʻquv ishlari boʻyicha direktor oʻrinbosari va super administrator uni koʻradi va tiklay oladi.',
+      onWork: '{{work}}: {{title}}',
+      onRating: 'Reyting imtihoni, {{quarter}}-chorak',
+      works: {
+        classwork: '{{n}}-sinf ishi',
+        homework: 'Uyga vazifa {{n}}',
+      },
     },
     resetEntries: {
       title: 'Tiklashdan keyingi yozuvlar',
@@ -5669,6 +5726,7 @@ export const uz: Texts<'one' | 'other'> = {
       assistant_conversation: 'Yordamchi suhbati',
       past_mark_upload: 'Oʻtgan baholar yuklamasi',
       assistant_file: 'Yordamchi fayli',
+      student_note: 'Oʻquvchi haqidagi yozuv',
     },
     actions: {
       auth: {
@@ -5970,6 +6028,12 @@ export const uz: Texts<'one' | 'other'> = {
         export: 'Oʻquvchilar eksport qilindi',
         identity_shown: 'Oʻquvchi yozuvining yashirin maydonlari koʻrsatildi',
         personal_data_report: 'Oʻquvchining shaxsiy maʼlumotlar hisoboti tuzildi',
+      },
+      student_note: {
+        create: 'Oʻquvchi haqida yozuv qoʻshildi',
+        edit: 'Oʻquvchi haqidagi yozuv oʻzgartirildi',
+        archive: 'Oʻquvchi haqidagi yozuv arxivlandi',
+        restore: 'Oʻquvchi haqidagi yozuv tiklandi',
       },
       relative: {
         create: 'Yaqin qarindosh yaratildi',

@@ -323,6 +323,50 @@ export const PEOPLE_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     description:
       'The History tab of a student: each status, class, group and branch move with dates.',
   },
+  // Task 11.53: the comments on a student and the notes not tied to a lesson.
+  'GET /api/people/student-comments': {
+    group: 'students',
+    description:
+      'The Student comments page: the classes the person reads and, for one class (classId), its students with the number of journal comments and notes and the latest moment.',
+  },
+  'GET /api/people/students/:id/comments': {
+    group: 'students',
+    description:
+      'The Comments tab of a student: the notes not tied to a lesson, and every comment teachers wrote on the student in the journals, with subject, class or group, date and visibility.',
+  },
+  'POST /api/people/students/:id/notes': {
+    kind: 'change',
+    group: 'students',
+    description:
+      'Writes a note on a student, not tied to a lesson or a mark: body, and visibility staff (staff only) or parents (visible to parents).',
+    basis: { kind: 'create' },
+    records: [],
+  },
+  'POST /api/people/students/:id/notes/:noteId': {
+    kind: 'change',
+    group: 'students',
+    description:
+      'Changes the text or the visibility of one’s own note on a student. Send the note’s version.',
+    basis: { kind: 'own' },
+    outdatedCodes: ['student_note_changed'],
+    records: ['path:noteId'],
+  },
+  'POST /api/people/students/:id/notes/:noteId/archive': {
+    kind: 'change',
+    group: 'students',
+    description: 'Archives a note on a student; it can be restored. Send the note’s version.',
+    basis: { kind: 'own' },
+    outdatedCodes: ['student_note_changed'],
+    records: ['path:noteId'],
+  },
+  'POST /api/people/students/:id/notes/:noteId/restore': {
+    kind: 'change',
+    group: 'students',
+    description: 'Restores an archived note on a student. Send the note’s version.',
+    basis: { kind: 'own' },
+    outdatedCodes: ['student_note_changed'],
+    records: ['path:noteId'],
+  },
   'GET /api/people/students/:id/merge': {
     group: 'students',
     description:

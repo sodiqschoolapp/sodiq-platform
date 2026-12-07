@@ -343,6 +343,7 @@ export {
   ACTIONS,
   checkTable,
   OWN_FAMILY_AREAS,
+  PRINCIPAL_WRITE_AREAS,
   freezeTable,
   PERMISSIONS,
   permits,
@@ -2810,3 +2811,4 @@ export * from './subscriptions.js';
 export * from './group-sets.js';
 export * from './closest-students.js';
 export * from './class-attendance.js';
+export * from './student-comments.js';

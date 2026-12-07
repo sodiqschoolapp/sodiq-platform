@@ -128,6 +128,8 @@ export type AccountKey =
   | 'attendanceTutor'
   // Task 11.49: the Head Tutor of the attendance branch (All classes).
   | 'attendanceHeadTutor'
+  // Task 11.53: a Head Tutor of the attendance branch who writes a note on a student.
+  | 'commentsHeadTutor'
   // Task 11.50: the Tutor and the Head Tutor of the Class attendance branch.
   | 'classAttendanceTutor'
   | 'classAttendanceHeadTutor'

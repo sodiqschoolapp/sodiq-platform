@@ -31,6 +31,8 @@ describe('the People page', () => {
       en.people.parentsLink,
       en.people.vacanciesLink,
       en.people.headTeachersLink,
+      // Task 11.53.
+      en.people.studentCommentsLink,
     ]);
     for (const item of within(list).getAllByRole('listitem')) {
       expect(item.textContent).toBe(within(item).getByRole('link').textContent);

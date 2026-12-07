@@ -1006,6 +1006,14 @@ export const ERROR_CODES = [
   'absence_scope',
   /** The class is outside the reader's classes on the Class attendance page (task 11.50). */
   'class_attendance_scope',
+  /** The student is outside the reader's students on the Comments tab or the Student comments page: a Tutor reads own class only (task 11.53; `04`, Comments tab and the Student comments page). */
+  'student_comments_scope',
+  /** Only the note's author edits it; the author, the Academic Vice Principal and the Super Admin archive and restore it (task 11.53; `04`, Notes on a student). */
+  'student_note_not_author',
+  /** The note changed since it was read: another person or tab saved, archived or restored it (task 11.53). */
+  'student_note_changed',
+  /** The note is archived: it is restored before it is edited, or it was archived already (task 11.53). */
+  'student_note_archived',
   /** The student was in no class of the branch on that date (task 6.3, decision 8). */
   'absence_not_member',
   /** Both records have a reason of absence for the same date in one branch (task 6.3, correction 2). */

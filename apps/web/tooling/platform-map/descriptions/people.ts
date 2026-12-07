@@ -643,6 +643,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Opens the Vacancies list of People (/people/vacancies).',
   'features/people/people-page.tsx#tab:people.headTeachersLink':
     'Opens the Head Teachers list of People (/people/head-teachers).',
+  'features/people/people-page.tsx#tab:people.studentCommentsLink':
+    'Opens Student comments: the comments of the journals and the notes on the students of a class.',
   'features/people/people-tabs.tsx#tab:people.staff.title':
     'The Staff tab of People: switches to that list (/people/staff), with its own search, filters and open record.',
   'features/people/people-tabs.tsx#tab:people.students.title':
@@ -655,4 +657,30 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'The Head Teachers tab of People: switches to that list (/people/head-teachers), with its own search, filters and open record.',
   'features/people/people-tabs.tsx#tab:people.resetEntries.title':
     'The Entries after a reset tab of People: switches to that list (/people/reset-entries), with its own search, filters and open record.',
+  'features/people/people-tabs.tsx#tab:people.studentComments.title':
+    'The Student comments tab of People: switches to that list (/people/student-comments), with its own search and open student.',
+  'features/people/student-comments-page.tsx#column:people.studentComments.student':
+    "The student's name, surname first; opens the student's comments and notes in the side panel.",
+  'features/people/student-comments-page.tsx#column:people.studentComments.uid':
+    "The student's UID.",
+  'features/people/student-comments-page.tsx#column:people.studentComments.journalCount':
+    'How many comments the journals hold on the student, in the branch.',
+  'features/people/student-comments-page.tsx#column:people.studentComments.noteCount':
+    'How many notes not tied to a lesson the student has, archived ones left out.',
+  'features/people/student-comments-page.tsx#column:people.studentComments.latest':
+    'When the latest comment or note on the student was written.',
+  'features/people/student-comments-page.tsx#field:people.studentComments.class':
+    'The class whose students are listed; only the classes the reader may read are offered.',
+  'features/people/student-comments.tsx#button:people.studentComments.newNote':
+    'Opens the form of a new note on the student, not tied to a lesson or a mark.',
+  'features/people/student-comments.tsx#button:form.edit':
+    'Opens the form to change the text or who sees it; only the author of the note may.',
+  'features/people/student-comments.tsx#button:people.studentComments.restore':
+    'Archives the note after a confirmation, or restores an archived one; the author, the Academic Vice Principal and the Super Admin may.',
+  'features/people/student-comments.tsx#field:people.studentComments.body':
+    'The text of the note, at most 1000 characters.',
+  'features/people/student-comments.tsx#field:journal.comments.visibility':
+    'Who sees the note: the staff only (the default), or the parents too, in the portal and the digest.',
+  'features/people/student-panel.tsx#tab:people.students.tabs.comments':
+    'Shows the comments of the journals on the student and the notes not tied to a lesson, newest first, with the form of a new note for its writers.',
 };

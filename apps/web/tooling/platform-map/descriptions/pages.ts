@@ -64,6 +64,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Produces the personal data report of one student, staff member or relative: every stored detail, history, marks and attendance. The report is logged as an export and can be printed.',
   'page:/people/reset-entries':
     'Lists the password resets of the branch in a date range, each with the journal entries made in the 48 hours after it, so that entries made after a possibly misused reset can be checked.',
+  'page:/people/student-comments':
+    'Student comments: a class is chosen and its students are listed with the number of journal comments and notes of each; a student opens the comments of the journals and the notes not tied to a lesson, where the Super Admin, the Principal, the Academic Vice Principal and the Head Tutor write notes. A Tutor and a Class teacher read the students of their own class.',
   'page:/people/staff':
     'Lists the staff of the branch with category, department, subjects, grades and status. Here one adds a person, opens a record to edit it and its account, and imports staff from Excel. It opens on the current staff (active and inactive); those who left are shown by their number beside the filters or the status filter. For the Super Admin, the Principal and the Academic Vice Principal it also filters by the account (no account, waiting for a first sign-in, password chosen, locked), shows the day of the last password slip, and the Excel file follows the filters.',
   'page:/people/staff/import':

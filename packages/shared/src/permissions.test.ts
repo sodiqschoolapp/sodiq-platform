@@ -3,6 +3,7 @@ import {
   ACTIONS,
   checkTable,
   OWN_FAMILY_AREAS,
+  PRINCIPAL_WRITE_AREAS,
   freezeTable,
   PERMISSIONS,
   permits,
@@ -697,6 +698,39 @@ describe('a frozen permission table', () => {
     }
   });
 
+  it('gives the comments on students to the roles the owner named on 6 December 2026 (task 11.53)', () => {
+    const writer = ['view', 'create', 'edit', 'archive'];
+    const rows: Partial<Record<Role, readonly string[]>> = {
+      super_admin: writer,
+      principal: writer,
+      academic_vice_principal: writer,
+      head_tutor: writer,
+      tutor: ['view'],
+      class_teacher: ['view'],
+    };
+    for (const role of ROLES) {
+      expect(PERMISSIONS.student_comments[role], role).toEqual(rows[role] ?? []);
+    }
+  });
+
+  it('lets the Principal write in the notes on students only (task 11.53)', () => {
+    expect(PRINCIPAL_WRITE_AREAS).toEqual(['student_comments']);
+    for (const [area, table] of Object.entries(PERMISSIONS)) {
+      const writes = table.principal.filter((action) => action !== 'view' && action !== 'export');
+      expect(writes, area).toEqual(
+        area === 'student_comments' ? ['create', 'edit', 'archive'] : [],
+      );
+    }
+    expect(
+      checkTable({
+        student_comments: rows({ super_admin: ['view', 'edit'], principal: ['view', 'edit'] }),
+      }),
+    ).toEqual([]);
+    expect(
+      checkTable({ rooms: rows({ super_admin: ['view', 'edit'], principal: ['view', 'edit'] }) }),
+    ).toEqual(['rooms: the Principal has edit']);
+  });
+
   it('lets every reader of the Class attendance page read the reasons of absence (task 11.50, decision 7)', () => {
     // The page sends the reason's note and file to every reader: each must read `absence_reasons`.
     for (const role of ROLES) {
@@ -862,6 +896,7 @@ describe('a frozen permission table', () => {
       'settings',
       'staff',
       'staff_teaching',
+      'student_comments',
       'student_contact',
       'student_diagnostic',
       'student_financial',

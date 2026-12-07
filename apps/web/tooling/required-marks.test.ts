@@ -236,6 +236,10 @@ const NOT_FORM_FIELDS: Readonly<Record<string, { count: number; reason: string }
     count: 1,
     reason: 'The hidden file input behind the photo buttons is an action, not a field.',
   },
+  'features/people/student-comments-page.tsx': {
+    count: 1,
+    reason: "The class is a choice of the list, kept in the page's address.",
+  },
   'features/people/student-import-page.tsx': {
     count: 3,
     reason:

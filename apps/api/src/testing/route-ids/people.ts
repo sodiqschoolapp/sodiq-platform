@@ -82,6 +82,12 @@ const TG_CHAT = `src/modules/auth/telegram.test.ts > answers 404 for a chat of a
 // Task 11.39: the Parents list in Excel.
 const PA_EXPORT = `${PA} > exports the rows of the filters only, logged with the filters and the row count`;
 
+// Task 11.53: the comments on a student and the notes not tied to a lesson.
+const SC = 'src/modules/people/student-comments.test.ts';
+const SC_STUDENT = `${SC} > answers 404 for a student of another branch or an unknown one on every route, also as the Super Admin, with nothing written`;
+const SC_NOTE = `${SC} > answers 404 for a note of another branch, of another student or unknown, also as the Super Admin, with nothing written`;
+const SC_CLASS = `${SC} > answers 404 for a class of another branch or an unknown one on the page, also as the Super Admin`;
+
 const GA = `src/modules/classes/group-answers.test.ts > answers 404 on every path that takes a chosen group or a subject, changing nothing`;
 const PATH = '.claude/rules/api.md, task 1.3';
 const BODY = '.claude/rules/api.md, task 1.5';
@@ -255,6 +261,21 @@ export const PEOPLE_IDS: RouteIds = {
   'POST /api/people/students/export': [branch('body:ids', 'student', BODY, [STUDENT_EXPORT])],
   'POST /api/people/students/check': [branch('body:studentId', 'student', BODY, [STUDENT_CHECK])],
   'GET /api/people/students/:id': [studentPath([STUDENT])],
+  'GET /api/people/student-comments': [branch('query:classId', 'class', QUERY, [SC_CLASS])],
+  'GET /api/people/students/:id/comments': [studentPath([SC_STUDENT])],
+  'POST /api/people/students/:id/notes': [studentPath([SC_STUDENT])],
+  'POST /api/people/students/:id/notes/:noteId': [
+    studentPath([SC_STUDENT]),
+    branch('path:noteId', 'student note', PATH, [SC_NOTE]),
+  ],
+  'POST /api/people/students/:id/notes/:noteId/archive': [
+    studentPath([SC_STUDENT]),
+    branch('path:noteId', 'student note', PATH, [SC_NOTE]),
+  ],
+  'POST /api/people/students/:id/notes/:noteId/restore': [
+    studentPath([SC_STUDENT]),
+    branch('path:noteId', 'student note', PATH, [SC_NOTE]),
+  ],
   'PUT /api/people/students/:id': [studentPath([STUDENT])],
   'PUT /api/people/students/:id/uid': [studentPath([STUDENT])],
   'POST /api/people/students/:id/identity': [studentPath([STUDENT])],

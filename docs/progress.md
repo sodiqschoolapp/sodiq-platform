@@ -2,6 +2,24 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 6 December 2026: the comments on a student and the notes not tied to a lesson (task 11.53)
+
+- Built in the owner's session, from the owner's request in chat ("AVP and Super Admin needs a page where they will be able to see all the comments for each student … Plus, AVP and admin should be able to add comments to students, not tied to lessons or marks") and their answers: a page and a profile tab, a choice per note between staff only and visible to parents, the Principal and the Head Tutor writing as the Academic Vice Principal and the Super Admin do, the Tutor and the Class teacher reading their own class.
+- Spec: `04` (Comments tab and the Student comments page; Notes on a student), `02`, `edge/people-roles-accounts`, `10` (Grades; the digest); `docs/spec-changes.md`, 6 December 2026.
+- Database: `student_notes` (0211; `edited_at` and the insert grant in 0212), the branch filter, a trigger that writes the version and moments from `app.now`, no delete, the author never changed, a student's merge the only move; the digest's entry kind `note`.
+- Permission: the area `student_comments` (view: Super Admin, Principal, Academic Vice Principal, Head Tutor, Tutor and so the Class teacher, class-scoped; create, edit, archive: the first four), approved by the owner in chat; the Principal's write is in `PRINCIPAL_WRITE_AREAS`.
+- API (`people/student-comments.*`): a student's comments and notes, the students of a class with their counts, a note's create, edit (author only, with its version), archive and restore (author, Academic Vice Principal, Super Admin), each audited in its transaction; the notes moved by a merge and counted as data by the forced delete; the parent-visible notes of the quarter in the portal's Grades and in the digest, "corrected" or "removed" as a comment; every note in the student's personal data report.
+- Web: People → Student comments (`/people/student-comments`, a tab of People), the profile's Comments tab (`StudentComments` of `student-comments.tsx`, shared by both), the portal's "Notes from the school" on the Grades page, the audit panel's record type `student_note`, the texts in three languages, the assistant's map.
+- Tests: `student-comments.test.ts` (16) and `student-notes.database.test.ts` (7) of the API, the merge, status, audit, portal and digest tests, the route lists; `student-comments.test.ts` of `packages/shared`; `student-comments.test.tsx` of the web (15), the portal grades test, the personal data report page test; the browser test `student-comments.spec.ts` (a Head Tutor of the Attendance browser test branch, seeded as `commentsHeadTutor`).
+- Decided without the owner: in `docs/decisions.md` (6 December 2026, task 11.53) and on issue #42; three are **Look first** (the Principal writes; the Tutor reads the staff-only comments of the own class; the audit log keeps an archived note's text).
+- Reviews before the pull request: the spec review and the permission review. Fixed: the restore matrix of the author, the Academic Vice Principal and the Super Admin (route tests of every pair); the digest's "corrected" after a text edit (the note's text hash, not its version, which an archive and restore also raise); route tests of a work and a rating comment in a group journal; the error texts true on every path; the scope refusal and a stale class in the address on the page; database tests of a merge that changes more and of an update without the moment; the notes in the personal data report; `/people/student-comments` in the page index. Not done: folding 0212 into 0211 (it needs the local database reset; in `docs/decisions.md`).
+
+The next sessions must know:
+
+- A migrator insert into `student_notes` (as into `journal_comments`) needs `app.now` set in its transaction, or the trigger refuses it (`student_notes_moment`).
+- The comments' queries have a key root of their own (`studentComments` under People): a write calls `invalidateStudentComments`.
+- `StudentComments` takes the student's id and name; anything that shows a student's comments uses it.
+
 ## 6 December 2026: the Sabablar tab of Class attendance and the absences without a reason on the home (task 11.52, continued)
 
 - Built in the owner's session: the Sabablar tab (the Student absences page moved into Class attendance; its old address opens the tab), the route reading a quarter (`quarter=current` or an id; the marks of the days with a 0 or 3 only), Sabab yozish opening the day's card (`LoadedDayCard`), and the home's absences without a reason with a button to the tab.

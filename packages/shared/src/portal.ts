@@ -289,6 +289,12 @@ export const portalGradesSchema = z.strictObject({
   /** The quarter shown; `null` when the child's branch has no year to show. */
   quarterId: z.uuid().nullable(),
   subjects: z.array(portalSubjectGradesSchema),
+  /**
+   * Task 11.53 (`10`, Grades; `04`, Notes on a student): the notes on the child marked "visible
+   * to parents", not archived, written in the quarter shown (by the day in the branch's time
+   * zone), newest first; never a staff-only note.
+   */
+  notes: z.array(z.strictObject({ date: schoolDateSchema, body: z.string() })),
 });
 
 export type PortalGrades = z.infer<typeof portalGradesSchema>;

@@ -37,6 +37,7 @@ import { invalidateStudents, studentDetailQuery } from './people-api';
 import { StudentForm, takenOf, takenText } from './student-form';
 import { GroupsPlacedNotice } from '@/features/classes/class-members';
 import { StudentPhotoSection } from './student-photo-section';
+import { StudentComments } from './student-comments';
 import { StudentExemptions } from '@/features/journal/student-exemptions';
 import { StudentLeavingResults } from '@/features/journal/student-leaving-results';
 import { studentResultTabsQuery } from '@/features/results/results-api';
@@ -74,7 +75,14 @@ import { schoolDateText } from '@/lib/dates';
 import { SECTION_TITLE } from '@/components/ui/control';
 
 type Tab =
-  'overview' | 'results' | 'attendance' | 'relatives' | 'contract' | 'history' | 'exemptions';
+  | 'overview'
+  | 'results'
+  | 'attendance'
+  | 'relatives'
+  | 'contract'
+  | 'history'
+  | 'exemptions'
+  | 'comments';
 
 /** The forms of the whole record: they take the place of the tabs and their content. */
 const RECORD_FORMS = ['record', 'uid'] as const;
@@ -107,6 +115,9 @@ export function StudentPanel({ id, name, holderText }: StudentPanelProps) {
   const { t } = useTranslation();
   const { branchId } = useView();
   const readsExemptions = useMayView('exemptions');
+  // Task 11.53: the Comments tab for the readers of comments; a Tutor's and a Class teacher's
+  // scope (own class) is the server's, which says when this student is not theirs.
+  const readsComments = useMayView('student_comments');
   const resultTabs = useQuery(studentResultTabsQuery(branchId, id));
   const queryClient = useQueryClient();
   const leave = useLeave();
@@ -308,6 +319,9 @@ export function StudentPanel({ id, name, holderText }: StudentPanelProps) {
     // Task 8.5: the Exemptions tab (`04`, Profile tabs) for the readers of exemptions.
     ...(readsExemptions
       ? [{ key: 'exemptions' as const, title: t('journal.exemptions.panelTitle') }]
+      : []),
+    ...(readsComments
+      ? [{ key: 'comments' as const, title: t('people.students.tabs.comments') }]
       : []),
   ];
   // Overview first (`04`, Profile tabs), also for a student with no relative: relatives are
@@ -686,6 +700,8 @@ export function StudentPanel({ id, name, holderText }: StudentPanelProps) {
             <StudentRelativesTab studentId={student.id} name={name} panel={shown} />
           ) : shownTab === 'exemptions' ? (
             <StudentExemptions studentId={student.id} />
+          ) : shownTab === 'comments' ? (
+            <StudentComments studentId={student.id} name={name} />
           ) : shownTab === 'history' ? (
             <HistoryTab
               student={student}

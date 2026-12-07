@@ -944,6 +944,24 @@ export const PERMISSIONS = freezeTable({
     tutor: ['view'],
   }),
   /**
+   * The comments on a student and the notes not tied to a lesson (task 11.53; `04`, Comments
+   * tab and the Student comments page, Notes on a student; approved by the owner in chat on 6
+   * December 2026, stop-list item 5). Read by the Super Admin, the Principal, the Academic Vice
+   * Principal and the Head Tutor for every student of the branch, and by the Tutor (and so the
+   * Class teacher) for the students of own class (class-scoped, decided in the route). The
+   * first four write notes (`create`), edit their own (`edit`, the author only, decided in the
+   * route) and archive and restore (`archive`: the author; the Academic Vice Principal and the
+   * Super Admin any note, decided in the route). The Principal's write is the one named in
+   * `PRINCIPAL_WRITE_AREAS`. A new area for new routes.
+   */
+  student_comments: rows({
+    super_admin: ['view', 'create', 'edit', 'archive'],
+    principal: ['view', 'create', 'edit', 'archive'],
+    academic_vice_principal: ['view', 'create', 'edit', 'archive'],
+    head_tutor: ['view', 'create', 'edit', 'archive'],
+    tutor: ['view'],
+  }),
+  /**
    * The branch summary of the Principal's and the Super Admin's home (task 9.4b, plan decision
    * 1, Look first): `08`, Home pages by role, "Branch summary: students, staff, attendance today,
    * results by grade". Counts and means only, no names. A new area for a new route.
@@ -1174,6 +1192,13 @@ export const OWN_FAMILY_AREAS: readonly string[] = ['portal'];
 const PRINCIPAL_ACTIONS: readonly Action[] = ['view', 'export'];
 
 /**
+ * The areas where the Principal also writes, each an exception the spec names (`02`, Principal:
+ * "Changes nothing, except the notes on students"; `edge/people-roles-accounts`, Who can act;
+ * owner, 6 December 2026, build plan 11.53). `permissions.test.ts` pins the list.
+ */
+export const PRINCIPAL_WRITE_AREAS: readonly string[] = ['student_comments'];
+
+/**
  * The rules no table may break, each named with its area when it is broken; an
  * empty list means the table is sound.
  *
@@ -1181,7 +1206,7 @@ const PRINCIPAL_ACTIONS: readonly Action[] = ['view', 'export'];
  *   and actions.
  * - The Principal has no action but view and export (edge cases, "Who can
  *   act" and the last row of "Personal data and the audit log": "the Principal
- *   has no edit rights").
+ *   has no edit rights"), except in an area of `PRINCIPAL_WRITE_AREAS`.
  * - The Super Admin has every action that any other role has: "Everything
  *   every other role can do", except in an area of the own family
  *   (`OWN_FAMILY_AREAS`), where no role but the parent has any action.
@@ -1208,7 +1233,10 @@ export function checkTable(table: PermissionTable): string[] {
       }
     }
     for (const action of written.principal ?? []) {
-      if (!PRINCIPAL_ACTIONS.some((allowed) => allowed === action)) {
+      if (
+        !PRINCIPAL_ACTIONS.some((allowed) => allowed === action) &&
+        !PRINCIPAL_WRITE_AREAS.includes(area)
+      ) {
         problems.push(`${area}: the Principal has ${action}`);
       }
     }

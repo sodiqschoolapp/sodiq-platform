@@ -959,6 +959,13 @@ export const en = {
       'This lesson has no teacher recorded (it needs a teacher or is unresolved), so nothing can be entered. The Academic Vice Principal resolves it first.',
     absence_scope: 'This class is not one of yours. Choose one of your own classes.',
     class_attendance_scope: 'This class is not one of yours. Choose one of your own classes.',
+    student_comments_scope:
+      'This student is not in your class. Choose a student of your own class.',
+    student_note_not_author:
+      'Only the person who wrote this note can edit it. The author, the Academic Vice Principal and the Super Admin can archive or restore it.',
+    student_note_changed:
+      'Someone changed this note a moment ago. Look at it again, then make your change.',
+    student_note_archived: 'This note is archived. Open the list again to see it as it is now.',
     absence_not_member:
       'The student was not in a class of this branch on that date. Check the date.',
     student_merge_absence_reasons:
@@ -2024,6 +2031,12 @@ export const en = {
       StudentAbsencesController_removeFile: 'Remove the file of an absence reason',
       StudentAbsencesController_set: 'Set the reason of an absence',
       StudentHistoryController_history: 'Read a student’s history',
+      StudentCommentsController_classStudents: 'Read the comments of a class’s students',
+      StudentCommentsController_studentComments: 'Read the comments on a student',
+      StudentCommentsController_createNote: 'Write a note on a student',
+      StudentCommentsController_editNote: 'Change a note on a student',
+      StudentCommentsController_archiveNote: 'Archive a note on a student',
+      StudentCommentsController_restoreNote: 'Restore a note on a student',
       StudentMergesController_merge: 'Merge two student records',
       StudentMergesController_preview: 'Preview a student merge',
       StudentPhotosController_readPhoto: 'Read a student photo',
@@ -2158,6 +2171,7 @@ export const en = {
       attendance_report: 'Attendance report',
       attendance_today: 'Attendance today',
       class_attendance: 'Class attendance',
+      student_comments: 'Comments on students',
       audit_log: 'Audit log',
       branch_moves: 'Moves between branches',
       branch_summary: 'Branch summary',
@@ -3789,6 +3803,7 @@ export const en = {
       },
       scores: 'Scores',
       noScores: 'No scores in this quarter yet.',
+      notes: 'Notes from the school',
       classworkN: 'Classwork {{n}}',
       homeworkN: 'Homework {{n}}',
       kinds: { classwork: 'Classwork', homework: 'Homework' },
@@ -3870,6 +3885,10 @@ export const en = {
       noCells: 'No marks or attendance.',
       pastMarksTitle: 'Past marks from before go-live',
       noPastMarks: 'No past marks.',
+      notesTitle: 'Notes on the student',
+      noNotes: 'No notes.',
+      noteEdited: 'edited {{moment}}',
+      noteBy: 'Written by {{name}}',
       pastWithdrawn: 'withdrawn {{moment}}',
       workHistoryTitle: 'Totals and "not held" marks',
       ratingHistoryTitle: 'Rating exam entries',
@@ -3941,6 +3960,7 @@ export const en = {
     staffLink: 'Staff',
     vacanciesLink: 'Vacancies',
     headTeachersLink: 'Head Teachers',
+    studentCommentsLink: 'Student comments',
     studentsLink: 'Students',
     parentsLink: 'Parents',
     staffImport: {
@@ -4432,6 +4452,7 @@ export const en = {
         contract: 'Contract and scholarship',
         relatives: 'Relatives',
         history: 'History',
+        comments: 'Comments',
       },
     },
     access: {
@@ -4457,6 +4478,42 @@ export const en = {
       lockTitle: 'Lock the account of {{name}}',
       reason: 'Reason',
       reasonNeeded: 'Write why the account is locked, in at most 500 characters.',
+    },
+    studentComments: {
+      title: 'Student comments',
+      archivedField: 'Archived',
+      class: 'Class',
+      student: 'Student',
+      uid: 'UID',
+      journalCount: 'Journal comments',
+      noteCount: 'Notes',
+      latest: 'Latest',
+      noStudents:
+        'The students of the class are listed here with their comments. The class has no students today.',
+      noClasses:
+        'The comments on the students of your classes are listed here. You have no class in this branch.',
+      notes: 'Notes',
+      journal: 'Journal comments',
+      newNote: 'Write a note',
+      newNoteOf: 'New note on {{name}}',
+      noteOf: 'Note on {{name}}',
+      body: 'Text',
+      noNotes: 'No notes yet.',
+      noJournal: 'No comments in the journals.',
+      by: '{{who}}, {{when}}',
+      edited: 'edited',
+      archivedAt: 'archived {{when}}',
+      archive: 'Archive',
+      restore: 'Restore',
+      archiveTitle: 'Archive this note?',
+      archiveText:
+        'It is hidden from parents and from the staff. The author, the Academic Vice Principal and the Super Admin still see it and can restore it.',
+      onWork: '{{work}}: {{title}}',
+      onRating: 'Rating exam, quarter {{quarter}}',
+      works: {
+        classwork: 'Classwork {{n}}',
+        homework: 'Homework {{n}}',
+      },
     },
     resetEntries: {
       title: 'Entries after a reset',
@@ -5616,6 +5673,7 @@ export const en = {
       assistant_conversation: 'Assistant conversation',
       past_mark_upload: 'Upload of past marks',
       assistant_file: 'File of the assistant',
+      student_note: 'Note on a student',
     },
     actions: {
       auth: {
@@ -5917,6 +5975,12 @@ export const en = {
         export: 'Students exported',
         identity_shown: 'Hidden fields of a student record shown',
         personal_data_report: 'Personal data report of a student produced',
+      },
+      student_note: {
+        create: 'Note on a student written',
+        edit: 'Note on a student changed',
+        archive: 'Note on a student archived',
+        restore: 'Note on a student restored',
       },
       relative: {
         create: 'Relative created',

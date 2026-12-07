@@ -90,6 +90,7 @@ describe('class scope', () => {
       'attendance_report',
       'results_reports',
       'class_attendance',
+      'student_comments',
     ]);
   });
 

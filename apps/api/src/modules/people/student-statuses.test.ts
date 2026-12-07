@@ -1102,6 +1102,41 @@ describe('leaving, return and delete of a student', () => {
       expect(await snapshot()).toEqual(before);
     });
 
+    // Task 11.53 (`04`, Notes on a student): a note is data of the record.
+    it('refuses a student whose only data is an archived note (task 11.53)', async () => {
+      const student = await create();
+      const by = await (await CellsKit.create(t.database.migrator)).lessons.load.classes.account();
+      await t.database.migrator.transaction().execute(async (transaction) => {
+        await sql`select set_config('app.now', ${t.clock.now().toISOString()}, true)`.execute(
+          transaction,
+        );
+        const note = await transaction
+          .insertInto('student_notes')
+          .values({
+            branch_id: t.north,
+            student_id: student.id,
+            body: 'Written on the wrong record',
+            visibility: 'staff',
+            version: 1,
+            written_at: t.clock.now(),
+            changed_at: t.clock.now(),
+            written_by: by,
+            changed_by: by,
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        await transaction
+          .updateTable('student_notes')
+          .set({ archived_at: t.clock.now(), archived_by: by })
+          .where('id', '=', note.id)
+          .execute();
+      });
+      const fresh = await detail(student.id);
+      const before = await snapshot();
+      refusedWith(await remove(fresh), 409, 'student_has_data');
+      expect(await snapshot()).toEqual(before);
+    });
+
     it('refuses a student whose only mark is kept by a forced delete of another branch that can still be restored, and deletes once its 30 days are over (task 6.1b-2, decision 7)', async () => {
       const student = await create();
       const by = await t.database.migrator

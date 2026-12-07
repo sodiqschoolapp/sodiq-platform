@@ -65,6 +65,28 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 6 December 2026: the comments on a student and the notes not tied to a lesson (task 11.53)
+
+Built in the owner's session (branch `claude/serene-cori-z9j3vd`), from the owner's request and answers in chat on 6 December 2026. Decided without the owner; on issue #42:
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** The Principal writes, edits and archives notes on students (`PRINCIPAL_WRITE_AREAS`, the one named exception of the table's check that the Principal changes nothing). | The owner's answers named the Principal both among the writers ("Head Tutor and Principal should be able to add comments just like AVP and SA") and as "read only"; the sentence that names the Principal as a writer is the more specific one. `02` and `edge/people-roles-accounts` say so since the spec change of 6 December 2026. |
+| **Look first.** A Tutor and a Class teacher read every journal comment on the students of their own class, the staff-only ones too. | Staff-only means "not shown to parents"; a Tutor is staff and looks after the class. The owner named the Tutor and the Class teacher as readers of own class without a narrower rule. |
+| The Student comments page is a tab of People (`/people/student-comments`), not an item of the menu. | `MENU_MAX_ITEMS` is 12 and the Super Admin's menu holds 12 already; People is where a student's record is. The build plan's "the menu item" is amended. |
+| A new note is "staff only" until the writer chooses "visible to parents". | The safer default: nothing reaches a family by a missed choice. |
+| A note belongs to the branch where it was written and is read there only; a student's merge carries the notes to the record that stays. | Every table of a branch has its branch row (`CLAUDE.md`); a note is about the student's life in that branch. |
+| Only the author edits a note; the author, the Academic Vice Principal and the Super Admin archive and restore it; an archived note is listed only to those who may restore it. An edit marks the note "edited" (`edited_at`, set by the trigger on a change of text or visibility, not on an archive). | `04`, Notes on a student. The trigger writes the moments from `app.now`, as `journal_comments` does. |
+| The page lists the students of a class today with the count of journal comments and of the notes that are not archived (the same count for every reader); a class is chosen above the list (the first of the reader's when none is named). | `04`: "a class is chosen, its students are listed with the number of journal comments and notes of each". |
+| In the digest a note has no subject and is written "• date — text"; an archived one is "removed" and an edited one "corrected", as a comment is. In the portal the notes of the quarter shown are a section of the Grades page, in both views. | `10`, The parents' digest and Grades. |
+| **Look first.** The audit log keeps the text of a note in its entries (written, changed, archived, restored), and its readers (the Super Admin, the Principal, the Academic Vice Principal) read it there also after the note is archived, the Principal also another writer's archived note, which the list shows only to those who may restore it. | Every change is audited with its values (`CLAUDE.md`), as a journal comment's text is; the audit log has its own readers (`audit_log` of the permission table), unchanged here. Found by the permission review. |
+| The notes are in the personal data report of the student: every note in every branch, archived ones too and marked, newest first, and their count is in the report's audit entry. | `edge/people-roles-accounts`: "a copy of everything held about their child"; the journal comments are already in it (task 8.2). Found by the permission review. |
+| The Comments tab and the page's panel draw two sections: the notes first, then the journal comments, each newest first. | `04` names both on one tab; the notes are the school's own words on the student and the shorter list. Found by the spec review. |
+| The page's Latest column is the latest moment among the student's journal comments (their last change) and active notes (their writing). | `04` asks for the counts; a moment beside them shows where something new is. A UI choice; found by the spec review. |
+| A class named in the address that is gone or no longer the reader's (404, or the scope refusal) falls back to the default class, with the open student closed. A student outside a Tutor's own class shows "not for your role" in the panel, with no retry. | A refusal that a retry never changes is not offered a retry (`.claude/rules/web.md`). Found by the spec review. |
+| In Uzbek a note is "yozuv" and a journal comment "izoh", in the page, the errors and the audit texts alike; the works are named as the portal names them ("{{n}}-sinf ishi", "Uyga vazifa {{n}}"; in Russian "Домашнее задание"). | One word for one thing across the app. Found by the spec review. |
+| `0211_student_notes.sql` and `0212_student_notes_edited.sql` stay two files, though neither is merged. | Folding them would need the local `sodiq_dev` reset, which only the owner allows (`.claude/rules/database.md`); 0212 changes no row, so the two read as one change. Asked by the spec review, not done. |
+
 ## 6 December 2026: the Class attendance page and the Tutor's home list (task 11.50)
 
 Pull request #460, plan approved at 5b47704. The decisions confirmed by the review, in short (the full list is in the pull request and on issue #42):

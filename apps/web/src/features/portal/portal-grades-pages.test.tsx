@@ -3,6 +3,7 @@ import type { PortalAttendanceWeek, PortalChildren, PortalGrades } from '@sodiq/
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
+import { schoolDateText } from '@/lib/dates';
 import { fakeApi, json, renderApp, sessionOf } from '@/testing/render-app';
 import { captureTelegramLaunch, forgetTelegramLaunch, TELEGRAM_SCRIPT } from './telegram';
 
@@ -50,6 +51,7 @@ const quarter = (id: string, number: number, closed: boolean) => ({
 const GRADES = (closed: boolean): PortalGrades => ({
   quarters: [quarter(Q1, 1, closed), quarter(Q2, 2, false)],
   quarterId: Q1,
+  notes: [],
   subjects: [
     {
       subject: maths,
@@ -240,6 +242,33 @@ describe('the portal grades', () => {
     expect(row?.querySelector('[data-grade]')?.textContent).toBe('Оценка 4');
     expect(screen.getByRole('link', { name: ru.portal.attendance.title })).toBeDefined();
   });
+
+  // Task 11.53 (`10`, Grades; `04`, Notes on a student): the notes the school marked "visible to
+  // parents", written in the quarter shown, with their date, in the server's order, in both views.
+  it('lists the notes on the child with their dates, in either view, and nothing when there is none', async () => {
+    portal('en', false, {
+      ...GRADES(false),
+      notes: [
+        { date: '2026-10-20', body: 'Anvar helped organise the science fair.' },
+        { date: '2026-09-15', body: 'Please bring the signed trip form.' },
+      ],
+    });
+    renderApp(`/portal/${ANVAR}/grades?view=quarter`);
+    const section = await screen.findByRole('region', { name: en.portal.grades.notes });
+    const lines = [...section.querySelectorAll('li')].map((one) => one.textContent);
+    expect(lines).toEqual([
+      `${schoolDateText('2026-10-20', 'en')}Anvar helped organise the science fair.`,
+      `${schoolDateText('2026-09-15', 'en')}Please bring the signed trip form.`,
+    ]);
+    fireEvent.click(screen.getByRole('radio', { name: en.portal.grades.views.daily }));
+    await screen.findByRole('region', { name: 'Monday, 19 October' });
+    expect(screen.getByRole('region', { name: en.portal.grades.notes })).toBeDefined();
+    cleanup();
+    portal();
+    renderApp(`/portal/${ANVAR}/grades?view=quarter`);
+    await screen.findByText(en.portal.grades.provisional);
+    expect(document.querySelector('[data-portal-notes]')).toBeNull();
+  });
 });
 
 describe('the daily view of the grades', () => {
@@ -410,6 +439,7 @@ describe('the past marks in the portal', () => {
   const PAST: PortalGrades = {
     quarters: [quarter(Q1, 1, false)],
     quarterId: Q1,
+    notes: [],
     subjects: [
       {
         subject: maths,

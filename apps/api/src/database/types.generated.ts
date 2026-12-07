@@ -2340,6 +2340,23 @@ export interface StudentMoves {
   undone_at: Timestamp | null;
 }
 
+export interface StudentNotes {
+  archived_at: Timestamp | null;
+  archived_by: string | null;
+  body: string;
+  branch_id: string;
+  changed_at: Timestamp;
+  changed_by: string;
+  created_at: Generated<Timestamp>;
+  edited_at: Timestamp | null;
+  id: Generated<string>;
+  student_id: string;
+  version: number;
+  visibility: string;
+  written_at: Timestamp;
+  written_by: string;
+}
+
 export interface StudentRelatives {
   branch_id: string;
   id: Generated<string>;
@@ -2899,6 +2916,7 @@ export interface DB {
   student_imports: StudentImports;
   student_merges: StudentMerges;
   student_moves: StudentMoves;
+  student_notes: StudentNotes;
   student_relatives: StudentRelatives;
   student_statuses: StudentStatuses;
   student_uids: StudentUids;

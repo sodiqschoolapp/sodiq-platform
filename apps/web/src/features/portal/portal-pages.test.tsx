@@ -161,6 +161,7 @@ const score = (date: string, title: string, value: number, savedAt = `${date}T13
 });
 
 const GRADES: PortalGrades = {
+  notes: [],
   quarters: [
     {
       id: QUARTER,

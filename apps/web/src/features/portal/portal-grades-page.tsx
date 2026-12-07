@@ -1,4 +1,4 @@
-import type { PortalScore, PortalSubjectGrades } from '@sodiq/shared';
+import type { PortalGrades, PortalScore, PortalSubjectGrades } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -130,9 +130,39 @@ export function PortalGradesPage(): React.JSX.Element {
               </ul>
             </section>
           )}
+          <ChildNotes notes={answer.notes} />
         </>
       )}
     </>
+  );
+}
+
+/**
+ * Task 11.53 (`10`, Grades; `04`, Notes on a student): the notes on the child the school marked
+ * "visible to parents", written in the quarter shown, with their date, newest first as the server
+ * answers them. Nothing is drawn when there is none.
+ */
+function ChildNotes({ notes }: { notes: PortalGrades['notes'] }): React.JSX.Element | null {
+  const { t, i18n } = useTranslation();
+  if (notes.length === 0) {
+    return null;
+  }
+  return (
+    <section className={PANEL} aria-labelledby="portal-notes" data-portal-notes="">
+      <h2 id="portal-notes" className={cn(SECTION_TITLE, 'mb-2')}>
+        {t('portal.grades.notes')}
+      </h2>
+      <ul className="grid gap-3">
+        {notes.map((note, index) => (
+          <li key={`${note.date}-${String(index)}`} className="grid gap-0.5 text-sm">
+            <span className="text-muted-foreground">
+              {schoolDateText(note.date, i18n.language)}
+            </span>
+            <p className="break-words whitespace-pre-line">{note.body}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

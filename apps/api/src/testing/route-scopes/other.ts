@@ -24,6 +24,7 @@ const VIEWS_EXPORT = 'src/modules/timetable/views-export.test.ts';
 const HOME = 'src/modules/timetable/teaching-home.test.ts';
 const TIMETABLE_OWN = 'src/modules/timetable/scope-refusals.test.ts';
 const ASSISTANT_TEACHER = 'src/modules/assistant/assistant-teacher.test.ts';
+const STUDENT_COMMENTS = 'src/modules/people/student-comments.test.ts';
 
 /**
  * Task 11.14: the assistant's panel in the Teacher role. What it reads and proposes passes each
@@ -365,6 +366,20 @@ export const OTHER_SCOPES: RouteScopes = {
     TUTOR_OWN_CLASS(
       '02, Tutor: "the profiles of own class"; Contact: "the class Tutor" (task 3.1c, decision 2)',
       `${TUTOR_SCOPE} > is refused for another class and a former member, 404 for another branch and unknown`,
+    ),
+  ],
+  // Task 11.53 (`02`, Tutor: "Reads the comments on the students of own class, read only").
+  'GET /api/people/student-comments': [
+    TUTOR_OWN_CLASS(
+      '02, Tutor: "Reads the comments on the students of own class, read only" (task 11.53)',
+      `${STUDENT_COMMENTS} > gives a Tutor and a Class teacher the students of own class, read only, and refuses another class’s`,
+    ),
+  ],
+  'GET /api/people/students/:id/comments': [
+    TUTOR_OWN_CLASS(
+      '02, Tutor: "Reads the comments on the students of own class, read only" (task 11.53)',
+      `${STUDENT_COMMENTS} > gives a Tutor and a Class teacher the students of own class, read only, and refuses another class’s`,
+      `${STUDENT_COMMENTS} > refuses another student to a Tutor who also teaches`,
     ),
   ],
   'GET /api/people/students/:id/history': [

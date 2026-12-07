@@ -3,6 +3,7 @@ import type { LinkProps } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import {
   FamilyRestroomIcon,
+  ForumIcon,
   GroupIcon,
   PersonSearchIcon,
   SchoolIcon,
@@ -20,6 +21,7 @@ const ICONS = {
   parents: FamilyRestroomIcon,
   vacancies: PersonSearchIcon,
   'head-teachers': SupervisorAccountIcon,
+  'student-comments': ForumIcon,
 } satisfies Record<string, PageIcon>;
 
 interface PeopleLink {
@@ -70,6 +72,13 @@ export function PeoplePage() {
       to: '/people/head-teachers',
       title: t('people.headTeachersLink'),
       area: 'head_teachers',
+    },
+    // Task 11.53: the comments and notes on the students of a class.
+    {
+      key: 'student-comments',
+      to: '/people/student-comments',
+      title: t('people.studentCommentsLink'),
+      area: 'student_comments',
     },
   ];
   const links = all.filter(

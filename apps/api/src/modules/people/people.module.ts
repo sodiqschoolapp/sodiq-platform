@@ -53,6 +53,8 @@ import {
   StudentHistoryController,
 } from './student-moves.controller.js';
 import { StudentHistories } from './student-history.service.js';
+import { StudentCommentsController } from './student-comments.controller.js';
+import { StudentCommentsService } from './student-comments.service.js';
 import { StudentMergesController } from './student-merges.controller.js';
 import { StudentMerges } from './student-merges.service.js';
 import { StudentMoves } from './student-moves.service.js';
@@ -87,6 +89,7 @@ import { Vacancies } from './vacancies.service.js';
     GroupMovesController,
     GroupTransfersController,
     StudentHistoryController,
+    StudentCommentsController,
     BranchMovesController,
     StudentMergesController,
     StudentPhotosController,
@@ -116,6 +119,7 @@ import { Vacancies } from './vacancies.service.js';
     StudentStatuses,
     StudentMoves,
     StudentHistories,
+    StudentCommentsService,
     StudentExports,
     StudentImports,
     StaffImports,

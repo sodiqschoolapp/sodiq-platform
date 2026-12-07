@@ -26,6 +26,7 @@ import { Audit } from '../audit/audit.service.js';
 import { ApiException } from '../../http/api-exception.js';
 import { notFound } from '../setup/setup-refusals.js';
 import { departmentInForce, todayOf } from './department-moves.js';
+import { namedAccounts } from '../journal/cell-lines.query.js';
 import { studentJournal } from '../journal/student-cells.query.js';
 import { studentPastMarks } from './personal-data-past-marks.query.js';
 import { readPersonEntries, type ReportPerson } from './personal-data.query.js';
@@ -173,6 +174,42 @@ export class PersonalData {
       }>`select * from personal_data_relatives(${id}::uuid)`.execute(transaction);
       const journal = await studentJournal(transaction, id);
       const pastMarks = await studentPastMarks(transaction, id);
+      // Task 11.53: the notes on the student in every branch, archived ones too.
+      const noteRows = await transaction
+        .selectFrom('student_notes as n')
+        .innerJoin('branches as b', 'b.id', 'n.branch_id')
+        .select([
+          'n.id',
+          'b.name as branch',
+          'n.body',
+          'n.visibility',
+          'n.written_by',
+          'n.written_at',
+          'n.edited_at',
+          'n.archived_at',
+        ])
+        .where('n.student_id', '=', id)
+        .orderBy('n.written_at', 'desc')
+        .orderBy('n.id', 'desc')
+        .execute();
+      const writers = await namedAccounts(
+        transaction,
+        noteRows.map((row) => row.written_by),
+      );
+      const notes: StudentReport['notes'] = noteRows.map((row) => ({
+        id: row.id,
+        branch: row.branch,
+        body: row.body,
+        visibility: row.visibility === 'parents' ? 'parents' : 'staff',
+        writtenBy: writers.get(row.written_by) ?? {
+          accountId: row.written_by,
+          login: null,
+          name: null,
+        },
+        writtenAt: row.written_at.toISOString(),
+        editedAt: iso(row.edited_at),
+        archivedAt: iso(row.archived_at),
+      }));
       const frame = await this.frame(
         transaction,
         access,
@@ -190,6 +227,8 @@ export class PersonalData {
           // Task 11.26: the past marks from before go-live (review finding 7).
           pastAttendance: pastMarks.attendance.length,
           pastWorks: pastMarks.works.length,
+          // Task 11.53: the notes on the student.
+          notes: notes.length,
         },
       );
       // A relative with no live link left is hidden from `entryAnswers`'s
@@ -209,6 +248,7 @@ export class PersonalData {
         entries,
         journal,
         pastMarks,
+        notes,
         student: {
           id: student.id,
           uid: student.uid,
@@ -913,6 +953,7 @@ const SECTIONS: Readonly<Record<PersonalDataKind, readonly string[]>> = {
     'photo',
     'journal',
     'pastMarks',
+    'notes',
     'entries',
   ],
   staff: [

@@ -586,6 +586,31 @@ describe('the audit log page', () => {
       ).toEqual([]);
     });
 
+    // Task 11.53 (`.claude/rules/database.md`, a new audit action): the four entries of a note on
+    // a student are found under the people.
+    it('finds the entries of a note on a student under the people', async () => {
+      const record = await newId();
+      const written: string[] = [];
+      for (const action of [
+        'student_note.create',
+        'student_note.edit',
+        'student_note.archive',
+        'student_note.restore',
+      ]) {
+        written.push(
+          await entry({ branch: t.north, action, record: { type: 'student_note', id: record } }),
+        );
+      }
+      expect(
+        ids(await readAll({ ...ofRecord(record, 'student_note'), group: 'people' }, t.principal))
+          .slice()
+          .sort(),
+      ).toEqual(written.slice().sort());
+      expect(
+        ids(await readAll({ ...ofRecord(record, 'student_note'), group: 'journal' }, t.principal)),
+      ).toEqual([]);
+    });
+
     // Task 11.31 (`.claude/rules/database.md`, a new audit action): a Parent login made again,
     // school-wide, is found by the accounts filter in the Super Admin's whole log.
     it('finds the entry of a Parent login made again under the accounts', async () => {

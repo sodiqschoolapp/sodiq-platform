@@ -680,7 +680,8 @@ function partOf(read: ChildRead): ChildPart {
     const value = state === 'removed' ? null : entry.value;
     if (entry.kind === 'attendance') {
       marks.push({ date: entry.date, subject: entry.subject, mark: value?.mark ?? null, state });
-    } else if (entry.kind === 'comment') {
+    } else if (entry.kind === 'comment' || entry.kind === 'note') {
+      // Task 11.53: a note stands with the comments, under its date, with no subject.
       comments.push({
         date: entry.date,
         subject: entry.subject,

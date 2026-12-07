@@ -2,6 +2,20 @@
 
 The spec in `docs/spec/` was taken from the full spec document on 3 October 2026 (revision 88). Every later change to a spec file is listed here, newest first, with the date, what changed, why, and the files touched. Changes are made only with the `/spec-change` skill and the owner's approval.
 
+## 6 December 2026: the comments on a student, and notes not tied to a lesson
+
+- What changed:
+  - **The Comments tab of the student's profile** (named in `04` since the baseline, never described) lists what was written about the student in the branch, newest first: the journals' comments (on a mark, a score, a rating entry, and the notes for a lesson) and the new notes on the student. **A new page, Student comments (Oʻquvchi izohlari)**, shows the same list after a class and a student are chosen, with the number of comments and notes of each student of the class.
+  - **Notes on a student**: a comment not tied to a lesson or a mark, at most 1000 characters, "staff only" or "visible to parents". Written by the Super Admin, the Academic Vice Principal, the Principal and the Head Tutor; edited by its author only; archived and restored by its author, the Academic Vice Principal and the Super Admin; audited.
+  - **Readers**: the Super Admin, the Academic Vice Principal, the Principal and the Head Tutor (every student of the branch); the Tutor and the Class teacher (the students of own class, read only).
+  - **The Principal writes notes**: an exception to "Changes nothing" (`02`; `edge/people-roles-accounts`, "The Principal is 'view only': can he export or add a note?").
+  - **Parents**: a note visible to parents is shown on the portal's Grades page (the notes written in the quarter shown) and sent in the digest, and marked "corrected" or "removed" there like a comment.
+- Why: the owner, 6 December 2026, in chat: "AVP and Super Admin needs a page where they will be able to see all the comments for each student. I mean comments written by teachers in class / group journals. Plus, AVP and admin should be able to add comments to students, not tied to lessons or marks." Then, to Claude's questions: a page and the profile tab; a choice per note between staff only and visible to parents; "Head Tutor and Principal should be able to add comments just like AVP and SA"; the Principal, the Head Tutor and the Tutor or Class teacher (own class) read; build it in the same session.
+- Not changed: the journal's comments (who writes them, where, their history, their locks and their place in the portal and the digest). The Teacher, the Head Teachers, the Senior Head Teacher and the Spiritual Vice Principal read no Comments tab.
+- Side effect: the Tutor reads the staff-only comments that every subject's teacher wrote on the students of own class, which the Tutor did not read before outside the journals the Tutor holds (the owner's choice).
+- Files: `docs/spec/04-people.md` (Comments tab and the Student comments page; Notes on a student), `docs/spec/02-roles-and-access.md` (Principal, Academic Vice Principal, Head Tutor, Tutor), `docs/spec/edge-cases/people-roles-accounts.md` (Who can act: the Principal), `docs/spec/10-portal-notifications-release-2.md` (Grades; The parents' digest).
+- Task: 11.53.
+
 ## 6 December 2026: the Sabablar tab of Class attendance; the absences without a reason on the Tutor's home
 
 - What changed:

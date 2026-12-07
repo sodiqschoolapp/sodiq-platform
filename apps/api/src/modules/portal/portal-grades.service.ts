@@ -9,6 +9,7 @@ import {
   type PortalMark,
   type PortalScore,
 } from '@sodiq/shared';
+import { sql } from 'kysely';
 import { Transactions, type Transaction } from '../../database/transactions.js';
 import { StudentResultsService } from '../results/student-results.service.js';
 import { lessonTimes } from './portal-grades.query.js';
@@ -131,6 +132,33 @@ async function scoresSaved(
  * it (decision 1, Look first). Nothing is calculated here: this file only picks fields and joins
  * the comments visible to parents.
  */
+/**
+ * Task 11.53 (`10`, Grades; `04`, Notes on a student): the notes on the child "visible to
+ * parents" and not archived, in the child's present branch, written from `from` to `until`
+ * (both included, by the day in the branch's time zone), newest first. Filtered in SQL: a
+ * staff-only or archived note never leaves the database.
+ */
+async function parentsNotes(
+  transaction: Transaction,
+  studentId: string,
+  branchId: string,
+  from: string,
+  until: string,
+): Promise<{ date: string; body: string }[]> {
+  const rows = await sql<{ date: string; body: string }>`
+    select (n.written_at at time zone b.time_zone)::date::text as date, n.body
+    from student_notes n
+    join branches b on b.id = n.branch_id
+    where n.student_id = ${studentId}::uuid
+      and n.branch_id = ${branchId}::uuid
+      and n.visibility = 'parents'
+      and n.archived_at is null
+      and (n.written_at at time zone b.time_zone)::date between ${from}::date and ${until}::date
+    order by n.written_at desc, n.id desc
+  `.execute(transaction);
+  return rows.rows;
+}
+
 @Injectable()
 export class PortalGradesService {
   constructor(
@@ -318,6 +346,18 @@ export class PortalGradesService {
       })),
       quarterId: quarterShown,
       subjects,
+      notes:
+        quarter === undefined
+          ? []
+          : await this.transactions.run([child.branchId], (transaction) =>
+              parentsNotes(
+                transaction,
+                child.id,
+                child.branchId,
+                quarter.startDate,
+                quarter.endDate,
+              ),
+            ),
     });
   }
 

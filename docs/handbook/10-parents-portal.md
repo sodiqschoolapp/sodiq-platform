@@ -123,3 +123,14 @@
 - At the top, the week's count of each mark (present, late, absent, and any other the week has) and one sentence in words, the same the Telegram digest writes: "Attended 18 of 20 lessons." or "Attended all 20 lessons on time." Exempt lessons are never counted, and marks from before go-live are never counted.
 - Lessons held but not marked yet are one small grey line under the counts ("Not marked yet: 2 lessons"), not a count of their own.
 - Each lesson shows its soat beside its time ("Period 3 · 09:50–10:35"), as staff count lessons. A mark from before go-live shows "Lesson 2" with no time.
+
+## Notes from the school on the Grades page
+
+<!-- Sources: spec 10 (Grades; The parents' digest), spec 04 (Notes on a student); task 11.53 -->
+
+**What it is.** The notes the school wrote about the child and marked "visible to parents", shown under the grades of the quarter in which they were written, each with its date, newest first.
+
+**Rules.**
+
+- A staff-only note is never shown to a family, and neither is an archived one.
+- The same notes are sent in the Telegram digest; a note changed or archived after it was sent is followed by "corrected" or "removed".
