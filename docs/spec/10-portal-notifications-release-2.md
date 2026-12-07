@@ -83,6 +83,7 @@ Parents receive notices as messages from the school's bot, gathered in a digest,
 | Student absent or skipped a lesson | Tutor | In the app, once per day |
 | Lesson about to lock with data missing | Teacher | In the app |
 | Lesson unlock requested or granted | Head Teacher, teacher | In the app |
+| A student reported as not in a group or class (`05`, Roster reports) | Academic Vice Principal, Head Teachers of the subject | In the app |
 | Lesson plan window opened or about to end; edit request approved or refused; plan moved because a lesson was cancelled | Teacher | In the app |
 
 - Messages are written from templates in Uzbek, Russian and English and shown in the language each person chose. Each staff member can turn off notices for events that are not required. Parents cannot turn off the digest or the announcements sent through the bot (owner, 7 November 2026): every chat linked to a family account whose responsible relative's link has portal access and "receives notices" on gets them. Only the school switches "receives notices" off for one link (`edge/close-relatives`).

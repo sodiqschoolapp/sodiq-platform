@@ -41,6 +41,15 @@ A class is where a student belongs; a group is where a student studies one level
   - The Principal, the Vice Principal for Spiritual and Moral Education and the Head Tutor read the sets. A Tutor reads the sets that draw from own classes.
   - Through a key: `02`, Integration keys.
 
+## Roster reports
+
+A teacher reports from the journal that a student is not in their group or class (`07`, Entering data: Not in this group). The reports are listed on the page Roster reports (Roʻyxat xabarlari), linked from the Groups page and the Classes page (owner, 7 December 2026).
+
+- **The list.** Newest first, the open ones first, with a filter for open and handled. Each row shows the student, the class or group, the subject, the lesson's date, who sent it, when, and the message.
+- **A report** opens with its fields and links to the student and to the group's set or the class. "Mark handled" closes it and "Mark new" opens it again; both are audited. A report is never deleted. Once handled, the journal row no longer shows "Reported", and a new report may be sent.
+- **Who.** The Super Admin and the Academic Vice Principal: every report of the branch. The Head Teacher: the reports of own subjects in own branch; the Senior Head Teacher: own subjects in every branch. The Principal and the other roles do not open the page.
+- **Notice.** A new report notifies the Academic Vice Principal and the Head Teachers of the subject (`10`, Notifications to staff).
+
 ## Language of instruction
 
 - **Classes.** Every class is an Uzbek class or a Russian class. The Academic Vice Principal sets this when the class is created. It is shown on the class card and is a filter wherever classes are listed.

@@ -2,6 +2,18 @@
 
 The spec in `docs/spec/` was taken from the full spec document on 3 October 2026 (revision 88). Every later change to a spec file is listed here, newest first, with the date, what changed, why, and the files touched. Changes are made only with the `/spec-change` skill and the owner's approval.
 
+## 7 December 2026: "Not in this group" from the journal and the Roster reports page; the share filled on Journal discipline
+
+- What changed:
+  - **"Not in this group"** (`07`, Entering data): a ⋮ menu beside the comment button of each student row, in lesson mode and in the grid's name column, sends a report that a student is not in the group (or class) with an optional message of at most 500 characters. It changes nothing by itself; while a report on a student and journal is open the row shows "Reported" and it cannot be sent again. Whoever may enter the lesson may send it, also after the edit period.
+  - **Roster reports** (`05`, new section): the page that lists the reports, linked from Groups and Classes, with "Mark handled" and "Mark new", audited, never deleted. Readers: the Super Admin and the Academic Vice Principal (branch), the Head Teacher and the Senior Head Teacher (own subjects). A new report notifies the Academic Vice Principal and the Head Teachers of the subject (`10`, Notifications to staff).
+  - **Journal discipline** (`08`, the report row and a new section): each teacher's share of lessons filled, the lessons complete out of the lessons held up to yesterday (today's lessons apart), from the calculation module, rounded once; bands 90% and over, 70% to 89%, under 70%; figures above the table; the table ordered by share, the lowest first, with what is missing; a day view of a week with a square per school day; the share in Excel. The range defaults to the 7 days before today; when it reaches today, today's lessons are shown apart.
+  - `02`: the Academic Vice Principal and the Head Teacher read and handle the roster reports; the Teacher sends one.
+- Why: the owner, 7 December 2026, in chat: "beside Comment put one more feature like three dots by which teachers are able to mark this student as not in this group … In admin panel we recieve those as feedback"; "we really struggle which teachers are filling their lessons fully, how much percent of their lessons, what are the top or below teachers in journal filling. Which teachers are missing what"; the share "up to yesterday" chosen over the edit period ("We intentionally made the edit period like 30 days"); layout A with the day squares of C chosen on the design canvas "Jurnal intizomi: layout options" (claude.ai artifact 4JpPxGVutpD2Baj3C6PH5B). The wording approved in chat the same day.
+- Not changed: the lesson statuses and how a lesson is counted for a teacher; the counts of the report and their items; group placement and who may do it; the feedback button and its reports.
+- Files: `docs/spec/07-journal.md` (Entering data), `docs/spec/05-classes-groups-subjects.md` (Roster reports), `docs/spec/08-results-rating-analytics.md` (Reports; Journal discipline), `docs/spec/10-portal-notifications-release-2.md` (Notifications to staff), `docs/spec/02-roles-and-access.md` (Academic Vice Principal, Head Teacher, Teacher).
+- Tasks: 11.56 and 11.57.
+
 ## 6 December 2026: the comments on a student, and notes not tied to a lesson
 
 - What changed:

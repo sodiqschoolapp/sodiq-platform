@@ -27,10 +27,21 @@ Students with equal results share a place. During a quarter the rating is marked
 | Attendance | Present, absent, late, skipped, exempt and unmarked, as counts and percent. Daily attendance of a class as a percent. | Date range, branch, grade, class, subject, teacher, period of the day. |
 | Results table | Each student against each subject for a quarter, with result and grade. | Class, quarter. Export to Excel. |
 | Subject mastery | Share of students in each grade band for a subject. | Grade, class, teacher, quarter. |
-| Journal discipline | For each teacher: lessons held, lessons with attendance not marked, lessons with no topic (graded subjects only), works with scores missing, unplanned works, entries made after the edit period. | Department, date range. |
+| Journal discipline | For each teacher: the share of lessons filled, lessons held, lessons by status, lessons with attendance not marked, lessons with no topic (graded subjects only), works with scores missing, unplanned works, entries made after the edit period; by day, each school day of a week (Journal discipline, below). | Department, date range (the 7 days before today by default), week. |
 | Timetable load | Hours per teacher against planned load, room use, free periods. | Branch, department, week. |
 
 Every report opens in under 2 seconds. Totals are prepared in the background when journal data changes, so no report reads the whole journal at the moment it is opened.
+
+### Journal discipline
+
+The page answers which teachers fill their journals, how much, and what is missing (owner, 7 December 2026).
+
+- **Filled.** A teacher's share of lessons filled is the lessons complete (`07`, Lesson status) out of the lessons held that count for the teacher, from the start of the range up to yesterday: a lesson counts from the day after it was held, so nobody is marked down on the day of the lesson, whatever the edit period. The share is worked out by the calculation module and rounded once to a whole percent. When the range reaches today, the lessons held today are shown apart, as the lessons complete out of the lessons held so far, and are in no other figure.
+- **Bands.** 90% and over, 70% to 89%, under 70%. The percent is always written; the colour of its band only helps.
+- **Above the table:** the share of all the lessons the reader reads (the branch, or own subjects), the number of teachers under 70% and at 90% or over, the lessons not complete by status (in progress, nothing entered, locked incomplete), and today's line.
+- **The table** lists the teachers by share, the lowest first, and can be ordered the other way. Each row: the rank, the teacher with the department, the share, the lessons complete out of held, what is missing (only the counts above zero: attendance, topic, scores; each opens its lessons), and the entries made after the edit period. "All columns" shows every count of the report.
+- **Days.** A switch shows a week in place of the range, moved a week at a time. Each school day of the week (the days the branch works, and another day only when it holds a lesson counted for a teacher) is a square per teacher with the lessons complete out of held that day: all complete, some, or none, each with its colour; empty when the teacher had no lesson. Today's square shows its count so far without a colour and is not counted. A square opens that day's lessons of the teacher. The share is then the week's, up to yesterday.
+- **Excel** holds the share beside every count.
 
 ## Early-warning list
 
