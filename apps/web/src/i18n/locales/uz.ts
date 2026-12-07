@@ -24,6 +24,7 @@ export const uz: Texts<'one' | 'other'> = {
     device: 'Qurilma boʻyicha',
     light: 'Yorugʻ',
     dark: 'Qorongʻi',
+    short: { device: 'Qurilma', light: 'Yorugʻ', dark: 'Qorongʻi' },
   },
   problems: {
     noAccessPart: 'Rolingiz buni koʻrishga ruxsat bermaydi.',

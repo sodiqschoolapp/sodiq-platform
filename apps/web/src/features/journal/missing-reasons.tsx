@@ -10,10 +10,12 @@ import { Button } from '@/components/ui/button';
 import { PANEL, SECTION_TITLE } from '@/components/ui/control';
 import { useView } from '@/features/access/use-view';
 import { schoolDateText, weekdayName } from '@/lib/dates';
+import { SM, useMinWidth } from '@/lib/use-min-width';
 import { LoadedDayCard } from './class-attendance-card';
 import { DayLessons, MISSING_FILTER, useAgo } from './class-attendance-reasons';
 import { weekdayOf } from './journal-grid';
 import { studentAbsencesQuery } from './journal-api';
+import { shortNames } from './short-names';
 
 /** The rows the home shows; the rest are in the Sabablar tab (the design, frame "Home"). */
 export const MISSING_SHOWN = 5;
@@ -35,6 +37,7 @@ export function MissingReasons(): React.JSX.Element | null {
   const language = i18n.language;
   const { branchId, role } = useView();
   const ago = useAgo();
+  const phone = !useMinWidth(SM);
   const list = useQuery(studentAbsencesQuery(branchId, { quarter: 'current' }));
   const [open, setOpen] = useState<{ day: StudentAbsenceDay; anchor: HTMLElement } | null>(null);
   const close = useCallback(() => {
@@ -63,14 +66,21 @@ export function MissingReasons(): React.JSX.Element | null {
   const more = days.length - shown.length;
   const quarter = data.quarters.find((one) => one.id === data.quarterId);
   const severalClasses = data.classes.length > 1;
-  const columns =
-    'sm:grid-cols-[minmax(10rem,1.1fr)_minmax(9rem,0.9fr)_minmax(12rem,1.6fr)_8rem] sm:gap-4';
+  // At phone width the same table in smaller type (the owner, 7 December 2026, the design "Mobile
+  // fixes", frame "Absences C": "keep the exact table ... make texts smaller"), with the short names.
+  const columns = phone
+    ? 'grid-cols-[6.5rem_4.5rem_minmax(0,1fr)_4rem] gap-2 px-3'
+    : 'grid-cols-[minmax(10rem,1.1fr)_minmax(9rem,0.9fr)_minmax(12rem,1.6fr)_8rem] gap-4 px-6';
+  const short = shortNames(shown.map((day) => day.student));
+  const caption = phone ? 'text-[0.6875rem]/[0.875rem]' : 'text-[0.8125rem]/[1.125rem]';
 
   return (
     <section className={`${PANEL} overflow-hidden px-0 pb-0`} data-missing-reasons="true">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-6 pb-3">
+      <div
+        className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 pb-3 ${phone ? 'px-3' : 'px-6'}`}
+      >
         <h2 className={SECTION_TITLE}>{t('home.missingReasons.title')}</h2>
-        <span className="text-[0.8125rem]/[1.125rem] text-muted-foreground">
+        <span className={`${caption} text-muted-foreground`}>
           {quarter === undefined
             ? t('home.missingReasons.count', { count: days.length })
             : t('home.missingReasons.caption', {
@@ -82,7 +92,7 @@ export function MissingReasons(): React.JSX.Element | null {
       </div>
       <div
         aria-hidden="true"
-        className={`hidden border-t border-border bg-muted px-6 py-2 text-[0.8125rem] font-semibold sm:grid ${columns}`}
+        className={`grid border-t border-border bg-muted py-2 font-semibold ${phone ? 'text-[0.6875rem]' : 'text-[0.8125rem]'} ${columns}`}
       >
         <span>{t('home.missingReasons.student')}</span>
         <span>{t('home.missingReasons.day')}</span>
@@ -92,49 +102,68 @@ export function MissingReasons(): React.JSX.Element | null {
       <ul className="grid">
         {shown.map((day) => {
           const name = studentName(day);
+          const shownName = phone ? (short.get(day.student.id) ?? name) : name;
+          const named = shownName === name ? undefined : name;
           return (
             <li
               key={`${day.student.id}/${day.date}`}
               data-missing-day={day.date}
               data-missing-student={day.student.id}
-              className={`grid gap-2 border-t border-border px-6 py-3 sm:items-center ${columns}`}
+              className={`grid items-center border-t border-border ${phone ? 'py-2 text-xs' : 'py-3'} ${columns}`}
+              data-phone={phone ? 'true' : undefined}
             >
               <span className="grid">
                 {opensRecord ? (
                   <Link
                     to="/people/students"
                     search={{ open: day.student.id }}
-                    className="font-semibold text-link underline-offset-4 hover:underline"
+                    className="font-semibold [overflow-wrap:anywhere] text-link underline-offset-4 hover:underline"
+                    title={named}
+                    aria-label={named}
+                    data-missing-name="true"
                   >
-                    {name}
+                    {shownName}
                   </Link>
                 ) : (
-                  <span className="font-semibold">{name}</span>
+                  <span
+                    className="font-semibold [overflow-wrap:anywhere]"
+                    title={named}
+                    aria-label={named}
+                    data-missing-name="true"
+                  >
+                    {shownName}
+                  </span>
                 )}
                 {severalClasses && (
-                  <span className="text-[0.8125rem]/[1.125rem] text-muted-foreground">
-                    {day.class.name}
-                  </span>
+                  <span className={`${caption} text-muted-foreground`}>{day.class.name}</span>
                 )}
               </span>
               <span className="grid">
                 <span className="font-semibold">
                   {t('journal.classAttendance.reasons.day', {
-                    weekday: weekdayName(language, weekdayOf(day.date)),
+                    weekday: phone
+                      ? t(
+                          `dates.weekdaysShort.${String(weekdayOf(day.date))}` as 'dates.weekdaysShort.1',
+                        )
+                      : weekdayName(language, weekdayOf(day.date)),
                     date: schoolDateText(day.date, language, false),
                   })}
                 </span>
-                <span className="text-[0.8125rem]/[1.125rem] text-muted-foreground">
+                <span className={`${caption} text-muted-foreground`}>
                   {ago(day.date, data.today)}
                 </span>
               </span>
-              <DayLessons day={day} />
+              <DayLessons day={day} compact={phone} />
               <span>
                 {day.canEdit && (
                   <Button
                     variant="secondary"
                     size="sm"
-                    className="min-w-28"
+                    className={
+                      phone
+                        ? 'h-auto min-h-11 w-full min-w-0 px-1 text-[0.6875rem]/[0.8125rem] whitespace-normal max-sm:h-auto max-sm:text-[0.6875rem]/[0.8125rem]'
+                        : 'min-w-28'
+                    }
                     aria-haspopup="dialog"
                     data-write-reason="true"
                     onClick={(event) => {
@@ -149,7 +178,7 @@ export function MissingReasons(): React.JSX.Element | null {
           );
         })}
       </ul>
-      <div className="border-t border-border px-6 pt-3 pb-4">
+      <div className={`border-t border-border pt-3 pb-4 ${phone ? 'px-3' : 'px-6'}`}>
         <PageLink
           to="/journal/class-attendance"
           search={{ tab: 'reasons', f: { ...MISSING_FILTER } }}

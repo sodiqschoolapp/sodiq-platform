@@ -30,6 +30,7 @@ import { DateField, SelectField } from '@/components/field';
 import { useView } from '@/features/access/use-view';
 import { SubjectSwatch } from '@/features/setup/subject-colour';
 import { schoolDateText, weekdayName } from '@/lib/dates';
+import { SM, useMinWidth } from '@/lib/use-min-width';
 import {
   DayCard,
   cellText,
@@ -46,6 +47,7 @@ import {
   shortGroup,
 } from './class-attendance-card';
 import { weekdayOf } from './journal-grid';
+import { shortNames } from './short-names';
 import { MISSING_FILTER, ReasonsTab } from './class-attendance-reasons';
 import { WeekGrid } from './class-attendance-week';
 import { classAttendanceQuery } from './journal-api';
@@ -442,6 +444,23 @@ const gridWidth = (count: number, name: number) => ({
 });
 
 /**
+ * At phone width (the owner, 7 December 2026, the design "Mobile fixes", frame "Class attendance
+ * D": "keep the exact table but make texts smaller", "no need to show the subjects in periods in
+ * mobile, just keep 1 2 3"): the same table with № 26, the short names, each soat 52 with its
+ * number alone, Kun 64.
+ */
+const PHONE = { number: 26, soat: 52, day: 64 } as const;
+const phoneGridWidth = (count: number, name: number) => ({
+  minWidth: PHONE.number + name + PHONE.soat * count + PHONE.day,
+});
+/** The short-name column at phone width: as wide as the longest short name, 80 to 150. */
+const phoneNameWidth = (names: readonly string[]): number =>
+  Math.min(
+    150,
+    Math.max(80, Math.ceil(Math.max(0, ...names.map((name) => name.length)) * 7.5) + 16),
+  );
+
+/**
  * The subjects of a column, each once (task 11.52: "when there are two subjects in one lesson
  * period, only one lesson has colored rectangle"): each is drawn with its own square.
  */
@@ -474,6 +493,7 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
   const shortWord = useShortWord();
   const columnName = useColumnName();
   const caption = useHeadCaption();
+  const phone = !useMinWidth(SM);
   const { role } = useView();
   // The name opens the student's record where the chosen role reads students (the server scopes it).
   const opensRecord = role !== null && permits(PERMISSIONS, role, 'students', 'view');
@@ -497,7 +517,22 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
       ? null
       : t(`journal.absences.categories.${student.reason.category}`);
   const openStudent = answer.students.find((one) => one.id === open?.student);
-  const nameWidth = nameColumnWidth(answer.students.map(studentNameOf));
+  const short = shortNames(answer.students);
+  const nameWidth = phone
+    ? phoneNameWidth([...short.values()])
+    : nameColumnWidth(answer.students.map(studentNameOf));
+  // The name column's sticky start: after № (40, 26 at phone width).
+  const nameLeft = phone ? 'left-[26px]' : 'left-10';
+  // A soat's full name for its head at phone width, where only its number shows.
+  const headName = (column: ClassAttendanceColumn) =>
+    [
+      columnName(column),
+      columnTime(column),
+      ...subjectsOf(column, language).map((lesson) => lesson.subject[language]),
+      caption(column),
+    ]
+      .filter((part) => part !== '')
+      .join(', ');
   const nowTint = (column: ClassAttendanceColumn) => (column.now ? 'bg-today' : '');
   // The soat, and the group's full name for a lesson in parallel ("3-soat, 6 English C").
   const lessonName = (column: ClassAttendanceColumn, cell: ClassAttendanceCell) => {
@@ -516,28 +551,53 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
       <div className="overflow-x-auto rounded-xl" data-class-attendance-grid="true">
         <table
           className="w-full table-fixed border-collapse text-left"
-          style={gridWidth(answer.columns.length, nameWidth)}
+          style={
+            phone
+              ? phoneGridWidth(answer.columns.length, nameWidth)
+              : gridWidth(answer.columns.length, nameWidth)
+          }
+          data-phone={phone ? 'true' : undefined}
         >
           <colgroup>
-            <col className="w-10" />
+            <col style={{ width: phone ? PHONE.number : 40 }} />
             <col style={{ width: nameWidth }} />
             {answer.columns.map((column) => (
-              <col key={column.start} />
+              <col key={column.start} style={phone ? { width: PHONE.soat } : undefined} />
             ))}
-            <col className="w-[120px]" />
+            <col style={{ width: phone ? PHONE.day : 120 }} />
           </colgroup>
           <thead>
-            <tr className="border-b border-border bg-muted align-top text-[0.8125rem]/[1.125rem]">
+            <tr
+              className={`border-b border-border bg-muted align-top ${phone ? 'text-[0.6875rem]/[0.875rem]' : 'text-[0.8125rem]/[1.125rem]'}`}
+            >
               <th
                 scope="col"
-                className="sticky left-0 z-10 bg-muted px-2.5 py-3 font-normal text-muted-foreground"
+                className={`sticky left-0 z-10 bg-muted font-normal text-muted-foreground ${phone ? 'py-2 pr-1 pl-2' : 'px-2.5 py-3'}`}
               >
                 {t('journal.classAttendance.number')}
               </th>
-              <th scope="col" className="sticky left-10 z-10 bg-muted px-2.5 py-3 font-semibold">
+              <th
+                scope="col"
+                className={`sticky ${nameLeft} z-10 bg-muted font-semibold ${phone ? 'px-1.5 py-2' : 'px-2.5 py-3'}`}
+              >
                 {t('journal.classAttendance.student')}
               </th>
               {answer.columns.map((column, index) => {
+                if (phone) {
+                  return (
+                    <th
+                      scope="col"
+                      key={column.start}
+                      data-column-soat={soatOf(column, index)}
+                      data-column-now={column.now ? 'true' : undefined}
+                      aria-label={headName(column)}
+                      title={headName(column)}
+                      className={`border-l border-border px-0 py-2 text-center text-[0.8125rem] font-bold ${column.now ? 'bg-today' : 'bg-muted'}`}
+                    >
+                      {soatOf(column, index)}
+                    </th>
+                  );
+                }
                 return (
                   <th
                     scope="col"
@@ -573,7 +633,10 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                   </th>
                 );
               })}
-              <th scope="col" className="border-l border-border px-2.5 py-3 font-semibold">
+              <th
+                scope="col"
+                className={`border-l border-border font-semibold ${phone ? 'px-1.5 py-2' : 'px-2.5 py-3'}`}
+              >
                 {t('journal.classAttendance.day')}
               </th>
             </tr>
@@ -583,34 +646,45 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
               const problem = student.covers.length > 0;
               const reason = reasonText(student);
               const name = studentNameOf(student);
+              // At phone width the short name ("A. Madina"), the whole one its title and name.
+              const shown = phone ? (short.get(student.id) ?? name) : name;
               return (
                 <tr
                   key={student.id}
-                  className="border-b border-border text-sm"
+                  className={`border-b border-border ${phone ? 'text-xs' : 'text-sm'}`}
                   data-student={student.id}
                 >
-                  <td className="sticky left-0 z-10 bg-card px-2.5 py-2 text-[0.8125rem]/[1.125rem] text-muted-foreground tabular-nums">
+                  <td
+                    className={`sticky left-0 z-10 bg-card text-muted-foreground tabular-nums ${phone ? 'py-2 pr-1 pl-2 text-[0.6875rem]' : 'px-2.5 py-2 text-[0.8125rem]/[1.125rem]'}`}
+                  >
                     {student.number}
                   </td>
                   <th
                     scope="row"
-                    className="sticky left-10 z-10 truncate bg-card px-2.5 py-2 font-normal"
+                    className={`sticky ${nameLeft} z-10 truncate bg-card font-normal ${phone ? 'px-1.5 py-2' : 'px-2.5 py-2'}`}
                     title={name}
+                    data-student-name={phone ? 'short' : 'full'}
                   >
                     {opensRecord ? (
                       <Link
                         to="/people/students"
                         search={{ open: student.id }}
                         className="font-semibold text-link underline-offset-4 hover:underline"
+                        aria-label={shown === name ? undefined : name}
                       >
-                        {name}
+                        {shown}
                       </Link>
                     ) : (
-                      <span className="font-semibold">{name}</span>
+                      <span
+                        className="font-semibold"
+                        aria-label={shown === name ? undefined : name}
+                      >
+                        {shown}
+                      </span>
                     )}
                     {student.exemption !== null && (
                       <span
-                        className="block text-xs text-muted-foreground"
+                        className={`block truncate text-muted-foreground ${phone ? 'text-[0.6875rem]' : 'text-xs'}`}
                         data-student-exemption={student.exemption}
                       >
                         {student.exemption === 'exempt'
@@ -626,10 +700,12 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                     return (
                       <td
                         key={column.start}
-                        className={`border-l border-border px-2.5 py-1.5 ${nowTint(column)}`}
+                        className={`border-l border-border ${phone ? 'px-1 py-1.5' : 'px-2.5 py-1.5'} ${nowTint(column)}`}
                         data-cell={cell.kind}
                       >
-                        <span className="flex min-w-0 items-center gap-1.5">
+                        <span
+                          className={`flex min-w-0 items-center gap-1.5 ${phone ? 'justify-center' : ''}`}
+                        >
                           <CellLabel
                             cell={cell}
                             column={column}
@@ -650,6 +726,7 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                             }}
                             title={shortWord(cell)}
                             hasReason={reason !== null}
+                            withGroup={!phone}
                             onOpen={(anchor) => {
                               setOpen({ student: student.id, anchor });
                             }}
@@ -658,7 +735,10 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                       </td>
                     );
                   })}
-                  <td className="border-l border-border px-2.5 py-2" data-day="true">
+                  <td
+                    className={`border-l border-border ${phone ? 'px-1.5 py-2' : 'px-2.5 py-2'}`}
+                    data-day="true"
+                  >
                     {student.day.marked > 0 && (
                       <div
                         className={`font-semibold tabular-nums ${problem ? 'text-destructive' : ''}`}
@@ -671,8 +751,11 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
                     )}
                     {problem && (
                       <div
-                        className={`text-xs ${reason === null ? 'font-semibold text-warning' : 'text-muted-foreground'}`}
+                        className={`${phone ? 'truncate text-[0.6875rem]' : 'text-xs'} ${reason === null ? 'font-semibold text-warning' : 'text-muted-foreground'}`}
                         data-reason={reason === null ? 'none' : 'given'}
+                        title={
+                          phone ? (reason ?? t('journal.classAttendance.noReason')) : undefined
+                        }
                       >
                         {reason ?? t('journal.classAttendance.noReason')}
                       </div>
@@ -683,21 +766,29 @@ function AttendanceGrid({ answer }: { answer: ClassAttendance }) {
             })}
           </tbody>
           <tfoot>
-            <tr className="bg-muted text-[0.8125rem]/[1.125rem] font-semibold">
+            <tr
+              className={`bg-muted font-semibold ${phone ? 'text-[0.6875rem]/[0.875rem]' : 'text-[0.8125rem]/[1.125rem]'}`}
+            >
               <td className="sticky left-0 z-10 bg-muted" />
-              <th scope="row" className="sticky left-10 z-10 bg-muted p-2.5">
+              <th
+                scope="row"
+                className={`sticky ${nameLeft} z-10 bg-muted ${phone ? 'p-1.5' : 'p-2.5'}`}
+              >
                 {t('journal.classAttendance.total')}
               </th>
               {answer.columns.map((column) => (
                 <td
                   key={column.start}
-                  className={`border-l border-border p-2.5 ${column.now ? 'bg-today' : ''}`}
+                  className={`border-l border-border ${phone ? 'px-1 py-1.5 text-center' : 'p-2.5'} ${column.now ? 'bg-today' : ''}`}
                   data-footer="true"
                 >
-                  <FootText column={column} />
+                  <FootText column={column} phone={phone} />
                 </td>
               ))}
-              <td className="border-l border-border p-2.5 tabular-nums" data-day-total="true">
+              <td
+                className={`border-l border-border tabular-nums ${phone ? 'p-1.5' : 'p-2.5'}`}
+                data-day-total="true"
+              >
                 {/* The class's day from the server (`dailyAttendance`), never added up here. */}
                 {answer.dayFigure !== null &&
                   answer.dayFigure.marked > 0 &&
@@ -737,6 +828,7 @@ function CellLabel({
   labelValues,
   title,
   hasReason,
+  withGroup,
   onOpen,
 }: {
   cell: ClassAttendanceCell;
@@ -749,11 +841,13 @@ function CellLabel({
   labelValues: { name: string; lesson: string; word: string; reason: string };
   title: string;
   hasReason: boolean;
+  /** The group's caption after the label; not at phone width, where its name says the group. */
+  withGroup: boolean;
   onOpen: (anchor: HTMLElement) => void;
 }) {
   const { t } = useTranslation();
   const text = cellText(cell);
-  const group = groupOf(column, cell);
+  const group = withGroup ? groupOf(column, cell) : null;
   return (
     <>
       {opensReason(cell) ? (
@@ -795,27 +889,47 @@ function CellLabel({
   );
 }
 
-/** The foot of a column: attended of marked, "Not entered", "Now" for the lesson now. */
-function FootText({ column }: { column: ClassAttendanceColumn }) {
+/**
+ * The foot of a column: attended of marked, "Not entered", "Now" for the lesson now. At phone
+ * width the figure alone ("11/12") and "–" for not entered, as the legend has it, with the word as
+ * its name; a lesson not held keeps its word, broken where it must.
+ */
+function FootText({ column, phone }: { column: ClassAttendanceColumn; phone: boolean }) {
   const { t } = useTranslation();
   if (column.now) return <span>{t('journal.classAttendance.foot.now')}</span>;
   if (column.state === 'not_started') return null;
   if (column.state === 'not_held') {
-    return <span className="text-muted-foreground">{t('journal.classAttendance.notHeld')}</span>;
+    return (
+      <span className={`text-muted-foreground ${phone ? '[overflow-wrap:anywhere]' : ''}`}>
+        {t('journal.classAttendance.notHeld')}
+      </span>
+    );
   }
+  const notEntered = t('journal.classAttendance.notEntered');
   return (
     <span className="grid">
       {column.figure !== null && column.figure.marked > 0 && (
-        <span>
-          {t('journal.classAttendance.came', {
-            attended: column.figure.attended,
-            marked: column.figure.marked,
-          })}
+        <span className="tabular-nums">
+          {phone
+            ? t('journal.classAttendance.dayValue', {
+                attended: column.figure.attended,
+                marked: column.figure.marked,
+              })
+            : t('journal.classAttendance.came', {
+                attended: column.figure.attended,
+                marked: column.figure.marked,
+              })}
         </span>
       )}
-      {column.notEntered.length > 0 && (
-        <span className="text-warning">{t('journal.classAttendance.notEntered')}</span>
-      )}
+      {column.notEntered.length > 0 &&
+        (phone ? (
+          <span className="text-warning" title={notEntered} data-not-entered="true">
+            <span aria-hidden="true">–</span>
+            <span className="sr-only">{notEntered}</span>
+          </span>
+        ) : (
+          <span className="text-warning">{notEntered}</span>
+        ))}
     </span>
   );
 }

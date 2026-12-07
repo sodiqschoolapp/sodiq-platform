@@ -2,6 +2,8 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { en } from '../src/i18n/locales/en';
+import { ru } from '../src/i18n/locales/ru';
+import { uz } from '../src/i18n/locales/uz';
 import { accountOf } from './accounts';
 import { changeFirstPassword, chooseTheme, heading, languageChooser, signIn } from './steps';
 import { codeNow } from './totp';
@@ -98,6 +100,24 @@ test('the staff list and its side panel are drawn with the design system in ligh
   await page.keyboard.press('ArrowRight');
   await expect(theme.getByRole('radio', { name: en.theme.dark })).toBeChecked();
   await expect(page.locator('html')).toHaveClass(/dark/);
+  // The owner, 7 December 2026 (the design "Mobile fixes", frame "Theme A"): the three choices in
+  // equal thirds on one line, each word whole, in every language ("Qurilma boʻyicha" wrapped).
+  for (const [language, texts] of [
+    ['uz', uz],
+    ['ru', ru],
+    ['en', en],
+  ] as const) {
+    await more.getByRole('combobox').selectOption(language);
+    const track = more.getByRole('radiogroup', { name: texts.theme.label, exact: true });
+    await expect(track.getByRole('radio', { name: texts.theme.device })).toBeAttached();
+    await expect(track.getByText(texts.theme.short.device, { exact: true })).toBeVisible();
+    const fits = await track.evaluate<boolean>(
+      '(element) => [...element.querySelectorAll("label span span")].every((word) => word.scrollWidth <= word.clientWidth)',
+    );
+    expect(fits, language).toBe(true);
+    // One row: the track is 52 high (44 and its padding), as one row of the control is.
+    expect((await track.boundingBox())?.height, language).toBeLessThanOrEqual(53);
+  }
   await page.keyboard.press('Escape');
   await expect(more).toBeHidden();
   await page.setViewportSize({ width: 1280, height: 720 });

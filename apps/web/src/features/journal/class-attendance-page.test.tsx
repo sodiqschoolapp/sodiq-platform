@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { fakeApi, json, NORTH, renderApp, sessionOf, type ApiCall } from '@/testing/render-app';
+import { setWindowWidth } from '@/testing/window-width';
 import { nameColumnWidth, shortGroup } from './class-attendance-card';
 
 const uid = (n: number): string => `0199a000-0000-7000-8000-${String(n).padStart(12, '0')}`;
@@ -198,6 +199,66 @@ describe('the Class attendance page', () => {
     // The class's day under Kun is the server's `dailyAttendance` figure (`07`, Figures).
     expect(document.querySelector('[data-day-total]')?.textContent).toBe('5/7');
     expect(document.querySelector('[data-legend]')).not.toBeNull();
+  });
+
+  // The owner, 7 December 2026, the design "Mobile fixes", frame "Class attendance D".
+  it('draws the same table smaller at phone width: short names, the soat numbers alone, the figures without words', async () => {
+    setWindowWidth(375);
+    const withMissing: ClassAttendance = {
+      ...ANSWER,
+      columns: ANSWER.columns.map((column, index) =>
+        index === 0 ? { ...column, notEntered: [DILNOZA] } : column,
+      ),
+    };
+    fakeApi({
+      'GET /api/auth/session': () => json(sessionAs('tutor')),
+      'GET /api/journal/class-attendance': () => json(withMissing),
+    });
+    renderApp('/journal/class-attendance');
+    await waitFor(() => {
+      expect(document.querySelectorAll('tbody tr')).toHaveLength(3);
+    });
+    const table = document.querySelector('[data-class-attendance-grid] table') as HTMLElement;
+    expect(table.dataset.phone).toBe('true');
+    // The short name, the whole one its title and the name read out.
+    const anvar = rowOf(ANVAR).querySelector('th[data-student-name]') as HTMLElement;
+    expect(anvar.dataset.studentName).toBe('short');
+    expect(anvar.title).toBe('Abdullayev Anvar');
+    expect(within(anvar).getByText('A. Anvar').getAttribute('aria-label')).toBe('Abdullayev Anvar');
+    // Each soat's head is its number; its name, time, subject and caption are its name read out.
+    const heads = [...document.querySelectorAll('thead th[data-column-soat]')];
+    expect(heads.map((one) => one.textContent)).toEqual(['1', '3', '3']);
+    expect(heads[0]?.getAttribute('aria-label')).toBe('Period 1, 08:00–08:45, Maths, Karimov A.');
+    expect(heads[1]?.getAttribute('aria-label')).toBe('Period 3, 09:50–10:35, English, 3 groups');
+    expect(document.querySelector('thead [data-column-subjects]')).toBeNull();
+    // No group caption in the cells; the mark's button still names the group's lesson.
+    expect(document.querySelector('[data-cell-group]')).toBeNull();
+    const english = rowOf(ANVAR).querySelectorAll('td[data-cell]')[1] as HTMLElement;
+    expect(within(english).getByRole('button').getAttribute('aria-label')).toContain(
+      'Period 3, English 1',
+    );
+    // The footer: the figure without "came", "–" for not entered with its word read out.
+    const first = document.querySelector('td[data-footer]') as HTMLElement;
+    expect(first.querySelector('.tabular-nums')?.textContent).toBe('1/2');
+    expect(first.querySelector('[data-not-entered]')?.textContent).toBe(
+      `–${en.journal.classAttendance.notEntered}`,
+    );
+    expect(document.querySelector('[data-day-total]')?.textContent).toBe('5/7');
+  });
+
+  it('keeps the whole names and the soat heads on a wide window', async () => {
+    fakeApi({
+      'GET /api/auth/session': () => json(sessionAs('tutor')),
+      'GET /api/journal/class-attendance': () => json(ANSWER),
+    });
+    renderApp('/journal/class-attendance');
+    await waitFor(() => {
+      expect(document.querySelectorAll('tbody tr')).toHaveLength(3);
+    });
+    const anvar = rowOf(ANVAR).querySelector('th[data-student-name]') as HTMLElement;
+    expect(anvar.dataset.studentName).toBe('full');
+    expect(within(anvar).getByText('Abdullayev Anvar')).toBeDefined();
+    expect(document.querySelectorAll('thead [data-column-subjects]')).toHaveLength(3);
   });
 
   it('opens the card of a 0 with the covers line and the reason form, saves through the reason route, and closes by Escape', async () => {

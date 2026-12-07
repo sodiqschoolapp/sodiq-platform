@@ -65,6 +65,18 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 7 December 2026: phone width of the home's absences, the theme and Class attendance (task 11.54)
+
+Built in the owner's session (branch `claude/serene-cori-z9j3vd`), from the owner's choices on the design "Mobile fixes" on 7 December 2026. Decided without the owner; on issue #42:
+
+| Decision | Reason |
+| --- | --- |
+| The theme's chosen third shows its icon, white and bold, without the check mark the segmented control otherwise draws. | Frame "Theme A", which the owner chose, has none; the white part and the bold word still mark the choice without colour alone. The design system says so now. |
+| Two students who would read the same short name get up to three letters of the surname ("Ab. Madina", "Al. Madina"), then the whole name. | The owner's form ("A. Madina") cannot tell two such students apart; past three letters a short name ("Talaba1." for "Talaba10") reads as another person. |
+| The home's absences also take the short names at phone width. | Asked together with option C ("with the shortened names?") and answered "C for home page"; the same rule as Class attendance. |
+| The short names, the short weekday and the narrow columns start below 640 px, the design system's phone width; a wider window keeps the tables as they were. | The owner asked for the phone; the breakpoint is the one every phone layout of the platform uses. |
+| In the foot of a soat at phone width, "11/12" without "came", and "–" (with "Not entered" read out) for not entered. | A 52 px column holds neither word; "–" is the legend's sign for not entered. |
+
 ## 6 December 2026: the comments on a student and the notes not tied to a lesson (task 11.53)
 
 Built in the owner's session (branch `claude/serene-cori-z9j3vd`), from the owner's request and answers in chat on 6 December 2026. Decided without the owner; on issue #42:

@@ -166,6 +166,13 @@ Three sizes, four kinds, one shape. Every button is a fill with no border.
 - A field that must be filled has a red asterisk after its label (`RequiredMark` of `components/field.tsx`): `--destructive` in both themes, the label's weight and size, outside the `<label>` or inside the `<legend>` and hidden from screen readers, so the field's name stays its label. The control carries `aria-required="true"`; a group (`fieldset`), which may not, is described by the hidden words "Required field" in the person's language. The mark comes from the form's schema (`form.bind(name).required`, `requiredOf`), never typed by hand; a locked field (switched off, read only) has none, and no field says "optional" (`12`, No lost work; task 11.18).
 - A select draws a filled "expand more" icon on the right, never a text caret.
 - A segmented control (two to four choices) is a `--accent` track with 4 px padding; the chosen item is white with navy text, the others muted text, 32 high (44 at phone width, so the track is 52).
+  - Its equal form (`equal` of `Segmented`) fills the width in equal parts, each with its icon and a short word on one line; the full word stays the choice's name for a screen reader, and the chosen part is white and bold with its icon, without the check mark. Only the theme in "More" uses it (the owner, 7 December 2026: "Qurilma boʻyicha" wrapped the track onto two lines).
+
+## Tables at phone width
+
+- A table that a person reads row by row on a phone (Class attendance, the home's absences without a reason) stays the same table below 640 px, in smaller type: 12 px rows, 11 px heads and captions, never under 11 px (the owner, 7 December 2026: "keep the exact table … make texts smaller").
+- Students are named by their short name there ("A. Madina": the surname's first letter, oʻ, gʻ, sh and ch counted as one, then the first name; `shortNames` of `features/journal/short-names.ts`). Two who would read the same get up to three letters of the surname, then the whole name. The whole name is the short name's title and what a screen reader reads.
+- Class attendance shows each soat by its number alone, 52 wide; its time, subjects and caption are the head's name for a screen reader.
 - Checkboxes use navy in the light theme and the foreground colour in the dark theme.
 
 ## Icons

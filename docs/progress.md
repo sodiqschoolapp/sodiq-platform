@@ -2,6 +2,19 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 7 December 2026: phone width of the home's absences, the theme in "More" and Class attendance (task 11.54)
+
+- Built in the owner's session from their screenshots of the test site and their choices on the design "Mobile fixes" (claude.ai artifact 7YJ7scQisf2Er83MSiuRaj): frames "Absences C", "Theme A" and "Class attendance D".
+- Web: `Segmented`'s `equal` form (icons, short words, equal thirds) for `ThemeSwitch`; `MissingReasons` keeps its table below 640 px in smaller type; the day grid of Class attendance below 640 px (short names, soat numbers alone, narrow columns, short foot); `shortNames` (`features/journal/short-names.ts`); the texts `theme.short.*` in three languages; `DevicesIcon`.
+- Docs: `docs/design-system.md` (the equal segmented control; Tables at phone width).
+- Tests: `short-names.test.ts` (6), `class-attendance-page.test.tsx` (+2), `missing-reasons.test.tsx` (+2), the browser tests `class-attendance.spec.ts` and `design.spec.ts` at 375 and 390 px.
+- Decided without the owner: in `docs/decisions.md` (7 December 2026, task 11.54) and on issue #42.
+- Not done: the week view of Class attendance at phone width (not asked; its squares already fit more days than the day grid's columns).
+
+The next sessions must know:
+
+- A table of students at phone width names them with `shortNames`, the whole name as title and `aria-label`; a browser test finds such a row by its short name.
+
 ## 6 December 2026: the comments on a student and the notes not tied to a lesson (task 11.53)
 
 - Built in the owner's session, from the owner's request in chat ("AVP and Super Admin needs a page where they will be able to see all the comments for each student … Plus, AVP and admin should be able to add comments to students, not tied to lessons or marks") and their answers: a page and a profile tab, a choice per note between staff only and visible to parents, the Principal and the Head Tutor writing as the Academic Vice Principal and the Super Admin do, the Tutor and the Class teacher reading their own class.

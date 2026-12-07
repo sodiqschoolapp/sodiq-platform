@@ -11,6 +11,7 @@ import {
   sessionOf,
   type ApiCall,
 } from '@/testing/render-app';
+import { setWindowWidth } from '@/testing/window-width';
 
 const uid = (n: number): string => `0199f000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 
@@ -214,6 +215,51 @@ describe('the absences without a reason on the Tutor’s home', () => {
     expect(href).toContain('/journal/class-attendance');
     expect(href).toContain('tab=reasons');
     expect(href).toContain('"category":"none"');
+  });
+
+  // The owner, 7 December 2026, the design "Mobile fixes", frame "Absences C".
+  it('keeps the table at phone width, with the short names and the short weekday', async () => {
+    setWindowWidth(375);
+    const surnames = [
+      'Abdullayev',
+      'Boboyev',
+      'Choriyev',
+      'Davronov',
+      'Ergashev',
+      'Fayzullayev',
+      'Gʻulomov',
+      'Hasanov',
+      'Ismoilov',
+      'Jurayev',
+    ];
+    open({
+      ...ANSWER,
+      days: ANSWER.days.map((day, index) => ({
+        ...day,
+        student: { ...day.student, lastName: surnames[index % surnames.length] ?? 'Gulomov' },
+      })),
+    });
+    const found = await section();
+    // The column heads stay, as on a wide window.
+    expect(found.textContent).toContain(en.home.missingReasons.lessons);
+    const first = found.querySelector('[data-missing-day="2026-10-13"]') as HTMLElement;
+    expect(first.dataset.phone).toBe('true');
+    const name = first.querySelector('[data-missing-name]') as HTMLElement;
+    expect(name.textContent).toBe('J. Olim');
+    // The whole name is its title and what a screen reader reads.
+    expect(name.getAttribute('aria-label')).toBe('Jurayev Olim');
+    expect(name.title).toBe('Jurayev Olim');
+    expect(first.textContent).toContain('Tue, 13 October');
+    expect(within(first).getByRole('button', { name: en.home.missingReasons.write })).toBeDefined();
+  });
+
+  it('shows the whole names on a wide window', async () => {
+    open();
+    const found = await section();
+    const first = found.querySelector('[data-missing-day="2026-10-13"]') as HTMLElement;
+    expect(first.dataset.phone).toBeUndefined();
+    expect(first.querySelector('[data-missing-name]')?.textContent).toBe('Talaba10 Olim');
+    expect(first.textContent).toContain('Tuesday, 13 October');
   });
 
   it('opens the card of the day from Write the reason', async () => {
