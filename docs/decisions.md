@@ -65,6 +65,16 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 7 December 2026: the Speed run's filler within PostgreSQL's lock table (task 11.55)
+
+Built in the owner's session (branch `claude/serene-cori-z9j3vd`). Decided without the owner; on issue #42:
+
+| Decision | Reason |
+| --- | --- |
+| **Look first** (a production risk). The fix here is in the test filler; the journal guard of 0208 keeps its lock per student and lesson. The end and the void of an exemption batch (up to 60 students in one transaction) can give back thousands of pairs, each taking a lock: a follow-up decides between a guard that takes fewer locks and a cap on the batch. | The other school writes cover one lesson or one student. A change of a production guard of the journal needs its own plan and same-moment tests; a void that fails rolls back whole and loses nothing. |
+| 20 lessons a transaction, and the run fails above 2,500 lock-table entries in one. | About 500 pairs at triple beside the commit check's 560 (1,904 the first time on a connection); three branches at once stay under the about 8,700 entries of the workflow's database even then. |
+| The small run on every pull request writes 4 lessons a transaction and checks that each day was split. | Its days have about 16 lessons a branch: with 30 a pull request would never run the split, and the budget alone cannot fail at that size. |
+
 ## 7 December 2026: phone width of the home's absences, the theme and Class attendance (task 11.54)
 
 Built in the owner's session (branch `claude/serene-cori-z9j3vd`), from the owner's choices on the design "Mobile fixes" on 7 December 2026. Decided without the owner; on issue #42:

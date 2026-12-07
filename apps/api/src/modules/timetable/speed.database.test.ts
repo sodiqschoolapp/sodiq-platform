@@ -75,6 +75,8 @@ import {
   fillJournals,
   FILLED_UNTIL,
   journalCounts,
+  LESSONS_PER_TRANSACTION,
+  LOCK_BUDGET,
   SPEED_CLOCK,
   type Filled,
 } from '../../testing/speed-data.js';
@@ -651,14 +653,21 @@ describe(`the speed run, ${size.name} (task 10.1)`, () => {
         }
         notes.push(`${String(exemptions)} temporary exemptions, two in each class.`);
         // The whole year at triple size; quarter 4 only in the small run, so a
-        // pull request's run stays short (the filler's rate still shows).
+        // pull request's run stays short (the filler's rate still shows). The
+        // small run writes a day in transactions of 4 lessons, so a pull request
+        // runs the split of a day that the large sizes need.
+        const perTransaction = LARGE ? LESSONS_PER_TRANSACTION : 4;
+        const fillFrom = LARGE ? RUN_START : (QUARTERS[3]?.[0] ?? RUN_START);
         const filled = await fillJournals(
           t,
           school.branches.map((branch) => ({
             branch,
             writer: (people[branch.id] ?? [])[0]?.accountId ?? '',
           })),
-          { from: LARGE ? RUN_START : (QUARTERS[3]?.[0] ?? RUN_START) },
+          {
+            from: fillFrom,
+            lessonsPerTransaction: perTransaction,
+          },
         );
         for (const branch of school.branches) {
           const one = filled.get(branch.id);
@@ -668,6 +677,41 @@ describe(`the speed run, ${size.name} (task 10.1)`, () => {
         const seconds = fills[0]?.filled.seconds ?? 0;
         notes.push(
           `The filler wrote ${String(written)} cells in ${seconds.toFixed(0)} s (${(written / Math.max(seconds, 0.001)).toFixed(0)} cells a second, the triggers on).`,
+        );
+        // The Speed run of 6 December 2026 ran out of PostgreSQL's lock table
+        // with a branch's whole day in one transaction (`speed-data.ts`).
+        const mostLocks = Math.max(0, ...fills.map((one) => one.filled.mostLocks));
+        const mostPairs = Math.max(0, ...fills.map((one) => one.filled.mostPairs));
+        notes.push(
+          `The filler wrote a branch's day in transactions of at most ${String(perTransaction)} lessons (${fills.map((one) => `${one.branch} ${String(one.filled.transactions)}`).join(', ')}); the most lock-table entries one held at its commit: ${String(mostLocks)}, at most ${String(LOCK_BUDGET)}; the most students and lessons one wrote an absence or a number for: ${String(mostPairs)}.`,
+        );
+        // Each branch's day split into ceil(lessons / perTransaction), counted
+        // here from the held lessons of each day.
+        const parts = await sql<{ branch_id: string; parts: number }>`
+          select branch_id, sum(ceil(n::numeric / ${perTransaction}))::int as parts
+          from (
+            select branch_id, lesson_date, count(*) as n from lessons
+            where cancel_cause is null
+              and lesson_date between ${fillFrom}::date
+                and ${FILLED_UNTIL}::date
+            group by branch_id, lesson_date
+          ) d
+          group by branch_id
+        `.execute(t.database.migrator);
+        for (const branch of school.branches) {
+          const one = fills.find((fill) => fill.branch === branch.name);
+          expect(one?.filled.transactions, `transactions of ${branch.name}`).toBe(
+            parts.rows.find((row) => row.branch_id === branch.id)?.parts,
+          );
+          expect(one?.filled.transactions, `days of ${branch.name} split`).toBeGreaterThan(
+            one?.filled.days ?? 0,
+          );
+          // The guard's locks are taken before the count: one per pair written.
+          expect(one?.filled.pairsUncounted, `pairs of ${branch.name} without a lock`).toBe(0);
+        }
+        expect(mostPairs, 'students and lessons of a transaction of the filler').toBeGreaterThan(0);
+        expect(mostLocks, 'lock-table entries of a transaction of the filler').toBeLessThanOrEqual(
+          LOCK_BUDGET,
         );
         t.clock.set(new Date(SPEED_CLOCK).toISOString());
         counts = await journalCounts(t);
