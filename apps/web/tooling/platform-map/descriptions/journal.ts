@@ -351,6 +351,36 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Goes back to today.',
   'features/journal/class-attendance-page.tsx#button:journal.classAttendance.cellLabel':
     "A 0 or 3 of a student: opens the card of the student's day, with the lessons the day's reason covers and the reason.",
+  'features/journal/roster-report.tsx#button:confirm.cancel':
+    'Closes the report without sending it; what was typed is kept for this student until the tab closes.',
+  'features/journal/roster-report.tsx#button:journal.rosterReports.menu':
+    'Opens the menu of the student’s row with "Not in this group" ("Not in this class" in a class journal).',
+  'features/journal/roster-report.tsx#button:journal.rosterReports.reported':
+    'The item "Not in this group", or "Reported" and switched off while a report on the student and journal is open; it opens the report.',
+  'features/journal/roster-report.tsx#button:journal.rosterReports.send':
+    'Sends the report that the student is not in this group or class to the Academic Vice Principal and the Head Teachers of the subject; it changes nothing in the journal.',
+  'features/journal/roster-report.tsx#field:journal.rosterReports.message':
+    'An optional message with the report, at most 500 characters.',
+  'features/journal/roster-report.tsx#panel:journal.rosterReports.notIn.class':
+    'The report that a student of the list is not in this group or class, sent from a lesson the reader may enter, with an optional message.',
+  'features/journal/roster-reports-page.tsx#button:journal.rosterReports.markNew':
+    'Marks the report handled, which takes "Reported" off the journal row, or a handled report back as new.',
+  'features/journal/roster-reports-page.tsx#column:journal.rosterReports.fields.message':
+    'The message the teacher added, if any.',
+  'features/journal/roster-reports-page.tsx#column:journal.rosterReports.fields.student':
+    'The student reported as not in the group or class; opens the report.',
+  'features/journal/roster-reports-page.tsx#column:journal.rosterReports.lessonDate':
+    'The date of the lesson the report was sent from.',
+  'features/journal/roster-reports-page.tsx#column:journal.rosterReports.sentAt':
+    'When the report was sent.',
+  'features/journal/roster-reports-page.tsx#column:journal.rosterReports.sentBy':
+    'The teacher who sent the report.',
+  'features/journal/roster-reports-page.tsx#column:journal.rosterReports.state':
+    'Whether the report is open or handled.',
+  'features/journal/roster-reports-page.tsx#column:journal.rosterReports.subject':
+    'The subject of the journal the report was sent from.',
+  'features/journal/roster-reports-page.tsx#column:journal.rosterReports.unit':
+    'The class or group of the journal the report was sent from.',
   'features/journal/student-photo.tsx#button:journal.entry.close': 'Closes the photo.',
   'features/journal/student-photo.tsx#button:journal.grid.photoOpen':
     "Opens the student's photo larger in a dialog.",

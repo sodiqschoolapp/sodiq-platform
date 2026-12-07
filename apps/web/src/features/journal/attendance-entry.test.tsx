@@ -72,6 +72,7 @@ const lesson = (id: string, date: string, canEnter: boolean) => ({
   canEnter,
   works: [],
   canEnterWorks: false,
+  canReport: false,
   planItem: true,
   number: null,
   topic: null,

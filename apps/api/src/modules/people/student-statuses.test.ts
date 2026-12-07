@@ -1137,6 +1137,61 @@ describe('leaving, return and delete of a student', () => {
       expect(await snapshot()).toEqual(before);
     });
 
+    // Task 11.56 (`05`, Roster reports: "A report is never deleted"): a report is data of the record.
+    it('refuses a student whose only data is a handled roster report (task 11.56)', async () => {
+      const cells = await CellsKit.create(t.database.migrator);
+      const student = await create();
+      const lesson = await cells.lesson(
+        t.north,
+        currentYear,
+        student.class?.id ?? '',
+        '2026-10-12',
+      );
+      const journal = (
+        await t.database.migrator
+          .insertInto('journals')
+          .values({
+            branch_id: t.north,
+            academic_year_id: currentYear,
+            class_id: student.class?.id ?? '',
+            group_id: null,
+            subject_id: cells.subject,
+            runs: '{[2026-09-01,)}',
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow()
+      ).id;
+      const sender = await cells.lessons.load.classes.person(t.north, ['uz']);
+      await t.database.migrator.transaction().execute(async (transaction) => {
+        await sql`select set_config('app.now', ${t.clock.now().toISOString()}, true)`.execute(
+          transaction,
+        );
+        const report = await transaction
+          .insertInto('roster_reports')
+          .values({
+            branch_id: t.north,
+            student_id: student.id,
+            journal_id: journal,
+            lesson_id: lesson,
+            sent_by: sender.accountId,
+            sent_by_staff: sender.staffId,
+            message: 'Written on the wrong record',
+            sent_at: t.clock.now(),
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        await transaction
+          .updateTable('roster_reports')
+          .set({ handled_at: t.clock.now(), handled_by: sender.accountId })
+          .where('id', '=', report.id)
+          .execute();
+      });
+      const fresh = await detail(student.id);
+      const before = await snapshot();
+      refusedWith(await remove(fresh), 409, 'student_has_data');
+      expect(await snapshot()).toEqual(before);
+    });
+
     it('refuses a student whose only mark is kept by a forced delete of another branch that can still be restored, and deletes once its 30 days are over (task 6.1b-2, decision 7)', async () => {
       const student = await create();
       const by = await t.database.migrator

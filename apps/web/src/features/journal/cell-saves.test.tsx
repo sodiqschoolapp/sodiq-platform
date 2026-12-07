@@ -130,6 +130,7 @@ const GRID: JournalGrid = {
     month: '2026-10',
     canEnter: true,
     canEnterWorks: index === 1,
+    canReport: false,
     planItem: true,
     number: null,
     topic: null,

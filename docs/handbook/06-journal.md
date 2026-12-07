@@ -312,6 +312,27 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 
 The Tutor's and the Class teacher's home shows, under today's list, **Absences without a reason** (**Sababi yozilmagan yoʻqliklar**): the earlier days of the open quarter on which a student of your classes was absent or skipped a lesson and no reason is written yet, oldest first, five of them, each with **Write the reason**. **See them all** (**Hammasini koʻrish**) opens the Reasons tab. The section shows only when there is one; today's absences are in the list above it.
 
+## Not in this group
+
+<!-- Sources: spec 07 (Entering data: Not in this group), 05 (Roster reports); task 11.56 (owner, 7 December 2026) -->
+
+**What it is.** A way to tell the school that a student in your journal list is not in your group or class: for example a student who moved to another group but is still listed in yours. The report goes to the Academic Vice Principal and the Head Teachers of the subject (Classes and groups → **Roʻyxat xabarlari**). It changes nothing in the journal: the student stays in the list and is marked as usual until someone moves them.
+
+**Who can use it.** Whoever may enter the lesson: its teacher, a substitute, the acting teacher, the Tutor in their own Ma'naviyat soati, and the Academic Vice Principal and the Super Admin. It can be sent also after the edit period.
+
+**How it works.**
+
+1. In lesson mode, or in the name column of the grid, press **⋮** beside the student's comment button.
+2. Choose **Bu guruhda emas** (Not in this group), or **Bu sinfda emas** (Not in this class) in a class journal.
+3. Write a message if you want (at most 500 characters), then **Yuborish** (Send). **Bekor qilish** closes the window; what you typed is kept until you close the tab.
+4. The row then shows **Xabar berilgan** (Reported) under the name, and the item is switched off until the report is handled.
+
+**Rules.**
+
+- In the grid the report is sent from the latest lesson of the quarter that you may enter.
+- A student who left or moved (folded at the bottom) and an exempt student in lesson mode have no ⋮.
+- One open report per student and journal. A second one is refused with "This student is reported already".
+
 ## Editing a lesson
 
 <!-- Sources: spec 09 (In the journal), spec 07 (Entering data); the owner, 20 November 2026 ("make lesson editing inside the journal very simple") -->

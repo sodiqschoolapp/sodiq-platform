@@ -303,6 +303,26 @@ export const studentReportSchema = z.strictObject({
       archivedAt: z.iso.datetime().nullable(),
     }),
   ),
+  /**
+   * Task 11.56 (`05`, Roster reports; `edge/people-roles-accounts`: "a copy of everything held
+   * about their child"): every report that the student is not in a group or class, in every
+   * branch, handled ones marked, newest first.
+   */
+  rosterReports: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      branch: z.string(),
+      subject: z.strictObject({ uz: z.string(), ru: z.string(), en: z.string() }),
+      /** The class or group of the journal. */
+      unit: z.string(),
+      lessonDate: schoolDateSchema,
+      /** The sender's name as the journal names a teacher. */
+      sentBy: z.string(),
+      sentAt: z.iso.datetime(),
+      message: z.string().nullable(),
+      handledAt: z.iso.datetime().nullable(),
+    }),
+  ),
   /** Every relative ever linked to the student, with every link (decision 2). */
   relatives: z.array(
     z.strictObject({

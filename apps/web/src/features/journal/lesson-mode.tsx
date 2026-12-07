@@ -9,6 +9,7 @@ import {
 } from '@sodiq/shared';
 import { cn } from 'cn';
 import type { CommentCell, CommentsInput } from './comment-dialog';
+import { ReportedMark, RosterMenu, type RosterInput } from './roster-report';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -200,6 +201,7 @@ export function LessonMode({
   works,
   edits,
   comments,
+  roster,
   onShown,
 }: {
   grid: JournalGrid;
@@ -210,6 +212,8 @@ export function LessonMode({
   edits: LessonEdits;
   /** The comments of the journal and their window (owner, 4 December 2026: comments on a phone). */
   comments?: CommentsInput;
+  /** Task 11.56: "Not in this group" and the rows marked "Reported". */
+  roster?: RosterInput | undefined;
   /** Task 11.47: the lesson shown, for the Tutor line of its date under the journal's title. */
   onShown?: (lessonId: string | null) => void;
 }) {
@@ -465,6 +469,7 @@ export function LessonMode({
             works={works}
             edits={edits}
             comments={comments}
+            roster={roster}
             chooser={
               worksOf(tab.kind).length > 1 ? (
                 <WorkChooser
@@ -519,6 +524,7 @@ export function LessonMode({
             students={students}
             entry={entry}
             comments={comments}
+            roster={roster}
           />
         )}
       </div>
@@ -615,8 +621,14 @@ function WorkChooser({
 function StudentLead({
   student,
   comment,
+  roster,
 }: {
   student: JournalStudent;
+  /**
+   * Task 11.56: the ⋮ menu with "Not in this group" beside the comment, and "Reported" under the
+   * name; `lessonId` is the lesson the report is sent from, `null` for none.
+   */
+  roster?: { input: RosterInput | undefined; lessonId: string | null } | undefined;
   /**
    * The comment of this row's cell, how to open its window, and whether the reader may write it
    * (whoever may enter the mark or number, as the server decides): a row the reader may not enter
@@ -642,31 +654,39 @@ function StudentLead({
         {student.number}
       </span>
       <StudentPhotoCell student={student} className="max-sm:-m-1.5 max-sm:p-1.5" />
-      <span className="line-clamp-2 min-w-0 font-medium break-normal" data-student-name="true">
-        {student.lastName} {student.firstName}
+      <span className="grid min-w-0">
+        <span className="line-clamp-2 min-w-0 font-medium break-normal" data-student-name="true">
+          {student.lastName} {student.firstName}
+        </span>
+        <ReportedMark roster={roster?.input} studentId={student.id} />
       </span>
-      {comment !== undefined && (has || comment.writes) && (
-        // The comment of the row's mark or number, at the end of the name's line on every tab:
-        // quiet, a muted icon on no fill, so the names and marks lead (owner, 4 December 2026: "a
-        // bit eye catching"); a row with a comment shows its icon in the text colour.
-        <Button
-          variant="ghost"
-          size="icon"
-          className={cn(
-            'ml-auto shrink-0 [&_svg]:size-5',
-            has ? 'text-foreground' : 'text-muted-foreground',
-          )}
-          aria-label={t('journal.lessonMode.comment', {
-            name: `${student.lastName} ${student.firstName}`,
-          })}
-          data-lesson-mode-comment={has ? 'written' : 'none'}
-          onClick={() => {
-            comment.comments.open(comment.cell);
-          }}
-        >
-          {has ? <ChatIcon /> : <AddCommentIcon />}
-        </Button>
-      )}
+      <span className="ml-auto flex shrink-0 items-center">
+        {comment !== undefined && (has || comment.writes) && (
+          // The comment of the row's mark or number, at the end of the name's line on every tab:
+          // quiet, a muted icon on no fill, so the names and marks lead (owner, 4 December 2026: "a
+          // bit eye catching"); a row with a comment shows its icon in the text colour.
+          <Button
+            variant="ghost"
+            size="icon"
+            className={cn(
+              'shrink-0 [&_svg]:size-5',
+              has ? 'text-foreground' : 'text-muted-foreground',
+            )}
+            aria-label={t('journal.lessonMode.comment', {
+              name: `${student.lastName} ${student.firstName}`,
+            })}
+            data-lesson-mode-comment={has ? 'written' : 'none'}
+            onClick={() => {
+              comment.comments.open(comment.cell);
+            }}
+          >
+            {has ? <ChatIcon /> : <AddCommentIcon />}
+          </Button>
+        )}
+        {roster !== undefined && (
+          <RosterMenu roster={roster.input} student={student} lessonId={roster.lessonId} />
+        )}
+      </span>
     </span>
   );
 }
@@ -739,12 +759,14 @@ function AttendanceTab({
   students,
   entry,
   comments,
+  roster,
 }: {
   lesson: JournalLesson;
   index: number;
   students: readonly JournalStudent[];
   entry: AttendanceEntry;
   comments: CommentsInput | undefined;
+  roster: RosterInput | undefined;
 }) {
   const { t } = useTranslation();
   const ahead = !lesson.held && lesson.cancelled === null;
@@ -797,6 +819,12 @@ function AttendanceTab({
                         comments,
                         writes: marks,
                       }
+                }
+                // An exempt student has no buttons on the row, the ⋮ included.
+                roster={
+                  exempt !== null
+                    ? undefined
+                    : { input: roster, lessonId: lesson.canReport ? lesson.id : null }
                 }
               />
               {exempt !== null ? (
@@ -914,6 +942,7 @@ function WorkTab({
   works,
   edits,
   comments,
+  roster,
   chooser,
   canAdd,
   onAdd,
@@ -930,6 +959,7 @@ function WorkTab({
   works: WorksEntry;
   edits: LessonEdits;
   comments: CommentsInput | undefined;
+  roster: RosterInput | undefined;
   /** The works of the kind, when it has several (task 11.44). */
   chooser: ReactNode;
   canAdd: boolean;
@@ -1097,6 +1127,11 @@ function WorkTab({
                         comments,
                         writes: enters,
                       }
+                }
+                roster={
+                  (cell?.exempt ?? null) !== null
+                    ? undefined
+                    : { input: roster, lessonId: lesson.canReport ? lesson.id : null }
                 }
               />
               <span className="flex max-sm:pl-18" data-lesson-mode-box="true">

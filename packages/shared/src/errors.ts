@@ -1008,6 +1008,16 @@ export const ERROR_CODES = [
   'class_attendance_scope',
   /** The student is outside the reader's students on the Comments tab or the Student comments page: a Tutor reads own class only (task 11.53; `04`, Comments tab and the Student comments page). */
   'student_comments_scope',
+  /** The person may not enter this lesson, so they cannot report on its students (task 11.56; `07`, Not in this group). */
+  'roster_report_scope',
+  /** The student is not in the lesson's class or group on its date (task 11.56). */
+  'roster_report_not_member',
+  /** A report on this student and journal is open already (task 11.56; `07`: "the item cannot be sent again"). */
+  'roster_report_open',
+  /** The report is handled already, or open already (task 11.56; `05`, Roster reports). */
+  'roster_report_state',
+  /** The report is of a subject outside the reader's subjects (task 11.56; `05`, Roster reports: Who). */
+  'roster_report_subject',
   /** Only the note's author edits it; the author, the Academic Vice Principal and the Super Admin archive and restore it (task 11.53; `04`, Notes on a student). */
   'student_note_not_author',
   /** The note changed since it was read: another person or tab saved, archived or restored it (task 11.53). */

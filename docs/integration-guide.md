@@ -974,6 +974,7 @@ Answer `200`:
     }[];
     canEnter: boolean;
     canEnterWorks: boolean;
+    canReport: boolean;
     lock: {
       locksAt: date-time | null;
       window: "open" | "unlocked" | "locked";

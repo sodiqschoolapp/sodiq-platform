@@ -954,6 +954,15 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     absence_scope: 'Это не ваш класс. Выберите один из своих классов.',
     class_attendance_scope: 'Это не ваш класс. Выберите один из своих классов.',
     student_comments_scope: 'Этот ученик не из вашего класса. Выберите ученика своего класса.',
+    roster_report_scope:
+      'Сообщить об ученике можно только с урока, который вы ведёте. Откройте свой урок.',
+    roster_report_not_member:
+      'В день этого урока ученик не был в этом классе или группе. Выберите урок, где ученик есть в списке.',
+    roster_report_open:
+      'Об этом ученике уже сообщили. Сообщение остаётся открытым, пока его не отметят как рассмотренное.',
+    roster_report_state: 'Это сообщение только что изменили. Откройте список снова.',
+    roster_report_subject:
+      'Это сообщение о предмете, который не ваш. Выберите сообщение по своим предметам.',
     student_note_not_author:
       'Изменить эту заметку может только её автор. Архивировать и восстанавливать её могут автор, заместитель директора по учебной работе и суперадминистратор.',
     student_note_changed: 'Заметку только что изменили. Посмотрите её ещё раз и внесите изменение.',
@@ -4095,6 +4104,11 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       pastMarksTitle: 'Прошлые оценки до запуска',
       noPastMarks: 'Нет прошлых оценок.',
       notesTitle: 'Заметки об ученике',
+      rosterTitle: 'Сообщения: не в группе или классе',
+      noRoster: 'Сообщений нет.',
+      rosterLesson: 'урок {{date}}',
+      rosterHandled: 'рассмотрено {{moment}}',
+      rosterBy: 'Отправил(а) {{name}}',
       noNotes: 'Заметок нет.',
       noteEdited: 'изменена {{moment}}',
       noteBy: 'Автор: {{name}}',
@@ -6038,6 +6052,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       past_mark_upload: 'Загрузка прошлых оценок',
       assistant_file: 'Файл помощника',
       student_note: 'Заметка об ученике',
+      roster_report: 'Сообщение: не в группе',
     },
     actions: {
       auth: {
@@ -6339,6 +6354,11 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         export: 'Ученики выгружены',
         identity_shown: 'Показаны скрытые поля ученика',
         personal_data_report: 'Сформирован отчёт о персональных данных ученика',
+      },
+      roster_report: {
+        send: 'Отправлено сообщение: ученик не в группе или классе',
+        handled: 'Сообщение отмечено как рассмотренное',
+        reopened: 'Сообщение отмечено как новое',
       },
       student_note: {
         create: 'Заметка об ученике написана',
@@ -7106,6 +7126,10 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         request_unsent:
           'Подготовленный запрос на правку для {{unit}}, {{quarter}}-я четверть, ещё не отправлен.',
         request_refused: 'Ваш запрос отклонён: {{unit}}, {{quarter}}-я четверть: {{reason}}.',
+      },
+      roster: {
+        reported:
+          '{{sender}} сообщает, что {{student}} не в {{unit}} (урок {{date}}). Сообщение на странице «Сообщения о списках».',
       },
       portal: {
         bot_claims_limit:
@@ -9191,6 +9215,40 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     },
   },
   journal: {
+    // Task 11.56: "Not in this group" and the Roster reports page (`07`, `05`).
+    rosterReports: {
+      title: 'Сообщения о списках',
+      caption: 'Сообщения о списках',
+      menu: 'Ещё: {{name}}',
+      notIn: { class: 'Не в этом классе', group: 'Не в этой группе' },
+      reported: 'Сообщено',
+      message: 'Сообщение',
+      send: 'Отправить',
+      fields: {
+        student: 'Ученик',
+        journal: 'Журнал',
+        lesson: 'Урок',
+        message: 'Сообщение',
+        handled: 'Рассмотрено',
+        keptRecord: 'Остающаяся запись',
+      },
+      unit: 'Класс или группа',
+      unit_class: 'Класс',
+      unit_group: 'Группа',
+      subject: 'Предмет',
+      lessonDate: 'Дата урока',
+      sentBy: 'Отправитель',
+      sentAt: 'Отправлено',
+      state: 'Состояние',
+      state_open: 'Открыто',
+      state_handled: 'Рассмотрено',
+      handledBy: 'Рассмотрел(а) {{name}}, {{moment}}',
+      markHandled: 'Отметить как рассмотренное',
+      markNew: 'Отметить как новое',
+      rowName: 'Сообщение об ученике {{name}}, {{moment}}',
+      emptyTitle: 'Сообщений пока нет',
+      empty: 'Здесь появляются сообщения, которые учителя отправляют из журнала пунктом «Не в этой группе».',
+    },
     // Task 11.50: the Class attendance page.
     classAttendance: {
       title: 'Посещаемость класса',

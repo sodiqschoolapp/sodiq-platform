@@ -618,6 +618,49 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Lists the groups of the branch by set (the groups of one subject joined by a shared class), with the students placed, not placed and exempt in no group, and opens the page of a set; \"All groups\" lists every group with subject, classes, language, students and teacher. Here one adds a group, edits or archives it."
   },
   {
+   "id": "page:/groups/roster-reports",
+   "path": "/groups/roster-reports",
+   "title": {
+    "uz": "Roʻyxat xabarlari",
+    "ru": "Сообщения о списках",
+    "en": "Roster reports"
+   },
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "params": {},
+   "search": {
+    "q": {
+     "kind": "text"
+    },
+    "sort": {
+     "kind": "text"
+    },
+    "f": {
+     "kind": "record",
+     "keys": {
+      "state": {
+       "kind": "enum",
+       "values": [
+        "handled",
+        "open"
+       ]
+      }
+     }
+    },
+    "open": {
+     "kind": "id"
+    }
+   },
+   "operations": [
+    "RosterReportsController_mark"
+   ],
+   "description": "Lists the reports teachers sent from the journal that a student is not in their group or class: student, class or group, subject, lesson date, sender, time and message, the open ones first. A report links to the student and the class or group set, and is marked handled or back to new."
+  },
+  {
    "id": "page:/groups/sets/$groupId",
    "path": "/groups/sets/$groupId",
    "title": {
@@ -821,6 +864,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     }
    },
    "operations": [
+    "RosterReportsController_send",
     "UnlocksController_decide",
     "UnlocksController_withdraw"
    ],
@@ -4158,6 +4202,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -4250,6 +4295,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -4342,6 +4388,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -4434,6 +4481,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -4526,6 +4574,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -4618,6 +4667,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -4710,6 +4760,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -4802,6 +4853,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -4894,6 +4946,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -4986,6 +5039,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -5078,6 +5132,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -5168,6 +5223,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/classes",
     "/feedback-reports",
     "/groups",
+    "/groups/roster-reports",
     "/integration-keys",
     "/journal/class-attendance",
     "/people/parents",
@@ -5395,6 +5451,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -5483,6 +5540,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/feedback-reports",
     "/forced-deletes",
     "/groups",
+    "/groups/roster-reports",
     "/groups/sets/$groupId",
     "/integration-keys",
     "/journal",
@@ -16418,6 +16476,378 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Lists what needs doing in the journals: lessons with no attendance, planned works with numbers missing, lessons with no topic, rating exam scores missing and lessons about to lock; each item opens its journal."
+  },
+  {
+   "id": "features/journal/roster-report.tsx#button:confirm.cancel",
+   "kind": "button",
+   "label": {
+    "uz": "Bekor qilish",
+    "ru": "Отмена",
+    "en": "Cancel"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": "features/journal/roster-report.tsx#panel:journal.rosterReports.notIn.class",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [
+    "RosterReportsController_send"
+   ],
+   "opens": null,
+   "description": "Closes the report without sending it; what was typed is kept for this student until the tab closes."
+  },
+  {
+   "id": "features/journal/roster-report.tsx#button:journal.rosterReports.menu",
+   "kind": "button",
+   "label": {
+    "uz": "…: boshqa amallar",
+    "ru": "Ещё: …",
+    "en": "More for …"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Opens the menu of the student’s row with \"Not in this group\" (\"Not in this class\" in a class journal)."
+  },
+  {
+   "id": "features/journal/roster-report.tsx#button:journal.rosterReports.reported",
+   "kind": "button",
+   "label": {
+    "uz": "Xabar berilgan",
+    "ru": "Сообщено",
+    "en": "Reported"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The item \"Not in this group\", or \"Reported\" and switched off while a report on the student and journal is open; it opens the report."
+  },
+  {
+   "id": "features/journal/roster-report.tsx#button:journal.rosterReports.send",
+   "kind": "button",
+   "label": {
+    "uz": "Yuborish",
+    "ru": "Отправить",
+    "en": "Send"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": "features/journal/roster-report.tsx#panel:journal.rosterReports.notIn.class",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [
+    "RosterReportsController_send"
+   ],
+   "opens": null,
+   "description": "Sends the report that the student is not in this group or class to the Academic Vice Principal and the Head Teachers of the subject; it changes nothing in the journal."
+  },
+  {
+   "id": "features/journal/roster-report.tsx#field:journal.rosterReports.message",
+   "kind": "field",
+   "label": {
+    "uz": "Xabar",
+    "ru": "Сообщение",
+    "en": "Message"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": "features/journal/roster-report.tsx#panel:journal.rosterReports.notIn.class",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "An optional message with the report, at most 500 characters."
+  },
+  {
+   "id": "features/journal/roster-report.tsx#panel:journal.rosterReports.notIn.class",
+   "kind": "panel",
+   "label": {
+    "uz": "Bu sinfda emas",
+    "ru": "Не в этом классе",
+    "en": "Not in this class"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The report that a student of the list is not in this group or class, sent from a lesson the reader may enter, with an optional message."
+  },
+  {
+   "id": "features/journal/roster-reports-page.tsx#button:journal.rosterReports.markNew",
+   "kind": "button",
+   "label": {
+    "uz": "Yangi deb belgilash",
+    "ru": "Отметить как новое",
+    "en": "Mark new"
+   },
+   "pages": [
+    "/groups/roster-reports"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [
+    "RosterReportsController_mark"
+   ],
+   "opens": null,
+   "description": "Marks the report handled, which takes \"Reported\" off the journal row, or a handled report back as new."
+  },
+  {
+   "id": "features/journal/roster-reports-page.tsx#column:journal.rosterReports.fields.message",
+   "kind": "column",
+   "label": {
+    "uz": "Xabar",
+    "ru": "Сообщение",
+    "en": "Message"
+   },
+   "pages": [
+    "/groups/roster-reports"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The message the teacher added, if any."
+  },
+  {
+   "id": "features/journal/roster-reports-page.tsx#column:journal.rosterReports.fields.student",
+   "kind": "column",
+   "label": {
+    "uz": "Oʻquvchi",
+    "ru": "Ученик",
+    "en": "Student"
+   },
+   "pages": [
+    "/groups/roster-reports"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The student reported as not in the group or class; opens the report."
+  },
+  {
+   "id": "features/journal/roster-reports-page.tsx#column:journal.rosterReports.lessonDate",
+   "kind": "column",
+   "label": {
+    "uz": "Dars sanasi",
+    "ru": "Дата урока",
+    "en": "Lesson date"
+   },
+   "pages": [
+    "/groups/roster-reports"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The date of the lesson the report was sent from."
+  },
+  {
+   "id": "features/journal/roster-reports-page.tsx#column:journal.rosterReports.sentAt",
+   "kind": "column",
+   "label": {
+    "uz": "Yuborilgan",
+    "ru": "Отправлено",
+    "en": "Sent"
+   },
+   "pages": [
+    "/groups/roster-reports"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "When the report was sent."
+  },
+  {
+   "id": "features/journal/roster-reports-page.tsx#column:journal.rosterReports.sentBy",
+   "kind": "column",
+   "label": {
+    "uz": "Yuborgan",
+    "ru": "Отправитель",
+    "en": "Sent by"
+   },
+   "pages": [
+    "/groups/roster-reports"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The teacher who sent the report."
+  },
+  {
+   "id": "features/journal/roster-reports-page.tsx#column:journal.rosterReports.state",
+   "kind": "column",
+   "label": {
+    "uz": "Holati",
+    "ru": "Состояние",
+    "en": "State"
+   },
+   "pages": [
+    "/groups/roster-reports"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Whether the report is open or handled."
+  },
+  {
+   "id": "features/journal/roster-reports-page.tsx#column:journal.rosterReports.subject",
+   "kind": "column",
+   "label": {
+    "uz": "Fan",
+    "ru": "Предмет",
+    "en": "Subject"
+   },
+   "pages": [
+    "/groups/roster-reports"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The subject of the journal the report was sent from."
+  },
+  {
+   "id": "features/journal/roster-reports-page.tsx#column:journal.rosterReports.unit",
+   "kind": "column",
+   "label": {
+    "uz": "Sinf yoki guruh",
+    "ru": "Класс или группа",
+    "en": "Class or group"
+   },
+   "pages": [
+    "/groups/roster-reports"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "senior_head_teacher",
+    "head_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The class or group of the journal the report was sent from."
   },
   {
    "id": "features/journal/student-photo.tsx#button:journal.entry.close",

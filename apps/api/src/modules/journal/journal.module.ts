@@ -38,6 +38,8 @@ import { ClassAttendanceService } from './class-attendance.service.js';
 import { StudentAbsencesController } from './student-absences.controller.js';
 import { StudentAbsences } from './student-absences.service.js';
 import { WorksController } from './works.controller.js';
+import { RosterReportsController } from './roster-reports.controller.js';
+import { RosterReportsService } from './roster-reports.service.js';
 import { WorksService } from './works.service.js';
 
 @Module({
@@ -66,9 +68,12 @@ import { WorksService } from './works.service.js';
     // Task 8.9: the exports of journals.
     JournalExportsController,
     SupportViewController,
+    // Task 11.56: the reports that a student is not in a group or class.
+    RosterReportsController,
   ],
   providers: [
     JournalGridReader,
+    RosterReportsService,
     AttendanceService,
     AttendanceTodayService,
     StudentAbsences,

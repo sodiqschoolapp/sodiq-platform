@@ -229,6 +229,10 @@ export const AUDIT_ACTION_GROUPS = {
     'group.edit',
     'group.archive',
     'group.restore',
+    // Task 11.56: the reports that a student is not in a group or class (`05`, Roster reports).
+    'roster_report.send',
+    'roster_report.handled',
+    'roster_report.reopened',
   ],
   // Task 3.4a: draft timetable versions and their teaching load.
   timetable: [

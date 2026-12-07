@@ -23,7 +23,7 @@ import {
 } from '@/components/list/list-state';
 import { useExport } from '@/components/list/use-export';
 import { useNewRecord } from '@/components/list/use-new-record';
-import { GridViewIcon } from '@/components/icons';
+import { GridViewIcon, PersonOffIcon } from '@/components/icons';
 import { PageHeader } from '@/components/page-header';
 import { PageLink } from '@/components/page-links';
 import { Button } from '@/components/ui/button';
@@ -82,6 +82,8 @@ export function GroupsPage() {
   const canEdit = role !== null && permits(PERMISSIONS, role, 'groups', 'edit');
   const canArchive = role !== null && permits(PERMISSIONS, role, 'groups', 'archive');
   const canExport = role !== null && permits(PERMISSIONS, role, 'groups', 'export');
+  // Task 11.56: the Roster reports page is linked from Groups and Classes (`05`, Roster reports).
+  const canViewRoster = role !== null && permits(PERMISSIONS, role, 'roster_reports', 'view');
   const exporter = useExport<SchoolGroup>('groups', (row) => row.id);
   const groups = useQuery(groupsQuery(branchId));
   // Whether the server lists the groups of own classes only: every
@@ -313,6 +315,11 @@ export function GroupsPage() {
             <PageLink to="/classes" icon={GridViewIcon}>
               {t('groups.classesLink')}
             </PageLink>
+            {canViewRoster && (
+              <PageLink to="/groups/roster-reports" icon={PersonOffIcon}>
+                {t('journal.rosterReports.title')}
+              </PageLink>
+            )}
           </>
         }
       />

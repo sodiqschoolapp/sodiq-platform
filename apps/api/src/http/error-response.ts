@@ -638,6 +638,11 @@ const MESSAGE: Record<ErrorCode, string> = {
   absence_scope: "The class is outside the Tutor's own classes.",
   class_attendance_scope: 'The class is outside the classes you may open on this page.',
   student_comments_scope: 'The student is outside the students whose comments you may read.',
+  roster_report_scope: 'The person may not enter this lesson.',
+  roster_report_not_member: "The student is not in the lesson's class or group on its date.",
+  roster_report_open: 'A report on this student and journal is open already.',
+  roster_report_state: 'The report is in that state already.',
+  roster_report_subject: "The report is of a subject outside the reader's subjects.",
   student_note_not_author:
     'Only the author edits this note; the author, the Academic Vice Principal and the Super Admin archive it.',
   student_note_changed: 'The note changed since it was read.',

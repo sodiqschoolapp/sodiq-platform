@@ -2818,3 +2818,4 @@ export * from './group-sets.js';
 export * from './closest-students.js';
 export * from './class-attendance.js';
 export * from './student-comments.js';
+export * from './roster-reports.js';

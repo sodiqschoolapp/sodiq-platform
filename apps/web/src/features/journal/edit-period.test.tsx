@@ -78,6 +78,7 @@ const lesson = (id: string, date: string, canEnter: boolean, lock: EditLock) => 
   canEnter,
   works: [],
   canEnterWorks: false,
+  canReport: false,
   planItem: true,
   number: null,
   topic: null,

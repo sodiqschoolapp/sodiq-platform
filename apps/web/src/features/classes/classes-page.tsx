@@ -13,7 +13,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GroupWorkIcon, WarningIcon } from '@/components/icons';
+import { GroupWorkIcon, PersonOffIcon, WarningIcon } from '@/components/icons';
 import { ListPage } from '@/components/list/list-page';
 import {
   OPENS_ON_ACTIVE,
@@ -221,6 +221,8 @@ export function ClassesPage() {
 
   // Task 3.2a: the groups are reached from the Classes item of the menu.
   const canViewGroups = role !== null && permits(PERMISSIONS, role, 'groups', 'view');
+  // Task 11.56: the Roster reports page (`05`, Roster reports).
+  const canViewRoster = role !== null && permits(PERMISSIONS, role, 'roster_reports', 'view');
   const addButton = canCreate && newRecord.value === null && (
     <div className="flex flex-wrap items-center gap-3">
       <Button
@@ -243,11 +245,18 @@ export function ClassesPage() {
         breadcrumbs={[{ label: t('home.title'), to: '/' }]}
         actions={addButton}
         related={
-          canViewGroups && (
-            <PageLink to="/groups" icon={GroupWorkIcon}>
-              {t('classes.groupsLink')}
-            </PageLink>
-          )
+          <>
+            {canViewGroups && (
+              <PageLink to="/groups" icon={GroupWorkIcon}>
+                {t('classes.groupsLink')}
+              </PageLink>
+            )}
+            {canViewRoster && (
+              <PageLink to="/groups/roster-reports" icon={PersonOffIcon}>
+                {t('journal.rosterReports.title')}
+              </PageLink>
+            )}
+          </>
         }
       />
       <ListPage

@@ -138,6 +138,16 @@ const JOURNAL_WRITERS: readonly Role[] = [
   'teacher',
 ];
 
+/** The senders of "Not in this group" (task 11.56): the roles of `journal` `edit`. */
+const ROSTER_REPORT_SENDERS = JOURNAL_WRITERS;
+/** The readers of the roster reports and of their handled mark (task 11.56). */
+const ROSTER_REPORT_READERS: readonly Role[] = [
+  'super_admin',
+  'academic_vice_principal',
+  'senior_head_teacher',
+  'head_teacher',
+];
+
 /** The readers of `absence_reasons` (task 6.3, decision 6). */
 const ABSENCE_READERS: readonly Role[] = [
   'super_admin',
@@ -1201,6 +1211,17 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   // Task 6.2: the Journals page and the journal grid, scope in the route (journals.test.ts).
   'GET /api/journal/journals': { branch: 'request', roles: VIEW_READERS },
   'GET /api/journal/journals/:journalId': { branch: 'request', roles: VIEW_READERS },
+  // Task 11.56 (owner, 7 December 2026, approved in chat): "Not in this group". Whoever enters
+  // the lesson sends (the lesson's scope in the route); the readers of the branch's reports and the
+  // Head Teachers of own subjects read and mark them (subjects in the route, roster-reports.test.ts).
+  'POST /api/journal/roster-reports': { branch: 'request', roles: ROSTER_REPORT_SENDERS },
+  'GET /api/journal/journals/:journalId/roster-reports': { branch: 'request', roles: VIEW_READERS },
+  'GET /api/journal/roster-reports': { branch: 'request', roles: ROSTER_REPORT_READERS },
+  'GET /api/journal/roster-reports/:id': { branch: 'request', roles: ROSTER_REPORT_READERS },
+  'POST /api/journal/roster-reports/:id/handled': {
+    branch: 'request',
+    roles: ROSTER_REPORT_READERS,
+  },
   // Task 6.3: attendance entry (scope in the route, attendance.test.ts), the history of a
   // cell (within the reader's grid) and the reasons of absence (student-absences.test.ts).
   'POST /api/journal/lessons/:lessonId/attendance': { branch: 'request', roles: JOURNAL_WRITERS },

@@ -40,6 +40,8 @@ const DATED_KINDS: ReadonlySet<string> = new Set([
   'plans.window_missing',
   // Task 11.36: the day of the bot's limit.
   'portal.bot_claims_limit',
+  // Task 11.56: the lesson's date of a roster report.
+  'roster.reported',
 ]);
 
 export function useNotificationText(): (item: Notification) => string {

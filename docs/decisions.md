@@ -65,6 +65,25 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 7 December 2026: "Not in this group" and the Roster reports page (task 11.56)
+
+Built in the owner's session (branch `claude/eager-carson-d44wgr`), from the owner's request and answers in chat on 7 December 2026 (the vertical ⋮, Claude's defaults, the wording, the area `roster_reports` and the migration approved). Decided without the owner; on issue #42:
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** The open reports of a journal (`GET /api/journal/journals/:journalId/roster-reports`, only the ids of the students marked "Reported") are read under the `journal` view area by every reader of the journal, the Principal included, though the screen asks for them only where the reader may send a report. | The Tutor's class scope is loaded only for the areas of `CLASS_SCOPED_AREAS`, a pinned list; widening it is a Look first of its own. `07` puts "Reported" on the journal row without naming its readers; the answer holds no message, sender or subject. |
+| A lesson may be reported from (`canReport` of the grid's lesson) when it is held, the reader teaches or owns it (the teacher, a substitute, the acting teacher, the Tutor of own Ma'naviyat soati) or corrects it (the Academic Vice Principal, the Super Admin), whatever the edit period; the server decides it, the screen follows. | `07`: "Whoever may enter the lesson may send it, also after the edit period". |
+| In the grid the ⋮ sends from the latest lesson of the quarter shown that the reader may report from; with none, the name column has no ⋮. | The grid's name column stands for no single lesson; `05` asks for "the lesson and its date" in the report. |
+| A student folded as left or moved, and an exempt row of lesson mode, have no ⋮. | They are no longer in the list the teacher marks; lesson mode draws no button on an exempt row (`07`). |
+| The send takes no request key: a second send while one is open is refused with 409 `roster_report_open` by the unique index `roster_reports_open_key`, and the dialog then switches Send off. | One open report per student and journal (`07`); the index guards a double tap and two tabs alike. |
+| A report on a student whose record is no longer in the branch is not listed on the page. | The list reads the student through the branch's row filter; the report stays stored and returns when the student does. |
+| The states are shown as "Open" and "Handled", with the buttons "Mark handled" and "Mark new". | `05`: "the open ones first, with a filter for open and handled"; "'Mark new' opens it again". |
+| The panel links to the student, the class and the group set only for a role that opens those pages. | A link the role cannot follow would end on "no access". |
+| The page sits at `/groups/roster-reports` with Classes in its breadcrumbs; its link is shown on Groups and Classes only to the page's readers. | `05` and the build plan name the address and the two pages. |
+| A merge moves every report of the merged record to the record that stays; when both had an open report in one journal, the merged record's is marked handled by the person merging, with an audit entry. | One open report per student and journal holds also after a merge; nothing is deleted. |
+| The reports are in the student's personal data report, every branch, handled ones marked, and their count is in the report's audit entry. | `edge/people-roles-accounts`: "a copy of everything held about their child". |
+| The Uzbek page name is "Roʻyxat xabarlari", the item "Bu guruhda emas" / "Bu sinfda emas", the mark "Xabar berilgan"; the Russian page name is "Сообщения о списках". | `05` gives the Uzbek name; the Russian follows the notification's text. |
+
 ## 7 December 2026: Journal discipline, the share filled and the days of a week (task 11.57)
 
 Built in the owner's session (branch `claude/eager-carson-d44wgr`), from the owner's answers in chat on 7 December 2026 (the share up to yesterday; layout A with the day squares of C). Decided without the owner; on issue #42:

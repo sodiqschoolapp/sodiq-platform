@@ -2,6 +2,22 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 7 December 2026: "Not in this group" from the journal and the Roster reports page (task 11.56)
+
+- Built in the owner's session (branch `claude/eager-carson-d44wgr`), from the owner's request in chat ("beside Comment put one more feature like three dots … 'Not in this group' … optional message … In admin panel we recieve those"), then "vertical three dots", the wording, the area and the migration approved.
+- Spec: `07` (Entering data: Not in this group), `05` (Roster reports), `10` (Notifications to staff), `02`; `docs/spec-changes.md`, 7 December 2026.
+- Database: `roster_reports` (0213): the branch filter, the moments from `app.now`, one open report per student and journal, the message 1 to 500 characters or none, no delete, what was sent never changed, the student moved only by a merge.
+- Permission: the area `roster_reports` (view and edit: Super Admin, Academic Vice Principal, Senior Head Teacher, Head Teacher, own subjects; create: Super Admin, Academic Vice Principal, Teacher, Tutor and so the Class teacher), approved by the owner in chat.
+- API (`journal/roster-reports.*`): send from a lesson the reader may enter (also after the edit period), the open reports of a journal, the list, one report, handled and new; each change audited in its transaction; `roster.reported` notifies the Academic Vice Principal and the subject's Head Teachers; `canReport` on each lesson of the grid; the merge carries the reports; a student with a report counts as one with data and is never deleted; the personal data report lists them.
+- Web: the ⋮ (`MoreVertIcon`) beside the comment button in lesson mode and in the grid's name column, its dialog, "Reported" under the name (`roster-report.tsx`); the page `/groups/roster-reports` with its panel and the handled mark (`roster-reports-page.tsx`), linked from Groups and Classes; the section of the personal data report; the audit record type; the texts in three languages; the assistant's map; the handbook (`04-classes-and-groups.md`, `06-journal.md`).
+- Tests: `roster-reports.test.ts` (8) and `roster-reports.database.test.ts` (7) of the API, the merge, status, notice and route lists; `roster-reports-page.test.tsx` (6), `journal-page.test.tsx` (+3, the grid), `lesson-mode.test.tsx` (+3), `personal-data-report-page.test.tsx` (+2).
+- Decided without the owner: in `docs/decisions.md` (7 December 2026, task 11.56) and on issue #42; one is **Look first** (the open reports of a journal read under the journal's view area).
+
+The next sessions must know:
+
+- A migrator insert into `roster_reports` needs `app.now` set in its transaction, or the trigger refuses it (`roster_reports_moment`).
+- The roster queries sit under the journal's key (`[..., 'roster', ...]`); a write calls `invalidateRoster`.
+
 ## 7 December 2026: Journal discipline, the share filled and the days of a week (task 11.57)
 
 - Built in the owner's session (branch `claude/eager-carson-d44wgr`), from the owner's request and answers in chat ("we really struggle which teachers are filling their lessons fully, how much percent …"; the share up to yesterday, since the edit period is about 30 days on purpose; layout A with the day squares of C on the design canvas "Jurnal intizomi: layout options").

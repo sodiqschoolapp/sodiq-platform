@@ -1278,6 +1278,48 @@ export class StudentMerges {
       .where('student_id', '=', merged.id)
       .execute();
 
+    // Task 11.56: the roster reports go to the kept record, each staying in its branch (`05`,
+    // Roster reports: "A report is never deleted"). One report is open per student and journal: a
+    // merged record's open report on a journal where the kept record has one open is marked
+    // handled first, by the person of the merge, with an entry of its own.
+    const reports = await transaction
+      .selectFrom('roster_reports')
+      .select(['id', 'branch_id', 'student_id', 'journal_id', 'handled_at'])
+      .where('student_id', 'in', [kept.id, merged.id])
+      .orderBy('id')
+      .forUpdate()
+      .execute();
+    const keptOpen = new Set(
+      reports
+        .filter((row) => row.student_id === kept.id && row.handled_at === null)
+        .map((row) => row.journal_id),
+    );
+    for (const row of reports) {
+      if (row.student_id !== merged.id || row.handled_at !== null) continue;
+      if (!keptOpen.has(row.journal_id)) continue;
+      await transaction
+        .updateTable('roster_reports')
+        // The trigger writes the moment from the injected clock.
+        .set({ handled_at: moment, handled_by: access.accountId })
+        .where('id', '=', row.id)
+        .execute();
+      await this.audit.record(transaction, {
+        branchId: row.branch_id,
+        actorId: access.accountId,
+        assignmentId,
+        action: 'roster_report.handled',
+        record: { type: 'roster_report', id: row.id },
+        oldValue: { studentId: merged.id, handled: false },
+        newValue: { studentId: merged.id, handled: true, keptId: kept.id },
+        requestId,
+      });
+    }
+    await transaction
+      .updateTable('roster_reports')
+      .set({ student_id: kept.id })
+      .where('student_id', '=', merged.id)
+      .execute();
+
     // Task 8.5 (From 3.3d): the exemptions go to the kept record, each staying in the branch of
     // its lessons, with what names the student beside them; two that overlap refuse the merge by
     // the exclusion of their spans (`exemption_spans_no_overlap`, 0123).

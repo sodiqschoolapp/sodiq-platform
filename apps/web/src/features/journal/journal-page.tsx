@@ -42,6 +42,7 @@ import {
 import { useAttendanceEntry } from './attendance-entry';
 import { useUndo } from './cell-saves';
 import { useComments } from './comment-dialog';
+import { useRosterReports } from './roster-report';
 import { useRatingEntry } from './rating-entry';
 import { refusalText, type NumberRefusal } from './work-amount';
 import { useWorksEntry } from './works-entry';
@@ -257,6 +258,8 @@ function JournalLoaded({
       ? ratingCorrectionOf(correcting)
       : correctionOf(correcting)(cell.lessonId),
   );
+  // Task 11.56: "Not in this group" and the rows marked "Reported".
+  const { roster, notice: rosterNotice, dialog: rosterDialog } = useRosterReports(data);
   const [refusedNumber, setRefusedNumber] = useState<NumberRefusal | null>(null);
   const month =
     search.month !== undefined && data.months.includes(search.month) ? search.month : null;
@@ -360,6 +363,7 @@ function JournalLoaded({
     <>
       {notices}
       {undo.notice}
+      {rosterNotice}
       {refusedNumber !== null && (
         <p role="alert" className="text-sm text-destructive" data-refused-number="true">
           {refusalText(t, refusedNumber)}
@@ -391,6 +395,7 @@ function JournalLoaded({
         works={works}
         edits={edits}
         comments={comments}
+        roster={roster}
         onShown={setShownLesson}
       />
     ) : (
@@ -460,6 +465,7 @@ function JournalLoaded({
           works={works}
           rating={rating}
           comments={comments}
+          roster={roster}
           onRefusedNumber={setRefusedNumber}
         />
       </div>
@@ -689,6 +695,7 @@ function JournalLoaded({
         {dialogs}
         {ratingDialogs}
         {commentDialogs}
+        {rosterDialog}
         {/* At phone width with no lesson to show, the files still follow the selectors. */}
         {narrow && !phoneOrder && fileButtons}
         {!phoneOrder && lessons}

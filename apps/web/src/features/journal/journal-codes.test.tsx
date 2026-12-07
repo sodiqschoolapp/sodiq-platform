@@ -138,6 +138,7 @@ const gridOf = (codesOn: boolean, code: string | null, topicCode: string | null)
         },
       ],
       canEnterWorks: false,
+      canReport: false,
       planItem: true,
       number: null,
       topic: TOPIC,

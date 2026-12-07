@@ -16,6 +16,7 @@ const EXEMPTIONS = 'src/modules/journal/exemptions.test.ts';
 const EXEMPTIONS_ACCESS = 'src/modules/journal/exemptions-access.test.ts';
 const ABSENCES = 'src/modules/journal/student-absences.test.ts';
 const ABSENCE_FILES = 'src/modules/journal/exemption-files.test.ts';
+const ROSTER = 'src/modules/journal/roster-reports.test.ts';
 
 const at = (file: string, title: string) => `${file} > ${title}`;
 
@@ -159,6 +160,27 @@ const ownExportLines: readonly ScopeLine[] = [
     scope: 'own_requests',
     rule: OWN_EXPORTS,
     refusedIn: [BRANCH_EXPORTS],
+  },
+];
+
+const ROSTER_SENDS =
+  '07, Entering data, Not in this group: "Whoever may enter the lesson may send it, also after the edit period" (task 11.56)';
+const ROSTER_READS =
+  '05, Roster reports: the people who place students; a Head Teacher and a Senior Head Teacher those of own subjects (task 11.56)';
+const ROSTER_REFUSED = at(
+  ROSTER,
+  'refuses a teacher of another journal, the Tutor of the class and a Head Teacher of the subject who do not teach the lesson, a student not in it and a lesson not held, writing nothing',
+);
+const ROSTER_READERS = at(
+  ROSTER,
+  'lists the reports for the Academic Vice Principal and the Head Teachers of the subject, open first, with the state filter, and refuses another subject’s',
+);
+const rosterReaderLines: readonly ScopeLine[] = [
+  {
+    roles: ['head_teacher', 'senior_head_teacher'],
+    scope: 'subjects',
+    rule: ROSTER_READS,
+    refusedIn: [ROSTER_READERS],
   },
 ];
 
@@ -540,4 +562,33 @@ export const JOURNAL_SCOPES: RouteScopes = {
       ],
     },
   ],
+  // Task 11.56: "Not in this group". Whoever may enter the lesson sends; the journal's readers see
+  // "Reported"; the Head Teachers read and mark the reports of own subjects.
+  'POST /api/journal/roster-reports': [
+    {
+      roles: ['tutor', 'class_teacher', 'teacher'],
+      scope: 'own_lessons',
+      rule: ROSTER_SENDS,
+      refusedIn: [ROSTER_REFUSED],
+    },
+  ],
+  'GET /api/journal/journals/:journalId/roster-reports': [
+    { roles: ['teacher'], scope: 'own_lessons', rule: TEACHER_READS, refusedIn: [ROSTER_REFUSED] },
+    {
+      roles: ['tutor', 'class_teacher'],
+      scope: 'class',
+      rule: TUTOR_READS,
+      refusedIn: [ROSTER_REFUSED],
+    },
+    { roles: ['head_teacher'], scope: 'subjects', rule: HEAD_READS, refusedIn: [ROSTER_READERS] },
+    {
+      roles: ['senior_head_teacher'],
+      scope: 'subjects',
+      rule: SENIOR_READS,
+      refusedIn: [ROSTER_READERS],
+    },
+  ],
+  'GET /api/journal/roster-reports': rosterReaderLines,
+  'GET /api/journal/roster-reports/:id': rosterReaderLines,
+  'POST /api/journal/roster-reports/:id/handled': rosterReaderLines,
 };

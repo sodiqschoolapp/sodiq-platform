@@ -15,6 +15,7 @@ const SOURCE = join(import.meta.dirname, '..', '..');
 /** Every call, as `<file>: <kind>` (the kind as written at the call). */
 const SITES = [
   'modules/journal/corrections.ts: journal.correction',
+  'modules/journal/roster-reports.service.ts: roster.reported',
   'modules/journal/corrections.ts: journal.correction_lesson',
   'modules/journal/corrections.ts: journal.correction_total',
   'modules/journal/exemption-effects.ts: journal.exemption_reopened',
@@ -141,7 +142,7 @@ describe('every call of notifications.send', () => {
 
   it('is on the list, and the list holds every call (53)', () => {
     expect(sites.map((site) => site.name).sort()).toEqual([...SITES].sort());
-    expect(SITES).toHaveLength(53);
+    expect(SITES).toHaveLength(54);
   });
 
   it('would catch a call that names no role, or gives no recipients with roles', () => {

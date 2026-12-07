@@ -648,6 +648,17 @@ export const NOTIFICATION_KINDS = {
     className: z.string().min(1).max(120),
     date: schoolDateSchema,
   }),
+  /**
+   * Task 11.56 (`05`, Roster reports: "A new report notifies the Academic Vice Principal and the
+   * Head Teachers of the subject"): who sent it, the student, the class or group and the lesson's
+   * date; the subject is on the report.
+   */
+  'roster.reported': z.strictObject({
+    sender: z.string().min(1).max(200),
+    student: z.string().min(1).max(250),
+    unit: z.string().min(1).max(120),
+    date: schoolDateSchema,
+  }),
 } as const satisfies Record<string, z.ZodType>;
 
 export type NotificationKind = keyof typeof NOTIFICATION_KINDS;

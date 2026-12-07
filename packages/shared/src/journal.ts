@@ -188,6 +188,11 @@ export const journalLessonSchema = z.object({
   /** The reader may add works and type numbers now: `canEnter`, a graded subject and a journal teacher that day (task 8.1). */
   canEnterWorks: z.boolean(),
   /**
+   * Task 11.56 (`07`, Not in this group): the reader may report a student of the lesson: held,
+   * theirs to teach or own, also after the edit period.
+   */
+  canReport: z.boolean(),
+  /**
    * The edit period of the lesson for the reader (task 8.4; `07`, Editing rules and locks):
    * its lock moment, the reader's window, an open unlock, a waiting request, and whether the
    * reader corrects (the Academic Vice Principal and the Super Admin).

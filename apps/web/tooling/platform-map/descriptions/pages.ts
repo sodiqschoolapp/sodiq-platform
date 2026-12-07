@@ -24,6 +24,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Lists lessons, buildings, floors and rooms deleted for good in the last 30 days, with the reason and who deleted them. A record can be restored from here while its 30 days run. It opens on the records that can still be restored; the restored ones and those past 30 days are shown by their numbers beside the filters or the state filter.',
   'page:/groups':
     'Lists the groups of the branch by set (the groups of one subject joined by a shared class), with the students placed, not placed and exempt in no group, and opens the page of a set; "All groups" lists every group with subject, classes, language, students and teacher. Here one adds a group, edits or archives it.',
+  'page:/groups/roster-reports':
+    'Lists the reports teachers sent from the journal that a student is not in their group or class: student, class or group, subject, lesson date, sender, time and message, the open ones first. A report links to the student and the class or group set, and is marked handled or back to new.',
   'page:/groups/sets/$groupId':
     'The group set of a group: its groups side by side, the students not placed and the exempt students in no group; places, moves, takes out and withdraws.',
   'page:/integration-keys':

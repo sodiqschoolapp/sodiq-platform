@@ -133,6 +133,7 @@ const lesson = (
   canEnter: enters,
   works,
   canEnterWorks: enters,
+  canReport: enters,
   planItem: true,
   number: null,
   topic: 'Fractions',
@@ -259,6 +260,8 @@ function open(options: Options = {}, extra: Parameters<typeof fakeApi>[0] = {}) 
     'GET /api/auth/session': () =>
       json(sessionOf({ assignments: [{ role: options.role ?? 'teacher', branchId: NORTH.id }] })),
     [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid),
+    // Task 11.56: no student of the journal is reported.
+    [`GET /api/journal/journals/${JOURNAL}/roster-reports`]: () => json({ studentIds: [] }),
     [`POST ${R}/attendance`]: (body) => {
       const saves = (body as { saves: { studentId: string; mark: number | null }[] }).saves;
       for (const one of saves) {
@@ -998,11 +1001,16 @@ describe('the numbers of a work', () => {
       });
     });
     // No extra buttons on the rows (`07`, The keyboard): the number has its box only; the row's
-    // comment button, at the end of the name's line, is the one other (owner, 4 December 2026).
+    // comment button, at the end of the name's line, is the one other (owner, 4 December 2026),
+    // with the ⋮ of "Not in this group" beside it (task 11.56, requirement changed: owner,
+    // 7 December 2026).
     expect(
       within(rowOf(1))
         .queryAllByRole('button')
-        .filter((one) => !one.hasAttribute('data-lesson-mode-comment')),
+        .filter(
+          (one) =>
+            !one.hasAttribute('data-lesson-mode-comment') && !one.hasAttribute('data-roster-menu'),
+        ),
     ).toHaveLength(0);
   });
 
@@ -1978,5 +1986,100 @@ describe('comments on a phone (owner, 4 December 2026)', () => {
       expect(commentButton(2)?.getAttribute('data-lesson-mode-comment')).toBe('written');
     });
     expect(commentButton(1)?.getAttribute('data-lesson-mode-comment')).toBe('none');
+  });
+});
+
+// Task 11.56 (`07`, Entering data: Not in this group): the ⋮ beside the comment button.
+describe('"Not in this class" in lesson mode', () => {
+  const ROSTER = `GET /api/journal/journals/${JOURNAL}/roster-reports`;
+  const SEND = 'POST /api/journal/roster-reports';
+
+  it('sends the report from the lesson shown, keeps the typed message while closed, and marks the row "Reported"', async () => {
+    let reported: string[] = [];
+    const calls = open(
+      {},
+      {
+        [ROSTER]: () => json({ studentIds: reported }),
+        [SEND]: (body) => {
+          reported = [uid(102)];
+          return json({
+            id: uid(900),
+            student: { id: uid(102), name: 'Yusupov Bobur', uid: 'S-2' },
+            unit: UNIT,
+            subject: { id: SUBJECT.id, names: SUBJECT.names },
+            journalId: JOURNAL,
+            lesson: { id: LESSON, date: '2026-10-27', start: 480 },
+            sentBy: { staffId: uid(901), name: 'Karimova Aziza' },
+            sentAt: '2026-10-27T06:00:00.000Z',
+            message: (body as { message: string | null }).message,
+            handledAt: null,
+            handledBy: null,
+          });
+        },
+      },
+    );
+    await section();
+    const menu = () => rowOf(2).querySelector<HTMLElement>(`[data-roster-menu="${uid(102)}"]`);
+    await waitFor(() => {
+      expect(menu()).not.toBeNull();
+    });
+    // The exempt row has none (`07`: no buttons on it).
+    expect(rowOf(5).querySelector('[data-roster-menu]')).toBeNull();
+
+    const ask = async () => {
+      fireEvent.click(menu() as HTMLElement);
+      fireEvent.click(
+        await screen.findByRole('menuitem', { name: en.journal.rosterReports.notIn.class }),
+      );
+      return screen.findByRole('dialog', { name: en.journal.rosterReports.notIn.class });
+    };
+    let dialog = await ask();
+    const field = () =>
+      within(dialog).getByRole('textbox', { name: en.journal.rosterReports.message });
+    fireEvent.change(field(), { target: { value: 'Studies in 7 Cambridge since November' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: en.confirm.cancel }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    dialog = await ask();
+    expect((field() as HTMLTextAreaElement).value).toBe('Studies in 7 Cambridge since November');
+    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.rosterReports.send }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(posts(calls, SEND).map((call) => call.body)).toEqual([
+      { lessonId: LESSON, studentId: uid(102), message: 'Studies in 7 Cambridge since November' },
+    ]);
+    await waitFor(() => {
+      expect(rowOf(2).querySelector('[data-roster-reported]')?.textContent).toBe(
+        en.journal.rosterReports.reported,
+      );
+    });
+  });
+
+  it('names the refusal of a report sent already and offers no second send', async () => {
+    open({}, { [SEND]: () => refusal('roster_report_open', 409) });
+    await section();
+    await waitFor(() => {
+      expect(rowOf(1).querySelector('[data-roster-menu]')).not.toBeNull();
+    });
+    fireEvent.click(rowOf(1).querySelector('[data-roster-menu]') as HTMLElement);
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: en.journal.rosterReports.notIn.class }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: en.journal.rosterReports.notIn.class,
+    });
+    const send = within(dialog).getByRole('button', { name: en.journal.rosterReports.send });
+    fireEvent.click(send);
+    expect(await within(dialog).findByText(en.errors.roster_report_open)).toBeTruthy();
+    expect(send.hasAttribute('disabled')).toBe(true);
+  });
+
+  it('shows no ⋮ where the reader may not enter the lesson', async () => {
+    const calls = open({ enters: false });
+    await section();
+    expect(document.querySelector('[data-roster-menu]')).toBeNull();
+    expect(calls.some((call) => call.route === ROSTER)).toBe(false);
   });
 });

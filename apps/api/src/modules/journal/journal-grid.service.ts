@@ -1279,6 +1279,8 @@ export class JournalGridReader {
         month: lesson.date.slice(0, 7),
         canEnter: canEnter(lesson),
         canEnterWorks: canEnter(lesson) && worksTaken(lesson),
+        // Task 11.56: whoever may enter the lesson reports from it, also after the edit period.
+        canReport: theirs(lesson),
         lock: lockOf(lesson),
         copyFrom: copyFroms.get(lesson.id) ?? null,
         planItem: columnsOf.get(lesson.id)?.planItem ?? false,
