@@ -202,6 +202,8 @@ No Claude session connects to the production database or reads its data or its l
 3. The job `deploy` waits for your approval (Review deployments, Approve). Then: the window, the release check, `pnpm db:migrate` against the production database, the deploy of `sodiq-api` and `sodiq-worker` at that commit, and the smoke test against `https://app.sodiqschool.uz`.
 4. The two rules of a release above (a migration works with the running version; a failed deploy is fixed forward) hold for production too.
 
+When the `CI` run of the head of `main` ends as `startup_failure` (no job ran: a fault of GitHub Actions), it cannot be retried and `ci.yml` cannot be started by hand: merge a real change, never an empty commit, and deploy once that run is green (8 December 2026, `docs/progress.md`).
+
 To prove the image without deploying (for example during the day before the first deploy): Run workflow with **Only build the image** ticked. It needs no approval and deploys nothing.
 
 **Taking a release back** is allowed at any hour: Render's dashboard, the service, Deploys, the previous deploy, Rollback, for `sodiq-api` and `sodiq-worker`. Or the deploy command of "Taking a release back" above with the production service ids and the production API key, then the smoke test with `https://app.sodiqschool.uz`.
