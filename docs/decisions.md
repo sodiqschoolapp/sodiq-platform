@@ -65,6 +65,14 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 8 December 2026: unzipper 0.12 for an audit finding
+
+Decided without the owner (pull request #468), on issue #42. A high advisory, GHSA-2756-j7rr-9464 (Zip Slip by a sibling-prefix path in `unzipper` up to 0.12.3, fixed in 0.12.4), failed the step "Audit the production dependencies" on every head, `main` included. `unzipper` reaches the API only through `exceljs` 4.4.0, which asks for `^0.10.11`.
+
+| Decision | Reason |
+| --- | --- |
+| **Look first** (a dependency changed). `pnpm-workspace.yaml` overrides `unzipper@<0.12.4` to `^0.12.4` (0.12.5 installed, MIT, published 21 June 2026); the lockfile drops the old version's own dependencies (`fstream`, `binary`, the `es-abstract` polyfills) and adds `fs-extra` 11.3.1 and `node-int64` 0.4.0. Remove the override once `exceljs` takes 0.12.4 or later. | As for `multer` (24 October 2026) and `ws` (1 December 2026): no release of `exceljs` takes the fix. `exceljs` loads `unzipper` only in its streaming `WorkbookReader` (`unzip.Parse`, still in 0.12), which no code of the platform uses (every import reads with `workbook.xlsx.load`); the 181 tests of the five import readers and the assistant's file tools pass. |
+
 ## 7 December 2026: "Not in this group" and the Roster reports page (task 11.56)
 
 Built in the owner's session (branch `claude/eager-carson-d44wgr`), from the owner's request and answers in chat on 7 December 2026 (the vertical ⋮, Claude's defaults, the wording, the area `roster_reports` and the migration approved). Decided without the owner; on issue #42:

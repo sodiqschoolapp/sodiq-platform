@@ -2,6 +2,13 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 8 December 2026: the CI run of main that never started (no build-plan task)
+
+- The `CI` run of the merge of pull request #467 (`5c7e441`, 7 December, 19:22 UTC) ended as `startup_failure` with no job run; the `Routines` run of the same moment did too, and the scheduled runs after it passed. No workflow file changed in that merge: a fault of GitHub Actions, not of the code.
+- Such a run cannot be retried (GitHub answers "This workflow run cannot be retried"), and `ci.yml` has no `workflow_dispatch`. Deploy production accepts only a head of `main` whose `CI` run passed `checks`, `e2e` and `deploy-test` (`release-check.ts`), so 11.56 and 11.57 could not go to production until a new commit reached `main`. This entry is that commit; its `CI` run on `main` carries them.
+- The next sessions must know: when the `CI` run of `main` ends as `startup_failure`, merge a real change (never an empty commit) to get a run the release check accepts. Written also in `docs/deploy.md`, How a production release runs.
+- The same pull request clears a high audit finding published meanwhile in `unzipper` (through `exceljs`), which turned every head red: an override in `pnpm-workspace.yaml` (`docs/decisions.md`, 8 December 2026, **Look first**).
+
 ## 7 December 2026: "Not in this group" from the journal and the Roster reports page (task 11.56)
 
 - Built in the owner's session (branch `claude/eager-carson-d44wgr`), from the owner's request in chat ("beside Comment put one more feature like three dots … 'Not in this group' … optional message … In admin panel we recieve those"), then "vertical three dots", the wording, the area and the migration approved.

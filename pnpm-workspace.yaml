@@ -39,6 +39,11 @@ overrides:
   # audit finding (GHSA-37g9-w4hg-h9qr, memory exhaustion by pong replies; fixed in 8.23.0),
   # which turned CI red on 1 December 2026. Remove once those packages take 8.23.0 or later.
   'ws@>=8.0.0 <8.23.0': ^8.23.1
+  # exceljs 4.4.0 takes unzipper ^0.10.11, which has a high audit finding (GHSA-2756-j7rr-9464,
+  # Zip Slip by a sibling-prefix path; fixed in 0.12.4), which turned CI red on 8 December 2026.
+  # exceljs uses it only in its streaming WorkbookReader (`unzip.Parse`, still in 0.12), which
+  # the platform does not use. Remove once exceljs takes 0.12.4 or later.
+  'unzipper@<0.12.4': ^0.12.4
   # @sentry/vite-plugin 5.4.1 (task 10.2a, plan review correction 6) takes
   # @sentry/bundler-plugins ^10.76.0; held at 10.76.2 (8 October 2026), a version at
   # least two weeks old, until a newer one has been out that long.
