@@ -193,7 +193,7 @@ Production runs at `https://app.sodiqschool.uz` (owner's answers 14 to 20, `docs
 - **Only a commit that was tried on the test environment**: the commit must have passed `checks`, `e2e` and `deploy-test` in its `CI` run on `main` (`release-check.ts`). The run always deploys the head of `main`: wait until the `deploy-test` of that head is green before starting it.
 - **It runs as Docker** (`Dockerfile`, `render.production.yaml`): two API servers of 1 CPU and 2 GB and a worker of the same size, with Chromium inside the image, so Print and PDF work. The test environment stays on Render's Node runtime without Chromium; its PDFs answer "not available".
 
-No Claude session connects to the production database or reads its data or its logs on Render (answer 3). The workflow's own log prints migration file names, service ids, deploy states and check names, never a row.
+Only a Claude session the owner starts in the cloud environment `sodiq-production` reaches production, read only and through the live app (`CLAUDE.md`, Production access; "Production access for Claude" below). The loop never does. The workflow's own log prints migration file names, service ids, deploy states and check names, never a row.
 
 ### How a production release runs
 
@@ -241,6 +241,26 @@ Do one step at a time and check it before the next. Every value in angle bracket
 11. Go on with `docs/go-live/checklist.md`.
 
 Email stays off in production (answer 16): a password reset by email is written to the log only, and an administrator resets passwords in the app.
+
+### Production access for Claude (owner, 9 December 2026)
+
+A session the owner starts and drives reads production to find the cause of a problem on the live system (`CLAUDE.md`, Production access). It reads the database as `sodiq_reader`, the logs in Grafana and Sentry, and the live app; it changes data only through the app, signed in as Claude's own account, when the owner asks in that session. The loop's environment `sodiq-platform` never holds any of this.
+
+Once, by the owner, in this order:
+
+1. **The read-only database user.** In a terminal, as for `db/setup/server.sql`, with the project's own role (the one Neon made with the project: only it can give `BYPASSRLS`):
+   ```bash
+   psql "postgresql://<the project's own role>@<host>/sodiq?sslmode=verify-full" -f db/setup/reader.sql
+   ```
+   It asks for a new password (letters and digits only) and prints the address. Close the terminal afterwards; keep the password in the password manager.
+2. **Claude's account in the app.** People, Staff, Add person: an invented name that says what it is ("Claude Assistant"), no phone, the Super Admin role (at most 5 Super Admins). Sign in once with the printed slip, choose a password and set up the second step; keep the authenticator's key (the text under the QR code) with the password.
+3. **The environment.** The session that set this up proposed the cloud environment `sodiq-production` (personal, the same setup script as `sodiq-platform`, plus the hosts `app.sodiqschool.uz` and the Neon hosts of the database). In claude.ai/code, the environment's settings, add these **environment variables** (they are stored in plain text on your personal environment, seen by you and by the sessions you start in it):
+   - `PROD_DATABASE_URL`: the address of step 1, `postgres://sodiq_reader:<password>@<host>/sodiq?sslmode=verify-full`;
+   - `PROD_APP_LOGIN`, `PROD_APP_PASSWORD`, `PROD_APP_TOTP_SECRET`: Claude's account of step 2.
+   The Sentry and Grafana tokens are network secrets of `sodiq-platform`; a session in `sodiq-production` asks for them again with the credential card.
+4. **Use it.** Start a new session in `sodiq-production` for a production question. `node scripts/prod-sql.mjs "<query>"` reads the database. Never start the loop's routines in this environment.
+
+To take the access back: remove the variables from the environment (or delete it), `drop role sodiq_reader` as the project's own role, and lock Claude's account in the app.
 
 ### The production bot (go-live of the parent portal, after task 11.5)
 

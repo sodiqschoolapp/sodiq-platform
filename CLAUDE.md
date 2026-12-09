@@ -127,7 +127,14 @@ From the pilot on production (task 10.4, from 28 October 2026) real people and r
 4. Any change to `packages/calc`.
 5. Any change to permissions: `packages/shared/src/permissions.ts`, the permission guard, or what a route lets a role do.
 
-No session connects to the production database or reads production logs or data. Production is reached only by the deploy job, which the owner starts by hand, after 18:00 or at the weekend, Tashkent time.
+Production is deployed only by the deploy job, which the owner starts by hand, after 18:00 or at the weekend, Tashkent time.
+
+**Production access (owner, 9 December 2026).** Only a session the owner starts and drives, in the cloud environment `sodiq-production`, reaches production. The loop (`next-task`, `finish-task`, `review-pr`, the start and review routines) never does: its environment, `sodiq-platform`, holds no production address or credential, and a loop session that finds one stops and says so. In a `sodiq-production` session Claude may:
+
+- read the production database as `sodiq_reader` (`db/setup/reader.sql`: every branch, read only, never the secrets of sign-in), its logs (Grafana, Sentry) and the live app;
+- change data only through the live app, signed in as the account the owner made for Claude, so that every change passes the app's checks and lands in the audit log under that name; and only a change the owner asked for in that session.
+
+Never from a session: an insert, update or delete in SQL, a migration, a deploy or a rollback, or a provider's settings. No production row, name or other personal data goes into the repository, a pull request, an issue, a commit message or memory notes.
 
 Two brakes are failures, not decisions, and stay: three review rounds without agreement, and three red CI runs in a row.
 
