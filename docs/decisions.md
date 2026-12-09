@@ -34,7 +34,7 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 
 1. The test environment keeps its automatic deploy after every merge to `main`. Production is deployed only by a job the owner starts by hand, after 18:00 or at the weekend, Tashkent time.
 2. From the pilot, three more things stop a task: a migration that changes or removes existing rows, any change to `packages/calc`, any change to permissions (`CLAUDE.md`, Stop and wait for the owner).
-3. No Claude session connects to the production database or reads production logs or data. Production is reached only through the deploy job.
+3. No Claude session connects to the production database or reads production logs or data. Production is reached only through the deploy job. *Changed by the owner on 9 December 2026:* a session the owner starts in the cloud environment `sodiq-production` reads the production database as `sodiq_reader`, its logs and the live app, and changes data only through the app as Claude's own account, at the owner's request in that session; the loop never reaches production (`CLAUDE.md`, Production access; `docs/deploy.md`, Production access for Claude).
 
 **10.1 Speed tests**
 
