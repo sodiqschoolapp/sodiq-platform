@@ -65,6 +65,23 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 10 December 2026: comments for the tutor; "other" and a required text in a reason of absence (task 11.59)
+
+Built in the owner's session (branch `claude/laughing-bohr-y4euti`), from the owner's request and answers in chat on 10 December 2026 (the choice in the comment dialog, the Tutor resolves and the readers of Student comments read, the home list, a required note; "Other" and a text required in every category; the wording, the area `tutor_comments` and the migration approved). Decided without the owner; on issue #42:
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** The Super Admin holds `tutor_comments` `view` and `edit` (the table's rule "Everything every other role can do") but the route resolves only for a Tutor or Class teacher assignment whose class holds the student today, so the Super Admin is refused (`tutor_comment_scope`) and reads an empty home list. | The owner: the Head Tutor, the Academic Vice Principal, the Principal and the Super Admin read, the Tutor resolves. The table's rule cannot be broken (`checkTable`), so the narrower rule is the route's. |
+| A resolution cannot be taken back; a change of the comment's text or choice by its writer reopens it. | `07` (approved wording). Stored per comment version, so the reopening needs no write and the journal's lock guards are not touched. |
+| A resolution is written whatever the lesson's edit period, lock or closed quarter. | `07`: "A resolution is not data on a lesson"; a warning about a student stays actionable after the lesson closes. |
+| A forced delete of the lesson removes its comments' resolutions with them; a restore brings the comment back open. | The comment goes with the lesson (`06`, Protection); the kept store holds no resolution. |
+| The student's class "today" decides the Tutor: after a move the comment goes to the new class's Tutor; a student with no class today (left) is in no list. | `07`: "the class the student is in today". |
+| No notification for a new comment for the tutor. | The owner chose the home list, not the notification. |
+| Notes on a student keep "staff only" and "visible to parents" only. | The owner asked for a third type of comment written by teachers in the journals; notes are written by the Head Tutor and the leaders. |
+| The assistant lists the open comments for the tutor and may resolve one as a change the person confirms. | Every route a role holds has an assistant line (`assistant-routes.test.ts`; `02`, Assistant: "what the person may do"). |
+| The required text of a reason of absence is a trigger, not a constraint: a reason saved before without a text keeps it through a change of its file or a merge, and is refused only when its category or text is next changed. | `edge/journal` (approved wording); a constraint would refuse the stored rows on any update. |
+| The Uzbek texts: "Tyutor uchun" (the choice), "Tyutor uchun izohlar" (the home), "Hal qilindi" (the button), "Nima qilindi" (the note), "Boshqa" (the category). | The words the existing Uzbek texts use for the Tutor. |
+
 ## 10 December 2026: students not placed in a group, a warning (task 11.58)
 
 The owner's spec change of 10 December 2026 (`docs/spec-changes.md`); the plan approved on pull request #471 with five corrections. Decided without the owner; on issue #42:

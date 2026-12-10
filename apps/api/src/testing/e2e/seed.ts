@@ -6973,6 +6973,7 @@ try {
   const caTeacher = await create('Farrux', 'Rashidov');
   const caTutor = await create('Ozoda', 'Ismoilova');
   const caHeadTutor = await create('Nilufar', 'Saidova');
+  const caActing = await create('Kamola', 'Ergasheva');
   const caTutorRole = await transactions.run([classAttendanceBranch], (transaction) =>
     assignments.give(transaction, {
       accountId: caTutor.id,
@@ -7201,6 +7202,7 @@ try {
         runs: `{[${startDate},)}`,
       })
       .execute();
+    const caLessons: string[] = [];
     for (const [date, start, end, marks] of [
       [yesterday, '08:00', '08:45', [0, 1, 3]],
       [yesterday, '08:55', '09:40', [0, 1, 1]],
@@ -7237,6 +7239,7 @@ try {
           })
           .returning('id')
           .executeTakeFirstOrThrow();
+        caLessons.push(lesson.id);
         // The cells are written at the lesson's end, as a teacher would (`journal_cell_moment`).
         await sql`select set_config('app.now', ${`${date}T${end}:00+05:00`}, true)`.execute(
           transaction,
@@ -7258,7 +7261,99 @@ try {
         }
       });
     }
+    // Task 11.59: a comment for the tutor on Boboyev at yesterday's first lesson, written by the
+    // teacher at its end, and an acting Tutor of 7 Oxford for the browser test that resolves it
+    // (the class's Tutor has a test of its own). All names are invented.
+    await migrator.transaction().execute(async (transaction) => {
+      const at = `${yesterday}T08:45:00+05:00`;
+      await sql`select set_config('app.now', ${at}, true)`.execute(transaction);
+      await transaction
+        .insertInto('journal_comments')
+        .values({
+          branch_id: classAttendanceBranch,
+          student_id: students[1] ?? '',
+          target: 'note',
+          lesson_id: caLessons[0] ?? '',
+          body: 'Did not bring the atlas for the third time',
+          visibility: 'tutor',
+          version: 1,
+          changed_by: caTeacher.id,
+          changed_how: 'entry',
+          changed_at: new Date(at),
+        })
+        .execute();
+    });
+    const caActingRole = await transactions.run([classAttendanceBranch], (transaction) =>
+      assignments.give(transaction, {
+        accountId: caActing.id,
+        role: 'tutor',
+        branchId: classAttendanceBranch,
+        givenBy: null,
+      }),
+    );
+    await migrator.transaction().execute(async (transaction) => {
+      const actingPerson = await transaction
+        .insertInto('staff')
+        .values({
+          kind: 'person',
+          staff_id: 'S-777813',
+          account_id: caActing.id,
+          first_name: 'Kamola',
+          last_name: 'Ergasheva',
+          sex: 'female',
+          birth_date: '1992-02-03',
+          phone: '+998935558113',
+          admission_date: '2026-09-01',
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      await transaction
+        .insertInto('staff_branches')
+        .values({ staff_id: actingPerson.id, branch_id: classAttendanceBranch, is_main: true })
+        .execute();
+      const academicDivision = await transaction
+        .selectFrom('divisions')
+        .select('id')
+        .where('name_en', '=', 'Academic')
+        .executeTakeFirstOrThrow();
+      const steamDepartment = await transaction
+        .selectFrom('departments')
+        .select('id')
+        .where('name_en', '=', 'STEAM')
+        .executeTakeFirstOrThrow();
+      await transaction
+        .insertInto('staff_divisions')
+        .values({
+          staff_id: actingPerson.id,
+          division_id: academicDivision.id,
+          department_id: steamDepartment.id,
+          is_main: true,
+        })
+        .execute();
+      await transaction
+        .insertInto('staff_languages')
+        .values({ staff_id: actingPerson.id, language: 'uz' })
+        .execute();
+      await transaction
+        .insertInto('staff_statuses')
+        .values({ staff_id: actingPerson.id, status: 'active', valid_from: '2026-09-01' })
+        .execute();
+      await transaction
+        .insertInto('class_tutors')
+        .values({
+          branch_id: classAttendanceBranch,
+          class_id: classId,
+          assignment_id: caActingRole.id,
+          kind: 'acting',
+          valid_from: new Date(),
+          valid_until: new Date(Date.now() + 30 * dayMs),
+          own_until: null,
+          given_by: caTutor.id,
+        })
+        .execute();
+    });
   }
+  seeded.classAttendanceActing = { login: caActing.login, password: caActing.firstPassword };
   seeded.classAttendanceTutor = { login: caTutor.login, password: caTutor.firstPassword };
   seeded.classAttendanceHeadTutor = {
     login: caHeadTutor.login,

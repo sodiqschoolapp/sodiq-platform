@@ -42,11 +42,7 @@ const targetOf = (value: string): JournalComment['target'] =>
   value === 'work' || value === 'note' || value === 'rating' ? value : 'mark';
 
 export const visibilityOf = (value: string | null): CommentVisibility | null =>
-  value === null
-    ? null
-    : value === 'parents' || value === 'tutor'
-      ? value
-      : 'staff';
+  value === null ? null : value === 'parents' || value === 'tutor' ? value : 'staff';
 
 /**
  * The resolutions of the comments for the tutor at their versions now (task 11.59; `07`, Entering

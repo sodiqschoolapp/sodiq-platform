@@ -265,6 +265,56 @@ describe('the Class attendance page', () => {
     expect(document.querySelectorAll('thead [data-column-subjects]')).toHaveLength(3);
   });
 
+  // Task 11.59 (`edge/journal`; owner, 10 December 2026): "other", and a text whatever the category.
+  it('offers the category Other and refuses to save a reason with no text', async () => {
+    const calls = fakeApi({
+      'GET /api/auth/session': () => json(sessionAs('tutor')),
+      'GET /api/journal/class-attendance': () => json(ANSWER),
+      [`PUT /api/journal/student-absences/${ANVAR}/2026-10-26`]: () =>
+        json({
+          studentId: ANVAR,
+          date: '2026-10-26',
+          category: 'other',
+          note: 'A chess tournament',
+          file: null,
+          changedBy: { accountId: uid(30), login: 'tutor.one', name: 'Ismoilova Ozoda' },
+          changedAt: '2026-10-26T06:00:00.000Z',
+        }),
+    });
+    renderApp('/journal/class-attendance');
+    await waitFor(() => {
+      expect(rowOf(ANVAR)).not.toBeNull();
+    });
+    fireEvent.click(within(rowOf(ANVAR)).getAllByRole('button')[0] as HTMLElement);
+    const card = await screen.findByRole('dialog');
+    const category = within(card).getByRole('combobox') as HTMLSelectElement;
+    expect([...category.options].map((one) => one.textContent)).toContain(
+      en.journal.absences.categories.other,
+    );
+    fireEvent.change(category, { target: { value: 'other' } });
+    const note = within(card).getByRole('textbox');
+    // The red asterisk once a category is chosen.
+    await waitFor(() => {
+      expect(note.getAttribute('aria-required')).toBe('true');
+    });
+    fireEvent.click(within(card).getByRole('button', { name: en.form.save }));
+    await waitFor(() => {
+      expect(note.getAttribute('aria-invalid')).toBe('true');
+    });
+    expect(card.textContent).toContain(en.journal.absences.noteNeeded);
+    expect(calls.some((call) => call.route.startsWith('PUT /api/journal/student-absences/'))).toBe(
+      false,
+    );
+    fireEvent.change(note, { target: { value: 'A chess tournament' } });
+    fireEvent.click(within(card).getByRole('button', { name: en.form.save }));
+    await waitFor(() => {
+      expect(
+        calls.find((call) => call.route === `PUT /api/journal/student-absences/${ANVAR}/2026-10-26`)
+          ?.body,
+      ).toEqual({ category: 'other', note: 'A chess tournament' });
+    });
+  });
+
   it('opens the card of a 0 with the covers line and the reason form, saves through the reason route, and closes by Escape', async () => {
     const calls = fakeApi({
       'GET /api/auth/session': () => json(sessionAs('tutor')),

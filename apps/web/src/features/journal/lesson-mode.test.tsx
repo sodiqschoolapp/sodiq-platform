@@ -5,7 +5,7 @@ import type {
   JournalStudent,
   JournalWork,
 } from '@sodiq/shared';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { fakeApi, json, NORTH, refusal, renderApp, sessionOf } from '@/testing/render-app';
@@ -1968,6 +1968,64 @@ describe('comments on a phone (owner, 4 December 2026)', () => {
       );
     },
   );
+
+  // Task 11.59 (`07`, Entering data, Comments): the third choice, and who resolved it, when and
+  // with what note, shown to the writer.
+  it('offers "for the tutor" and shows the comment open, then resolved with its note', async () => {
+    const grid = gridOf();
+    const second = grid.students[1];
+    const tutorNote = (
+      resolution: { note: string; resolvedBy: string; resolvedAt: string } | null,
+    ) => ({
+      id: uid(93),
+      target: 'note',
+      studentId: second?.id ?? '',
+      lessonId: LESSON,
+      workId: null,
+      body: 'Slept through the lesson.',
+      visibility: 'tutor',
+      version: 2,
+      changedBy: 'Karimova Aziza',
+      changedAt: '2026-10-27T09:00:00.000Z',
+      resolution,
+    });
+    if (second !== undefined) Object.assign(second, { comments: [tutorNote(null)] });
+    open({}, { [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid) });
+    await section();
+    fireEvent.click(commentButton(2) as HTMLElement);
+    let dialog = await screen.findByRole('dialog');
+    let note = within(dialog).getByRole('region', { name: en.journal.comments.targets.note });
+    const choice = within(note).getByRole('combobox', { name: en.journal.comments.visibility });
+    expect([...(choice as HTMLSelectElement).options].map((one) => one.textContent)).toEqual([
+      en.journal.comments.visibilities.staff,
+      en.journal.comments.visibilities.parents,
+      en.journal.comments.visibilities.tutor,
+    ]);
+    expect(choice).toHaveProperty('value', 'tutor');
+    expect(note.querySelector('[data-tutor-state]')?.textContent).toBe(
+      en.journal.comments.tutorOpen,
+    );
+    cleanup();
+    if (second !== undefined) {
+      Object.assign(second, {
+        comments: [
+          tutorNote({
+            note: 'Spoke to his parents.',
+            resolvedBy: 'Yusupova Malika',
+            resolvedAt: '2026-10-28T06:00:00.000Z',
+          }),
+        ],
+      });
+    }
+    open({}, { [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid) });
+    await section();
+    fireEvent.click(commentButton(2) as HTMLElement);
+    dialog = await screen.findByRole('dialog');
+    note = within(dialog).getByRole('region', { name: en.journal.comments.targets.note });
+    const state = note.querySelector('[data-tutor-state="resolved"]');
+    expect(state?.textContent).toContain('Yusupova Malika');
+    expect(state?.textContent).toContain('Spoke to his parents.');
+  });
 
   it('shows a row with a written comment apart from the others', async () => {
     const grid = gridOf();

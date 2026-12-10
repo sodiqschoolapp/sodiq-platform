@@ -602,7 +602,10 @@ export const JOURNAL_SCOPES: RouteScopes = {
       scope: 'class',
       rule: TUTOR_COMMENTS_RULE,
       refusedIn: [
-        at(TUTOR_COMMENTS, 'lists the open comments for the tutor of own classes only, oldest first'),
+        at(
+          TUTOR_COMMENTS,
+          'lists the open comments for the tutor of own classes only, oldest first',
+        ),
       ],
     },
   ],

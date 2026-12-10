@@ -1504,6 +1504,12 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       }
     ]
   },
+  "GET /api/journal/tutor-comments": {
+    "name": "TutorCommentsController_open",
+    "method": "GET",
+    "path": "/api/journal/tutor-comments",
+    "parameters": []
+  },
   "GET /api/journal/unlocks": {
     "name": "UnlocksController_list",
     "method": "GET",
@@ -8870,6 +8876,43 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       },
       "required": [
         "handled"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "POST /api/journal/tutor-comments/:id/resolve": {
+    "name": "TutorCommentsController_resolve",
+    "method": "POST",
+    "path": "/api/journal/tutor-comments/:id/resolve",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "version",
+        "note"
       ],
       "additionalProperties": false
     }

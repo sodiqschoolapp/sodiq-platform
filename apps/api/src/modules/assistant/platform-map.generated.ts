@@ -31,7 +31,8 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [
     "StudentAbsencesController_readFile",
     "StudentAbsencesController_removeFile",
-    "StudentAbsencesController_set"
+    "StudentAbsencesController_set",
+    "TutorCommentsController_resolve"
    ],
    "description": "The first screen after signing in, filled for the active role: today's lessons, own journals, early warnings, requests waiting, lessons that need a teacher or a room, or the branch summary. A link opens the announcements and events."
   },
@@ -903,6 +904,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
         "family",
         "illness",
         "none",
+        "other",
         "school_permitted",
         "unexcused",
         "unknown"
@@ -16966,6 +16968,170 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Chooses the student whose cells and their full history are shown."
   },
   {
+   "id": "features/journal/tutor-comments.tsx#button:confirm.cancel",
+   "kind": "button",
+   "label": {
+    "uz": "Bekor qilish",
+    "ru": "Отмена",
+    "en": "Cancel"
+   },
+   "pages": [
+    "/"
+   ],
+   "parent": "features/journal/tutor-comments.tsx#panel:home.tutorComments.dialogTitle",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
+   ],
+   "operations": [
+    "TutorCommentsController_resolve"
+   ],
+   "opens": null,
+   "description": "Closes the window without resolving; what was typed is kept for this comment until the tab closes."
+  },
+  {
+   "id": "features/journal/tutor-comments.tsx#button:home.tutorComments.resolve",
+   "kind": "button",
+   "label": {
+    "uz": "Hal qilindi",
+    "ru": "Решено",
+    "en": "Resolve"
+   },
+   "pages": [
+    "/"
+   ],
+   "parent": "features/journal/tutor-comments.tsx#panel:home.tutorComments.dialogTitle",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
+   ],
+   "operations": [
+    "TutorCommentsController_resolve"
+   ],
+   "opens": null,
+   "description": "Resolves the comment with the note typed: it leaves the home list, and its writer and its readers see who resolved it, when and the note."
+  },
+  {
+   "id": "features/journal/tutor-comments.tsx#button:home.tutorComments.resolveOf",
+   "kind": "button",
+   "label": {
+    "uz": "… haqidagi izohni hal qilish",
+    "ru": "Отметить решённым комментарий об ученике …",
+    "en": "Resolve the comment on …"
+   },
+   "pages": [
+    "/"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "On the Tutor’s or Class teacher’s home, beside an open comment for the tutor on a student of own classes: opens the window that resolves it with a note."
+  },
+  {
+   "id": "features/journal/tutor-comments.tsx#field:home.tutorComments.note",
+   "kind": "field",
+   "label": {
+    "uz": "Nima qilindi",
+    "ru": "Что было сделано",
+    "en": "What was done"
+   },
+   "pages": [
+    "/"
+   ],
+   "parent": "features/journal/tutor-comments.tsx#panel:home.tutorComments.dialogTitle",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "What the Tutor did about the comment, required, at most 500 characters; shown with the resolution to everyone who reads the comment."
+  },
+  {
+   "id": "features/journal/tutor-comments.tsx#panel:home.tutorComments.dialogTitle",
+   "kind": "panel",
+   "label": {
+    "uz": "… haqidagi izoh",
+    "ru": "Комментарий об ученике …",
+    "en": "Resolve the comment on …"
+   },
+   "pages": [
+    "/"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher",
+    "hr",
+    "nurse",
+    "psychologist",
+    "librarian"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The window that resolves a comment for the tutor: the comment’s text and the required note of what was done; a resolution cannot be taken back."
+  },
+  {
    "id": "features/journal/unlock-requests-page.tsx#button:journal.unlocks.decide",
    "kind": "button",
    "label": {
@@ -21636,6 +21802,30 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "How many notes not tied to a lesson the student has, archived ones left out."
+  },
+  {
+   "id": "features/people/student-comments-page.tsx#column:people.studentComments.openForTutor",
+   "kind": "column",
+   "label": {
+    "uz": "Tyutor uchun ochiq",
+    "ru": "Открытые для тьютора",
+    "en": "Open for the tutor"
+   },
+   "pages": [
+    "/people/student-comments"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "How many journal comments for the tutor on the student are still open: not resolved by the Tutor or Class teacher since they were last changed."
   },
   {
    "id": "features/people/student-comments-page.tsx#column:people.studentComments.student",

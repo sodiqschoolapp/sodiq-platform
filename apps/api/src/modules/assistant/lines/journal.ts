@@ -286,6 +286,26 @@ export const JOURNAL_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     basis: { kind: 'read', route: 'GET /api/journal/roster-reports/:id', args: { id: 'path:id' } },
     outdatedCodes: ['roster_report_state'],
   },
+  // Task 11.59: the comments for the tutor on the Tutor's home, and their resolution.
+  'GET /api/journal/tutor-comments': {
+    group: 'journal',
+    description:
+      'The open comments "for the tutor" on the students of the reader’s own classes, oldest first: the student, the class, the text, the subject, the lesson’s date and the teacher who wrote it.',
+  },
+  'POST /api/journal/tutor-comments/:id/resolve': {
+    kind: 'change',
+    group: 'journal',
+    description:
+      'Resolves a comment "for the tutor" on a student of the reader’s own class, with a required note of what was done (at most 500 characters). A resolution cannot be taken back.',
+    basis: {
+      kind: 'read',
+      route: 'GET /api/journal/tutor-comments',
+      args: {},
+      pick: { value: 'path:id' },
+    },
+    outdatedCodes: ['tutor_comment_changed', 'tutor_comment_resolved'],
+    fromBasis: ['version'],
+  },
   'GET /api/journal/orphans': {
     group: 'journal',
     description:

@@ -233,7 +233,10 @@ describe('the reasons of absence', () => {
       ] as const) {
         const browser = await account();
         await as(s.branch, browser, [{ role, branchId: s.branch }], async ({ put }) => {
-          expect((await put(path, { category: 'unknown', note: 'Stayed at home' })).status, role).toBe(403);
+          expect(
+            (await put(path, { category: 'unknown', note: 'Stayed at home' })).status,
+            role,
+          ).toBe(403);
         });
       }
       expect(await reasonsOf(s.branch)).toEqual(before);

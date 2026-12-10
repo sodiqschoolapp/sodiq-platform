@@ -167,6 +167,8 @@ function open(answer: StudentAbsences | 'refused' = ANSWER): ApiCall[] {
       json((calls.at(-1)?.query ?? '').includes('date=') ? DAY : NO_CLASS),
     'GET /api/journal/exemptions-today': () =>
       json({ date: '2026-10-27', exemptToday: [], backToday: [] }),
+    // Task 11.59: no open comment for the tutor.
+    'GET /api/journal/tutor-comments': () => json({ comments: [] }),
   });
   renderApp('/');
   return calls;

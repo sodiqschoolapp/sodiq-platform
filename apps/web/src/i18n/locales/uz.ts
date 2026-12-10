@@ -997,7 +997,8 @@ export const uz: Texts<'one' | 'other'> = {
       'Bu izohni faqat oʻquvchi sinfining tyutori yoki sinf rahbari hal qiladi. Oʻz sinfingiz oʻquvchisini tanlang.',
     tutor_comment_changed:
       'Oʻqituvchi bu izohni hozirgina oʻzgartirdi yoki oʻchirdi. Uni qayta oʻqing, soʻng hal qiling.',
-    tutor_comment_resolved: 'Bu izoh allaqachon hal qilingan. Hal qilinganini bekor qilib boʻlmaydi.',
+    tutor_comment_resolved:
+      'Bu izoh allaqachon hal qilingan. Hal qilinganini bekor qilib boʻlmaydi.',
     absence_not_member:
       'Oʻquvchi bu sanada filialning hech bir sinfida boʻlmagan. Sanani tekshiring.',
     student_merge_absence_reasons:
@@ -2020,6 +2021,8 @@ export const uz: Texts<'one' | 'other'> = {
       ResultsReportsController_table: 'Natijalar jadvali',
       RosterReportsController_list: 'Roʻyxat xabarlarini oʻqish',
       RosterReportsController_mark: 'Roʻyxat xabarini koʻrib chiqilgan yoki yangi deb belgilash',
+      TutorCommentsController_open: 'Tyutor uchun ochiq izohlarni oʻqish',
+      TutorCommentsController_resolve: 'Tyutor uchun izohni hal qilish',
       RosterReportsController_one_op: 'Bitta roʻyxat xabarini oʻqish',
       RosterReportsController_open: 'Jurnalning roʻyxat xabari bor oʻquvchilarini oʻqish',
       RosterReportsController_send: 'Oʻquvchi guruh yoki sinfda emasligini xabar qilish',
@@ -2262,6 +2265,7 @@ export const uz: Texts<'one' | 'other'> = {
       results_reports: 'Natijalar hisobotlari',
       rooms: 'Binolar va xonalar',
       roster_reports: 'Roʻyxat xabarlari',
+      tutor_comments: 'Tyutor uchun izohlar',
       school_settings: 'Maktab sozlamalari',
       settings: 'Filial sozlamalari',
       staff: 'Xodimlar',

@@ -351,6 +351,16 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Goes back to today.',
   'features/journal/class-attendance-page.tsx#button:journal.classAttendance.cellLabel':
     "A 0 or 3 of a student: opens the card of the student's day, with the lessons the day's reason covers and the reason.",
+  'features/journal/tutor-comments.tsx#button:home.tutorComments.resolveOf':
+    'On the Tutor’s or Class teacher’s home, beside an open comment for the tutor on a student of own classes: opens the window that resolves it with a note.',
+  'features/journal/tutor-comments.tsx#panel:home.tutorComments.dialogTitle':
+    'The window that resolves a comment for the tutor: the comment’s text and the required note of what was done; a resolution cannot be taken back.',
+  'features/journal/tutor-comments.tsx#field:home.tutorComments.note':
+    'What the Tutor did about the comment, required, at most 500 characters; shown with the resolution to everyone who reads the comment.',
+  'features/journal/tutor-comments.tsx#button:confirm.cancel':
+    'Closes the window without resolving; what was typed is kept for this comment until the tab closes.',
+  'features/journal/tutor-comments.tsx#button:home.tutorComments.resolve':
+    'Resolves the comment with the note typed: it leaves the home list, and its writer and its readers see who resolved it, when and the note.',
   'features/journal/roster-report.tsx#button:confirm.cancel':
     'Closes the report without sending it; what was typed is kept for this student until the tab closes.',
   'features/journal/roster-report.tsx#button:journal.rosterReports.menu':

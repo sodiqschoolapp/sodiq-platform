@@ -197,6 +197,66 @@ describe('the Student comments page', () => {
     expect(calls.filter((call) => call.route === STUDENT_COMMENTS)).toHaveLength(1);
   });
 
+  // Task 11.59 (`04`, Comments tab; `07`, Entering data, Comments): a comment for the tutor, open
+  // or with who resolved it, when and the note; the count of the open ones on the page.
+  it('marks the comments for the tutor open or resolved, and counts the open ones', async () => {
+    const tutorComment = (id: number, resolved: boolean) => ({
+      id: uid(id),
+      target: 'note' as const,
+      body: `Warning ${String(id)}`,
+      visibility: 'tutor' as const,
+      resolution: resolved
+        ? {
+            note: 'Spoke to the mother.',
+            resolvedBy: 'Yusupova Malika',
+            resolvedAt: '2026-12-03T06:00:00.000Z',
+          }
+        : null,
+      date: '2026-12-02',
+      subject: { uz: 'Matematika', ru: 'Математика', en: 'Mathematics' },
+      taughtTo: '7 Oxford',
+      work: null,
+      quarter: null,
+      changedBy: TEACHER,
+      changedAt: '2026-12-02T09:00:00.000Z',
+    });
+    const answer = classAnswer();
+    const [bobur, gulnora] = answer.students;
+    open('head_tutor', {
+      'GET /api/people/student-comments': () =>
+        json({
+          ...answer,
+          students: [
+            ...(bobur === undefined ? [] : [bobur]),
+            ...(gulnora === undefined ? [] : [{ ...gulnora, openForTutor: 1 }]),
+          ],
+        }),
+      [STUDENT_COMMENTS]: () =>
+        json(comments({ journal: [tutorComment(30, false), tutorComment(31, true)] })),
+    });
+    renderApp(PATH);
+    await waitFor(() => {
+      expect(document.querySelectorAll('tbody tr')).toHaveLength(2);
+    });
+    expect([...document.querySelectorAll('thead th')].map((cell) => cell.textContent)).toContain(
+      en.people.studentComments.openForTutor,
+    );
+    const panel = await openStudent('Karimova Gulnora', 'Gulnora Karimova');
+    const journal = within(panel).getByRole('region', { name: en.people.studentComments.journal });
+    const openOne = journal.querySelector(`[data-journal-comment="${uid(30)}"]`);
+    expect(openOne?.textContent).toContain(en.journal.comments.visibilities.tutor);
+    expect(openOne?.querySelector('[data-tutor-state="open"]')?.textContent).toBe(
+      en.journal.comments.tutorOpen,
+    );
+    const done = journal.querySelector(`[data-journal-comment="${uid(31)}"]`);
+    expect(done?.querySelector('[data-tutor-state="resolved"]')?.textContent).toBe(
+      en.journal.comments.tutorResolved
+        .replace('{{who}}', 'Yusupova Malika')
+        .replace('{{when}}', momentText('en', '2026-12-03T06:00:00.000Z'))
+        .replace('{{note}}', 'Spoke to the mother.'),
+    );
+  });
+
   it('reads another class when one is chosen', async () => {
     const calls = open('head_tutor');
     renderApp(PATH);

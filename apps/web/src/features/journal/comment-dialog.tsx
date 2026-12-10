@@ -329,9 +329,7 @@ function CommentSection({
           auto.flush();
         }}
       />
-      {comment?.visibility === 'tutor' && comment.body !== null && (
-        <TutorState comment={comment} />
-      )}
+      {comment?.visibility === 'tutor' && comment.body !== null && <TutorState comment={comment} />}
       {canWrite && (
         <CommentState
           state={auto.state}

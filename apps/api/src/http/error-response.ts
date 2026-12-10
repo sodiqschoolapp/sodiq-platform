@@ -647,7 +647,8 @@ const MESSAGE: Record<ErrorCode, string> = {
     'Only the author edits this note; the author, the Academic Vice Principal and the Super Admin archive it.',
   student_note_changed: 'The note changed since it was read.',
   student_note_archived: 'The note is archived.',
-  tutor_comment_scope: 'Only the Tutor or Class teacher of the student’s class resolves this comment.',
+  tutor_comment_scope:
+    'Only the Tutor or Class teacher of the student’s class resolves this comment.',
   tutor_comment_changed: 'The comment changed since it was read.',
   tutor_comment_resolved: 'The comment is resolved already.',
   absence_not_member: 'The student was in no class of the branch on that date.',
