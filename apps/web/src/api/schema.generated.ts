@@ -62504,6 +62504,11 @@ export interface operations {
                                 classId: string;
                                 studentIds: string[];
                             }[];
+                            notPlaced?: {
+                                /** Format: uuid */
+                                subjectId: string;
+                                studentIds: string[];
+                            }[];
                             days: {
                                 grade: number;
                                 weekday: number;
@@ -63221,6 +63226,11 @@ export interface operations {
                             classStudents: {
                                 /** Format: uuid */
                                 classId: string;
+                                studentIds: string[];
+                            }[];
+                            notPlaced?: {
+                                /** Format: uuid */
+                                subjectId: string;
                                 studentIds: string[];
                             }[];
                             days: {
@@ -65179,6 +65189,11 @@ export interface operations {
                                 classId: string;
                                 studentIds: string[];
                             }[];
+                            notPlaced?: {
+                                /** Format: uuid */
+                                subjectId: string;
+                                studentIds: string[];
+                            }[];
                             days: {
                                 grade: number;
                                 weekday: number;
@@ -65917,6 +65932,11 @@ export interface operations {
                                 classId: string;
                                 studentIds: string[];
                             }[];
+                            notPlaced?: {
+                                /** Format: uuid */
+                                subjectId: string;
+                                studentIds: string[];
+                            }[];
                             days: {
                                 grade: number;
                                 weekday: number;
@@ -66639,6 +66659,11 @@ export interface operations {
                             classStudents: {
                                 /** Format: uuid */
                                 classId: string;
+                                studentIds: string[];
+                            }[];
+                            notPlaced?: {
+                                /** Format: uuid */
+                                subjectId: string;
                                 studentIds: string[];
                             }[];
                             days: {
@@ -67381,6 +67406,11 @@ export interface operations {
                                 classId: string;
                                 studentIds: string[];
                             }[];
+                            notPlaced?: {
+                                /** Format: uuid */
+                                subjectId: string;
+                                studentIds: string[];
+                            }[];
                             days: {
                                 grade: number;
                                 weekday: number;
@@ -68105,6 +68135,11 @@ export interface operations {
                             classStudents: {
                                 /** Format: uuid */
                                 classId: string;
+                                studentIds: string[];
+                            }[];
+                            notPlaced?: {
+                                /** Format: uuid */
+                                subjectId: string;
                                 studentIds: string[];
                             }[];
                             days: {
@@ -68835,6 +68870,11 @@ export interface operations {
                                 classId: string;
                                 studentIds: string[];
                             }[];
+                            notPlaced?: {
+                                /** Format: uuid */
+                                subjectId: string;
+                                studentIds: string[];
+                            }[];
                             days: {
                                 grade: number;
                                 weekday: number;
@@ -69552,6 +69592,11 @@ export interface operations {
                             classStudents: {
                                 /** Format: uuid */
                                 classId: string;
+                                studentIds: string[];
+                            }[];
+                            notPlaced?: {
+                                /** Format: uuid */
+                                subjectId: string;
                                 studentIds: string[];
                             }[];
                             days: {

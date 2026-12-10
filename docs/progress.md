@@ -4,10 +4,10 @@ Newest entry first. Each finished task adds an entry: what was built, what was l
 
 ## 10 December 2026: students not placed in a group, a warning (task 11.58)
 
-- Built: `load_group_gaps` is a warning (`WARNING_PROBLEMS`, `heldProblems`) that never holds step 2, the gate of generation, publishing, a vacancy fill or a carried change; the rule engine's `split_apart` leaves out the students not placed (`Facts.notPlaced`, `apps/api/src/modules/timetable/not-placed.ts`).
+- Built: `load_group_gaps` is a warning (`WARNING_PROBLEMS`, `heldProblems`) that never holds step 2, the gate of generation, publishing, a vacancy fill or a carried change; the rule engine's `split_apart` leaves out the students not placed (`Facts.notPlaced`, `apps/api/src/modules/timetable/not-placed.ts`) and reports them as the warning `students_not_placed` in the conflict panel.
 - The publish preview lists them by set with their lesson dates (`impact.unplaced`, `unplaced-preview.ts`), names by the reader's scope; the publish needs `unplacedKey` (`unplaced_unacknowledged` otherwise) and its audit entry records what was acknowledged. Web: the load page's warning tone, step 2's warning rows, the preview's section and tick; handbook `04` and `05`.
 - Tests: rules (`readiness.test.ts`, `check.test.ts`), API (`readiness.test.ts`, `unplaced-publish.test.ts`, `vacancy-fills.test.ts`), web (`builder-page.test.tsx`, `load-page.test.tsx`), browser (`timetable-unplaced.spec.ts`, its seed branch).
-- Left out: nothing of the task.
+- Left out: a route test of a one-day change and of an exam save on a block with a student not placed (both now read `notPlaced`; the publish's dated check is tested); for a later timetable task.
 
 The next sessions must know:
 
