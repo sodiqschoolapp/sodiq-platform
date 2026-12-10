@@ -11,6 +11,7 @@ import {
 } from '../../testing/day-templates-kit.js';
 import { Transactions } from '../../database/transactions.js';
 import { LoadKit } from '../../testing/load-kit.js';
+import { MembersKit } from '../../testing/members-kit.js';
 import { errorCode } from '../../testing/sign-in-kit.js';
 import { Timetable } from './timetable.service.js';
 
@@ -45,10 +46,12 @@ const WEDNESDAY = '2026-10-14';
 describe('the readiness of a draft, steps 1 to 5', () => {
   let t: DayTemplatesKit;
   let load: LoadKit;
+  let members: MembersKit;
 
   beforeAll(async () => {
     t = await dayTemplatesKit();
     load = new LoadKit(t.database.migrator);
+    members = new MembersKit(t.database.migrator, await load.classes.account());
   });
 
   afterAll(async () => {
@@ -374,6 +377,7 @@ describe('the readiness of a draft, steps 1 to 5', () => {
       ready: false,
       rows: 1,
       problemRows: [],
+      warningRows: [],
       leftRows: 1,
       classesOver: [],
       tutorPinClashes: [],
@@ -459,6 +463,60 @@ describe('the readiness of a draft, steps 1 to 5', () => {
     );
     expect(totals.classes).toEqual([
       expect.objectContaining({ id: s.classId, lessons: 16, lessonSlots: 15 }),
+    ]);
+  });
+
+  /**
+   * Task 11.58 (`06`, builder step 2: "Students not placed in a group of a
+   * block are listed as a warning and do not hold the step"): beside the
+   * class row, a split of a second subject with one group, and a student of
+   * the class in no group of it.
+   */
+  async function unplacedScene() {
+    const s = await scene();
+    const split = await load.classes.subject({ grades: [7] });
+    const group = await load.classes.group(s.branch, s.year, split, [s.classId]);
+    const teacher = (await load.teacher(s.branch, { subjects: [{ subject: split, grades: [7] }] }))
+      .staffId;
+    await hours(s.branch, teacher, '2026-09-01', [1, 2, 3, 4, 5]);
+    const groupRow = await load.row({
+      branch_id: s.branch,
+      version_id: s.version,
+      group_id: group,
+      subject_id: split,
+      teacher_id: teacher,
+      lessons_per_week: 1,
+    });
+    const student = await members.student(s.branch);
+    await members.member({
+      branch: s.branch,
+      classId: s.classId,
+      studentId: student,
+      from: '2026-09-01',
+    });
+    return { ...s, split, group, groupRow, groupTeacher: teacher, student };
+  }
+
+  it('keeps step 2 ready with a student not placed, and lists the row as a warning', async () => {
+    const s = await unplacedScene();
+    const found = await readiness(s.branch, s.version);
+    expect(found.load).toMatchObject({ ready: true, problemRows: [] });
+    expect(found.load.warningRows.map((row) => [row.id, row.unplaced, row.problems])).toEqual([
+      [s.groupRow, 1, ['load_group_gaps']],
+    ]);
+  });
+
+  // Review correction 2 of the plan: a row with a real problem and the warning.
+  it('names only the real problem of a row that also has students not placed', async () => {
+    const s = await unplacedScene();
+    await load.status(s.groupTeacher, 'inactive', TOMORROW);
+    const found = await readiness(s.branch, s.version);
+    expect(found.load.ready).toBe(false);
+    expect(found.load.problemRows.map((row) => [row.id, row.problems])).toEqual([
+      [s.groupRow, ['load_teacher_status']],
+    ]);
+    expect(found.load.warningRows.map((row) => [row.id, row.problems])).toEqual([
+      [s.groupRow, ['load_teacher_status', 'load_group_gaps']],
     ]);
   });
 
@@ -823,6 +881,22 @@ describe('the readiness of a draft, steps 1 to 5', () => {
       // Permission review, should-fix 1: the gate locks a draft, so a published version is refused.
       await load.setVersion(s.version, 'published');
       await expect(gate()).rejects.toMatchObject({ code: 'version_not_draft' });
+    });
+
+    // Task 11.58: students not placed never keep a draft from generation.
+    it('lets a draft with a student not placed through the gate of generation', async () => {
+      const s = await unplacedScene();
+      const gate = () =>
+        t.app
+          .get(Transactions)
+          .run([s.branch], (transaction) =>
+            t.app.get(Timetable).requireReady(transaction, s.branch, s.version),
+          );
+      await confirm(s.branch, s.version);
+      const ready = readinessOf(await confirmWeights(s.branch, s.version, DEFAULTS));
+      expect(ready.load.warningRows.map((row) => row.id)).toEqual([s.groupRow]);
+      expect(ready.ready).toBe(true);
+      await expect(gate()).resolves.toBeUndefined();
     });
 
     it("answers 404 for another branch's version and an unknown one, changing nothing, and 403 to the Principal and a Teacher", async () => {
