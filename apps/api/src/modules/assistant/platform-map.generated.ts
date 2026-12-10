@@ -17005,8 +17005,8 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "id": "features/journal/tutor-comments.tsx#button:home.tutorComments.resolve",
    "kind": "button",
    "label": {
-    "uz": "Hal qilindi",
-    "ru": "Решено",
+    "uz": "Hal qilish",
+    "ru": "Решить",
     "en": "Resolve"
    },
    "pages": [
