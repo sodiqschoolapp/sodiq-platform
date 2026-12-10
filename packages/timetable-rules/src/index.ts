@@ -65,6 +65,7 @@ export {
   type TwoGradeDay,
 } from './two-grades.js';
 export {
+  heldProblems,
   LISTED_PROBLEMS,
   LOAD_PROBLEM_ORDER,
   loadRowProblems,
@@ -73,6 +74,7 @@ export {
   isTutorRow,
   TEACHER_PROBLEMS,
   teacherProblems,
+  WARNING_PROBLEMS,
   type LoadProblem,
   type LoadRowFacts,
   type LoadSubject,

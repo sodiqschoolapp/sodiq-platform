@@ -5,7 +5,7 @@
  * start date and today, availability from the entry in force on that date)
  * and passes them in; nothing here reads a clock or a table.
  */
-import { ROOM_PROBLEMS, type LoadProblem } from './load.js';
+import { ROOM_PROBLEMS, heldProblems, type LoadProblem } from './load.js';
 import type { PinProblem } from './pins.js';
 import { PREFERENCES, type Preference, type Weights } from './preferences.js';
 import type { RuleResult } from './rules.js';
@@ -101,9 +101,12 @@ export interface LoadReadiness {
   readonly classesOver: string[];
 }
 
-/** Step 2 problems: every problem of a row but those step 4 reports (decision 7). */
+/**
+ * Step 2 problems: every problem of a row but those step 4 reports (decision
+ * 7) and the warnings (task 11.58: students not placed never hold the step).
+ */
 const stepTwoProblems = (problems: readonly LoadProblem[]): LoadProblem[] =>
-  problems.filter((problem) => !ROOM_PROBLEMS.includes(problem));
+  heldProblems(problems).filter((problem) => !ROOM_PROBLEMS.includes(problem));
 
 /**
  * Step 2: "The weekly lessons of every class fit into the week's lesson

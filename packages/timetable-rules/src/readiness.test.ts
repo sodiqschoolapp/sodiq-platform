@@ -8,6 +8,7 @@ import {
   templatesReadiness,
   type TemplateCell,
 } from './readiness.js';
+import { WARNING_PROBLEMS, heldProblems } from './load.js';
 
 // Task 5.3a (pull request #127): the "ready when" checks of steps 1 to 4 of
 // the draft builder (06, Building a timetable).
@@ -145,7 +146,6 @@ describe('loadReadiness (step 2)', () => {
     'load_teacher_subject',
     'load_no_tutor',
     'load_tutor_row_teacher',
-    'load_group_gaps',
     'load_block_lessons',
   ] as const)('is not ready with a row with %s', (problem) => {
     expect(
@@ -158,6 +158,37 @@ describe('loadReadiness (step 2)', () => {
         classes: fits,
       }),
     ).toMatchObject({ ready: false, rows: ['r2'] });
+  });
+
+  // Task 11.58 (06, builder step 2: "Students not placed in a group of a
+  // block are listed as a warning and do not hold the step"). The case that
+  // held the step with load_group_gaps changed with the requirement.
+  it('is ready with a row whose only problem is students not placed', () => {
+    expect(
+      loadReadiness({
+        rows: [{ id: 'r1', problems: ['load_group_gaps'] }],
+        leftRows: 0,
+        classes: fits,
+      }),
+    ).toEqual({ ready: true, empty: false, rows: [], leftRows: 0, classesOver: [] });
+  });
+
+  it('is not ready with a row holding students not placed and a real problem', () => {
+    expect(
+      loadReadiness({
+        rows: [{ id: 'r1', problems: ['load_teacher_subject', 'load_group_gaps'] }],
+        leftRows: 0,
+        classes: fits,
+      }),
+    ).toMatchObject({ ready: false, rows: ['r1'] });
+  });
+
+  it('names the warning problems apart from the problems that hold the step', () => {
+    expect(WARNING_PROBLEMS).toEqual(['load_group_gaps']);
+    expect(heldProblems(['load_teacher_subject', 'load_group_gaps'])).toEqual([
+      'load_teacher_subject',
+    ]);
+    expect(heldProblems(['load_group_gaps'])).toEqual([]);
   });
 
   it('leaves the room problems to step 4', () => {
