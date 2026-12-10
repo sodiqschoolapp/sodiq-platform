@@ -202,6 +202,29 @@ describe('reasons of absence in the database', () => {
           .where('id', '=', old)
           .execute(),
       );
+    // A merge moves the reason to the record that stays and keeps its empty text.
+    const kept = await pupil(north);
+    const merged = await refusal(
+      transactions.run([north], async (transaction) => {
+        await sql`
+          insert into student_merges (
+            branch_id, kept_id, merged_id, merged_branch_id, kept_uid, merged_uid, merged_uids,
+            merged_record, left_rows, reason, merged_by, merged_at
+          )
+          select ${north}::uuid, k.id, m.id, ${north}::uuid, k.uid, m.uid, array[m.uid],
+            '{}'::jsonb, '{}'::jsonb, 'Created twice', ${account}::uuid, ${NOW}::timestamptz
+          from students k, students m where k.id = ${kept}::uuid and m.id = ${student}::uuid
+        `.execute(transaction);
+        await transaction
+          .updateTable('student_absence_reasons')
+          .set({ student_id: kept })
+          .where('id', '=', old)
+          .execute();
+        // Rolled back: the merge row is not the subject.
+        throw new Error('rolled back');
+      }),
+    );
+    expect(merged.message).toBe('rolled back');
     // A change that touches neither the category nor the text keeps the empty text: a file's
     // name, and the same category and text written again.
     await change({ file_key: 'absences/old', file_type: 'application/pdf', file_name: 'note.pdf' });

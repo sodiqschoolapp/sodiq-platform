@@ -318,11 +318,7 @@ function JournalItem({ comment }: { comment: StudentJournalComment }) {
       {/* Task 11.59: a comment for the tutor, open or with its resolution. */}
       {comment.visibility === 'tutor' && (
         <p
-          className={
-            comment.resolution === null
-              ? 'justify-self-start rounded-md bg-warning-bg px-2 py-1 text-warning'
-              : ''
-          }
+          className={comment.resolution === null ? 'font-semibold' : ''}
           data-tutor-state={comment.resolution === null ? 'open' : 'resolved'}
         >
           {comment.resolution === null

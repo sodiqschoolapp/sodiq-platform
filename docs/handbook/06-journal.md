@@ -331,7 +331,7 @@ The Tutor's and the Class teacher's home shows, under today's list, **Absences w
 
 1. In the journal, open a student's comment (on a mark, a score or the note for the lesson), write the text and choose **For the tutor** under **Who sees it**.
 2. The Tutor's home shows **Comments for the tutor** (**Tyutor uchun izohlar**): each open comment with the student, the subject, the lesson's date, the teacher and the text, oldest first.
-3. The Tutor presses **Resolve** (**Hal qilindi**), writes what was done (required, at most 500 characters) and presses **Resolve** again. The comment leaves the list.
+3. The Tutor presses **Resolve** (**Hal qilish**), writes what was done (required, at most 500 characters) and presses **Resolve** again. The comment leaves the list.
 
 **Rules.**
 

@@ -23,6 +23,7 @@ import {
   gradeOf,
   ownRoleOf,
 } from '../../testing/own-class-cases.js';
+import { closeQuarter } from '../../testing/closing-kit.js';
 import { publishedScene } from '../../testing/published-scene.js';
 
 /** Monday 26 October 2026, 10:00 in Tashkent. */
@@ -475,6 +476,113 @@ describe('the comments for the tutor', () => {
     expect(await t.entries('journal.comment_resolve', s.oldest)).toEqual([]);
   });
 
+  it('waits for a change of the comment by its writer, then refuses the version read as changed', async () => {
+    const s = await scene();
+    const tutor = await tutorOf(s.branch, s.classId);
+    const response = await as(s.branch, tutor, [], async ({ post }) => {
+      let pending: Promise<Response> | undefined;
+      await t.database.migrator.transaction().execute(async (transaction) => {
+        await sql`select set_config('app.now', ${MOMENT}, true)`.execute(transaction);
+        // The writer's change of the text, held open: a new version (0120).
+        await transaction
+          .updateTable('journal_comments')
+          .set({
+            body: 'Did not bring the textbook, twice',
+            changed_by: s.writer.account.id,
+            changed_how: 'entry',
+          })
+          .where('id', '=', s.oldest)
+          .execute();
+        const pid = (
+          await sql<{ pid: number }>`select pg_backend_pid() as pid`.execute(transaction)
+        ).rows[0]?.pid;
+        pending = new Promise<Response>((resolve, reject) => {
+          post(resolvePath(s.oldest), { version: 1, note: 'Spoke to him' }).then(resolve, reject);
+        });
+        for (let tries = 0; ; tries += 1) {
+          const waiting = await sql<{ pid: number }>`
+            select a.pid from pg_stat_activity a
+            where a.datname = current_database() and ${pid}::int = any(pg_blocking_pids(a.pid))
+          `.execute(t.database.migrator);
+          if (waiting.rows.length > 0) break;
+          if (tries > 400) throw new Error('The route never waited for the held change.');
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+      });
+      if (pending === undefined) throw new Error('The route was not called.');
+      return pending;
+    });
+    expect([response.status, codeOf(response)]).toEqual([409, 'tutor_comment_changed']);
+    expect(
+      await t.database.migrator
+        .selectFrom('journal_comment_resolutions')
+        .select('id')
+        .where('comment_id', '=', s.oldest)
+        .execute(),
+    ).toEqual([]);
+  });
+
+  it('gives the comment to the Tutor of the class the student is in today, and to none once the student left', async () => {
+    const s = await scene();
+    const tutor = await tutorOf(s.branch, s.classId);
+    const otherTutor = await tutorOf(s.branch, s.otherClass);
+    // Dilshod: in class A until 20 October, in class B from then; a comment for the tutor at
+    // class A's lesson of 12 October. Elyor: in class A until 20 October, then out of the school.
+    const members = new MembersKit(t.database.migrator, await load.classes.account());
+    const pupil = async (last: string) => {
+      const id = await members.student(s.branch, { startsOn: '2026-09-01', grade: 7 });
+      await t.database.migrator
+        .updateTable('students')
+        .set({ first_name: 'Sardor', last_name: last })
+        .where('id', '=', id)
+        .execute();
+      await members.member({
+        branch: s.branch,
+        classId: s.classId,
+        studentId: id,
+        from: '2026-09-01',
+        until: '2026-10-20',
+        ownUntil: '2026-10-20',
+      });
+      return id;
+    };
+    const dilshod = await pupil('Davletov');
+    const elyor = await pupil('Ergashev');
+    await members.member({
+      branch: s.branch,
+      classId: s.otherClass,
+      studentId: dilshod,
+      from: '2026-10-20',
+    });
+    const moved = await comment(s, {
+      studentId: dilshod,
+      lessonId: s.first,
+      at: '2026-10-12T09:20:00+05:00',
+      by: s.writer.account.id,
+    });
+    const left = await comment(s, {
+      studentId: elyor,
+      lessonId: s.first,
+      at: '2026-10-12T09:21:00+05:00',
+      by: s.writer.account.id,
+    });
+    await as(s.branch, tutor, [], async ({ get, post }) => {
+      const ids = readList(await get(LIST)).comments.map((one) => one.id);
+      expect(ids).not.toContain(moved);
+      expect(ids).not.toContain(left);
+      for (const id of [moved, left]) {
+        const refused = await post(resolvePath(id), { version: 1, note: 'Spoke to him' });
+        expect([refused.status, codeOf(refused)], id).toEqual([403, 'tutor_comment_scope']);
+      }
+    });
+    await as(s.branch, otherTutor, [], async ({ get, post }) => {
+      const listed = readList(await get(LIST)).comments;
+      expect(listed.map((one) => one.id)).toEqual([moved, s.gulnoras]);
+      expect(listed.find((one) => one.id === moved)?.class.id).toBe(s.otherClass);
+      readResolved(await post(resolvePath(moved), { version: 1, note: 'Welcomed him' }));
+    });
+  });
+
   it('lets an acting Tutor resolve while the row lasts', async () => {
     const s = await scene();
     const acting = await tutorOf(s.branch, s.classId, 'acting');
@@ -627,11 +735,56 @@ describe('the comments for the tutor', () => {
     await as(s.branch, tutor, [], async ({ get }) => {
       expect(readList(await get(LIST)).comments.map((one) => one.id)).not.toContain(written19.id);
     });
+    await as(
+      s.branch,
+      s.writer,
+      [],
+      async ({ put }) => {
+        expect(
+          (await save(put, 'Copied the homework twice', 'tutor', changed.version + 1)).status,
+        ).toBe(200);
+      },
+      '2026-10-19T12:30:00+05:00',
+    );
+    await as(s.branch, tutor, [], async ({ get }) => {
+      const back = readList(await get(LIST)).comments.find((one) => one.id === written19.id);
+      expect(back).toMatchObject({ version: changed.version + 2, resolution: null });
+    });
   });
 
-  it('resolves long after the lesson, whatever its edit period', async () => {
+  it('resolves long after the lesson, in a closed quarter, whatever its edit period', async () => {
     const s = await scene();
     const tutor = await tutorOf(s.branch, s.classId);
+    // The quarter of the lesson closed: every entry of its journals is read only (`07`).
+    const quarter = await t.database.migrator
+      .selectFrom('quarters')
+      .select('id')
+      .where('branch_id', '=', s.branch)
+      .where('start_date', '<=', '2026-10-12')
+      .where('end_date', '>=', '2026-10-12')
+      .executeTakeFirstOrThrow();
+    await closeQuarter(t.database, {
+      branchId: s.branch,
+      quarterId: quarter.id,
+      accountId: tutor.account.id,
+      at: '2026-11-05T18:00:00+05:00',
+    });
+    await as(
+      s.branch,
+      s.writer,
+      [{ role: 'teacher', branchId: s.branch }],
+      async ({ put }) => {
+        // The writer can no longer change the comment: the quarter is closed.
+        const refused = await put('/api/journal/comments', {
+          on: { target: 'note', lessonId: s.first, studentId: s.anvar },
+          body: 'Changed',
+          visibility: 'tutor',
+          version: 1,
+        });
+        expect(refused.status).toBe(409);
+      },
+      '2027-03-01T10:00:00+05:00',
+    );
     await as(
       s.branch,
       tutor,
@@ -725,7 +878,7 @@ describe('the comments for the tutor', () => {
       }
     });
 
-    it('shows a branch its own resolutions only, grants no change and no delete, and goes with its comment', async () => {
+    it('shows a branch its own resolutions only, grants no change and no delete, and goes into a forced delete’s store and back with its comment', async () => {
       const s = await scene();
       const elsewhere = await scene();
       const by = s.writer.account.id;
@@ -769,26 +922,49 @@ describe('the comments for the tutor', () => {
         t.clock.set(START);
       }
       // The Super Admin's forced delete of the lesson removes the comment, and its resolution
-      // with it (`06`, Protection).
+      // with it, into the store (`06`, Protection); the restore puts both back, the resolution with
+      // the moment it was written (`07`: "A resolution cannot be taken back"; 0215).
       const admin = await superAdminOf(s.branch);
-      await as(s.branch, admin, [], async () => {
-        const removed = await request(t.kit.server)
-          .post(`/api/timetable/lessons/${s.first}/forced-delete`)
+      const send = (path: string, body: object) =>
+        request(t.kit.server)
+          .post(path)
           .set('Cookie', admin.cookie)
           .set(BRANCH_HEADER, s.branch)
           .set('Idempotency-Key', randomUUID())
-          .send({ reason: 'Entered twice' });
+          .send(body);
+      const storeId = await as(s.branch, admin, [], async () => {
+        const removed = await send(`/api/timetable/lessons/${s.first}/forced-delete`, {
+          reason: 'Entered twice',
+        });
         expect(removed.status, JSON.stringify(removed.body)).toBe(200);
+        return (removed.body as { id: string }).id;
       });
-      {
-        expect(
-          await t.database.migrator
-            .selectFrom('journal_comment_resolutions')
-            .select('id')
-            .where('id', '=', row.id)
-            .execute(),
-        ).toEqual([]);
-      }
+      const resolutionsNow = () =>
+        t.database.migrator
+          .selectFrom('journal_comment_resolutions')
+          .select(['id', 'comment_id', 'comment_version', 'note', 'resolved_at'])
+          .where('id', '=', row.id)
+          .execute();
+      expect(await resolutionsNow()).toEqual([]);
+      await as(
+        s.branch,
+        admin,
+        [],
+        async () => {
+          const restored = await send(`/api/forced-deletes/${storeId}/restore`, {});
+          expect(restored.status, JSON.stringify(restored.body)).toBe(200);
+        },
+        '2026-10-27T10:00:00+05:00',
+      );
+      expect(await resolutionsNow()).toEqual([
+        {
+          id: row.id,
+          comment_id: s.oldest,
+          comment_version: 1,
+          note: 'Done',
+          resolved_at: new Date(MOMENT),
+        },
+      ]);
     });
   });
 });

@@ -649,7 +649,7 @@ const MESSAGE: Record<ErrorCode, string> = {
   student_note_archived: 'The note is archived.',
   tutor_comment_scope:
     'Only the Tutor or Class teacher of the student’s class resolves this comment.',
-  tutor_comment_changed: 'The comment changed since it was read.',
+  tutor_comment_changed: 'The comment is not open for the tutor at the version read.',
   tutor_comment_resolved: 'The comment is resolved already.',
   absence_not_member: 'The student was in no class of the branch on that date.',
   student_merge_absence_reasons: 'Both records have a reason of absence for the same date.',

@@ -1026,7 +1026,7 @@ export const ERROR_CODES = [
   'student_note_archived',
   /** Only the Tutor or Class teacher of the student's class today resolves a comment for the tutor (task 11.59; `07`, Entering data, Comments). */
   'tutor_comment_scope',
-  /** The comment changed since it was read: its writer changed its text or choice, or cleared it (task 11.59). */
+  /** The comment is not open for the tutor at the version read: its writer changed its text or choice, cleared it, or never wrote it for the tutor (task 11.59). */
   'tutor_comment_changed',
   /** The comment is resolved already at this version (task 11.59: "A resolution cannot be taken back"). */
   'tutor_comment_resolved',

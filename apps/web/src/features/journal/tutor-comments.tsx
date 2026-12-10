@@ -242,7 +242,7 @@ function ResolveDialog({
             void send(event);
           }}
         >
-          <blockquote className="border-l-4 border-border pl-3 break-words whitespace-pre-line">
+          <blockquote className="rounded-md bg-muted px-3 py-2 break-words whitespace-pre-line">
             {comment.body}
           </blockquote>
           <TextAreaField

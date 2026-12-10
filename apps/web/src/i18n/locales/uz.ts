@@ -996,7 +996,7 @@ export const uz: Texts<'one' | 'other'> = {
     tutor_comment_scope:
       'Bu izohni faqat oʻquvchi sinfining tyutori yoki sinf rahbari hal qiladi. Oʻz sinfingiz oʻquvchisini tanlang.',
     tutor_comment_changed:
-      'Oʻqituvchi bu izohni hozirgina oʻzgartirdi yoki oʻchirdi. Uni qayta oʻqing, soʻng hal qiling.',
+      'Bu izoh siz oʻqiganingizdek tyutor uchun ochiq emas: oʻqituvchi uni oʻzgartirdi, oʻchirdi yoki tyutor uchun yozmagan. Uni qayta oʻqing.',
     tutor_comment_resolved:
       'Bu izoh allaqachon hal qilingan. Hal qilinganini bekor qilib boʻlmaydi.',
     absence_not_member:
@@ -5301,7 +5301,7 @@ export const uz: Texts<'one' | 'other'> = {
       title: 'Tyutor uchun izohlar',
       count_one: '{{count}} ta ochiq · eng eskisi birinchi',
       count_other: '{{count}} ta ochiq · eng eskisi birinchi',
-      resolve: 'Hal qilindi',
+      resolve: 'Hal qilish',
       resolveOf: '{{name}} haqidagi izohni hal qilish',
       dialogTitle: '{{name}} haqidagi izoh',
       note: 'Nima qilindi',

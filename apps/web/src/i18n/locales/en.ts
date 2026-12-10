@@ -979,7 +979,7 @@ export const en = {
     tutor_comment_scope:
       'Only the Tutor or Class teacher of the student’s class resolves this comment. Choose a student of your own class.',
     tutor_comment_changed:
-      'The teacher changed or cleared this comment a moment ago. Read it again, then resolve it.',
+      'This comment is not open for the tutor as you read it: the teacher changed it, cleared it or did not write it for the tutor. Read it again.',
     tutor_comment_resolved: 'This comment is resolved already. A resolution cannot be taken back.',
     absence_not_member:
       'The student was not in a class of this branch on that date. Check the date.',

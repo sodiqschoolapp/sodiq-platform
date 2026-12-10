@@ -77,12 +77,13 @@ Built in the owner's session (branch `claude/laughing-bohr-y4euti`), from the ow
 | A forced delete of the lesson removes its comments' resolutions with them; a restore brings the comment back open. | The comment goes with the lesson (`06`, Protection); the kept store holds no resolution. |
 | The student's class "today" decides the Tutor: after a move the comment goes to the new class's Tutor; a student with no class today (left) is in no list. | `07`: "the class the student is in today". |
 | No notification for a new comment for the tutor. | The owner chose the home list, not the notification. |
+| A comment for the tutor stays in the branch of its lesson: after the student moves to another branch, no Tutor of either branch lists or resolves it (the new branch's Tutor never reads the old branch's journals). | Every row belongs to its branch and a query never returns another branch's rows (`CLAUDE.md`); `07` names the class the student is in today and says nothing of branches. |
 | A Tutor who also teaches the class may resolve a comment for the tutor that they wrote themselves. | `07` names who resolves, not who may not; a resolution is the Tutor's own record that the matter was acted on, not the decision of a request (`refuseOwnRequest` is for requests). |
 | **Look first.** The resolution (who, when, the note) is in the journal's answers that integration keys read (the grid, the comment's save), as for every other reader of the comment. | `07`: "shown to everyone who reads the comment, its writer included"; a key reads the journal as its person does, and the note is about the work with the student, not the student's record. |
 | Notes on a student keep "staff only" and "visible to parents" only. | The owner asked for a third type of comment written by teachers in the journals; notes are written by the Head Tutor and the leaders. |
 | The assistant lists the open comments for the tutor and may resolve one as a change the person confirms. | Every route a role holds has an assistant line (`assistant-routes.test.ts`; `02`, Assistant: "what the person may do"). |
 | The required text of a reason of absence is a trigger, not a constraint: a reason saved before without a text keeps it through a change of its file or a merge, and is refused only when its category or text is next changed. | `edge/journal` (approved wording); a constraint would refuse the stored rows on any update. |
-| The Uzbek texts: "Tyutor uchun" (the choice), "Tyutor uchun izohlar" (the home), "Hal qilindi" (the button), "Nima qilindi" (the note), "Boshqa" (the category). | The words the existing Uzbek texts use for the Tutor. |
+| The Uzbek texts: "Tyutor uchun" (the choice), "Tyutor uchun izohlar" (the home), "Hal qilish" (the button; Russian "Решить"), "Nima qilindi" (the note), "Boshqa" (the category). | The words the existing Uzbek texts use for the Tutor. |
 
 ## 10 December 2026: students not placed in a group, a warning (task 11.58)
 
