@@ -104,6 +104,7 @@ import {
   type SubstitutionsAudit,
 } from './substitutions-kept.js';
 import type { ExamAudit } from './calendar-exams.js';
+import { withStudentNames } from './unplaced-preview.js';
 import { impactOf, type Impact } from './impact.js';
 import { syncJournals } from './journals.js';
 import { markFilled, markPublished, outOfDateColumn } from './out-of-date.js';
@@ -490,19 +491,21 @@ export function detailOf(refusal: PublishRefusal): ErrorDetail {
             ? `pattern.${refusal.result.rule}`
             : refusal.code === 'transition_unacknowledged'
               ? 'transition'
-              : refusal.code.startsWith('day_')
-                ? refusal.key === undefined
-                  ? 'dayChanges'
-                  : refusal.blockId === undefined
-                    ? `dayChanges.${refusal.key}`
-                    : `dayChanges.${refusal.key}.blocks.${refusal.blockId}.${refusal.blockDate ?? ''}`
-                : refusal.code.startsWith('chain_') || refusal.code === 'version_later_published'
-                  ? 'chain'
-                  : refusal.code === 'date_blocked' && refusal.result?.date !== undefined
-                    ? `dates.${refusal.result.date}.${refusal.result.rule}`
-                    : refusal.code.startsWith('version_start')
-                      ? 'startsOn'
-                      : '';
+              : refusal.code === 'unplaced_unacknowledged'
+                ? 'unplaced'
+                : refusal.code.startsWith('day_')
+                  ? refusal.key === undefined
+                    ? 'dayChanges'
+                    : refusal.blockId === undefined
+                      ? `dayChanges.${refusal.key}`
+                      : `dayChanges.${refusal.key}.blocks.${refusal.blockId}.${refusal.blockDate ?? ''}`
+                  : refusal.code.startsWith('chain_') || refusal.code === 'version_later_published'
+                    ? 'chain'
+                    : refusal.code === 'date_blocked' && refusal.result?.date !== undefined
+                      ? `dates.${refusal.result.date}.${refusal.result.rule}`
+                      : refusal.code.startsWith('version_start')
+                        ? 'startsOn'
+                        : '';
   return {
     path,
     code: refusal.code,
@@ -573,7 +576,19 @@ export class TimetablePublish {
         warnings: findings.warnings,
         cancelledLessons: findings.cancelledLessons,
         needsTeacher: findings.needsTeacher,
-        impact: findings.impact?.answer ?? null,
+        // Task 11.58: the names of the students not placed the reader may read.
+        impact:
+          findings.impact === null
+            ? null
+            : {
+                ...findings.impact.answer,
+                unplaced: await withStudentNames(
+                  transaction,
+                  access,
+                  at.today,
+                  findings.impact.answer.unplaced,
+                ),
+              },
         shortenedDays: findings.shortenedDays,
         unusedKeeps: findings.unusedKeeps,
         chain: findings.chain,
@@ -1211,6 +1226,24 @@ export class TimetablePublish {
             transition: {
               weekStart: findings.impact.answer.transition?.weekStart ?? null,
               acknowledged: findings.impact.acknowledged.map((row) => ({ ...row })),
+            },
+          }),
+      // Task 11.58: the students not placed that the publish acknowledged, by
+      // set, ids and dates only.
+      ...(findings.impact?.answer.unplaced == null
+        ? {}
+        : {
+            unplaced: {
+              key: findings.impact.answer.unplaced.key,
+              acknowledged: findings.impact.answer.unplaced.sets.map((set) => ({
+                subjectId: set.subjectId,
+                classIds: [...set.classIds],
+                students: set.students.map((one) => ({
+                  id: one.id,
+                  classId: one.classId,
+                  ranges: one.ranges.map((range) => ({ ...range })),
+                })),
+              })),
             },
           }),
     };
@@ -1861,6 +1894,9 @@ export class TimetablePublish {
               },
             ],
       ),
+      // Task 11.58: a publish lists the students not placed; a vacancy fill
+      // and a carried change neither list nor ask them (`06`, Rules: Warning).
+      { unplaced: options.carry === undefined && options.vacancyFillOf === undefined },
     );
     return {
       refusals,
@@ -2009,6 +2045,13 @@ function refuseUnshown(findings: Findings, input: PublishBody): string | null {
   const transitionKey = findings.impact?.answer.transition?.key ?? null;
   if (transitionKey !== null && input.transitionKey !== transitionKey) {
     findings.refusals.push({ code: 'transition_unacknowledged' });
+  }
+  // Task 11.58 (`06`, Impact preview: "the person publishing acknowledges
+  // this warning"): the students not placed are published only with the key
+  // of what was shown.
+  const unplacedKey = findings.impact?.answer.unplaced?.key ?? null;
+  if (unplacedKey !== null && input.unplacedKey !== unplacedKey) {
+    findings.refusals.push({ code: 'unplaced_unacknowledged' });
   }
   // Task 5.6a-5a: the one-day changes as shown, and a choice for each
   // "needs a decision" item (edge/timetable, Versions and drafts: "Publish
