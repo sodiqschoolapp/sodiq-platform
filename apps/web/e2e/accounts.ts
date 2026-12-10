@@ -81,6 +81,7 @@ export type AccountKey =
   | 'draftGridMixed'
   | 'draftGridPair'
   | 'draftPublish'
+  | 'unplacedPublish'
   | 'buildWalk'
   | 'dayChanges'
   | 'exams'

@@ -93,7 +93,27 @@ In a sport lesson the boys and the girls of a class have two lessons at the same
 - A pairing is made of halves drawn from the same class, or the same pair of classes. A half of 7 Sydney + 8 Columbia never pairs with a half of 7 Sydney alone.
 - A student's sex cannot be corrected while they are in a group for one sex from today on: move them to another group first. A group cannot be set to one sex while a student of the other sex is in it from today on.
 
-## Teacher absences
+## Students not placed in a group
+
+<!-- Sources: spec 06 (Building a timetable, step 2; Rules, the Warning row; How surprises are prevented, Impact preview), edge/timetable (Structure), spec 05 (Group sets), docs/spec-changes.md (10 December 2026); task 11.58 -->
+
+**What it is.** A student of a split's or a group's classes who is in none of its groups, and has no full exemption covering the subject, is not placed. The student has no lesson of that subject at that time. This is a warning: it never stops the teaching load step, generating, publishing, a vacancy fill or a change carried into later versions.
+
+**Who sees it.** Whoever sees the teaching load and the publish preview: the Super Admin, the Academic Vice Principal and the Principal. Publishing is for the Super Admin and the Academic Vice Principal.
+
+**How to do it**
+
+1. The teaching load and step 2 of the builder show the row with "2 students not placed" in the warning colour. The step stays ready.
+2. In step 8, **Publish**, the preview lists the students not placed by group set ("Mathematics · 7 Oxford, 7 Princeton"): each student, the class, and the lesson dates the student misses.
+3. Tick **I know these students are not placed in a group**, then press **Publish**.
+
+**Rules and limits**
+
+- The tick belongs to the list shown. If the list changes before you publish (a student joins a class, or is placed), the publish is refused and the preview asks for the tick again.
+- The publish's entry in the audit log keeps the students acknowledged and their dates.
+- A vacancy fill and a change carried into later versions neither list the students nor ask the tick.
+- Place the students on the page of their group set (see [Classes and groups](04-classes-and-groups.md)); their result for a quarter without lessons is decided at closing.
+
 
 <!-- Sources: spec 06 (Teachers who work in several branches, Absence; How surprises are prevented), edge/timetable (After publishing: "A teacher is ill for weeks", "The lesson time passes and nobody was assigned"; Versions and drafts), edge/00-definitions (Held lesson); task 5.7a-1, decisions 1 to 13 and plan review corrections 1 and 2 -->
 
