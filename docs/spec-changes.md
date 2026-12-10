@@ -2,6 +2,16 @@
 
 The spec in `docs/spec/` was taken from the full spec document on 3 October 2026 (revision 88). Every later change to a spec file is listed here, newest first, with the date, what changed, why, and the files touched. Changes are made only with the `/spec-change` skill and the owner's approval.
 
+## 10 December 2026: students not placed in a group no longer block a timetable
+
+- What changed:
+  - **A block** (`edge/timetable`, Structure): no longer "valid when every student of its classes is in exactly one of its lessons". No student is in more than one of its lessons; a student of its classes in none of them and with no full exemption covering the subject is not placed (`05`, Group sets), has no lesson at that time, and is a warning, never a reason to block generating or publishing. The mixed-block row says the same ("except a student not placed").
+  - **`06`, the builder's step 2**: students not placed are listed as a warning and do not hold the step.
+  - **`06`, Rules**: a new Warning row: a student of a block's classes in none of its groups, with no full exemption covering the subject, is listed on the teaching load step and in the impact preview, and never blocks generating, publishing or filling a vacancy.
+  - **`06`, Impact preview**: it lists, by group set, the students of the version's blocks not placed on a date of the version, with the dates; the person publishing acknowledges the warning, and publishing never waits for them to be placed.
+- Why: the owner, 10 December 2026, in chat, while adding 11 Princeton Plus to the 11th grade mathematics block in Istirohat before the students' groups were decided: "we should be able to publish a timetable although we have unplaced students". Until then one student not placed anywhere in a branch held back every publish, generation and vacancy fill of that branch. A quarter of a student not placed is already decided at closing (`07`, Quarter result, task 11.29). The wording approved in chat the same day.
+- Files: `docs/spec/edge-cases/timetable.md`, `docs/spec/06-timetable.md`.
+
 ## 7 December 2026: "Not in this group" from the journal and the Roster reports page; the share filled on Journal discipline
 
 - What changed:
