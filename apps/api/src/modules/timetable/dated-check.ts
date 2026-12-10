@@ -1,3 +1,4 @@
+import { notPlacedReader } from './not-placed.js';
 import {
   addDays,
   checkTeacherTime,
@@ -135,8 +136,17 @@ export async function datedCheck(
   const { data } = model;
   const branchId = data.branchId;
   const lastDate = data.versionEnd;
-  const { dated, begins, classOn, studentsOn, dayOfDate, branch, cancelledTeacher, alongsideOn } =
-    await datedLessonsOf(transaction, state, startsOn, lastDate);
+  const {
+    dated,
+    begins,
+    classOn,
+    notPlacedOn,
+    studentsOn,
+    dayOfDate,
+    branch,
+    cancelledTeacher,
+    alongsideOn,
+  } = await datedLessonsOf(transaction, state, startsOn, lastDate);
   const { outOn, teachersOn } = await teacherStatesOf(transaction, data.teachers, branchId);
   // Every other branch's claims of the teachers, on the branch's dates and minutes.
   const { elsewhere, fixedBranches } = await claimsElsewhere(transaction, {
@@ -166,6 +176,7 @@ export async function datedCheck(
     mode: 'dated',
     teachers: teachersOn(date),
     classStudents: (classId) => classOn(classId, date),
+    notPlaced: (subjectId) => notPlacedOn(subjectId, date),
     dayOf: (_branch, grade) => dayOfDate(grade, date).engine,
     // Task 5.5b-1 (From 5.4c-3b): the rows, so that `checkBlocks` knows
     // one block of the load and a pairing by date too.
@@ -347,6 +358,8 @@ export async function datedLessonsOf(
   const kindOf = new Map(data.units.map((unit) => [unit.id, unit.kind]));
   const studentsOn = (unitId: string, date: string) =>
     kindOf.get(unitId) === 'group' ? groupOn(unitId, date) : classOn(unitId, date);
+  // Task 11.58: the students not placed in a group of a subject on a date.
+  const notPlacedOn = await notPlacedReader(transaction, data, classOn, groupOn);
 
   const datedDays = new Map<string, { engine: EngineDay; dated: DatedDay }>();
   const dayOfDate = (grade: number, date: string) => {
@@ -506,6 +519,7 @@ export async function datedLessonsOf(
     dated,
     begins,
     classOn,
+    notPlacedOn,
     studentsOn,
     tutorOn,
     dayOfDate,

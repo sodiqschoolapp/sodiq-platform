@@ -130,7 +130,7 @@ export async function examCheck(
   });
   const { model } = state.pattern;
   const { data } = model;
-  const { begins, classOn, studentsOn, dayOfDate, branch } = dated;
+  const { begins, classOn, notPlacedOn, studentsOn, dayOfDate, branch } = dated;
   const minutesOf = (moment: Date) =>
     Math.round((moment.getTime() - begins(date).getTime()) / MINUTE);
   const units = new Map(data.units.map((unit) => [unit.id, unit]));
@@ -206,6 +206,8 @@ export async function examCheck(
     mode: 'dated',
     teachers: teachersOn(date),
     classStudents: (classId) => classOn(classId, date),
+    // Task 11.58: a student not placed is never a split_apart.
+    notPlaced: (subjectId) => notPlacedOn(subjectId, date),
     dayOf: (_branch, grade) => dayOfDate(grade, date).engine,
     otherDrafts: [],
   };

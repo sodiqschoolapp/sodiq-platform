@@ -102,6 +102,14 @@ export interface PatternFactsData {
     readonly classId: string;
     readonly studentIds: readonly string[];
   }[];
+  /**
+   * Task 11.58: by subject, the students not placed in a group of it on the
+   * day `classStudents` are read (`Facts.notPlaced`); left out: none.
+   */
+  readonly notPlaced?: readonly {
+    readonly subjectId: string;
+    readonly studentIds: readonly string[];
+  }[];
   /** What each grade of the units has on each weekday 1 to 7. */
   readonly days: readonly {
     readonly grade: number;
@@ -223,10 +231,15 @@ export function partnersIn(data: PatternFactsData, row: PatternRowData): string[
     .sort();
 }
 
+const NONE: ReadonlySet<string> = new Set();
+
 /** The engine's input of a draft's pattern from its data. */
 export function factsFromData(data: PatternFactsData): Facts {
   const days = new Map(data.days.map((one) => [`${one.grade}:${one.weekday}`, one.day]));
   const classStudents = new Map(data.classStudents.map((one) => [one.classId, one.studentIds]));
+  const notPlaced = new Map(
+    (data.notPlaced ?? []).map((one) => [one.subjectId, new Set(one.studentIds)] as const),
+  );
   const travel = new Map(
     data.travel.map((one) => [travelKey(one.branchA, one.branchB), one.minutes]),
   );
@@ -258,6 +271,7 @@ export function factsFromData(data: PatternFactsData): Facts {
       ]),
     ),
     classStudents: (classId) => classStudents.get(classId) ?? [],
+    notPlaced: (subjectId) => notPlaced.get(subjectId) ?? NONE,
     dayOf: (branchId, grade, day) => {
       if (branchId !== data.branchId) {
         throw new Error(`The pattern facts have no days of branch ${branchId}.`);

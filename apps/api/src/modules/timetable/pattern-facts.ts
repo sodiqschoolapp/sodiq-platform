@@ -1,4 +1,5 @@
 import { sql } from 'kysely';
+import { notPlacedReader } from './not-placed.js';
 import {
   blocksOfRows,
   elsewherePlacement,
@@ -381,7 +382,24 @@ export async function readPatternFacts(
     otherDrafts: draftRows.map((row) => elsewherePlacement(lessonOf(row), false)).sort(byId),
     branches: otherBranches,
   };
-  return patternFactsOf(data);
+  // Task 11.58: the students not placed in a group of each subject on
+  // `statusOn`, the day `classStudents` are read; never a `split_apart`.
+  const notPlacedOn = await notPlacedReader(
+    transaction,
+    data,
+    (classId) => classStudents.get(classId) ?? [],
+    (groupId) => groupStudents.get(groupId) ?? [],
+  );
+  const subjectIds = [
+    ...new Set(rows.filter((row) => row.group_id !== null).map((row) => row.subject_id)),
+  ].sort();
+  return patternFactsOf({
+    ...data,
+    notPlaced: subjectIds.map((subjectId) => ({
+      subjectId,
+      studentIds: [...notPlacedOn(subjectId, statusOn)].sort(),
+    })),
+  });
 }
 
 /** The facts of a pattern from its data. */

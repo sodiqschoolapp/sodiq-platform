@@ -488,6 +488,63 @@ describe('one place at a time', () => {
     });
   });
 
+  // Task 11.58 (edge/timetable, Structure: "A student of its classes who is
+  // in none of them and has no full exemption covering the subject is not
+  // placed (`05`, Group sets): the student has no lesson at that time, and
+  // this is a warning, never a reason to block generating or publishing").
+  describe('students not placed (task 11.58)', () => {
+    const half = place({
+      id: 'a',
+      classId: null,
+      groupId: '7m1',
+      classIds: ['7a', '7b'],
+      studentIds: ['s1', 's2', 's5'],
+      blockId: 'blk',
+    });
+
+    it('never refuses a block for the students not placed in a group of its subject', () => {
+      const results = checkTimetable(
+        [half],
+        facts({ notPlaced: (subject) => new Set(subject === 'math' ? ['s3', 's4', 's6'] : []) }),
+      );
+      expect(only(results, 'split_apart')).toEqual([]);
+    });
+
+    it('still refuses it for a student placed in another group of the subject', () => {
+      const results = checkTimetable(
+        [half],
+        facts({ notPlaced: (subject) => new Set(subject === 'math' ? ['s3', 's4'] : []) }),
+      );
+      expect(only(results, 'split_apart')[0]).toMatchObject({
+        severity: 'blocked',
+        lessonIds: ['a'],
+        detail: { students: 1 },
+      });
+    });
+
+    it('counts a student not placed in another subject only', () => {
+      const results = checkTimetable(
+        [half],
+        facts({ notPlaced: (subject) => new Set(subject === 'art' ? ['s3', 's4', 's6'] : []) }),
+      );
+      expect(only(results, 'split_apart')[0]).toMatchObject({ detail: { students: 3 } });
+    });
+
+    it('reads the students not placed on the day of the block', () => {
+      const days: string[] = [];
+      checkTimetable(
+        [half],
+        facts({
+          notPlaced: (_subject, day) => {
+            days.push(day);
+            return new Set();
+          },
+        }),
+      );
+      expect(new Set(days)).toEqual(new Set([half.day]));
+    });
+  });
+
   // Task 5.15, decision 2: a pattern block placed under the old rule may hold several whole blocks
   // of the load of one subject in one slot (06, Model, Parallel group lessons, changed 17 November
   // 2026); part of a block, two subjects or two slots stay split_apart.
