@@ -962,6 +962,20 @@ export const PERMISSIONS = freezeTable({
     tutor: ['view'],
   }),
   /**
+   * Comments for the tutor (task 11.59; `07`, Entering data, Comments; `08`, the Tutor row;
+   * approved by the owner in chat on 10 December 2026, stop-list item 5). `view`: the open ones of
+   * the Tutor's (and so the Class teacher's) own classes on the home; `edit`: their resolution, by
+   * the Tutor or Class teacher of the student's class today only (class-scoped, decided in the
+   * route). The Super Admin has both by the table's rule ("Everything every other role can do"),
+   * and the route resolves for an own-class assignment only, so the Super Admin, like the Head
+   * Tutor, the Academic Vice Principal and the Principal, reads them on the Comments tab and the
+   * Student comments page (`student_comments`) and resolves none. A new area for new routes.
+   */
+  tutor_comments: rows({
+    super_admin: ['view', 'edit'],
+    tutor: ['view', 'edit'],
+  }),
+  /**
    * Reports that a student is not in a group or class (task 11.56; `07`, Entering data: Not in
    * this group; `05`, Roster reports; approved by the owner in chat on 7 December 2026, stop-list
    * item 5). `create`: whoever may enter the lesson sends one (the Teacher, the Tutor and so the

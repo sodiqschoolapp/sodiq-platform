@@ -720,6 +720,7 @@ const all = files(SRC)
  * with such a schema passes its map, or the marks of those fields never show.
  */
 const MAPS: Readonly<Record<string, readonly string[]>> = {
+  absenceReasonRecordSchema: ['absenceReasonRecordRequiredWhen'],
   announcementFormSchema: ['announcementFormRequiredWhen'],
   assignmentRecordSchema: ['assignmentRequiredWhen'],
   calendarEntryRecordSchema: ['calendarEntryRequiredWhen'],

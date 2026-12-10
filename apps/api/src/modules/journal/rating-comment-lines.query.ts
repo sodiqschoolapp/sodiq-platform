@@ -1,4 +1,5 @@
 import type { CommentLine, RatingLine } from '@sodiq/shared';
+import { visibilityOf } from './comments.query.js';
 import { classDisplayName } from '@sodiq/shared';
 import type { Transaction } from '../../database/transactions.js';
 import { cellLesson, lessonsOfCells, namedAccounts } from './cell-lines.query.js';
@@ -161,12 +162,8 @@ export async function commentLines(
     studentId: row.student_id,
     bodyBefore: row.body_before,
     bodyAfter: row.body_after,
-    visibility:
-      row.visibility_after === null
-        ? null
-        : row.visibility_after === 'parents'
-          ? 'parents'
-          : 'staff',
+    // Task 11.59: the third choice, "for the tutor", read as stored.
+    visibility: visibilityOf(row.visibility_after),
     changedHow:
       row.changed_how === 'restored' ||
       row.changed_how === 'forced_delete' ||

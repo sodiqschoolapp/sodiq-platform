@@ -728,6 +728,17 @@ describe('a frozen permission table', () => {
     }
   });
 
+  it('gives the comments for the tutor to the roles the owner approved on 10 December 2026 (task 11.59)', () => {
+    const rows: Partial<Record<Role, readonly string[]>> = {
+      super_admin: ['view', 'edit'],
+      tutor: ['view', 'edit'],
+      class_teacher: ['view', 'edit'],
+    };
+    for (const role of ROLES) {
+      expect(PERMISSIONS.tutor_comments[role], role).toEqual(rows[role] ?? []);
+    }
+  });
+
   it('lets the Principal write in the notes on students only (task 11.53)', () => {
     expect(PRINCIPAL_WRITE_AREAS).toEqual(['student_comments']);
     for (const [area, table] of Object.entries(PERMISSIONS)) {
@@ -927,6 +938,7 @@ describe('a frozen permission table', () => {
       'timetable',
       'timetable_load',
       'timetable_views',
+      'tutor_comments',
       'tutor_contacts',
       'vacancies',
     ]);

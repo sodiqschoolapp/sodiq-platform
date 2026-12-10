@@ -62,20 +62,25 @@ describe('attendance schemas (task 6.3)', () => {
     ).toBe(false);
   });
 
-  it('names the five categories of edge/journal', () => {
+  it('names the six categories of edge/journal (other: task 11.59)', () => {
     expect(ABSENCE_CATEGORIES).toEqual([
       'illness',
       'family',
       'school_permitted',
       'unexcused',
       'unknown',
+      'other',
     ]);
   });
 
   it('bounds the note and keeps it empty on a cleared reason (decision 8)', () => {
-    expect(absenceReasonRecordSchema.safeParse({ category: 'illness', note: '' }).success).toBe(
-      true,
-    );
+    // Task 11.59 (owner, 10 December 2026): a note whatever the category.
+    for (const category of ABSENCE_CATEGORIES) {
+      for (const note of ['', '  ']) {
+        expect(absenceReasonRecordSchema.safeParse({ category, note }).success).toBe(false);
+      }
+      expect(absenceReasonRecordSchema.safeParse({ category, note: 'Ill' }).success).toBe(true);
+    }
     expect(
       absenceReasonRecordSchema.safeParse({
         category: 'family',

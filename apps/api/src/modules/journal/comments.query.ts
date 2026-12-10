@@ -1,4 +1,9 @@
-import type { CommentVisibility, JournalComment, JournalShape } from '@sodiq/shared';
+import type {
+  CommentResolution,
+  CommentVisibility,
+  JournalComment,
+  JournalShape,
+} from '@sodiq/shared';
 import type { Transaction } from '../../database/transactions.js';
 import { namedAccounts } from './cell-lines.query.js';
 
@@ -37,7 +42,57 @@ const targetOf = (value: string): JournalComment['target'] =>
   value === 'work' || value === 'note' || value === 'rating' ? value : 'mark';
 
 export const visibilityOf = (value: string | null): CommentVisibility | null =>
-  value === null ? null : value === 'parents' ? 'parents' : 'staff';
+  value === null
+    ? null
+    : value === 'parents' || value === 'tutor'
+      ? value
+      : 'staff';
+
+/**
+ * The resolutions of the comments for the tutor at their versions now (task 11.59; `07`, Entering
+ * data, Comments: "A change of the text or of the choice ends the resolution"): a resolution of
+ * an earlier version, a cleared comment or one no longer for the tutor answers none.
+ */
+export async function resolutionsOf(
+  transaction: Transaction,
+  rows: readonly {
+    readonly id: string;
+    readonly version: number;
+    readonly visibility: string;
+    readonly body: string | null;
+  }[],
+): Promise<Map<string, CommentResolution>> {
+  const open = rows.filter((row) => row.visibility === 'tutor' && row.body !== null);
+  if (open.length === 0) return new Map();
+  const found = await transaction
+    .selectFrom('journal_comment_resolutions')
+    .select(['comment_id', 'comment_version', 'note', 'resolved_by', 'resolved_at'])
+    .where(
+      'comment_id',
+      'in',
+      open.map((row) => row.id),
+    )
+    .execute();
+  const versionOf = new Map(open.map((row) => [row.id, row.version]));
+  const current = found.filter((one) => versionOf.get(one.comment_id) === one.comment_version);
+  const names = await namedAccounts(
+    transaction,
+    current.map((one) => one.resolved_by),
+  );
+  return new Map(
+    current.map((one) => {
+      const named = names.get(one.resolved_by);
+      return [
+        one.comment_id,
+        {
+          note: one.note,
+          resolvedBy: named?.name ?? named?.login ?? null,
+          resolvedAt: one.resolved_at.toISOString(),
+        },
+      ];
+    }),
+  );
+}
 
 /** The comments as the grid and the routes answer them, with the names of their authors. */
 export async function commentsAnswer(
@@ -48,6 +103,7 @@ export async function commentsAnswer(
     transaction,
     rows.map((row) => row.changed_by),
   );
+  const resolutions = await resolutionsOf(transaction, rows);
   return rows.map((row) => {
     const named = names.get(row.changed_by);
     return {
@@ -61,6 +117,7 @@ export async function commentsAnswer(
       version: row.version,
       changedBy: named?.name ?? named?.login ?? null,
       changedAt: row.changed_at.toISOString(),
+      resolution: resolutions.get(row.id) ?? null,
     };
   });
 }
