@@ -69,15 +69,68 @@ describe('publishing with students not placed (task 11.58)', () => {
   const get = (path: string, branch: string, cookie = t.admin) => t.get(path, branch, cookie);
   const post = (path: string, branch: string, body: object = {}, cookie = t.admin) =>
     t.post(path, branch, body, cookie);
-  const check = (branch: string, version: string, cookie = t.admin) =>
-    get(`/api/timetable/versions/${version}/publish-check?startsOn=${MONDAY}`, branch, cookie);
-  const publish = (branch: string, version: string, extra: { unplacedKey?: string } = {}) =>
+  const check = (
+    branch: string,
+    version: string,
+    cookie = t.admin,
+    startsOn = MONDAY,
+    chain?: string,
+  ) =>
+    get(
+      `/api/timetable/versions/${version}/publish-check?startsOn=${startsOn}${chain === undefined ? '' : `&chain=${chain}`}`,
+      branch,
+      cookie,
+    );
+  const publish = (
+    branch: string,
+    version: string,
+    extra: { unplacedKey?: string; startsOn?: string; chain?: string; laterKey?: string } = {},
+  ) =>
     request(t.kit.server)
       .post(`/api/timetable/versions/${version}/publish`)
       .set('Cookie', t.admin)
       .set(BRANCH_HEADER, branch)
       .set(REQUEST_KEY_HEADER, randomUUID())
       .send({ startsOn: MONDAY, ...extra });
+
+  /** A copy of a version, its class row placed on Monday and its group row on Tuesday, ready. */
+  const placedCopy = async (s: { branch: string; year: string }, from: string) => {
+    const created = await post('/api/timetable/versions', s.branch, {
+      academicYearId: s.year,
+      startsOn: MONDAY,
+      copyFrom: from,
+    });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    const id = (created.body as { id: string }).id;
+    await t.database.migrator.deleteFrom('pattern_blocks').where('version_id', '=', id).execute();
+    const rows = await t.database.migrator
+      .selectFrom('teaching_load_rows')
+      .select(['id', 'group_id'])
+      .where('version_id', '=', id)
+      .execute();
+    for (const row of rows) await placeAt(s.branch, id, row.id, row.group_id === null ? 1 : 2);
+    const confirmed = await post(`/api/timetable/versions/${id}/templates/confirm`, s.branch);
+    expect(confirmed.status, JSON.stringify(confirmed.body)).toBe(200);
+    return { id, groupRow: rows.find((row) => row.group_id !== null)?.id ?? '' };
+  };
+
+  /** A check of a publish, then the publish with the key of the students not placed shown. */
+  const acknowledged = async (
+    branch: string,
+    version: string,
+    startsOn: string,
+    chain?: string,
+  ) => {
+    const shown = checkOf(await check(branch, version, t.admin, startsOn, chain));
+    expect(shown.refusals).toEqual([]);
+    const answer = await publish(branch, version, {
+      startsOn,
+      ...(chain === undefined ? {} : { chain, laterKey: shown.chain?.key }),
+      ...(shown.impact?.unplaced == null ? {} : { unplacedKey: shown.impact.unplaced.key }),
+    });
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+    return shown;
+  };
 
   async function hours(branch: string, staffId: string) {
     const entry = await t.database.migrator
@@ -363,6 +416,40 @@ describe('publishing with students not placed (task 11.58)', () => {
     expect(published.status, JSON.stringify(published.body)).toBe(200);
     const [entry] = await t.entries('timetable_version.publish', s.version);
     expect(entry?.new_value).not.toHaveProperty('unplaced');
+  });
+
+  // `06`, Rules (Warning: "never blocks ... filling a vacancy") and
+  // edge/timetable, Versions and drafts ("carry the change into them": "as
+  // for filling a vacancy"); review correction 5 of the plan: the carried
+  // change is to the teacher of the group row whose block has the student in
+  // no group, so the old refusal would be reached.
+  it('carries a change of the group row into a later version with the student still not placed', async () => {
+    const s = await scene();
+    await acknowledged(s.branch, s.version, MONDAY);
+    const later = await placedCopy(s, s.version);
+    await acknowledged(s.branch, later.id, '2026-11-09');
+    const second = (await load.teacher(s.branch, { subjects: [{ subject: s.split, grades: [7] }] }))
+      .staffId;
+    await hours(s.branch, second);
+    const fix = await placedCopy(s, s.version);
+    const edited = await t.patch(
+      `/api/timetable/versions/${fix.id}/load/${fix.groupRow}`,
+      s.branch,
+      { teacherId: second, lessonsPerWeek: 1, roomId: null, roomType: null, doubleLessons: false },
+      t.admin,
+    );
+    expect(edited.status, JSON.stringify(edited.body)).toBe(200);
+    const shown = await acknowledged(s.branch, fix.id, '2026-10-19', 'carry');
+    expect(shown.chain).toMatchObject({ carryOffered: true });
+    expect(shown.chain?.carried).toEqual([
+      expect.objectContaining({ versionId: later.id, left: false, refusals: [] }),
+    ]);
+    const laterRows = await t.database.migrator
+      .selectFrom('teaching_load_rows')
+      .select('teacher_id')
+      .where('id', '=', later.groupRow)
+      .executeTakeFirstOrThrow();
+    expect(laterRows.teacher_id).toBe(second);
   });
 
   it('shows the names to the Principal and refuses the preview to a Teacher', async () => {

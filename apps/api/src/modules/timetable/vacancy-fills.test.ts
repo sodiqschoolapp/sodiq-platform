@@ -21,6 +21,7 @@ import {
   type DayTemplatesKit,
 } from '../../testing/day-templates-kit.js';
 import { LoadKit } from '../../testing/load-kit.js';
+import { MembersKit } from '../../testing/members-kit.js';
 import {
   liveSubstitutionRowOf,
   substitutedIn,
@@ -585,6 +586,65 @@ describe('vacancy fill', () => {
         .where('kind', '=', 'timetable.vacancy_filled')
         .execute();
       expect(notices).toHaveLength(1);
+    });
+  });
+
+  // Task 11.58 (`06`, Rules, the Warning row: students not placed "never
+  // block generating, publishing or filling a vacancy"); review correction 5
+  // of the plan: the student is not placed in the block of the row the fill
+  // changes, so the old refusal would be reached.
+  describe('students not placed (task 11.58)', () => {
+    it('fills the vacancy of a group row whose class has a student in no group, and asks nothing of it', async () => {
+      const s = await scene();
+      await load.profile(s.vacancy, [{ subject: s.art, grades: [7] }]);
+      const group = await load.classes.group(s.branch, s.year, s.art, [s.classA]);
+      const members = new MembersKit(t.database.migrator, await load.classes.account());
+      const missing = await members.student(s.branch);
+      await members.member({
+        branch: s.branch,
+        classId: s.classA,
+        studentId: missing,
+        from: '2026-09-01',
+      });
+      // Version B from November: 7A's maths on Monday and the art group under the vacancy on Wednesday.
+      const b = await draft(s.branch, s.year, s.a);
+      const copied = await t.database.migrator
+        .selectFrom('teaching_load_rows')
+        .select('id')
+        .where('version_id', '=', b)
+        .executeTakeFirstOrThrow();
+      await placeAt(s.branch, b, copied.id, 1);
+      const groupRow = await load.row({
+        branch_id: s.branch,
+        version_id: b,
+        group_id: group,
+        subject_id: s.art,
+        teacher_id: s.vacancy,
+        lessons_per_week: 1,
+      });
+      await placeAt(s.branch, b, groupRow, 3);
+      await ready(s.branch, b);
+      const shown = await t.get(
+        `/api/timetable/versions/${b}/publish-check?startsOn=${NOVEMBER}`,
+        s.branch,
+        t.admin,
+      );
+      expect(shown.status, JSON.stringify(shown.body)).toBe(200);
+      const unplaced = publishCheckSchema.parse(shown.body).impact?.unplaced;
+      expect(unplaced?.sets.map((set) => set.students.map((one) => one.id))).toEqual([[missing]]);
+      await published(s.branch, b, NOVEMBER, { unplacedKey: unplaced?.key });
+      // The fill from December changes the group row; the student is still in no group.
+      const check = await checked(s.branch, bodyOf(s, DECEMBER));
+      expect(check.publish?.refusals ?? []).toEqual([]);
+      expect(check.publish?.impact?.unplaced ?? null).toBeNull();
+      const fill = await filled(s, bodyOf(s, DECEMBER));
+      expect(fill.rows).toContainEqual(
+        expect.objectContaining({ groupId: group, subjectId: s.art, filled: true }),
+      );
+      expect(await teachersOfRows(fill.versionId ?? '')).toContainEqual({
+        class_id: null,
+        teacher_id: s.person,
+      });
     });
   });
 
