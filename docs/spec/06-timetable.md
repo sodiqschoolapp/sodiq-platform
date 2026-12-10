@@ -26,7 +26,7 @@ The builder is one screen with a checklist of steps on the left, in the manner o
 | Step | What the Academic Vice Principal does | Ready when |
 | --- | --- | --- |
 | 1. Period and day template | Sets the intended start date — next Monday by default, the first day of a coming quarter as a shortcut — and confirms the day templates of each weekday in force on that date, per grade range where they differ, from the table in School setup. A version has no end date. | The start date is set and the table of templates per weekday and grade is confirmed. |
-| 2. Teaching load | For each class and group: subjects, lessons per week, teacher. Copied from an earlier version or year, or imported from Excel (Importing the load and the timetable, below). | The weekly lessons of every class fit into the week's lesson slots, and every load has a teacher or a vacancy. |
+| 2. Teaching load | For each class and group: subjects, lessons per week, teacher. Copied from an earlier version or year, or imported from Excel (Importing the load and the timetable, below). | The weekly lessons of every class fit into the week's lesson slots, and every load has a teacher or a vacancy. Students not placed in a group of a block are listed as a warning and do not hold the step. |
 | 3. Teachers | Availability by day and slot, most lessons per day, school days of part-time teachers. | No teacher has more lessons than free slots. |
 | 4. Rooms | Main classroom of each class; special rooms by subject (laboratory, sports hall, robotics). | Every subject that needs a special room has one. |
 | 5. Rules | Reviews the fixed rules, sets the weight of each preference, and pins lessons that must stay at a fixed time (for example the Homework slot at the end of the day). | Confirmed. |
@@ -108,6 +108,7 @@ The assistant (`02`, Assistant) turns a request in plain words, such as "free Fr
 | Warning | A class has more lessons in a day than the daily maximum in settings. |
 | Warning | The same subject twice in one day for a class; a free period in the middle of a class's day. |
 | Warning | Lessons placed per week differ from the teaching load. This is a warning while editing a draft and blocks publishing, unless the load row is marked "deliberately short" with a reason. |
+| Warning | A student of a block's classes is in none of its groups and has no full exemption covering the subject (not placed, `05`, Group sets). It is listed on the teaching load step and in the impact preview, and never blocks generating, publishing or filling a vacancy. |
 
 ## Teachers who work in several branches
 
@@ -156,7 +157,7 @@ The rule behind every row: the past is never rewritten, and a journal belongs to
 
 - **Draft, then publish.** The live timetable is never edited in place. A permanent change is prepared in a draft and published in one step, so nobody sees a half-changed timetable.
 - **The past is closed.** Publishing or regenerating cannot change any lesson dated today or earlier. Today's lessons change only through a one-day change with a reason. The one exception only adds lessons: on a day when the branch has no lesson dated today, a version may start today until the first lesson of the day begins (Start date). A past lesson can only be corrected one at a time by the Academic Vice Principal, with a reason.
-- **Impact preview.** Before publishing, the system lists the teachers, classes and rooms affected, the lessons that will be created, moved and removed, any lesson holding data that blocks a removal, and who will be notified.
+- **Impact preview.** Before publishing, the system lists the teachers, classes and rooms affected, the lessons that will be created, moved and removed, any lesson holding data that blocks a removal, and who will be notified. It also lists, by group set, the students of the version's blocks who are not placed in a group on a date of the version, with the dates; the person publishing acknowledges this warning before publishing, and publishing never waits for the students to be placed.
 - **Start date.** A permanent change starts on a chosen date, next Monday by default and tomorrow at the earliest, with the first day of each coming quarter offered as a shortcut. Today is allowed only when the branch has no lesson dated today and the first lesson of today has not begun: the earliest lesson slot of the day templates that apply today to the branch's classes, by the branch's clock. Both are checked again at the moment of saving. For example, a new branch whose first version is ready at 07:30 may start it today, before lesson 1 at 09:00. A version that starts today cannot be withdrawn. Any other change for today goes through a one-day change with a reason.
 - **Out-of-date draft.** If the live timetable changed after a draft was started, the draft must be brought up to date before publishing; the differences are shown.
 - **Everyone is told.** Each affected teacher receives a notice showing before and after. Changed lessons carry a "changed" mark on every timetable view for a week. Parents see the change marked in the portal from Release 2; a message to families and the student portal come later in Release 2.
