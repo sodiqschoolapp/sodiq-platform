@@ -285392,6 +285392,7 @@
                               "year_quarters",
                               "subject_quarter_weights",
                               "transition_unacknowledged",
+                              "unplaced_unacknowledged",
                               "chain_carry_not_offered",
                               "chain_start_taken",
                               "chain_changed",
@@ -286164,6 +286165,100 @@
                             "weekEnd",
                             "rows",
                             "key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "unplaced": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            },
+                            "sets": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "subjectId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "classIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    }
+                                  },
+                                  "students": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        "name": {
+                                          "nullable": true,
+                                          "type": "string"
+                                        },
+                                        "classId": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        "ranges": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "from": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              "to": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              }
+                                            },
+                                            "required": [
+                                              "from",
+                                              "to"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "name",
+                                        "classId",
+                                        "ranges"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "subjectId",
+                                  "classIds",
+                                  "students"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "sets"
                           ],
                           "additionalProperties": false
                         },
@@ -288234,6 +288329,7 @@
                         "roomIds",
                         "vacancies",
                         "transition",
+                        "unplaced",
                         "carried",
                         "dayChanges",
                         "keptWithData",
@@ -288557,6 +288653,7 @@
                                         "year_quarters",
                                         "subject_quarter_weights",
                                         "transition_unacknowledged",
+                                        "unplaced_unacknowledged",
                                         "chain_carry_not_offered",
                                         "chain_start_taken",
                                         "chain_changed",
@@ -292863,6 +292960,10 @@
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                   },
                   "transitionKey": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "unplacedKey": {
                     "type": "string",
                     "pattern": "^[0-9a-f]{64}$"
                   },
@@ -308261,6 +308362,244 @@
                             "additionalProperties": false
                           }
                         },
+                        "warningRows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "unit": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "class",
+                                      "group"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "grades": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "language": {
+                                    "type": "string",
+                                    "enum": [
+                                      "uz",
+                                      "ru"
+                                    ]
+                                  },
+                                  "archived": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id",
+                                  "name",
+                                  "grades",
+                                  "language",
+                                  "archived"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "subject": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "names": {
+                                    "type": "object",
+                                    "properties": {
+                                      "uz": {
+                                        "type": "string"
+                                      },
+                                      "ru": {
+                                        "type": "string"
+                                      },
+                                      "en": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "uz",
+                                      "ru",
+                                      "en"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "names"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "teacher": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "person",
+                                      "vacancy"
+                                    ]
+                                  },
+                                  "name": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "lessonsPerWeek": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 40
+                              },
+                              "room": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "roomType": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "classroom",
+                                  "laboratory",
+                                  "sports_hall",
+                                  "hall",
+                                  "other"
+                                ]
+                              },
+                              "doubleLessons": {
+                                "type": "boolean"
+                              },
+                              "mixedBlock": {
+                                "type": "boolean"
+                              },
+                              "shortReason": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "block": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "unplaced": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "problems": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "load_unit_year",
+                                    "load_unit_archived",
+                                    "load_group_subject",
+                                    "load_subject_archived",
+                                    "load_subject_grade",
+                                    "load_group_no_shared_slot",
+                                    "load_split_and_whole",
+                                    "load_mixed_not_split",
+                                    "load_no_tutor",
+                                    "load_tutor_row_teacher",
+                                    "load_teacher_branch",
+                                    "load_teacher_status",
+                                    "load_teacher_subject",
+                                    "load_teacher_grade",
+                                    "load_teacher_language",
+                                    "load_block_mixed",
+                                    "load_block_lessons",
+                                    "load_block_teacher",
+                                    "load_one_sex_not_mixed",
+                                    "load_room_closed",
+                                    "load_group_gaps"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "unit",
+                              "subject",
+                              "teacher",
+                              "lessonsPerWeek",
+                              "room",
+                              "roomType",
+                              "doubleLessons",
+                              "mixedBlock",
+                              "shortReason",
+                              "block",
+                              "unplaced",
+                              "problems"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "leftRows": {
                           "type": "integer",
                           "minimum": 0,
@@ -308386,6 +308725,7 @@
                         "ready",
                         "rows",
                         "problemRows",
+                        "warningRows",
                         "leftRows",
                         "classesOver",
                         "tutorPinClashes"
@@ -311739,6 +312079,244 @@
                             "additionalProperties": false
                           }
                         },
+                        "warningRows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "unit": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "class",
+                                      "group"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "grades": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "language": {
+                                    "type": "string",
+                                    "enum": [
+                                      "uz",
+                                      "ru"
+                                    ]
+                                  },
+                                  "archived": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id",
+                                  "name",
+                                  "grades",
+                                  "language",
+                                  "archived"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "subject": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "names": {
+                                    "type": "object",
+                                    "properties": {
+                                      "uz": {
+                                        "type": "string"
+                                      },
+                                      "ru": {
+                                        "type": "string"
+                                      },
+                                      "en": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "uz",
+                                      "ru",
+                                      "en"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "names"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "teacher": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "person",
+                                      "vacancy"
+                                    ]
+                                  },
+                                  "name": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "lessonsPerWeek": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 40
+                              },
+                              "room": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "roomType": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "classroom",
+                                  "laboratory",
+                                  "sports_hall",
+                                  "hall",
+                                  "other"
+                                ]
+                              },
+                              "doubleLessons": {
+                                "type": "boolean"
+                              },
+                              "mixedBlock": {
+                                "type": "boolean"
+                              },
+                              "shortReason": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "block": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "unplaced": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "problems": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "load_unit_year",
+                                    "load_unit_archived",
+                                    "load_group_subject",
+                                    "load_subject_archived",
+                                    "load_subject_grade",
+                                    "load_group_no_shared_slot",
+                                    "load_split_and_whole",
+                                    "load_mixed_not_split",
+                                    "load_no_tutor",
+                                    "load_tutor_row_teacher",
+                                    "load_teacher_branch",
+                                    "load_teacher_status",
+                                    "load_teacher_subject",
+                                    "load_teacher_grade",
+                                    "load_teacher_language",
+                                    "load_block_mixed",
+                                    "load_block_lessons",
+                                    "load_block_teacher",
+                                    "load_one_sex_not_mixed",
+                                    "load_room_closed",
+                                    "load_group_gaps"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "unit",
+                              "subject",
+                              "teacher",
+                              "lessonsPerWeek",
+                              "room",
+                              "roomType",
+                              "doubleLessons",
+                              "mixedBlock",
+                              "shortReason",
+                              "block",
+                              "unplaced",
+                              "problems"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "leftRows": {
                           "type": "integer",
                           "minimum": 0,
@@ -311864,6 +312442,7 @@
                         "ready",
                         "rows",
                         "problemRows",
+                        "warningRows",
                         "leftRows",
                         "classesOver",
                         "tutorPinClashes"
@@ -315289,6 +315868,244 @@
                             "additionalProperties": false
                           }
                         },
+                        "warningRows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "unit": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "class",
+                                      "group"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "grades": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "language": {
+                                    "type": "string",
+                                    "enum": [
+                                      "uz",
+                                      "ru"
+                                    ]
+                                  },
+                                  "archived": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id",
+                                  "name",
+                                  "grades",
+                                  "language",
+                                  "archived"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "subject": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "names": {
+                                    "type": "object",
+                                    "properties": {
+                                      "uz": {
+                                        "type": "string"
+                                      },
+                                      "ru": {
+                                        "type": "string"
+                                      },
+                                      "en": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "uz",
+                                      "ru",
+                                      "en"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "names"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "teacher": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "person",
+                                      "vacancy"
+                                    ]
+                                  },
+                                  "name": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "lessonsPerWeek": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 40
+                              },
+                              "room": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "roomType": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "classroom",
+                                  "laboratory",
+                                  "sports_hall",
+                                  "hall",
+                                  "other"
+                                ]
+                              },
+                              "doubleLessons": {
+                                "type": "boolean"
+                              },
+                              "mixedBlock": {
+                                "type": "boolean"
+                              },
+                              "shortReason": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "block": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "unplaced": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "problems": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "load_unit_year",
+                                    "load_unit_archived",
+                                    "load_group_subject",
+                                    "load_subject_archived",
+                                    "load_subject_grade",
+                                    "load_group_no_shared_slot",
+                                    "load_split_and_whole",
+                                    "load_mixed_not_split",
+                                    "load_no_tutor",
+                                    "load_tutor_row_teacher",
+                                    "load_teacher_branch",
+                                    "load_teacher_status",
+                                    "load_teacher_subject",
+                                    "load_teacher_grade",
+                                    "load_teacher_language",
+                                    "load_block_mixed",
+                                    "load_block_lessons",
+                                    "load_block_teacher",
+                                    "load_one_sex_not_mixed",
+                                    "load_room_closed",
+                                    "load_group_gaps"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "unit",
+                              "subject",
+                              "teacher",
+                              "lessonsPerWeek",
+                              "room",
+                              "roomType",
+                              "doubleLessons",
+                              "mixedBlock",
+                              "shortReason",
+                              "block",
+                              "unplaced",
+                              "problems"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "leftRows": {
                           "type": "integer",
                           "minimum": 0,
@@ -315414,6 +316231,7 @@
                         "ready",
                         "rows",
                         "problemRows",
+                        "warningRows",
                         "leftRows",
                         "classesOver",
                         "tutorPinClashes"
@@ -318849,6 +319667,244 @@
                             "additionalProperties": false
                           }
                         },
+                        "warningRows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "unit": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "class",
+                                      "group"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "grades": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "language": {
+                                    "type": "string",
+                                    "enum": [
+                                      "uz",
+                                      "ru"
+                                    ]
+                                  },
+                                  "archived": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id",
+                                  "name",
+                                  "grades",
+                                  "language",
+                                  "archived"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "subject": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "names": {
+                                    "type": "object",
+                                    "properties": {
+                                      "uz": {
+                                        "type": "string"
+                                      },
+                                      "ru": {
+                                        "type": "string"
+                                      },
+                                      "en": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "uz",
+                                      "ru",
+                                      "en"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "names"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "teacher": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "person",
+                                      "vacancy"
+                                    ]
+                                  },
+                                  "name": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "lessonsPerWeek": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 40
+                              },
+                              "room": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "roomType": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "classroom",
+                                  "laboratory",
+                                  "sports_hall",
+                                  "hall",
+                                  "other"
+                                ]
+                              },
+                              "doubleLessons": {
+                                "type": "boolean"
+                              },
+                              "mixedBlock": {
+                                "type": "boolean"
+                              },
+                              "shortReason": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "block": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "unplaced": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "problems": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "load_unit_year",
+                                    "load_unit_archived",
+                                    "load_group_subject",
+                                    "load_subject_archived",
+                                    "load_subject_grade",
+                                    "load_group_no_shared_slot",
+                                    "load_split_and_whole",
+                                    "load_mixed_not_split",
+                                    "load_no_tutor",
+                                    "load_tutor_row_teacher",
+                                    "load_teacher_branch",
+                                    "load_teacher_status",
+                                    "load_teacher_subject",
+                                    "load_teacher_grade",
+                                    "load_teacher_language",
+                                    "load_block_mixed",
+                                    "load_block_lessons",
+                                    "load_block_teacher",
+                                    "load_one_sex_not_mixed",
+                                    "load_room_closed",
+                                    "load_group_gaps"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "unit",
+                              "subject",
+                              "teacher",
+                              "lessonsPerWeek",
+                              "room",
+                              "roomType",
+                              "doubleLessons",
+                              "mixedBlock",
+                              "shortReason",
+                              "block",
+                              "unplaced",
+                              "problems"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "leftRows": {
                           "type": "integer",
                           "minimum": 0,
@@ -318974,6 +320030,7 @@
                         "ready",
                         "rows",
                         "problemRows",
+                        "warningRows",
                         "leftRows",
                         "classesOver",
                         "tutorPinClashes"
@@ -324805,6 +325862,32 @@
                             "additionalProperties": false
                           }
                         },
+                        "notPlaced": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subjectId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "studentIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                }
+                              }
+                            },
+                            "required": [
+                              "subjectId",
+                              "studentIds"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "days": {
                           "type": "array",
                           "items": {
@@ -328874,6 +329957,32 @@
                             "additionalProperties": false
                           }
                         },
+                        "notPlaced": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subjectId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "studentIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                }
+                              }
+                            },
+                            "required": [
+                              "subjectId",
+                              "studentIds"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "days": {
                           "type": "array",
                           "items": {
@@ -332750,6 +333859,244 @@
                             "additionalProperties": false
                           }
                         },
+                        "warningRows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "unit": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "class",
+                                      "group"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "grades": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "language": {
+                                    "type": "string",
+                                    "enum": [
+                                      "uz",
+                                      "ru"
+                                    ]
+                                  },
+                                  "archived": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id",
+                                  "name",
+                                  "grades",
+                                  "language",
+                                  "archived"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "subject": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "names": {
+                                    "type": "object",
+                                    "properties": {
+                                      "uz": {
+                                        "type": "string"
+                                      },
+                                      "ru": {
+                                        "type": "string"
+                                      },
+                                      "en": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "uz",
+                                      "ru",
+                                      "en"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "names"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "teacher": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "person",
+                                      "vacancy"
+                                    ]
+                                  },
+                                  "name": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "lessonsPerWeek": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 40
+                              },
+                              "room": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "roomType": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "classroom",
+                                  "laboratory",
+                                  "sports_hall",
+                                  "hall",
+                                  "other"
+                                ]
+                              },
+                              "doubleLessons": {
+                                "type": "boolean"
+                              },
+                              "mixedBlock": {
+                                "type": "boolean"
+                              },
+                              "shortReason": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "block": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "unplaced": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "problems": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "load_unit_year",
+                                    "load_unit_archived",
+                                    "load_group_subject",
+                                    "load_subject_archived",
+                                    "load_subject_grade",
+                                    "load_group_no_shared_slot",
+                                    "load_split_and_whole",
+                                    "load_mixed_not_split",
+                                    "load_no_tutor",
+                                    "load_tutor_row_teacher",
+                                    "load_teacher_branch",
+                                    "load_teacher_status",
+                                    "load_teacher_subject",
+                                    "load_teacher_grade",
+                                    "load_teacher_language",
+                                    "load_block_mixed",
+                                    "load_block_lessons",
+                                    "load_block_teacher",
+                                    "load_one_sex_not_mixed",
+                                    "load_room_closed",
+                                    "load_group_gaps"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "unit",
+                              "subject",
+                              "teacher",
+                              "lessonsPerWeek",
+                              "room",
+                              "roomType",
+                              "doubleLessons",
+                              "mixedBlock",
+                              "shortReason",
+                              "block",
+                              "unplaced",
+                              "problems"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "leftRows": {
                           "type": "integer",
                           "minimum": 0,
@@ -332875,6 +334222,7 @@
                         "ready",
                         "rows",
                         "problemRows",
+                        "warningRows",
                         "leftRows",
                         "classesOver",
                         "tutorPinClashes"
@@ -336238,6 +337586,244 @@
                             "additionalProperties": false
                           }
                         },
+                        "warningRows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "unit": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "class",
+                                      "group"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "grades": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "language": {
+                                    "type": "string",
+                                    "enum": [
+                                      "uz",
+                                      "ru"
+                                    ]
+                                  },
+                                  "archived": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id",
+                                  "name",
+                                  "grades",
+                                  "language",
+                                  "archived"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "subject": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "names": {
+                                    "type": "object",
+                                    "properties": {
+                                      "uz": {
+                                        "type": "string"
+                                      },
+                                      "ru": {
+                                        "type": "string"
+                                      },
+                                      "en": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "uz",
+                                      "ru",
+                                      "en"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "names"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "teacher": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "person",
+                                      "vacancy"
+                                    ]
+                                  },
+                                  "name": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "lessonsPerWeek": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 40
+                              },
+                              "room": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "roomType": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "classroom",
+                                  "laboratory",
+                                  "sports_hall",
+                                  "hall",
+                                  "other"
+                                ]
+                              },
+                              "doubleLessons": {
+                                "type": "boolean"
+                              },
+                              "mixedBlock": {
+                                "type": "boolean"
+                              },
+                              "shortReason": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "block": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "unplaced": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "problems": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "load_unit_year",
+                                    "load_unit_archived",
+                                    "load_group_subject",
+                                    "load_subject_archived",
+                                    "load_subject_grade",
+                                    "load_group_no_shared_slot",
+                                    "load_split_and_whole",
+                                    "load_mixed_not_split",
+                                    "load_no_tutor",
+                                    "load_tutor_row_teacher",
+                                    "load_teacher_branch",
+                                    "load_teacher_status",
+                                    "load_teacher_subject",
+                                    "load_teacher_grade",
+                                    "load_teacher_language",
+                                    "load_block_mixed",
+                                    "load_block_lessons",
+                                    "load_block_teacher",
+                                    "load_one_sex_not_mixed",
+                                    "load_room_closed",
+                                    "load_group_gaps"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "unit",
+                              "subject",
+                              "teacher",
+                              "lessonsPerWeek",
+                              "room",
+                              "roomType",
+                              "doubleLessons",
+                              "mixedBlock",
+                              "shortReason",
+                              "block",
+                              "unplaced",
+                              "problems"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "leftRows": {
                           "type": "integer",
                           "minimum": 0,
@@ -336363,6 +337949,7 @@
                         "ready",
                         "rows",
                         "problemRows",
+                        "warningRows",
                         "leftRows",
                         "classesOver",
                         "tutorPinClashes"
@@ -339968,6 +341555,32 @@
                             },
                             "required": [
                               "classId",
+                              "studentIds"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "notPlaced": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subjectId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "studentIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                }
+                              }
+                            },
+                            "required": [
+                              "subjectId",
                               "studentIds"
                             ],
                             "additionalProperties": false
@@ -344144,6 +345757,32 @@
                             "additionalProperties": false
                           }
                         },
+                        "notPlaced": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subjectId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "studentIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                }
+                              }
+                            },
+                            "required": [
+                              "subjectId",
+                              "studentIds"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "days": {
                           "type": "array",
                           "items": {
@@ -348233,6 +349872,32 @@
                             },
                             "required": [
                               "classId",
+                              "studentIds"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "notPlaced": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subjectId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "studentIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                }
+                              }
+                            },
+                            "required": [
+                              "subjectId",
                               "studentIds"
                             ],
                             "additionalProperties": false
@@ -352427,6 +354092,32 @@
                             "additionalProperties": false
                           }
                         },
+                        "notPlaced": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subjectId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "studentIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                }
+                              }
+                            },
+                            "required": [
+                              "subjectId",
+                              "studentIds"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "days": {
                           "type": "array",
                           "items": {
@@ -356564,6 +358255,32 @@
                             "additionalProperties": false
                           }
                         },
+                        "notPlaced": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subjectId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "studentIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                }
+                              }
+                            },
+                            "required": [
+                              "subjectId",
+                              "studentIds"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "days": {
                           "type": "array",
                           "items": {
@@ -360661,6 +362378,32 @@
                             "additionalProperties": false
                           }
                         },
+                        "notPlaced": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subjectId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "studentIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                }
+                              }
+                            },
+                            "required": [
+                              "subjectId",
+                              "studentIds"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "days": {
                           "type": "array",
                           "items": {
@@ -364725,6 +366468,32 @@
                             },
                             "required": [
                               "classId",
+                              "studentIds"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "notPlaced": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subjectId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "studentIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                }
+                              }
+                            },
+                            "required": [
+                              "subjectId",
                               "studentIds"
                             ],
                             "additionalProperties": false
@@ -473334,6 +475103,7 @@
                                   "year_quarters",
                                   "subject_quarter_weights",
                                   "transition_unacknowledged",
+                                  "unplaced_unacknowledged",
                                   "chain_carry_not_offered",
                                   "chain_start_taken",
                                   "chain_changed",
@@ -474106,6 +475876,100 @@
                                 "weekEnd",
                                 "rows",
                                 "key"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "unplaced": {
+                              "nullable": true,
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{64}$"
+                                },
+                                "sets": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "subjectId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "classIds": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        }
+                                      },
+                                      "students": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            },
+                                            "name": {
+                                              "nullable": true,
+                                              "type": "string"
+                                            },
+                                            "classId": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            },
+                                            "ranges": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "from": {
+                                                    "type": "string",
+                                                    "format": "date",
+                                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                                  },
+                                                  "to": {
+                                                    "type": "string",
+                                                    "format": "date",
+                                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "from",
+                                                  "to"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "id",
+                                            "name",
+                                            "classId",
+                                            "ranges"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "subjectId",
+                                      "classIds",
+                                      "students"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "sets"
                               ],
                               "additionalProperties": false
                             },
@@ -476176,6 +478040,7 @@
                             "roomIds",
                             "vacancies",
                             "transition",
+                            "unplaced",
                             "carried",
                             "dayChanges",
                             "keptWithData",
@@ -476499,6 +478364,7 @@
                                             "year_quarters",
                                             "subject_quarter_weights",
                                             "transition_unacknowledged",
+                                            "unplaced_unacknowledged",
                                             "chain_carry_not_offered",
                                             "chain_start_taken",
                                             "chain_changed",

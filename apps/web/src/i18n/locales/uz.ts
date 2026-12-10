@@ -7492,6 +7492,8 @@ export const uz: Texts<'one' | 'other'> = {
       student_double: 'Hech bir oʻquvchi bir vaqtda ikkita darsda boʻla olmaydi.',
       split_apart:
         'Bir boʻlinishning barcha guruhlari yoki qismlari bir slotda, shunda sinfning har bir oʻquvchisida bu vaqtda dars boʻladi.',
+      students_not_placed:
+        'Blok sinflarining har bir oʻquvchisi uning guruhlaridan birida yoki fandan ozod qilingan.',
       day_off: 'Dam olish kunida dars boʻlmaydi.',
       not_working_day: 'Ish kuni boʻlmagan kunda dars boʻlmaydi.',
       no_template: 'Kun shabloni yoʻq kunda dars boʻlmaydi.',
@@ -7694,6 +7696,10 @@ export const uz: Texts<'one' | 'other'> = {
         'Bu darslar bitta boʻlinma ham, ikki aralash boʻlinma yarmlarining juftligi ham emas: boʻlinma yarmlarini birga qoʻying.',
       split_apart_one: '{{count}} oʻquvchida bu vaqtda dars yoʻq.',
       split_apart_other: '{{count}} oʻquvchida bu vaqtda dars yoʻq.',
+      students_not_placed_one:
+        '{{count}} oʻquvchi guruhga joylashtirilmagan: bu vaqtda darsi yoʻq.',
+      students_not_placed_other:
+        '{{count}} oʻquvchi guruhga joylashtirilmagan: bu vaqtda darsi yoʻq.',
       travel_time_one: 'Darslar orasida {{gap}} daqiqa, {{count}} daqiqa kerak.',
       travel_time_other: 'Darslar orasida {{gap}} daqiqa, {{count}} daqiqa kerak.',
       teacher_week_load_one: 'Haftada {{lessons}} ta dars, shartnoma boʻyicha {{count}} ta.',
@@ -7812,6 +7818,16 @@ export const uz: Texts<'one' | 'other'> = {
         unknownSubject: 'fan',
         unknownTeacher: 'Oʻqituvchi',
         unknownRoom: 'xona',
+      },
+      unplaced: {
+        title: 'Guruhga joylashtirilmagan oʻquvchilar',
+        set: '{{subject}} · {{classes}}',
+        student: '{{name}}, {{unit}}: {{dates}}',
+        range: '{{first}} dan {{last}} gacha',
+        unnamed_one: 'Yana {{count}} oʻquvchi',
+        unnamed_other: 'Yana {{count}} oʻquvchi',
+        tick: 'Bu oʻquvchilar guruhga joylashtirilmaganini bilaman',
+        tickNeeded: 'Nashr qilish uchun joylashtirilmagan oʻquvchilarni belgilang.',
       },
       transition: {
         title: 'Oʻtish haftasi, {{first}} dan {{last}} gacha',
@@ -7940,6 +7956,8 @@ export const uz: Texts<'one' | 'other'> = {
           'Tekshirganingizdan keyin keyingi eʼlon qilingan versiyalar oʻzgardi. Ularni qayta tekshirib, tanlang.',
         transition_unacknowledged:
           'Oʻtish haftasi darslari yuklamaga mos emas yoki tekshirilgandan keyin oʻzgardi. Ularni qayta tekshiring va belgilang.',
+        unplaced_unacknowledged:
+          'Guruhga joylashtirilmagan oʻquvchilar bor yoki ular siz tekshirganingizdan keyin oʻzgardi. Qayta tekshiring va belgini qoʻying.',
         day_change_undecided:
           'Bir kunlik oʻzgarish yoki ommaviy bekor qilish bloki uchun qaror kerak. U bilan nima boʻlishini tanlang.',
         day_decision_unknown:
@@ -8067,6 +8085,7 @@ export const uz: Texts<'one' | 'other'> = {
       leftRows_one: 'Nusxa qoldirgan {{count}} ta qator oʻquv yuklamasi sahifasida kutmoqda.',
       leftRows_other: 'Nusxa qoldirgan {{count}} ta qator oʻquv yuklamasi sahifasida kutmoqda.',
       problemRows: 'Muammosi bor qatorlar',
+      warningRows: 'Joylashtirilmagan oʻquvchilari bor qatorlar',
       classesOver: 'Darslari dars slotlaridan koʻp sinflar',
       classOver: '{{name}}: {{lessons}} ta dars, {{slots}} ta dars sloti',
       openLoad: 'Oʻquv yuklamasini ochish',

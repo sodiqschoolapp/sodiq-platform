@@ -808,6 +808,8 @@ export const draftReadinessSchema = z.object({
     rows: z.int().min(0),
     /** The rows with a problem of step 2 (every problem but the room problems). */
     problemRows: z.array(loadRowSchema),
+    /** Task 11.58: the rows with students not placed, a warning that never holds the step. */
+    warningRows: z.array(loadRowSchema),
     leftRows: z.int().min(0),
     classesOver: loadTotalsSchema.shape.classes,
     /** Task 5.3b-2: a Tutor of two classes whose pinned lessons fall at the same time (edge/timetable, Structure). */
@@ -970,6 +972,11 @@ export const patternFactsDataSchema = z.object({
     }),
   ),
   classStudents: z.array(z.object({ classId: z.uuid(), studentIds: z.array(z.uuid()) })),
+  /**
+   * Task 11.58: by subject, the students not placed in a group of it on the day
+   * `classStudents` are read, so the grid never splits a block apart for them.
+   */
+  notPlaced: z.array(z.object({ subjectId: z.uuid(), studentIds: z.array(z.uuid()) })).optional(),
   days: z.array(z.object({ grade: z.int(), weekday: z.int().min(1).max(7), day: engineDaySchema })),
   year: z.object({
     firstDate: schoolDateSchema,
@@ -1283,6 +1290,8 @@ export const PUBLISH_REFUSALS = [
   'subject_quarter_weights',
   // Task 5.5a-2b-1, decision 11: a transition week that differs from the load, not acknowledged.
   'transition_unacknowledged',
+  // Task 11.58: students not placed listed by the preview, not acknowledged.
+  'unplaced_unacknowledged',
   // Task 5.5a-3a: "carry the change into them" sent when it is not offered;
   // "run until" or "carry" on the start of a published version (decision 5);
   // later versions other than those shown (spec review of the plan, should-fix 2).
@@ -1758,6 +1767,33 @@ export const publishImpactSchema = z.object({
     })
     .nullable(),
   /**
+   * Task 11.58 (`06`, Impact preview): by group set, the students of the
+   * version's blocks not placed in a group on a date of the version, each
+   * with the runs of lesson dates of the block they miss; `null` with none.
+   * A name is `null` for a student outside the reader's scope (counted,
+   * never named). The key is built from ids only and is the same for every
+   * reader; a publish sends it back (`unplacedKey`).
+   */
+  unplaced: z
+    .object({
+      key: transitionKeySchema,
+      sets: z.array(
+        z.object({
+          subjectId: z.uuid(),
+          classIds: z.array(z.uuid()),
+          students: z.array(
+            z.object({
+              id: z.uuid(),
+              name: z.string().nullable(),
+              classId: z.uuid(),
+              ranges: z.array(z.object({ from: schoolDateSchema, to: schoolDateSchema })),
+            }),
+          ),
+        }),
+      ),
+    })
+    .nullable(),
+  /**
    * Task 5.5a-3a (decision 7, spec review must-fix 1): under "carry", each
    * carried version's lessons over its own run, before and after the change;
    * their teachers, classes and rooms are counted above.
@@ -1906,6 +1942,11 @@ export const publishBodySchema = z.strictObject({
    * (`PublishImpact.transition.key`), when it differs from the load.
    */
   transitionKey: transitionKeySchema.optional(),
+  /**
+   * Task 11.58: the key of the students not placed shown
+   * (`PublishImpact.unplaced.key`), when the preview lists any.
+   */
+  unplacedKey: transitionKeySchema.optional(),
   /** Task 5.5a-3a: the answer to the later published versions, with the key of those shown. */
   chain: publishChainSchema.optional(),
   laterKey: transitionKeySchema.optional(),

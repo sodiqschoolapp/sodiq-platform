@@ -56,13 +56,26 @@ export const TEACHER_PROBLEMS: readonly LoadProblem[] = [
 ];
 
 /**
- * The problems a write is never refused for (task 3.4b, decision 4): students
- * not placed are listed; readiness (5.3) and publish (5.5a) block on them.
+ * The problems a write is never refused for (task 3.4b, decision 4). Of
+ * these, readiness (5.3) and publish (5.5a) still block on a one-sex block
+ * not marked mixed; students not placed are a warning (`WARNING_PROBLEMS`).
  */
 export const LISTED_PROBLEMS: readonly LoadProblem[] = [
   'load_group_gaps',
   'load_one_sex_not_mixed',
 ];
+
+/**
+ * Task 11.58 (06, builder step 2 and Rules: the Warning row; the owner's spec
+ * change of 10 December 2026): students not placed in a group of a block are
+ * listed with their row and never hold the load step, generating, publishing,
+ * a vacancy fill or a carried change.
+ */
+export const WARNING_PROBLEMS: readonly LoadProblem[] = ['load_group_gaps'];
+
+/** The problems of `problems` that hold the step and refuse a publish, in their order. */
+export const heldProblems = (problems: readonly LoadProblem[]): LoadProblem[] =>
+  problems.filter((problem) => !WARNING_PROBLEMS.includes(problem));
 
 /** The problems of `problems` that refuse a write, in their order. */
 export const refusingProblems = (problems: readonly LoadProblem[]): LoadProblem[] =>

@@ -205,6 +205,17 @@ export interface Facts {
    * dated lesson, on its date.
    */
   readonly classStudents: (classId: string, day: string) => readonly string[];
+  /**
+   * Task 11.58 (edge/timetable, Structure, the owner's spec change of 10
+   * December 2026): the students of the branch not placed in a group of the
+   * subject on the day (`load_group_gaps`: no group row of the subject, none of
+   * the version's groups, no full exemption covering the subject, a group of
+   * the block open to them), for a block's completeness: such a student has no
+   * lesson at that time and is a warning, never `split_apart`. For a pattern,
+   * on the day its `classStudents` are read; for a dated lesson, on its date.
+   * Left out: every student counts, as before.
+   */
+  readonly notPlaced?: (subjectId: string, day: string) => ReadonlySet<string>;
   /** What a grade of a branch has on the day. */
   readonly dayOf: (branchId: string, grade: number, day: string) => EngineDay;
   /** Dated lessons: the academic year of each branch. */

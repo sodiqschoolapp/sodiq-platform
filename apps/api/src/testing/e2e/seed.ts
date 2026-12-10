@@ -3596,7 +3596,18 @@ try {
      * 7 Oxford and 7 Princeton, Monday slot 3, Aliyeva's) and a person with
      * no lessons to invigilate (the staff id and phone given).
      */
-    examShared?: { readonly staffId: string; readonly phone: string };
+    examShared?: {
+      readonly staffId: string;
+      readonly phone: string;
+      /** Task 11.58: the shared subject's names (uz, ru, en) and group, Ecology and 7-Ecology unless given. */
+      readonly subject?: readonly [string, string, string];
+      readonly group?: string;
+    };
+    /**
+     * Task 11.58: with `examShared`, a student of 7 Oxford (the UID and phone
+     * given) in no group of the shared block's subject: not placed.
+     */
+    unplaced?: { readonly uid: string; readonly phone: string };
     /**
      * Task 5.7a-3b: both Geometry rows are under "Geometry vacancy 2" (Uzbek
      * and Russian), 7 Princeton is taught in Russian, so Aliyeva (Uzbek only)
@@ -4062,9 +4073,9 @@ try {
         const ecology = await transaction
           .insertInto('subjects')
           .values({
-            name_uz: 'Ekologiya',
-            name_ru: 'Экология',
-            name_en: 'Ecology',
+            name_uz: scene.examShared.subject?.[0] ?? 'Ekologiya',
+            name_ru: scene.examShared.subject?.[1] ?? 'Экология',
+            name_en: scene.examShared.subject?.[2] ?? 'Ecology',
             department_id: steam.id,
             grades: [7],
             colour: 'violet',
@@ -4082,7 +4093,7 @@ try {
             branch_id: gridBranch,
             academic_year_id: year.id,
             subject_id: ecology.id,
-            name: '7-Ecology',
+            name: scene.examShared.group ?? '7-Ecology',
             language: 'uz',
             max_size: 40,
           })
@@ -4094,6 +4105,17 @@ try {
             classes.map((one) => ({ group_id: group.id, class_id: one.id, branch_id: gridBranch })),
           )
           .execute();
+        if (scene.unplaced !== undefined) {
+          await studentInClass(transaction, {
+            branch: gridBranch,
+            classId: classes[0]?.id ?? '',
+            uid: scene.unplaced.uid,
+            first: 'Kamola',
+            last: 'Turdiyeva',
+            createdBy: gridVice.id,
+            phone: scene.unplaced.phone,
+          });
+        }
         const row = await transaction
           .insertInto('teaching_load_rows')
           .values({
@@ -4535,6 +4557,26 @@ try {
     examShared: { staffId: 'S-269342', phone: '+998935557342' },
   });
   seeded.exams = { login: examVice.login, password: examVice.firstPassword };
+
+  // Students not placed (task 11.58): the exams scene again, in a branch of its
+  // own, its shared group 7-Economics, with a student of 7 Oxford in no group of it; the browser test
+  // ticks the students not placed and publishes.
+  const unplacedVice = await gridScene({
+    branch: 'Unplaced publish browser test branch',
+    vice: ['Dildora', 'Saidova'],
+    staffId: 'S-269458',
+    phone: '+998935557458',
+    rooms: ['Room 41'],
+    publishable: true,
+    examShared: {
+      staffId: 'S-269459',
+      phone: '+998935557459',
+      subject: ['Iqtisodiyot', 'Экономика', 'Economics'],
+      group: '7-Economics',
+    },
+    unplaced: { uid: '9999858', phone: '+998935553858' },
+  });
+  seeded.unplacedPublish = { login: unplacedVice.login, password: unplacedVice.firstPassword };
 
   // Absences (task 5.7a-1): the publishable scene again, in a branch of its
   // own; the browser test publishes, enters an absence of the scene's

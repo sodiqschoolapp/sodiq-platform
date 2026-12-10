@@ -120,6 +120,7 @@ export function publishTexts(
       case 'day_changes_changed':
       case 'day_choice_not_offered':
       case 'transition_unacknowledged':
+      case 'unplaced_unacknowledged':
       case 'version_start_too_early':
       case 'version_start_outside_year':
       case 'draft_out_of_date':

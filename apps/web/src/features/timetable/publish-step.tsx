@@ -23,6 +23,7 @@ import { PublishCheckLists, type PublishNames } from './publish-check-parts';
 import { PublishChainQuestion } from './publish-chain';
 import { dayDecisionsBodyOf, PublishDayChanges } from './publish-day-changes';
 import { PublishImpact } from './publish-impact';
+import { PublishUnplaced } from './publish-unplaced';
 import { classNameFrom, PublishShortened } from './publish-shortened';
 import {
   gridQuery,
@@ -68,6 +69,8 @@ export function PublishStep({
   const key = useRef<string | null>(null);
   // Task 5.5a-2b-1: the transition key ticked; a new answer with another key is not ticked.
   const [tickedKey, setTickedKey] = useState<string | null>(null);
+  // Task 11.58: the key of the students not placed ticked; a new list is not ticked.
+  const [unplacedTickedKey, setUnplacedTickedKey] = useState<string | null>(null);
   // Task 5.5a-3a: the answer to the later published versions, chosen by the person.
   const [chain, setChain] = useState<PublishChain | null>(null);
   // Task 5.6a-5a: the choice for each "needs a decision" one-day change, by
@@ -88,11 +91,13 @@ export function PublishStep({
     mutationFn: ({
       date,
       transitionKey,
+      unplacedKey,
       answered,
       days,
     }: {
       date: string;
       transitionKey: string | null;
+      unplacedKey: string | null;
       answered: { chain: PublishChain; laterKey: string } | null;
       days: {
         dayChangesKey: string;
@@ -106,7 +111,15 @@ export function PublishStep({
       } | null;
     }) => {
       key.current ??= crypto.randomUUID();
-      return publishVersion(version.id, date, key.current, transitionKey, answered, days);
+      return publishVersion(
+        version.id,
+        date,
+        key.current,
+        transitionKey,
+        answered,
+        days,
+        unplacedKey,
+      );
     },
     onSettled: async () => {
       key.current = null;
@@ -174,7 +187,10 @@ export function PublishStep({
         ? t('timetable.publish.impact.unknownSubject')
         : `${unitOf(row)}, ${nameOf(row.subject.names, language)}`;
     };
-    const ticked = transitionKey === null || tickedKey === transitionKey;
+    const transitionTicked = transitionKey === null || tickedKey === transitionKey;
+    const unplacedKey = answer.impact?.unplaced?.key ?? null;
+    const unplacedTicked = unplacedKey === null || unplacedTickedKey === unplacedKey;
+    const ticked = transitionTicked && unplacedTicked;
     // Task 5.6a-5a: a choice counts only for an item shown now.
     const daysKey = answer.impact?.dayChanges.key ?? null;
     const dayChoices = dayChosen.key === daysKey ? dayChosen.choices : {};
@@ -241,10 +257,20 @@ export function PublishStep({
         {answer.impact !== null && (
           <PublishImpact
             impact={answer.impact}
-            ticked={ticked}
+            ticked={transitionTicked}
             canEdit={canEdit}
             onTick={(on) => {
               setTickedKey(on ? transitionKey : null);
+            }}
+          />
+        )}
+        {answer.impact !== null && (
+          <PublishUnplaced
+            impact={answer.impact}
+            ticked={unplacedTicked}
+            canEdit={canEdit}
+            onTick={(on) => {
+              setUnplacedTickedKey(on ? unplacedKey : null);
             }}
           />
         )}
@@ -267,6 +293,7 @@ export function PublishStep({
                     publish.mutate({
                       date: startsOn,
                       transitionKey,
+                      unplacedKey,
                       answered,
                       days,
                     });
@@ -276,9 +303,14 @@ export function PublishStep({
             >
               {t('timetable.publish.action')}
             </Button>
-            {answer.canPublish && !ticked && (
+            {answer.canPublish && !transitionTicked && (
               <p className="mt-2 text-sm" data-tick-needed="true">
                 {t('timetable.publish.transition.tickNeeded')}
+              </p>
+            )}
+            {answer.canPublish && !unplacedTicked && (
+              <p className="mt-2 text-sm" data-unplaced-tick-needed="true">
+                {t('timetable.publish.unplaced.tickNeeded')}
               </p>
             )}
             {answer.canPublish && !decided && (

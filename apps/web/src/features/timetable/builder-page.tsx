@@ -366,6 +366,29 @@ export function BuilderPage(): React.JSX.Element {
             </ul>
           </section>
         )}
+        {data.load.warningRows.length > 0 && (
+          <section aria-labelledby="warning-rows" className="grid gap-2">
+            <h3 id="warning-rows" className={SECTION_TITLE}>
+              {t('timetable.builder.warningRows')}
+            </h3>
+            <ul className="grid gap-1">
+              {data.load.warningRows.map((row) => (
+                <li key={row.id} data-warning-row={row.id}>
+                  <span className="font-semibold">
+                    {unitText(row)}, {nameOf(row.subject.names, language)}
+                  </span>
+                  {' · '}
+                  <span className="text-warning">
+                    {t('timetable.load.unplacedStudents', {
+                      count: row.unplaced,
+                      n: new Intl.NumberFormat(language).format(row.unplaced),
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {data.load.tutorPinClashes.length > 0 && (
           <section aria-labelledby="tutor-pin-clashes" className="grid gap-2">
             <h3 id="tutor-pin-clashes" className={SECTION_TITLE}>

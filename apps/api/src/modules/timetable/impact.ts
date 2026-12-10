@@ -35,6 +35,7 @@ import type { SortedSubstitution } from './substitutions-kept.js';
 import type { PatternState } from './pattern.service.js';
 import { hasStoredLessons, storedImpactLessons, storedLessonRows } from './stored-lessons.js';
 import type { VersionRow } from './timetable.service.js';
+import { unplacedOf } from './unplaced-preview.js';
 
 /** How the preview reads another version: its row and its pattern state. */
 export interface VersionReader {
@@ -110,9 +111,23 @@ export async function impactOf(
   startsOn: string,
   days: ImpactDays,
   carried: readonly CarriedImpact[] = [],
+  options: { readonly unplaced: boolean } = { unplaced: false },
 ): Promise<Impact> {
   const { data } = draft.pattern.model;
   const lastDate = data.versionEnd;
+  // Task 11.58: the students not placed of the draft's blocks over its run;
+  // a vacancy fill and a carried change neither list nor ask it.
+  const unplaced = options.unplaced
+    ? await unplacedOf(transaction, {
+        versionId: draft.version.id,
+        branchId: draft.version.branch_id,
+        rows: draft.rows,
+        dated: draftFindings.dated,
+        startsOn,
+        lastDate,
+      })
+    : null;
+  const unplacedSets = unplaced?.sets ?? [];
   // Task 5.5a-3a, decision 7: every published version of the year up to the
   // draft's last date, so that after a replace each date reads the version in
   // force on it before the publish; a version runs until the next starts.
@@ -319,12 +334,14 @@ export async function impactOf(
     ...allChanges.flatMap((one) => [one.unitId, ...one.classIds]),
     ...(week?.rows ?? []).map((one) => one.unitId),
     ...[...keptLines, ...heldLines].map((one) => one.unitId),
+    ...unplacedSets.flatMap((one) => one.classIds),
   ]);
   const subjectIds = new Set<string>([
     ...named.subjectIds,
     ...allChanges.map((one) => one.subjectId),
     ...(week?.rows ?? []).map((one) => one.subjectId),
     ...[...keptLines, ...heldLines].map((one) => one.subjectId),
+    ...unplacedSets.map((one) => one.subjectId),
   ]);
   const teacherIds = new Set<string>([
     ...impact.teacherIds,
@@ -390,6 +407,7 @@ export async function impactOf(
                   ? null
                   : transitionKeyOf(draft.version.id, startsOn, differing),
             },
+      unplaced,
       dayChanges: {
         key: days.key,
         kept: days.items.filter((one) => one.category === 'kept').map((one) => one.answer),

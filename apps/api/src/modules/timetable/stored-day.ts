@@ -445,7 +445,7 @@ export async function storedDayCheck(
   );
   const { model } = state.pattern;
   const { data } = model;
-  const { begins, classOn, studentsOn, tutorOn, dayOfDate, branch } = dated;
+  const { begins, classOn, notPlacedOn, studentsOn, tutorOn, dayOfDate, branch } = dated;
   const minutesOf = (moment: Date) =>
     Math.round((moment.getTime() - begins(date).getTime()) / MINUTE);
 
@@ -646,6 +646,8 @@ export async function storedDayCheck(
           ),
     teachers: teachersOn(date),
     classStudents: (classId) => classOn(classId, date),
+    // Task 11.58: a student not placed is never a split_apart.
+    notPlaced: (subjectId) => notPlacedOn(subjectId, date),
     dayOf: (_branch, grade) => dayOfDate(grade, date).engine,
     otherDrafts: [],
   };

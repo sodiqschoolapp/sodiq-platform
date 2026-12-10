@@ -1,8 +1,9 @@
 import type { BlockGroup, BlockRow } from '@sodiq/timetable-rules';
 import { blocksOfRows } from '@sodiq/timetable-rules';
 import type { Transaction } from '../../database/transactions.js';
-import { groupPlacementGaps, openTo, sexesOf } from '../classes/class-groups.js';
+import { openTo, sexesOf } from '../classes/class-groups.js';
 import type { StoredLoadRow } from './load-facts.js';
+import { elsewhereRanges, placementGapRanges } from './placement-gaps.query.js';
 
 /** A stored row as the blocks read it. */
 export const blockRowOf = (row: StoredLoadRow): BlockRow => ({
@@ -60,32 +61,55 @@ export async function readBlockGroups(
   );
 }
 
+/** A run of days, both included; `to` `null`: with no end. */
+export interface DayRange {
+  readonly from: string;
+  readonly to: string | null;
+}
+
+/** The students not placed in one block of the version, each with the class and the days. */
+export interface UnplacedBlock {
+  /** The rows of the block, its groups, subject and classes. */
+  readonly rowIds: readonly string[];
+  readonly groupIds: readonly string[];
+  readonly subjectId: string;
+  readonly classIds: readonly string[];
+  readonly students: ReadonlyMap<string, { readonly classId: string; readonly ranges: DayRange[] }>;
+}
+
 /**
- * Decision 4 (`load_group_gaps`): for each group row of the version, the
- * students of its block's classes who from `from` on hold a day with no group
- * row of the subject (`group_placement_gaps`, 0049), or whose group of the
- * subject has no row in the version ("A block is valid when every student of
- * its classes is in exactly one of its lessons", edge/timetable, Structure).
- * A gap counts only for a student to whom a group of the block drawing from
- * their class is open (0171, the owner's spec change of 17 November 2026: "a
- * subject whose groups in a class are all for one sex binds only the students
- * of that sex"). The same count for every row of a block; nothing for a class
- * row.
+ * Decision 4 of 3.4b (`load_group_gaps`), with the days of task 11.58: for
+ * each group block of the version, the students of its classes who from
+ * `from` on (up to `to`, both included; `null`: no end) hold a day with no
+ * group row of the subject (`class_row_gaps` less the days of a full
+ * exemption covering the subject, as `group_placement_gaps` of 0049 and 0193
+ * reads them), or who are in a group of the subject that has no row in the
+ * version ("A student of its classes who is in none of them … is not placed",
+ * edge/timetable, Structure). A gap counts only for a student to whom a group
+ * of the block drawing from their class is open (0171, the owner's spec
+ * change of 17 November 2026: "a subject whose groups in a class are all for
+ * one sex binds only the students of that sex"). A class the transaction
+ * cannot see, or of another branch than `branchId`, is refused as
+ * `groupPlacementGaps` refuses it.
  */
-export async function readUnplaced(
+export async function readUnplacedDays(
   transaction: Transaction,
   branchId: string,
   rows: readonly StoredLoadRow[],
   groups: ReadonlyMap<string, BlockGroup>,
   from: string,
-): Promise<Map<string, number>> {
+  to: string | null,
+): Promise<UnplacedBlock[]> {
   const blockRows = rows.map(blockRowOf);
   // Task 10.1b: every row's block worked out at once.
   const blocks = blocksOfRows(blockRows, groups);
-  const counts = new Map<string, number>();
+  const seen = new Set<string>();
+  const answer: UnplacedBlock[] = [];
   for (const row of blockRows) {
-    if (row.groupId === null || counts.has(row.id)) continue;
+    if (row.groupId === null || seen.has(row.id)) continue;
     const block = blocks.get(row.id) ?? [];
+    for (const part of block) seen.add(part.id);
+    seen.add(row.id);
     const classIds = [
       ...new Set(
         block.flatMap((part) =>
@@ -94,9 +118,24 @@ export async function readUnplaced(
       ),
     ].sort();
     const blockGroups = block.map((part) => part.groupId).filter((id): id is string => id !== null);
-    const students = new Set<string>();
+    const students = new Map<string, { classId: string; ranges: DayRange[] }>();
+    const add = (studentId: string, classId: string, range: DayRange) => {
+      const found = students.get(studentId);
+      if (found === undefined) {
+        students.set(studentId, { classId, ranges: [range] });
+      } else {
+        found.ranges.push(range);
+      }
+    };
     if (classIds.length > 0) {
-      const gaps = await groupPlacementGaps(transaction, branchId, classIds, row.subjectId, from);
+      const gaps = await placementGapRanges(
+        transaction,
+        branchId,
+        classIds,
+        row.subjectId,
+        from,
+        to,
+      );
       const sexes = await sexesOf(
         transaction,
         gaps.map((gap) => gap.studentId),
@@ -112,35 +151,48 @@ export async function readUnplaced(
       for (const gap of gaps) {
         const sex = sexes.get(gap.studentId.toLowerCase()) ?? null;
         if (blockGroupsOf(gap.classId).some((group) => openTo(group, sex))) {
-          students.add(gap.studentId);
+          add(gap.studentId, gap.classId, { from: gap.from, to: gap.to });
         }
       }
-      const elsewhere = await transaction
-        .selectFrom('group_memberships')
-        .innerJoin('group_classes', 'group_classes.group_id', 'group_memberships.group_id')
-        .innerJoin('class_memberships', (join) =>
-          join
-            .onRef('class_memberships.student_id', '=', 'group_memberships.student_id')
-            .onRef('class_memberships.class_id', '=', 'group_classes.class_id'),
-        )
-        .select('group_memberships.student_id')
-        .distinct()
-        .where('group_memberships.subject_id', '=', row.subjectId)
-        .where('group_classes.class_id', 'in', classIds)
-        .where('group_memberships.group_id', 'not in', blockGroups)
-        .whereRef('group_memberships.valid_from', '<', 'group_memberships.valid_until')
-        .where('group_memberships.valid_until', '>', from)
-        .whereRef('class_memberships.valid_from', '<', 'class_memberships.valid_until')
-        .where('class_memberships.valid_until', '>', from)
-        .whereRef('class_memberships.valid_from', '<', 'group_memberships.valid_until')
-        .whereRef('group_memberships.valid_from', '<', 'class_memberships.valid_until')
-        .execute();
+      const elsewhere = await elsewhereRanges(transaction, {
+        subjectId: row.subjectId,
+        classIds,
+        blockGroups,
+        from,
+        to,
+      });
       for (const one of elsewhere) {
-        students.add(one.student_id);
+        add(one.studentId, one.classId, { from: one.from, to: one.to });
       }
     }
-    for (const part of block) {
-      counts.set(part.id, students.size);
+    answer.push({
+      rowIds: block.map((part) => part.id),
+      groupIds: blockGroups,
+      subjectId: row.subjectId,
+      classIds,
+      students,
+    });
+  }
+  return answer;
+}
+
+/**
+ * Decision 4 (`load_group_gaps`): for each group row of the version, the
+ * number of students not placed in its block from `from` on
+ * (`readUnplacedDays`). The same count for every row of a block; nothing for
+ * a class row.
+ */
+export async function readUnplaced(
+  transaction: Transaction,
+  branchId: string,
+  rows: readonly StoredLoadRow[],
+  groups: ReadonlyMap<string, BlockGroup>,
+  from: string,
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  for (const block of await readUnplacedDays(transaction, branchId, rows, groups, from, null)) {
+    for (const id of block.rowIds) {
+      counts.set(id, block.students.size);
     }
   }
   return counts;

@@ -339,3 +339,21 @@ export async function placesOfStudent(
   const today = schoolDateOf(await transactionMoment(transaction), branch.time_zone);
   return (await studentPlaces(transaction, today, studentId)).get(studentId) ?? NO_PLACES;
 }
+
+/**
+ * Whether a reader of a route may see a student's name (task 11.58, review
+ * correction 4 of the plan): an assignment that permits the route
+ * (`access.permitting`) and reads `students` in the branch of the request
+ * with a scope that fits the student's places. Outside it the student is
+ * counted, never named (`.claude/rules/api.md`).
+ */
+export function namesStudent(access: Access, places: StudentPlaces): boolean {
+  const permitting = new Set(access.permitting.map((assignment) => assignment.id));
+  return (
+    inClassScope(
+      readersOf(access, 'students').filter((assignment) => permitting.has(assignment.id)),
+      places.classIds,
+      places.groupIds,
+    ) !== undefined
+  );
+}

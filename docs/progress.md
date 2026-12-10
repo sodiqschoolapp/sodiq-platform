@@ -2,6 +2,18 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 10 December 2026: students not placed in a group, a warning (task 11.58)
+
+- Built: `load_group_gaps` is a warning (`WARNING_PROBLEMS`, `heldProblems`) that never holds step 2, the gate of generation, publishing, a vacancy fill or a carried change; the rule engine's `split_apart` leaves out the students not placed (`Facts.notPlaced`, `apps/api/src/modules/timetable/not-placed.ts`) and reports them as the warning `students_not_placed` in the conflict panel.
+- The publish preview lists them by set with their lesson dates (`impact.unplaced`, `unplaced-preview.ts`), names by the reader's scope; the publish needs `unplacedKey` (`unplaced_unacknowledged` otherwise) and its audit entry records what was acknowledged. Web: the load page's warning tone, step 2's warning rows, the preview's section and tick; handbook `04` and `05`.
+- Tests: rules (`readiness.test.ts`, `check.test.ts`), API (`readiness.test.ts`, `unplaced-publish.test.ts`, `vacancy-fills.test.ts`), web (`builder-page.test.tsx`, `load-page.test.tsx`), browser (`timetable-unplaced.spec.ts`, its seed branch).
+- Left out: a route test of a one-day change and of an exam save on a block with a student not placed (both now read `notPlaced`; the publish's dated check is tested); for a later timetable task.
+
+The next sessions must know:
+
+- `readUnplaced` is now a count over `readUnplacedDays`, which gives each student's runs of days; both read the same gaps.
+- A new caller that builds dated `Facts` gives `notPlaced` (from `datedLessonsOf`'s `notPlacedOn`), or a student not placed splits the block apart again.
+
 ## 8 December 2026: the CI run of main that never started (no build-plan task)
 
 - The `CI` run of the merge of pull request #467 (`5c7e441`, 7 December, 19:22 UTC) ended as `startup_failure` with no job run; the `Routines` run of the same moment did too, and the scheduled runs after it passed. No workflow file changed in that merge: a fault of GitHub Actions, not of the code.

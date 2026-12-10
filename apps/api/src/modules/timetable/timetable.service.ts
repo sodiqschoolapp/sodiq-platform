@@ -41,7 +41,9 @@ import {
   isTutorRow,
   lessonIntervals,
   loadBlocks,
+  heldProblems,
   loadReadiness,
+  WARNING_PROBLEMS,
   loadRowProblems,
   refusingProblems,
   ROOM_PROBLEMS,
@@ -1456,7 +1458,15 @@ export class Timetable {
       load: {
         ready: load.ready,
         rows: rows.length,
-        problemRows: answers.filter((row) => problemRows.has(row.id)),
+        // Task 11.58: a row's warnings (students not placed) never name it as
+        // a problem row, and a problem row names only the problems that hold
+        // the step; the warning rows are listed apart, with their count.
+        problemRows: answers
+          .filter((row) => problemRows.has(row.id))
+          .map((row) => ({ ...row, problems: heldProblems(row.problems) })),
+        warningRows: answers.filter((row) =>
+          row.problems.some((problem) => WARNING_PROBLEMS.includes(problem)),
+        ),
         leftRows: load.leftRows,
         classesOver: totals.classes.filter((one) => load.classesOver.includes(one.id)),
         tutorPinClashes: pins.tutorClashes,
