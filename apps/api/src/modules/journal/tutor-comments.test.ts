@@ -408,6 +408,31 @@ describe('the comments for the tutor', () => {
     });
   });
 
+  it('answers the scope refusal before any refusal that tells the comment’s state', async () => {
+    const s = await scene();
+    const tutor = await tutorOf(s.branch, s.classId);
+    const otherTutor = await tutorOf(s.branch, s.otherClass);
+    const admin = await superAdminOf(s.branch);
+    await as(s.branch, tutor, [], async ({ post }) => {
+      readResolved(await post(resolvePath(s.botirs), { version: 1, note: 'Talked it over' }));
+    });
+    const before = await written();
+    for (const browser of [otherTutor, admin]) {
+      await as(s.branch, browser, [], async ({ post }) => {
+        for (const [id, version] of [
+          [s.staffOnly, 1],
+          [s.cleared, 1],
+          [s.oldest, 2],
+          [s.botirs, 1],
+        ] as const) {
+          const refused = await post(resolvePath(id), { version, note: 'Done' });
+          expect([refused.status, codeOf(refused)], id).toEqual([403, 'tutor_comment_scope']);
+        }
+      });
+    }
+    expect(await written()).toEqual(before);
+  });
+
   it('refuses a second resolution sent at the same moment as resolved already', async () => {
     const s = await scene();
     const tutor = await tutorOf(s.branch, s.classId);
@@ -545,21 +570,26 @@ describe('the comments for the tutor', () => {
         await post(resolvePath(written19.id), { version: written19.version, note: 'Called home' }),
       );
     });
-    const headTutor = await account();
-    await as(s.branch, headTutor, [{ role: 'head_tutor', branchId: s.branch }], async ({ get }) => {
-      const tab = studentCommentsSchema.parse(
-        (await get(`/api/people/students/${s.botir}/comments`)).body,
-      );
-      expect(tab.journal.find((one) => one.id === written19.id)?.resolution).toMatchObject({
-        note: 'Called home',
+    // The Head Tutor (every class) and the Tutor (own class) read the resolution and the counts.
+    for (const [reader, roles] of [
+      [await account(), [{ role: 'head_tutor' as const, branchId: s.branch }]],
+      [tutor, []],
+    ] as const) {
+      await as(s.branch, reader, roles, async ({ get }) => {
+        const tab = studentCommentsSchema.parse(
+          (await get(`/api/people/students/${s.botir}/comments`)).body,
+        );
+        expect(tab.journal.find((one) => one.id === written19.id)?.resolution).toMatchObject({
+          note: 'Called home',
+        });
+        const page = studentCommentsClassSchema.parse(
+          (await get(`/api/people/student-comments?classId=${s.classId}`)).body,
+        );
+        // Botir: the scene's comment of 19 October is open, the one written here resolved.
+        expect(page.students.find((one) => one.id === s.botir)?.openForTutor).toBe(1);
+        expect(page.students.find((one) => one.id === s.anvar)?.openForTutor).toBe(2);
       });
-      const page = studentCommentsClassSchema.parse(
-        (await get(`/api/people/student-comments?classId=${s.classId}`)).body,
-      );
-      // Botir: the scene's comment of 19 October is open, the one written here resolved.
-      expect(page.students.find((one) => one.id === s.botir)?.openForTutor).toBe(1);
-      expect(page.students.find((one) => one.id === s.anvar)?.openForTutor).toBe(2);
-    });
+    }
     // The writer reads the resolution in the journal's history route's answer of a save, and a
     // change of the text opens the comment again (`07`: "A change of the text or of the choice
     // ends the resolution").

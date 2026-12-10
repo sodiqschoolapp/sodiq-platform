@@ -719,7 +719,7 @@ describe('the portal grades and attendance', () => {
     }
     // A comment switched to staff only is gone from the next request; a cleared one too.
     const writer = await load.classes.account();
-    const flip = (visibility: 'staff' | 'parents', body: string | null) =>
+    const flip = (visibility: 'staff' | 'parents' | 'tutor', body: string | null) =>
       t.app.get(Transactions).run([s.branch], async (transaction) => {
         await t.app.get(Audit).record(transaction, {
           branchId: s.branch,
@@ -734,7 +734,7 @@ describe('the portal grades and attendance', () => {
           .where('lesson_id', '=', lessons.l19)
           .execute();
       });
-    const flipRating = (visibility: 'staff' | 'parents') =>
+    const flipRating = (visibility: 'staff' | 'parents' | 'tutor') =>
       t.app.get(Transactions).run([s.branch], async (transaction) => {
         await t.app.get(Audit).record(transaction, {
           branchId: s.branch,
@@ -769,6 +769,30 @@ describe('the portal grades and attendance', () => {
           ?.comment,
       ).toBeNull();
     } finally {
+      await flip('parents', 'Came after the bell, parents');
+    }
+    // Task 11.59 (`10`: "A parent never sees ... comments for the tutor"): a comment for the tutor on
+    // the mark and on the rating entry is in neither page.
+    await flipRating('tutor');
+    await flip('tutor', 'Came after the bell, parents');
+    try {
+      const maths = (await gradesOf(child)).subjects.find((one) => one.subject.id === s.subject);
+      expect(maths?.ratingComments).toEqual([]);
+      const week = await attendanceOf('2026-10-19');
+      expect(
+        week.lessons.find((one) => one.date === '2026-10-19' && one.subject.id === s.subject)
+          ?.comment,
+      ).toBeNull();
+      for (const body of [
+        JSON.stringify((await get(parent, `/api/portal/children/${child}/grades`)).body),
+        JSON.stringify(
+          (await get(parent, `/api/portal/children/${child}/attendance?date=2026-10-19`)).body,
+        ),
+      ]) {
+        expect(body).not.toContain('Came after the bell, parents');
+      }
+    } finally {
+      await flipRating('parents');
       await flip('parents', 'Came after the bell, parents');
     }
   });
