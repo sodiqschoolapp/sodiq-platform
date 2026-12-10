@@ -10,13 +10,20 @@ import { sql } from 'kysely';
 import request, { type Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { dayTemplatesKit, MONDAY, type DayTemplatesKit } from '../../testing/day-templates-kit.js';
+import {
+  dayTemplatesKit,
+  MONDAY,
+  TOMORROW,
+  type DayTemplatesKit,
+} from '../../testing/day-templates-kit.js';
 import { LoadKit } from '../../testing/load-kit.js';
 import { MembersKit } from '../../testing/members-kit.js';
 import { errorCode } from '../../testing/sign-in-kit.js';
 import type { Access } from '../access/permission.guard.js';
 import type { CurrentAssignment } from '../access/current-assignments.js';
 import { Transactions } from '../../database/transactions.js';
+import { readUnplacedDays } from './load-blocks.js';
+import type { StoredLoadRow } from './load-facts.js';
 import { withStudentNames, type UnplacedAnswer } from './unplaced-preview.js';
 
 const checkOf = (response: Response): PublishCheck => {
@@ -274,7 +281,19 @@ describe('publishing with students not placed (task 11.58)', () => {
     await exempt(branch, year, exempted);
     const confirmed = await post(`/api/timetable/versions/${version}/templates/confirm`, branch);
     expect(confirmed.status, JSON.stringify(confirmed.body)).toBe(200);
-    return { branch, year, version, classId, group, split, groupRow, placed, missing, exempted };
+    return {
+      branch,
+      year,
+      version,
+      classId,
+      group,
+      split,
+      groupRow,
+      groupTeacher,
+      placed,
+      missing,
+      exempted,
+    };
   }
 
   const nameOf = async (studentId: string) => {
@@ -523,5 +542,86 @@ describe('publishing with students not placed (task 11.58)', () => {
         withStudentNames(transaction, notPermitting, '2026-10-12', listed),
       );
     expect(none?.sets[0]?.students.map((one) => one.name)).toEqual([null, null]);
+  });
+
+  // 05, Group sets, and 0171 ("a subject whose groups in a class are all for
+  // one sex binds only the students of that sex"); the plan's test of a
+  // student of the other sex.
+  it('never lists a student to whom no group of the block is open', async () => {
+    const s = await scene();
+    await t.database.migrator
+      .updateTable('groups')
+      .set({ sex: 'female' })
+      .where('id', '=', s.group)
+      .execute();
+    const boy = await members.student(s.branch, { sex: 'male' });
+    await members.member({
+      branch: s.branch,
+      classId: s.classId,
+      studentId: boy,
+      from: '2026-09-01',
+    });
+    const answer = checkOf(await check(s.branch, s.version));
+    const ids = answer.impact?.unplaced?.sets.flatMap((set) => set.students.map((one) => one.id));
+    expect(ids).toEqual([s.missing]);
+  });
+
+  // Review correction 2 of the plan: a row with a real problem and the warning
+  // is refused for the real problem only.
+  it('refuses a row for its real problem only, never for its students not placed', async () => {
+    const s = await scene();
+    await load.status(s.groupTeacher, 'inactive', TOMORROW);
+    const answer = checkOf(await check(s.branch, s.version));
+    const problems = answer.refusals
+      .filter((one) => one.code === 'load_problem')
+      .map((one) => [one.loadRowId, one.problem]);
+    expect(problems).toEqual([[s.groupRow, 'load_teacher_status']]);
+    expect(blockedBy(await publish(s.branch, s.version))).toContainEqual({
+      code: 'load_problem',
+      path: `loadRows.${s.groupRow}`,
+    });
+  });
+
+  // Permission review, should-fix 1: another branch's students are neither counted nor named.
+  it("lists no student of another branch's classes", async () => {
+    const other = await scene();
+    const s = await scene();
+    const answer = checkOf(await check(s.branch, s.version));
+    const ids = answer.impact?.unplaced?.sets.flatMap((set) => set.students.map((one) => one.id));
+    expect(ids).toEqual([s.missing]);
+    expect(ids).not.toContain(other.missing);
+    const otherAnswer = checkOf(await check(other.branch, other.version));
+    expect(otherAnswer.impact?.unplaced?.key).not.toBe(answer.impact?.unplaced?.key);
+  });
+
+  // Permission review, should-fix 2: the read of the days refuses a class of
+  // another branch before it reads a membership.
+  it("refuses another branch's class in the read of the days not placed", async () => {
+    const other = await scene();
+    const s = await scene();
+    const rows = (await t.database.migrator
+      .selectFrom('teaching_load_rows')
+      .selectAll()
+      .where('version_id', '=', other.version)
+      .execute()) as unknown as StoredLoadRow[];
+    const groups = new Map([
+      [
+        other.group,
+        {
+          id: other.group,
+          subjectId: other.split,
+          sex: null,
+          classIds: [other.classId],
+          grades: [7],
+        },
+      ],
+    ]);
+    await expect(
+      t.app
+        .get(Transactions)
+        .run([s.branch], (transaction) =>
+          readUnplacedDays(transaction, s.branch, rows, groups, MONDAY, null),
+        ),
+    ).rejects.toMatchObject({ code: 'not_found' });
   });
 });

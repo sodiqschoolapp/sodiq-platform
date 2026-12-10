@@ -7418,6 +7418,8 @@ export const en = {
       student_double: 'No student can be in two lessons at once.',
       split_apart:
         'All groups or parts of one split are in the same slot, so that every student of the class has a lesson at that time.',
+      students_not_placed:
+        "Every student of a block's classes is in one of its groups, or is exempt from the subject.",
       day_off: 'No lesson on a day off.',
       not_working_day: 'No lesson on a day that is not a working day.',
       no_template: 'No lesson on a day that has no day template.',
@@ -7621,6 +7623,10 @@ export const en = {
         'These lessons are not one split, nor a pairing of the halves of two mixed splits: place the halves of a split together.',
       split_apart_one: '{{count}} student has no lesson at this time.',
       split_apart_other: '{{count}} students have no lesson at this time.',
+      students_not_placed_one:
+        '{{count}} student is not placed in a group: no lesson at this time.',
+      students_not_placed_other:
+        '{{count}} students are not placed in a group: no lesson at this time.',
       travel_time_one: '{{gap}} minutes between the lessons, {{count}} minute needed.',
       travel_time_other: '{{gap}} minutes between the lessons, {{count}} minutes needed.',
       teacher_week_load_one: '{{lessons}} lessons a week, contract {{count}}.',
@@ -7746,7 +7752,6 @@ export const en = {
         range: '{{first}} to {{last}}',
         unnamed_one: '{{count}} more student',
         unnamed_other: '{{count}} more students',
-        note: 'They have no lesson of the subject on these dates. Publishing does not wait for them.',
         tick: 'I know these students are not placed in a group',
         tickNeeded: 'Tick the students not placed to publish.',
       },
@@ -8005,7 +8010,7 @@ export const en = {
       leftRows_one: '{{count}} row left by the copy is waiting on the teaching load page.',
       leftRows_other: '{{count}} rows left by the copy are waiting on the teaching load page.',
       problemRows: 'Rows with a problem',
-      warningRows: 'Rows with students not placed (a warning, does not hold the step)',
+      warningRows: 'Rows with students not placed',
       classesOver: 'Classes with more lessons than lesson slots',
       classOver: '{{name}}: {{lessons}} lessons, {{slots}} lesson slots',
       openLoad: 'Open the teaching load',

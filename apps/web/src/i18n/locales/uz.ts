@@ -7492,6 +7492,8 @@ export const uz: Texts<'one' | 'other'> = {
       student_double: 'Hech bir oʻquvchi bir vaqtda ikkita darsda boʻla olmaydi.',
       split_apart:
         'Bir boʻlinishning barcha guruhlari yoki qismlari bir slotda, shunda sinfning har bir oʻquvchisida bu vaqtda dars boʻladi.',
+      students_not_placed:
+        'Blok sinflarining har bir oʻquvchisi uning guruhlaridan birida yoki fandan ozod qilingan.',
       day_off: 'Dam olish kunida dars boʻlmaydi.',
       not_working_day: 'Ish kuni boʻlmagan kunda dars boʻlmaydi.',
       no_template: 'Kun shabloni yoʻq kunda dars boʻlmaydi.',
@@ -7694,6 +7696,10 @@ export const uz: Texts<'one' | 'other'> = {
         'Bu darslar bitta boʻlinma ham, ikki aralash boʻlinma yarmlarining juftligi ham emas: boʻlinma yarmlarini birga qoʻying.',
       split_apart_one: '{{count}} oʻquvchida bu vaqtda dars yoʻq.',
       split_apart_other: '{{count}} oʻquvchida bu vaqtda dars yoʻq.',
+      students_not_placed_one:
+        '{{count}} oʻquvchi guruhga joylashtirilmagan: bu vaqtda darsi yoʻq.',
+      students_not_placed_other:
+        '{{count}} oʻquvchi guruhga joylashtirilmagan: bu vaqtda darsi yoʻq.',
       travel_time_one: 'Darslar orasida {{gap}} daqiqa, {{count}} daqiqa kerak.',
       travel_time_other: 'Darslar orasida {{gap}} daqiqa, {{count}} daqiqa kerak.',
       teacher_week_load_one: 'Haftada {{lessons}} ta dars, shartnoma boʻyicha {{count}} ta.',
@@ -7820,7 +7826,6 @@ export const uz: Texts<'one' | 'other'> = {
         range: '{{first}} dan {{last}} gacha',
         unnamed_one: 'Yana {{count}} oʻquvchi',
         unnamed_other: 'Yana {{count}} oʻquvchi',
-        note: 'Bu sanalarda ularda fan darsi yoʻq. Nashr ularni kutmaydi.',
         tick: 'Bu oʻquvchilar guruhga joylashtirilmaganini bilaman',
         tickNeeded: 'Nashr qilish uchun joylashtirilmagan oʻquvchilarni belgilang.',
       },
@@ -8080,8 +8085,7 @@ export const uz: Texts<'one' | 'other'> = {
       leftRows_one: 'Nusxa qoldirgan {{count}} ta qator oʻquv yuklamasi sahifasida kutmoqda.',
       leftRows_other: 'Nusxa qoldirgan {{count}} ta qator oʻquv yuklamasi sahifasida kutmoqda.',
       problemRows: 'Muammosi bor qatorlar',
-      warningRows:
-        'Joylashtirilmagan oʻquvchilari bor qatorlar (ogohlantirish, qadamni toʻxtatmaydi)',
+      warningRows: 'Joylashtirilmagan oʻquvchilari bor qatorlar',
       classesOver: 'Darslari dars slotlaridan koʻp sinflar',
       classOver: '{{name}}: {{lessons}} ta dars, {{slots}} ta dars sloti',
       openLoad: 'Oʻquv yuklamasini ochish',

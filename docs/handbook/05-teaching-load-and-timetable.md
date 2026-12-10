@@ -113,6 +113,9 @@ In a sport lesson the boys and the girls of a class have two lessons at the same
 - The publish's entry in the audit log keeps the students acknowledged and their dates.
 - A vacancy fill and a change carried into later versions neither list the students nor ask the tick.
 - Place the students on the page of their group set (see [Classes and groups](04-classes-and-groups.md)); their result for a quarter without lessons is decided at closing.
+- The grid's conflict panel lists the block as a warning: "2 students are not placed in a group: no lesson at this time."
+
+## Teacher absences
 
 
 <!-- Sources: spec 06 (Teachers who work in several branches, Absence; How surprises are prevented), edge/timetable (After publishing: "A teacher is ill for weeks", "The lesson time passes and nobody was assigned"; Versions and drafts), edge/00-definitions (Held lesson); task 5.7a-1, decisions 1 to 13 and plan review corrections 1 and 2 -->

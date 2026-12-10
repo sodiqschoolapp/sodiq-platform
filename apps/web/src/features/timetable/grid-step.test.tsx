@@ -415,6 +415,7 @@ async function openGrid(
           ...READINESS_STEP,
           rows: 3,
           problemRows: [],
+          warningRows: [],
           leftRows: 0,
           leftBlocks: 0,
           classesOver: [],
@@ -1280,6 +1281,31 @@ describe('the panels of the grid', () => {
     const [only] = conflicts();
     expect(only?.textContent).toContain(en.timetable.conflict.splitRows);
     expect(only?.textContent).not.toContain('no lesson at this time');
+  });
+
+  // Task 11.58 (`06`, Rules, the Warning row; build plan: "the conflict panel
+  // shows it as a warning"): students not placed are a warning with their count.
+  it('lists the students not placed of a block as a warning with their count', async () => {
+    await openGrid({
+      grid: {
+        ...GRID,
+        results: [
+          {
+            rule: 'students_not_placed',
+            severity: 'warning',
+            weekday: 2,
+            lessonIds: [uid(1002)],
+            detail: { students: 2 },
+          },
+        ],
+      },
+    });
+    const [only] = conflicts();
+    expect(only?.textContent).toContain(en.timetable.rule.students_not_placed);
+    expect(only?.textContent).toContain(
+      '2 students are not placed in a group: no lesson at this time.',
+    );
+    expect(only?.getAttribute('data-severity') ?? 'warning').toBe('warning');
   });
 
   it('marks step 7 with its errors and warnings, apart from the gate of generation', async () => {

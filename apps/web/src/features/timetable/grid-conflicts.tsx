@@ -55,6 +55,11 @@ export function numbersText(
       const count = n('students');
       return count === null ? null : t('timetable.conflict.split_apart', { count });
     }
+    case 'students_not_placed': {
+      // Task 11.58: the students of the block not placed in a group of it.
+      const count = n('students');
+      return count === null ? null : t('timetable.conflict.students_not_placed', { count });
+    }
     case 'travel_time': {
       const count = n('minutes');
       const gap = n('gap');

@@ -55,7 +55,6 @@ export function PublishUnplaced({
         <WarningIcon aria-hidden="true" className="size-4 shrink-0" />
         {t('timetable.publish.unplaced.title')}
       </h4>
-      <p className="text-sm text-muted-foreground">{t('timetable.publish.unplaced.note')}</p>
       {unplaced.sets.map((set) => {
         const named = set.students
           .filter((one) => one.name !== null)

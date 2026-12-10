@@ -413,6 +413,11 @@ const NOT_FORM_FIELDS: Readonly<Record<string, { count: number; reason: string }
     count: 1,
     reason: 'The tick that confirms the transition week, a confirmation, not a field.',
   },
+  'features/timetable/publish-unplaced.tsx': {
+    count: 1,
+    reason:
+      'The tick that acknowledges the students not placed (task 11.58), a confirmation, not a field.',
+  },
   'features/timetable/publish-shortened.tsx': {
     count: 1,
     reason: 'The lesson ticks of a shortened day: the default stands until one is ticked.',

@@ -303,12 +303,16 @@ function checkBlocks(placements: readonly Placement[], facts: Facts, results: Re
     const classIds = new Set(block.flatMap((one) => one.classIds));
     const missing = [...classIds]
       .flatMap((classId) => facts.classStudents(classId, first.day))
-      .filter((studentId) => !exempt.has(studentId) && !placed.has(studentId))
-      // Task 11.58: a student not placed in a group of a subject of the block
-      // has no lesson at that time; a warning, never a reason to block.
-      .filter((studentId) => !notPlacedIn(block, facts, studentId));
-    if (missing.length > 0) {
-      results.add('split_apart', first.day, block, { students: new Set(missing).size });
+      .filter((studentId) => !exempt.has(studentId) && !placed.has(studentId));
+    // Task 11.58: a student not placed in a group of a subject of the block
+    // has no lesson at that time; a warning, never a reason to block.
+    const notPlaced = new Set(missing.filter((studentId) => notPlacedIn(block, facts, studentId)));
+    const apart = new Set(missing.filter((studentId) => !notPlaced.has(studentId)));
+    if (apart.size > 0) {
+      results.add('split_apart', first.day, block, { students: apart.size });
+    }
+    if (notPlaced.size > 0) {
+      results.add('students_not_placed', first.day, block, { students: notPlaced.size });
     }
   }
 }

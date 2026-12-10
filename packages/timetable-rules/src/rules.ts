@@ -21,6 +21,8 @@ export const RULE_ORDER = [
   'class_double',
   'student_double',
   'split_apart',
+  // Task 11.58: students of a block's classes not placed in a group of it (a warning).
+  'students_not_placed',
   // The day (06, Rules: "No lesson on a day off, outside the academic year, or
   // outside that day's lesson times"; review correction 1).
   'outside_year',
@@ -74,6 +76,8 @@ export type Severity = 'blocked' | 'warning';
 /** The warnings of the Rules table, and the warnings the exam row and `05` add; every other code blocks. */
 export const WARNINGS: readonly RuleCode[] = [
   'substitute_language',
+  // Task 11.58 (`06`, Rules, the Warning row).
+  'students_not_placed',
   'teacher_unavailable_later',
   'room_under_repair',
   'invigilator_unavailable',

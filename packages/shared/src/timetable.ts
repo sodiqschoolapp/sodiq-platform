@@ -972,6 +972,11 @@ export const patternFactsDataSchema = z.object({
     }),
   ),
   classStudents: z.array(z.object({ classId: z.uuid(), studentIds: z.array(z.uuid()) })),
+  /**
+   * Task 11.58: by subject, the students not placed in a group of it on the day
+   * `classStudents` are read, so the grid never splits a block apart for them.
+   */
+  notPlaced: z.array(z.object({ subjectId: z.uuid(), studentIds: z.array(z.uuid()) })).optional(),
   days: z.array(z.object({ grade: z.int(), weekday: z.int().min(1).max(7), day: engineDaySchema })),
   year: z.object({
     firstDate: schoolDateSchema,

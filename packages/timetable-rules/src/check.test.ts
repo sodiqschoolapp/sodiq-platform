@@ -508,6 +508,10 @@ describe('one place at a time', () => {
         facts({ notPlaced: (subject) => new Set(subject === 'math' ? ['s3', 's4', 's6'] : []) }),
       );
       expect(only(results, 'split_apart')).toEqual([]);
+      // Listed as a warning of the block (the conflict panel), never blocked.
+      expect(only(results, 'students_not_placed')).toEqual([
+        expect.objectContaining({ severity: 'warning', lessonIds: ['a'], detail: { students: 3 } }),
+      ]);
     });
 
     it('still refuses it for a student placed in another group of the subject', () => {
@@ -515,6 +519,7 @@ describe('one place at a time', () => {
         [half],
         facts({ notPlaced: (subject) => new Set(subject === 'math' ? ['s3', 's4'] : []) }),
       );
+      expect(only(results, 'students_not_placed')[0]).toMatchObject({ detail: { students: 2 } });
       expect(only(results, 'split_apart')[0]).toMatchObject({
         severity: 'blocked',
         lessonIds: ['a'],
