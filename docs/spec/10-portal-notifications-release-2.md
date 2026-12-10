@@ -18,7 +18,7 @@ The first version of the portal is for parents only (owner, 6 November 2026). It
 Later in Release 2, not in the first version: the rating (own place and the class average), announcements, the stipend and scholarship history, and the student portal (the same pages for the student's own data).
 
 - A parent sees each student the family account's relative is responsible for (`04`, Close relatives) whose link has portal access switched on, and switches between children at the top of the page. A link with portal access off shows nothing of that child, in the portal or in the digest, from the next request. A student who left the school is not shown.
-- A parent never sees staff-only comments, staff notes, the early-warning list or another student's data.
+- A parent never sees staff-only comments, comments for the tutor, staff notes, the early-warning list or another student's data.
 - Parents change no school data. In the portal a parent changes only their own password, language and digest frequency.
 
 ## Past marks from before go-live

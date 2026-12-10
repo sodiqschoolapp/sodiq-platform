@@ -48,7 +48,7 @@
 | An exemption is shortened and cells reopen in lessons that are already locked. | Those cells open for 3 days, for those cells only. They are optional: the lesson's status does not change. The teacher gets one notice, "reopened after exemption". |
 | A Tutor's own Ma'naviyat soati lesson locks incomplete. | The Academic Vice Principal unlocks it. The Head Tutor sees the Tutors' journal discipline, read only. |
 | A Tutor opens the journal of a group that mixes three classes. | The Tutor sees only the rows of their own class. The group's averages are hidden for them. |
-| A Tutor records why a student was absent. | The reason is its own record per student and date: a category (illness, family, permitted by the school, unexcused, unknown), a text and an optional file. It never affects a calculation. The class Tutor and the Academic Vice Principal can edit it until the quarter closes. Teachers see the category only. |
+| A Tutor records why a student was absent. | The reason is its own record per student and date: a category (illness, family, permitted by the school, unexcused, unknown, other), a text of 1 to 500 characters, required whatever the category (owner, 10 December 2026; a reason saved before without a text keeps it until it is next changed), and an optional file. It never affects a calculation. The class Tutor and the Academic Vice Principal can edit it until the quarter closes. Teachers see the category only. |
 
 ## Closing and reopening
 

@@ -2,6 +2,19 @@
 
 The spec in `docs/spec/` was taken from the full spec document on 3 October 2026 (revision 88). Every later change to a spec file is listed here, newest first, with the date, what changed, why, and the files touched. Changes are made only with the `/spec-change` skill and the owner's approval.
 
+## 10 December 2026: comments for the tutor; "other" and a required text in a reason of absence
+
+- What changed:
+  - **Comments for the tutor** (`07`, Entering data: Comments): a journal comment is "staff only", "visible to parents" or, new, "for the tutor": a teacher's warning to the Tutor or Class teacher of the student's class. Staff only; open until the Tutor or Class teacher of the class the student is in today (an acting one while set) resolves it with a required note of what was done (at most 500 characters). Who resolved it, when and the note are shown to every reader of the comment, its writer included; a resolution is never taken back. A resolution is not data on a lesson: it is written whatever the lesson's edit period, lock or closed quarter. A change of the comment's text or choice by its writer ends the resolution; a cleared comment is no longer listed; a class with no Tutor keeps the comment open; a student who left leaves the list. Audited.
+  - **The Tutor's home** (`08`, the Tutor row): the open comments for the tutor on the students of own classes, oldest first, each with Resolve.
+  - **The Comments tab and the Student comments page** (`04`): a comment for the tutor is labelled so, with "open" or its resolution; each student's counts add the open comments for the tutor. The Head Tutor, the Academic Vice Principal, the Principal and the Super Admin read them there and do not resolve them.
+  - `02`: the Tutor (and so the Class teacher) resolves the comments for the tutor on the students of own class; the Teacher's comments name the three choices. `10`: a parent never sees a comment for the tutor.
+  - **A reason of absence** (`edge/journal`): a new category "other", and the text is required (1 to 500 characters) whatever the category. A reason saved before without a text keeps it until it is next changed.
+- Why: the owner, 10 December 2026, in chat: "We need third type of comment for student it is written by teachers for tutors or class teachers ... each such comment requires tutor to resolve that comment ... It means for tutors: i read this comment and acted on it"; then, to Claude's questions: the choice in the comment dialog, the Tutor resolves and the Head Tutor, the Academic Vice Principal, the Principal and the Super Admin read, the list on the Tutor's home, a button with a required note. And: "when tutors write explanations for absences There should a reson category called Other Plus note should be mandatory here as well", the note required in every category. The wording approved in chat the same day.
+- Not changed: who writes journal comments and where; the notes on a student (`04`) keep two choices, staff only and visible to parents; who writes a reason of absence, its file, its one record per student and date, and its place in no calculation.
+- Files: `docs/spec/07-journal.md` (Entering data: Comments), `docs/spec/04-people.md` (Comments tab and the Student comments page), `docs/spec/02-roles-and-access.md` (Tutor, Teacher), `docs/spec/08-results-rating-analytics.md` (Home pages: Tutor, Class teacher), `docs/spec/10-portal-notifications-release-2.md` (What parents see), `docs/spec/edge-cases/journal.md` (A Tutor records why a student was absent).
+- Task: 11.59.
+
 ## 10 December 2026: students not placed in a group no longer block a timetable
 
 - What changed:
