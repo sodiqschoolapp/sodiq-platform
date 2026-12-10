@@ -134,6 +134,7 @@ const readiness = (fields: Partial<DraftReadiness> = {}): DraftReadiness => ({
     ready: true,
     rows: 1,
     problemRows: [],
+    warningRows: [],
     leftRows: 0,
     classesOver: [],
     tutorPinClashes: [],
@@ -290,6 +291,7 @@ describe('the draft builder', () => {
           ready: false,
           rows: 1,
           problemRows: [{ ...ROW, problems: ['load_teacher_status'] }],
+          warningRows: [],
           leftRows: 1,
           classesOver: [{ id: uid(101), name: 'Oxford', grade: 7, lessons: 31, lessonSlots: 30 }],
           tutorPinClashes: [],
@@ -313,6 +315,33 @@ describe('the draft builder', () => {
     expect(
       screen.getByRole('link', { name: en.timetable.loadImport.open }).getAttribute('href'),
     ).toBe(`/timetable/load/import?version=${VERSION.id}`);
+  });
+
+  // Task 11.58 (`06`, builder step 2: "Students not placed in a group of a
+  // block are listed as a warning and do not hold the step").
+  it('lists the rows with students not placed as a warning on a ready load step', async () => {
+    await openPage({
+      path: `/timetable/builder?version=${VERSION.id}&step=load`,
+      answer: readiness({
+        load: {
+          ready: true,
+          rows: 1,
+          problemRows: [],
+          warningRows: [{ ...ROW, unplaced: 2, problems: ['load_group_gaps'] }],
+          leftRows: 0,
+          classesOver: [],
+          tutorPinClashes: [],
+        },
+      }),
+    });
+    const line = await waitFor(() => {
+      const found = document.querySelector(`[data-warning-row="${ROW.id}"]`);
+      expect(found).not.toBeNull();
+      return found;
+    });
+    expect(line?.textContent).toBe('7 Oxford, Mathematics · 2 students not placed');
+    expect(document.querySelector('[data-problem-row]')).toBeNull();
+    expect(screen.getByText(en.timetable.builder.warningRows)).not.toBeNull();
   });
 
   it('shows a teacher with no hours and links to the staff record', async () => {
@@ -602,6 +631,7 @@ describe('the pinned lessons of step 5', () => {
           ready: true,
           rows: 2,
           problemRows: [],
+          warningRows: [],
           leftRows: 0,
           classesOver: [],
           tutorPinClashes: [clash],
@@ -641,6 +671,7 @@ describe('the pinned lessons of step 5', () => {
           ready: true,
           rows: 2,
           problemRows: [],
+          warningRows: [],
           leftRows: 0,
           classesOver: [],
           tutorPinClashes: [clash],
@@ -1117,6 +1148,7 @@ describe('pinSlots', () => {
         teachers: [],
         classIds: [],
         roomIds: [],
+        unplaced: null,
         vacancies: [],
         transition: null,
         names: {
@@ -1217,6 +1249,7 @@ describe('pinSlots', () => {
                 ],
                 classIds: [ROW.unit.id],
                 roomIds: [],
+                unplaced: null,
                 vacancies: [{ id: vacancy, lessonsPerWeek: 3 }],
                 transition: {
                   weekStart: '2026-10-19',
@@ -1291,6 +1324,129 @@ describe('pinSlots', () => {
       });
     });
 
+    // Task 11.58 (`06`, Impact preview: "by group set, the students of the
+    // version's blocks who are not placed in a group on a date of the version,
+    // with the dates; the person publishing acknowledges this warning").
+    it('lists the students not placed by set with their dates, keeps Publish off until ticked, unticks a new list, and sends its key', async () => {
+      const group = uid(621);
+      const named = uid(622);
+      const unnamed = uid(623);
+      const impactWith = (key: string) => ({
+        beforeVersion: null,
+        carried: [],
+        keptWithData: [],
+        heldData: [],
+        dayChanges: {
+          key: 'd'.repeat(64),
+          kept: [],
+          decide: [],
+          dropped: [],
+          absences: [],
+          closures: [],
+          bulk: [],
+          exams: [],
+          substitutions: [],
+        },
+        counts: { created: 0, moved: 0, removed: 0, changed: 0, unchanged: 40 },
+        changes: [],
+        teachers: [],
+        classIds: [],
+        roomIds: [],
+        unplaced: {
+          key,
+          sets: [
+            {
+              subjectId: ROW.subject.id,
+              classIds: [ROW.unit.id],
+              students: [
+                {
+                  id: named,
+                  name: 'Yusupova Malika',
+                  classId: ROW.unit.id,
+                  ranges: [
+                    { from: '2026-10-13', to: '2026-10-27' },
+                    { from: '2026-11-10', to: '2026-11-10' },
+                  ],
+                },
+                {
+                  id: unnamed,
+                  name: null,
+                  classId: ROW.unit.id,
+                  ranges: [{ from: '2026-10-13', to: '2026-10-27' }],
+                },
+              ],
+            },
+          ],
+        },
+        vacancies: [],
+        transition: null,
+        names: {
+          units: [
+            { id: ROW.unit.id, kind: 'class', name: 'Oxford', grades: [7] },
+            { id: group, kind: 'group', name: '7-M-1', grades: [7] },
+          ],
+          subjects: [{ id: ROW.subject.id, names: ROW.subject.names }],
+          teachers: [],
+          rooms: [],
+        },
+      });
+      let checks = 0;
+      const calls = await openPage({
+        path: `/timetable/builder?version=${VERSION.id}&step=publish`,
+        extra: {
+          [checkRoute]: () => {
+            checks += 1;
+            return json({ ...CHECK, impact: impactWith((checks === 1 ? 'a' : 'b').repeat(64)) });
+          },
+          [publishRoute]: () => json({ ...VERSION, status: 'published' }),
+        },
+      });
+      const section = await waitFor(() => {
+        const found = document.querySelector('[data-unplaced]');
+        if (found === null) throw new Error('No students not placed yet.');
+        return found;
+      });
+      expect(section.querySelector('h4')?.textContent).toBe(en.timetable.publish.unplaced.title);
+      expect(section.querySelector(`[data-unplaced-set] p`)?.textContent).toBe(
+        'Mathematics · 7 Oxford',
+      );
+      expect(section.querySelector(`[data-unplaced-student="${named}"]`)?.textContent).toBe(
+        'Yusupova Malika, 7 Oxford: 13 October 2026 to 27 October 2026, 10 November 2026',
+      );
+      // A student the reader may not read is counted, never named.
+      expect(section.querySelector('[data-unplaced-unnamed]')?.textContent).toBe('1 more student');
+      const action = screen.getByRole('button', { name: en.timetable.publish.action });
+      expect(action).toHaveProperty('disabled', true);
+      expect(document.querySelector('[data-unplaced-tick-needed]')?.textContent).toBe(
+        en.timetable.publish.unplaced.tickNeeded,
+      );
+      const tick = () => screen.getByRole('checkbox', { name: en.timetable.publish.unplaced.tick });
+      fireEvent.click(tick());
+      expect(action).toHaveProperty('disabled', false);
+      // A new answer with another list takes the tick away.
+      fireEvent.click(screen.getByRole('button', { name: 'Quarter start: 2 November 2026' }));
+      await waitFor(() => {
+        expect(checks).toBeGreaterThan(1);
+        expect(tick()).toHaveProperty('checked', false);
+      });
+      expect(screen.getByRole('button', { name: en.timetable.publish.action })).toHaveProperty(
+        'disabled',
+        true,
+      );
+      fireEvent.click(tick());
+      fireEvent.click(screen.getByRole('button', { name: en.timetable.publish.action }));
+      const dialog = await screen.findByRole('alertdialog');
+      fireEvent.click(within(dialog).getByRole('button', { name: en.timetable.publish.action }));
+      await waitFor(() => {
+        expect(calls.find((call) => call.route === publishRoute)?.body).toEqual({
+          startsOn: '2026-11-02',
+          unplacedKey: 'b'.repeat(64),
+          dayChangesKey: 'd'.repeat(64),
+          dayDecisions: [],
+        });
+      });
+    });
+
     // Task 5.6a-5a, pull request #164: the stored one-day changes sorted, and
     // a choice for each that needs a decision.
     it('lists the one-day changes kept, needing a decision and dropped, keeps Publish off until each has a choice, and sends the choices with the key', async () => {
@@ -1343,6 +1499,7 @@ describe('pinSlots', () => {
                 teachers: [],
                 classIds: [],
                 roomIds: [],
+                unplaced: null,
                 vacancies: [],
                 transition: null,
                 names: {
@@ -1477,6 +1634,7 @@ describe('pinSlots', () => {
                 teachers: [],
                 classIds: [],
                 roomIds: [],
+                unplaced: null,
                 vacancies: [],
                 transition: null,
                 names: {
@@ -1603,6 +1761,7 @@ describe('pinSlots', () => {
                 teachers: [],
                 classIds: [],
                 roomIds: [],
+                unplaced: null,
                 vacancies: [],
                 transition: null,
                 names: {
@@ -1695,6 +1854,7 @@ describe('pinSlots', () => {
                 teachers: [],
                 classIds: [],
                 roomIds: [],
+                unplaced: null,
                 vacancies: [],
                 transition: {
                   weekStart: '2026-10-19',

@@ -21999,6 +21999,10 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
         },
+        "unplacedKey": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
         "chain": {
           "type": "string",
           "enum": [

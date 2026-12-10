@@ -7813,6 +7813,17 @@ export const uz: Texts<'one' | 'other'> = {
         unknownTeacher: 'Oʻqituvchi',
         unknownRoom: 'xona',
       },
+      unplaced: {
+        title: 'Guruhga joylashtirilmagan oʻquvchilar',
+        set: '{{subject}} · {{classes}}',
+        student: '{{name}}, {{unit}}: {{dates}}',
+        range: '{{first}} dan {{last}} gacha',
+        unnamed_one: 'Yana {{count}} oʻquvchi',
+        unnamed_other: 'Yana {{count}} oʻquvchi',
+        note: 'Bu sanalarda ularda fan darsi yoʻq. Nashr ularni kutmaydi.',
+        tick: 'Bu oʻquvchilar guruhga joylashtirilmaganini bilaman',
+        tickNeeded: 'Nashr qilish uchun joylashtirilmagan oʻquvchilarni belgilang.',
+      },
       transition: {
         title: 'Oʻtish haftasi, {{first}} dan {{last}} gacha',
         unit: 'Sinf yoki guruh',
@@ -7940,6 +7951,8 @@ export const uz: Texts<'one' | 'other'> = {
           'Tekshirganingizdan keyin keyingi eʼlon qilingan versiyalar oʻzgardi. Ularni qayta tekshirib, tanlang.',
         transition_unacknowledged:
           'Oʻtish haftasi darslari yuklamaga mos emas yoki tekshirilgandan keyin oʻzgardi. Ularni qayta tekshiring va belgilang.',
+        unplaced_unacknowledged:
+          'Guruhga joylashtirilmagan oʻquvchilar bor yoki ular siz tekshirganingizdan keyin oʻzgardi. Qayta tekshiring va belgini qoʻying.',
         day_change_undecided:
           'Bir kunlik oʻzgarish yoki ommaviy bekor qilish bloki uchun qaror kerak. U bilan nima boʻlishini tanlang.',
         day_decision_unknown:
@@ -8067,6 +8080,8 @@ export const uz: Texts<'one' | 'other'> = {
       leftRows_one: 'Nusxa qoldirgan {{count}} ta qator oʻquv yuklamasi sahifasida kutmoqda.',
       leftRows_other: 'Nusxa qoldirgan {{count}} ta qator oʻquv yuklamasi sahifasida kutmoqda.',
       problemRows: 'Muammosi bor qatorlar',
+      warningRows:
+        'Joylashtirilmagan oʻquvchilari bor qatorlar (ogohlantirish, qadamni toʻxtatmaydi)',
       classesOver: 'Darslari dars slotlaridan koʻp sinflar',
       classOver: '{{name}}: {{lessons}} ta dars, {{slots}} ta dars sloti',
       openLoad: 'Oʻquv yuklamasini ochish',

@@ -170,6 +170,7 @@ const IMPACT = {
   teachers: [],
   classIds: [CLASS_A],
   roomIds: [],
+  unplaced: null,
   vacancies: [],
   transition: {
     weekStart: '2026-10-12',

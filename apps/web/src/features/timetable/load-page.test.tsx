@@ -1396,6 +1396,37 @@ describe('the teaching load page: splits, groups and weekly totals', () => {
     const [cells] = rowsDrawn();
     expect(cells?.[1]).toBe('7-M-1, 7-M-2');
     expect(cells?.at(-1)).toBe('3 students not placed');
+    // Task 11.58: a warning in its own tone, never a problem of the step.
+    const cell = document.querySelector('tbody tr td:last-child');
+    expect(cell?.querySelector('[data-warning="load_group_gaps"]')?.textContent).toBe(
+      '3 students not placed',
+    );
+    expect(cell?.querySelector('.text-destructive')).toBeNull();
+  });
+
+  // Task 11.58, review correction 2 of the plan: a row with a real problem and the warning.
+  it('shows a real problem in red and the students not placed as a warning on one row', async () => {
+    setWindowWidth(1440);
+    await openPage({
+      load: {
+        rows: [
+          groupRow(1, HALF, {
+            unplaced: 2,
+            problems: ['load_teacher_status', 'load_group_gaps'],
+          }),
+        ],
+      },
+    });
+    await waitFor(() => {
+      expect(rowsDrawn()).toHaveLength(1);
+    });
+    const cell = document.querySelector('tbody tr td:last-child');
+    expect(cell?.querySelector('.text-destructive')?.textContent).toBe(
+      en.timetable.load.problems.load_teacher_status,
+    );
+    expect(cell?.querySelector('[data-warning="load_group_gaps"]')?.textContent).toBe(
+      '2 students not placed',
+    );
   });
 
   it('marks a split as a mixed block, with the lessons written to every part', async () => {

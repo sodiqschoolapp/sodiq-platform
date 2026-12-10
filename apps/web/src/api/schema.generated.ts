@@ -55707,7 +55707,7 @@ export interface operations {
                         quarterStarts: string[];
                         refusals: {
                             /** @enum {string} */
-                            code: "version_start_too_early" | "version_start_outside_year" | "version_later_published" | "draft_out_of_date" | "draft_not_ready" | "load_problem" | "pattern_blocked" | "date_blocked" | "load_mismatch" | "year_quarters" | "subject_quarter_weights" | "transition_unacknowledged" | "chain_carry_not_offered" | "chain_start_taken" | "chain_changed" | "day_change_undecided" | "day_decision_unknown" | "day_changes_changed" | "day_choice_not_offered" | "load_vacancy_closed";
+                            code: "version_start_too_early" | "version_start_outside_year" | "version_later_published" | "draft_out_of_date" | "draft_not_ready" | "load_problem" | "pattern_blocked" | "date_blocked" | "load_mismatch" | "year_quarters" | "subject_quarter_weights" | "transition_unacknowledged" | "unplaced_unacknowledged" | "chain_carry_not_offered" | "chain_start_taken" | "chain_changed" | "day_change_undecided" | "day_decision_unknown" | "day_changes_changed" | "day_choice_not_offered" | "load_vacancy_closed";
                             /** @enum {string} */
                             step?: "templates" | "load" | "teachers" | "rooms";
                             /** Format: uuid */
@@ -55836,6 +55836,27 @@ export interface operations {
                                     differs: boolean;
                                 }[];
                                 key: string | null;
+                            } | null;
+                            unplaced: {
+                                key: string;
+                                sets: {
+                                    /** Format: uuid */
+                                    subjectId: string;
+                                    classIds: string[];
+                                    students: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string | null;
+                                        /** Format: uuid */
+                                        classId: string;
+                                        ranges: {
+                                            /** Format: date */
+                                            from: string;
+                                            /** Format: date */
+                                            to: string;
+                                        }[];
+                                    }[];
+                                }[];
                             } | null;
                             carried: {
                                 /** Format: uuid */
@@ -56296,7 +56317,7 @@ export interface operations {
                                 left: boolean;
                                 refusals: {
                                     /** @enum {string} */
-                                    code: "version_start_too_early" | "version_start_outside_year" | "version_later_published" | "draft_out_of_date" | "draft_not_ready" | "load_problem" | "pattern_blocked" | "date_blocked" | "load_mismatch" | "year_quarters" | "subject_quarter_weights" | "transition_unacknowledged" | "chain_carry_not_offered" | "chain_start_taken" | "chain_changed" | "day_change_undecided" | "day_decision_unknown" | "day_changes_changed" | "day_choice_not_offered" | "load_vacancy_closed";
+                                    code: "version_start_too_early" | "version_start_outside_year" | "version_later_published" | "draft_out_of_date" | "draft_not_ready" | "load_problem" | "pattern_blocked" | "date_blocked" | "load_mismatch" | "year_quarters" | "subject_quarter_weights" | "transition_unacknowledged" | "unplaced_unacknowledged" | "chain_carry_not_offered" | "chain_start_taken" | "chain_changed" | "day_change_undecided" | "day_decision_unknown" | "day_changes_changed" | "day_choice_not_offered" | "load_vacancy_closed";
                                     /** @enum {string} */
                                     step?: "templates" | "load" | "teachers" | "rooms";
                                     /** Format: uuid */
@@ -56973,6 +56994,7 @@ export interface operations {
                     /** Format: date */
                     startsOn: string;
                     transitionKey?: string;
+                    unplacedKey?: string;
                     /** @enum {string} */
                     chain?: "run_until" | "replace" | "carry";
                     laterKey?: string;
@@ -59553,6 +59575,55 @@ export interface operations {
                                 unplaced: number;
                                 problems: ("load_unit_year" | "load_unit_archived" | "load_group_subject" | "load_subject_archived" | "load_subject_grade" | "load_group_no_shared_slot" | "load_split_and_whole" | "load_mixed_not_split" | "load_no_tutor" | "load_tutor_row_teacher" | "load_teacher_branch" | "load_teacher_status" | "load_teacher_subject" | "load_teacher_grade" | "load_teacher_language" | "load_block_mixed" | "load_block_lessons" | "load_block_teacher" | "load_one_sex_not_mixed" | "load_room_closed" | "load_group_gaps")[];
                             }[];
+                            warningRows: {
+                                /** Format: uuid */
+                                id: string;
+                                unit: {
+                                    /** @enum {string} */
+                                    kind: "class" | "group";
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    grades: number[];
+                                    /** @enum {string} */
+                                    language: "uz" | "ru";
+                                    archived: boolean;
+                                };
+                                subject: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    names: {
+                                        uz: string;
+                                        ru: string;
+                                        en: string;
+                                    };
+                                };
+                                teacher: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "person" | "vacancy";
+                                    name: string | null;
+                                };
+                                lessonsPerWeek: number;
+                                room: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                /** @enum {string|null} */
+                                roomType: "classroom" | "laboratory" | "sports_hall" | "hall" | "other" | null;
+                                doubleLessons: boolean;
+                                mixedBlock: boolean;
+                                shortReason: string | null;
+                                block: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                unplaced: number;
+                                problems: ("load_unit_year" | "load_unit_archived" | "load_group_subject" | "load_subject_archived" | "load_subject_grade" | "load_group_no_shared_slot" | "load_split_and_whole" | "load_mixed_not_split" | "load_no_tutor" | "load_tutor_row_teacher" | "load_teacher_branch" | "load_teacher_status" | "load_teacher_subject" | "load_teacher_grade" | "load_teacher_language" | "load_block_mixed" | "load_block_lessons" | "load_block_teacher" | "load_one_sex_not_mixed" | "load_room_closed" | "load_group_gaps")[];
+                            }[];
                             leftRows: number;
                             classesOver: {
                                 /** Format: uuid */
@@ -60070,6 +60141,55 @@ export interface operations {
                             ready: boolean;
                             rows: number;
                             problemRows: {
+                                /** Format: uuid */
+                                id: string;
+                                unit: {
+                                    /** @enum {string} */
+                                    kind: "class" | "group";
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    grades: number[];
+                                    /** @enum {string} */
+                                    language: "uz" | "ru";
+                                    archived: boolean;
+                                };
+                                subject: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    names: {
+                                        uz: string;
+                                        ru: string;
+                                        en: string;
+                                    };
+                                };
+                                teacher: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "person" | "vacancy";
+                                    name: string | null;
+                                };
+                                lessonsPerWeek: number;
+                                room: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                /** @enum {string|null} */
+                                roomType: "classroom" | "laboratory" | "sports_hall" | "hall" | "other" | null;
+                                doubleLessons: boolean;
+                                mixedBlock: boolean;
+                                shortReason: string | null;
+                                block: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                unplaced: number;
+                                problems: ("load_unit_year" | "load_unit_archived" | "load_group_subject" | "load_subject_archived" | "load_subject_grade" | "load_group_no_shared_slot" | "load_split_and_whole" | "load_mixed_not_split" | "load_no_tutor" | "load_tutor_row_teacher" | "load_teacher_branch" | "load_teacher_status" | "load_teacher_subject" | "load_teacher_grade" | "load_teacher_language" | "load_block_mixed" | "load_block_lessons" | "load_block_teacher" | "load_one_sex_not_mixed" | "load_room_closed" | "load_group_gaps")[];
+                            }[];
+                            warningRows: {
                                 /** Format: uuid */
                                 id: string;
                                 unit: {
@@ -60698,6 +60818,55 @@ export interface operations {
                                 unplaced: number;
                                 problems: ("load_unit_year" | "load_unit_archived" | "load_group_subject" | "load_subject_archived" | "load_subject_grade" | "load_group_no_shared_slot" | "load_split_and_whole" | "load_mixed_not_split" | "load_no_tutor" | "load_tutor_row_teacher" | "load_teacher_branch" | "load_teacher_status" | "load_teacher_subject" | "load_teacher_grade" | "load_teacher_language" | "load_block_mixed" | "load_block_lessons" | "load_block_teacher" | "load_one_sex_not_mixed" | "load_room_closed" | "load_group_gaps")[];
                             }[];
+                            warningRows: {
+                                /** Format: uuid */
+                                id: string;
+                                unit: {
+                                    /** @enum {string} */
+                                    kind: "class" | "group";
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    grades: number[];
+                                    /** @enum {string} */
+                                    language: "uz" | "ru";
+                                    archived: boolean;
+                                };
+                                subject: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    names: {
+                                        uz: string;
+                                        ru: string;
+                                        en: string;
+                                    };
+                                };
+                                teacher: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "person" | "vacancy";
+                                    name: string | null;
+                                };
+                                lessonsPerWeek: number;
+                                room: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                /** @enum {string|null} */
+                                roomType: "classroom" | "laboratory" | "sports_hall" | "hall" | "other" | null;
+                                doubleLessons: boolean;
+                                mixedBlock: boolean;
+                                shortReason: string | null;
+                                block: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                unplaced: number;
+                                problems: ("load_unit_year" | "load_unit_archived" | "load_group_subject" | "load_subject_archived" | "load_subject_grade" | "load_group_no_shared_slot" | "load_split_and_whole" | "load_mixed_not_split" | "load_no_tutor" | "load_tutor_row_teacher" | "load_teacher_branch" | "load_teacher_status" | "load_teacher_subject" | "load_teacher_grade" | "load_teacher_language" | "load_block_mixed" | "load_block_lessons" | "load_block_teacher" | "load_one_sex_not_mixed" | "load_room_closed" | "load_group_gaps")[];
+                            }[];
                             leftRows: number;
                             classesOver: {
                                 /** Format: uuid */
@@ -61231,6 +61400,55 @@ export interface operations {
                             ready: boolean;
                             rows: number;
                             problemRows: {
+                                /** Format: uuid */
+                                id: string;
+                                unit: {
+                                    /** @enum {string} */
+                                    kind: "class" | "group";
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    grades: number[];
+                                    /** @enum {string} */
+                                    language: "uz" | "ru";
+                                    archived: boolean;
+                                };
+                                subject: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    names: {
+                                        uz: string;
+                                        ru: string;
+                                        en: string;
+                                    };
+                                };
+                                teacher: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "person" | "vacancy";
+                                    name: string | null;
+                                };
+                                lessonsPerWeek: number;
+                                room: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                /** @enum {string|null} */
+                                roomType: "classroom" | "laboratory" | "sports_hall" | "hall" | "other" | null;
+                                doubleLessons: boolean;
+                                mixedBlock: boolean;
+                                shortReason: string | null;
+                                block: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                unplaced: number;
+                                problems: ("load_unit_year" | "load_unit_archived" | "load_group_subject" | "load_subject_archived" | "load_subject_grade" | "load_group_no_shared_slot" | "load_split_and_whole" | "load_mixed_not_split" | "load_no_tutor" | "load_tutor_row_teacher" | "load_teacher_branch" | "load_teacher_status" | "load_teacher_subject" | "load_teacher_grade" | "load_teacher_language" | "load_block_mixed" | "load_block_lessons" | "load_block_teacher" | "load_one_sex_not_mixed" | "load_room_closed" | "load_group_gaps")[];
+                            }[];
+                            warningRows: {
                                 /** Format: uuid */
                                 id: string;
                                 unit: {
@@ -63649,6 +63867,55 @@ export interface operations {
                                 unplaced: number;
                                 problems: ("load_unit_year" | "load_unit_archived" | "load_group_subject" | "load_subject_archived" | "load_subject_grade" | "load_group_no_shared_slot" | "load_split_and_whole" | "load_mixed_not_split" | "load_no_tutor" | "load_tutor_row_teacher" | "load_teacher_branch" | "load_teacher_status" | "load_teacher_subject" | "load_teacher_grade" | "load_teacher_language" | "load_block_mixed" | "load_block_lessons" | "load_block_teacher" | "load_one_sex_not_mixed" | "load_room_closed" | "load_group_gaps")[];
                             }[];
+                            warningRows: {
+                                /** Format: uuid */
+                                id: string;
+                                unit: {
+                                    /** @enum {string} */
+                                    kind: "class" | "group";
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    grades: number[];
+                                    /** @enum {string} */
+                                    language: "uz" | "ru";
+                                    archived: boolean;
+                                };
+                                subject: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    names: {
+                                        uz: string;
+                                        ru: string;
+                                        en: string;
+                                    };
+                                };
+                                teacher: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "person" | "vacancy";
+                                    name: string | null;
+                                };
+                                lessonsPerWeek: number;
+                                room: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                /** @enum {string|null} */
+                                roomType: "classroom" | "laboratory" | "sports_hall" | "hall" | "other" | null;
+                                doubleLessons: boolean;
+                                mixedBlock: boolean;
+                                shortReason: string | null;
+                                block: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                unplaced: number;
+                                problems: ("load_unit_year" | "load_unit_archived" | "load_group_subject" | "load_subject_archived" | "load_subject_grade" | "load_group_no_shared_slot" | "load_split_and_whole" | "load_mixed_not_split" | "load_no_tutor" | "load_tutor_row_teacher" | "load_teacher_branch" | "load_teacher_status" | "load_teacher_subject" | "load_teacher_grade" | "load_teacher_language" | "load_block_mixed" | "load_block_lessons" | "load_block_teacher" | "load_one_sex_not_mixed" | "load_room_closed" | "load_group_gaps")[];
+                            }[];
                             leftRows: number;
                             classesOver: {
                                 /** Format: uuid */
@@ -64167,6 +64434,55 @@ export interface operations {
                             ready: boolean;
                             rows: number;
                             problemRows: {
+                                /** Format: uuid */
+                                id: string;
+                                unit: {
+                                    /** @enum {string} */
+                                    kind: "class" | "group";
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    grades: number[];
+                                    /** @enum {string} */
+                                    language: "uz" | "ru";
+                                    archived: boolean;
+                                };
+                                subject: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    names: {
+                                        uz: string;
+                                        ru: string;
+                                        en: string;
+                                    };
+                                };
+                                teacher: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "person" | "vacancy";
+                                    name: string | null;
+                                };
+                                lessonsPerWeek: number;
+                                room: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                /** @enum {string|null} */
+                                roomType: "classroom" | "laboratory" | "sports_hall" | "hall" | "other" | null;
+                                doubleLessons: boolean;
+                                mixedBlock: boolean;
+                                shortReason: string | null;
+                                block: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                unplaced: number;
+                                problems: ("load_unit_year" | "load_unit_archived" | "load_group_subject" | "load_subject_archived" | "load_subject_grade" | "load_group_no_shared_slot" | "load_split_and_whole" | "load_mixed_not_split" | "load_no_tutor" | "load_tutor_row_teacher" | "load_teacher_branch" | "load_teacher_status" | "load_teacher_subject" | "load_teacher_grade" | "load_teacher_language" | "load_block_mixed" | "load_block_lessons" | "load_block_teacher" | "load_one_sex_not_mixed" | "load_room_closed" | "load_group_gaps")[];
+                            }[];
+                            warningRows: {
                                 /** Format: uuid */
                                 id: string;
                                 unit: {
@@ -87252,7 +87568,7 @@ export interface operations {
                             quarterStarts: string[];
                             refusals: {
                                 /** @enum {string} */
-                                code: "version_start_too_early" | "version_start_outside_year" | "version_later_published" | "draft_out_of_date" | "draft_not_ready" | "load_problem" | "pattern_blocked" | "date_blocked" | "load_mismatch" | "year_quarters" | "subject_quarter_weights" | "transition_unacknowledged" | "chain_carry_not_offered" | "chain_start_taken" | "chain_changed" | "day_change_undecided" | "day_decision_unknown" | "day_changes_changed" | "day_choice_not_offered" | "load_vacancy_closed";
+                                code: "version_start_too_early" | "version_start_outside_year" | "version_later_published" | "draft_out_of_date" | "draft_not_ready" | "load_problem" | "pattern_blocked" | "date_blocked" | "load_mismatch" | "year_quarters" | "subject_quarter_weights" | "transition_unacknowledged" | "unplaced_unacknowledged" | "chain_carry_not_offered" | "chain_start_taken" | "chain_changed" | "day_change_undecided" | "day_decision_unknown" | "day_changes_changed" | "day_choice_not_offered" | "load_vacancy_closed";
                                 /** @enum {string} */
                                 step?: "templates" | "load" | "teachers" | "rooms";
                                 /** Format: uuid */
@@ -87381,6 +87697,27 @@ export interface operations {
                                         differs: boolean;
                                     }[];
                                     key: string | null;
+                                } | null;
+                                unplaced: {
+                                    key: string;
+                                    sets: {
+                                        /** Format: uuid */
+                                        subjectId: string;
+                                        classIds: string[];
+                                        students: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            name: string | null;
+                                            /** Format: uuid */
+                                            classId: string;
+                                            ranges: {
+                                                /** Format: date */
+                                                from: string;
+                                                /** Format: date */
+                                                to: string;
+                                            }[];
+                                        }[];
+                                    }[];
                                 } | null;
                                 carried: {
                                     /** Format: uuid */
@@ -87841,7 +88178,7 @@ export interface operations {
                                     left: boolean;
                                     refusals: {
                                         /** @enum {string} */
-                                        code: "version_start_too_early" | "version_start_outside_year" | "version_later_published" | "draft_out_of_date" | "draft_not_ready" | "load_problem" | "pattern_blocked" | "date_blocked" | "load_mismatch" | "year_quarters" | "subject_quarter_weights" | "transition_unacknowledged" | "chain_carry_not_offered" | "chain_start_taken" | "chain_changed" | "day_change_undecided" | "day_decision_unknown" | "day_changes_changed" | "day_choice_not_offered" | "load_vacancy_closed";
+                                        code: "version_start_too_early" | "version_start_outside_year" | "version_later_published" | "draft_out_of_date" | "draft_not_ready" | "load_problem" | "pattern_blocked" | "date_blocked" | "load_mismatch" | "year_quarters" | "subject_quarter_weights" | "transition_unacknowledged" | "unplaced_unacknowledged" | "chain_carry_not_offered" | "chain_start_taken" | "chain_changed" | "day_change_undecided" | "day_decision_unknown" | "day_changes_changed" | "day_choice_not_offered" | "load_vacancy_closed";
                                         /** @enum {string} */
                                         step?: "templates" | "load" | "teachers" | "rooms";
                                         /** Format: uuid */

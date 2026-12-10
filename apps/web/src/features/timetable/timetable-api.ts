@@ -456,6 +456,8 @@ export const publishVersion = (
       choice: DayChangeChoice;
     }[];
   } | null = null,
+  /** Task 11.58: the key of the students not placed shown. */
+  unplacedKey: string | null = null,
 ) =>
   answerOf(
     api.POST('/api/timetable/versions/{id}/publish', {
@@ -466,6 +468,7 @@ export const publishVersion = (
       body: {
         startsOn,
         ...(transitionKey === null ? {} : { transitionKey }),
+        ...(unplacedKey === null ? {} : { unplacedKey }),
         ...(chain === null ? {} : chain),
         ...(days === null ? {} : days),
       },

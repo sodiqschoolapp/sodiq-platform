@@ -22,6 +22,7 @@ import { type Column, type Filter, type ListSearch } from '@/components/list/lis
 import { useNewRecord } from '@/components/list/use-new-record';
 import { PageHeader } from '@/components/page-header';
 import { EmptyState, ErrorState, LoadingOutline } from '@/components/states';
+import { WarningIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { PANEL, SECTION_TITLE } from '@/components/ui/control';
 import { ApiFailure } from '@/api/failure';
@@ -179,10 +180,13 @@ export function LoadPage(): React.JSX.Element {
   };
 
   // Task 3.4b: students not placed are named with their count (decision 4).
-  const problemsText = (row: LoadRow): string =>
-    row.problems.length === 0
+  const problemsText = (
+    row: LoadRow,
+    codes: readonly LoadRow['problems'][number][] = row.problems,
+  ): string =>
+    codes.length === 0
       ? t('timetable.load.none')
-      : row.problems
+      : codes
           .map((code) =>
             // Issue #105, H9: the number of students said once, not after the general text.
             code === 'load_group_gaps' && row.unplaced > 0
@@ -262,12 +266,29 @@ export function LoadPage(): React.JSX.Element {
       {
         key: 'problems',
         header: t('timetable.load.columns.problems'),
-        cell: (row) =>
-          row.problems.length === 0 ? (
-            problemsText(row)
-          ) : (
-            <span className="font-semibold text-destructive">{problemsText(row)}</span>
-          ),
+        // Task 11.58: students not placed are a warning in its own tone, apart
+        // from the problems that hold the step (`06`, builder step 2).
+        cell: (row) => {
+          if (row.problems.length === 0) return problemsText(row);
+          const held = row.problems.filter((code) => code !== 'load_group_gaps');
+          const warned = row.problems.filter((code) => code === 'load_group_gaps');
+          return (
+            <span className="grid gap-0.5">
+              {held.length > 0 && (
+                <span className="font-semibold text-destructive">{problemsText(row, held)}</span>
+              )}
+              {warned.length > 0 && (
+                <span
+                  className="flex items-center gap-1 text-warning"
+                  data-warning="load_group_gaps"
+                >
+                  <WarningIcon aria-hidden="true" className="size-4 shrink-0" />
+                  {problemsText(row, warned)}
+                </span>
+              )}
+            </span>
+          );
+        },
         sortValue: (row) => row.problems.length,
       },
     ],

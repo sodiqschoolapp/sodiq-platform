@@ -7739,6 +7739,17 @@ export const en = {
         unknownTeacher: 'A teacher',
         unknownRoom: 'a room',
       },
+      unplaced: {
+        title: 'Students not placed in a group',
+        set: '{{subject}} · {{classes}}',
+        student: '{{name}}, {{unit}}: {{dates}}',
+        range: '{{first}} to {{last}}',
+        unnamed_one: '{{count}} more student',
+        unnamed_other: '{{count}} more students',
+        note: 'They have no lesson of the subject on these dates. Publishing does not wait for them.',
+        tick: 'I know these students are not placed in a group',
+        tickNeeded: 'Tick the students not placed to publish.',
+      },
       transition: {
         title: 'Transition week, {{first}} to {{last}}',
         unit: 'Class or group',
@@ -7865,6 +7876,8 @@ export const en = {
           'The later published versions changed since you checked them. Check them again and choose.',
         transition_unacknowledged:
           'The lessons of the transition week differ from the load, or changed since you checked them. Check them again and tick the box.',
+        unplaced_unacknowledged:
+          'Students are not placed in a group, or they changed since you checked them. Check them again and tick the box.',
         day_change_undecided:
           'A one-day change or a block of a bulk cancel needs a decision. Choose what happens to it.',
         day_decision_unknown:
@@ -7992,6 +8005,7 @@ export const en = {
       leftRows_one: '{{count}} row left by the copy is waiting on the teaching load page.',
       leftRows_other: '{{count}} rows left by the copy are waiting on the teaching load page.',
       problemRows: 'Rows with a problem',
+      warningRows: 'Rows with students not placed (a warning, does not hold the step)',
       classesOver: 'Classes with more lessons than lesson slots',
       classOver: '{{name}}: {{lessons}} lessons, {{slots}} lesson slots',
       openLoad: 'Open the teaching load',
