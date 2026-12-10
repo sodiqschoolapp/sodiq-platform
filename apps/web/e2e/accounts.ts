@@ -134,8 +134,8 @@ export type AccountKey =
   // Task 11.50: the Tutor and the Head Tutor of the Class attendance branch.
   | 'classAttendanceTutor'
   | 'classAttendanceHeadTutor'
-  // Task 11.59: an acting Tutor of the Class attendance branch's 7 Oxford.
-  | 'classAttendanceActing'
+  // Task 11.59: the Tutor of the Tutor comments branch's 7 Oxford.
+  | 'tutorCommentsTutor'
   | 'plansTeacher'
   | 'outcomesTeacher'
   | 'mastersTeacher'

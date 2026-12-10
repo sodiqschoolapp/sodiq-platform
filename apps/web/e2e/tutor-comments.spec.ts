@@ -18,14 +18,14 @@ const noSidewaysScroll = (page: Page) =>
   );
 
 // Task 11.59 (`08`, the Tutor row; `07`, Entering data, Comments; the owner, 10 December 2026).
-// The "Class attendance browser test branch": a comment for the tutor on Boboyev Botir at
-// yesterday's first lesson, and an acting Tutor of 7 Oxford, who reads it on the home at 375 and
-// resolves it with the required note at 1440. All names are invented.
-test('the acting Tutor reads a comment for the tutor on the home and resolves it with a note, at 375 and 1440', async ({
+// The "Tutor comments browser test branch": a comment for the tutor on Boboyev Botir at yesterday's
+// lesson, and the Tutor of 7 Oxford, who reads it on the home at 375 and resolves it with the
+// required note at 1440. All names are invented.
+test('the Tutor reads a comment for the tutor on the home and resolves it with a note, at 375 and 1440', async ({
   page,
 }) => {
   test.setTimeout(120_000);
-  const account = accountOf('classAttendanceActing');
+  const account = accountOf('tutorCommentsTutor');
   await page.setViewportSize(PHONE);
   await page.goto('/sign-in');
   await languageChooser(page).selectOption('en');
@@ -39,8 +39,8 @@ test('the acting Tutor reads a comment for the tutor on the home and resolves it
   await expect(comment).toHaveCount(1);
   await expect(comment).toContainText('Boboyev Botir');
   await expect(comment).toContainText('Did not bring the atlas for the third time');
-  await expect(comment).toContainText('Regional geography');
-  await expect(comment).toContainText('Rashidov Farrux');
+  await expect(comment).toContainText('Physical geography');
+  await expect(comment).toContainText('Mirzaev Sanjar');
   const resolve = comment.getByRole('button', { name: /Boboyev Botir/ });
   await expect(resolve).toBeVisible();
   expect(await noSidewaysScroll(page)).toBe(true);

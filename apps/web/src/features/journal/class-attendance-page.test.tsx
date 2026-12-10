@@ -287,7 +287,7 @@ describe('the Class attendance page', () => {
     });
     fireEvent.click(within(rowOf(ANVAR)).getAllByRole('button')[0] as HTMLElement);
     const card = await screen.findByRole('dialog');
-    const category = within(card).getByRole('combobox') as HTMLSelectElement;
+    const category = within(card).getByRole<HTMLSelectElement>('combobox');
     expect([...category.options].map((one) => one.textContent)).toContain(
       en.journal.absences.categories.other,
     );

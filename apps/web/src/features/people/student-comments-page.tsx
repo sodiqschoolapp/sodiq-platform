@@ -92,18 +92,18 @@ export function StudentCommentsPage(): React.JSX.Element {
         numeric: true,
       },
       {
+        key: 'notes',
+        header: t('people.studentComments.noteCount'),
+        cell: (row) => row.notes,
+        sortValue: (row) => row.notes,
+        numeric: true,
+      },
+      {
         // Task 11.59: the comments for the tutor still open.
         key: 'openForTutor',
         header: t('people.studentComments.openForTutor'),
         cell: (row) => row.openForTutor,
         sortValue: (row) => row.openForTutor,
-        numeric: true,
-      },
-      {
-        key: 'notes',
-        header: t('people.studentComments.noteCount'),
-        cell: (row) => row.notes,
-        sortValue: (row) => row.notes,
         numeric: true,
       },
       {
