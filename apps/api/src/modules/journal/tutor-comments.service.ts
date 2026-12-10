@@ -188,10 +188,10 @@ export class TutorCommentsService {
           if (line === undefined) throw new Error('The comment just resolved is read back.');
           return (await answer(transaction, [line]))[0] ?? notFoundOf();
         }),
-      {
-        journal_comment_resolutions_key: 'tutor_comment_resolved',
-        journal_comment_resolutions_comment: 'tutor_comment_changed',
-      },
+      // Two resolutions at one moment both find none and meet on the key: the second is
+      // resolved already. The comment's own check of the trigger cannot be met here: the comment
+      // is held `for share` from before the checks above.
+      { journal_comment_resolutions_key: 'tutor_comment_resolved' },
     );
   }
 

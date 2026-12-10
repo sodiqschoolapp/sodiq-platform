@@ -1914,6 +1914,7 @@ describe('comments on a phone (owner, 4 December 2026)', () => {
             version: 1,
             changedBy: 'Karimova Aziza',
             changedAt: '2026-10-27T09:00:00.000Z',
+            resolution: null,
           },
         ],
       });
@@ -1948,6 +1949,7 @@ describe('comments on a phone (owner, 4 December 2026)', () => {
               version: 1,
               changedBy: 'Karimova Aziza',
               changedAt: '2026-10-27T09:00:00.000Z',
+              resolution: null,
             },
           ],
         });
@@ -1984,6 +1986,7 @@ describe('comments on a phone (owner, 4 December 2026)', () => {
             version: 1,
             changedBy: 'Karimova Aziza',
             changedAt: '2026-10-27T09:00:00.000Z',
+            resolution: null,
           },
         ],
       });

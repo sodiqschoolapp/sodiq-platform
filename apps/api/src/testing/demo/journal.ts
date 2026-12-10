@@ -567,7 +567,7 @@ export async function fillJournals(input: {
           try {
             await as.put(`/api/journal/student-absences/${student.id}/${date}`, {
               category: random() < 0.7 ? 'illness' : 'family',
-              note: '',
+              note: 'Phoned the family',
             });
             reasons += 1;
           } catch (error) {

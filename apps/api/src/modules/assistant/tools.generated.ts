@@ -22944,7 +22944,8 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
           "type": "string",
           "enum": [
             "staff",
-            "parents"
+            "parents",
+            "tutor"
           ]
         },
         "version": {
@@ -23532,7 +23533,8 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
             "family",
             "school_permitted",
             "unexcused",
-            "unknown"
+            "unknown",
+            "other"
           ]
         },
         "note": {

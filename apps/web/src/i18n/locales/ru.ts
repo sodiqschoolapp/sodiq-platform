@@ -967,6 +967,11 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       'Изменить эту заметку может только её автор. Архивировать и восстанавливать её могут автор, заместитель директора по учебной работе и суперадминистратор.',
     student_note_changed: 'Заметку только что изменили. Посмотрите её ещё раз и внесите изменение.',
     student_note_archived: 'Заметка в архиве. Откройте список снова, чтобы увидеть её как есть.',
+    tutor_comment_scope:
+      'Этот комментарий отмечает решённым только тьютор или классный руководитель класса ученика. Выберите ученика своего класса.',
+    tutor_comment_changed:
+      'Учитель только что изменил или очистил этот комментарий. Прочитайте его снова и отметьте решённым.',
+    tutor_comment_resolved: 'Этот комментарий уже решён. Отметку нельзя отменить.',
     absence_not_member:
       'В этот день ученик не был ни в одном классе этого филиала. Проверьте дату.',
     student_merge_absence_reasons:
@@ -4743,6 +4748,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       student: 'Ученик',
       uid: 'UID',
       journalCount: 'Комментарии в журналах',
+      openForTutor: 'Открытые для тьютора',
       noteCount: 'Заметки',
       latest: 'Последний',
       noStudents:
@@ -5534,6 +5540,17 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
   home: {
     // Task 11.50: the Tutor's home, who was absent or skipped today.
     // Task 11.52: the absences with no reason on the Tutor's home (`08`, the Tutor row).
+    tutorComments: {
+      title: 'Комментарии для тьютора',
+      count_one: '{{count}} открыт · сначала самые старые',
+      count_few: '{{count}} открыто · сначала самые старые',
+      count_many: '{{count}} открыто · сначала самые старые',
+      count_other: '{{count}} открыто · сначала самые старые',
+      resolve: 'Решено',
+      resolveOf: 'Отметить решённым комментарий об ученике {{name}}',
+      dialogTitle: 'Комментарий об ученике {{name}}',
+      note: 'Что было сделано',
+    },
     missingReasons: {
       title: 'Пропуски без причины',
       caption_one:
@@ -6482,6 +6499,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         rating_not_held: 'Рейтинговый экзамен отмечен как не проведённый',
         rating_entry: 'Запись рейтингового экзамена',
         comment: 'Комментарий в журнале',
+        comment_resolve: 'Комментарий для тьютора решён',
         unlock_request: 'Запрошено открытие',
         unlock_decide: 'Решение по запросу на открытие',
         unlock_withdraw: 'Запрос на открытие отозван',
@@ -10202,7 +10220,13 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       },
       body: 'Текст',
       visibility: 'Кто видит',
-      visibilities: { staff: 'Только сотрудники', parents: 'Видно родителям' },
+      visibilities: {
+        staff: 'Только сотрудники',
+        parents: 'Видно родителям',
+        tutor: 'Для тьютора',
+      },
+      tutorOpen: 'Открыт: тьютор ещё не отметил его решённым.',
+      tutorResolved: 'Решён: {{who}}, {{when}}: {{note}}',
       save: 'Сохранить',
       clear: 'Очистить',
       history: 'История',
@@ -10393,8 +10417,10 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         school_permitted: 'С разрешения школы',
         unexcused: 'Без уважительной причины',
         unknown: 'Неизвестно',
+        other: 'Другое',
       },
       noCategory: 'Выберите причину',
+      noteNeeded: 'Напишите причину в нескольких словах.',
       setReason: 'Указать причину',
       clear: 'Очистить причину',
       clearTitle: 'Очистить причину?',

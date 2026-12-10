@@ -408,6 +408,48 @@ describe('the comments for the tutor', () => {
     });
   });
 
+  it('refuses a second resolution sent at the same moment as resolved already', async () => {
+    const s = await scene();
+    const tutor = await tutorOf(s.branch, s.classId);
+    const response = await as(s.branch, tutor, [], async ({ post }) => {
+      let pending: Promise<Response> | undefined;
+      await t.database.migrator.transaction().execute(async (transaction) => {
+        await sql`select set_config('app.now', ${MOMENT}, true)`.execute(transaction);
+        await transaction
+          .insertInto('journal_comment_resolutions')
+          .values({
+            branch_id: s.branch,
+            comment_id: s.oldest,
+            comment_version: 1,
+            note: 'Resolved in another tab',
+            resolved_by: tutor.account.id,
+            resolved_at: new Date(0),
+          })
+          .execute();
+        const pid = (
+          await sql<{ pid: number }>`select pg_backend_pid() as pid`.execute(transaction)
+        ).rows[0]?.pid;
+        // Started now, not when awaited (`.claude/rules/api.md`).
+        pending = new Promise<Response>((resolve, reject) => {
+          post(resolvePath(s.oldest), { version: 1, note: 'Spoke to him' }).then(resolve, reject);
+        });
+        for (let tries = 0; ; tries += 1) {
+          const waiting = await sql<{ pid: number }>`
+            select a.pid from pg_stat_activity a
+            where a.datname = current_database() and ${pid}::int = any(pg_blocking_pids(a.pid))
+          `.execute(t.database.migrator);
+          if (waiting.rows.length > 0) break;
+          if (tries > 400) throw new Error('The route never waited for the held resolution.');
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+      });
+      if (pending === undefined) throw new Error('The route was not called.');
+      return pending;
+    });
+    expect([response.status, codeOf(response)]).toEqual([409, 'tutor_comment_resolved']);
+    expect(await t.entries('journal.comment_resolve', s.oldest)).toEqual([]);
+  });
+
   it('lets an acting Tutor resolve while the row lasts', async () => {
     const s = await scene();
     const acting = await tutorOf(s.branch, s.classId, 'acting');

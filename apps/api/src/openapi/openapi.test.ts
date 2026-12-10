@@ -203,6 +203,8 @@ describe('OpenAPI document', () => {
         '/api/journal/student-absences/{studentId}/{date}',
         '/api/journal/student-absences/{studentId}/{date}/file',
         '/api/journal/support',
+        '/api/journal/tutor-comments',
+        '/api/journal/tutor-comments/{id}/resolve',
         '/api/journal/unlocks',
         '/api/journal/unlocks/{unlockId}/decide',
         '/api/journal/unlocks/{unlockId}/withdraw',

@@ -194,7 +194,7 @@ export const JOURNAL_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     kind: 'change',
     group: 'journal',
     description:
-      'Writes or clears (body null) the comment on an attendance mark, a number, a rating entry, or a student’s note for a lesson, seen by staff or by parents too. Give the comment’s version as read (null for a first comment).',
+      'Writes or clears (body null) the comment on an attendance mark, a number, a rating entry, or a student’s note for a lesson, seen by staff only, by parents too, or for the tutor (a warning the student’s Tutor or Class teacher resolves). Give the comment’s version as read (null for a first comment).',
     basis: { kind: 'own' },
     outdatedCodes: ['comment_stale'],
     records: [],
@@ -347,7 +347,7 @@ export const JOURNAL_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     kind: 'change',
     group: 'journal',
     description:
-      'Sets the reason of a student’s absence on a date: a category (illness, family, school_permitted, unexcused, unknown) and a note; category null with an empty note clears it.',
+      'Sets the reason of a student’s absence on a date: a category (illness, family, school_permitted, unexcused, unknown, other) and a note, required with a category; category null with an empty note clears it.',
     basis: ABSENCE_BASIS,
     records: ABSENCE_RECORDS,
   },

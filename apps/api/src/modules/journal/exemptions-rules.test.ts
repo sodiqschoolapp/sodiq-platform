@@ -874,7 +874,7 @@ describe('exemptions, the rules', () => {
               student_id: studentId,
               absence_date: '2026-10-26',
               category: 'illness',
-              note: '',
+              note: 'Stayed at home',
               changed_by: s.vice.account.id,
               changed_at: new Date(0),
             })

@@ -1171,10 +1171,15 @@ Answer `200`:
       lessonId: uuid | null;
       workId: uuid | null;
       body: string | null;
-      visibility: "staff" | "parents";
+      visibility: "staff" | "parents" | "tutor";
       version: integer;  // min 1
       changedBy: string | null;
       changedAt: date-time;
+      resolution: {
+        note: string;
+        resolvedBy: string | null;
+        resolvedAt: date-time;
+      } | null;
     }[];
     carriedIn: {
       journalId: uuid;
@@ -1205,7 +1210,7 @@ Answer `200`:
   absences: {
     studentId: uuid;
     date: date;
-    category: "illness" | "family" | "school_permitted" | "unexcused" | "unknown";
+    category: "illness" | "family" | "school_permitted" | "unexcused" | "unknown" | "other";
   }[];
   legend: {
     lateValue: integer;
@@ -2111,7 +2116,7 @@ Request body (`application/json`):
     studentId: uuid;
   };
   body: string | null;  // length ≥ 1, length ≤ 1000
-  visibility: "staff" | "parents";
+  visibility: "staff" | "parents" | "tutor";
   version: integer | null;  // min 1
   correction?: {
     reason: string;  // length ≥ 1, length ≤ 500
@@ -2129,10 +2134,15 @@ Answer `200`:
   lessonId: uuid | null;
   workId: uuid | null;
   body: string | null;
-  visibility: "staff" | "parents";
+  visibility: "staff" | "parents" | "tutor";
   version: integer;  // min 1
   changedBy: string | null;
   changedAt: date-time;
+  resolution: {
+    note: string;
+    resolvedBy: string | null;
+    resolvedAt: date-time;
+  } | null;
 }
 ```
 
@@ -2159,8 +2169,8 @@ Answer `200`:
     version: integer;  // min 1
     bodyBefore: string | null;
     bodyAfter: string | null;
-    visibilityBefore: "staff" | "parents";
-    visibilityAfter: "staff" | "parents";
+    visibilityBefore: "staff" | "parents" | "tutor";
+    visibilityAfter: "staff" | "parents" | "tutor";
     changedBy: string | null;
     changedHow: "entry" | "restored" | "forced_delete" | "homework_move";
     changedAt: date-time;

@@ -1,5 +1,7 @@
 import {
   ABSENCE_CATEGORIES,
+  ABSENCE_REASON_NOTE_MAX,
+  absenceReasonRecordRequiredWhen,
   absenceReasonRecordSchema,
   type AbsenceReason,
   type AbsenceReasonRecord,
@@ -34,10 +36,16 @@ export function ReasonForm({
       category: ABSENCE_CATEGORIES.find((category) => category === typed.category) ?? null,
       note: typed.note,
     }),
-    message: (field) => (field === 'category' ? t('journal.absences.noCategory') : undefined),
+    message: (field) =>
+      field === 'category'
+        ? t('journal.absences.noCategory')
+        : field === 'note'
+          ? t('journal.absences.noteNeeded')
+          : undefined,
     // The refine above makes the category required here; zod reports it as a
-    // custom issue, so the red asterisk is told (task 11.18, decision 2).
-    requiredWhen: { category: () => true },
+    // custom issue, so the red asterisk is told (task 11.18, decision 2). Task 11.59: a note
+    // whatever the category (`edge/journal`; owner, 10 December 2026).
+    requiredWhen: { ...absenceReasonRecordRequiredWhen, category: () => true },
     save: onSave,
   });
   return (
@@ -53,7 +61,12 @@ export function ReasonForm({
         ]}
         {...form.bind('category')}
       />
-      <TextAreaField label={t('journal.absences.note')} rows={3} {...form.bind('note')} />
+      <TextAreaField
+        label={t('journal.absences.note')}
+        rows={3}
+        maxLength={ABSENCE_REASON_NOTE_MAX}
+        {...form.bind('note')}
+      />
     </RecordForm>
   );
 }

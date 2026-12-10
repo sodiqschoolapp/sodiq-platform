@@ -976,6 +976,11 @@ export const en = {
     student_note_changed:
       'Someone changed this note a moment ago. Look at it again, then make your change.',
     student_note_archived: 'This note is archived. Open the list again to see it as it is now.',
+    tutor_comment_scope:
+      'Only the Tutor or Class teacher of the student’s class resolves this comment. Choose a student of your own class.',
+    tutor_comment_changed:
+      'The teacher changed or cleared this comment a moment ago. Read it again, then resolve it.',
+    tutor_comment_resolved: 'This comment is resolved already. A resolution cannot be taken back.',
     absence_not_member:
       'The student was not in a class of this branch on that date. Check the date.',
     student_merge_absence_reasons:
@@ -4507,6 +4512,7 @@ export const en = {
       student: 'Student',
       uid: 'UID',
       journalCount: 'Journal comments',
+      openForTutor: 'Open for the tutor',
       noteCount: 'Notes',
       latest: 'Latest',
       noStudents:
@@ -5237,6 +5243,15 @@ export const en = {
   home: {
     // Task 11.50: the Tutor's home, who was absent or skipped today.
     // Task 11.52: the absences with no reason on the Tutor's home (`08`, the Tutor row).
+    tutorComments: {
+      title: 'Comments for the tutor',
+      count_one: '{{count}} open · oldest first',
+      count_other: '{{count}} open · oldest first',
+      resolve: 'Resolve',
+      resolveOf: 'Resolve the comment on {{name}}',
+      dialogTitle: 'Resolve the comment on {{name}}',
+      note: 'What was done',
+    },
     missingReasons: {
       title: 'Absences without a reason',
       caption_one: '{{count}} absence · oldest first · quarter {{number}} closes on {{date}}',
@@ -6119,6 +6134,7 @@ export const en = {
         rating_not_held: 'Rating exam marked not held',
         rating_entry: 'Rating exam entry',
         comment: 'Journal comment',
+        comment_resolve: 'Comment for the tutor resolved',
         unlock_request: 'Unlock requested',
         unlock_decide: 'Unlock request decided',
         unlock_withdraw: 'Unlock request withdrawn',
@@ -9564,7 +9580,13 @@ export const en = {
       },
       body: 'Text',
       visibility: 'Who sees it',
-      visibilities: { staff: 'Staff only', parents: 'Visible to parents' },
+      visibilities: {
+        staff: 'Staff only',
+        parents: 'Visible to parents',
+        tutor: 'For the tutor',
+      },
+      tutorOpen: 'Open: the Tutor has not resolved it yet.',
+      tutorResolved: 'Resolved by {{who}} on {{when}}: {{note}}',
       save: 'Save',
       clear: 'Clear',
       history: 'History',
@@ -9745,8 +9767,10 @@ export const en = {
         school_permitted: 'Permitted by the school',
         unexcused: 'Unexcused',
         unknown: 'Unknown',
+        other: 'Other',
       },
       noCategory: 'Choose a reason',
+      noteNeeded: 'Write the reason in a few words.',
       setReason: 'Set the reason',
       clear: 'Clear the reason',
       clearTitle: 'Clear the reason?',

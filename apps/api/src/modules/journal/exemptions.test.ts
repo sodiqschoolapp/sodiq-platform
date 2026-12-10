@@ -1583,7 +1583,7 @@ describe('exemptions', () => {
               student_id: studentId,
               absence_date: date,
               category,
-              note: '',
+              note: 'Stayed at home',
               changed_by: s.vice.account.id,
               changed_at: new Date(0),
             })

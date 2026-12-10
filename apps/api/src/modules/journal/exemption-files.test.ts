@@ -277,7 +277,7 @@ describe('the files of the reasons', () => {
         await as(s.branch, tutor, [], async ({ put, upload }) => {
           await put(`/api/journal/student-absences/${s.ahmedov}/2026-10-19`, {
             category: 'illness',
-            note: '',
+            note: 'Stayed at home',
           });
           await upload(`${fileOf(s.ahmedov, '2026-10-19')}?name=a.pdf`, 'application/pdf', PDF);
         });
@@ -346,7 +346,7 @@ describe('the files of the reasons', () => {
       await as(elsewhere.branch, elsewhereTutor, [], async ({ put, upload }) => {
         await put(`/api/journal/student-absences/${elsewhere.ahmedov}/2026-10-19`, {
           category: 'illness',
-          note: '',
+          note: 'Stayed at home',
         });
         await upload(
           `${fileOf(elsewhere.ahmedov, '2026-10-19')}?name=a.pdf`,
@@ -361,7 +361,7 @@ describe('the files of the reasons', () => {
         });
         await put(`/api/journal/student-absences/${s.ahmedov}/2026-10-20`, {
           category: 'family',
-          note: '',
+          note: 'Stayed at home',
         });
       });
       const before = [await reasonsOf(s.branch), await reasonsOf(elsewhere.branch)];
@@ -396,7 +396,7 @@ describe('the files of the reasons', () => {
       const tutor = await tutorOf(s.branch, s.classId);
       await as(s.branch, tutor, [], async ({ get, put, upload }) => {
         const path = `/api/journal/student-absences/${s.ahmedov}/2026-10-19`;
-        await put(path, { category: 'illness', note: '' });
+        await put(path, { category: 'illness', note: 'Stayed at home' });
         expect(
           (await upload(`${fileOf(s.ahmedov, '2026-10-19')}?name=a.png`, 'image/png', PNG)).status,
         ).toBe(200);

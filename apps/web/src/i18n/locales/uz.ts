@@ -993,6 +993,11 @@ export const uz: Texts<'one' | 'other'> = {
     student_note_changed: 'Yozuv hozirgina oʻzgartirildi. Uni qayta koʻrib, keyin oʻzgartiring.',
     student_note_archived:
       'Yozuv arxivda. Uni hozirgi holida koʻrish uchun roʻyxatni qayta oching.',
+    tutor_comment_scope:
+      'Bu izohni faqat oʻquvchi sinfining tyutori yoki sinf rahbari hal qiladi. Oʻz sinfingiz oʻquvchisini tanlang.',
+    tutor_comment_changed:
+      'Oʻqituvchi bu izohni hozirgina oʻzgartirdi yoki oʻchirdi. Uni qayta oʻqing, soʻng hal qiling.',
+    tutor_comment_resolved: 'Bu izoh allaqachon hal qilingan. Hal qilinganini bekor qilib boʻlmaydi.',
     absence_not_member:
       'Oʻquvchi bu sanada filialning hech bir sinfida boʻlmagan. Sanani tekshiring.',
     student_merge_absence_reasons:
@@ -4548,6 +4553,7 @@ export const uz: Texts<'one' | 'other'> = {
       student: 'Oʻquvchi',
       uid: 'UID',
       journalCount: 'Jurnal izohlari',
+      openForTutor: 'Tyutor uchun ochiq',
       noteCount: 'Yozuvlar',
       latest: 'Oxirgisi',
       noStudents:
@@ -5287,6 +5293,15 @@ export const uz: Texts<'one' | 'other'> = {
   home: {
     // Task 11.50: the Tutor's home, who was absent or skipped today.
     // Task 11.52: the absences with no reason on the Tutor's home (`08`, the Tutor row).
+    tutorComments: {
+      title: 'Tyutor uchun izohlar',
+      count_one: '{{count}} ta ochiq · eng eskisi birinchi',
+      count_other: '{{count}} ta ochiq · eng eskisi birinchi',
+      resolve: 'Hal qilindi',
+      resolveOf: '{{name}} haqidagi izohni hal qilish',
+      dialogTitle: '{{name}} haqidagi izoh',
+      note: 'Nima qilindi',
+    },
     missingReasons: {
       title: 'Sababi yozilmagan yoʻqliklar',
       caption_one:
@@ -6172,6 +6187,7 @@ export const uz: Texts<'one' | 'other'> = {
         rating_not_held: 'Reyting imtihoni oʻtkazilmagan deb belgilandi',
         rating_entry: 'Reyting imtihoni yozuvi',
         comment: 'Jurnaldagi izoh',
+        comment_resolve: 'Tyutor uchun izoh hal qilindi',
         unlock_request: 'Ochish soʻraldi',
         unlock_decide: 'Ochish soʻrovi boʻyicha qaror',
         unlock_withdraw: 'Ochish soʻrovi qaytarib olindi',
@@ -9645,7 +9661,13 @@ export const uz: Texts<'one' | 'other'> = {
       },
       body: 'Matn',
       visibility: 'Kim koʻradi',
-      visibilities: { staff: 'Faqat xodimlar', parents: 'Ota-onalarga koʻrinadi' },
+      visibilities: {
+        staff: 'Faqat xodimlar',
+        parents: 'Ota-onalarga koʻrinadi',
+        tutor: 'Tyutor uchun',
+      },
+      tutorOpen: 'Ochiq: tyutor hali hal qilmagan.',
+      tutorResolved: '{{who}} hal qildi, {{when}}: {{note}}',
       save: 'Saqlash',
       clear: 'Tozalash',
       history: 'Tarix',
@@ -9826,8 +9848,10 @@ export const uz: Texts<'one' | 'other'> = {
         school_permitted: 'Maktab ruxsati bilan',
         unexcused: 'Sababsiz',
         unknown: 'Nomaʼlum',
+        other: 'Boshqa',
       },
       noCategory: 'Sababni tanlang',
+      noteNeeded: 'Sababni bir necha soʻz bilan yozing.',
       setReason: 'Sababni koʻrsatish',
       clear: 'Sababni tozalash',
       clearTitle: 'Sabab tozalansinmi?',

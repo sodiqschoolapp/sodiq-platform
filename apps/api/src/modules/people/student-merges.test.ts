@@ -209,7 +209,7 @@ describe('the merge of two student records', () => {
           student_id: studentId,
           absence_date: date,
           category,
-          note: '',
+          note: 'Stayed at home',
           changed_by: await classes.account(),
           changed_at: t.clock.now(),
         })

@@ -1243,7 +1243,7 @@ describe('attendance entry', () => {
               student_id: id,
               absence_date: '2026-10-12',
               category: 'illness',
-              note: '',
+              note: 'Stayed at home',
               changed_by: writer,
               changed_at: new Date(MOMENT),
             })

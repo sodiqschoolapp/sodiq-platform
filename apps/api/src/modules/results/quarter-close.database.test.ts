@@ -855,7 +855,7 @@ describe('closing a quarter in the database', () => {
               student_id: student,
               absence_date: date,
               category: 'illness',
-              note: '',
+              note: 'Stayed at home',
               changed_by: vice,
               changed_at: new Date(0),
             })
