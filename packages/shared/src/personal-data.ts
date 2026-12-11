@@ -5,7 +5,7 @@ import { announcementDeliveryStatusSchema } from './announcements.js';
 import { studentMergeFieldSchema } from './student-merges.js';
 import { schoolDateSchema } from './academic-year.js';
 import { auditEntrySchema } from './audit.js';
-import { COMMENT_VISIBILITIES } from './journal-rating.js';
+import { NOTE_VISIBILITIES } from './journal-rating.js';
 import { relationshipSchema } from './relatives.js';
 import {
   accountNamedSchema,
@@ -295,7 +295,7 @@ export const studentReportSchema = z.strictObject({
       id: z.uuid(),
       branch: z.string(),
       body: z.string(),
-      visibility: z.enum(COMMENT_VISIBILITIES),
+      visibility: z.enum(NOTE_VISIBILITIES),
       writtenBy: accountNamedSchema,
       writtenAt: z.iso.datetime(),
       /** The last change of its text or visibility; `null` for none. */

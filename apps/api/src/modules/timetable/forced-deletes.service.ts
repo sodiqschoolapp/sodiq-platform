@@ -121,6 +121,21 @@ export interface LessonRows {
   readonly works?: readonly StoredWork[];
   /** Task 8.2: every comment on the lesson (a mark, a number, a note), as stored. */
   readonly comments?: readonly StoredComment[];
+  /**
+   * Task 11.59: the resolutions of the comments for the tutor, as stored (`07`: "A resolution
+   * cannot be taken back"); a restore puts them back with their moment (0215).
+   */
+  readonly resolutions?: readonly StoredResolution[];
+}
+
+/** A resolution of a comment for the tutor kept in the store (task 11.59). */
+export interface StoredResolution {
+  readonly id: string;
+  readonly comment_id: string;
+  readonly comment_version: number;
+  readonly note: string;
+  readonly resolved_by: string;
+  readonly resolved_at: string;
 }
 
 /** A comment kept in the store (task 8.2). */
@@ -486,6 +501,27 @@ export class LessonForcedDeletes implements OnModuleInit {
         .orderBy('id')
         .execute(),
     ]);
+    // Task 11.59: the resolutions of those comments, which the delete of the comments removes.
+    const resolutions =
+      comments.length === 0
+        ? []
+        : await transaction
+            .selectFrom('journal_comment_resolutions')
+            .select([
+              'id',
+              'comment_id',
+              'comment_version',
+              'note',
+              'resolved_by',
+              sql<string>`resolved_at::text`.as('resolved_at'),
+            ])
+            .where(
+              'comment_id',
+              'in',
+              comments.map((one) => one.id),
+            )
+            .orderBy('id')
+            .execute();
     const moment = await transactionMoment(transaction);
     // A substitution in force of the lesson ends with its own cause (decision 9).
     const live = await transaction
@@ -526,6 +562,7 @@ export class LessonForcedDeletes implements OnModuleInit {
       cells,
       works,
       comments,
+      resolutions,
     };
     const stored = await transaction
       .insertInto('forced_deletes')
@@ -1184,6 +1221,21 @@ async function restoreCells(
           })),
         )
         .execute();
+      // Task 11.59 (0215): the resolutions of the comments put back, with their own moment.
+      const restored = new Set(comments.map((one) => one.id));
+      const resolutions = (rows.resolutions ?? []).filter((one) => restored.has(one.comment_id));
+      if (resolutions.length > 0) {
+        await transaction
+          .insertInto('journal_comment_resolutions')
+          .values(
+            resolutions.map((one) => ({
+              ...one,
+              branch_id: branchId,
+              resolved_at: new Date(one.resolved_at),
+            })),
+          )
+          .execute();
+      }
     }
   } catch (error) {
     const failure = error as { code?: unknown; constraint?: unknown };

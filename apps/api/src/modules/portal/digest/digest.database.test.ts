@@ -151,7 +151,7 @@ describe('the parents digest', () => {
     lessonId: string;
     workId?: string;
     body: string;
-    visibility: 'staff' | 'parents';
+    visibility: 'staff' | 'parents' | 'tutor';
   }): Promise<string> => {
     const writer = await load.classes.account();
     return at(input.moment, () =>
@@ -399,6 +399,15 @@ describe('the parents digest', () => {
       body: 'STAFF-only-12',
       visibility: 'staff',
     });
+    // Task 11.59 (`10`): a comment for the tutor is never sent to a parent.
+    await comment({
+      moment: '2026-10-12T18:30:00+05:00',
+      studentId: kamron,
+      target: 'note',
+      lessonId: l12,
+      body: 'TUTOR-only-12',
+      visibility: 'tutor',
+    });
     await comment({
       moment: '2026-10-12T18:30:00+05:00',
       studentId: dilnoza,
@@ -449,6 +458,7 @@ describe('the parents digest', () => {
     expect(all).not.toContain('Dilnoza');
     expect(all).not.toContain('OTHER-family-12');
     expect(all).not.toContain('STAFF-only-12');
+    expect(all).not.toContain('TUTOR-only-12');
     expect(all).not.toContain('Rahimova');
     const theirs = messagesTo(fatherB.chat).join('\n');
     expect(theirs).toContain('Dilnoza');

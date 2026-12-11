@@ -194,7 +194,7 @@ export const JOURNAL_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     kind: 'change',
     group: 'journal',
     description:
-      'Writes or clears (body null) the comment on an attendance mark, a number, a rating entry, or a student’s note for a lesson, seen by staff or by parents too. Give the comment’s version as read (null for a first comment).',
+      'Writes or clears (body null) the comment on an attendance mark, a number, a rating entry, or a student’s note for a lesson, seen by staff only, by parents too, or for the tutor (a warning the student’s Tutor or Class teacher resolves). Give the comment’s version as read (null for a first comment).',
     basis: { kind: 'own' },
     outdatedCodes: ['comment_stale'],
     records: [],
@@ -286,6 +286,26 @@ export const JOURNAL_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     basis: { kind: 'read', route: 'GET /api/journal/roster-reports/:id', args: { id: 'path:id' } },
     outdatedCodes: ['roster_report_state'],
   },
+  // Task 11.59: the comments for the tutor on the Tutor's home, and their resolution.
+  'GET /api/journal/tutor-comments': {
+    group: 'journal',
+    description:
+      'The open comments "for the tutor" on the students of the reader’s own classes, oldest first: the student, the class, the text, the subject, the lesson’s date and the teacher who wrote it.',
+  },
+  'POST /api/journal/tutor-comments/:id/resolve': {
+    kind: 'change',
+    group: 'journal',
+    description:
+      'Resolves a comment "for the tutor" on a student of the reader’s own class, with a required note of what was done (at most 500 characters). A resolution cannot be taken back.',
+    basis: {
+      kind: 'read',
+      route: 'GET /api/journal/tutor-comments',
+      args: {},
+      pick: { value: 'path:id' },
+    },
+    outdatedCodes: ['tutor_comment_changed', 'tutor_comment_resolved'],
+    fromBasis: ['version'],
+  },
   'GET /api/journal/orphans': {
     group: 'journal',
     description:
@@ -347,7 +367,7 @@ export const JOURNAL_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     kind: 'change',
     group: 'journal',
     description:
-      'Sets the reason of a student’s absence on a date: a category (illness, family, school_permitted, unexcused, unknown) and a note; category null with an empty note clears it.',
+      'Sets the reason of a student’s absence on a date: a category (illness, family, school_permitted, unexcused, unknown, other) and a note, required with a category; category null with an empty note clears it.',
     basis: ABSENCE_BASIS,
     records: ABSENCE_RECORDS,
   },

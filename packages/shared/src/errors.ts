@@ -1024,6 +1024,12 @@ export const ERROR_CODES = [
   'student_note_changed',
   /** The note is archived: it is restored before it is edited, or it was archived already (task 11.53). */
   'student_note_archived',
+  /** Only the Tutor or Class teacher of the student's class today resolves a comment for the tutor (task 11.59; `07`, Entering data, Comments). */
+  'tutor_comment_scope',
+  /** The comment is not open for the tutor at the version read: its writer changed its text or choice, cleared it, or never wrote it for the tutor (task 11.59). */
+  'tutor_comment_changed',
+  /** The comment is resolved already at this version (task 11.59: "A resolution cannot be taken back"). */
+  'tutor_comment_resolved',
   /** The student was in no class of the branch on that date (task 6.3, decision 8). */
   'absence_not_member',
   /** Both records have a reason of absence for the same date in one branch (task 6.3, correction 2). */

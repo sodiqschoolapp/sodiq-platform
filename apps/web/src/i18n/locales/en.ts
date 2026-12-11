@@ -976,6 +976,11 @@ export const en = {
     student_note_changed:
       'Someone changed this note a moment ago. Look at it again, then make your change.',
     student_note_archived: 'This note is archived. Open the list again to see it as it is now.',
+    tutor_comment_scope:
+      'Only the Tutor or Class teacher of the student’s class resolves this comment. Choose a student of your own class.',
+    tutor_comment_changed:
+      'This comment is not open for the tutor as you read it: the teacher changed it, cleared it or did not write it for the tutor. Read it again.',
+    tutor_comment_resolved: 'This comment is resolved already. A resolution cannot be taken back.',
     absence_not_member:
       'The student was not in a class of this branch on that date. Check the date.',
     student_merge_absence_reasons:
@@ -1991,6 +1996,8 @@ export const en = {
       ResultsReportsController_table: 'Read the results table',
       RosterReportsController_list: 'Read the roster reports',
       RosterReportsController_mark: 'Mark a roster report handled or new',
+      TutorCommentsController_open: 'Read the open comments for the tutor',
+      TutorCommentsController_resolve: 'Resolve a comment for the tutor',
       RosterReportsController_one_op: 'Read one roster report',
       RosterReportsController_open: 'Read the students of a journal with a roster report',
       RosterReportsController_send: 'Report a student not in a group or class',
@@ -2233,6 +2240,7 @@ export const en = {
       results_reports: 'Results reports',
       rooms: 'Buildings and rooms',
       roster_reports: 'Roster reports',
+      tutor_comments: 'Comments for the tutor',
       school_settings: 'School settings',
       settings: 'Branch settings',
       staff: 'Staff',
@@ -4507,6 +4515,7 @@ export const en = {
       student: 'Student',
       uid: 'UID',
       journalCount: 'Journal comments',
+      openForTutor: 'Open for the tutor',
       noteCount: 'Notes',
       latest: 'Latest',
       noStudents:
@@ -5237,6 +5246,15 @@ export const en = {
   home: {
     // Task 11.50: the Tutor's home, who was absent or skipped today.
     // Task 11.52: the absences with no reason on the Tutor's home (`08`, the Tutor row).
+    tutorComments: {
+      title: 'Comments for the tutor',
+      count_one: '{{count}} open · oldest first',
+      count_other: '{{count}} open · oldest first',
+      resolve: 'Resolve',
+      resolveOf: 'Resolve the comment on {{name}}',
+      dialogTitle: 'Resolve the comment on {{name}}',
+      note: 'What was done',
+    },
     missingReasons: {
       title: 'Absences without a reason',
       caption_one: '{{count}} absence · oldest first · quarter {{number}} closes on {{date}}',
@@ -6119,6 +6137,7 @@ export const en = {
         rating_not_held: 'Rating exam marked not held',
         rating_entry: 'Rating exam entry',
         comment: 'Journal comment',
+        comment_resolve: 'Comment for the tutor resolved',
         unlock_request: 'Unlock requested',
         unlock_decide: 'Unlock request decided',
         unlock_withdraw: 'Unlock request withdrawn',
@@ -9564,7 +9583,13 @@ export const en = {
       },
       body: 'Text',
       visibility: 'Who sees it',
-      visibilities: { staff: 'Staff only', parents: 'Visible to parents' },
+      visibilities: {
+        staff: 'Staff only',
+        parents: 'Visible to parents',
+        tutor: 'For the tutor',
+      },
+      tutorOpen: 'Open: the Tutor has not resolved it yet.',
+      tutorResolved: 'Resolved by {{who}} on {{when}}: {{note}}',
       save: 'Save',
       clear: 'Clear',
       history: 'History',
@@ -9745,8 +9770,10 @@ export const en = {
         school_permitted: 'Permitted by the school',
         unexcused: 'Unexcused',
         unknown: 'Unknown',
+        other: 'Other',
       },
       noCategory: 'Choose a reason',
+      noteNeeded: 'Write the reason in a few words.',
       setReason: 'Set the reason',
       clear: 'Clear the reason',
       clearTitle: 'Clear the reason?',

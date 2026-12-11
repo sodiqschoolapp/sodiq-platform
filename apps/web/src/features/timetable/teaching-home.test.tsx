@@ -171,6 +171,8 @@ function openHome(answer: () => Response | Promise<Response>, role: Role = 'teac
         students: [],
         editsReasons: false,
       }),
+    // Task 11.59: the Tutor's open comments for the tutor, here none.
+    'GET /api/journal/tutor-comments': () => json({ comments: [] }),
     // Task 11.52: the Tutor's absences without a reason, here none.
     'GET /api/journal/student-absences': () =>
       json({

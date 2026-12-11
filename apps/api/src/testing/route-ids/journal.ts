@@ -40,6 +40,8 @@ const HOMEWORK = `${D} > refuses a homework of another lesson, and 404s an unkno
 
 const ROSTER = `src/modules/journal/roster-reports.test.ts > answers 404 for another branch’s or an unknown lesson, student, journal and report, writing nothing`;
 
+const TUTOR_COMMENTS = `src/modules/journal/tutor-comments.test.ts > answers 404 for another branch’s or an unknown comment, writing nothing`;
+
 const PATH = '.claude/rules/api.md, task 1.3';
 const BODY = '.claude/rules/api.md, task 1.5';
 const QUERY = 'CLAUDE.md, "A query never returns another branch\'s rows"';
@@ -251,5 +253,9 @@ export const JOURNAL_IDS: RouteIds = {
   'GET /api/journal/roster-reports/:id': [branch('path:id', 'roster report', PATH, [ROSTER])],
   'POST /api/journal/roster-reports/:id/handled': [
     branch('path:id', 'roster report', PATH, [ROSTER]),
+  ],
+  // Task 11.59: the resolution of a comment for the tutor.
+  'POST /api/journal/tutor-comments/:id/resolve': [
+    branch('path:id', 'journal comment', PATH, [TUTOR_COMMENTS]),
   ],
 };

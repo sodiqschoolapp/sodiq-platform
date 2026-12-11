@@ -1,5 +1,6 @@
 import {
   COMMENT_MAX_LENGTH,
+  COMMENT_VISIBILITIES,
   commentSaveSchema,
   type CommentHistoryQuery,
   type CommentTarget,
@@ -313,18 +314,22 @@ function CommentSection({
         value={auto.value.visibility}
         required={commentRequired('visibility')}
         disabled={!canWrite}
-        options={[
-          { value: 'staff', label: t('journal.comments.visibilities.staff') },
-          { value: 'parents', label: t('journal.comments.visibilities.parents') },
-        ]}
+        // Task 11.59 (`07`, Entering data, Comments): "for the tutor", a warning the Tutor or
+        // Class teacher of the student's class resolves.
+        options={COMMENT_VISIBILITIES.map((value) => ({
+          value,
+          label: t(`journal.comments.visibilities.${value}`),
+        }))}
         onChange={(event) => {
           auto.type({
             ...auto.current(),
-            visibility: event.target.value === 'parents' ? 'parents' : 'staff',
+            visibility:
+              COMMENT_VISIBILITIES.find((value) => value === event.target.value) ?? 'staff',
           });
           auto.flush();
         }}
       />
+      {comment?.visibility === 'tutor' && comment.body !== null && <TutorState comment={comment} />}
       {canWrite && (
         <CommentState
           state={auto.state}
@@ -366,6 +371,29 @@ function CommentSection({
         </ul>
       )}
     </section>
+  );
+}
+
+/**
+ * Task 11.59: whether the Tutor resolved the comment for the tutor at its version now, and with
+ * what note (`07`: "A resolved comment shows who resolved it, when, and the note, to everyone who
+ * reads the comment, its writer included").
+ */
+function TutorState({ comment }: { comment: JournalComment }) {
+  const { t, i18n } = useTranslation();
+  const resolution = comment.resolution;
+  return (
+    <p className="text-sm" data-tutor-state={resolution === null ? 'open' : 'resolved'}>
+      {resolution === null ? (
+        <span className="text-muted-foreground">{t('journal.comments.tutorOpen')}</span>
+      ) : (
+        t('journal.comments.tutorResolved', {
+          who: resolution.resolvedBy ?? '—',
+          when: momentText(i18n.language, resolution.resolvedAt),
+          note: resolution.note,
+        })
+      )}
+    </p>
   );
 }
 

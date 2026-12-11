@@ -97,6 +97,8 @@ test('the Tutor writes a reason from the home list, and reads the class’s day 
   await expect(zero).not.toHaveAttribute('data-has-reason', 'true');
   await zero.click();
   await card.getByRole('combobox').selectOption('illness');
+  // Task 11.59: a reason needs its text whatever the category.
+  await card.getByRole('textbox').fill('Fever');
   await card.getByRole('button', { name: en.form.save, exact: true }).click();
   await expect(card).toHaveCount(0);
   await expect(zero).toHaveAttribute('data-has-reason', 'true');

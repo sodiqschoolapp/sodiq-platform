@@ -52,7 +52,8 @@ describe('reasons of absence in the database', () => {
     student_id: studentId,
     absence_date: input.date ?? '2026-10-12',
     category: input.category === undefined ? 'illness' : input.category,
-    note: input.note ?? '',
+    // Task 11.59 (0214): a set reason needs a text; a cleared one has none.
+    note: input.note ?? (input.category === null ? '' : 'Stayed at home'),
     changed_by: account,
     changed_at: new Date(0),
   });
@@ -150,11 +151,91 @@ describe('reasons of absence in the database', () => {
       insert(north, student, { date: '2026-11-12', note: 'x'.repeat(ABSENCE_REASON_NOTE_MAX + 1) }),
     );
     expect(long.constraint).toBe('student_absence_reasons_note_check');
-    await insert(north, student, { date: '2026-11-13', category: null });
+    await insert(north, student, { date: '2026-11-13', category: null, note: '' });
     const noted = await refusal(
       insert(north, student, { date: '2026-11-14', category: null, note: 'x' }),
     );
     expect(noted.constraint).toBe('student_absence_reasons_note_check');
+  });
+
+  // Task 11.59 (0214; `edge/journal`, owner, 10 December 2026): "a text of 1 to 500 characters,
+  // required whatever the category ... a reason saved before without a text keeps it until it is
+  // next changed".
+  it('needs a text on a set reason when its category or text changes, and keeps an old empty one otherwise', async () => {
+    const student = await pupil(north);
+    expect(ABSENCE_CATEGORIES).toContain('other');
+    await insert(north, student, { date: '2026-11-16', category: 'other', note: 'A wedding' });
+    for (const note of ['', '   ']) {
+      const failed = await refusal(
+        insert(north, student, { date: '2026-11-17', category: 'other', note }),
+      );
+      expect(failed.code).toBe(CHECK_VIOLATION);
+      expect(failed.constraint).toBe('student_absence_reasons_note');
+    }
+    // A reason saved before 0214 with no text, written past the new trigger.
+    const old = await database.migrator.transaction().execute(async (transaction) => {
+      await sql`select set_config('app.now', ${NOW}, true)`.execute(transaction);
+      await sql`alter table student_absence_reasons disable trigger student_absence_reasons_note`.execute(
+        transaction,
+      );
+      const row = await transaction
+        .insertInto('student_absence_reasons')
+        .values(values(north, student, { date: '2026-11-18', category: 'illness', note: '' }))
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      await sql`alter table student_absence_reasons enable trigger student_absence_reasons_note`.execute(
+        transaction,
+      );
+      return row.id;
+    });
+    const change = (set: {
+      category?: 'illness' | 'family' | null;
+      note?: string;
+      file_key?: string | null;
+      file_type?: string | null;
+      file_name?: string | null;
+    }) =>
+      inBranch(north, (transaction) =>
+        transaction
+          .updateTable('student_absence_reasons')
+          .set({ ...set, changed_by: account })
+          .where('id', '=', old)
+          .execute(),
+      );
+    // A merge moves the reason to the record that stays and keeps its empty text.
+    const kept = await pupil(north);
+    const merged = await refusal(
+      transactions.run([north], async (transaction) => {
+        await sql`
+          insert into student_merges (
+            branch_id, kept_id, merged_id, merged_branch_id, kept_uid, merged_uid, merged_uids,
+            merged_record, left_rows, reason, merged_by, merged_at
+          )
+          select ${north}::uuid, k.id, m.id, ${north}::uuid, k.uid, m.uid, array[m.uid],
+            '{}'::jsonb, '{}'::jsonb, 'Created twice', ${account}::uuid, ${NOW}::timestamptz
+          from students k, students m where k.id = ${kept}::uuid and m.id = ${student}::uuid
+        `.execute(transaction);
+        await transaction
+          .updateTable('student_absence_reasons')
+          .set({ student_id: kept })
+          .where('id', '=', old)
+          .execute();
+        // Rolled back: the merge row is not the subject.
+        throw new Error('rolled back');
+      }),
+    );
+    expect(merged.message).toBe('rolled back');
+    // A change that touches neither the category nor the text keeps the empty text: a file's
+    // name, and the same category and text written again.
+    await change({ file_key: 'absences/old', file_type: 'application/pdf', file_name: 'note.pdf' });
+    await change({ category: 'illness', note: '' });
+    for (const set of [{ category: 'family' as const }, { note: ' ' }]) {
+      const failed = await refusal(change(set));
+      expect(failed.constraint).toBe('student_absence_reasons_note');
+    }
+    await change({ category: 'family', note: 'A trip' });
+    // Clearing needs no text.
+    await change({ category: null, note: '', file_key: null, file_type: null, file_name: null });
   });
 
   it('refuses the delete of a student with a reason by the key', async () => {

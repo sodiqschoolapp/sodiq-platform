@@ -40,6 +40,8 @@ import { StudentAbsences } from './student-absences.service.js';
 import { WorksController } from './works.controller.js';
 import { RosterReportsController } from './roster-reports.controller.js';
 import { RosterReportsService } from './roster-reports.service.js';
+import { TutorCommentsController } from './tutor-comments.controller.js';
+import { TutorCommentsService } from './tutor-comments.service.js';
 import { WorksService } from './works.service.js';
 
 @Module({
@@ -70,10 +72,12 @@ import { WorksService } from './works.service.js';
     SupportViewController,
     // Task 11.56: the reports that a student is not in a group or class.
     RosterReportsController,
+    TutorCommentsController,
   ],
   providers: [
     JournalGridReader,
     RosterReportsService,
+    TutorCommentsService,
     AttendanceService,
     AttendanceTodayService,
     StudentAbsences,

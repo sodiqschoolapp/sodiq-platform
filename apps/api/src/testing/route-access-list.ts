@@ -105,6 +105,8 @@ const STUDENT_COMMENT_READERS: readonly Role[] = [
   'tutor',
   'class_teacher',
 ];
+// Task 11.59: the area `tutor_comments`.
+const TUTOR_COMMENT_ROLES: readonly Role[] = ['super_admin', 'tutor', 'class_teacher'];
 const HISTORY_READERS: readonly Role[] = [
   'super_admin',
   'principal',
@@ -1222,6 +1224,11 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
     branch: 'request',
     roles: ROSTER_REPORT_READERS,
   },
+  // Task 11.59 (owner, 10 December 2026, approved in chat): the comments for the tutor. The Tutor
+  // and the Class teacher, and the Super Admin by the table's rule; the route resolves for the
+  // Tutor or Class teacher of the student's class today only (tutor-comments.test.ts).
+  'GET /api/journal/tutor-comments': { branch: 'request', roles: TUTOR_COMMENT_ROLES },
+  'POST /api/journal/tutor-comments/:id/resolve': { branch: 'request', roles: TUTOR_COMMENT_ROLES },
   // Task 6.3: attendance entry (scope in the route, attendance.test.ts), the history of a
   // cell (within the reader's grid) and the reasons of absence (student-absences.test.ts).
   'POST /api/journal/lessons/:lessonId/attendance': { branch: 'request', roles: JOURNAL_WRITERS },

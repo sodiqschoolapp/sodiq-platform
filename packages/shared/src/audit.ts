@@ -348,6 +348,8 @@ export const AUDIT_ACTION_GROUPS = {
     'journal.rating_not_held',
     'journal.rating_entry',
     'journal.comment',
+    // Task 11.59: a comment for the tutor resolved by the Tutor or Class teacher.
+    'journal.comment_resolve',
     // Task 8.4: unlock requests, their decision and withdrawal, and the branch-wide extension
     // of the edit period; a correction is the entry of its write with `how` and the reason.
     'journal.unlock_request',

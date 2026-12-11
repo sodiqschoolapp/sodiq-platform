@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { absenceReasonRecordRequiredWhen, absenceReasonRecordSchema } from './attendance.js';
 import { expectTiedTo } from './required-when-kit.js';
 import {
   scholarshipRequiredWhen,
@@ -77,6 +78,19 @@ describe('requiredWhen beside its schema (task 11.18)', () => {
         { type: 'merit', coverage: 'partial', amount: 500000 },
       ],
       scholarshipRequiredWhen,
+    );
+  });
+});
+
+describe('the reason of absence (task 11.59)', () => {
+  it('needs the note with a category, and the category with a note', () => {
+    expectTiedTo(
+      absenceReasonRecordSchema,
+      [
+        { category: 'other', note: 'A wedding' },
+        { category: null, note: '' },
+      ],
+      absenceReasonRecordRequiredWhen,
     );
   });
 });

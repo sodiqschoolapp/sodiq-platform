@@ -159,9 +159,34 @@ export const ratingHistorySchema = z.object({
 
 export type RatingHistory = z.infer<typeof ratingHistorySchema>;
 
-export const COMMENT_VISIBILITIES = ['staff', 'parents'] as const;
+/**
+ * Who sees a journal comment (`07`, Entering data, Comments): "staff only", "visible to parents"
+ * or "for the tutor" (owner, 10 December 2026, task 11.59: staff only, and open until the
+ * Tutor or Class teacher of the student's class resolves it).
+ */
+export const COMMENT_VISIBILITIES = ['staff', 'parents', 'tutor'] as const;
 
 export type CommentVisibility = (typeof COMMENT_VISIBILITIES)[number];
+
+/** A note on a student (`04`, Notes on a student) keeps two choices: staff only, visible to parents. */
+export const NOTE_VISIBILITIES = ['staff', 'parents'] as const;
+
+export type NoteVisibility = (typeof NOTE_VISIBILITIES)[number];
+
+/** "A note of what was done, required, at most 500 characters" (`07`); 0214 checks the same bound. */
+export const TUTOR_COMMENT_NOTE_MAX = 500;
+
+/**
+ * The resolution of a comment for the tutor at its version now (task 11.59): who, when and the
+ * note; `null` on such a comment while it is open, and on every other comment.
+ */
+export const commentResolutionSchema = z.object({
+  note: z.string(),
+  resolvedBy: z.string().nullable(),
+  resolvedAt: z.iso.datetime(),
+});
+
+export type CommentResolution = z.infer<typeof commentResolutionSchema>;
 
 /** What a comment is on (`07`: "any attendance mark or score, and a general note to a student for a lesson"). */
 export const commentTargetSchema = z.discriminatedUnion('target', [
@@ -207,6 +232,8 @@ export const journalCommentSchema = z.object({
   version: z.int().min(1),
   changedBy: z.string().nullable(),
   changedAt: z.iso.datetime(),
+  /** Task 11.59: a comment for the tutor resolved at this version; `null` otherwise. */
+  resolution: commentResolutionSchema.nullable(),
 });
 
 export type JournalComment = z.infer<typeof journalCommentSchema>;

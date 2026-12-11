@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { leftEmpty, type RequiredWhen } from './required-when.js';
 import { workAmountSchema } from './work-amount.js';
 import { schoolDateSchema } from './academic-year.js';
 import { correctionSchema } from './journal-correction.js';
@@ -139,13 +140,17 @@ export type CellHistory = z.infer<typeof cellHistorySchema>;
 // ---------------------------------------------------------------------------
 // The reasons of an absence.
 
-/** `edge/journal`: "a category (illness, family, permitted by the school, unexcused, unknown)". */
+/**
+ * `edge/journal`: "a category (illness, family, permitted by the school, unexcused, unknown,
+ * other)" ("other": owner, 10 December 2026, task 11.59).
+ */
 export const ABSENCE_CATEGORIES = [
   'illness',
   'family',
   'school_permitted',
   'unexcused',
   'unknown',
+  'other',
 ] as const;
 
 export const absenceCategorySchema = z.enum(ABSENCE_CATEGORIES);
@@ -225,7 +230,11 @@ export const absenceReasonFileQuerySchema = z.object({
 
 export type AbsenceReasonFileQuery = z.infer<typeof absenceReasonFileQuerySchema>;
 
-/** A reason as typed; no category clears it, and then the note is empty (decision 8). */
+/**
+ * A reason as typed; no category clears it, and then the note is empty (decision 8). A set reason
+ * needs a note (`edge/journal`: "a text of 1 to 500 characters, required whatever the category";
+ * owner, 10 December 2026, task 11.59), which `student_absence_reasons_note` of 0214 holds too.
+ */
 export const absenceReasonRecordSchema = z
   .strictObject({
     category: absenceCategorySchema.nullable(),
@@ -239,9 +248,25 @@ export const absenceReasonRecordSchema = z
         message: 'A cleared reason has no note.',
       });
     }
+    if (value.category !== null && value.note.trim() === '') {
+      context.addIssue({
+        code: 'custom',
+        path: ['note'],
+        message: 'A reason needs a note.',
+      });
+    }
   });
 
 export type AbsenceReasonRecord = z.infer<typeof absenceReasonRecordSchema>;
+
+/**
+ * What `absenceReasonRecordSchema` requires only in some states (task 11.18; task 11.59): a note
+ * once a category is chosen, and a category once a note is typed.
+ */
+export const absenceReasonRecordRequiredWhen: RequiredWhen = {
+  category: (values) => !leftEmpty(values.note),
+  note: (values) => !leftEmpty(values.category),
+};
 
 export const absenceReasonSchema = z.object({
   studentId: z.uuid(),

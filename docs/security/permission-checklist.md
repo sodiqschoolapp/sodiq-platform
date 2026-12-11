@@ -138,12 +138,12 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 
 ## The routes in numbers
 
-- Routes of the application: 604, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
-- Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 564.
+- Routes of the application: 606, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
+- Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 566.
 - Open to integration keys: 108 (tasks 10.10 and 10.11).
-- Routes with a limit inside the route: 185.
-- Routes that take an id: 463, with 974 ids (branch 812, school 107, own 22, none 33).
-- Areas of the permission table: 77.
+- Routes with a limit inside the route: 187.
+- Routes that take an id: 464, with 975 ids (branch 813, school 107, own 22, none 33).
+- Areas of the permission table: 78.
 
 ## Routes without a role
 
@@ -419,6 +419,7 @@ For every route that lets in a role for less than its whole branch, the limit of
 | `GET /api/journal/roster-reports/:id` | head_teacher, senior_head_teacher | subjects | 05, Roster reports: the people who place students; a Head Teacher and a Senior Head Teacher those of own subjects (task 11.56) | `src/modules/journal/roster-reports.test.ts > lists the reports for the Academic Vice Principal and the Head Teachers of the subject, open first, with the state filter, and refuses another subject’s` |
 | `GET /api/journal/student-absences` | tutor, class_teacher | class | 02, Tutor: "Records the reason for an absence, without changing the mark" (own class; task 8.6) | `src/modules/journal/student-absences.test.ts > lists the days with a 0 or 3 or a reason, marks a 0 after being at school, and limits a %s to own classes`<br>`src/modules/journal/student-absences.test.ts > gives a %s of one class that class, as before`<br>`src/modules/journal/student-absences.test.ts > gives a %s of two classes both, and never another class, another branch, an ended row or an archived class`<br>`src/modules/journal/student-absences.test.ts > puts each day under the class of that date, and leaves out a day in a class the %s does not tutor` |
 | `GET /api/journal/student-absences/:studentId/:date/file` | tutor, class_teacher | class | 02, Tutor: "Records the reason for an absence, without changing the mark" (own class; task 8.6) | `src/modules/journal/exemption-files.test.ts > refuses a %s of another class, a Teacher and a Principal` |
+| `GET /api/journal/tutor-comments` | tutor, class_teacher | class | 07, Entering data, Comments: "open until the Tutor or Class teacher of the class the student is in today (an acting one while set) resolves it"; 08, the Tutor row: "the open comments for the tutor on the students of own classes" | `src/modules/journal/tutor-comments.test.ts > lists the open comments for the tutor of own classes only, oldest first` |
 | `GET /api/journal/unlocks` | tutor, class_teacher, teacher | own_requests | 02, Own requests; task 8.4: the requests the person sent; "deciding" lists only those the reader may decide; "branch" is the whole-branch readers' | `src/modules/journal/scope-refusals.test.ts > lists, decides and withdraws only own requests and those of own subjects, refusing the rest and writing nothing, with a %s` |
 | `GET /api/journal/unlocks` | head_teacher, senior_head_teacher | subjects | 02, Head Teachers and Senior Head Teachers, Who approves: "A teacher's unlock ... goes to the Head Teacher of the subject"; the Senior Head Teacher of the subject sees it too; 02, Own requests; task 8.4: the requests the person sent; "deciding" lists only those the reader may decide; "branch" is the whole-branch readers' | `src/modules/journal/scope-refusals.test.ts > lists, decides and withdraws only own requests and those of own subjects, refusing the rest and writing nothing, with a %s` |
 | `GET /api/people/relatives/:id` | principal | narrower | edge/people, Personal data: relatives’ workplaces and emails hidden from the Principal, with a logged show | `src/modules/people/relatives.test.ts > hides workplace and email from the Principal behind a logged show (decision 5)` |
@@ -631,6 +632,7 @@ For every route that lets in a role for less than its whole branch, the limit of
 | `POST /api/journal/roster-reports` | tutor, class_teacher, teacher | own_lessons | 07, Entering data, Not in this group: "Whoever may enter the lesson may send it, also after the edit period" (task 11.56) | `src/modules/journal/roster-reports.test.ts > refuses a teacher of another journal, the Tutor of the class and a Head Teacher of the subject who do not teach the lesson, a student not in it and a lesson not held, writing nothing` |
 | `POST /api/journal/roster-reports` | academic_vice_principal, super_admin | narrower | 07, Entering data, Not in this group: a report from a lesson of their own; they read and handle every report of the branch (task 11.56) | `src/modules/journal/roster-reports.test.ts > refuses a teacher of another journal, the Tutor of the class and a Head Teacher of the subject who do not teach the lesson, a student not in it and a lesson not held, writing nothing` |
 | `POST /api/journal/roster-reports/:id/handled` | head_teacher, senior_head_teacher | subjects | 05, Roster reports: the people who place students; a Head Teacher and a Senior Head Teacher those of own subjects (task 11.56) | `src/modules/journal/roster-reports.test.ts > lists the reports for the Academic Vice Principal and the Head Teachers of the subject, open first, with the state filter, and refuses another subject’s` |
+| `POST /api/journal/tutor-comments/:id/resolve` | tutor, class_teacher | class | 07, Entering data, Comments: "open until the Tutor or Class teacher of the class the student is in today (an acting one while set) resolves it"; 08, the Tutor row: "the open comments for the tutor on the students of own classes" | `src/modules/journal/tutor-comments.test.ts > resolves for the Tutor or Class teacher of the student’s class today only` |
 | `POST /api/journal/unlocks/:unlockId/decide` | head_teacher, senior_head_teacher | subjects | 02, Head Teachers and Senior Head Teachers, Who approves: "A teacher's unlock ... goes to the Head Teacher of the subject"; the Senior Head Teacher of the subject sees it too | `src/modules/journal/scope-refusals.test.ts > lists, decides and withdraws only own requests and those of own subjects, refusing the rest and writing nothing, with a %s` |
 | `POST /api/journal/unlocks/:unlockId/withdraw` | tutor, class_teacher, teacher, head_teacher, senior_head_teacher | own_requests | 02, Own requests; task 8.4: only the person who sent a request withdraws it | `src/modules/journal/scope-refusals.test.ts > lists, decides and withdraws only own requests and those of own subjects, refusing the rest and writing nothing, with a %s` |
 | `POST /api/people/relatives/:id/show` | academic_vice_principal | narrower | edge/people, Personal data: the logged show is the Principal’s; a reader who sees the fields is refused it | `src/modules/people/relatives.test.ts > hides workplace and email from the Principal behind a logged show (decision 5)` |
@@ -1123,6 +1125,7 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `POST /api/journal/roster-reports` | `body:lessonId` | lesson | branch | `src/modules/journal/roster-reports.test.ts > answers 404 for another branch’s or an unknown lesson, student, journal and report, writing nothing` |
 | `POST /api/journal/roster-reports` | `body:studentId` | student | branch | `src/modules/journal/roster-reports.test.ts > answers 404 for another branch’s or an unknown lesson, student, journal and report, writing nothing` |
 | `POST /api/journal/roster-reports/:id/handled` | `path:id` | roster report | branch | `src/modules/journal/roster-reports.test.ts > answers 404 for another branch’s or an unknown lesson, student, journal and report, writing nothing` |
+| `POST /api/journal/tutor-comments/:id/resolve` | `path:id` | journal comment | branch | `src/modules/journal/tutor-comments.test.ts > answers 404 for another branch’s or an unknown comment, writing nothing` |
 | `POST /api/journal/unlocks/:unlockId/decide` | `path:unlockId` | journal unlock | branch | `src/modules/journal/journal-locks.test.ts > answers 404 with every row and the audit unchanged, as the Super Admin too` |
 | `POST /api/journal/unlocks/:unlockId/withdraw` | `path:unlockId` | journal unlock | branch | `src/modules/journal/journal-locks.test.ts > answers 404 with every row and the audit unchanged, as the Super Admin too` |
 | `POST /api/notifications/:id/read` | `path:id` | notification | own | `src/modules/notifications/notifications.test.ts > only among the own: another account's is not found, and stays unread` |
@@ -2422,6 +2425,14 @@ Every area of `PERMISSIONS` (`packages/shared/src/permissions.ts`), the table th
 | senior_head_teacher | yes |  |  |  | yes |
 | head_teacher | yes |  |  |  | yes |
 | teacher | yes |  |  |  | yes |
+
+### `tutor_comments`
+
+| Role | view | create | edit | archive | export |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| super_admin | yes |  | yes |  |  |
+| tutor | yes |  | yes |  |  |
+| class_teacher | yes |  | yes |  |  |
 
 ### `tutor_contacts`
 

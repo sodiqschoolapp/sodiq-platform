@@ -2,6 +2,19 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 10 December 2026: comments for the tutor; "other" and a required text in a reason of absence (task 11.59)
+
+- Built in the owner's session (branch `claude/laughing-bohr-y4euti`), from the owner's request and answers in chat; spec change of the same day (`07`, `04`, `02`, `08`, `10`, `edge/journal`).
+- Database (0214): `journal_comments` takes `tutor`; `journal_comment_resolutions` (one per comment and version, the comment checked under its lock, moment from `app.now`, select and insert only; a forced delete keeps the resolutions in its store and a restore puts them back with their moment, every version, 0215 and 0216); `student_absence_reasons` takes `other` and needs a text when its category or text changes. Area `tutor_comments` (Tutor and so Class teacher, Super Admin by the table's rule), approved in chat.
+- API: `GET /api/journal/tutor-comments`, `POST /api/journal/tutor-comments/:id/resolve` (own-class assignment of the student's class today only; audited `journal.comment_resolve`); the journal's comments and the Student comments lists answer the resolution, the counts `openForTutor`. Web: the third choice in the comment dialog, the home's "Comments for the tutor" with Resolve, the label on Student comments, "Other" and the required text in the reason form; handbook `03`, `06`.
+- Left out: a notification of a new comment for the tutor (the owner chose the home list only).
+
+The next sessions must know:
+
+- A resolution is valid only for the comment's version it names: any change of the comment by its writer bumps the version and so reopens it, with no write to the resolutions. Read it through `resolutionsOf` (`comments.query.ts`), never by the comment id alone.
+- Notes on a student keep two choices (`NOTE_VISIBILITIES`); `COMMENT_VISIBILITIES` is the journal's three. The portal and the digest read `visibility = 'parents'` only.
+- A test or seed that writes a reason of absence with a category gives it a text (`student_absence_reasons_note`).
+
 ## 10 December 2026: students not placed in a group, a warning (task 11.58)
 
 - Built: `load_group_gaps` is a warning (`WARNING_PROBLEMS`, `heldProblems`) that never holds step 2, the gate of generation, publishing, a vacancy fill or a carried change; the rule engine's `split_apart` leaves out the students not placed (`Facts.notPlaced`, `apps/api/src/modules/timetable/not-placed.ts`) and reports them as the warning `students_not_placed` in the conflict panel.

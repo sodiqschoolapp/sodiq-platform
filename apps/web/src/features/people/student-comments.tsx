@@ -315,6 +315,21 @@ function JournalItem({ comment }: { comment: StudentJournalComment }) {
           t(`journal.comments.visibilities.${comment.visibility}`),
         ].join(' · ')}
       </p>
+      {/* Task 11.59: a comment for the tutor, open or with its resolution. */}
+      {comment.visibility === 'tutor' && (
+        <p
+          className={comment.resolution === null ? 'font-semibold' : ''}
+          data-tutor-state={comment.resolution === null ? 'open' : 'resolved'}
+        >
+          {comment.resolution === null
+            ? t('journal.comments.tutorOpen')
+            : t('journal.comments.tutorResolved', {
+                who: comment.resolution.resolvedBy ?? '—',
+                when: momentText(i18n.language, comment.resolution.resolvedAt),
+                note: comment.resolution.note,
+              })}
+        </p>
+      )}
     </li>
   );
 }

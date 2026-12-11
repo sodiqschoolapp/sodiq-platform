@@ -273,9 +273,19 @@ describe('the journal of a closed quarter', () => {
     const keys = store.keys().length;
     await as(x.vice, x.branch, async (calls) => {
       // A change, a clear, and a first reason of another day of the closed quarter.
-      closed(await calls.put(reasonPath(x, '2026-10-19'), { category: 'family', note: '' }));
+      closed(
+        await calls.put(reasonPath(x, '2026-10-19'), {
+          category: 'family',
+          note: 'Stayed at home',
+        }),
+      );
       closed(await calls.put(reasonPath(x, '2026-10-19'), { category: null, note: '' }));
-      closed(await calls.put(reasonPath(x, '2026-10-20'), { category: 'illness', note: '' }));
+      closed(
+        await calls.put(reasonPath(x, '2026-10-20'), {
+          category: 'illness',
+          note: 'Stayed at home',
+        }),
+      );
       // The file is neither put nor removed; it is still opened.
       closed(
         await calls.upload(
@@ -634,7 +644,7 @@ describe('the journal of a closed quarter', () => {
     await as(tutor, x.branch, async (calls) => {
       const reason = await calls.put(reasonPath(x, '2026-10-19'), {
         category: 'illness',
-        note: '',
+        note: 'Stayed at home',
       });
       expect([reason.status, codeOf(reason)]).toEqual([403, 'absence_scope']);
     });

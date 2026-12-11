@@ -162,7 +162,7 @@ describe('the reasons of absence', () => {
         note: 'Fever',
         changedBy: { accountId: tutor.account.id },
       });
-      await put(path, { category: 'family', note: '' });
+      await put(path, { category: 'family', note: 'Stayed at home' });
       const cleared = absenceReasonSchema.parse(
         (await put(path, { category: null, note: '' })).body,
       );
@@ -173,15 +173,43 @@ describe('the reasons of absence', () => {
       [null, { date: '2026-10-19', category: 'illness', note: 'Fever' }],
       [
         { date: '2026-10-19', category: 'illness', note: 'Fever' },
-        { date: '2026-10-19', category: 'family', note: '' },
+        { date: '2026-10-19', category: 'family', note: 'Stayed at home' },
       ],
       [
-        { date: '2026-10-19', category: 'family', note: '' },
+        { date: '2026-10-19', category: 'family', note: 'Stayed at home' },
         { date: '2026-10-19', category: null, note: '' },
       ],
     ]);
     // The row stays, cleared (archive, do not delete).
     expect((await reasonsOf(s.branch)).map((row) => row.category)).toEqual([null]);
+  });
+
+  // Task 11.59 (`edge/journal`; owner, 10 December 2026): the category "other", and a text
+  // whatever the category.
+  it('takes the category other, and refuses a set reason with no text, writing nothing', async () => {
+    const s = await scene();
+    const tutor = await tutorOf(s.branch, s.classId);
+    await as(s.branch, tutor, [], async ({ put }) => {
+      const path = `/api/journal/student-absences/${s.ahmedov}/2026-10-19`;
+      const before = await reasonEntries();
+      for (const category of ['other', 'illness']) {
+        for (const note of ['', '   ']) {
+          const refused = await put(path, { category, note });
+          expect([refused.status, codeOf(refused)], `${category} '${note}'`).toEqual([
+            400,
+            'validation_failed',
+          ]);
+        }
+      }
+      expect(await reasonsOf(s.branch)).toEqual([]);
+      expect(await reasonEntries()).toEqual(before);
+      const set = await put(path, { category: 'other', note: 'A sports competition' });
+      expect(set.status, JSON.stringify(set.body)).toBe(200);
+      expect(absenceReasonSchema.parse(set.body)).toMatchObject({
+        category: 'other',
+        note: 'A sports competition',
+      });
+    });
   });
 
   it.each(OWN_CLASS_CASES)(
@@ -193,7 +221,7 @@ describe('the reasons of absence', () => {
       const before = await reasonsOf(s.branch);
       const entriesBefore = (await reasonEntries()).length;
       await as(s.branch, otherTutor, [], async ({ put }) => {
-        const refused = await put(path, { category: 'unknown', note: '' });
+        const refused = await put(path, { category: 'unknown', note: 'Stayed at home' });
         expect(refused.status).toBe(403);
         expect(codeOf(refused)).toBe('absence_scope');
       });
@@ -205,7 +233,10 @@ describe('the reasons of absence', () => {
       ] as const) {
         const browser = await account();
         await as(s.branch, browser, [{ role, branchId: s.branch }], async ({ put }) => {
-          expect((await put(path, { category: 'unknown', note: '' })).status, role).toBe(403);
+          expect(
+            (await put(path, { category: 'unknown', note: 'Stayed at home' })).status,
+            role,
+          ).toBe(403);
         });
       }
       expect(await reasonsOf(s.branch)).toEqual(before);
@@ -227,7 +258,7 @@ describe('the reasons of absence', () => {
           (
             await put(`/api/journal/student-absences/${s.other}/2026-10-12`, {
               category: 'unexcused',
-              note: '',
+              note: 'Stayed at home',
             })
           ).status,
         ).toBe(200);
@@ -244,14 +275,14 @@ describe('the reasons of absence', () => {
     await as(s.branch, tutor, [], async ({ put }) => {
       const early = await put(`/api/journal/student-absences/${s.ahmedov}/2026-08-20`, {
         category: 'illness',
-        note: '',
+        note: 'Stayed at home',
       });
       expect(early.status).toBe(409);
       expect(codeOf(early)).toBe('absence_not_member');
       for (const id of [elsewhere.ahmedov, randomUUID()]) {
         const missing = await put(`/api/journal/student-absences/${id}/2026-10-12`, {
           category: 'illness',
-          note: '',
+          note: 'Stayed at home',
         });
         expect(missing.status).toBe(404);
       }
@@ -506,7 +537,7 @@ describe('the reasons of absence', () => {
       await as(s.branch, admin, [{ role: 'super_admin' }], async ({ put }) => {
         const set = await put(`/api/journal/student-absences/${s.other}/2026-10-13`, {
           category: 'illness',
-          note: '',
+          note: 'Stayed at home',
         });
         expect(set.status, JSON.stringify(set.body)).toBe(200);
       });
@@ -644,7 +675,7 @@ describe('the reasons of absence', () => {
           async ({ put }) => {
             const set = await put(`/api/journal/student-absences/${studentId}/2026-10-13`, {
               category: 'illness',
-              note: '',
+              note: 'Stayed at home',
             });
             expect(set.status, JSON.stringify(set.body)).toBe(200);
           },
@@ -718,7 +749,7 @@ describe('the reasons of absence', () => {
         async ({ get, put }) => {
           const set = await put(`/api/journal/student-absences/${pupil}/2026-03-10`, {
             category: 'family',
-            note: '',
+            note: 'Stayed at home',
           });
           expect(set.status, JSON.stringify(set.body)).toBe(200);
           const answer = await get('/api/journal/student-absences?from=2026-03-01&to=2026-03-31');
@@ -776,7 +807,7 @@ describe('the reasons of absence', () => {
           for (const pupil of [secondPupil, formerPupil, archivedPupil]) {
             const set = await put(`/api/journal/student-absences/${pupil}/2026-10-14`, {
               category: 'unknown',
-              note: '',
+              note: 'Stayed at home',
             });
             expect(set.status, JSON.stringify(set.body)).toBe(200);
           }
@@ -871,7 +902,7 @@ describe('the reasons of absence', () => {
             for (const date of ['2026-10-14', '2026-10-16']) {
               const set = await put(`/api/journal/student-absences/${pupil}/${date}`, {
                 category: 'family',
-                note: '',
+                note: 'Stayed at home',
               });
               expect(set.status, JSON.stringify(set.body)).toBe(200);
             }

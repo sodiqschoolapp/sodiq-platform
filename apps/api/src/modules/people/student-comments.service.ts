@@ -25,6 +25,7 @@ import { permitting } from '../access/permission-check.js';
 import type { Access } from '../access/permission.guard.js';
 import { classesOf } from '../journal/class-attendance.service.js';
 import { namedAccounts } from '../journal/cell-lines.query.js';
+import { resolutionsOf, visibilityOf } from '../journal/comments.query.js';
 import { notFound } from '../setup/setup-refusals.js';
 
 /**
@@ -211,6 +212,7 @@ export class StudentCommentsService {
               lastName: one.last_name,
               journalComments: count?.journal ?? 0,
               notes: count?.notes ?? 0,
+              openForTutor: count?.open ?? 0,
               latestAt: count?.latestAt ?? null,
             };
           }),
@@ -432,64 +434,72 @@ function noAnswer(): never {
   throw new Error('A note written in this transaction is read back.');
 }
 
-/** The journals' comments on the student in the branch with a body, newest first (`04`). */
-async function journalComments(
+/** A journal comment's row as the Comments tab and the Tutor's home read it. */
+export interface CommentLineRow {
+  id: string;
+  target: string;
+  body: string;
+  visibility: string;
+  version: number;
+  changed_by: string;
+  changed_at: Date;
+  lesson_date: string | null;
+  exam_date: string | null;
+  quarter: number | null;
+  name_uz: string;
+  name_ru: string;
+  name_en: string;
+  grade: number | null;
+  class_name: string | null;
+  group_name: string | null;
+  work_kind: string | null;
+  position: number | null;
+  title: string | null;
+}
+
+/**
+ * The columns and joins of a journal comment's line, with the comment as `m` (`04`: its lesson's
+ * date, subject and class or group, and what it is on).
+ */
+export const COMMENT_LINE_SELECT = sql`
+  m.id, m.target, m.body, m.visibility, m.version, m.changed_by, m.changed_at,
+  l.lesson_date::text as lesson_date, x.exam_date::text as exam_date, q.number as quarter,
+  s.name_uz, s.name_ru, s.name_en,
+  c.grade, c.name as class_name, g.name as group_name,
+  w.kind as work_kind, w.position, coalesce(w.title, pw.title) as title
+`;
+
+export const COMMENT_LINE_JOINS = sql`
+  left join lessons l on l.id = m.lesson_id
+  left join journal_rating_exams x on x.id = m.rating_exam_id
+  left join journals j on j.id = x.journal_id
+  left join quarters q on q.id = x.quarter_id
+  join subjects s on s.id = coalesce(l.subject_id, j.subject_id)
+  left join classes c on c.id = coalesce(l.class_id, j.class_id)
+  left join groups g on g.id = coalesce(l.group_id, j.group_id)
+  left join journal_works w on w.id = m.work_id
+  left join lesson_plan_works pw on pw.id = w.plan_work_id
+`;
+
+/** The lines of the comments read, with their authors' names and their resolutions (task 11.59). */
+export async function commentLines(
   transaction: Transaction,
-  branchId: string,
-  studentId: string,
+  rows: readonly CommentLineRow[],
 ): Promise<StudentJournalComment[]> {
-  const rows = await sql<{
-    id: string;
-    target: string;
-    body: string;
-    visibility: string;
-    changed_by: string;
-    changed_at: Date;
-    lesson_date: string | null;
-    exam_date: string | null;
-    quarter: number | null;
-    name_uz: string;
-    name_ru: string;
-    name_en: string;
-    grade: number | null;
-    class_name: string | null;
-    group_name: string | null;
-    work_kind: string | null;
-    position: number | null;
-    title: string | null;
-  }>`
-    select m.id, m.target, m.body, m.visibility, m.changed_by, m.changed_at,
-      l.lesson_date::text as lesson_date, x.exam_date::text as exam_date, q.number as quarter,
-      s.name_uz, s.name_ru, s.name_en,
-      c.grade, c.name as class_name, g.name as group_name,
-      w.kind as work_kind, w.position, coalesce(w.title, pw.title) as title
-    from journal_comments m
-    left join lessons l on l.id = m.lesson_id
-    left join journal_rating_exams x on x.id = m.rating_exam_id
-    left join journals j on j.id = x.journal_id
-    left join quarters q on q.id = x.quarter_id
-    join subjects s on s.id = coalesce(l.subject_id, j.subject_id)
-    left join classes c on c.id = coalesce(l.class_id, j.class_id)
-    left join groups g on g.id = coalesce(l.group_id, j.group_id)
-    left join journal_works w on w.id = m.work_id
-    left join lesson_plan_works pw on pw.id = w.plan_work_id
-    where m.student_id = ${studentId}::uuid
-      and m.branch_id = ${branchId}::uuid
-      and m.body is not null
-    order by m.changed_at desc, m.id desc
-  `.execute(transaction);
   const names = await namedAccounts(
     transaction,
-    rows.rows.map((row) => row.changed_by),
+    rows.map((row) => row.changed_by),
   );
-  return rows.rows.map((row) => ({
+  const resolutions = await resolutionsOf(transaction, rows);
+  return rows.map((row) => ({
     id: row.id,
     target:
       row.target === 'work' || row.target === 'note' || row.target === 'rating'
         ? row.target
         : 'mark',
     body: row.body,
-    visibility: row.visibility === 'parents' ? 'parents' : 'staff',
+    visibility: visibilityOf(row.visibility) ?? 'staff',
+    resolution: resolutions.get(row.id) ?? null,
     date: row.target === 'rating' ? row.exam_date : row.lesson_date,
     subject: { uz: row.name_uz, ru: row.name_ru, en: row.name_en },
     taughtTo:
@@ -510,29 +520,59 @@ async function journalComments(
   }));
 }
 
-/** The number of journal comments and active notes of each student, and the latest moment. */
+/** The journals' comments on the student in the branch with a body, newest first (`04`). */
+async function journalComments(
+  transaction: Transaction,
+  branchId: string,
+  studentId: string,
+): Promise<StudentJournalComment[]> {
+  const rows = await sql<CommentLineRow>`
+    select ${COMMENT_LINE_SELECT}
+    from journal_comments m
+    ${COMMENT_LINE_JOINS}
+    where m.student_id = ${studentId}::uuid
+      and m.branch_id = ${branchId}::uuid
+      and m.body is not null
+    order by m.changed_at desc, m.id desc
+  `.execute(transaction);
+  return commentLines(transaction, rows.rows);
+}
+
+/**
+ * The number of journal comments and active notes of each student, the comments for the tutor not
+ * resolved at their version now (task 11.59), and the latest moment.
+ */
 async function commentCounts(
   transaction: Transaction,
   branchId: string,
   studentIds: readonly string[],
-): Promise<Map<string, { journal: number; notes: number; latestAt: string | null }>> {
-  const found = new Map<string, { journal: number; notes: number; latestAt: string | null }>();
+): Promise<Map<string, Counts>> {
+  const found = new Map<string, Counts>();
   if (studentIds.length === 0) return found;
   const rows = await sql<{
     student_id: string;
     journal: number;
     notes: number;
+    open: number;
     latest: Date | null;
   }>`
-    select student_id, sum(journal)::int as journal, sum(notes)::int as notes, max(latest) as latest
+    select student_id, sum(journal)::int as journal, sum(notes)::int as notes,
+      sum(open)::int as open, max(latest) as latest
     from (
-      select student_id, count(*) as journal, 0 as notes, max(changed_at) as latest
-      from journal_comments
-      where branch_id = ${branchId}::uuid and student_id = any(${[...studentIds]}::uuid[])
-        and body is not null
-      group by student_id
+      select m.student_id, count(*) as journal, 0 as notes,
+        count(*) filter (
+          where m.visibility = 'tutor' and not exists (
+            select 1 from journal_comment_resolutions r
+            where r.comment_id = m.id and r.comment_version = m.version
+          )
+        ) as open,
+        max(m.changed_at) as latest
+      from journal_comments m
+      where m.branch_id = ${branchId}::uuid and m.student_id = any(${[...studentIds]}::uuid[])
+        and m.body is not null
+      group by m.student_id
       union all
-      select student_id, 0, count(*), max(written_at)
+      select student_id, 0, count(*), 0, max(written_at)
       from student_notes
       where branch_id = ${branchId}::uuid and student_id = any(${[...studentIds]}::uuid[])
         and archived_at is null
@@ -544,8 +584,16 @@ async function commentCounts(
     found.set(row.student_id, {
       journal: row.journal,
       notes: row.notes,
+      open: row.open,
       latestAt: row.latest === null ? null : new Date(row.latest).toISOString(),
     });
   }
   return found;
+}
+
+interface Counts {
+  journal: number;
+  notes: number;
+  open: number;
+  latestAt: string | null;
 }

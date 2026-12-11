@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { COMMENT_VISIBILITIES } from './journal-rating.js';
+import {
+  COMMENT_VISIBILITIES,
+  NOTE_VISIBILITIES,
+  TUTOR_COMMENT_NOTE_MAX,
+  commentResolutionSchema,
+} from './journal-rating.js';
 import { accountNamedSchema } from './reset-entries.js';
 import { schoolDateSchema } from './academic-year.js';
 
@@ -11,7 +16,8 @@ import { schoolDateSchema } from './academic-year.js';
 /** "A text of at most 1000 characters" (`04`, Notes on a student); 0211 checks the same bound. */
 export const STUDENT_NOTE_MAX_LENGTH = 1000;
 
-const visibility = z.enum(COMMENT_VISIBILITIES);
+/** A note keeps two choices (task 11.59: "for the tutor" is for journal comments only). */
+const visibility = z.enum(NOTE_VISIBILITIES);
 
 /** What is typed for a note: its text and who sees it. */
 export const studentNoteRecordSchema = z.strictObject({
@@ -69,7 +75,12 @@ export const studentJournalCommentSchema = z.strictObject({
   id: z.uuid(),
   target: z.enum(['mark', 'work', 'note', 'rating']),
   body: z.string(),
-  visibility,
+  visibility: z.enum(COMMENT_VISIBILITIES),
+  /**
+   * Task 11.59: a comment for the tutor resolved at its version now (`null`: open, or not for
+   * the tutor).
+   */
+  resolution: commentResolutionSchema.nullable(),
   /** The date of its lesson, or of its rating exam (`null`: an exam with no date). */
   date: schoolDateSchema.nullable(),
   subject: names,
@@ -122,6 +133,8 @@ export const studentCommentsClassSchema = z.strictObject({
       lastName: z.string(),
       journalComments: z.int().min(0),
       notes: z.int().min(0),
+      /** Task 11.59: the comments for the tutor not resolved at their version now. */
+      openForTutor: z.int().min(0),
       /** The moment of the latest comment or note, `null` with none. */
       latestAt: z.iso.datetime().nullable(),
     }),
@@ -130,3 +143,39 @@ export const studentCommentsClassSchema = z.strictObject({
 });
 
 export type StudentCommentsClass = z.infer<typeof studentCommentsClassSchema>;
+
+// ---------------------------------------------------------------------------
+// Comments for the tutor (task 11.59; `07`, Entering data, Comments; `08`, the Tutor row).
+
+export const tutorCommentParamsSchema = z.strictObject({ id: z.uuid() });
+
+export type TutorCommentParams = z.infer<typeof tutorCommentParamsSchema>;
+
+/** A resolution names the comment's version read and says what was done. */
+export const tutorCommentResolveSchema = z.strictObject({
+  version: z.int().min(1),
+  note: z.string().trim().min(1).max(TUTOR_COMMENT_NOTE_MAX),
+});
+
+export type TutorCommentResolve = z.infer<typeof tutorCommentResolveSchema>;
+
+/** An open comment for the tutor, as the Tutor's home lists it. */
+export const tutorCommentSchema = studentJournalCommentSchema.extend({
+  version: z.int().min(1),
+  student: z.strictObject({
+    id: z.uuid(),
+    firstName: z.string(),
+    lastName: z.string(),
+  }),
+  /** The student's class today. */
+  class: z.strictObject({ id: z.uuid(), name: z.string() }),
+});
+
+export type TutorComment = z.infer<typeof tutorCommentSchema>;
+
+/** `GET /api/journal/tutor-comments`: the open ones of the reader's own classes, oldest first. */
+export const tutorCommentsSchema = z.strictObject({
+  comments: z.array(tutorCommentSchema),
+});
+
+export type TutorComments = z.infer<typeof tutorCommentsSchema>;

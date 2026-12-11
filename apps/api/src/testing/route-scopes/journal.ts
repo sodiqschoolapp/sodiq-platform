@@ -20,6 +20,11 @@ const ROSTER = 'src/modules/journal/roster-reports.test.ts';
 
 const at = (file: string, title: string) => `${file} > ${title}`;
 
+// Task 11.59: the comments for the tutor.
+const TUTOR_COMMENTS = 'src/modules/journal/tutor-comments.test.ts';
+const TUTOR_COMMENTS_RULE =
+  '07, Entering data, Comments: "open until the Tutor or Class teacher of the class the student is in today (an acting one while set) resolves it"; 08, the Tutor row: "the open comments for the tutor on the students of own classes"';
+
 // The rules.
 const TEACHER_READS =
   '02, Teacher: "Journals of own classes and groups"; 07, Who can do what (a substitute: the substituted lesson only; task 6.2, decision 19)';
@@ -591,4 +596,30 @@ export const JOURNAL_SCOPES: RouteScopes = {
   'GET /api/journal/roster-reports': rosterReaderLines,
   'GET /api/journal/roster-reports/:id': rosterReaderLines,
   'POST /api/journal/roster-reports/:id/handled': rosterReaderLines,
+  'GET /api/journal/tutor-comments': [
+    {
+      roles: ['tutor', 'class_teacher'],
+      scope: 'class',
+      rule: TUTOR_COMMENTS_RULE,
+      refusedIn: [
+        at(
+          TUTOR_COMMENTS,
+          'lists the open comments for the tutor of own classes only, oldest first',
+        ),
+      ],
+    },
+  ],
+  'POST /api/journal/tutor-comments/:id/resolve': [
+    {
+      roles: ['tutor', 'class_teacher'],
+      scope: 'class',
+      rule: TUTOR_COMMENTS_RULE,
+      refusedIn: [
+        at(
+          TUTOR_COMMENTS,
+          'resolves for the Tutor or Class teacher of the student’s class today only',
+        ),
+      ],
+    },
+  ],
 };

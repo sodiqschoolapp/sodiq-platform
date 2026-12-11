@@ -306,11 +306,41 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 - A day belongs to the class the student was in on that date: a student who moved shows each day under its own class.
 - A reason can be written until its quarter closes; a date in a closed quarter cannot be changed.
 - The reason never changes a mark or a figure. Teachers see only its category, in the journal.
+- The categories are Illness, Family, Permitted by the school, Unexcused, Unknown and Other. A few words of explanation are required whatever the category (owner, 10 December 2026); a reason saved earlier without them keeps them empty until it is next changed.
 - A long list shows 100 rows a page, as every list does.
 
 ### On the home page: absences without a reason
 
 The Tutor's and the Class teacher's home shows, under today's list, **Absences without a reason** (**Sababi yozilmagan yoʻqliklar**): the earlier days of the open quarter on which a student of your classes was absent or skipped a lesson and no reason is written yet, oldest first, five of them, each with **Write the reason**. **See them all** (**Hammasini koʻrish**) opens the Reasons tab. The section shows only when there is one; today's absences are in the list above it.
+
+## Comments for the tutor
+
+<!-- Sources: spec 07 (Entering data: Comments), spec 08 (Home pages: the Tutor row), spec 04 (Comments tab and the Student comments page), spec 02 (Tutor); docs/spec-changes.md, 10 December 2026; task 11.59 -->
+
+**What it is.** A third kind of journal comment, beside **Staff only** and **Visible to parents**: **For the tutor** (**Tyutor uchun**). A subject teacher uses it to warn the student's Tutor or Class teacher about something they should act on. Each such comment stays open until the Tutor marks it resolved with a short note of what was done.
+
+**Who can use it.**
+
+| Role | What the role may do |
+| --- | --- |
+| Whoever may comment in the journal (the teacher of the lesson, a substitute) | Write a comment for the tutor, change it or clear it |
+| Tutor, Class teacher | See the open comments on the students of their own class on the home page, and resolve them |
+| Head Tutor, Academic Vice Principal, Principal, Super Admin | Read them, open or resolved, on **People → Student comments** and the student's **Comments** tab; they do not resolve them |
+
+**How to do it.**
+
+1. In the journal, open a student's comment (on a mark, a score or the note for the lesson), write the text and choose **For the tutor** under **Who sees it**.
+2. The Tutor's home shows **Comments for the tutor** (**Tyutor uchun izohlar**): each open comment with the student, the subject, the lesson's date, the teacher and the text, oldest first.
+3. The Tutor presses **Resolve** (**Hal qilish**), writes what was done (required, at most 500 characters) and presses **Resolve** again. The comment leaves the list.
+
+**Rules.**
+
+- A comment for the tutor is staff only: parents never see it, in the portal or in the digest.
+- The Tutor or Class teacher of the class the student is in today resolves it, an acting Tutor too while acting. A resolution cannot be taken back.
+- Everyone who reads the comment, the teacher who wrote it included, sees who resolved it, when, and the note.
+- If the teacher changes the text or the choice afterwards, the comment is open again for the Tutor. A cleared comment is no longer listed.
+- Resolving is possible at any time, also after the lesson's edit period or when the quarter is closed: it changes nothing in the journal.
+- On **Student comments**, the column **Open for the tutor** counts each student's open ones. Every resolution is in the audit log.
 
 ## Not in this group
 

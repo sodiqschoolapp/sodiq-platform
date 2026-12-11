@@ -280,7 +280,7 @@ describe('branch moves in the database', () => {
             student_id: facts.student,
             absence_date: '2026-10-12',
             category: 'illness',
-            note: '',
+            note: 'Stayed at home',
             changed_by: await classes.account(),
             changed_at: new Date(NOW),
           })

@@ -1020,6 +1020,17 @@ export interface JournalCommentHistory {
   written_xact: Generated<string>;
 }
 
+export interface JournalCommentResolutions {
+  branch_id: string;
+  comment_id: string;
+  comment_version: number;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  note: string;
+  resolved_at: Timestamp;
+  resolved_by: string;
+}
+
 export interface JournalComments {
   body: string | null;
   branch_id: string;
@@ -2827,6 +2838,7 @@ export interface DB {
   journal_cell_history: JournalCellHistory;
   journal_cells: JournalCells;
   journal_comment_history: JournalCommentHistory;
+  journal_comment_resolutions: JournalCommentResolutions;
   journal_comments: JournalComments;
   journal_delivery_history: JournalDeliveryHistory;
   journal_edit_extensions: JournalEditExtensions;

@@ -63,6 +63,8 @@ export const CLASS_SCOPED_AREAS: readonly string[] = [
   'class_attendance',
   // Task 11.53: the comments on the students of own classes.
   'student_comments',
+  // Task 11.59: the comments for the tutor on the students of own classes.
+  'tutor_comments',
 ];
 
 /**
