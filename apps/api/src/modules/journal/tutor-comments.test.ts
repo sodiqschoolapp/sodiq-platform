@@ -921,9 +921,40 @@ describe('the comments for the tutor', () => {
       } finally {
         t.clock.set(START);
       }
-      // The Super Admin's forced delete of the lesson removes the comment, and its resolution
-      // with it, into the store (`06`, Protection); the restore puts both back, the resolution with
-      // the moment it was written (`07`: "A resolution cannot be taken back"; 0215).
+      // Code review round 1 of #472: the resolutions of earlier versions come back too. Botir's
+      // comment is resolved and then cleared; Anvar's is changed after its resolution (version 2,
+      // open again) and resolved again at version 2.
+      const LATER = '2026-10-26T11:00:00+05:00';
+      const resolveAt = (moment: string, commentId: string, version: number, note: string) => {
+        t.clock.set(moment);
+        return inBranch(s.branch, (transaction) =>
+          transaction
+            .insertInto('journal_comment_resolutions')
+            .values(values(s.branch, commentId, by, version, note))
+            .returning('id')
+            .executeTakeFirstOrThrow(),
+        ).finally(() => {
+          t.clock.set(START);
+        });
+      };
+      const cleared = await resolveAt(MOMENT, s.botirs, 1, 'Talked it over');
+      await t.database.migrator.transaction().execute(async (transaction) => {
+        await sql`select set_config('app.now', ${LATER}, true)`.execute(transaction);
+        await transaction
+          .updateTable('journal_comments')
+          .set({ body: 'Did not bring the textbook, twice', changed_by: by, changed_how: 'entry' })
+          .where('id', '=', s.oldest)
+          .execute();
+        await transaction
+          .updateTable('journal_comments')
+          .set({ body: null, changed_by: by, changed_how: 'entry' })
+          .where('id', '=', s.botirs)
+          .execute();
+      });
+      const again = await resolveAt('2026-10-26T11:30:00+05:00', s.oldest, 2, 'Called home');
+      // The Super Admin's forced delete of the lesson removes the comments, and their resolutions
+      // with them, into the store (`06`, Protection); the restore puts all back, each resolution with
+      // the moment it was written (`07`: "A resolution cannot be taken back"; 0215, 0216).
       const admin = await superAdminOf(s.branch);
       const send = (path: string, body: object) =>
         request(t.kit.server)
@@ -943,7 +974,9 @@ describe('the comments for the tutor', () => {
         t.database.migrator
           .selectFrom('journal_comment_resolutions')
           .select(['id', 'comment_id', 'comment_version', 'note', 'resolved_at'])
-          .where('id', '=', row.id)
+          .where('id', 'in', [row.id, cleared.id, again.id])
+          .orderBy('resolved_at')
+          .orderBy('comment_id')
           .execute();
       expect(await resolutionsNow()).toEqual([]);
       await as(
@@ -956,7 +989,7 @@ describe('the comments for the tutor', () => {
         },
         '2026-10-27T10:00:00+05:00',
       );
-      expect(await resolutionsNow()).toEqual([
+      const expected = [
         {
           id: row.id,
           comment_id: s.oldest,
@@ -964,7 +997,26 @@ describe('the comments for the tutor', () => {
           note: 'Done',
           resolved_at: new Date(MOMENT),
         },
-      ]);
+        {
+          id: cleared.id,
+          comment_id: s.botirs,
+          comment_version: 1,
+          note: 'Talked it over',
+          resolved_at: new Date(MOMENT),
+        },
+        {
+          id: again.id,
+          comment_id: s.oldest,
+          comment_version: 2,
+          note: 'Called home',
+          resolved_at: new Date('2026-10-26T11:30:00+05:00'),
+        },
+      ].sort(
+        (one, other) =>
+          one.resolved_at.getTime() - other.resolved_at.getTime() ||
+          one.comment_id.localeCompare(other.comment_id),
+      );
+      expect(await resolutionsNow()).toEqual(expected);
     });
   });
 });
