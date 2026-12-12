@@ -190,18 +190,68 @@ describe('class transfers by the Head Tutor', () => {
     return last.id;
   }
 
-  /** How many connections to the test database wait for a lock right now. */
-  async function waitingForALock(): Promise<number> {
+  /** How many backends of the test database the held transaction `pid` blocks right now. */
+  async function blockedBy(pid: number): Promise<number> {
     const found = await sql<{ waiting: number }>`
-      select count(distinct l.pid)::int as waiting
-      from pg_locks l join pg_stat_activity a on a.pid = l.pid
-      where a.datname = current_database() and not l.granted
+      select count(*)::int as waiting from pg_stat_activity
+      where datname = current_database() and ${pid}::int = any(pg_blocking_pids(pid))
     `.execute(t.database.migrator);
     return found.rows[0]?.waiting ?? 0;
   }
 
+  /** How many backends wait behind the held transaction `pid`, directly or behind one it blocks. */
+  async function queuedBehind(pid: number): Promise<number> {
+    const found = await sql<{ waiting: number }>`
+      with first as (
+        select pid from pg_stat_activity
+        where datname = current_database() and ${pid}::int = any(pg_blocking_pids(pid))
+      )
+      select count(*)::int as waiting from pg_stat_activity
+      where datname = current_database()
+        and pg_blocking_pids(pid) && (array[${pid}::int] || array(select pid from first))
+    `.execute(t.database.migrator);
+    return found.rows[0]?.waiting ?? 0;
+  }
+
+  /** Starts a request at once (a supertest request runs only once awaited). */
+  const started = (request: () => Promise<Response>) =>
+    new Promise<Response>((resolve, reject) => {
+      request().then(resolve, reject);
+    });
+
+  /** A Head Tutor move as the route writes it, in a held transaction (the student locked first). */
+  const writeHeadTutorMove = async (
+    transaction: Transaction,
+    student: string,
+    fromClassId: string,
+    toClassId: string,
+    from: string,
+  ) => {
+    await transaction
+      .selectFrom('students')
+      .select('id')
+      .where('id', '=', student)
+      .forUpdate()
+      .execute();
+    await transaction
+      .insertInto('student_moves')
+      .values({
+        branch_id: t.north,
+        student_id: student,
+        kind: 'class',
+        from_class_id: fromClassId,
+        to_class_id: toClassId,
+        effective_on: from,
+        made_at: new Date(NOW),
+        made_by: headTutorAccount,
+        head_tutor_assignment_id: headTutorAssignment,
+      })
+      .execute();
+  };
+
   /** Runs `work` in a transaction of the application that stays open until released. */
   async function holdOpen(work: (transaction: Transaction) => Promise<void>) {
+    let pid = 0;
     let release: () => void = () => undefined;
     const released = new Promise<void>((resolve) => {
       release = resolve;
@@ -214,12 +264,15 @@ describe('class transfers by the Head Tutor', () => {
       .get(Transactions)
       .run([t.north], async (transaction) => {
         await work(transaction);
+        pid =
+          (await sql<{ pid: number }>`select pg_backend_pid() as pid`.execute(transaction)).rows[0]
+            ?.pid ?? 0;
         ready();
         await released;
       })
       .catch((error: unknown) => error);
     await Promise.race([isReady, done]);
-    return { release, done };
+    return { release, done, pid: () => pid };
   }
 
   beforeAll(async () => {
@@ -356,8 +409,8 @@ describe('class transfers by the Head Tutor', () => {
       }),
     );
     const beforeGone = await rowsOf();
-    const refused = await transfer(gone.id, yale, MONDAY);
-    expect(refused.status, JSON.stringify(refused.body)).toBe(409);
+    // Taken out of the class from the day after the last day: no class row holds Monday.
+    refusedWith(await transfer(gone.id, yale, MONDAY), 409, 'move_no_membership');
     expect(await rowsOf()).toEqual(beforeGone);
   });
 
@@ -448,6 +501,22 @@ describe('class transfers by the Head Tutor', () => {
     const southStudent = await pupil(southClass, 7, '2026-09-02', t.south);
     ok(await transfer(one.id, yale, MONDAY));
     const [move] = await movesOf(one.id);
+    // A scheduled move of the South branch, made by the Super Admin there.
+    const southYale = await classes.schoolClass(t.south, southYear, { grade: 7 });
+    ok(
+      await t.post(
+        '/api/classes/transfers',
+        t.south,
+        {
+          studentId: southStudent.id,
+          version: southStudent.version,
+          toClassId: southYale,
+          from: '2026-10-16',
+        },
+        t.admin,
+      ),
+    );
+    const southMove = (await movesOf(southStudent.id))[0]?.id ?? UNKNOWN;
     const before = await rowsOf();
     const version = (await fresh(one.id)).version;
     for (const body of [
@@ -458,7 +527,7 @@ describe('class transfers by the Head Tutor', () => {
     ]) {
       refusedWith(await post('/api/classes/transfers', body, headTutor), 404, 'not_found');
     }
-    for (const id of [UNKNOWN]) {
+    for (const id of [southMove, UNKNOWN]) {
       refusedWith(
         await post(
           `/api/classes/transfers/${id}/change`,
@@ -486,15 +555,12 @@ describe('class transfers by the Head Tutor', () => {
     expect(await rowsOf()).toEqual(before);
   });
 
-  it('gives a second Head Tutor move at the same moment "student changed, reload"', async () => {
+  it('gives the second of two Head Tutors moving one student at the same moment "student changed, reload"', async () => {
     await transferDate(MONDAY);
     await transferDate(TUESDAY);
     const oxford = await schoolClass();
     const yale = await schoolClass();
-    const harvard = await schoolClass();
     const one = await pupil(oxford);
-    await doneMove(one.id, yale);
-    await transferDate(WEDNESDAY);
     const version = (await fresh(one.id)).version;
     const gate = await holdOpen(async (transaction) => {
       await transaction
@@ -504,25 +570,153 @@ describe('class transfers by the Head Tutor', () => {
         .forUpdate()
         .execute();
     });
-    const send = (toClassId: string, from: string, cookie: string) =>
-      new Promise<Response>((resolve, reject) => {
+    const send = (from: string, cookie: string) =>
+      started(() =>
         post(
           '/api/classes/transfers',
-          { studentId: one.id, version, toClassId, from },
+          { studentId: one.id, version, toClassId: yale, from },
           cookie,
-        ).then(resolve, reject);
-      });
-    const first = send(harvard, TUESDAY, headTutor);
-    await expect.poll(waitingForALock, { timeout: 20_000, interval: 50 }).toBeGreaterThan(0);
-    const second = send(oxford, WEDNESDAY, secondHeadTutor);
-    await expect.poll(waitingForALock, { timeout: 20_000, interval: 50 }).toBeGreaterThan(1);
+        ),
+      );
+    const first = send(MONDAY, headTutor);
+    await expect.poll(() => blockedBy(gate.pid()), { timeout: 20_000, interval: 50 }).toBe(1);
+    const second = send(TUESDAY, secondHeadTutor);
+    await expect.poll(() => queuedBehind(gate.pid()), { timeout: 20_000, interval: 50 }).toBe(2);
     gate.release();
     expect(await gate.done).toBeUndefined();
     ok(await first);
     refusedWith(await second, 409, 'student_changed');
-    const live = (await movesOf(one.id)).filter(
-      (move) => move.head_tutor_assignment_id !== null && move.cancelled_at === null,
+  });
+
+  it('refuses the limit to a Head Tutor move that waits for another one being written for the student', async () => {
+    await transferDate(TUESDAY);
+    await transferDate(WEDNESDAY);
+    const oxford = await schoolClass();
+    const yale = await schoolClass();
+    const harvard = await schoolClass();
+    const one = await pupil(oxford);
+    await doneMove(one.id, yale);
+    const version = (await fresh(one.id)).version;
+    // The held side writes the second Head Tutor move of the year, as the route does.
+    const held = await holdOpen((transaction) =>
+      writeHeadTutorMove(transaction, one.id, yale, harvard, TUESDAY),
     );
-    expect(live).toHaveLength(2);
+    const request = started(() =>
+      post(
+        '/api/classes/transfers',
+        { studentId: one.id, version, toClassId: oxford, from: WEDNESDAY },
+        headTutor,
+      ),
+    );
+    await expect.poll(() => blockedBy(held.pid()), { timeout: 20_000, interval: 50 }).toBe(1);
+    held.release();
+    expect(await held.done).toBeUndefined();
+    refusedWith(await request, 409, 'head_tutor_moves_used');
+  });
+
+  it('makes a removal of a date and a Head Tutor move on it meet on the date, in both orders', async () => {
+    const oxford = await schoolClass();
+    const yale = await schoolClass();
+    // The removal first: the move waits on the date and is refused by the database.
+    const first = await transferDate('2026-10-22');
+    const one = await pupil(oxford);
+    const version = (await fresh(one.id)).version;
+    const removing = await holdOpen(async (transaction) => {
+      await transaction
+        .updateTable('transfer_dates')
+        .set({ removed_by: headTutorAccount, removed_at: new Date(NOW) })
+        .where('id', '=', first)
+        .execute();
+    });
+    const move = started(() =>
+      post(
+        '/api/classes/transfers',
+        { studentId: one.id, version, toClassId: yale, from: '2026-10-22' },
+        headTutor,
+      ),
+    );
+    await expect.poll(() => blockedBy(removing.pid()), { timeout: 20_000, interval: 50 }).toBe(1);
+    removing.release();
+    expect(await removing.done).toBeUndefined();
+    refusedWith(await move, 409, 'transfer_date_not_open');
+    expect(await movesOf(one.id)).toEqual([]);
+    // The move first: the removal waits on the date and is refused, listing the move.
+    const second = await transferDate('2026-10-23');
+    const two = await pupil(oxford);
+    const moving = await holdOpen((transaction) =>
+      writeHeadTutorMove(transaction, two.id, oxford, yale, '2026-10-23'),
+    );
+    const removal = started(() => post(`/api/setup/transfer-dates/${second}/remove`));
+    await expect.poll(() => blockedBy(moving.pid()), { timeout: 20_000, interval: 50 }).toBe(1);
+    moving.release();
+    expect(await moving.done).toBeUndefined();
+    const refused = await removal;
+    refusedWith(refused, 409, 'transfer_date_has_moves');
+    expect((refused.body as { error: { details: unknown[] } }).error.details).toMatchObject([
+      { transferMove: { studentId: two.id } },
+    ]);
+  });
+
+  it("lets another Head Tutor cancel a Head Tutor's move", async () => {
+    await transferDate(MONDAY);
+    const oxford = await schoolClass();
+    const yale = await schoolClass();
+    const one = await pupil(oxford);
+    ok(await transfer(one.id, yale, MONDAY));
+    const [move] = await movesOf(one.id);
+    const answer = ok(await cancel(one.id, move?.id ?? UNKNOWN, secondHeadTutor));
+    expect(answer.scheduledMoves).toEqual([]);
+    expect(answer.headTutorMovesLeft).toBe(2);
+  });
+
+  it('lets the Super Admin move on any date at the limit, the move not counted', async () => {
+    await transferDate(TUESDAY);
+    const oxford = await schoolClass();
+    const yale = await schoolClass();
+    const harvard = await schoolClass();
+    const one = await pupil(oxford);
+    await doneMove(one.id, yale);
+    ok(await transfer(one.id, harvard, TUESDAY));
+    const live = (await movesOf(one.id)).at(-1)?.id ?? UNKNOWN;
+    expect((await fresh(one.id, headTutor)).headTutorMovesLeft).toBe(0);
+    // At the limit, a change to a date that is no transfer date, then a move dated in the past.
+    const changed = ok(await change(one.id, live, oxford, '2026-10-17', t.admin));
+    expect(changed.scheduledMoves).toMatchObject([{ from: '2026-10-17', byHeadTutor: false }]);
+    const two = await pupil(oxford);
+    ok(await transfer(two.id, yale, '2026-10-05', t.admin));
+    expect((await movesOf(two.id))[0]).toMatchObject({ head_tutor_assignment_id: null });
+    expect((await fresh(two.id, headTutor)).headTutorMovesLeft).toBe(2);
+  });
+
+  it('decides the rule from every assignment: a Head Tutor who is also the Academic Vice Principal of another branch stays limited, one who is also the Super Admin is not', async () => {
+    const oxford = await schoolClass();
+    const yale = await schoolClass();
+    const both = await t.kit.completeSession('Zuhra', 'Abdullayeva');
+    await t.kit.giveRole(both.account.id, { role: 'head_tutor', branchId: t.north });
+    await t.kit.giveRole(both.account.id, { role: 'academic_vice_principal', branchId: t.south });
+    const one = await pupil(oxford);
+    expect((await fresh(one.id, both.cookie)).classMoveRule).toBe('head_tutor');
+    refusedWith(
+      await transfer(one.id, yale, '2026-10-16', both.cookie),
+      409,
+      'transfer_date_not_open',
+    );
+    const admin = await t.kit.completeSession('Kamola', 'Yoqubova');
+    await t.kit.giveRole(admin.account.id, { role: 'head_tutor', branchId: t.north });
+    await t.kit.giveRole(admin.account.id, { role: 'super_admin' });
+    expect((await fresh(one.id, admin.cookie)).classMoveRule).toBe('any');
+    ok(await transfer(one.id, yale, '2026-10-16', admin.cookie));
+    expect((await movesOf(one.id))[0]).toMatchObject({ head_tutor_assignment_id: null });
+  });
+
+  it('answers no class move rule to a role without one', async () => {
+    const oxford = await schoolClass();
+    const one = await pupil(oxford);
+    expect(await fresh(one.id, t.principal)).toMatchObject({
+      canMoveClass: false,
+      classMoveRule: null,
+      headTutorMovesLeft: null,
+      transferDates: [],
+    });
   });
 });

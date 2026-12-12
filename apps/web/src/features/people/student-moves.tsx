@@ -767,17 +767,17 @@ export function HistoryTab({
                 movesIt(student, move) &&
                 // Task 11.62: the undo of a class move stays with the Academic Vice Principal.
                 (move.kind !== 'class' || student.classMoveRule === 'any') && (
-                <span>
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      onUndo(move);
-                    }}
-                  >
-                    {t('people.students.moves.undo')}
-                  </Button>
-                </span>
-              )}
+                  <span>
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        onUndo(move);
+                      }}
+                    >
+                      {t('people.students.moves.undo')}
+                    </Button>
+                  </span>
+                )}
             </li>
           );
         })}

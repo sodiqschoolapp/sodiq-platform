@@ -353,7 +353,9 @@ describe('a frozen permission table', () => {
   it('gives the class transfers to the Super Admin, the Academic Vice Principal and the Head Tutor, edit only', () => {
     const movers = ['super_admin', 'academic_vice_principal', 'head_tutor'];
     for (const role of ROLES) {
-      expect(PERMISSIONS.class_transfers[role], role).toEqual(movers.includes(role) ? ['edit'] : []);
+      expect(PERMISSIONS.class_transfers[role], role).toEqual(
+        movers.includes(role) ? ['edit'] : [],
+      );
     }
   });
 

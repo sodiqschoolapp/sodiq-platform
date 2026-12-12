@@ -62,11 +62,7 @@ import {
 } from '../classes/class-membership-rows.js';
 import { studentGroupsOn } from '../classes/group-membership-rows.js';
 import { cancelledOf, moveSummaries, movesOf, pastMoverOf } from '../classes/student-moves.js';
-import {
-  classMoverOf,
-  headTutorMovesOf,
-  openTransferDates,
-} from '../classes/head-tutor-moves.js';
+import { classMoverOf, headTutorMovesOf, openTransferDates } from '../classes/head-tutor-moves.js';
 import { inGroupScope } from '../access/group-scope.js';
 import { permitting } from '../access/permission-check.js';
 import {

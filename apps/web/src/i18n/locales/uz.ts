@@ -3359,7 +3359,8 @@ export const uz: Texts<'one' | 'other'> = {
       title: 'Koʻchirish sanalari',
       none: 'Filial tanlanmagan. Uni yuqori panelda tanlang.',
       noYear: 'Filialda joriy oʻquv yili yoʻq.',
-      empty: 'Hali koʻchirish sanalari yoʻq. Bosh tyutor oʻquvchilarni sinflar oʻrtasida faqat shu sanalarda koʻchiradi.',
+      empty:
+        'Hali koʻchirish sanalari yoʻq. Bosh tyutor oʻquvchilarni sinflar oʻrtasida faqat shu sanalarda koʻchiradi.',
       date: 'Sana',
       moves: 'Bosh tyutor koʻchirishlari',
       addedBy: 'Qoʻshgan',
@@ -3368,7 +3369,8 @@ export const uz: Texts<'one' | 'other'> = {
       remove: 'Olib tashlash',
       removeTitle: 'Bu koʻchirish sanasi olib tashlansinmi?',
       removeText: 'Bosh tyutor bu sanada oʻquvchilarni endi koʻchira olmaydi.',
-      hasMoves: 'Bu sanaga bosh tyutor koʻchirishlari rejalashtirilgan. Avval ularni oʻtkazing yoki bekor qiling:',
+      hasMoves:
+        'Bu sanaga bosh tyutor koʻchirishlari rejalashtirilgan. Avval ularni oʻtkazing yoki bekor qiling:',
       moveLine: '{{student}} → {{class}}',
     },
     travelTimes: {
@@ -6031,7 +6033,10 @@ export const uz: Texts<'one' | 'other'> = {
         restore: 'Kun shabloni tiklandi',
       },
       bell_schedule: { save: 'Qoʻngʻiroqlar jadvali sanadan saqlandi' },
-      transfer_date: { add: 'Koʻchirish sanasi qoʻshildi', remove: 'Koʻchirish sanasi olib tashlandi' },
+      transfer_date: {
+        add: 'Koʻchirish sanasi qoʻshildi',
+        remove: 'Koʻchirish sanasi olib tashlandi',
+      },
       day_template_assignment: {
         set: 'Kun shabloni sozlamasi oʻrnatildi',
         end: 'Kun shabloni sozlamasi tugatildi',

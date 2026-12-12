@@ -238,7 +238,15 @@ export class StudentMoves {
           const mover = requireClassMover(access);
           await this.lockQuarters(transaction, access, input.from, 'class_quarter_closed');
           const student = await this.lockStudent(transaction, input.studentId, input.version);
-          await this.refuseHeadTutor(transaction, branchId, mover, student, input.toClassId, input.from, today);
+          await this.refuseHeadTutor(
+            transaction,
+            branchId,
+            mover,
+            student,
+            input.toClassId,
+            input.from,
+            today,
+          );
           const follow = await followJournal(transaction, student.id, input.from);
           const moved = await this.moveClass(
             transaction,
@@ -303,7 +311,15 @@ export class StudentMoves {
           );
           const again = await this.lockStudent(transaction, studentId, null);
           // Task 11.62: checked after the cancel, which no longer counts (review correction 3).
-          await this.refuseHeadTutor(transaction, branchId, mover, again, input.toClassId, input.from, today);
+          await this.refuseHeadTutor(
+            transaction,
+            branchId,
+            mover,
+            again,
+            input.toClassId,
+            input.from,
+            today,
+          );
           const moved = await this.moveClass(
             transaction,
             access,
@@ -688,6 +704,7 @@ export class StudentMoves {
       .selectFrom('classes')
       .select(['grade', 'academic_year_id'])
       .where('id', '=', toClassId)
+      .where('branch_id', '=', branchId)
       .executeTakeFirst();
     if (target === undefined) {
       throw notFound();

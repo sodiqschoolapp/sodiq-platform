@@ -153,15 +153,13 @@ export async function refuseHeadTutorMove(
       'head_tutor_moves_used',
       409,
       undefined,
-      moves.map(
-        (move): ErrorDetail => ({
-          path: '',
-          code: 'head_tutor_move',
-          message: 'An earlier Head Tutor move of the year.',
-          recordId: move.id,
-          day: move.from,
-        }),
-      ),
+      moves.map((move): ErrorDetail => ({
+        path: '',
+        code: 'head_tutor_move',
+        message: 'An earlier Head Tutor move of the year.',
+        recordId: move.id,
+        day: move.from,
+      })),
     );
   }
 }

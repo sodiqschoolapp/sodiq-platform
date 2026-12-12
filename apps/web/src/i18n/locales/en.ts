@@ -520,7 +520,7 @@ export const en = {
     move_in_past:
       'Only the Academic Vice Principal or the Super Admin records a move with a date before today. Choose today or a later date.',
     transfer_date_not_open:
-      'The Head Tutor moves a student only on one of the branch\'s transfer dates, today or later. Choose one of the dates offered, or ask the Academic Vice Principal.',
+      "The Head Tutor moves a student only on one of the branch's transfer dates, today or later. Choose one of the dates offered, or ask the Academic Vice Principal.",
     head_tutor_moves_used:
       'The Head Tutor has already moved this student twice this academic year. The Academic Vice Principal can make another move.',
     move_not_head_tutors:
@@ -3325,7 +3325,8 @@ export const en = {
       title: 'Transfer dates',
       none: 'No branch is chosen. Choose one in the top bar.',
       noYear: 'The branch has no current academic year.',
-      empty: 'No transfer dates yet. The Head Tutor moves students between classes only on these dates.',
+      empty:
+        'No transfer dates yet. The Head Tutor moves students between classes only on these dates.',
       date: 'Date',
       moves: 'Head Tutor moves',
       addedBy: 'Added by',

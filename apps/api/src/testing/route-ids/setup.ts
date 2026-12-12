@@ -125,7 +125,8 @@ const TEMPLATE_DAYS = { decisions: true, groups: false };
 const CALENDAR_DAYS = { decisions: true, groups: true };
 
 // Task 11.62: the transfer dates of a branch's year.
-const TRANSFER_DATES = 'src/modules/setup/transfer-dates.test.ts > answers 404 for a year or a date of another branch and an unknown one, writing nothing';
+const TRANSFER_DATES =
+  'src/modules/setup/transfer-dates.test.ts > answers 404 for a year or a date of another branch and an unknown one, writing nothing';
 const TRANSFER_QUERY = 'CLAUDE.md, "A query never returns another branch\'s rows"';
 
 export const SETUP_IDS: RouteIds = {

@@ -363,10 +363,9 @@ export async function moveSummaries(
   // The classes and groups of a move are of its branch, which the
   // transaction sees; a name is never missing for a stored move.
   // Task 11.62: who made each move, named as the audit log of the branch names its actors.
-  const makers = await accountNames(
-    transaction,
-    [...new Set(moves.map((move) => move.madeBy).filter((id): id is string => id !== null))],
-  );
+  const makers = await accountNames(transaction, [
+    ...new Set(moves.map((move) => move.madeBy).filter((id): id is string => id !== null)),
+  ]);
   const named = <T>(map: ReadonlyMap<string, T>, id: string | null): T | null =>
     id === null ? null : (map.get(id) ?? null);
   return moves.map((move) => ({

@@ -133,7 +133,14 @@ describe('transfer dates', () => {
     }
     for (const id of [southId, UNKNOWN]) {
       refusedWith(await post(`/api/setup/transfer-dates/${id}/remove`), 404, 'not_found');
+      // The Super Admin, whose transaction may see every branch, too.
+      refusedWith(
+        await post(`/api/setup/transfer-dates/${id}/remove`, {}, t.admin),
+        404,
+        'not_found',
+      );
     }
+    refusedWith(await add('2026-10-19', t.admin, southYear), 404, 'not_found');
     expect(await rowsOf()).toEqual(before);
     // A misspelled query field is refused, never dropped.
     refusedWith(await get(`/api/setup/transfer-dates?yearId=${year}`), 400, 'validation_failed');
@@ -214,5 +221,64 @@ describe('transfer dates', () => {
     // A removed date answers 404, and can be added again.
     refusedWith(await post(`/api/setup/transfer-dates/${id}/remove`), 404, 'not_found');
     expect((await add('2026-10-20')).status).toBe(201);
+  });
+
+  it('removes a date whose Head Tutor move has already begun, and lists the change in the setup group of the audit log', async () => {
+    // A school that works on Saturdays, so that today (a Saturday) can be a transfer date.
+    await t.database.migrator
+      .updateTable('branches')
+      .set({ working_weekdays: [1, 2, 3, 4, 5, 6] })
+      .where('id', '=', t.north)
+      .execute();
+    const id = await added('2026-10-10');
+    const oxford = await classes.schoolClass(t.north, year, { grade: 7 });
+    const yale = await classes.schoolClass(t.north, year, { grade: 7 });
+    const created = await post('/api/people/students', {
+      uid: '2607802',
+      firstName: 'Dildora',
+      lastName: 'Mahmudova',
+      paternalName: null,
+      sex: 'female',
+      birthDate: '2013-04-04',
+      grade: 7,
+      startsOn: '2026-09-02',
+      documentType: null,
+      documentNumber: null,
+      jshshir: null,
+      phone: null,
+      email: null,
+      address: null,
+      region: null,
+      previousSchool: null,
+      diagnosticScore: null,
+      scholarship: { type: 'none', coverage: null, amount: null },
+      consentSignedOn: null,
+      contract: { number: 'TD-2026/2', signedOn: '2026-08-20' },
+      relatives: relativesInput(),
+      classId: oxford,
+    });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    const student = created.body as { id: string; version: number };
+    const moved = await post(
+      '/api/classes/transfers',
+      { studentId: student.id, version: student.version, toClassId: yale, from: '2026-10-10' },
+      headTutor,
+    );
+    expect(moved.status, JSON.stringify(moved.body)).toBe(200);
+    // A move of today has begun: it is not counted on the date and does not hold it.
+    expect(
+      listOf(await get('/api/setup/transfer-dates')).dates.find((one) => one.id === id),
+    ).toMatchObject({ scheduledMoves: 0 });
+    expect(
+      listOf(await post(`/api/setup/transfer-dates/${id}/remove`)).dates.map((one) => one.id),
+    ).not.toContain(id);
+    const log = await get('/api/audit/entries?group=setup');
+    expect(log.status, JSON.stringify(log.body)).toBe(200);
+    const actions = (
+      log.body as { entries: { action: string; record: { id: string } | null }[] }
+    ).entries
+      .filter((entry) => entry.record?.id === id)
+      .map((entry) => entry.action);
+    expect(actions).toEqual(expect.arrayContaining(['transfer_date.add', 'transfer_date.remove']));
   });
 });
