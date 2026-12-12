@@ -5908,8 +5908,8 @@ try {
           .executeTakeFirstOrThrow();
         const students: string[] = [];
         for (const [uid, first, last, phone] of [
-          ['9999861', 'Shahzoda', 'Ergasheva', '+998935553361'],
-          ['9999862', 'Ulugʻbek', 'Toshmatov', '+998935553362'],
+          ['2611861', 'Shahzoda', 'Ergasheva', '+998935553700'],
+          ['2611862', 'Ulugʻbek', 'Toshmatov', '+998935553701'],
         ] as const) {
           students.push(
             await studentInClass(transaction, {

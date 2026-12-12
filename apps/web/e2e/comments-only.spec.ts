@@ -48,7 +48,10 @@ test('a teacher reads a comments-only journal: notes only, in the grid and in le
   await expect(page.locator('[data-quarter-weights]')).toHaveCount(0);
 
   // At phone width, lesson mode of yesterday lists the students with the comment button only.
-  await page.setViewportSize({ width: 375, height: 812 });
+  // The full-screen grid is left first: a window in full screen cannot be resized.
+  await page.evaluate(async () => {
+    if (document.fullscreenElement !== null) await document.exitFullscreen();
+  });
   const yesterday = await page.evaluate(() => {
     const now = new Date(Date.now() + 5 * 3_600_000 - 86_400_000);
     return now.toISOString().slice(0, 10);
@@ -58,6 +61,8 @@ test('a teacher reads a comments-only journal: notes only, in the grid and in le
   url.searchParams.set('date', yesterday);
   url.searchParams.delete('view');
   await page.goto(url.toString());
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.reload();
   const list = page.locator('[data-lesson-mode-list="notes"]');
   await expect(list).toBeVisible();
   await expect(list.locator('[data-student]')).toHaveCount(2);
