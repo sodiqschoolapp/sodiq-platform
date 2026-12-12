@@ -114,6 +114,20 @@ export class SupportView {
               .where('lesson_id', 'in', lessonIds)
               .where('student_id', '=', student.id)
               .execute();
+      // Task 11.61 (code review, should-fix 8): the quarter the switch to comments only takes
+      // effect from, as its change named it; the quarter shown for a change with no number.
+      const switchFrom = grid.journal.commentsOnly
+        ? ((
+            await transaction
+              .selectFrom('subject_switches')
+              .select('from_quarter')
+              .where('subject_id', '=', journal.subjectId)
+              .where('journal_type', '=', 'comments_only')
+              .orderBy('changed_at', 'desc')
+              .orderBy('id', 'desc')
+              .executeTakeFirst()
+          )?.from_quarter ?? grid.quarter.number)
+        : null;
       const lessons = dated.map(({ lesson, index }) => {
         const cell = student.cells[index];
         if (cell === undefined) throw new Error('The grid has no cell for a lesson it lists.');
@@ -145,8 +159,7 @@ export class SupportView {
                   startDate: exemption.startDate,
                   endDate: exemption.endDate,
                 },
-          hiddenByCommentsOnly:
-            grid.journal.commentsOnly && holds ? { quarter: grid.quarter.number } : null,
+          hiddenByCommentsOnly: switchFrom !== null && holds ? { quarter: switchFrom } : null,
         };
       });
       const ratingDate = grid.rating?.date ?? null;

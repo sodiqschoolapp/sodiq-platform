@@ -201,7 +201,7 @@ export async function deleteCommentsOnlyRows(
             coalesce((select jsonb_agg(to_jsonb(e) order by e.id) from removed_entries e), '[]'),
           'comments',
             coalesce((select jsonb_agg(to_jsonb(m) order by m.id) from removed_comments m), '[]'),
-          'not_held', ${notHeld}
+          'not_held', ${notHeld}::boolean
         ),
         ${reason}, ${accountId}::uuid
       )

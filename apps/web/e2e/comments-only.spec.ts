@@ -44,8 +44,8 @@ test('a teacher reads a comments-only journal: notes only, in the grid and in le
   await expect(row).toContainText('Spoke clearly and calmly');
   // The kept marks are not shown: no 1 in any lesson cell of the row.
   await expect(row.locator('[data-mark]')).toHaveCount(0);
-  await expect(page.locator('[data-journal-legend]')).toContainText(en.journal.legend.commentsOnly);
-  await expect(page.locator('[data-quarter-weights]')).toHaveCount(0);
+  // No legend of marks or weights.
+  await expect(page.locator('[data-journal-legend]')).toHaveCount(0);
 
   // At phone width, lesson mode of yesterday lists the students with the comment button only.
   // The full-screen grid is left first: a window in full screen cannot be resized.

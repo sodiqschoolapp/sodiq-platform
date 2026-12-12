@@ -853,6 +853,8 @@ export const uz: Texts<'one' | 'other'> = {
     subject_comments_only_entries:
       'Oʻzgarish tegadigan choraklarda yozuvlar bor. Ularni saqlash yoki oʻchirishni tanlang.',
     subject_entries_delete_super_admin: 'Yozuvlarni faqat Super Admin oʻchira oladi.',
+    subject_entries_delete_alone:
+      'Yozuvlarni alohida saqlash bilan oʻchiring: avval sinflar yoki kafedrani, soʻng jurnal turini oʻzgartiring.',
     subject_entries_unexpected:
       'Saqlash yoki oʻchirish faqat «Faqat izohlar»ga oʻtishda tanlanadi.',
     journal_comments_only: 'Bu jurnalda faqat izohlar: davomat va baholar yoʻq.',
@@ -9601,7 +9603,6 @@ export const uz: Texts<'one' | 'other'> = {
       band: '{{from}}–{{to}}',
       weights: 'Ulushlar',
       attendanceOnly: 'Faqat davomat: ulush, natija va baho yoʻq.',
-      commentsOnly: 'Bu fanda faqat izohlar: davomat, baholar va ulushlar yoʻq.',
       quarterly:
         'Chorak natijasi: davomat {{attendance}} · sinf ishi {{classwork}} · uyga vazifa {{homework}}',
       quarterlyNoRating:

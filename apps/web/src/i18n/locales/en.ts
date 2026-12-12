@@ -839,6 +839,8 @@ export const en = {
     subject_comments_only_entries:
       'The quarters this change reaches already hold entries. Choose whether to keep or delete them.',
     subject_entries_delete_super_admin: 'Only the Super Admin can delete the entries.',
+    subject_entries_delete_alone:
+      'Delete the entries in a save of its own: change the grades or the department first, then the journal type.',
     subject_entries_unexpected: 'Keep or Delete goes only with a change to comments only.',
     journal_comments_only: 'This journal holds comments only: no attendance and no marks.',
     subject_switch_scores:
@@ -9520,7 +9522,6 @@ export const en = {
       band: '{{from}}–{{to}}',
       weights: 'Weights',
       attendanceOnly: 'Attendance only: no weights, no result and no grade.',
-      commentsOnly: 'This subject holds comments only: no attendance, no marks, no weights.',
       quarterly:
         'Quarter result: attendance {{attendance}} · classwork {{classwork}} · homework {{homework}}',
       quarterlyNoRating:

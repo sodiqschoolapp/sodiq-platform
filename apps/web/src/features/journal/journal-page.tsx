@@ -824,14 +824,7 @@ function Legend({ grid }: { grid: JournalGrid }) {
   const { t, i18n } = useTranslation();
   const { legend } = grid;
   // Task 11.61 (`07`, Comments-only journals): no marks, no grade bands and no legend of weights.
-  if (grid.journal.commentsOnly) {
-    return (
-      <section className={`${PANEL} grid gap-3`} data-journal-legend="true">
-        <h2 className={SECTION_TITLE}>{t('journal.legend.title')}</h2>
-        <p className="text-sm">{t('journal.legend.commentsOnly')}</p>
-      </section>
-    );
-  }
+  if (grid.journal.commentsOnly) return null;
   return (
     <section className={`${PANEL} grid gap-3`} data-journal-legend="true">
       <h2 className={SECTION_TITLE}>{t('journal.legend.title')}</h2>

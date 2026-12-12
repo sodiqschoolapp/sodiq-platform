@@ -1220,6 +1220,8 @@ export const ERROR_CODES = [
   'subject_entries_delete_super_admin',
   /** A choice for entries is sent with a change to comments only only (task 11.61). */
   'subject_entries_unexpected',
+  /** A Delete of entries goes with the change of the journal type only: no grade removed, no department move (task 11.61). */
+  'subject_entries_delete_alone',
   /** An entry (a mark, a work, a score, a rating entry, a comment on one) on a lesson or quarter whose journal is comments only (task 11.61, 0218). */
   'journal_comments_only',
   /** A standing rating exam links journals of the subject in a quarter the change reaches; the detail counts the quarters (task 8.2, review should-fix 1). */

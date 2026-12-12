@@ -832,6 +832,8 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     subject_comments_only_entries:
       'В четвертях, которых касается изменение, уже есть записи. Выберите: сохранить их или удалить.',
     subject_entries_delete_super_admin: 'Удалить записи может только суперадминистратор.',
+    subject_entries_delete_alone:
+      'Удалите записи отдельным сохранением: сначала измените классы или кафедру, затем тип журнала.',
     subject_entries_unexpected:
       'Выбор «сохранить» или «удалить» делается только при переходе на «Только комментарии».',
     journal_comments_only: 'В этом журнале только комментарии: без посещаемости и оценок.',
@@ -10138,7 +10140,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       band: '{{from}}–{{to}}',
       weights: 'Веса',
       attendanceOnly: 'Только посещаемость: без весов, итога и оценки.',
-      commentsOnly: 'По этому предмету только комментарии: без посещаемости, оценок и весов.',
       quarterly:
         'Итог четверти: посещаемость {{attendance}} · классная работа {{classwork}} · домашнее задание {{homework}}',
       quarterlyNoRating:

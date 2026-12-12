@@ -569,7 +569,7 @@ describe('a journal', () => {
 
   // Task 11.61 (`07`, Comments-only journals): one column per lesson holding the note, no
   // marks, no legend of weights.
-  it('draws a comments-only journal as the notes of each lesson, with its legend line', async () => {
+  it('draws a comments-only journal as the notes of each lesson, with no legend', async () => {
     const grid = structuredClone(GRID);
     Object.assign(grid.journal, { attendanceOnly: true, commentsOnly: true });
     for (const lesson of grid.lessons) Object.assign(lesson, { works: [] });
@@ -602,9 +602,7 @@ describe('a journal', () => {
     await waitFor(() => {
       expect(cellOf(first.id, `${lesson.id}:a`)?.textContent).toBe('Read the poem aloud');
     });
-    const legend = document.querySelector('[data-journal-legend]');
-    expect(legend?.textContent).toContain(en.journal.legend.commentsOnly);
-    expect(legend?.querySelector('[data-quarter-weights]')).toBeNull();
+    expect(document.querySelector('[data-journal-legend]')).toBeNull();
   });
 
   it('shows the legend with the weights and "changed on"', async () => {

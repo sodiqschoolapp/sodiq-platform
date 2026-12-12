@@ -622,7 +622,25 @@ describe('a change to comments only', () => {
             sent: new Map(),
           })),
         ]);
+        const results = ok(await calls.get(`/api/results/students/${s.ahmedov}`)) as {
+          subjects: { subject: { id: string }; quarters: unknown[] }[];
+        };
+        const attendance = JSON.stringify(
+          ok(await calls.get(`/api/results/students/${s.ahmedov}/attendance`)),
+        );
+        const week = JSON.stringify(
+          ok(
+            await calls.get(
+              `/api/journal/class-attendance?classId=${s.classId}&date=2026-10-12&span=week`,
+            ),
+          ),
+        );
         return {
+          resultQuarters: results.subjects
+            .filter((one) => one.subject.id === s.subject)
+            .flatMap((one) => one.quarters).length,
+          attendanceRead: attendance.includes(s.subject),
+          weekHolds: week.includes(s.first),
           reminded: reminders.filter((id) => s.lessons.includes(id)).length > 0,
           columns: day.columns.length,
           absences: absences.days.length,
@@ -636,6 +654,9 @@ describe('a change to comments only', () => {
       });
     };
     expect(await read()).toEqual({
+      resultQuarters: 1,
+      attendanceRead: true,
+      weekHolds: true,
       reminded: true,
       columns: 1,
       absences: 1,
@@ -647,6 +668,9 @@ describe('a change to comments only', () => {
       ok(await edit(calls, s, { ...toCommentsOnly, entries: { choice: 'keep', seen: 4 } }));
     });
     expect(await read()).toEqual({
+      resultQuarters: 0,
+      attendanceRead: false,
+      weekHolds: false,
       reminded: false,
       columns: 0,
       absences: 0,
@@ -655,6 +679,293 @@ describe('a change to comments only', () => {
       digest: ['comment'],
     });
     expect(second).not.toBe('');
+  });
+
+  // The reviews of the code (pull request #476): the assignment a Delete names, a Delete with other
+  // changes, the counts of every branch for the Academic Vice Principal, a closed quarter, the
+  // rounds of both paths back to graded, the rating switch on a change back, a Delete of rating
+  // entries and of comments on works, the support view and the lesson listed after a change back.
+  describe('what the reviews of the code asked', () => {
+    const assignmentOf = async (accountId: string, role: string) =>
+      (
+        await t.database.migrator
+          .selectFrom('assignments')
+          .select('id')
+          .where('account_id', '=', accountId)
+          .where('role', '=', role)
+          .executeTakeFirstOrThrow()
+      ).id;
+
+    it('names the Super Admin assignment in the entries of a Delete by an account that holds another role first', async () => {
+      const owner = await account();
+      const both = await account();
+      const s = await scene({ teacher: owner.account.id });
+      await entries(s, owner);
+      // The Academic Vice Principal assignment is given first, so it comes first by id.
+      await as(both, s.branch, viceIn(s), async () => undefined);
+      await as(both, s.branch, superAdmin, async (calls) => {
+        ok(
+          await edit(calls, s, {
+            ...toCommentsOnly,
+            entries: { choice: 'delete', seen: 4, reason: 'Assessed by comments now' },
+          }),
+        );
+      });
+      const superAssignment = await assignmentOf(both.account.id, 'super_admin');
+      const [edited] = (await schoolAuditOf('subject.edit')).filter(
+        (one) => one.record_id === s.subject,
+      );
+      expect(edited?.assignment_id).toBe(superAssignment);
+      const deleted = (await auditOf('journal.entries_delete')).filter(
+        (one) => one.record_id === s.subject,
+      );
+      expect(deleted.map((one) => one.assignment_id)).toEqual([superAssignment]);
+    });
+
+    it('refuses a Delete sent with a removed grade, with nothing written', async () => {
+      const owner = await account();
+      const admin = await account();
+      const s = await scene({ teacher: owner.account.id });
+      await entries(s, owner);
+      const before = await stored(s.subject);
+      await as(admin, s.branch, superAdmin, async (calls) => {
+        // Grade 7 removed, grade 8 added: the checks of a grade read the branch of the request.
+        const refused = await edit(calls, s, {
+          ...toCommentsOnly,
+          grades: [8],
+          entries: { choice: 'delete', seen: 4, reason: 'Assessed by comments now' },
+        });
+        expect(codeOf(refused)).toBe('subject_entries_delete_alone');
+      });
+      expect(await stored(s.subject)).toEqual(before);
+      const subject = await t.database.migrator
+        .selectFrom('subjects')
+        .select(['journal_type', 'grades'])
+        .where('id', '=', s.subject)
+        .executeTakeFirstOrThrow();
+      expect(subject).toEqual({ journal_type: 'graded', grades: [7] });
+    });
+
+    it('shows the Academic Vice Principal the entries of every branch, counts only', async () => {
+      const owner = await account();
+      const otherOwner = await account();
+      const vice = await account();
+      const s = await scene({ teacher: owner.account.id });
+      const other = await scene({ teacher: otherOwner.account.id }, s.subject);
+      await entries(s, owner);
+      await entries(other, otherOwner);
+      await as(vice, s.branch, viceIn(s), async (calls) => {
+        const asked = await edit(calls, s, toCommentsOnly);
+        expect(codeOf(asked)).toBe('subject_comments_only_entries');
+        expect(detailsOf(asked)).toEqual([
+          {
+            path: 'entries',
+            code: 'attendance',
+            message: 'Entries of the quarter the change reaches.',
+            quarter: 1,
+            count: 4,
+            mayDelete: false,
+          },
+          {
+            path: 'entries',
+            code: 'classwork',
+            message: 'Entries of the quarter the change reaches.',
+            quarter: 1,
+            count: 4,
+            mayDelete: false,
+          },
+        ]);
+        // Keep needs the number of every branch.
+        expect(
+          codeOf(await edit(calls, s, { ...toCommentsOnly, entries: { choice: 'keep', seen: 4 } })),
+        ).toBe('subject_comments_only_entries');
+        ok(await edit(calls, s, { ...toCommentsOnly, entries: { choice: 'keep', seen: 8 } }));
+      });
+    });
+
+    it('reaches no closed quarter: entries of a closed quarter ask nothing', async () => {
+      const owner = await account();
+      const vice = await account();
+      const s = await scene({ teacher: owner.account.id });
+      await entries(s, owner);
+      t.clock.set(MOMENT);
+      try {
+        await t.app.get(Transactions).run([s.branch], async (transaction) => {
+          await transaction
+            .insertInto('quarter_closings')
+            .values({
+              branch_id: s.branch,
+              quarter_id: s.q1,
+              version: 1,
+              closed_at: new Date(MOMENT),
+              closed_by: owner.account.id,
+              lock_now: false,
+              warnings: JSON.stringify([]),
+            })
+            .execute();
+          await transaction
+            .insertInto('audit_log')
+            .values({ occurred_at: new Date(MOMENT), branch_id: s.branch, action: 'test.close' })
+            .execute();
+        });
+      } finally {
+        t.clock.set(START);
+      }
+      await as(vice, s.branch, viceIn(s), async (calls) => {
+        ok(await edit(calls, s, toCommentsOnly));
+      });
+    });
+
+    it('starts a new weights round back to graded when the subject was attendance only before', async () => {
+      const vice = await account();
+      const s = await scene();
+      const round = async () =>
+        (
+          await t.database.migrator
+            .selectFrom('subjects')
+            .select('weights_round')
+            .where('id', '=', s.subject)
+            .executeTakeFirstOrThrow()
+        ).weights_round;
+      const start = await round();
+      await as(vice, s.branch, viceIn(s), async (calls) => {
+        ok(
+          await edit(calls, s, {
+            journalType: 'attendance_only',
+            ratingExam: false,
+            switchesFrom: 1,
+          }),
+        );
+        ok(await edit(calls, s, toCommentsOnly));
+        ok(await edit(calls, s, { journalType: 'graded', ratingExam: false, switchesFrom: 1 }));
+      });
+      expect(await round()).toBe(start + 1);
+    });
+
+    /** A rating subject with a rating entry of Ahmedov and a classwork comment of his. */
+    async function ratingScene() {
+      const owner = await account();
+      const s = await scene({ teacher: owner.account.id });
+      await t.database.migrator
+        .updateTable('subjects')
+        .set({ rating_exam: true })
+        .where('id', '=', s.subject)
+        .execute();
+      await t.database.migrator
+        .updateTable('subject_quarter_weights')
+        .set({ attendance: 20, classwork: 20, homework: 20, rating_exam: 40 })
+        .where('subject_id', '=', s.subject)
+        .execute();
+      const { classwork } = await entries(s, owner);
+      await as(owner, s.branch, teacherIn(s), async (calls) => {
+        const base = `/api/journal/journals/${s.journal}/rating/${s.q1}`;
+        ok(await calls.put(`${base}/date`, { date: '2026-10-26', version: null }));
+        ok(
+          await calls.post(`${base}/entries`, {
+            studentId: s.ahmedov,
+            entry: { kind: 'score', score: 70 },
+            reason: null,
+            version: null,
+          }),
+        );
+        ok(
+          await calls.put('/api/journal/comments', {
+            on: { target: 'work', lessonId: s.first, workId: classwork, studentId: s.ahmedov },
+            body: 'Neat handwriting',
+            visibility: 'staff',
+            version: null,
+          }),
+        );
+      });
+      return s;
+    }
+
+    it('refuses the rating switch raised on a change back while kept scores exist', async () => {
+      const vice = await account();
+      const s = await ratingScene();
+      await as(vice, s.branch, viceIn(s), async (calls) => {
+        ok(await edit(calls, s, { ...toCommentsOnly, entries: { choice: 'keep', seen: 5 } }));
+        expect(
+          codeOf(
+            await edit(calls, s, { journalType: 'graded', ratingExam: true, switchesFrom: 1 }),
+          ),
+        ).toBe('subject_switch_scores');
+        ok(await edit(calls, s, { journalType: 'graded', ratingExam: false, switchesFrom: 1 }));
+      });
+    });
+
+    it('deletes rating entries and the comments on works with the marks', async () => {
+      const admin = await account();
+      const s = await ratingScene();
+      await as(admin, s.branch, superAdmin, async (calls) => {
+        const asked = await edit(calls, s, toCommentsOnly);
+        expect(detailsOf(asked).map((one) => [one.code, one.count])).toEqual([
+          ['attendance', 2],
+          ['classwork', 2],
+          ['rating', 1],
+        ]);
+        ok(
+          await edit(calls, s, {
+            ...toCommentsOnly,
+            entries: { choice: 'delete', seen: 5, reason: 'Assessed by comments now' },
+          }),
+        );
+      });
+      const rating = await t.database.migrator
+        .selectFrom('journal_rating_entries')
+        .innerJoin(
+          'journal_rating_exams',
+          'journal_rating_exams.id',
+          'journal_rating_entries.rating_exam_id',
+        )
+        .select('journal_rating_entries.id')
+        .where('journal_rating_exams.journal_id', '=', s.journal)
+        .execute();
+      expect(rating).toEqual([]);
+      const lines = await t.database.migrator
+        .selectFrom('journal_rating_history')
+        .select('changed_how')
+        .where('student_id', '=', s.ahmedov)
+        .where('changed_how', '=', 'forced_delete')
+        .execute();
+      expect(lines).toHaveLength(1);
+      expect((await stored(s.subject)).comments.map((one) => one.target)).toEqual(['note']);
+    });
+
+    it('names the switch to comments only in the support view, and lists a lesson held meanwhile after a change back', async () => {
+      const owner = await account();
+      const vice = await account();
+      const s = await scene({ teacher: owner.account.id });
+      await entries(s, owner);
+      await as(vice, s.branch, viceIn(s), async (calls) => {
+        ok(await edit(calls, s, { ...toCommentsOnly, entries: { choice: 'keep', seen: 4 } }));
+        const support = ok(
+          await calls.get(
+            `/api/journal/support?studentId=${s.ahmedov}&journalId=${s.journal}&date=2026-10-12`,
+          ),
+        ) as {
+          lessons: {
+            hiddenByCommentsOnly: { quarter: number } | null;
+            stored: { mark: number | null };
+          }[];
+        };
+        expect(support.lessons.map((one) => [one.stored.mark, one.hiddenByCommentsOnly])).toEqual([
+          [1, { quarter: 1 }],
+        ]);
+        ok(await edit(calls, s, { journalType: 'graded', ratingExam: false, switchesFrom: 1 }));
+      });
+      // The lesson of 19 October, held while the subject was comments only, has nothing entered.
+      await as(owner, s.branch, teacherIn(s), async (calls) => {
+        const reminders = (
+          ok(await calls.get('/api/journal/reminders')) as {
+            reminders: { kind: string; lesson?: { id: string } }[];
+          }
+        ).reminders;
+        expect(
+          reminders.some((one) => one.lesson?.id === s.lessons[1] && one.kind === 'no_attendance'),
+        ).toBe(true);
+      });
+    });
   });
 
   // The database guards (0218): the type checks, the refusal of a person's entry on a

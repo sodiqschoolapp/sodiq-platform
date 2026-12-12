@@ -308,7 +308,7 @@ async function refuseSwitchChange(
   change: {
     readonly typeChanges: boolean;
     readonly ratingChanges: boolean;
-    /** False for a change to or from comments only (task 11.61), which scores never refuse. */
+    /** False for a change to comments only (task 11.61), which scores never refuse. */
     readonly scores: boolean;
   },
 ): Promise<void> {
@@ -576,8 +576,20 @@ export class Subjects {
         const planned = departmentInForce(row, today).move;
         const before = fieldsOf(row);
         const after = recordFields(record);
-        // The assignment the audit entry names: for a move, the Super Admin one.
-        let assignmentId = access.assignmentId;
+        // Task 11.61 (permission review, should-fix 2): a Delete runs with every branch in its
+        // transaction, where the checks of a grade or a department name rows of the branch of the
+        // request; it goes alone, with the change of the journal type only.
+        if (
+          deleting &&
+          (change.kind !== 'none' ||
+            after.departmentId !== before.departmentId ||
+            before.grades.some((grade) => !after.grades.includes(grade)))
+        ) {
+          throw refused('subject_entries_delete_alone');
+        }
+        // The assignment the audit entry names: for a move, the Super Admin one; for a Delete of
+        // entries too (task 11.61, permission review must-fix 1).
+        let assignmentId = (deleting ? superAdminOf(access) : undefined) ?? access.assignmentId;
         let startsOn: string | null = null;
         if (change.kind === 'none') {
           // A start date is sent with a move only (task 3.4c, decision 2); the
@@ -666,9 +678,11 @@ export class Subjects {
         let entries: EntriesDone | null = null;
         if (switchesFrom !== null) {
           await refuseSwitchChange(transaction, id, switchesFrom, {
-            typeChanges,
+            // A change from comments only is free for its type; a rating switch raised with it is
+            // refused while scores exist, as every other change (code review, must-fix 4).
+            typeChanges: typeChanges && !fromCommentsOnly,
             ratingChanges,
-            scores: !toCommentsOnly && !fromCommentsOnly,
+            scores: !toCommentsOnly,
           });
           if (toCommentsOnly) {
             entries = await this.entriesOf(transaction, access, id, switchesFrom, record.entries);
