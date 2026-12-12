@@ -138,12 +138,12 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 
 ## The routes in numbers
 
-- Routes of the application: 606, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
-- Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 566.
+- Routes of the application: 609, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
+- Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 569.
 - Open to integration keys: 108 (tasks 10.10 and 10.11).
-- Routes with a limit inside the route: 187.
-- Routes that take an id: 464, with 975 ids (branch 813, school 107, own 22, none 33).
-- Areas of the permission table: 78.
+- Routes with a limit inside the route: 190.
+- Routes that take an id: 467, with 978 ids (branch 816, school 107, own 22, none 33).
+- Areas of the permission table: 80.
 
 ## Routes without a role
 
@@ -574,6 +574,9 @@ For every route that lets in a role for less than its whole branch, the limit of
 | `POST /api/assistant/proposals/:id/undo` | teacher | own_record | 02, Assistant: "The person sees their own conversations"; Reading and proposing: "A confirmed proposal can be undone" | `src/modules/assistant/assistant-undo.test.ts > answers 404 for an unknown proposal, another person’s and the own one in another branch, with every row unchanged`<br>`src/modules/assistant/assistant-teacher.test.ts > sends an unlock of an own locked lesson at Confirm, and refuses one of another teacher’s lesson; the Teacher’s Undo of it answers, another Teacher’s is 404 (task 11.21)` |
 | `POST /api/assistant/questions` | teacher | branch | 02, Assistant: "with the person's session and chosen role: the same branch, subjects, own classes and own lessons … as the screens" (each read and step meets its own route's limit) | — |
 | `POST /api/audit/entries/:id/show` | principal | narrower | edge/people, audit log: sign-ins and entries of another branch are not the Principal’s | `src/modules/audit/audit-entries.test.ts > answers 404 to an entry the reader may not read, and logs nothing` |
+| `POST /api/classes/transfers` | head_tutor | narrower | 04, Movements: the Head Tutor moves on a transfer date, today or later, to the same grade, at most twice per student in a year, and changes or cancels a Head Tutor move only (task 11.62) | `src/modules/people/head-tutor-transfers.test.ts > refuses the Head Tutor a date that is not a transfer date, a removed one, one of another branch and a past date, writing nothing`<br>`src/modules/people/head-tutor-transfers.test.ts > refuses the Head Tutor a class of another grade, a student with no class and one who left`<br>`src/modules/people/head-tutor-transfers.test.ts > refuses a third move in the year naming both earlier moves, counts no cancelled move and lets a Head Tutor change a move at the limit`<br>`src/modules/people/head-tutor-transfers.test.ts > refuses the Head Tutor the change, the cancel and the undo of a move the Academic Vice Principal made` |
+| `POST /api/classes/transfers/:id/cancel` | head_tutor | narrower | 04, Movements: the Head Tutor moves on a transfer date, today or later, to the same grade, at most twice per student in a year, and changes or cancels a Head Tutor move only (task 11.62) | `src/modules/people/head-tutor-transfers.test.ts > refuses the Head Tutor the change, the cancel and the undo of a move the Academic Vice Principal made` |
+| `POST /api/classes/transfers/:id/change` | head_tutor | narrower | 04, Movements: the Head Tutor moves on a transfer date, today or later, to the same grade, at most twice per student in a year, and changes or cancels a Head Tutor move only (task 11.62) | `src/modules/people/head-tutor-transfers.test.ts > refuses the Head Tutor a date that is not a transfer date, a removed one, one of another branch and a past date, writing nothing`<br>`src/modules/people/head-tutor-transfers.test.ts > refuses the Head Tutor a class of another grade, a student with no class and one who left`<br>`src/modules/people/head-tutor-transfers.test.ts > refuses a third move in the year naming both earlier moves, counts no cancelled move and lets a Head Tutor change a move at the limit`<br>`src/modules/people/head-tutor-transfers.test.ts > refuses the Head Tutor the change, the cancel and the undo of a move the Academic Vice Principal made` |
 | `POST /api/groups/:id/members` | head_teacher | subjects | 05, Group sets, Who: the Head Teacher places, moves, takes out and withdraws in the sets of own subjects (task 11.29, decision 7) | `src/modules/classes/group-sets.test.ts > lets a Head Teacher of English place, withdraw and take out in an English set, and refuses mathematics`<br>`src/modules/classes/group-sets.test.ts > lets a Head Teacher of English read only English sets, and refuses a maths set, its withdraw and take-out` |
 | `POST /api/groups/:id/members` | senior_head_teacher | subjects | 05, Group sets, Who: the Senior Head Teacher, own subjects in every branch | `src/modules/classes/group-sets.test.ts > lets the Senior Head Teacher place in own subjects in another branch, and refuses another subject`<br>`src/modules/classes/group-sets.test.ts > lets the Senior Head Teacher read, place automatically, take out and withdraw in own subjects in another branch, and refuses mathematics there` |
 | `POST /api/groups/:id/members/:memberId/move` | head_teacher | subjects | 05, Group sets, Who: the Head Teacher moves in the sets of own subjects; 02, Integration keys (task 11.30) | `src/modules/people/group-transfers.test.ts > refuses as the record’s group transfer: another subject, a group not of the class, a full group, a past date for a Head Teacher`<br>`src/modules/classes/group-set-keys.test.ts > refuses a Head Teacher of English every route in a mathematics set` |
@@ -908,6 +911,7 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `GET /api/setup/day-templates/:id` | `path:id` | day template | branch | `src/modules/setup/day-templates.test.ts > answer 404 for a template of another branch or an unknown one, and change nothing` |
 | `GET /api/setup/subjects/:id/quarter-weights` | `path:id` | subject | school | `src/modules/setup/subjects.test.ts > of another branch's quarter or year, or an unknown one, are not found; nothing is written` |
 | `GET /api/setup/subjects/:id/quarter-weights` | `query:yearId` | academic year | branch | `src/modules/setup/subjects.test.ts > of another branch's quarter or year, or an unknown one, are not found; nothing is written` |
+| `GET /api/setup/transfer-dates` | `query:academicYearId` | academic year | branch | `src/modules/setup/transfer-dates.test.ts > answers 404 for a year or a date of another branch and an unknown one, writing nothing` |
 | `GET /api/timetable/absences/:id/journals/:journalId/substitutes` | `path:id` | absence | branch | `src/modules/timetable/journal-substitutions.test.ts > answers 404 for another branch's or an unknown absence, journal, teacher and vacancy, and changes nothing` |
 | `GET /api/timetable/absences/:id/journals/:journalId/substitutes` | `path:journalId` | journal | branch | `src/modules/timetable/journal-substitutions.test.ts > answers 404 for another branch's or an unknown absence, journal, teacher and vacancy, and changes nothing` |
 | `GET /api/timetable/absences/:id/lessons` | `path:id` | absence | branch | `src/modules/timetable/absences.test.ts > answers 404 for another branch’s absence, an unknown one and a person not of the branch, and 422 for a vacancy` |
@@ -1472,6 +1476,8 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `POST /api/setup/subscriptions/:id/cancel` | `path:id` | subscription | school | `src/modules/setup/subscriptions.test.ts > answers 404 for an unknown subscription on each route, and writes nothing` |
 | `POST /api/setup/subscriptions/:id/renewed` | `path:id` | subscription | school | `src/modules/setup/subscriptions.test.ts > answers 404 for an unknown subscription on each route, and writes nothing` |
 | `POST /api/setup/subscriptions/:id/restore` | `path:id` | subscription | school | `src/modules/setup/subscriptions.test.ts > answers 404 for an unknown subscription on each route, and writes nothing` |
+| `POST /api/setup/transfer-dates` | `body:academicYearId` | academic year | branch | `src/modules/setup/transfer-dates.test.ts > answers 404 for a year or a date of another branch and an unknown one, writing nothing` |
+| `POST /api/setup/transfer-dates/:id/remove` | `path:id` | transfer date | branch | `src/modules/setup/transfer-dates.test.ts > answers 404 for a year or a date of another branch and an unknown one, writing nothing` |
 | `POST /api/timetable/absences` | `body:staffId` | staff | branch | `src/modules/timetable/absences.test.ts > answers 404 for another branch’s absence, an unknown one and a person not of the branch, and 422 for a vacancy` |
 | `POST /api/timetable/absences/:id/journal-substitute` | `path:id` | absence | branch | `src/modules/timetable/journal-substitutions.test.ts > answers 404 for another branch's or an unknown absence, journal, teacher and vacancy, and changes nothing`<br>`repeat: src/modules/timetable/journal-substitutions.test.ts > keeps a used key to its account, its branch and its role (request keys)` |
 | `POST /api/timetable/absences/:id/journal-substitute` | `body:journalId` | journal | branch | `src/modules/timetable/journal-substitutions.test.ts > answers 404 for another branch's or an unknown absence, journal, teacher and vacancy, and changes nothing`<br>`repeat: src/modules/timetable/journal-substitutions.test.ts > keeps a used key to its account, its branch and its role (request keys)` |
@@ -1877,6 +1883,14 @@ Every area of `PERMISSIONS` (`packages/shared/src/permissions.ts`), the table th
 | head_tutor | yes |  |  |  |  |
 | tutor | yes |  |  |  |  |
 | class_teacher | yes |  |  |  |  |
+
+### `class_transfers`
+
+| Role | view | create | edit | archive | export |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| super_admin |  |  | yes |  |  |
+| academic_vice_principal |  |  | yes |  |  |
+| head_tutor |  |  | yes |  |  |
 
 ### `classes`
 
@@ -2425,6 +2439,14 @@ Every area of `PERMISSIONS` (`packages/shared/src/permissions.ts`), the table th
 | senior_head_teacher | yes |  |  |  | yes |
 | head_teacher | yes |  |  |  | yes |
 | teacher | yes |  |  |  | yes |
+
+### `transfer_dates`
+
+| Role | view | create | edit | archive | export |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| super_admin | yes |  | yes |  |  |
+| academic_vice_principal | yes |  | yes |  |  |
+| head_tutor | yes |  |  |  |  |
 
 ### `tutor_comments`
 
