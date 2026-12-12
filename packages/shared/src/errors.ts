@@ -649,6 +649,20 @@ export const ERROR_CODES = [
   'move_in_past',
   /** The move has begun, or was cancelled or undone: only a scheduled move is changed or cancelled (edge: "It can be changed or cancelled until the date"; task 3.3a). */
   'move_not_scheduled',
+  /** The Head Tutor moves a student only on one of the branch's transfer dates, today or later, that is still a school day (`04`, Movements; edge/students-classes-groups: "Refused: the Head Tutor chooses one of the branch's transfer dates"; task 11.62). */
+  'transfer_date_not_open',
+  /** The student was already moved twice by the Head Tutor in the academic year (`04`, Movements; edge: "Refused, naming the two earlier moves with their dates"; task 11.62). `details` names each move (`recordId`) with its date (`day`). */
+  'head_tutor_moves_used',
+  /** The Head Tutor changes or cancels only a scheduled Head Tutor move (`04`, Movements; task 11.62, decision 8). */
+  'move_not_head_tutors',
+  /** A transfer date on which a Head Tutor move is scheduled is not removed (`03`, Transfer dates; task 11.62). `details` names each move (`recordId`) and its student (`studentId`). */
+  'transfer_date_has_moves',
+  /** A transfer date is today or later (`03`, Transfer dates; task 11.62). */
+  'transfer_date_past',
+  /** A transfer date lies inside its academic year (`03`, Transfer dates; task 11.62). */
+  'transfer_date_outside_year',
+  /** A transfer date is a school day of the year's calendar (`03`, Transfer dates; task 11.62, decision 6). */
+  'transfer_date_not_school_day',
   /** The move cannot be undone: it has not begun, was cancelled or undone, its year is closed, or something cut what it wrote since (a later move, a leaving); a transfer back is made instead (edge: "A transfer was a mistake"; task 3.3a, decision 10). */
   'move_not_undoable',
   /** Another move of the student of the same kind (and subject) is scheduled: it is changed or cancelled first (task 3.3a). */

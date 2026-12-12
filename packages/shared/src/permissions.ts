@@ -286,6 +286,20 @@ function rows(
  *   transfers are `classes` `edit`. A new area for new routes, decided
  *   without the owner on pull request #95 (decision 2, Look first),
  *   confirmed at its review and flagged on issue #42.
+ * - `class_transfers` (`04`, Movements: "class transfers are done by the Academic Vice
+ *   Principal, and by the Head Tutor under the rules below"; `02`, Head Tutor: "Moves students
+ *   between classes of the same grade on the branch's transfer dates, at most twice per student
+ *   in a year"; task 11.62): `edit` (a class transfer, its change and its cancel) for the Super
+ *   Admin, the Academic Vice Principal and the Head Tutor, whose rules (a transfer date, the
+ *   same grade, two moves a year, own Head Tutor moves only) are decided in the route from
+ *   every current assignment. The undo of a move stays `classes` `edit`. A new area for the
+ *   three routes, which were `classes` `edit`; approved by the owner in chat on 12 December
+ *   2026 (build plan 11.62, point 2; plan decision 1, Look first).
+ * - `transfer_dates` (`03`, Transfer dates: "The Academic Vice Principal and the Super Admin
+ *   add and remove them ... The list is shown to the Head Tutor in the move dialog"; task
+ *   11.62): `view` for the Super Admin, the Academic Vice Principal and the Head Tutor, `edit`
+ *   for the first two. A new area for new routes; approved by the owner in chat on 12 December
+ *   2026 (build plan 11.62, point 2; plan decision 2, Look first).
  * - `student_history` (`04`, Profile tabs: History; task 3.3a): the History
  *   tab of a student, for the Super Admin, the Principal, the Academic Vice
  *   Principal, the Tutor (own classes, decided in the route), the Head
@@ -589,6 +603,16 @@ export const PERMISSIONS = freezeTable({
     academic_vice_principal: ['edit'],
     senior_head_teacher: ['edit'],
     head_teacher: ['edit'],
+  }),
+  class_transfers: rows({
+    super_admin: ['edit'],
+    academic_vice_principal: ['edit'],
+    head_tutor: ['edit'],
+  }),
+  transfer_dates: rows({
+    super_admin: ['view', 'edit'],
+    academic_vice_principal: ['view', 'edit'],
+    head_tutor: ['view'],
   }),
   branch_moves: rows({
     super_admin: ['view', 'edit'],

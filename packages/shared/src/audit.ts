@@ -115,6 +115,8 @@ export const AUDIT_ACTION_GROUPS = {
     'day_template_assignment.set',
     'day_template_assignment.end',
     'bell_schedule.save',
+    'transfer_date.add',
+    'transfer_date.remove',
     'settings.edit_days',
     'settings.early_warning',
     'settings.class_daily_lessons',

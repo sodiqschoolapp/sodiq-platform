@@ -1227,6 +1227,24 @@ export {
   type StudentMove,
 } from './moves.js';
 export {
+  CLASS_MOVE_RULES,
+  classMoveRuleSchema,
+  HEAD_TUTOR_MOVES_PER_YEAR,
+  transferDateCreateSchema,
+  transferDateListSchema,
+  transferDateParamsSchema,
+  transferDateQuerySchema,
+  transferDateRemoveSchema,
+  transferDateSchema,
+  type ClassMoveRule,
+  type TransferDate,
+  type TransferDateCreate,
+  type TransferDateList,
+  type TransferDateParams,
+  type TransferDateQuery,
+  type TransferDateRemove,
+} from './transfer-dates.js';
+export {
   BRANCH_MOVE_REASON_MAX_LENGTH,
   BRANCH_MOVE_STATES,
   branchMoveAcceptSchema,
