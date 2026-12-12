@@ -799,7 +799,9 @@ async function subjectQuarter(
   );
   if (journal === undefined) return undefined;
   const switches = switchesIn(journal, quarter.id);
-  if (switches === undefined) return undefined;
+  // Task 11.61: a comments-only quarter has no result and no attendance figure, and its kept
+  // entries are hidden (`edge/journal`, Comments-only journals).
+  if (switches === undefined || switches.commentsOnly) return undefined;
   const reading = await context.readingOf(journal, readingDay(last, context.today));
   return {
     quarter,

@@ -1,3 +1,4 @@
+import { commentShown } from './comments-only.js';
 import type {
   CommentResolution,
   CommentVisibility,
@@ -148,6 +149,8 @@ export async function gridComments(
           : where('rating_exam_id', '=', input.ratingExamId);
       return where.or([lessons, rating]);
     })
+    // Task 11.61: a comment beside a kept, hidden entry of a comments-only journal is hidden.
+    .where(commentShown('journal_comments'))
     .orderBy('student_id')
     .orderBy('id')
     .execute();

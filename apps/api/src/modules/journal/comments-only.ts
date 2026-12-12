@@ -28,3 +28,20 @@ export async function commentsOnlyLessons(
   `.execute(transaction);
   return new Set(rows.map((row) => row.id));
 }
+
+/**
+ * Task 11.61: whether a journal comment (alias `alias`) is shown: a note always; a comment on a
+ * mark, a work or a score of a comments-only lesson, or on a rating entry of a comments-only
+ * quarter, stands beside a kept entry that is hidden, so it is hidden with it.
+ */
+export function commentShown(alias = 'm'): RawBuilder<boolean> {
+  const ref = (column: string) => sql.ref(`${alias}.${column}`);
+  return sql<boolean>`(
+    ${ref('target')} = 'note'
+    or (${ref('lesson_id')} is not null and not lesson_id_comments_only(${ref('lesson_id')}))
+    or (${ref('rating_exam_id')} is not null and not exists (
+      select 1 from journal_rating_exams cx join journals cj on cj.id = cx.journal_id
+      where cx.id = ${ref('rating_exam_id')} and quarter_comments_only(cj.subject_id, cx.quarter_id)
+    ))
+  )`;
+}

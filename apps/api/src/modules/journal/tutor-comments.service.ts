@@ -1,3 +1,4 @@
+import { commentShown } from './comments-only.js';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   PERMISSIONS,
@@ -211,7 +212,8 @@ export class TutorCommentsService {
             and not exists (
               select 1 from journal_comment_resolutions r
               where r.comment_id = m.id and r.comment_version = m.version
-            )`
+            )
+            and ${commentShown('m')}`
         : sql`and m.id = ${which.commentId}::uuid`;
     const rows = await sql<TutorLineRow>`
       select ${COMMENT_LINE_SELECT},
