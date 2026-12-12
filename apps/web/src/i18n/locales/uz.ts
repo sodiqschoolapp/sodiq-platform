@@ -850,6 +850,12 @@ export const uz: Texts<'one' | 'other'> = {
       'Bu sanalar bilan qoʻlda belgilangan reyting imtihoni sanasi oʻz choragidan tashqarida qoladi. Avval jurnalda imtihon sanasini oʻzgartiring.',
     subject_switches_from:
       'Oʻzgarish qaysi chorakdan kuchga kirishini tanlang. U faqat jurnal turi yoki reyting imtihoni oʻzgarganda tanlanadi.',
+    subject_comments_only_entries:
+      'Oʻzgarish tegadigan choraklarda yozuvlar bor. Ularni saqlash yoki oʻchirishni tanlang.',
+    subject_entries_delete_super_admin: 'Yozuvlarni faqat Super Admin oʻchira oladi.',
+    subject_entries_unexpected:
+      'Saqlash yoki oʻchirish faqat «Faqat izohlar»ga oʻtishda tanlanadi.',
+    journal_comments_only: 'Bu jurnalda faqat izohlar: davomat va baholar yoʻq.',
     subject_switch_scores:
       'Boshlangan chorakda bu fan boʻyicha ballar bor. Oʻzgarishni keyingi chorakdan qiling.',
     subject_switch_exams:
@@ -6197,6 +6203,7 @@ export const uz: Texts<'one' | 'other'> = {
         rating_entry: 'Reyting imtihoni yozuvi',
         comment: 'Jurnaldagi izoh',
         comment_resolve: 'Tyutor uchun izoh hal qilindi',
+        entries_delete: '«Faqat izohlar»ga oʻtishda yozuvlar oʻchirildi',
         unlock_request: 'Ochish soʻraldi',
         unlock_decide: 'Ochish soʻrovi boʻyicha qaror',
         unlock_withdraw: 'Ochish soʻrovi qaytarib olindi',

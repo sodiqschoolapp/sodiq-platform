@@ -836,6 +836,11 @@ export const en = {
       'These dates would leave a rating exam date set by hand outside its quarter. Change the exam date in the journal first.',
     subject_switches_from:
       'Choose the quarter the change takes effect from. It is chosen only when the journal type or the rating exam changes.',
+    subject_comments_only_entries:
+      'The quarters this change reaches already hold entries. Choose whether to keep or delete them.',
+    subject_entries_delete_super_admin: 'Only the Super Admin can delete the entries.',
+    subject_entries_unexpected: 'Keep or Delete goes only with a change to comments only.',
+    journal_comments_only: 'This journal holds comments only: no attendance and no marks.',
     subject_switch_scores:
       'A quarter that has started already holds scores of this subject. Make the change from the next quarter.',
     subject_switch_exams:
@@ -6143,6 +6148,7 @@ export const en = {
         rating_entry: 'Rating exam entry',
         comment: 'Journal comment',
         comment_resolve: 'Comment for the tutor resolved',
+        entries_delete: 'Entries deleted on a change to comments only',
         unlock_request: 'Unlock requested',
         unlock_decide: 'Unlock request decided',
         unlock_withdraw: 'Unlock request withdrawn',

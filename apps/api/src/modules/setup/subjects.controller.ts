@@ -19,6 +19,7 @@ import {
   subjectQuarterParamsSchema,
   subjectQuarterWeightsQuerySchema,
   subjectQuarterWeightsSchema,
+  subjectEditSchema,
   subjectRecordSchema,
   subjectCodesSchema,
   subjectSchema,
@@ -32,6 +33,7 @@ import {
   type SubjectQuarterParams,
   type SubjectQuarterWeights,
   type SubjectQuarterWeightsQuery,
+  type SubjectEdit,
   type SubjectRecord,
   type SubjectCodes,
 } from '@sodiq/shared';
@@ -159,7 +161,7 @@ export class SubjectsController {
   edit(
     @CurrentAccess() access: Access,
     @ValidParams(setupIdParamsSchema) params: SetupIdParams,
-    @ValidBody(subjectRecordSchema) record: SubjectRecord,
+    @ValidBody(subjectEditSchema) record: SubjectEdit,
     @RequestId() requestId: string,
   ): Promise<Subject> {
     return this.subjects.edit(access, params.id, record, requestId);
