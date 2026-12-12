@@ -34,8 +34,11 @@ export const subjectColourSchema = z.enum(SUBJECT_COLOURS);
 
 export type SubjectColour = z.infer<typeof subjectColourSchema>;
 
-/** `05`: "journal type (graded or attendance only)"; chosen when the subject is created (answer 5). */
-export const JOURNAL_TYPES = ['graded', 'attendance_only'] as const;
+/**
+ * `05`: "journal type (graded, attendance only or comments only)"; chosen when the subject is
+ * created (answer 5). Comments only since task 11.61 (owner, 12 December 2026).
+ */
+export const JOURNAL_TYPES = ['graded', 'attendance_only', 'comments_only'] as const;
 
 export const journalTypeSchema = z.enum(JOURNAL_TYPES);
 
@@ -136,8 +139,7 @@ const subjectFieldsSchema = z.object({
  * subject has no rating exam (`edge/calculation`: "no weights, no result").
  * There is no daily distribution (task 11.17; `07`, Calculation rules, rule 3).
  */
-export const subjectRecordSchema = subjectFieldsSchema
-  .extend({
+const subjectRecordFieldsSchema = subjectFieldsSchema.extend({
     /**
      * The start date of a department move of the subject (`edge/people-roles-accounts`,
      * row 15; task 3.4c, decision 2): sent with a move only, today or later in
@@ -151,18 +153,64 @@ export const subjectRecordSchema = subjectFieldsSchema
      * quarter"). Sent with a change of the switches only.
      */
     switchesFrom: z.int().min(1).max(4).nullable().optional(),
-  })
-  .superRefine((subject, context) => {
-    if (subject.journalType === 'attendance_only' && subject.ratingExam) {
-      context.addIssue({
-        code: 'custom',
-        path: ['ratingExam'],
-        message: 'An attendance-only subject has no rating exam.',
-      });
-    }
-  });
+});
+
+/** `edge/calculation`, `edge/journal`: only a graded subject has a rating exam. */
+const ratingNeedsGraded = (
+  subject: { readonly journalType: JournalType; readonly ratingExam: boolean },
+  context: z.core.$RefinementCtx,
+): void => {
+  if (subject.journalType !== 'graded' && subject.ratingExam) {
+    context.addIssue({
+      code: 'custom',
+      path: ['ratingExam'],
+      message: 'Only a graded subject has a rating exam.',
+    });
+  }
+};
+
+export const subjectRecordSchema = subjectRecordFieldsSchema.superRefine(ratingNeedsGraded);
 
 export type SubjectRecord = z.infer<typeof subjectRecordSchema>;
+
+/** Task 11.61: the longest reason of a Delete of entries (a forced delete, `forced_deletes`). */
+export const ENTRIES_DELETE_REASON_MAX_LENGTH = 500;
+
+/**
+ * Task 11.61 (`edge/journal`, Comments-only journals): the choice made for the entries of the
+ * quarters a change to comments only reaches. `seen` is the number of entries shown to the
+ * person; a different number now answers the counts again (decision 7). Delete is the Super
+ * Admin's only and needs a reason; Keep takes none.
+ */
+export const subjectEntriesChoiceSchema = z.discriminatedUnion('choice', [
+  z.strictObject({ choice: z.literal('keep'), seen: z.int().min(0) }),
+  z.strictObject({
+    choice: z.literal('delete'),
+    seen: z.int().min(0),
+    reason: z.string().trim().min(1).max(ENTRIES_DELETE_REASON_MAX_LENGTH),
+  }),
+]);
+
+export type SubjectEntriesChoice = z.infer<typeof subjectEntriesChoiceSchema>;
+
+/** The edit of a subject: its record and, for a change to comments only, the entries' choice. */
+export const subjectEditSchema = subjectRecordFieldsSchema
+  .extend({ entries: subjectEntriesChoiceSchema.optional() })
+  .superRefine(ratingNeedsGraded);
+
+export type SubjectEdit = z.infer<typeof subjectEditSchema>;
+
+/** The kinds of entries counted (decision 6). */
+export const SUBJECT_ENTRY_KINDS = ['attendance', 'classwork', 'homework', 'rating'] as const;
+
+/** The details of 409 `subject_comments_only_entries`: the entries per quarter and kind. */
+export const subjectEntriesCountSchema = z.object({
+  quarter: z.int().min(1).max(4),
+  kind: z.enum(SUBJECT_ENTRY_KINDS),
+  entries: z.int().min(1),
+});
+
+export type SubjectEntriesCount = z.infer<typeof subjectEntriesCountSchema>;
 
 /** A subject as the routes answer it, with the weights of the branch of the request. */
 export const subjectSchema = subjectFieldsSchema.extend({

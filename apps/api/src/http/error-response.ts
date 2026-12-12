@@ -551,6 +551,11 @@ const MESSAGE: Record<ErrorCode, string> = {
   subject_switches_from:
     'A change of the switches names the quarter it takes effect from, and only such a change names one.',
   subject_switch_scores: 'A started quarter the change reaches holds scores of the subject.',
+  subject_comments_only_entries:
+    'The quarters the change to comments only reaches hold entries: choose Keep or Delete.',
+  subject_entries_delete_super_admin: 'Only the Super Admin deletes the entries.',
+  subject_entries_unexpected: 'A choice for entries goes with a change to comments only only.',
+  journal_comments_only: 'The journal of this lesson holds comments only.',
   subject_switch_exams: 'A standing rating exam links journals in a quarter the change reaches.',
   rating_exam_off: 'The subject has no rating exam in that quarter.',
   rating_exam_scope: 'The reader may not do this on the rating exam.',

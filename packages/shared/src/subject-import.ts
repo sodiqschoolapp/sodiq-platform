@@ -108,7 +108,11 @@ export const SUBJECT_IMPORT_WORDS: Readonly<Record<Language, SubjectImportWords>
       pink: 'Pushti',
       brown: 'Jigarrang',
     },
-    journalTypes: { graded: 'Baholanadi', attendance_only: 'Faqat davomat' },
+    journalTypes: {
+      graded: 'Baholanadi',
+      attendance_only: 'Faqat davomat',
+      comments_only: 'Faqat izohlar',
+    },
     answers: { yes: 'Ha', no: 'Yoʻq' },
   },
   ru: {
@@ -143,7 +147,11 @@ export const SUBJECT_IMPORT_WORDS: Readonly<Record<Language, SubjectImportWords>
       pink: 'Розовый',
       brown: 'Коричневый',
     },
-    journalTypes: { graded: 'С оценками', attendance_only: 'Только посещаемость' },
+    journalTypes: {
+      graded: 'С оценками',
+      attendance_only: 'Только посещаемость',
+      comments_only: 'Только комментарии',
+    },
     answers: { yes: 'Да', no: 'Нет' },
   },
   en: {
@@ -178,7 +186,11 @@ export const SUBJECT_IMPORT_WORDS: Readonly<Record<Language, SubjectImportWords>
       pink: 'Pink',
       brown: 'Brown',
     },
-    journalTypes: { graded: 'Graded', attendance_only: 'Attendance only' },
+    journalTypes: {
+      graded: 'Graded',
+      attendance_only: 'Attendance only',
+      comments_only: 'Comments only',
+    },
     answers: { yes: 'Yes', no: 'No' },
   },
 };

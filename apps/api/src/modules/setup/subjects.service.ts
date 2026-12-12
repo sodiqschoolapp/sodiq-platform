@@ -15,6 +15,9 @@ import type {
   SubjectList,
   SubjectCodes,
   SubjectQuarterWeights,
+  SubjectEdit,
+  SubjectEntriesChoice,
+  SubjectEntriesCount,
   SubjectRecord,
 } from '@sodiq/shared';
 import { gradeRanges, schoolDateOf } from '@sodiq/shared';
@@ -25,6 +28,7 @@ import { ApiException } from '../../http/api-exception.js';
 import type { XlsxFile } from '../../http/xlsx.js';
 import type { Access } from '../access/permission.guard.js';
 import { Audit } from '../audit/audit.service.js';
+import type { JsonValue } from '../../database/types.generated.js';
 import {
   exportList,
   joined,
@@ -58,6 +62,14 @@ import {
 import { weightsNoticeAccounts } from '../results/weights-notice.js';
 import { lockOpenQuarter } from './closed-quarters.js';
 import { switchKey, switchesOf, type QuarterSwitches } from './subject-switches.js';
+import {
+  commentsOnlyCounts,
+  commentsOnlyRows,
+  countsOf,
+  deleteCommentsOnlyRows,
+  totalOf,
+  type BranchDeleted,
+} from './comments-only-entries.js';
 import { quarterWeightsFit } from './subject-weights.js';
 import { changesOf, notFound, refusingConstraints, refusingDuplicates } from './setup-refusals.js';
 
@@ -293,7 +305,12 @@ async function refuseSwitchChange(
   transaction: Transaction,
   subjectId: string,
   switchesFrom: number,
-  change: { readonly typeChanges: boolean; readonly ratingChanges: boolean },
+  change: {
+    readonly typeChanges: boolean;
+    readonly ratingChanges: boolean;
+    /** False for a change to or from comments only (task 11.61), which scores never refuse. */
+    readonly scores: boolean;
+  },
 ): Promise<void> {
   const moment = await transactionMoment(transaction);
   const { rows } = await sql<{ scores: number; exams: number }>`
@@ -303,7 +320,7 @@ async function refuseSwitchChange(
     )
   `.execute(transaction);
   const found = rows[0] ?? { scores: 0, exams: 0 };
-  if (found.scores > 0) {
+  if (change.scores && found.scores > 0) {
     throw new ApiException('subject_switch_scores', 409, undefined, [
       {
         path: 'switchesFrom',
@@ -323,6 +340,56 @@ async function refuseSwitchChange(
       },
     ]);
   }
+}
+
+/** What a change to comments only did with the entries it reached (task 11.61). */
+interface EntriesDone {
+  readonly choice: 'keep' | 'delete';
+  readonly counts: SubjectEntriesCount[];
+  readonly reason: string | null;
+  readonly deleted: readonly BranchDeleted[];
+}
+
+/** The subject's entry of the audit log names the choice and the counts (task 11.61). */
+function withEntries(
+  rounds: { details?: Record<string, { from: number; to: number } | number> },
+  entries: EntriesDone | null,
+): { details?: JsonValue } {
+  if (entries === null || entries.counts.length === 0) return rounds;
+  return {
+    details: {
+      ...rounds.details,
+      commentsOnly: {
+        choice: entries.choice,
+        counts: entries.counts.map((one) => ({ ...one })),
+        ...(entries.reason === null ? {} : { reason: entries.reason }),
+      },
+    },
+  };
+}
+
+/**
+ * The journal type of the subject's newest switch before its newest change to comments only
+ * (task 11.61, decision 8), or `null` when it has none.
+ */
+async function typeBeforeCommentsOnly(
+  transaction: Transaction,
+  subjectId: string,
+): Promise<string | null> {
+  const { rows } = await sql<{ journal_type: string }>`
+    select s.journal_type from subject_switches s
+    where s.subject_id = ${subjectId}::uuid
+      and s.journal_type <> 'comments_only'
+      and (s.changed_at, s.id) < (
+        select c.changed_at, c.id from subject_switches c
+        where c.subject_id = ${subjectId}::uuid and c.journal_type = 'comments_only'
+        order by c.changed_at desc, c.id desc
+        limit 1
+      )
+    order by s.changed_at desc, s.id desc
+    limit 1
+  `.execute(transaction);
+  return rows[0]?.journal_type ?? null;
 }
 
 /**
@@ -450,10 +517,18 @@ export class Subjects {
   /**
    * Changes the school-wide fields. There is no daily distribution (task 11.17).
    */
-  edit(access: Access, id: string, record: SubjectRecord, requestId: string): Promise<Subject> {
+  async edit(access: Access, id: string, record: SubjectEdit, requestId: string): Promise<Subject> {
     const branchId = branchOf(access);
+    // Task 11.61 (`edge/journal`, Comments-only journals): Delete is the Super Admin's only,
+    // decided from every current assignment, and removes entries in every branch, so its
+    // transaction holds every branch (as the Super Admin's school-wide work of the families).
+    const deleting = record.entries?.choice === 'delete';
+    if (deleting && superAdminOf(access) === undefined) {
+      throw new ApiException('subject_entries_delete_super_admin', 403);
+    }
+    const branchIds = deleting ? await this.everyBranch() : access.branchIds;
     return this.refusing(() =>
-      this.transactions.run(access.branchIds, async (transaction) => {
+      this.transactions.run(branchIds, async (transaction) => {
         // Task 3.4c, decision 6: a move takes the lock of department moves
         // before any row lock, decided from the department read without one;
         // the locked read must agree on what the edit asks of the department
@@ -554,9 +629,15 @@ export class Subjects {
           await refuseGroupsOfSubject(transaction, id, after.grades);
         }
         // Decision 14: a subject that becomes graded again starts a new round;
-        // the weights of every branch from before no longer count.
+        // the weights of every branch from before no longer count. Task 11.61,
+        // decision 8 (Look first): back from comments only, the round is kept when
+        // the subject was graded just before it became comments only ("back as
+        // they were"), and a new one starts when it was attendance only.
         const round =
-          before.journalType === 'attendance_only' && after.journalType === 'graded'
+          after.journalType === 'graded' &&
+          before.journalType !== 'graded' &&
+          (before.journalType === 'attendance_only' ||
+            (await typeBeforeCommentsOnly(transaction, id)) !== 'graded')
             ? row.weights_round + 1
             : row.weights_round;
         // Decision 19: a change of the rating switch starts a new rating round;
@@ -574,11 +655,24 @@ export class Subjects {
         if ((typeChanges || ratingChanges) !== (switchesFrom !== null)) {
           throw refused('subject_switches_from');
         }
+        // Task 11.61: a change to comments only takes Keep or Delete for the entries
+        // it reaches; a change from comments only is free (`edge/journal`). Only
+        // those two are let past the scores refusal; the linked exam still refuses.
+        const toCommentsOnly = typeChanges && after.journalType === 'comments_only';
+        const fromCommentsOnly = typeChanges && before.journalType === 'comments_only';
+        if (record.entries !== undefined && !toCommentsOnly) {
+          throw new ApiException('subject_entries_unexpected', 400);
+        }
+        let entries: EntriesDone | null = null;
         if (switchesFrom !== null) {
           await refuseSwitchChange(transaction, id, switchesFrom, {
             typeChanges,
             ratingChanges,
+            scores: !toCommentsOnly && !fromCommentsOnly,
           });
+          if (toCommentsOnly) {
+            entries = await this.entriesOf(transaction, access, id, switchesFrom, record.entries);
+          }
         }
         const changes = changesOf({ ...before }, { ...after });
         if (changes !== null || change.kind !== 'none') {
@@ -617,13 +711,81 @@ export class Subjects {
               ...(change.kind === 'cancel' ? { departmentMoveCancelled: true } : {}),
             },
             // A new round: the weights of every branch from before no longer count.
-            ...roundDetails(row, round, ratingRound, switchesFrom),
+            ...withEntries(roundDetails(row, round, ratingRound, switchesFrom), entries),
             requestId,
           });
+          // Task 11.61: each branch's entries removed, counted, in that branch's log.
+          for (const one of entries?.deleted ?? []) {
+            await this.audit.record(transaction, {
+              branchId: one.branchId,
+              actorId: access.accountId,
+              assignmentId,
+              action: 'journal.entries_delete',
+              record: { type: 'subject', id },
+              newValue: {},
+              details: { counts: one.counts, stores: one.stores, switchesFrom },
+              requestId,
+            });
+          }
         }
         return this.readSubject(transaction, branchId, id);
       }),
     );
+  }
+
+  /** Every branch of the school, for the Super Admin's Delete of entries (task 11.61). */
+  private everyBranch(): Promise<readonly string[]> {
+    return this.transactions.run([], async (transaction) =>
+      (await transaction.selectFrom('branches').select('id').orderBy('id').execute()).map(
+        (row) => row.id,
+      ),
+    );
+  }
+
+  /**
+   * Task 11.61 (`edge/journal`, Comments-only journals): the entries a change to comments only
+   * reaches, in every branch. None: nothing to choose. Otherwise the choice must name the
+   * number shown (`seen`, decision 7), else 409 `subject_comments_only_entries` with the counts
+   * per quarter and kind and whether the reader may Delete. Keep writes nothing; Delete (the
+   * Super Admin's, checked by `edit` before its transaction) removes the rows counted, read
+   * once in a statement after the subject's lock, into stores with the reason.
+   */
+  private async entriesOf(
+    transaction: Transaction,
+    access: Access,
+    subjectId: string,
+    switchesFrom: number,
+    choice: SubjectEntriesChoice | undefined,
+  ): Promise<EntriesDone | null> {
+    const rows =
+      choice?.choice === 'delete'
+        ? await commentsOnlyRows(transaction, subjectId, switchesFrom)
+        : null;
+    const counts =
+      rows === null ? await commentsOnlyCounts(transaction, subjectId, switchesFrom) : countsOf(rows);
+    const total = totalOf(counts);
+    if (total === 0) return null;
+    if (choice === undefined || choice.seen !== total) {
+      const mayDelete = superAdminOf(access) !== undefined;
+      throw new ApiException(
+        'subject_comments_only_entries',
+        409,
+        undefined,
+        counts.map((one) => ({
+          path: 'entries',
+          code: one.kind,
+          message: 'Entries of the quarter the change reaches.',
+          quarter: one.quarter,
+          count: one.entries,
+          mayDelete,
+        })),
+      );
+    }
+    if (choice.choice === 'keep' || rows === null) {
+      return { choice: 'keep', counts, reason: null, deleted: [] };
+    }
+    const deleted = await deleteCommentsOnlyRows(transaction, rows, access.accountId, choice.reason);
+    return { choice: 'delete', counts, reason: choice.reason, deleted };
   }
 
   /** At the moment of the clock. An archived subject stays as it is. */

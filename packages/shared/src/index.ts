@@ -560,6 +560,11 @@ export {
   subjectQuarterWeightsQuerySchema,
   subjectQuarterWeightsSchema,
   subjectRecordSchema,
+  subjectEditSchema,
+  subjectEntriesChoiceSchema,
+  subjectEntriesCountSchema,
+  SUBJECT_ENTRY_KINDS,
+  ENTRIES_DELETE_REASON_MAX_LENGTH,
   subjectSchema,
   WEIGHT_MAX,
   WEIGHT_MIN,
@@ -576,6 +581,9 @@ export {
   type SubjectQuarterWeights,
   type SubjectQuarterWeightsQuery,
   type SubjectRecord,
+  type SubjectEdit,
+  type SubjectEntriesChoice,
+  type SubjectEntriesCount,
 } from './subjects.js';
 export {
   DEMO_CLOCK_MAX_JUMP_DAYS,

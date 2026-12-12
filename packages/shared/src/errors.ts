@@ -1214,6 +1214,14 @@ export const ERROR_CODES = [
   'subject_switches_from',
   /** A started quarter the change reaches holds scores of the subject; the detail counts them, in every branch (edge/calculation: "In a started quarter the change is refused while scores exist"; task 8.2). */
   'subject_switch_scores',
+  /** A change to comments only reaches entries and names no choice, or another number than now (task 11.61); the details count them per quarter and kind. */
+  'subject_comments_only_entries',
+  /** Delete of the entries of a change to comments only is the Super Admin's only (task 11.61). */
+  'subject_entries_delete_super_admin',
+  /** A choice for entries is sent with a change to comments only only (task 11.61). */
+  'subject_entries_unexpected',
+  /** An entry (a mark, a work, a score, a rating entry, a comment on one) on a lesson or quarter whose journal is comments only (task 11.61, 0218). */
+  'journal_comments_only',
   /** A standing rating exam links journals of the subject in a quarter the change reaches; the detail counts the quarters (task 8.2, review should-fix 1). */
   'subject_switch_exams',
   /** The subject has no rating exam in that quarter (07: "only in rating subjects"; task 8.2). */
@@ -1669,6 +1677,10 @@ export const errorDetailSchema = z.object({
     .optional(),
   /** The numbers a "not held" mark takes out of the averages, on a `not_held_confirm` (task 8.1). */
   count: z.int().min(0).optional(),
+  /** The quarter number of a count, on a `subject_comments_only_entries` (task 11.61). */
+  quarter: z.int().min(1).max(4).optional(),
+  /** Whether the reader may choose Delete, on a `subject_comments_only_entries` (task 11.61). */
+  mayDelete: z.boolean().optional(),
   /** The stored entry, on a `rating_exam_stale` (task 8.2): its value (`null` when cleared) and version. `recordId` is the student. */
   storedRating: z
     .object({
