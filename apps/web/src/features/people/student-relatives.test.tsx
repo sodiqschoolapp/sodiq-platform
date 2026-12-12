@@ -35,6 +35,7 @@ const OTKIR: StudentListItem = {
   grade: 7,
   startsOn: '2026-09-02',
   photoId: null,
+  schoolAccommodation: false,
   consentMissing: null,
   status: 'active',
   planned: null,

@@ -48,6 +48,26 @@ Staff, vacancies and working hours, students, relatives and parents, Head Teache
 - A Tutor exports the students of their own class only, never the students they only teach.
 - A Tutor whose class has no students yet sees "No students in your class yet".
 
+## School accommodation
+
+<!-- Sources: spec 04 (Student record: Personal; Filters; Excel import), edge/people-roles-accounts (Personal data: the Basic group); docs/spec-changes.md, 12 December 2026; task 11.60, plan of pull request #475 -->
+
+**What it is.** Each student record says whether the student stays in the school's accommodation: yes or no.
+
+**How to use it.**
+
+1. On the student form, tick **Stays in school accommodation** for a student who stays. The box starts unticked: no.
+2. The profile's Overview shows **School accommodation: Yes** or **No**.
+3. On **People → Students**, the filter **School accommodation** shows the students who stay (Yes) or those who do not (No).
+4. In the Excel import, the column **School accommodation** takes yes or no in Uzbek, Russian or English (Ha, Да, Yes; Yoʻq, Нет, No). An empty cell means no; any other word is a problem of its row, and nothing is saved until it is fixed.
+
+**Rules.**
+
+- Every student starts as "no", including every student added before this field existed.
+- It is one of the Basic fields: every staff member who may see a student sees it, and it is in every export of the student list.
+- Every change of it is in the audit log.
+- An import file made from an older template is refused; download the template again.
+
 ## Comments and notes on a student
 
 <!-- Sources: spec 04 (Comments tab and the Student comments page; Notes on a student), spec 02 (Principal, Academic Vice Principal, Head Tutor, Tutor), spec 10 (Grades; The parents' digest); docs/spec-changes.md, 6 December 2026; task 11.53 -->

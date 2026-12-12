@@ -337,6 +337,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'features/people/student-form.tsx#field:people.students.sex': "The student's sex.",
   'features/people/student-form.tsx#field:people.students.startsOn':
     "The student's first day at school.",
+  'features/people/student-form.tsx#field:people.students.staysInAccommodation':
+    'Whether the student stays in the school accommodation; unticked (no) by default.',
   'features/people/student-form.tsx#field:people.students.uid':
     "The student's UID: letters, digits or both, up to 20 characters; a UID is never given twice.",
   'features/people/student-import-page.tsx#button:people.import.confirm':

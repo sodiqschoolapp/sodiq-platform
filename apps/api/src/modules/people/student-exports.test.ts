@@ -603,6 +603,41 @@ describe('the student export, the consent list and the "No class" counter', () =
       }
     });
 
+    // Task 11.60: Basic (edge/people-roles-accounts L49), so every exporter of the
+    // branch writes it (L50), "Yes" or "No" in the language of the file, never empty.
+    it('writes school accommodation as Yes or No for every exporter of the Basic group', async () => {
+      await speak('en');
+      const staying = await create({ schoolAccommodation: true });
+      const home = await create();
+      for (const cookie of [
+        t.admin,
+        t.vicePrincipal,
+        headTutor,
+        t.principal,
+        headTeacher,
+        seniorHeadTeacher,
+      ]) {
+        const file = await fileOf(
+          await exportOf(send([staying.id, home.id], ['uid', 'schoolAccommodation']), cookie),
+        );
+        expect(file.columns).toBe('uid,schoolAccommodation');
+        expect(file.sheet.headings).toEqual(['UID', 'School accommodation']);
+        expect(file.sheet.rows).toEqual([
+          [staying.uid, 'Yes'],
+          [home.uid, 'No'],
+        ]);
+      }
+      await speak('uz');
+      const file = await fileOf(
+        await exportOf(send([staying.id, home.id], ['uid', 'schoolAccommodation']), t.admin),
+      );
+      expect(file.sheet.rows).toEqual([
+        [staying.uid, 'Ha'],
+        [home.uid, 'Yoʻq'],
+      ]);
+      await speak('en');
+    });
+
     it('is refused to every role without the export, with nothing logged', async () => {
       const student = await create();
       const before = await snapshot();

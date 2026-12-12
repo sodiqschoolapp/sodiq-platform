@@ -96,6 +96,8 @@ export type StudentField =
   | 'region'
   | 'previousSchool'
   | 'diagnosticScore'
+  // Task 11.60: a checkbox, unticked by default.
+  | 'schoolAccommodation'
   | 'scholarshipType'
   | 'scholarshipCoverage'
   | 'scholarshipAmount'
@@ -385,6 +387,7 @@ export function StudentForm({
         student?.diagnosticScore === null || student?.diagnosticScore === undefined
           ? ''
           : String(student.diagnosticScore),
+      schoolAccommodation: student?.schoolAccommodation === true ? CHECKED : '',
       scholarshipType: student?.financial?.scholarship.type ?? 'none',
       scholarshipCoverage: student?.financial?.scholarship.coverage ?? '',
       scholarshipAmount:
@@ -426,6 +429,8 @@ export function StudentForm({
         region: orNull(typed.region),
         previousSchool: typed.previousSchool,
         diagnosticScore: numberOrNull(typed.diagnosticScore),
+        // A yes/no is always answered: no asterisk (decision 2 of the plan).
+        schoolAccommodation: typed.schoolAccommodation === CHECKED,
         scholarship: {
           type: typed.scholarshipType,
           coverage: typed.scholarshipType === 'none' ? null : orNull(typed.scholarshipCoverage),
@@ -760,6 +765,10 @@ export function StudentForm({
           {...bind('previousSchool')}
         />
         <NumberField label={t('people.students.diagnosticScore')} {...bind('diagnosticScore')} />
+        <CheckboxField
+          label={t('people.students.staysInAccommodation')}
+          {...bind('schoolAccommodation')}
+        />
         <Field
           label={t('people.students.contractNumber')}
           autoComplete="off"

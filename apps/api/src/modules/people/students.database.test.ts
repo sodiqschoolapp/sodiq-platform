@@ -188,6 +188,41 @@ describe('student records in the database', () => {
     await database.destroy();
   });
 
+  // Task 11.60 (`04`, Personal: "off, meaning no, by default"; 0217).
+  describe('school accommodation', () => {
+    it('is "no" for a student written without it, and the application may turn it on and off', async () => {
+      const id = await createStudent({ branch: north, uid: '2607801' });
+      const read = () =>
+        database.migrator
+          .selectFrom('students')
+          .select('school_accommodation')
+          .where('id', '=', id)
+          .executeTakeFirstOrThrow();
+      expect(await read()).toEqual({ school_accommodation: false });
+      for (const value of [true, false]) {
+        await inBranch(north, (transaction) =>
+          transaction
+            .updateTable('students')
+            .set({ school_accommodation: value })
+            .where('id', '=', id)
+            .execute(),
+        );
+        expect(await read()).toEqual({ school_accommodation: value });
+      }
+    });
+
+    it('refuses an empty value', async () => {
+      const id = await createStudent({ branch: north, uid: '2607802' });
+      await expect(
+        database.migrator
+          .updateTable('students')
+          .set({ school_accommodation: sql<boolean>`null` })
+          .where('id', '=', id)
+          .execute(),
+      ).rejects.toMatchObject({ code: '23502' });
+    });
+  });
+
   describe('the UID (the done-when of task 2.4)', () => {
     it.each(['active', 'inactive', 'graduated'])(
       'refuses a UID held by a student who is %s, in the same branch and in another',

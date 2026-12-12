@@ -1,5 +1,6 @@
 import {
   apiErrorSchema,
+  auditPageSchema,
   studentCheckResultSchema,
   studentDetailSchema,
   studentIdentitySchema,
@@ -990,6 +991,8 @@ describe('student records', () => {
           grade: 7,
           startsOn: '2026-09-02',
           photoId: null,
+          // Task 11.60: Basic, for every viewer.
+          schoolAccommodation: false,
           // The consent is with the Financial readers (task 2.4b-2).
           // Task 3.6a (L59): the Head Tutor reads Financial.
           consentMissing: [t.admin, t.principal, t.vicePrincipal, headTutor].includes(cookie)
@@ -1128,6 +1131,109 @@ describe('student records', () => {
         );
       }
       expect(await snapshot()).toEqual(before);
+    });
+  });
+
+  // Task 11.60: `04` (Personal: "off, meaning no, by default"); edge/people-roles-accounts
+  // L49 (Basic: "name, class, photo, UID, school accommodation"); plan decision 1.
+  describe('school accommodation', () => {
+    const stored = async (id: string) =>
+      (
+        await t.database.migrator
+          .selectFrom('students')
+          .select('school_accommodation')
+          .where('id', '=', id)
+          .executeTakeFirstOrThrow()
+      ).school_accommodation;
+
+    it('stores "no" for a create without it, and "yes" when sent, in the audit entry of the create', async () => {
+      const without = await create();
+      expect(without.schoolAccommodation).toBe(false);
+      expect(await stored(without.id)).toBe(false);
+      const [plain] = await t.entries('student.create', without.id);
+      expect((plain?.new_value as Record<string, unknown>).schoolAccommodation).toBe(false);
+      const staying = await create({ schoolAccommodation: true });
+      expect(staying.schoolAccommodation).toBe(true);
+      expect(await stored(staying.id)).toBe(true);
+      const [entry] = await t.entries('student.create', staying.id);
+      expect((entry?.new_value as Record<string, unknown>).schoolAccommodation).toBe(true);
+    });
+
+    it('refuses a value that is not yes or no, with nothing written', async () => {
+      const before = await snapshot();
+      const response = await t.postStudent(t.north, body({ schoolAccommodation: 'yes' }));
+      refusedWith(response, 400, 'validation_failed');
+      expect(await snapshot()).toEqual(before);
+    });
+
+    it('turns it on and off by an edit, each change in the audit log with the old and new value', async () => {
+      const student = await create({ startsOn: '2026-11-02', classId: null });
+      for (const [from, to] of [
+        [false, true],
+        [true, false],
+      ] as const) {
+        const response = await t.put(
+          `/api/people/students/${student.id}`,
+          t.north,
+          editBody(student, { schoolAccommodation: to }),
+          t.vicePrincipal,
+        );
+        expect(response.status, JSON.stringify(response.body)).toBe(200);
+        expect(studentDetailSchema.parse(response.body).schoolAccommodation).toBe(to);
+        expect(await stored(student.id)).toBe(to);
+        const entries = await t.entries('student.edit', student.id);
+        const entry = entries[entries.length - 1];
+        expect(entry).toMatchObject({
+          assignment_id: t.viceAssignment,
+          old_value: { schoolAccommodation: from },
+          new_value: { schoolAccommodation: to },
+        });
+      }
+    });
+
+    it('keeps a "yes" when an edit leaves the field out, and writes no change of it', async () => {
+      const student = await create({ startsOn: '2026-11-02', classId: null, schoolAccommodation: true });
+      const auditBefore = await t.auditCount();
+      const same = await t.put(`/api/people/students/${student.id}`, t.north, editBody(student));
+      expect(same.status, JSON.stringify(same.body)).toBe(200);
+      expect(studentDetailSchema.parse(same.body).schoolAccommodation).toBe(true);
+      expect(await t.auditCount()).toBe(auditBefore);
+      const renamed = await t.put(
+        `/api/people/students/${student.id}`,
+        t.north,
+        editBody(student, { firstName: 'Jasur' }),
+      );
+      expect(renamed.status, JSON.stringify(renamed.body)).toBe(200);
+      expect(await stored(student.id)).toBe(true);
+      const [entry] = await t.entries('student.edit', student.id);
+      expect(Object.keys(entry?.new_value as object)).toEqual(['firstName']);
+    });
+
+    it('answers it to every reader of the record and shows it to the Principal in the audit log, never hidden', async () => {
+      const student = await create({ startsOn: '2026-11-02', classId: null });
+      const edited = await t.put(
+        `/api/people/students/${student.id}`,
+        t.north,
+        editBody(student, { schoolAccommodation: true }),
+      );
+      expect(edited.status, JSON.stringify(edited.body)).toBe(200);
+      for (const cookie of [t.admin, t.principal, t.vicePrincipal, spiritual, headTutor, headTeacher]) {
+        expect((await detail(student.id, cookie)).schoolAccommodation).toBe(true);
+      }
+      const response = await t.get(
+        `/api/audit/entries?recordType=student&recordId=${student.id}`,
+        t.north,
+        t.principal,
+      );
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      const entry = auditPageSchema
+        .parse(response.body)
+        .entries.find((one) => one.action === 'student.edit');
+      expect(entry).toMatchObject({
+        oldValue: { schoolAccommodation: false },
+        newValue: { schoolAccommodation: true },
+      });
+      expect(entry?.hidden).toEqual([]);
     });
   });
 

@@ -107,6 +107,7 @@ const EXTRA_HEADERS = {
   sex: 'people.students.sex',
   grade: 'people.students.grade',
   startsOn: 'people.students.startsOn',
+  schoolAccommodation: 'people.students.schoolAccommodation',
   phone: 'people.students.phone',
   email: 'people.students.email',
   birthDate: 'people.students.birthDate',
@@ -551,6 +552,16 @@ export function StudentsPage() {
           label: t(`people.staff.languages.${language}`),
         })),
         matches: (row, value) => shownClass(row)?.language === value,
+      },
+      // Task 11.60 (`04`, Filters): a Basic field, so every reader of the list filters by it.
+      {
+        key: 'accommodation',
+        label: t('people.students.schoolAccommodation'),
+        options: [
+          { value: 'yes', label: t('people.students.yes') },
+          { value: 'no', label: t('people.students.no') },
+        ],
+        matches: (row, value) => row.schoolAccommodation === (value === 'yes'),
       },
       {
         key: 'status',

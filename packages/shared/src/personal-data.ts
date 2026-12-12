@@ -182,6 +182,8 @@ export const studentReportSchema = z.strictObject({
     region: regionSchema.nullable(),
     previousSchool: z.string().nullable(),
     diagnosticScore: z.int().nullable(),
+    /** Task 11.60. */
+    schoolAccommodation: z.boolean(),
     consentSignedOn: schoolDateSchema.nullable(),
     scholarship: scholarshipSchema,
     /** The contracts held; a row of "no contract" is not data and is not listed (0182). */

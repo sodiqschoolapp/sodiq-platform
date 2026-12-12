@@ -2424,6 +2424,7 @@ export interface Students {
   scholarship_amount: number | null;
   scholarship_coverage: string | null;
   scholarship_type: Generated<string>;
+  school_accommodation: Generated<boolean>;
   sex: string;
   starts_on: string;
   uid: string;

@@ -738070,6 +738070,9 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "schoolAccommodation": {
+                            "type": "boolean"
+                          },
                           "consentMissing": {
                             "nullable": true,
                             "type": "boolean"
@@ -738302,6 +738305,7 @@
                           "grade",
                           "startsOn",
                           "photoId",
+                          "schoolAccommodation",
                           "consentMissing",
                           "status",
                           "planned",
@@ -740450,6 +740454,10 @@
                       "signedOn"
                     ]
                   },
+                  "schoolAccommodation": {
+                    "default": false,
+                    "type": "boolean"
+                  },
                   "startsOn": {
                     "type": "string",
                     "format": "date",
@@ -740808,6 +740816,9 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "schoolAccommodation": {
+                      "type": "boolean"
                     },
                     "consentMissing": {
                       "nullable": true,
@@ -741857,6 +741868,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -745803,7 +745815,7 @@
                   },
                   "columns": {
                     "minItems": 1,
-                    "maxItems": 31,
+                    "maxItems": 32,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -745818,6 +745830,7 @@
                         "sex",
                         "grade",
                         "startsOn",
+                        "schoolAccommodation",
                         "phone",
                         "email",
                         "birthDate",
@@ -749857,6 +749870,7 @@
                                     "region",
                                     "previousSchool",
                                     "diagnosticScore",
+                                    "schoolAccommodation",
                                     "contractNumber",
                                     "contractSignedOn",
                                     "scholarshipType",
@@ -752138,6 +752152,7 @@
                                     "region",
                                     "previousSchool",
                                     "diagnosticScore",
+                                    "schoolAccommodation",
                                     "contractNumber",
                                     "contractSignedOn",
                                     "scholarshipType",
@@ -754460,6 +754475,7 @@
                                             "region",
                                             "previousSchool",
                                             "diagnosticScore",
+                                            "schoolAccommodation",
                                             "contractNumber",
                                             "contractSignedOn",
                                             "scholarshipType",
@@ -758711,6 +758727,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -759759,6 +759778,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -761896,6 +761916,9 @@
                       "number",
                       "signedOn"
                     ]
+                  },
+                  "schoolAccommodation": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -761976,6 +761999,9 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "schoolAccommodation": {
+                      "type": "boolean"
                     },
                     "consentMissing": {
                       "nullable": true,
@@ -763025,6 +763051,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -765087,6 +765114,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -766135,6 +766165,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -770258,6 +770289,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -771306,6 +771340,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -773364,6 +773399,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -774412,6 +774450,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -776476,6 +776515,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -777524,6 +777566,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -779703,6 +779746,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -780751,6 +780797,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -782809,6 +782856,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -783857,6 +783907,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -785966,6 +786017,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -787014,6 +787068,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -791130,6 +791185,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -792178,6 +792236,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -794324,6 +794383,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -795372,6 +795434,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -797430,6 +797493,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -798478,6 +798544,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -800542,6 +800609,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -801590,6 +801660,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -811869,6 +811940,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -812917,6 +812991,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -815021,6 +815096,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -816069,6 +816147,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -818118,6 +818197,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -819166,6 +819248,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -821224,6 +821307,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -822272,6 +822358,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -839405,6 +839492,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -840453,6 +840543,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -842502,6 +842593,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -843550,6 +843644,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -851714,6 +851809,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "schoolAccommodation": {
+                      "type": "boolean"
+                    },
                     "consentMissing": {
                       "nullable": true,
                       "type": "boolean"
@@ -852762,6 +852860,7 @@
                     "grade",
                     "startsOn",
                     "photoId",
+                    "schoolAccommodation",
                     "consentMissing",
                     "status",
                     "planned",
@@ -857149,6 +857248,7 @@
                           "region",
                           "previousSchool",
                           "diagnosticScore",
+                          "schoolAccommodation",
                           "consentSignedOn"
                         ]
                       }
@@ -857174,6 +857274,7 @@
                               "region",
                               "previousSchool",
                               "diagnosticScore",
+                              "schoolAccommodation",
                               "consentSignedOn"
                             ]
                           },
@@ -859534,6 +859635,9 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "schoolAccommodation": {
+                          "type": "boolean"
+                        },
                         "consentMissing": {
                           "nullable": true,
                           "type": "boolean"
@@ -860582,6 +860686,7 @@
                         "grade",
                         "startsOn",
                         "photoId",
+                        "schoolAccommodation",
                         "consentMissing",
                         "status",
                         "planned",
@@ -900330,6 +900435,9 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "schoolAccommodation": {
+                          "type": "boolean"
+                        },
                         "consentSignedOn": {
                           "nullable": true,
                           "type": "string",
@@ -900432,6 +900540,7 @@
                                         "region",
                                         "previousSchool",
                                         "diagnosticScore",
+                                        "schoolAccommodation",
                                         "consentSignedOn"
                                       ]
                                     },
@@ -900548,6 +900657,7 @@
                         "region",
                         "previousSchool",
                         "diagnosticScore",
+                        "schoolAccommodation",
                         "consentSignedOn",
                         "scholarship",
                         "contracts",

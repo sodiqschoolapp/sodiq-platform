@@ -324,6 +324,7 @@ export class PersonalData {
           region: student.region as StudentReport['student']['region'],
           previousSchool: student.previous_school,
           diagnosticScore: student.diagnostic_score,
+          schoolAccommodation: student.school_accommodation,
           consentSignedOn: student.consent_signed_on,
           scholarship: scholarshipSchema.parse({
             type: student.scholarship_type,

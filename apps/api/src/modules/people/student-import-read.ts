@@ -8,6 +8,7 @@ import {
   SCHOLARSHIP_COVERAGES,
   SCHOLARSHIP_TYPES,
   SEXES,
+  STUDENT_IMPORT_ANSWERS,
   STUDENT_IMPORT_COLUMNS,
   STUDENT_IMPORT_MAX_ROWS,
   STUDENT_IMPORT_SHEET,
@@ -162,6 +163,7 @@ const COVERAGE_VALUES = listOf(
   (texts) => texts.student.scholarshipCoverages,
 );
 const RELATIONSHIP_VALUES = listOf(RELATIONSHIPS, (texts) => texts.student.relationships);
+const ANSWER_VALUES = listOf(STUDENT_IMPORT_ANSWERS, (texts) => ({ yes: texts.yes, no: texts.no }));
 
 /** `dd.mm.yyyy` as a school date when it is a real day; `undefined` otherwise. */
 export function dottedDateOf(text: string): string | undefined {
@@ -325,6 +327,8 @@ export function parseImportRow(row: StudentImportRow): ParsedRow {
   const coverage = listed('scholarshipCoverage', COVERAGE_VALUES);
   const amount = whole('scholarshipAmount');
   const diagnosticScore = whole('diagnosticScore');
+  // Task 11.60: empty means no (`04`, "off, meaning no, by default").
+  const schoolAccommodation = listed('schoolAccommodation', ANSWER_VALUES) === 'yes';
 
   const relatives: ImportRelative[] = [];
   const relativeProblems: StudentImportProblem[] = [];
@@ -394,6 +398,7 @@ export function parseImportRow(row: StudentImportRow): ParsedRow {
     region,
     previousSchool: cell('previousSchool') ?? '',
     diagnosticScore,
+    schoolAccommodation,
     scholarship: {
       type: scholarshipType,
       coverage: scholarshipType === 'none' ? coverage : (coverage ?? null),

@@ -6,6 +6,7 @@ import {
   SCHOLARSHIP_COVERAGES,
   SCHOLARSHIP_TYPES,
   SEXES,
+  STUDENT_IMPORT_ANSWERS,
   STUDENT_IMPORT_COLUMNS,
   STUDENT_IMPORT_LISTS_SHEET,
   STUDENT_IMPORT_MAX_ROWS,
@@ -30,7 +31,8 @@ export const templateFileName = (language: Language): string => FILE_NAMES[langu
 
 /** The columns that take a value of a list, with the values in the language of the file. */
 function listsOf(language: Language): Partial<Record<StudentImportColumn, string[]>> {
-  const texts = EXPORT_TEXTS[language].student;
+  const all = EXPORT_TEXTS[language];
+  const texts = all.student;
   const relationships = RELATIONSHIPS.map((code) => texts.relationships[code]);
   return {
     sex: SEXES.map((code) => texts.sexes[code]),
@@ -38,6 +40,8 @@ function listsOf(language: Language): Partial<Record<StudentImportColumn, string
     region: REGIONS.map((code) => texts.regions[code]),
     scholarshipType: SCHOLARSHIP_TYPES.map((code) => texts.scholarshipTypes[code]),
     scholarshipCoverage: SCHOLARSHIP_COVERAGES.map((code) => texts.scholarshipCoverages[code]),
+    // Task 11.60: yes or no; empty means no.
+    schoolAccommodation: STUDENT_IMPORT_ANSWERS.map((code) => all[code]),
     relative1Relationship: relationships,
     relative2Relationship: relationships,
     relative3Relationship: relationships,

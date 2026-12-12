@@ -229,6 +229,7 @@ export const FIELD_COLUMNS: Readonly<Record<StudentMergeField, readonly string[]
   region: ['region'],
   previousSchool: ['previous_school'],
   diagnosticScore: ['diagnostic_score'],
+  schoolAccommodation: ['school_accommodation'],
   consentSignedOn: ['consent_signed_on'],
 };
 

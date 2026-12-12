@@ -131658,6 +131658,7 @@ export interface operations {
                             startsOn: string;
                             /** Format: uuid */
                             photoId: string | null;
+                            schoolAccommodation: boolean;
                             consentMissing: boolean | null;
                             /** @enum {string|null} */
                             status: "active" | "inactive" | "graduated" | null;
@@ -132061,6 +132062,8 @@ export interface operations {
                         /** Format: date */
                         signedOn: string;
                     } | null;
+                    /** @default false */
+                    schoolAccommodation?: boolean;
                     /** Format: date */
                     startsOn: string;
                     uid: string;
@@ -132145,6 +132148,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -133002,7 +133006,7 @@ export interface operations {
             content: {
                 "application/json": {
                     ids: string[];
-                    columns: ("uid" | "name" | "class" | "groups" | "tutor" | "status" | "paternalName" | "sex" | "grade" | "startsOn" | "phone" | "email" | "birthDate" | "documentType" | "documentNumber" | "jshshir" | "address" | "region" | "contractNumber" | "contractSignedOn" | "scholarshipType" | "scholarshipCoverage" | "scholarshipAmount" | "previousSchool" | "diagnosticScore" | "consentSignedOn" | "mainContactName" | "mainContactRelationship" | "mainContactPhone" | "mainContactExtraPhones" | "otherRelatives")[];
+                    columns: ("uid" | "name" | "class" | "groups" | "tutor" | "status" | "paternalName" | "sex" | "grade" | "startsOn" | "schoolAccommodation" | "phone" | "email" | "birthDate" | "documentType" | "documentNumber" | "jshshir" | "address" | "region" | "contractNumber" | "contractSignedOn" | "scholarshipType" | "scholarshipCoverage" | "scholarshipAmount" | "previousSchool" | "diagnosticScore" | "consentSignedOn" | "mainContactName" | "mainContactRelationship" | "mainContactPhone" | "mainContactExtraPhones" | "otherRelatives")[];
                     /** @enum {string} */
                     selection: "ticked" | "matching";
                     search: string;
@@ -133640,7 +133644,7 @@ export interface operations {
                             className: string | null;
                             problems: {
                                 /** @enum {string|null} */
-                                column: "uid" | "lastName" | "firstName" | "paternalName" | "sex" | "birthDate" | "grade" | "className" | "startsOn" | "documentType" | "documentNumber" | "jshshir" | "phone" | "email" | "address" | "region" | "previousSchool" | "diagnosticScore" | "contractNumber" | "contractSignedOn" | "scholarshipType" | "scholarshipCoverage" | "scholarshipAmount" | "consentSignedOn" | "relative1FullName" | "relative1Relationship" | "relative1Phone" | "relative1Workplace" | "relative1Email" | "relative2FullName" | "relative2Relationship" | "relative2Phone" | "relative2Workplace" | "relative2Email" | "relative3FullName" | "relative3Relationship" | "relative3Phone" | "relative3Workplace" | "relative3Email" | "group1" | "group2" | "group3" | "group4" | "group5" | "group6" | "group7" | "group8" | null;
+                                column: "uid" | "lastName" | "firstName" | "paternalName" | "sex" | "birthDate" | "grade" | "className" | "startsOn" | "documentType" | "documentNumber" | "jshshir" | "phone" | "email" | "address" | "region" | "previousSchool" | "diagnosticScore" | "schoolAccommodation" | "contractNumber" | "contractSignedOn" | "scholarshipType" | "scholarshipCoverage" | "scholarshipAmount" | "consentSignedOn" | "relative1FullName" | "relative1Relationship" | "relative1Phone" | "relative1Workplace" | "relative1Email" | "relative2FullName" | "relative2Relationship" | "relative2Phone" | "relative2Workplace" | "relative2Email" | "relative3FullName" | "relative3Relationship" | "relative3Phone" | "relative3Workplace" | "relative3Email" | "group1" | "group2" | "group3" | "group4" | "group5" | "group6" | "group7" | "group8" | null;
                                 code: string;
                                 rows?: number[];
                                 /** Format: uuid */
@@ -134006,7 +134010,7 @@ export interface operations {
                             className: string | null;
                             problems: {
                                 /** @enum {string|null} */
-                                column: "uid" | "lastName" | "firstName" | "paternalName" | "sex" | "birthDate" | "grade" | "className" | "startsOn" | "documentType" | "documentNumber" | "jshshir" | "phone" | "email" | "address" | "region" | "previousSchool" | "diagnosticScore" | "contractNumber" | "contractSignedOn" | "scholarshipType" | "scholarshipCoverage" | "scholarshipAmount" | "consentSignedOn" | "relative1FullName" | "relative1Relationship" | "relative1Phone" | "relative1Workplace" | "relative1Email" | "relative2FullName" | "relative2Relationship" | "relative2Phone" | "relative2Workplace" | "relative2Email" | "relative3FullName" | "relative3Relationship" | "relative3Phone" | "relative3Workplace" | "relative3Email" | "group1" | "group2" | "group3" | "group4" | "group5" | "group6" | "group7" | "group8" | null;
+                                column: "uid" | "lastName" | "firstName" | "paternalName" | "sex" | "birthDate" | "grade" | "className" | "startsOn" | "documentType" | "documentNumber" | "jshshir" | "phone" | "email" | "address" | "region" | "previousSchool" | "diagnosticScore" | "schoolAccommodation" | "contractNumber" | "contractSignedOn" | "scholarshipType" | "scholarshipCoverage" | "scholarshipAmount" | "consentSignedOn" | "relative1FullName" | "relative1Relationship" | "relative1Phone" | "relative1Workplace" | "relative1Email" | "relative2FullName" | "relative2Relationship" | "relative2Phone" | "relative2Workplace" | "relative2Email" | "relative3FullName" | "relative3Relationship" | "relative3Phone" | "relative3Workplace" | "relative3Email" | "group1" | "group2" | "group3" | "group4" | "group5" | "group6" | "group7" | "group8" | null;
                                 code: string;
                                 rows?: number[];
                                 /** Format: uuid */
@@ -134380,7 +134384,7 @@ export interface operations {
                                 className: string | null;
                                 problems: {
                                     /** @enum {string|null} */
-                                    column: "uid" | "lastName" | "firstName" | "paternalName" | "sex" | "birthDate" | "grade" | "className" | "startsOn" | "documentType" | "documentNumber" | "jshshir" | "phone" | "email" | "address" | "region" | "previousSchool" | "diagnosticScore" | "contractNumber" | "contractSignedOn" | "scholarshipType" | "scholarshipCoverage" | "scholarshipAmount" | "consentSignedOn" | "relative1FullName" | "relative1Relationship" | "relative1Phone" | "relative1Workplace" | "relative1Email" | "relative2FullName" | "relative2Relationship" | "relative2Phone" | "relative2Workplace" | "relative2Email" | "relative3FullName" | "relative3Relationship" | "relative3Phone" | "relative3Workplace" | "relative3Email" | "group1" | "group2" | "group3" | "group4" | "group5" | "group6" | "group7" | "group8" | null;
+                                    column: "uid" | "lastName" | "firstName" | "paternalName" | "sex" | "birthDate" | "grade" | "className" | "startsOn" | "documentType" | "documentNumber" | "jshshir" | "phone" | "email" | "address" | "region" | "previousSchool" | "diagnosticScore" | "schoolAccommodation" | "contractNumber" | "contractSignedOn" | "scholarshipType" | "scholarshipCoverage" | "scholarshipAmount" | "consentSignedOn" | "relative1FullName" | "relative1Relationship" | "relative1Phone" | "relative1Workplace" | "relative1Email" | "relative2FullName" | "relative2Relationship" | "relative2Phone" | "relative2Workplace" | "relative2Email" | "relative3FullName" | "relative3Relationship" | "relative3Phone" | "relative3Workplace" | "relative3Email" | "group1" | "group2" | "group3" | "group4" | "group5" | "group6" | "group7" | "group8" | null;
                                     code: string;
                                     rows?: number[];
                                     /** Format: uuid */
@@ -135060,6 +135064,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -135654,6 +135659,7 @@ export interface operations {
                         /** Format: date */
                         signedOn: string;
                     } | null;
+                    schoolAccommodation?: boolean;
                 };
             };
         };
@@ -135678,6 +135684,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -136258,6 +136265,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -137162,6 +137170,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -137741,6 +137750,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -138321,6 +138331,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -138927,6 +138938,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -139506,6 +139518,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -140097,6 +140110,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -141005,6 +141019,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -141604,6 +141619,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -142183,6 +142199,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -142763,6 +142780,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -144668,6 +144686,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -145258,6 +145277,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -145835,6 +145855,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -146414,6 +146435,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -149462,6 +149484,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -150039,6 +150062,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -151587,6 +151611,7 @@ export interface operations {
                         startsOn: string;
                         /** Format: uuid */
                         photoId: string | null;
+                        schoolAccommodation: boolean;
                         consentMissing: boolean | null;
                         /** @enum {string|null} */
                         status: "active" | "inactive" | "graduated" | null;
@@ -152557,10 +152582,10 @@ export interface operations {
                             cutAt: string | null;
                         }[];
                         carried: number;
-                        filled: ("firstName" | "lastName" | "paternalName" | "sex" | "birthDate" | "document" | "jshshir" | "phone" | "email" | "address" | "region" | "previousSchool" | "diagnosticScore" | "consentSignedOn")[];
+                        filled: ("firstName" | "lastName" | "paternalName" | "sex" | "birthDate" | "document" | "jshshir" | "phone" | "email" | "address" | "region" | "previousSchool" | "diagnosticScore" | "schoolAccommodation" | "consentSignedOn")[];
                         differing: {
                             /** @enum {string} */
-                            field: "firstName" | "lastName" | "paternalName" | "sex" | "birthDate" | "document" | "jshshir" | "phone" | "email" | "address" | "region" | "previousSchool" | "diagnosticScore" | "consentSignedOn";
+                            field: "firstName" | "lastName" | "paternalName" | "sex" | "birthDate" | "document" | "jshshir" | "phone" | "email" | "address" | "region" | "previousSchool" | "diagnosticScore" | "schoolAccommodation" | "consentSignedOn";
                             kept: string;
                             merged: string;
                         }[];
@@ -152955,6 +152980,7 @@ export interface operations {
                             startsOn: string;
                             /** Format: uuid */
                             photoId: string | null;
+                            schoolAccommodation: boolean;
                             consentMissing: boolean | null;
                             /** @enum {string|null} */
                             status: "active" | "inactive" | "graduated" | null;
@@ -159543,6 +159569,7 @@ export interface operations {
                             region: "andijan" | "bukhara" | "fergana" | "jizzakh" | "kashkadarya" | "khorezm" | "namangan" | "navoi" | "samarkand" | "surkhandarya" | "syrdarya" | "tashkent_region" | "karakalpakstan" | "tashkent_city" | "other" | null;
                             previousSchool: string | null;
                             diagnosticScore: number | null;
+                            schoolAccommodation: boolean;
                             /** Format: date */
                             consentSignedOn: string | null;
                             scholarship: {
@@ -159564,7 +159591,7 @@ export interface operations {
                                 reason: string;
                                 values: {
                                     /** @enum {string} */
-                                    field: "firstName" | "lastName" | "paternalName" | "sex" | "birthDate" | "document" | "jshshir" | "phone" | "email" | "address" | "region" | "previousSchool" | "diagnosticScore" | "consentSignedOn";
+                                    field: "firstName" | "lastName" | "paternalName" | "sex" | "birthDate" | "document" | "jshshir" | "phone" | "email" | "address" | "region" | "previousSchool" | "diagnosticScore" | "schoolAccommodation" | "consentSignedOn";
                                     value: string;
                                 }[];
                             }[];

@@ -135,6 +135,7 @@ export interface StudentRow {
   region: string | null;
   previous_school: string | null;
   diagnostic_score: number | null;
+  school_accommodation: boolean;
   scholarship_type: string;
   scholarship_coverage: string | null;
   scholarship_amount: number | null;
@@ -162,6 +163,7 @@ const STUDENT_COLUMNS = [
   'region',
   'previous_school',
   'diagnostic_score',
+  'school_accommodation',
   'scholarship_type',
   'scholarship_coverage',
   'scholarship_amount',
@@ -188,6 +190,8 @@ const columnsOf = (record: StudentRecord) => ({
   region: record.region,
   previous_school: record.previousSchool,
   diagnostic_score: record.diagnosticScore,
+  // Task 11.60: "no" when not sent (the edit gives the stored value first).
+  school_accommodation: record.schoolAccommodation ?? false,
   scholarship_type: record.scholarship.type,
   scholarship_coverage: record.scholarship.coverage,
   scholarship_amount: record.scholarship.amount,
@@ -212,6 +216,7 @@ function fieldsOf(row: StudentRow, contract: ContractRow): StudentRecord {
     region: row.region as Region | null,
     previousSchool: row.previous_school,
     diagnosticScore: row.diagnostic_score,
+    schoolAccommodation: row.school_accommodation,
     scholarship: {
       type: row.scholarship_type as ScholarshipType,
       coverage: row.scholarship_coverage as ScholarshipCoverage | null,
@@ -385,6 +390,7 @@ export class Students {
         'students.grade',
         'students.starts_on',
         'students.photo_id',
+        'students.school_accommodation',
         'students.consent_signed_on',
         statusOn(today),
       ])
@@ -430,6 +436,7 @@ export class Students {
         grade: row.grade,
         startsOn: row.starts_on,
         photoId: row.photo_id,
+        schoolAccommodation: row.school_accommodation,
         consentMissing: readsFinancial ? row.consent_signed_on === null : null,
         status: row.status as StudentStatus | null,
         planned: basicOnly ? null : plannedAfter(own, today),
@@ -780,7 +787,12 @@ export class Students {
             const row = await this.lockStudent(transaction, id);
             const contract = await this.lockNewestContract(transaction, id);
             const before = fieldsOf(row, contract);
-            const changes = changesOf({ ...before }, { ...record });
+            // Task 11.60, decision 1: an edit that leaves the accommodation out keeps it.
+            const typed: StudentRecord = {
+              ...record,
+              schoolAccommodation: record.schoolAccommodation ?? before.schoolAccommodation,
+            };
+            const changes = changesOf({ ...before }, { ...typed });
             if (changes === null) {
               return this.readDetail(transaction, access, id);
             }
@@ -789,7 +801,7 @@ export class Students {
               () =>
                 transaction
                   .updateTable('students')
-                  .set(columnsOf(record))
+                  .set(columnsOf(typed))
                   .where('id', '=', id)
                   .execute(),
             );
@@ -1165,6 +1177,7 @@ export class Students {
       grade: row.grade,
       startsOn: row.starts_on,
       photoId: row.photo_id,
+      schoolAccommodation: row.school_accommodation,
       consentMissing: financial ? row.consent_signed_on === null : null,
       status: now?.status ?? null,
       contact: contact ? { phone: row.phone, email: row.email } : null,

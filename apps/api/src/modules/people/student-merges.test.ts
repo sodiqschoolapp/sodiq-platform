@@ -6,6 +6,7 @@ import {
   studentHistorySchema,
   studentMergePreviewSchema,
   studentMergeResultSchema,
+  studentReportSchema,
   type StudentDetail,
   type StudentMergePreview,
 } from '@sodiq/shared';
@@ -2116,6 +2117,36 @@ describe('the merge of two student records', () => {
       expect(merge.merged_record).toMatchObject({
         phone: '+998907778899',
         jshshir: '31304110000017',
+      });
+    });
+
+    // Task 11.60, plan decision 6: a yes/no is never empty, so never filled; a
+    // different value is listed as differing and the kept record's stays; the
+    // personal data report names the merged record's value.
+    it('keeps the kept record's school accommodation, lists a different one, and the report names the merged value', async () => {
+      const kept = await pupil();
+      const other = await pupil({ fields: { schoolAccommodation: true } });
+      const seen = await previewOf(kept.id, other.uid);
+      expect(seen.filled).not.toContain('schoolAccommodation');
+      expect(seen.differing).toContainEqual({
+        field: 'schoolAccommodation',
+        kept: 'false',
+        merged: 'true',
+      });
+      merged(await post(kept.id, { uid: other.uid, reason: 'Twice', digest: seen.digest }));
+      const stored = await t.database.migrator
+        .selectFrom('students')
+        .select('school_accommodation')
+        .where('id', '=', kept.id)
+        .executeTakeFirstOrThrow();
+      expect(stored.school_accommodation).toBe(false);
+      const response = await t.post(`/api/people/students/${kept.id}/report`, t.north, {});
+      expect(response.status, JSON.stringify(response.body)).toBe(200);
+      const report = studentReportSchema.parse(response.body);
+      expect(report.student.schoolAccommodation).toBe(false);
+      expect(report.student.merged[0]?.values).toContainEqual({
+        field: 'schoolAccommodation',
+        value: 'true',
       });
     });
   });

@@ -25,6 +25,7 @@ const STUDENT: Record<string, ParseKeys> = {
   region: 'people.students.region',
   previousSchool: 'people.students.previousSchool',
   diagnosticScore: 'people.students.diagnosticScore',
+  schoolAccommodation: 'people.students.schoolAccommodation',
   contract: 'people.students.contract',
   contracts: 'people.students.contract',
   scholarship: 'people.students.scholarship',

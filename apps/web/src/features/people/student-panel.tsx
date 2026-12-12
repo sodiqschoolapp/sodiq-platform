@@ -871,6 +871,11 @@ function Overview({ student }: { student: StudentDetail }) {
     [t('people.students.sex'), t(`people.staff.sexes.${student.sex}`)],
     [t('people.students.startsOn'), schoolDateText(student.startsOn, language)],
     [t('people.students.status'), studentStatusText(t, student, student.today, language)],
+    // Task 11.60: Basic, for every reader of the record.
+    [
+      t('people.students.schoolAccommodation'),
+      student.schoolAccommodation ? t('people.students.yes') : t('people.students.no'),
+    ],
   ];
   // Task 3.6a (L50): the score has readers of its own, shown in the Overview.
   if (student.readsDiagnostic) {

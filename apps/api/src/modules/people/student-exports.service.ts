@@ -277,6 +277,10 @@ const STUDENT_EXPORT_SPECS: Readonly<Record<StudentExportColumn, ExportColumn<Ex
   sex: oneCell(heading('sex'), (row, texts) => texts.student.sexes[row.item.sex]),
   grade: oneCell(heading('grade'), (row) => row.item.grade),
   startsOn: oneCell(heading('startsOn'), (row) => date(row.item.startsOn)),
+  // Task 11.60: Basic, never empty.
+  schoolAccommodation: oneCell(heading('schoolAccommodation'), (row, texts) =>
+    row.item.schoolAccommodation ? texts.yes : texts.no,
+  ),
   phone: oneCell(heading('phone'), (row) => (row.phone === null ? null : phoneText(row.phone))),
   email: oneCell(heading('email'), (row) => row.email),
   birthDate: oneCell(heading('birthDate'), (row) => date(row.birth_date)),
