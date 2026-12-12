@@ -1228,8 +1228,16 @@ describe('student records', () => {
         spiritual,
         headTutor,
         headTeacher,
+        seniorHeadTeacher,
       ]) {
         expect((await detail(student.id, cookie)).schoolAccommodation).toBe(true);
+        // The list answers the stored value too, not a default (the filter reads it).
+        const listed = await t.get('/api/people/students', t.north, cookie);
+        expect(listed.status, JSON.stringify(listed.body)).toBe(200);
+        const row = studentListSchema
+          .parse(listed.body)
+          .students.find((item) => item.id === student.id);
+        expect(row?.schoolAccommodation).toBe(true);
       }
       const response = await t.get(
         `/api/audit/entries?recordType=student&recordId=${student.id}`,

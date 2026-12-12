@@ -2960,6 +2960,31 @@ describe('the export of the student list', () => {
     vi.restoreAllMocks();
   });
 
+  // Task 11.60: the school accommodation is a Basic column of the file (edge/people-roles-accounts L49).
+  it('adds the school accommodation with the Basic group under "Also export"', async () => {
+    const calls = openExport(['basic']);
+    renderApp(PATH);
+    await waitFor(() => {
+      expect(rowsDrawn()).toHaveLength(2);
+    });
+    fireEvent.click(screen.getByRole('button', { name: en.list.exportAlso }));
+    const menu = await screen.findByRole('menu');
+    fireEvent.click(
+      within(menu).getByRole('menuitemcheckbox', { name: en.people.students.exportGroups.basic }),
+    );
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    await exported(calls, 1);
+    expect(sentColumns(calls)).toEqual([
+      ...STUDENT_LIST_EXPORT_COLUMNS,
+      'paternalName',
+      'sex',
+      'grade',
+      'startsOn',
+      'schoolAccommodation',
+    ]);
+    vi.restoreAllMocks();
+  });
+
   it('offers the Principal only the groups the server names, and names a column left out in words', async () => {
     const calls = openExport(['basic', 'financial'], (columns) =>
       columns.filter((column) => column !== 'consentSignedOn'),
