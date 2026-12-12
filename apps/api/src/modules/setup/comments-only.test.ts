@@ -13,7 +13,11 @@ import { randomUUID } from 'node:crypto';
 import request, { type Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Transactions, type Transaction } from '../../database/transactions.js';
+import { JOURNAL_EXPORT_TEXTS } from '@sodiq/shared';
+import { journalSheet } from '../journal/journal-export.js';
+import { DailyWork } from '../results/daily/daily.service.js';
 import { journalEntriesOf } from '../portal/digest/digest-read.js';
+import { setEditDays } from '../../testing/branch-filter-sql.js';
 import { dayTemplatesKit, START, type DayTemplatesKit } from '../../testing/day-templates-kit.js';
 import { LoadKit } from '../../testing/load-kit.js';
 import { MembersKit } from '../../testing/members-kit.js';
@@ -69,6 +73,7 @@ describe('a change to comments only', () => {
     branch: string,
     roles: readonly Omit<Held, 'validFrom'>[],
     work: (calls: Calls) => Promise<T>,
+    moment = MOMENT,
   ): Promise<T> {
     for (const held of roles) {
       const key = `${browser.account.id}|${held.role}|${'branchId' in held ? String(held.branchId) : ''}`;
@@ -79,11 +84,11 @@ describe('a change to comments only', () => {
         validFrom: new Date('2026-09-01T00:00:00+05:00'),
       });
     }
-    t.clock.set(MOMENT);
+    t.clock.set(moment);
     try {
       await t.database.migrator
         .updateTable('sessions')
-        .set({ created_at: new Date(MOMENT), last_used_at: new Date(MOMENT) })
+        .set({ created_at: new Date(moment), last_used_at: new Date(moment) })
         .where('account_id', '=', browser.account.id)
         .execute();
       const at = (method: 'get' | 'post' | 'put', path: string) =>
@@ -966,6 +971,197 @@ describe('a change to comments only', () => {
         ).toBe(true);
       });
     });
+  });
+
+  // Code round 1 of pull request #476, finding 1: a test at each reader this pull request changed,
+  // read before and after the change on a fixture where the lessons and entries count, so that
+  // each fails without its condition.
+  it('leaves the lessons out of lessons today, the daily percent, discipline, the attendance report, closing, plan minimums, comments for the tutor and the journal file', async () => {
+    const owner = await account();
+    const vice = await account();
+    const tutor = await account();
+    const s = await scene({ teacher: owner.account.id });
+    await entries(s, owner);
+    const tutorAssignment = await t.kit.giveRole(tutor.account.id, {
+      role: 'tutor',
+      branchId: s.branch,
+      validFrom: new Date('2026-09-01T00:00:00+05:00'),
+    });
+    given.add(`${tutor.account.id}|tutor|${s.branch}`);
+    await load.classes.person(s.branch, ['uz'], { accountId: tutor.account.id });
+    await load.classes.tutorRow(s.branch, s.classId, tutorAssignment.id, {});
+    const monday = '2026-10-26T12:00:00+05:00';
+    // Monday 26 October: Boboyev absent; a comment for the tutor on his mark, and a note for the
+    // tutor on Ahmedov.
+    await as(
+      owner,
+      s.branch,
+      teacherIn(s),
+      async (calls) => {
+        ok(
+          await calls.post(`/api/journal/lessons/${s.lessons[2] ?? ''}/attendance`, {
+            saves: [
+              { studentId: s.ahmedov, mark: 1, version: null },
+              { studentId: s.boboyev, mark: 0, version: null },
+            ],
+          }),
+        );
+        for (const [target, studentId, body] of [
+          ['mark', s.boboyev, 'Missed the lesson again'],
+          ['note', s.ahmedov, 'Ask about the trip'],
+        ] as const) {
+          ok(
+            await calls.put('/api/journal/comments', {
+              on: { target, lessonId: s.lessons[2] ?? '', studentId },
+              body,
+              visibility: 'tutor',
+              version: null,
+            }),
+          );
+        }
+      },
+      monday,
+    );
+    const got = async (calls: Calls, path: string): Promise<unknown> => {
+      const answer = await calls.get(path);
+      expect(answer.status, `${path} ${JSON.stringify(answer.body)}`).toBe(200);
+      return answer.body;
+    };
+    const read = async () => {
+      const { tutorBodies, percent } = await as(
+        tutor,
+        s.branch,
+        [{ role: 'tutor' as const, branchId: s.branch }],
+        async (calls) => ({
+          tutorBodies: (
+            (await got(calls, '/api/journal/tutor-comments')) as { comments: { body: string }[] }
+          ).comments
+            .map((one) => one.body)
+            .sort(),
+          // The Tutor's attendance today: the daily percent of own classes (`cellsOf`).
+          percent: JSON.stringify(await got(calls, '/api/journal/attendance-today')),
+        }),
+        monday,
+      );
+      return as(
+        vice,
+        s.branch,
+        viceIn(s),
+        async (calls) => {
+          const today = (await got(calls, '/api/journal/lessons-today')) as { held: number };
+          const discipline = (await got(
+            calls,
+            '/api/journal/discipline?from=2026-10-12&to=2026-10-26',
+          )) as { totals: unknown };
+          const report = JSON.stringify(
+            await got(
+              calls,
+              `/api/results/reports/attendance?from=2026-10-12&to=2026-10-26&classId=${s.classId}`,
+            ),
+          );
+          const closing = JSON.stringify(
+            await got(calls, `/api/results/closing?quarterId=${s.q1}`),
+          );
+          const minimums = JSON.stringify(await got(calls, '/api/plans/minimums'));
+          const grid = await gridOf(calls, s);
+          const { sheet } = journalSheet(
+            {
+              grid,
+              month: null,
+              language: 'en',
+              timeZone: 'Asia/Tashkent',
+              asOf: new Date(monday),
+            },
+            JOURNAL_EXPORT_TEXTS.en,
+            'Journal',
+          );
+          const view = (await got(
+            calls,
+            `/api/timetable/views/class?date=2026-10-12&span=day&classId=${s.classId}`,
+          )) as { lessons: { id: string; status: string | null }[] };
+          return {
+            viewStatus: view.lessons.find((one) => one.id === s.first)?.status ?? null,
+            held: today.held,
+            percent,
+            discipline: JSON.stringify(discipline.totals),
+            report,
+            closingNamesLesson: closing.includes(s.lessons[1] ?? '-'),
+            minimumsNameSubject: minimums.includes(s.subject),
+            tutorBodies,
+            fileColumns: sheet.headings.length,
+          };
+        },
+        monday,
+      );
+    };
+    const before = await read();
+    await as(vice, s.branch, viceIn(s), async (calls) => {
+      ok(await edit(calls, s, { ...toCommentsOnly, entries: { choice: 'keep', seen: 6 } }));
+    });
+    const after = await read();
+    const parsed = (value: string) => JSON.parse(value) as { total: Record<string, unknown> };
+    // The timetable view: the lesson's status, then none (`views.service.ts`).
+    expect(before.viewStatus).not.toBeNull();
+    expect(after.viewStatus).toBeNull();
+    // Lessons today: two classes of the subject held this Monday, then none.
+    expect([before.held, after.held]).toEqual([2, 0]);
+    // The daily percent of the Tutor's class: one of two attended, then nothing counted.
+    expect(parsed(before.percent).total).toMatchObject({ attended: 1, marked: 2, percent: 50 });
+    expect(parsed(after.percent).total).toMatchObject({ attended: 0, marked: 0, percent: null });
+    // Journal discipline: four held lessons, then none.
+    expect(JSON.parse(before.discipline)).toMatchObject({ filled: { held: 4 } });
+    expect(JSON.parse(after.discipline)).toMatchObject({ filled: { held: 0 } });
+    // The attendance report: six expected, then none.
+    expect(parsed(before.report).total).toMatchObject({ counts: { expected: 6 } });
+    expect(parsed(after.report).total).toMatchObject({ counts: { expected: 0 } });
+    // The closing checklist names the lesson of 19 October with nothing entered, then not.
+    expect([before.closingNamesLesson, after.closingNamesLesson]).toEqual([true, false]);
+    // Plan minimums list graded subjects only.
+    expect([before.minimumsNameSubject, after.minimumsNameSubject]).toEqual([true, false]);
+    // Comments for the tutor: the comment on the hidden mark leaves, the note stays.
+    expect(before.tutorBodies).toEqual(['Ask about the trip', 'Missed the lesson again']);
+    expect(after.tutorBodies).toEqual(['Ask about the trip']);
+    // The journal file: the list of students, no lesson column (decision 11).
+    expect(after.fileColumns).toBeLessThan(before.fileColumns);
+    expect(after.fileColumns).toBe(3);
+  });
+
+  // Code round 1, finding 1: the daily job "about to lock" (`daily.service.ts`, `aboutToLock`): the
+  // lesson of 26 October with nothing entered locks on 3 November; 48 hours before, the graded
+  // subject's teacher is told, the comments-only subject's teacher is not.
+  it('sends no "about to lock" for a comments-only lesson', async () => {
+    const vice = await account();
+    const notices = async (comments: boolean) => {
+      const owner = await account();
+      const s = await scene({ teacher: owner.account.id });
+      // Seven edit days: the lesson of 26 October locks at 00:00 on 3 November.
+      await setEditDays(t.database.migrator, s.branch, 7);
+      if (comments) {
+        await as(vice, s.branch, viceIn(s), async (calls) => {
+          ok(await edit(calls, s, toCommentsOnly));
+        });
+      }
+      const moment = '2026-11-01T07:00:00+05:00';
+      t.clock.set(moment);
+      try {
+        await t.app
+          .get(Transactions)
+          .run([s.branch], (transaction) =>
+            t.app.get(DailyWork).aboutToLock(transaction, s.branch),
+          );
+      } finally {
+        t.clock.set(START);
+      }
+      return (
+        await t.database.migrator
+          .selectFrom('lesson_lock_notices')
+          .select('id')
+          .where('branch_id', '=', s.branch)
+          .execute()
+      ).length;
+    };
+    expect(await notices(false)).toBeGreaterThan(0);
+    expect(await notices(true)).toBe(0);
   });
 
   // The database guards (0218): the type checks, the refusal of a person's entry on a

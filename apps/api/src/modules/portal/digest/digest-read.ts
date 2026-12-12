@@ -1,4 +1,4 @@
-import { notCommentsOnly } from '../../journal/comments-only.js';
+import { notCommentsOnly, SPANS } from '../../journal/comments-only.js';
 import { sql } from 'kysely';
 import type { Transaction } from '../../../database/transactions.js';
 import { exemptionMarksOf } from '../../journal/exemption-read.js';
@@ -157,7 +157,10 @@ export async function journalEntriesOf(
         (e.changed_at >= ${from} and e.changed_at < ${until})
         or e.id = any(${sentOf('rating')}::uuid[])
       )
-      and not quarter_comments_only(j.subject_id, x.quarter_id)
+      and not exists (
+        select 1 from ${SPANS}
+        where co.quarter_id = x.quarter_id and co.subject_id = j.subject_id
+      )
   `.execute(transaction);
 
   const comments = await sql<{
@@ -182,8 +185,11 @@ export async function journalEntriesOf(
     select m.id, m.target, m.lesson_id, m.work_id, m.rating_exam_id, m.body, m.visibility,
       m.version, m.changed_at,
       -- Task 11.61: a comment on a kept, hidden entry of a comments-only lesson is not shown.
-      (l.id is not null and lesson_comments_only(l.subject_id, l.branch_id, l.lesson_date))
-        as notes_only,
+      (l.id is not null and exists (
+        select 1 from ${SPANS}
+        where co.branch_id = l.branch_id and co.subject_id = l.subject_id
+          and l.lesson_date between co.start_date and co.end_date
+      )) as notes_only,
       l.lesson_date::text as lesson_date, l.cancel_cause is not null as cancelled,
       x.exam_date::text as exam_date,
       coalesce(l.subject_id, j.subject_id) as subject_id,
@@ -301,7 +307,10 @@ export async function journalEntriesOf(
     const entries = await sql<{ rating_exam_id: string; shown: boolean }>`
       select e.rating_exam_id,
         (not x.not_held and e.kind in ('score', 'did_not_sit')
-          and not quarter_comments_only(j.subject_id, x.quarter_id)) as shown
+          and not exists (
+            select 1 from ${SPANS}
+            where co.quarter_id = x.quarter_id and co.subject_id = j.subject_id
+          )) as shown
       from journal_rating_entries e
       join journal_rating_exams x on x.id = e.rating_exam_id
       join journals j on j.id = x.journal_id

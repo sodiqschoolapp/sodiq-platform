@@ -532,6 +532,14 @@ export interface ClassTutors {
   written_xact: Generated<string>;
 }
 
+export interface CommentsOnlySpans {
+  branch_id: string | null;
+  end_date: string | null;
+  quarter_id: string | null;
+  start_date: string | null;
+  subject_id: string | null;
+}
+
 export interface DayTemplateAssignments {
   branch_id: string;
   created_at: Generated<Timestamp>;
@@ -2800,6 +2808,7 @@ export interface DB {
   class_memberships: ClassMemberships;
   class_tutors: ClassTutors;
   classes: Classes;
+  comments_only_spans: CommentsOnlySpans;
   day_template_assignments: DayTemplateAssignments;
   day_template_slots: DayTemplateSlots;
   day_template_versions: DayTemplateVersions;

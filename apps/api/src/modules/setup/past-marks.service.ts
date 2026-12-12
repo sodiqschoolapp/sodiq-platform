@@ -431,14 +431,12 @@ export class PastMarks {
         ? []
         : (
             await sql<{ subject_id: string; start_date: string; end_date: string }>`
-              select s.id as subject_id, q.start_date::text as start_date,
-                q.end_date::text as end_date
-              from subjects s
-              cross join quarters q
-              where s.archived_at is null
-                and q.academic_year_id = ${year.id}::uuid
-                and q.start_date is not null
-                and quarter_comments_only(s.id, q.id)
+              select co.subject_id, co.start_date::text as start_date,
+                co.end_date::text as end_date
+              from comments_only_spans co
+              join quarters q on q.id = co.quarter_id
+              join subjects s on s.id = co.subject_id
+              where s.archived_at is null and q.academic_year_id = ${year.id}::uuid
             `.execute(transaction)
           ).rows;
     const studentMap = new Map<string, PastMarkStudent>();
