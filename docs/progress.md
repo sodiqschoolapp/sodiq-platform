@@ -2,6 +2,17 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 12 December 2026: comments-only journals (task 11.61)
+
+- Built: migration 0218 (the third journal type; `lesson_comments_only` and `quarter_comments_only`, the one reader of the switch log; refusal `journal_comments_only` of a person's mark, score, work, rating entry and comment on a kept entry; counts of every branch, `subject_comments_only_entries`; the forced delete of entries, `journal_entries` stores). The subject edit takes Keep or the Super Admin's Delete with a reason; a change from comments only is free.
+- Readers leave the lessons and kept entries out: lesson status and home counts, reminders, about to lock, discipline, Class attendance, reasons of absence, the daily percent, prepared attendance (shape 6), closing, results, rating, early warnings, the digest, comments lists, comments for the tutor; the grid and lesson mode show notes only; past marks, plan minimums and the subject import refuse it. Web: the type, the Keep/Delete dialog, the notes-only grid and lesson mode, the support view's "hidden by"; handbook `06`, `02`.
+- Left out: a restore of a Delete (decision 3); the portal's Grades page lists no comments-only subject (its notes reach parents in the digest).
+
+The next sessions must know:
+
+- `JournalQuarterSwitches.attendanceOnly` is true for comments-only quarters too (no marks); `commentsOnly` tells them apart. A reader of graded figures reads `attendanceOnly`, a reader of attendance also `commentsOnly`.
+- A new SQL reader of lessons for a status, a count or an attendance figure adds `notCommentsOnly()` (`journal/comments-only.ts`); a reader of comments adds `commentShown()`.
+
 ## 12 December 2026: school accommodation on the student record (task 11.60)
 
 - Built: migration 0217 (`students.school_accommodation`, not null, false by default: every existing student reads "no"); the create takes it (default "no"), the edit changes it and keeps it when left out, both audited; the list and the record answer it to every Basic reader.
