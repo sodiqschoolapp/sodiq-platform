@@ -198,6 +198,11 @@ export const journalSupportSchema = z.object({
       }),
       /** The exemption that hides the stored values ("what hid it"); `null` when none does. */
       hiddenBy: supportExemptionSchema.nullable(),
+      /**
+       * Task 11.61 (`edge/journal`, "My grade disappeared": "what hid it"): the subject's switch to
+       * comments only, from the quarter number named, hides the stored values; `null` when not.
+       */
+      hiddenByCommentsOnly: z.object({ quarter: z.int().min(1).max(4) }).nullable(),
     }),
   ),
   /** The student's quarter figures as the grid calculates them (`packages/calc`). */

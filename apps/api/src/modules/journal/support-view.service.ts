@@ -145,6 +145,8 @@ export class SupportView {
                   startDate: exemption.startDate,
                   endDate: exemption.endDate,
                 },
+          hiddenByCommentsOnly:
+            grid.journal.commentsOnly && holds ? { quarter: grid.quarter.number } : null,
         };
       });
       const ratingDate = grid.rating?.date ?? null;
