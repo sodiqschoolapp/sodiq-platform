@@ -75,7 +75,10 @@ test('an Academic Vice Principal turns on a student’s school accommodation and
       .locator('dt', { hasText: texts.schoolAccommodation })
       .locator('xpath=following-sibling::dd[1]'),
   ).toHaveText(texts.yes);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
-  );
+  // No sideways scroll at phone width.
+  expect(
+    await page.evaluate<boolean>(
+      '(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)()',
+    ),
+  ).toBe(true);
 });

@@ -2123,7 +2123,7 @@ describe('the merge of two student records', () => {
     // Task 11.60, plan decision 6: a yes/no is never empty, so never filled; a
     // different value is listed as differing and the kept record's stays; the
     // personal data report names the merged record's value.
-    it('keeps the kept record's school accommodation, lists a different one, and the report names the merged value', async () => {
+    it('keeps the kept record’s school accommodation, lists a different one, and the report names the merged value', async () => {
       const kept = await pupil();
       const other = await pupil({ fields: { schoolAccommodation: true } });
       const seen = await previewOf(kept.id, other.uid);

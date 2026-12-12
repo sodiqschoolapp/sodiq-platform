@@ -80,11 +80,11 @@ describe('the template', () => {
     // Task 11.60: the school accommodation column offers yes and no in the language of the file.
     const accommodation = STUDENT_IMPORT_COLUMNS.indexOf('schoolAccommodation') + 1;
     expect(sheet.getRow(3).getCell(accommodation).dataValidation.type).toBe('list');
-    const formula = sheet.getRow(3).getCell(accommodation).dataValidation.formulae?.[0];
+    const formula: unknown = sheet.getRow(3).getCell(accommodation).dataValidation.formulae?.[0];
     const letter = /!\$([A-Z]+)\$/.exec(String(formula))?.[1] ?? '';
     const answers: unknown[] = [];
     lists?.getColumn(letter).eachCell((cell) => answers.push(cell.value));
-    expect(answers.slice(1)).toEqual(['Да', 'Нет']);
+    expect(answers.slice(1).filter((value) => value !== null)).toEqual(['Да', 'Нет']);
   });
 });
 

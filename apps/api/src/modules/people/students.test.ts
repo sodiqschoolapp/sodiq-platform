@@ -1192,7 +1192,11 @@ describe('student records', () => {
     });
 
     it('keeps a "yes" when an edit leaves the field out, and writes no change of it', async () => {
-      const student = await create({ startsOn: '2026-11-02', classId: null, schoolAccommodation: true });
+      const student = await create({
+        startsOn: '2026-11-02',
+        classId: null,
+        schoolAccommodation: true,
+      });
       const auditBefore = await t.auditCount();
       const same = await t.put(`/api/people/students/${student.id}`, t.north, editBody(student));
       expect(same.status, JSON.stringify(same.body)).toBe(200);
@@ -1217,7 +1221,14 @@ describe('student records', () => {
         editBody(student, { schoolAccommodation: true }),
       );
       expect(edited.status, JSON.stringify(edited.body)).toBe(200);
-      for (const cookie of [t.admin, t.principal, t.vicePrincipal, spiritual, headTutor, headTeacher]) {
+      for (const cookie of [
+        t.admin,
+        t.principal,
+        t.vicePrincipal,
+        spiritual,
+        headTutor,
+        headTeacher,
+      ]) {
         expect((await detail(student.id, cookie)).schoolAccommodation).toBe(true);
       }
       const response = await t.get(

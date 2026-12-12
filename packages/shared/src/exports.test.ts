@@ -116,6 +116,8 @@ describe('the student export', () => {
       'sex',
       'grade',
       'startsOn',
+      // Task 11.60: Basic (edge/people-roles-accounts L49, spec change of 12 December 2026).
+      'schoolAccommodation',
     ]);
     // Task 2.5b-2, decision 1 (Look first): the relatives are Contact columns.
     expect(of('contact')).toEqual([
