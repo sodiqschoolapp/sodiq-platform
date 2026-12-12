@@ -1,5 +1,6 @@
 import { schoolDateOf } from '@sodiq/shared';
 import { sql } from 'kysely';
+import { notCommentsOnly } from './comments-only.js';
 import { transactionMoment, type Transaction } from '../../database/transactions.js';
 import { journalKeysOf, ownerFactsOf, ownerOn } from '../timetable/journal-owners.js';
 import { ownStaffOf } from './attendance-entry.js';
@@ -86,7 +87,9 @@ export function startedLessons(
     .where('lessons.lesson_date', '>=', from)
     .where('lessons.lesson_date', '<=', to)
     .where('lessons.starts_at', '<=', now)
-    .where('lessons.cancel_cause', 'is', null);
+    .where('lessons.cancel_cause', 'is', null)
+    // Task 11.61: a comments-only lesson has no status (`07`, Comments-only journals).
+    .where(notCommentsOnly());
 }
 
 /** The statuses, who each lesson counts for, and the journals of candidate lessons. */

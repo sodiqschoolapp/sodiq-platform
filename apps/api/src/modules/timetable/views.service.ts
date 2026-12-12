@@ -1,5 +1,6 @@
 import { lessonStatuses, type LessonStatusRow } from '../journal/lesson-status.query.js';
 import { ownUnfinished, type OwnLesson } from '../journal/own-lessons.js';
+import { commentsOnlyLessons } from '../journal/comments-only.js';
 import { lessonReminders } from '../journal/reminders.js';
 import { mayAskLesson, ownOpenRequests } from '../journal/unlocks.service.js';
 import { schoolDaysBetween } from '../plans/plan-window.js';
@@ -819,10 +820,13 @@ export class TimetableViews {
       }
     }
     // Task 8.7 (decision 16): the status of each held lesson, from the one reader of the status.
+    // Task 11.61: a comments-only lesson has none.
+    const heldIds = lessons.filter((one) => one.state === 'held').map((one) => one.id);
+    const notesOnly = await commentsOnlyLessons(transaction, heldIds);
     const statuses = await lessonStatuses(
       transaction,
       branchId,
-      lessons.filter((one) => one.state === 'held').map((one) => one.id),
+      heldIds.filter((id) => !notesOnly.has(id)),
       moment,
     );
     for (const one of lessons) one.status = statuses.get(one.id)?.answer?.status ?? null;

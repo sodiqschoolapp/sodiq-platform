@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
+import { notCommentsOnly } from './comments-only.js';
 import {
   absenceCategorySchema,
   classDisplayName,
@@ -366,9 +367,12 @@ export class StudentAbsences {
             .whereRef('absent.student_id', '=', 'journal_cells.student_id')
             .whereRef('absent_lesson.lesson_date', '=', 'lessons.lesson_date')
             .where('absent.work_id', 'is', null)
-            .where('absent.mark', 'in', [0, 3]),
+            .where('absent.mark', 'in', [0, 3])
+            .where(notCommentsOnly('absent_lesson')),
         ),
       )
+      // Task 11.61: a kept mark of a comments-only lesson is hidden and counts as no absence.
+      .where(notCommentsOnly())
       // Task 8.5 (decision 2): a mark an exemption hides is no absence (07, Effect on totals:
       // "Exempt is its own category. It is never counted as absent").
       .where(sql<boolean>`lesson_student_expected(lessons.id, journal_cells.student_id)`)

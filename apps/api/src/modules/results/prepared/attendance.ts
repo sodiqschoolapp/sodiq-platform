@@ -1,6 +1,6 @@
 import { sql } from 'kysely';
 import { exemptionMarksOf } from '../../journal/exemption-read.js';
-import { journalRows } from '../../journal/journal-grid.query.js';
+import { journalRows, switchesIn } from '../../journal/journal-grid.query.js';
 import { lessonStatusFacts } from '../../journal/lesson-status.query.js';
 import type { BranchMoment } from '../branch-moment.js';
 import type { QuarterRow } from '../early-warning.service.js';
@@ -84,6 +84,8 @@ export async function attendanceOfJournal(
   const { transaction, branchId } = moment;
   const [journal] = await journalRows(transaction, branchId, { journalId });
   if (journal === undefined) return [];
+  // Task 11.61: a comments-only quarter counts in no attendance figure; its kept marks are hidden.
+  if (switchesIn(journal, quarter.id)?.commentsOnly === true) return [];
   const lessons = (
     await sql<{
       id: string;

@@ -1,3 +1,4 @@
+import { notCommentsOnly } from '../journal/comments-only.js';
 import { Injectable } from '@nestjs/common';
 import {
   CALC_VERSION,
@@ -2570,6 +2571,8 @@ async function heldLessonsOf(
     .where('lesson_date', '<=', quarter.endDate)
     .where('starts_at', '<=', now)
     .where('cancel_cause', 'is', null)
+    // Task 11.61: a comments-only lesson has no status, so it is no item of the checklist.
+    .where(notCommentsOnly())
     .orderBy('lesson_date')
     .orderBy('id')
     .execute();

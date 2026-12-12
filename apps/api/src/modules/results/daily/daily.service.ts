@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { planWindowsOn } from '../../plans/plan-gate.js';
+import { notCommentsOnly } from '../../journal/comments-only.js';
 import { ABOUT_TO_LOCK_HOURS, schoolDateOf } from '@sodiq/shared';
 import { addDays } from '@sodiq/timetable-rules';
 import { sql } from 'kysely';
@@ -449,6 +450,8 @@ export class DailyWork {
       .where('lesson_date', '<=', today)
       .where('starts_at', '<=', now)
       .where('cancel_cause', 'is', null)
+      // Task 11.61: a comments-only lesson has no status and is never about to lock with data missing.
+      .where(notCommentsOnly())
       .orderBy('lesson_date')
       .orderBy('id')
       .execute();

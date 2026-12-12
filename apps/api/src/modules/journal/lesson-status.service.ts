@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { journalFilling } from '@sodiq/calc';
+import { notCommentsOnly } from './comments-only.js';
 import {
   DISCIPLINE_COLUMNS,
   DISCIPLINE_DAYS_MAX,
@@ -340,7 +341,9 @@ export class LessonStatusService {
         .where('branch_id', '=', branchId)
         .where('lesson_date', '=', today)
         .where('starts_at', '>', now)
-        .where('cancel_cause', 'is', null);
+        .where('cancel_cause', 'is', null)
+        // Task 11.61: a comments-only lesson has no status.
+        .where(notCommentsOnly());
       if (subjects !== null) later = later.where('subject_id', 'in', subjects);
       const ahead = Number((await later.executeTakeFirstOrThrow()).count);
       const { statuses, counted, journals } = await statusesOf(
