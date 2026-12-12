@@ -39,7 +39,12 @@ import { CELL_REFUSALS, checkClassworkAbsent, saveCells, type SavedCell } from '
 import { Notifications } from '../notifications/notifications.service.js';
 import { noticeCellCorrections, noticeLessonCorrection } from './corrections.js';
 import { writeAssignment, writeDetails, type WriteHow } from './edit-window.js';
-import { attendanceOnlyOn, journalRows, type JournalRow } from './journal-grid.query.js';
+import {
+  attendanceOnlyOn,
+  commentsOnlyOn,
+  journalRows,
+  type JournalRow,
+} from './journal-grid.query.js';
 import { journalColumns, type JournalColumns } from './journal-works.query.js';
 import { columnAt, type Column } from './lesson-columns.js';
 import { cellsAsSaved, storedCells } from './saved-cells.js';
@@ -76,6 +81,8 @@ const WORK_REFUSALS = {
   // Task 8.4 (0122): the guard of the edit period, which the routes decide first.
   journal_locked: 'journal_locked',
   journal_correction_role: 'journal_correction_role',
+  // Task 11.61 (0218).
+  journal_comments_only: 'journal_comments_only',
   // Task 10.6 (0157): a work added by hand is named; the schema refuses first.
   journal_work_title_required: 'journal_work_title_required',
   journal_works_title_check: 'journal_work_title_required',
@@ -227,6 +234,10 @@ export class WorksService {
     await holdSubjectSwitches(transaction, unlocked.subjectId);
     const [journal] = await journalRows(transaction, branchId, { journalId: lesson.journalId });
     if (journal === undefined) throw new ApiException('lesson_attendance_only', 409);
+    // Task 11.61: a comments-only lesson takes no work (`07`, Comments-only journals).
+    if (commentsOnlyOn(journal, lesson.date)) {
+      throw new ApiException('journal_comments_only', 409);
+    }
     if (attendanceOnlyOn(journal, lesson.date)) {
       throw new ApiException('lesson_attendance_only', 409);
     }

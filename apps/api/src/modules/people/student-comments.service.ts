@@ -1,3 +1,4 @@
+import { commentShown } from '../journal/comments-only.js';
 import { Injectable } from '@nestjs/common';
 import {
   PERMISSIONS,
@@ -533,6 +534,8 @@ async function journalComments(
     where m.student_id = ${studentId}::uuid
       and m.branch_id = ${branchId}::uuid
       and m.body is not null
+      -- Task 11.61: a comment beside a kept, hidden entry of a comments-only journal is hidden.
+      and ${commentShown('m')}
     order by m.changed_at desc, m.id desc
   `.execute(transaction);
   return commentLines(transaction, rows.rows);
@@ -570,6 +573,7 @@ async function commentCounts(
       from journal_comments m
       where m.branch_id = ${branchId}::uuid and m.student_id = any(${[...studentIds]}::uuid[])
         and m.body is not null
+        and ${commentShown('m')}
       group by m.student_id
       union all
       select student_id, 0, count(*), 0, max(written_at)

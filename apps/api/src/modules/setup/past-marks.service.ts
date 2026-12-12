@@ -425,6 +425,20 @@ export class PastMarks {
       .select(['id', 'name_uz', 'name_ru', 'name_en', 'journal_type'])
       .where('archived_at', 'is', null)
       .execute();
+    // Task 11.61: the quarters of the year in which each subject is comments only (0218).
+    const notesOnly =
+      year === null
+        ? []
+        : (
+            await sql<{ subject_id: string; start_date: string; end_date: string }>`
+              select co.subject_id, co.start_date::text as start_date,
+                co.end_date::text as end_date
+              from comments_only_spans co
+              join quarters q on q.id = co.quarter_id
+              join subjects s on s.id = co.subject_id
+              where s.archived_at is null and q.academic_year_id = ${year.id}::uuid
+            `.execute(transaction)
+          ).rows;
     const studentMap = new Map<string, PastMarkStudent>();
     for (const row of students.rows) {
       studentMap.set(row.uid, {
@@ -454,6 +468,12 @@ export class PastMarks {
         id: one.id,
         names: [one.name_uz, one.name_ru, one.name_en],
         attendanceOnly: one.journal_type === 'attendance_only',
+        commentsOnly: notesOnly
+          .filter((row) => row.subject_id === one.id)
+          .map((row) => ({
+            startDate: row.start_date,
+            endDate: row.end_date,
+          })),
       })),
     };
   }

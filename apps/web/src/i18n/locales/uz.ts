@@ -850,6 +850,14 @@ export const uz: Texts<'one' | 'other'> = {
       'Bu sanalar bilan qoʻlda belgilangan reyting imtihoni sanasi oʻz choragidan tashqarida qoladi. Avval jurnalda imtihon sanasini oʻzgartiring.',
     subject_switches_from:
       'Oʻzgarish qaysi chorakdan kuchga kirishini tanlang. U faqat jurnal turi yoki reyting imtihoni oʻzgarganda tanlanadi.',
+    subject_comments_only_entries:
+      'Oʻzgarish tegadigan choraklarda yozuvlar bor. Ularni saqlash yoki oʻchirishni tanlang.',
+    subject_entries_delete_super_admin: 'Yozuvlarni faqat Super Admin oʻchira oladi.',
+    subject_entries_delete_alone:
+      'Yozuvlarni alohida saqlash bilan oʻchiring: avval sinflar yoki kafedrani, soʻng jurnal turini oʻzgartiring.',
+    subject_entries_unexpected:
+      'Saqlash yoki oʻchirish faqat «Faqat izohlar»ga oʻtishda tanlanadi.',
+    journal_comments_only: 'Bu jurnalda faqat izohlar: davomat va baholar yoʻq.',
     subject_switch_scores:
       'Boshlangan chorakda bu fan boʻyicha ballar bor. Oʻzgarishni keyingi chorakdan qiling.',
     subject_switch_exams:
@@ -3127,7 +3135,31 @@ export const uz: Texts<'one' | 'other'> = {
         brown: 'Jigarrang',
       },
       journalType: 'Jurnal turi',
-      journalTypes: { graded: 'Baholanadi', attendance_only: 'Faqat davomat' },
+      journalTypes: {
+        graded: 'Baholanadi',
+        attendance_only: 'Faqat davomat',
+        comments_only: 'Faqat izohlar',
+      },
+      entries: {
+        title: 'Oʻzgarish tegadigan choraklardagi yozuvlar',
+        quarter: '{{number}}-chorak',
+        kinds: {
+          attendance: 'Davomat belgilari',
+          classwork: 'Sinf ishlari',
+          homework: 'Uy ishlari',
+          rating: 'Reyting imtihoni',
+        },
+        count_one: '{{count}} ta yozuv',
+        count_other: '{{count}} ta yozuv',
+        keepText:
+          '«Saqlash» ularni oʻzgarishsiz va yashirin saqlaydi; fan qaytarilsa, ular qaytadi.',
+        keep: 'Saqlash',
+        delete: 'Oʻchirish',
+        deleteNow: 'Yozuvlarni oʻchirish',
+        back: 'Orqaga',
+        reason: 'Oʻchirish sababi',
+        reasonMissing: 'Yozuvlar nega oʻchirilayotganini yozing.',
+      },
       ratingExam: 'Reyting imtihoni',
       switchesFrom: 'Kuchga kiradi',
       fromQuarter: '{{number}}-chorakdan',
@@ -3294,6 +3326,7 @@ export const uz: Texts<'one' | 'other'> = {
         subject_unknown: 'bunday nomli fan yoʻq.',
         subject_ambiguous: 'bu nom ikki fanda bor; boshqa tilda yozing.',
         subject_attendance_only: 'bu fanda faqat davomat; ishni boʻsh qoldiring.',
+        subject_comments_only: 'bu chorakda fanda faqat izohlar; qator qabul qilinmaydi.',
         work_incomplete:
           'nomi, jami va ballni birga toʻldiring yoki uchalasini ham boʻsh qoldiring.',
         title_too_long: 'nom koʻpi bilan 100 belgi.',
@@ -6197,6 +6230,7 @@ export const uz: Texts<'one' | 'other'> = {
         rating_entry: 'Reyting imtihoni yozuvi',
         comment: 'Jurnaldagi izoh',
         comment_resolve: 'Tyutor uchun izoh hal qilindi',
+        entries_delete: '«Faqat izohlar»ga oʻtishda yozuvlar oʻchirildi',
         unlock_request: 'Ochish soʻraldi',
         unlock_decide: 'Ochish soʻrovi boʻyicha qaror',
         unlock_withdraw: 'Ochish soʻrovi qaytarib olindi',
@@ -9059,6 +9093,7 @@ export const uz: Texts<'one' | 'other'> = {
       mark: 'Belgi {{mark}}',
       stored: 'Saqlangan: belgi {{mark}}, sonlar {{works}}',
       hiddenBy: '{{kind}} ozod qilish bilan yashirilgan {{from}} – {{until}}',
+      hiddenByCommentsOnly: 'yashirilgan: {{quarter}}-chorakdan fanda faqat izohlar',
     },
     editor: {
       open: 'Darsni tahrirlash',
@@ -9539,6 +9574,9 @@ export const uz: Texts<'one' | 'other'> = {
       cancelledReason: 'Bekor qilingan: {{reason}}',
       closed: 'Yopiq',
       attendanceShort: 'Dav',
+      noteShort: 'Izoh',
+      note: 'Izoh',
+      noteAdd: 'Izoh qoʻshish',
       attendance: 'Davomat',
       classworkShort: 'SI {{number}}',
       homeworkShort: 'UV {{number}}',

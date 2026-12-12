@@ -49,7 +49,16 @@ export interface JournalQuarterSwitches {
   readonly number: number;
   readonly startDate: string | null;
   readonly endDate: string | null;
+  /**
+   * The quarter has no marks: the subject is attendance only or, since task 11.61, comments only.
+   * Every reader of graded figures reads this, so a comments-only quarter is never graded.
+   */
   readonly attendanceOnly: boolean;
+  /**
+   * Task 11.61 (`07`, Comments-only journals): the quarter holds notes only, no attendance either;
+   * its lessons have no status and count in no attendance figure, and kept entries are hidden.
+   */
+  readonly commentsOnly: boolean;
   /**
    * The journal has the rating exam in the quarter (`journal_rating_on`, as 0168 replaced it: the
    * subject's switch, and every grade of the journal 2 or more). Read from SQL, the one definition.
@@ -95,6 +104,13 @@ export const attendanceOnlyOn = (journal: Pick<JournalRow, 'quarters'>, date: st
  * in any quarter of its year. Attendance-only quarters are left out of the
  * figures by their switches, not by the plan.
  */
+/**
+ * Task 11.61: whether the lessons on `date` hold notes only (`07`, Comments-only journals). A date
+ * in no quarter holds no lessons and is not comments only.
+ */
+export const commentsOnlyOn = (journal: Pick<JournalRow, 'quarters'>, date: string): boolean =>
+  switchesOn(journal, date)?.commentsOnly ?? false;
+
 export const plannedJournal = (journal: Pick<JournalRow, 'quarters'>): boolean =>
   journal.quarters.some((one) => !one.attendanceOnly);
 
@@ -223,6 +239,7 @@ export async function journalRows(
             startDate: quarter.start_date,
             endDate: quarter.end_date,
             attendanceOnly: own?.journal_type !== 'graded',
+            commentsOnly: own?.journal_type === 'comments_only',
             ratingExam,
             withoutRating: subjectRating && !ratingExam,
           };

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { dailyAttendance, type AttendanceCell, type DailyAttendance } from '@sodiq/calc';
+import { notCommentsOnly } from './comments-only.js';
 import {
   absenceCategorySchema,
   classAttendanceSchema,
@@ -347,6 +348,8 @@ async function dayOf(
     where l.branch_id = ${branchId}::uuid
       and l.lesson_date = ${date}::date
       and l.cancel_cause is null
+      -- Task 11.61: a comments-only lesson is not a column of Class attendance.
+      and ${notCommentsOnly('l')}
       and (
         l.class_id = ${classId}::uuid
         or l.group_id in (
@@ -592,6 +595,7 @@ async function weekOf(
             where l.branch_id = ${moment.branchId}::uuid
               and l.lesson_date = any(${others}::date[])
               and l.cancel_cause is null
+              and ${notCommentsOnly('l')}
               and (
                 l.class_id = ${schoolClass.id}::uuid
                 or exists (

@@ -82,6 +82,7 @@ import {
   type MembershipRow,
   switchesIn,
   attendanceOnlyOn,
+  commentsOnlyOn,
 } from './journal-grid.query.js';
 import { gridComments } from './comments.query.js';
 import { firstsOfDoubles } from './doubles.query.js';
@@ -509,6 +510,13 @@ export class JournalGridReader {
       }
     }
     const lessonIds = lessons.map((one) => one.id);
+    // Task 11.61 (`07`, Comments-only journals): a comments-only quarter shows the notes only;
+    // its kept marks, works and scores are neither read nor shown.
+    const notesOnly = switchesIn(journal, quarter.id)?.commentsOnly === true;
+    // Review correction 5: a quarter that is attendance only after comments only shows its kept
+    // marks and none of its kept works (an attendance-only journal has none).
+    const noWorks = switchesIn(journal, quarter.id)?.attendanceOnly !== false;
+    const enteredIds = notesOnly ? [] : lessonIds;
     const [away, slots, plan, cells, expected, memberships, weights, changedAt, names, goLive] =
       await Promise.all([
         awayLessons(
@@ -522,7 +530,7 @@ export class JournalGridReader {
           lessons,
         ),
         journalsColumns(transaction, [journal], timeZone, now),
-        lessonCells(transaction, lessonIds),
+        lessonCells(transaction, enteredIds),
         expectedStudents(transaction, lessonIds),
         unitMemberships(transaction, journal, quarter.startDate, quarter.endDate),
         gridWeights(transaction, branchId, journal.subjectId, quarter.id),
@@ -553,7 +561,9 @@ export class JournalGridReader {
     // the topic"; numbered over every lesson of the quarter, a lesson reader's own included.
     const numbers = lessonNumbersOf(journal, works.lessons);
     // Task 8.1: the columns of each lesson (`lesson-columns.ts`); a column with no row has no number.
-    const columnsOf = new Map(lessonIds.map((id) => [id, works.columns.get(id) ?? null] as const));
+    const columnsOf = new Map(
+      lessonIds.map((id) => [id, noWorks ? null : (works.columns.get(id) ?? null)] as const),
+    );
     const worksOf = new Map<string, GridWorkRow[]>(
       lessonIds.map((id) => [
         id,
@@ -573,7 +583,7 @@ export class JournalGridReader {
       [...expected].map(([lessonId, students]) => [lessonId, new Set(students)]),
     );
     // Task 8.5: the members exempt in each lesson, shown 4 or 5 (never stored).
-    const exemptOf = await exemptionMarksOf(transaction, lessonIds);
+    const exemptOf = await exemptionMarksOf(transaction, enteredIds);
 
     // The students: everyone expected at a lesson of the quarter, and the members on the
     // reference date (07, Layout); the folded section holds those who left or moved.
@@ -895,6 +905,18 @@ export class JournalGridReader {
             );
       const figuresOf = (inMonth: string | null): { figures: JournalFigures; exact: Exact } => {
         const counted = lessonsOf(inMonth);
+        if (notesOnly) {
+          return {
+            figures: {
+              attendance: null,
+              classwork: null,
+              homework: null,
+              ratingExam: null,
+              result: null,
+            },
+            exact: NO_EXACT,
+          };
+        }
         if (attendanceOnly || quarterly === null || shape === 'attendance') {
           const attendance = quarterAttendanceAverage({ attendanceValues, lessons: counted });
           return {
@@ -1178,14 +1200,17 @@ export class JournalGridReader {
     }));
     // Task 8.7: the status of each held lesson, from the one reader of the status, over the
     // year's lessons the reader sees up to now, for the reminders panel too (decision 12).
+    // Task 11.61: a comments-only lesson has no status and no reminder.
     const yearShown = works.lessons.filter(
       (lesson) =>
-        lesson.startsAt.getTime() <= now.getTime() && (ownLessons === null || ownLessons(lesson)),
+        lesson.startsAt.getTime() <= now.getTime() &&
+        (ownLessons === null || ownLessons(lesson)) &&
+        !commentsOnlyOn(journal, lesson.date),
     );
     const statuses = await lessonStatuses(
       transaction,
       branchId,
-      [...new Set([...lessonIds, ...yearShown.map((lesson) => lesson.id)])],
+      [...new Set([...enteredIds, ...yearShown.map((lesson) => lesson.id)])],
       now,
     );
     // Checked by the answer's schema (the subject colour is a stored text here).
@@ -1254,6 +1279,7 @@ export class JournalGridReader {
         subject: subjectOf(journal),
         year,
         attendanceOnly,
+        commentsOnly: notesOnly,
         // The column shows while the quarter's switch is on (spec review of the code,
         // should-fix 3): entries are taken then, with or without the rating weight.
         ratingExam: ratingOn,

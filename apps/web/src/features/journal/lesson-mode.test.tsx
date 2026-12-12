@@ -210,6 +210,7 @@ const gridOf = (options: Options = {}): JournalGrid => {
       subject: SUBJECT,
       year: { id: uid(40), startDate: '2026-09-01', endDate: '2027-05-31', closed: false },
       attendanceOnly: options.attendanceOnly ?? false,
+      commentsOnly: false,
       ratingExam: false,
     },
     rating: null,
@@ -1968,6 +1969,30 @@ describe('comments on a phone (owner, 4 December 2026)', () => {
       );
     },
   );
+
+  // Task 11.61 (`07`, Comments-only journals): "Lesson mode shows the student list with the
+  // comment button only", and the button opens the lesson's note alone.
+  it('shows a comments-only lesson as the students with the comment button only', async () => {
+    const grid = gridOf({ enters: true });
+    Object.assign(grid.journal, { attendanceOnly: true, commentsOnly: true });
+    for (const lesson of grid.lessons) Object.assign(lesson, { works: [], canEnterWorks: false });
+    open({ enters: true }, { [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid) });
+    const found = await section();
+    expect(found.querySelector('[data-lesson-mode-list="notes"]')).not.toBeNull();
+    expect(found.querySelector('[data-lesson-mode-list="attendance"]')).toBeNull();
+    expect(within(found).queryByRole('button', { name: en.journal.entry.allPresent })).toBeNull();
+    expect(
+      within(rowOf(1)).queryByRole('button', { name: en.journal.lessonMode.marks.present }),
+    ).toBeNull();
+    fireEvent.click(commentButton(1) as HTMLElement);
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getByRole('region', { name: en.journal.comments.targets.note }),
+    ).toBeDefined();
+    expect(
+      within(dialog).queryByRole('region', { name: en.journal.comments.targets.mark }),
+    ).toBeNull();
+  });
 
   // Task 11.59 (`07`, Entering data, Comments): the third choice, and who resolved it, when and
   // with what note, shown to the writer.

@@ -1,3 +1,5 @@
+import type { JournalType } from '@sodiq/shared';
+import { JOURNAL_TYPES } from '@sodiq/shared';
 import { sql } from 'kysely';
 import type { Transaction } from '../../database/transactions.js';
 import type { SubjectRounds } from './subject-weights.js';
@@ -11,8 +13,12 @@ import type { SubjectRounds } from './subject-weights.js';
  * rounds of a quarter goes through here.
  */
 export interface QuarterSwitches extends SubjectRounds {
-  readonly journal_type: 'graded' | 'attendance_only';
+  readonly journal_type: JournalType;
 }
+
+/** The stored journal type; the database checks its three values (0218). */
+const journalTypeOf = (value: string): JournalType =>
+  JOURNAL_TYPES.find((one) => one === value) ?? 'graded';
 
 /** The key of a subject and quarter in the map `switchesOf` answers. */
 export const switchKey = (subjectId: string, quarterId: string): string =>
@@ -46,7 +52,7 @@ export async function switchesOf(
     rows.map((row) => [
       switchKey(row.subject_id, row.quarter_id),
       {
-        journal_type: row.journal_type === 'attendance_only' ? 'attendance_only' : 'graded',
+        journal_type: journalTypeOf(row.journal_type),
         rating_exam: row.rating_exam,
         weights_round: row.weights_round,
         rating_round: row.rating_round,

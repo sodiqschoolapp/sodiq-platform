@@ -94,6 +94,7 @@ const GRID: JournalGrid = {
     subject: SUBJECT,
     year: { id: uid(40), startDate: '2026-09-01', endDate: '2027-05-31', closed: false },
     attendanceOnly: true,
+    commentsOnly: false,
     ratingExam: false,
   },
   rating: null,

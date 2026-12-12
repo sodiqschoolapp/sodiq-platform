@@ -67,6 +67,9 @@ function weekdayIndex(date: string): number {
 
 /** The lessons of the period, in the grid's order, with their place in `cells`. */
 function periodLessons(input: JournalFileInput): { lesson: JournalLesson; index: number }[] {
+  // Task 11.61 (decision 11): a comments-only quarter has no lesson column; comments are in no
+  // file (decision 10 of task 8.9), so its file is the list of students.
+  if (input.grid.journal.commentsOnly) return [];
   return input.grid.lessons.flatMap((lesson, index) =>
     input.month === null || lesson.month === input.month ? [{ lesson, index }] : [],
   );
@@ -112,7 +115,7 @@ function figureColumnsOf(input: JournalFileInput): FigureColumns {
   const any = figures.length > 0;
   const graded = any && !grid.journal.attendanceOnly && grid.shape === 'whole';
   return {
-    attendance: any,
+    attendance: any && !grid.journal.commentsOnly,
     works: graded,
     ratingExam: graded && grid.journal.ratingExam && input.month === null,
     result: graded && figures.some((one) => one.result !== null),

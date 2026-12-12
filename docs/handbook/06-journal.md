@@ -451,3 +451,37 @@ The Tutor's and the Class teacher's home shows, under today's list, **Absences w
 - For the Academic Vice Principal and the Super Admin only. Each opening is written to the audit log.
 - A student who has since left for another branch is still found.
 - The figures are the journal's own; the page calculates nothing.
+
+## Comments-only journals
+
+<!-- Sources: spec 05 (Subject), spec 07 (Comments-only journals), edge/journal (Comments-only journals), spec 09 (What a plan contains), edge/academic-year (publishing without weights), spec 10 (Past marks); docs/spec-changes.md, 12 December 2026; task 11.61 -->
+
+**What it is.** A third journal type of a subject, beside **Graded** and **Attendance only**: **Comments only** (**Faqat izohlar**, **Только комментарии**). Its journal has one column per lesson, and each cell holds the teacher's note to the student for that lesson (staff only, visible to parents or for the tutor). There is no attendance, no classwork or homework, no rating exam, no averages, no result and no grade.
+
+**Who can use it.**
+
+| Role | What the role may do |
+| --- | --- |
+| Super Admin, Academic Vice Principal | Make a subject comments only (Setup → Subjects, the journal type), or change it back; keep the entries already there |
+| Super Admin | Delete the entries already there, with a reason |
+| Teacher, substitute | Write the notes of their lessons, within the edit period, as any comment |
+
+**How to do it.**
+
+1. Open the subject, press **Edit**, choose **Comments only** and the quarter the change takes effect from, and save.
+2. When the quarters the change reaches already hold attendance marks, works, scores or rating exam entries, in any branch, a window lists them by quarter and kind. Choose **Keep** (**Saqlash**) or, as the Super Admin, **Delete** (**Oʻchirish**) with a reason.
+
+**Rules.**
+
+- **Keep** stores the entries unchanged. While the subject is comments only they are shown nowhere and counted nowhere; changing the subject back brings them back as they were, and the support view names the switch that hides them.
+- **Delete** removes them in every branch, with the comments written on those marks and scores. The notes to a student for a lesson stay either way, and so do lesson plans. A Delete is in the audit log of the school and of each branch that lost entries.
+- A closed quarter is never reached by the change.
+- The lessons of a comments-only subject stay in the timetable. They have no lesson status: they are not on the teacher's home counts, in reminders, in lessons about to lock or in Journal discipline. They are not columns of Class attendance and count in no attendance figure, report or daily percent.
+- A comments-only subject is in no results table, rating, year result or early warning, needs no lesson plan and no weights at publishing, and takes no row of the past marks import. Parents see its notes marked visible to parents in the digest, and no grade.
+- Changing back from comments only is always allowed. Every other change of the journal type in a started quarter is refused while scores exist, as before.
+- An exported journal of a comments-only quarter is the list of students: comments are in no exported journal.
+
+**What happens if…**
+
+- *…someone types a mark in such a lesson through an old page?* It is refused: "This journal holds comments only".
+- *…entries are typed while the window is open?* Saving asks again with the new numbers.

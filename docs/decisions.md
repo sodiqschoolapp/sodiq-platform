@@ -65,6 +65,23 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 12 December 2026: comments-only journals (task 11.61)
+
+The owner's spec change of 12 December 2026 (`docs/spec-changes.md`); the plan approved on pull request #476 with corrections 1 to 5. Decided without the owner; on issue #42:
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** Comments-only quarters are left out before `packages/calc` is called; calc is not changed; the year result is over the quarters that have one, as for attendance-only quarters. | `edge/journal`: no result, left out of results and the year result. |
+| **Look first.** `subject_comments_only_entries` is SECURITY DEFINER (counts only, every branch), in the allow-list. | The spec shows the counts "in any branch"; the subject is school-wide. |
+| **Look first.** `forced_deletes.record_type` takes `journal_entries` (one store per lesson or rating exam); `delete` on `journal_rating_entries` only through such a store. No restore route. | The spec calls Delete "a forced delete"; its restore is written for lessons and rooms. |
+| **Look first.** Back from comments only to graded keeps the weights round when the subject was graded just before; otherwise a new round as before. | "back as they were"; the round never goes back. |
+| Kept entries stay unchanged and are hidden on read from the switch log (`lesson_comments_only`); no row is written. | A change back needs no write; no row changes. |
+| Only a person's write of a value is refused; system paths (give-back, transfer, carry, restore, merge) and clears go through. | Keep stores entries unchanged and the other rules still apply to them. |
+| The kinds counted: attendance, classwork, homework, rating; `seen` must match the total now. | The spec's list; entries typed meanwhile are never kept or deleted unseen. |
+| A linked standing rating exam still refuses the change; attendance saves hold the subject `for share`. | Every other refusal stays; the same lock as score writers. |
+| Comments only to attendance only is free; kept marks come back, kept works stay hidden; a later change to graded is refused while scores exist. | Correction 5 of the plan review. |
+| The journal file of a comments-only quarter is the list of students; the portal's Grades page lists no comments-only subject, whose parents' notes reach the digest. | Comments are in no exported journal (8.9, decision 10); Grades lists subjects with results or attendance. |
+
 ## 12 December 2026: school accommodation on the student record (task 11.60)
 
 The owner's spec change of 12 December 2026 (`docs/spec-changes.md`); the plan approved on pull request #475 with no corrections. Decided without the owner; on issue #42:

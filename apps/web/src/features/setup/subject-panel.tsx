@@ -3,6 +3,7 @@ import {
   gradeRanges,
   type Subject,
   type SubjectQuarter,
+  type SubjectEdit,
   type SubjectRecord,
   gradeChangesSchema,
 } from '@sodiq/shared';
@@ -27,6 +28,7 @@ import { staffQuery, vacanciesQuery } from '@/features/people/people-api';
 import { nameOf, yearsQuery } from './setup-api';
 import { SubjectChip } from './subject-colour';
 import { SubjectForm, type DepartmentChoice } from './subject-form';
+import { useEntriesChoice } from './comments-only-entries';
 import { invalidateSubjects, quarterWeightsQuery } from './subjects-api';
 import { WeightsForm, weightsText, type WeightPart, type Weights } from './weights-form';
 import { schoolDateText } from '@/lib/dates';
@@ -84,7 +86,7 @@ export function SubjectPanel({
   const editable = canEdit && active;
 
   const edit = useMutation({
-    mutationFn: (record: SubjectRecord) =>
+    mutationFn: (record: SubjectEdit) =>
       answerOf(
         api.PUT('/api/setup/subjects/{id}', {
           params: { header: branchHeader(), path: { id: subject.id } },
@@ -93,6 +95,26 @@ export function SubjectPanel({
       ),
     onSuccess: refresh,
   });
+
+  // Task 11.61: a change to comments only that reaches entries asks Keep or Delete, then is sent
+  // again with the choice; an answer with other counts asks again.
+  const entries = useEntriesChoice();
+  const saveRecord = async (record: SubjectRecord): Promise<void> => {
+    let sent: SubjectEdit = record;
+    for (;;) {
+      try {
+        await edit.mutateAsync(sent);
+        return;
+      } catch (error) {
+        if (!(error instanceof ApiFailure) || error.code !== 'subject_comments_only_entries') {
+          throw error;
+        }
+        const choice = await entries.ask(error.details ?? []);
+        if (choice === null) throw new SaveCancelled();
+        sent = { ...record, entries: choice };
+      }
+    }
+  };
 
   const archive = useMutation({
     mutationFn: (restore: boolean) =>
@@ -135,7 +157,7 @@ export function SubjectPanel({
             departmentLocked={!mayMoveDepartment}
             label={name}
             onSave={async (record) => {
-              await edit.mutateAsync(record);
+              await saveRecord(record);
               panel.stop({ saved: true, key: 'record' });
             }}
             onCancel={() => {
@@ -145,6 +167,7 @@ export function SubjectPanel({
           <MoveLoads error={edit.error} />
           <TeachersOutside error={edit.error} />
           <GroupsOutside error={edit.error} />
+          {entries.dialog}
         </div>
       ) : (
         <>

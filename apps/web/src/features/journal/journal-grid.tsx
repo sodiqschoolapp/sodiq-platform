@@ -1043,166 +1043,218 @@ export function JournalGridView({
           ·
         </span>
       );
-      const children: ColDef<GridRow>[] = [
+      // Task 11.61 (`07`, Comments-only journals): a comments-only journal has one column per
+      // lesson, each cell holding the student's note of the lesson; no attendance, no work.
+      const noteCell = (studentId: string): CommentCell => ({
+        target: 'note',
+        lessonId: lesson.id,
+        studentId,
+      });
+      const noteColumns: ColDef<GridRow>[] = [
         {
           colId: `${lesson.id}:a`,
-          headerName: t('journal.grid.attendanceShort'),
+          headerName: t('journal.grid.noteShort'),
           headerComponentParams: {
-            label: t('journal.grid.attendance'),
-            hover: t('journal.grid.attendance'),
-            // Task 8.4: the lock of the lesson for the reader, under the A.
+            label: t('journal.grid.note'),
+            hover: t('journal.grid.note'),
             ...(lesson.held && lesson.lock.window === 'locked'
               ? { second: t('journal.locks.lockedShort') }
               : lesson.lock.window === 'unlocked'
                 ? { second: t('journal.locks.unlockedShort') }
                 : {}),
-            ...(entering && lesson.canEnter
-              ? {
-                  action: {
-                    label: t('journal.entry.allPresent'),
-                    disabled: busy,
-                    run: () => {
-                      entry?.allPresent(lesson.id);
-                    },
-                  },
-                }
-              : {}),
-            // Task 8.3a: "copy attendance" on the second lesson of a double (edge/timetable).
-            ...(entering && lesson.canEnter && lesson.copyFrom !== null
-              ? {
-                  copy: {
-                    label: t('journal.saving.copy'),
-                    icon: 'copy',
-                    disabled: busy,
-                    run: () => {
-                      entry?.copy(lesson.id);
-                    },
-                  },
-                }
-              : {}),
-            // Task 8.8: the lesson card (`09`: "Clicking it opens the lesson card"). The owner, 20
-            // November 2026: it is the one lesson editor (topic, works, totals), read only for
-            // a reader who cannot enter the lesson now.
-            ...(graded && !cancelled && works !== undefined
-              ? {
-                  more: {
-                    label: t('journal.card.open'),
-                    icon: 'more',
-                    disabled: works?.busy === true,
-                    run: () => {
-                      works?.openLesson(lesson);
-                    },
-                  },
-                }
-              : {}),
           },
-          // Room for the short label with its menu ("Dav", "Пос", "Att": the labels follow the
-          // language since 18 November 2026), and under it "all present" (and "copy") or the lock;
-          // a lesson of attendance only also for its short header, "Du, 16.11" (20 November 2026).
-          width: compact ? 100 : entering && lesson.canEnter && lesson.copyFrom !== null ? 92 : 76,
+          width: 140,
+          editable: false,
           cellClass: (params) =>
-            cn(
-              cancelled ||
-                // Today's cells waiting for the lesson to start keep today's fill.
-                (!(today && ahead) &&
-                  params.data?.kind === 'student' &&
-                  params.data.student.cells[index]?.closed === true)
-                ? 'bg-muted'
-                : todayFill,
-              // Task 8.2: a comment on the mark, or the student's note of the lesson.
-              marked(params.data, (studentId) => ({
-                target: 'mark',
-                lessonId: lesson.id,
-                studentId,
-              })) ??
-                marked(params.data, (studentId) => ({
-                  target: 'note',
-                  lessonId: lesson.id,
-                  studentId,
-                })),
-            ),
+            cn(cancelled ? 'bg-muted' : todayFill, marked(params.data, noteCell)),
           cellRenderer: (params: ICellRendererParams<GridRow>) => {
             const row = params.data;
-            if (row?.kind !== 'student') return null;
-            const cell = row.student.cells[index];
-            if (cell === undefined) return null;
-            // Task 8.3a: saving, saved or not saved (07: "shows a saved sign").
-            const state = entry?.stateOf(lesson.id, row.student.id);
-            const savedSign = state !== undefined && <SaveSign state={state} />;
-            // Task 8.5: an exempt cell shows 4 or 5, set by the system and closed (07, In the journal).
-            if (cell.exempt !== null) {
-              return (
-                <span
-                  data-exempt={cell.exempt}
-                  className="rounded-sm bg-muted px-1.5 py-0.5 text-muted-foreground"
-                  title={t(`journal.grid.exemptCell.${cell.exempt}`)}
-                >
-                  {cell.exempt === 'full' ? 5 : 4}
-                </span>
-              );
-            }
-            if (cell.mark === null) {
-              if (cell.closed) return ahead ? null : closedSign;
-              // Task 8.6: an empty optional cell shows its sign (a week late: "open as optional").
-              if (cell.marker?.kind === 'optional') {
-                return (
-                  <span>
-                    {savedSign}
-                    <MarkerSign marker={cell.marker} />
-                  </span>
-                );
-              }
-              return savedSign || null;
-            }
-            const reason =
-              cell.mark === 0 || cell.mark === 3
-                ? reasons.get(`${row.student.id}|${lesson.date}`)
-                : undefined;
-            const reasonText =
-              reason === undefined
-                ? undefined
-                : t('journal.entry.reason', {
-                    category: t(
-                      `journal.absences.categories.${reason}` as 'journal.absences.categories.unknown',
-                    ),
-                  });
+            if (row?.kind !== 'student' || cancelled) return null;
+            const body = comments?.commentOn(noteCell(row.student.id))?.body ?? null;
+            if (comments === undefined) return body;
             return (
-              <span
-                title={
-                  [
-                    cell.typedBy === null
-                      ? undefined
-                      : t('journal.entry.typedBy', { name: cell.typedBy }),
-                    reasonText,
-                  ]
-                    .filter((part) => part !== undefined)
-                    .join(' · ') || undefined
-                }
+              <button
+                type="button"
+                className="w-full truncate text-left"
+                data-note-cell={lesson.id}
+                title={body ?? t('journal.grid.noteAdd')}
+                aria-label={body ?? t('journal.grid.noteAdd')}
+                onClick={() => {
+                  comments.open(noteCell(row.student.id));
+                }}
               >
-                <span
-                  data-mark={cell.mark}
-                  className={cn('rounded-sm px-1.5 py-0.5', MARK_TINT[cell.mark], struck)}
-                >
-                  {cell.mark}
-                </span>
-                <MarkerSign marker={cell.marker} />
-                {reasonText !== undefined && (
-                  <span
-                    className="ml-0.5 inline-flex align-middle text-info"
-                    role="img"
-                    aria-label={reasonText}
-                    title={reasonText}
-                    data-reason={reason}
-                  >
-                    <InfoIcon className="size-3.5" aria-hidden="true" />
-                  </span>
-                )}
-                {savedSign}
-              </span>
+                {body ?? <span className="text-muted-foreground">+</span>}
+              </button>
             );
           },
         },
       ];
+      const children: ColDef<GridRow>[] = grid.journal.commentsOnly
+        ? noteColumns
+        : [
+            {
+              colId: `${lesson.id}:a`,
+              headerName: t('journal.grid.attendanceShort'),
+              headerComponentParams: {
+                label: t('journal.grid.attendance'),
+                hover: t('journal.grid.attendance'),
+                // Task 8.4: the lock of the lesson for the reader, under the A.
+                ...(lesson.held && lesson.lock.window === 'locked'
+                  ? { second: t('journal.locks.lockedShort') }
+                  : lesson.lock.window === 'unlocked'
+                    ? { second: t('journal.locks.unlockedShort') }
+                    : {}),
+                ...(entering && lesson.canEnter
+                  ? {
+                      action: {
+                        label: t('journal.entry.allPresent'),
+                        disabled: busy,
+                        run: () => {
+                          entry?.allPresent(lesson.id);
+                        },
+                      },
+                    }
+                  : {}),
+                // Task 8.3a: "copy attendance" on the second lesson of a double (edge/timetable).
+                ...(entering && lesson.canEnter && lesson.copyFrom !== null
+                  ? {
+                      copy: {
+                        label: t('journal.saving.copy'),
+                        icon: 'copy',
+                        disabled: busy,
+                        run: () => {
+                          entry?.copy(lesson.id);
+                        },
+                      },
+                    }
+                  : {}),
+                // Task 8.8: the lesson card (`09`: "Clicking it opens the lesson card"). The owner, 20
+                // November 2026: it is the one lesson editor (topic, works, totals), read only for
+                // a reader who cannot enter the lesson now.
+                ...(graded && !cancelled && works !== undefined
+                  ? {
+                      more: {
+                        label: t('journal.card.open'),
+                        icon: 'more',
+                        disabled: works?.busy === true,
+                        run: () => {
+                          works?.openLesson(lesson);
+                        },
+                      },
+                    }
+                  : {}),
+              },
+              // Room for the short label with its menu ("Dav", "Пос", "Att": the labels follow the
+              // language since 18 November 2026), and under it "all present" (and "copy") or the lock;
+              // a lesson of attendance only also for its short header, "Du, 16.11" (20 November 2026).
+              width: compact
+                ? 100
+                : entering && lesson.canEnter && lesson.copyFrom !== null
+                  ? 92
+                  : 76,
+              cellClass: (params) =>
+                cn(
+                  cancelled ||
+                    // Today's cells waiting for the lesson to start keep today's fill.
+                    (!(today && ahead) &&
+                      params.data?.kind === 'student' &&
+                      params.data.student.cells[index]?.closed === true)
+                    ? 'bg-muted'
+                    : todayFill,
+                  // Task 8.2: a comment on the mark, or the student's note of the lesson.
+                  marked(params.data, (studentId) => ({
+                    target: 'mark',
+                    lessonId: lesson.id,
+                    studentId,
+                  })) ??
+                    marked(params.data, (studentId) => ({
+                      target: 'note',
+                      lessonId: lesson.id,
+                      studentId,
+                    })),
+                ),
+              cellRenderer: (params: ICellRendererParams<GridRow>) => {
+                const row = params.data;
+                if (row?.kind !== 'student') return null;
+                const cell = row.student.cells[index];
+                if (cell === undefined) return null;
+                // Task 8.3a: saving, saved or not saved (07: "shows a saved sign").
+                const state = entry?.stateOf(lesson.id, row.student.id);
+                const savedSign = state !== undefined && <SaveSign state={state} />;
+                // Task 8.5: an exempt cell shows 4 or 5, set by the system and closed (07, In the journal).
+                if (cell.exempt !== null) {
+                  return (
+                    <span
+                      data-exempt={cell.exempt}
+                      className="rounded-sm bg-muted px-1.5 py-0.5 text-muted-foreground"
+                      title={t(`journal.grid.exemptCell.${cell.exempt}`)}
+                    >
+                      {cell.exempt === 'full' ? 5 : 4}
+                    </span>
+                  );
+                }
+                if (cell.mark === null) {
+                  if (cell.closed) return ahead ? null : closedSign;
+                  // Task 8.6: an empty optional cell shows its sign (a week late: "open as optional").
+                  if (cell.marker?.kind === 'optional') {
+                    return (
+                      <span>
+                        {savedSign}
+                        <MarkerSign marker={cell.marker} />
+                      </span>
+                    );
+                  }
+                  return savedSign || null;
+                }
+                const reason =
+                  cell.mark === 0 || cell.mark === 3
+                    ? reasons.get(`${row.student.id}|${lesson.date}`)
+                    : undefined;
+                const reasonText =
+                  reason === undefined
+                    ? undefined
+                    : t('journal.entry.reason', {
+                        category: t(
+                          `journal.absences.categories.${reason}` as 'journal.absences.categories.unknown',
+                        ),
+                      });
+                return (
+                  <span
+                    title={
+                      [
+                        cell.typedBy === null
+                          ? undefined
+                          : t('journal.entry.typedBy', { name: cell.typedBy }),
+                        reasonText,
+                      ]
+                        .filter((part) => part !== undefined)
+                        .join(' · ') || undefined
+                    }
+                  >
+                    <span
+                      data-mark={cell.mark}
+                      className={cn('rounded-sm px-1.5 py-0.5', MARK_TINT[cell.mark], struck)}
+                    >
+                      {cell.mark}
+                    </span>
+                    <MarkerSign marker={cell.marker} />
+                    {reasonText !== undefined && (
+                      <span
+                        className="ml-0.5 inline-flex align-middle text-info"
+                        role="img"
+                        aria-label={reasonText}
+                        title={reasonText}
+                        data-reason={reason}
+                      >
+                        <InfoIcon className="size-3.5" aria-hidden="true" />
+                      </span>
+                    )}
+                    {savedSign}
+                  </span>
+                );
+              },
+            },
+          ];
       lesson.works.forEach((work, workIndex) => {
         // Task 11.43 (0208): a classwork takes no number or "-" for a student marked absent or
         // skipped; the cell shows the mark's word. One stored before 2 December stays a cell with
@@ -1491,6 +1543,7 @@ export function JournalGridView({
     ];
   }, [
     grid,
+    comments,
     hidden,
     t,
     language,
@@ -1566,13 +1619,20 @@ export function JournalGridView({
       const lesson = grid.lessons.find((one) => colId.startsWith(`${one.id}:`));
       if (lesson === undefined) return null;
       const rest = colId.slice(lesson.id.length + 1);
-      if (rest === 'a') return { target: 'mark', lessonId: lesson.id, studentId };
+      if (rest === 'a') {
+        // Task 11.61: the one cell of a comments-only lesson is its note.
+        return {
+          target: grid.journal.commentsOnly ? 'note' : 'mark',
+          lessonId: lesson.id,
+          studentId,
+        };
+      }
       const work = lesson.works.find((one) => one.id !== null && workKey(one) === rest);
       return work?.id == null
         ? null
         : { target: 'work', lessonId: lesson.id, workId: work.id, studentId };
     },
-    [grid.lessons, grid.rating],
+    [grid.lessons, grid.rating, grid.journal.commentsOnly],
   );
 
   /**
@@ -1600,7 +1660,14 @@ export function JournalGridView({
           return;
         }
       }
-      if (current === undefined || key === null || row?.kind !== 'student' || !colId.endsWith(':a'))
+      // Task 11.61: a comments-only lesson takes no digit.
+      if (
+        current === undefined ||
+        key === null ||
+        row?.kind !== 'student' ||
+        !colId.endsWith(':a') ||
+        grid.journal.commentsOnly
+      )
         return;
       const lessonId = colId.slice(0, -2);
       const index = grid.lessons.findIndex((one) => one.id === lessonId);
@@ -1620,7 +1687,7 @@ export function JournalGridView({
         }
       }
     },
-    [grid.lessons, entry, comments, rating, commentCellOf],
+    [grid.lessons, grid.journal.commentsOnly, entry, comments, rating, commentCellOf],
   );
 
   const pinnedBottomRowData = useMemo(

@@ -836,6 +836,13 @@ export const en = {
       'These dates would leave a rating exam date set by hand outside its quarter. Change the exam date in the journal first.',
     subject_switches_from:
       'Choose the quarter the change takes effect from. It is chosen only when the journal type or the rating exam changes.',
+    subject_comments_only_entries:
+      'The quarters this change reaches already hold entries. Choose whether to keep or delete them.',
+    subject_entries_delete_super_admin: 'Only the Super Admin can delete the entries.',
+    subject_entries_delete_alone:
+      'Delete the entries in a save of its own: change the grades or the department first, then the journal type.',
+    subject_entries_unexpected: 'Keep or Delete goes only with a change to comments only.',
+    journal_comments_only: 'This journal holds comments only: no attendance and no marks.',
     subject_switch_scores:
       'A quarter that has started already holds scores of this subject. Make the change from the next quarter.',
     subject_switch_exams:
@@ -3095,7 +3102,31 @@ export const en = {
         brown: 'Brown',
       },
       journalType: 'Journal type',
-      journalTypes: { graded: 'Graded', attendance_only: 'Attendance only' },
+      journalTypes: {
+        graded: 'Graded',
+        attendance_only: 'Attendance only',
+        comments_only: 'Comments only',
+      },
+      entries: {
+        title: 'Entries in the quarters this change reaches',
+        quarter: 'Quarter {{number}}',
+        kinds: {
+          attendance: 'Attendance marks',
+          classwork: 'Classwork',
+          homework: 'Homework',
+          rating: 'Rating exam',
+        },
+        count_one: '{{count}} entry',
+        count_other: '{{count}} entries',
+        keepText:
+          'Keep stores them unchanged and hidden; they come back if the subject is switched back.',
+        keep: 'Keep',
+        delete: 'Delete',
+        deleteNow: 'Delete the entries',
+        back: 'Back',
+        reason: 'Reason for the delete',
+        reasonMissing: 'Write why the entries are deleted.',
+      },
       ratingExam: 'Rating exam',
       switchesFrom: 'Takes effect from',
       fromQuarter: 'Quarter {{number}}',
@@ -3260,6 +3291,7 @@ export const en = {
         subject_unknown: 'no subject has this name.',
         subject_ambiguous: 'two subjects have this name; write it in another language.',
         subject_attendance_only: 'this subject takes attendance only; leave the work empty.',
+        subject_comments_only: 'this subject holds comments only in that quarter; it takes no row.',
         work_incomplete:
           'fill the title, the total and the score together, or leave all three empty.',
         title_too_long: 'a title has at most 100 characters.',
@@ -6143,6 +6175,7 @@ export const en = {
         rating_entry: 'Rating exam entry',
         comment: 'Journal comment',
         comment_resolve: 'Comment for the tutor resolved',
+        entries_delete: 'Entries deleted on a change to comments only',
         unlock_request: 'Unlock requested',
         unlock_decide: 'Unlock request decided',
         unlock_withdraw: 'Unlock request withdrawn',
@@ -8980,6 +9013,7 @@ export const en = {
       mark: 'Mark {{mark}}',
       stored: 'Stored: mark {{mark}}, numbers {{works}}',
       hiddenBy: 'hidden by a {{kind}} exemption {{from}} – {{until}}',
+      hiddenByCommentsOnly: 'hidden: the subject is comments only from quarter {{quarter}}',
     },
     editor: {
       open: 'Edit lesson',
@@ -9459,6 +9493,9 @@ export const en = {
       cancelledReason: 'Cancelled: {{reason}}',
       closed: 'Closed',
       attendanceShort: 'Att',
+      noteShort: 'Note',
+      note: 'Note',
+      noteAdd: 'Add a note',
       attendance: 'Attendance',
       classworkShort: 'CW {{number}}',
       homeworkShort: 'HW {{number}}',

@@ -1,3 +1,4 @@
+import { notCommentsOnly } from './comments-only.js';
 import { Injectable } from '@nestjs/common';
 import {
   absentNow,
@@ -261,6 +262,8 @@ async function cellsOf(
     .where('lesson_date', '<=', to)
     .where('starts_at', '<=', now)
     .where('cancel_cause', 'is', null)
+    // Task 11.61: a comments-only lesson counts in no attendance figure (the daily percent).
+    .where(notCommentsOnly())
     .execute();
   const statuses = await preparedLessonStatuses(
     moment,

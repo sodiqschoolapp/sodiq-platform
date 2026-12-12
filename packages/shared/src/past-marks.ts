@@ -168,6 +168,8 @@ export const PAST_MARK_PROBLEMS = [
   'subject_ambiguous',
   /** A classwork or homework on an attendance-only subject. */
   'subject_attendance_only',
+  /** Any row of a subject that is comments only in the quarter of the date (task 11.61; `10`). */
+  'subject_comments_only',
   /** A work's three cells are not all filled or all empty. */
   'work_incomplete',
   /** A title of more than `PAST_MARK_TITLE_MAX` characters. */

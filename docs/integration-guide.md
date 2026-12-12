@@ -853,6 +853,7 @@ Answer `200`:
       closed: boolean;
     };
     attendanceOnly: boolean;
+    commentsOnly: boolean;
     ratingExam: boolean;
     codesOn: boolean;
   };

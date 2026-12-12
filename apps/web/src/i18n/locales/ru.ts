@@ -829,6 +829,14 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       'С этими датами дата рейтингового экзамена, заданная вручную, окажется вне своей четверти. Сначала измените дату экзамена в журнале.',
     subject_switches_from:
       'Выберите четверть, с которой действует изменение. Её выбирают только при смене типа журнала или рейтингового экзамена.',
+    subject_comments_only_entries:
+      'В четвертях, которых касается изменение, уже есть записи. Выберите: сохранить их или удалить.',
+    subject_entries_delete_super_admin: 'Удалить записи может только суперадминистратор.',
+    subject_entries_delete_alone:
+      'Удалите записи отдельным сохранением: сначала измените классы или кафедру, затем тип журнала.',
+    subject_entries_unexpected:
+      'Выбор «сохранить» или «удалить» делается только при переходе на «Только комментарии».',
+    journal_comments_only: 'В этом журнале только комментарии: без посещаемости и оценок.',
     subject_switch_scores:
       'В уже начавшейся четверти по этому предмету есть оценки. Сделайте изменение со следующей четверти.',
     subject_switch_exams:
@@ -3206,7 +3214,33 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         brown: 'Коричневый',
       },
       journalType: 'Тип журнала',
-      journalTypes: { graded: 'С оценками', attendance_only: 'Только посещаемость' },
+      journalTypes: {
+        graded: 'С оценками',
+        attendance_only: 'Только посещаемость',
+        comments_only: 'Только комментарии',
+      },
+      entries: {
+        title: 'Записи в четвертях, которых касается изменение',
+        quarter: '{{number}}-я четверть',
+        kinds: {
+          attendance: 'Отметки посещаемости',
+          classwork: 'Классные работы',
+          homework: 'Домашние работы',
+          rating: 'Рейтинговый экзамен',
+        },
+        count_one: '{{count}} запись',
+        count_few: '{{count}} записи',
+        count_many: '{{count}} записей',
+        count_other: '{{count}} записи',
+        keepText:
+          '«Сохранить» оставляет их без изменений и скрытыми; они вернутся, если предмет переключат обратно.',
+        keep: 'Сохранить',
+        delete: 'Удалить',
+        deleteNow: 'Удалить записи',
+        back: 'Назад',
+        reason: 'Причина удаления',
+        reasonMissing: 'Напишите, почему записи удаляются.',
+      },
       ratingExam: 'Рейтинговый экзамен',
       switchesFrom: 'Действует с',
       fromQuarter: '{{number}}-я четверть',
@@ -3402,6 +3436,8 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         subject_unknown: 'нет предмета с таким названием.',
         subject_ambiguous: 'такое название у двух предметов; напишите его на другом языке.',
         subject_attendance_only: 'по этому предмету только посещаемость; оставьте работу пустой.',
+        subject_comments_only:
+          'в этой четверти по предмету только комментарии; строка не принимается.',
         work_incomplete: 'заполните название, максимум и балл вместе или оставьте все три пустыми.',
         title_too_long: 'название — не более 100 символов.',
         amount_comma: 'пишите точку, а не запятую.',
@@ -6508,6 +6544,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         rating_entry: 'Запись рейтингового экзамена',
         comment: 'Комментарий в журнале',
         comment_resolve: 'Комментарий для тьютора решён',
+        entries_delete: 'Записи удалены при переходе на «Только комментарии»',
         unlock_request: 'Запрошено открытие',
         unlock_decide: 'Решение по запросу на открытие',
         unlock_withdraw: 'Запрос на открытие отозван',
@@ -9562,6 +9599,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       mark: 'Отметка {{mark}}',
       stored: 'Сохранено: отметка {{mark}}, числа {{works}}',
       hiddenBy: 'скрыто освобождением ({{kind}}) {{from}} – {{until}}',
+      hiddenByCommentsOnly: 'скрыто: с {{quarter}}-й четверти по предмету только комментарии',
     },
     editor: {
       open: 'Изменить урок',
@@ -10071,6 +10109,9 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       cancelledReason: 'Отменён: {{reason}}',
       closed: 'Закрыто',
       attendanceShort: 'Пос',
+      noteShort: 'Комм.',
+      note: 'Комментарий',
+      noteAdd: 'Добавить комментарий',
       attendance: 'Посещаемость',
       classworkShort: 'Кл/р {{number}}',
       homeworkShort: 'Д/з {{number}}',

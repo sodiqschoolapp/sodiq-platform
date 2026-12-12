@@ -200,6 +200,7 @@ const SUPPORT: JournalSupport = {
       },
       stored: { mark: 0, works: [] },
       hiddenBy: { kind: 'temporary', startDate: '2026-10-26', endDate: '2026-10-26' },
+      hiddenByCommentsOnly: null,
     },
   ],
   figures: {
@@ -544,6 +545,7 @@ function gridWith(rest: { quarters: (typeof Q1)[]; quarter: typeof Q1 }) {
       subject: SUBJECT,
       year: { id: uid(50), startDate: '2026-09-01', endDate: '2027-05-31', closed: false },
       attendanceOnly: false,
+      commentsOnly: false,
       ratingExam: false,
       codesOn: false,
     },
