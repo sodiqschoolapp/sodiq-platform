@@ -202,6 +202,27 @@ export const SETUP_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     basis: { kind: 'create' },
     records: [],
   },
+  // Task 11.62: the transfer dates of the branch's current year.
+  'GET /api/setup/transfer-dates': {
+    group: 'calendar',
+    description:
+      'The transfer dates of the branch for the current year (or the year given): the only dates on which the Head Tutor moves students between classes, each with its scheduled Head Tutor moves.',
+  },
+  'POST /api/setup/transfer-dates': {
+    kind: 'change',
+    group: 'calendar',
+    description:
+      'Adds a transfer date to a year of the branch: a school day of its calendar, today or later; give academicYearId and date.',
+    basis: { kind: 'create' },
+    records: ['body:academicYearId'],
+  },
+  'POST /api/setup/transfer-dates/:id/remove': {
+    kind: 'change',
+    group: 'calendar',
+    description:
+      'Removes a transfer date; refused while a Head Tutor move is scheduled on it, listing the moves. The body is empty.',
+    basis: { kind: 'own' },
+  },
   'GET /api/setup/day-template-table': {
     group: 'calendar',
     description:

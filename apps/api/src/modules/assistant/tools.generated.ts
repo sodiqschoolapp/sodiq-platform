@@ -3373,6 +3373,23 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
     "path": "/api/setup/subscriptions/choices",
     "parameters": []
   },
+  "GET /api/setup/transfer-dates": {
+    "name": "TransferDatesController_list",
+    "method": "GET",
+    "path": "/api/setup/transfer-dates",
+    "parameters": [
+      {
+        "name": "academicYearId",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      }
+    ]
+  },
   "GET /api/setup/travel-times": {
     "name": "TravelTimesController_list",
     "method": "GET",
@@ -19393,6 +19410,54 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       "required": [
         "version"
       ],
+      "additionalProperties": false
+    }
+  },
+  "POST /api/setup/transfer-dates": {
+    "name": "TransferDatesController_add",
+    "method": "POST",
+    "path": "/api/setup/transfer-dates",
+    "parameters": [],
+    "body": {
+      "type": "object",
+      "properties": {
+        "academicYearId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        }
+      },
+      "required": [
+        "academicYearId",
+        "date"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "POST /api/setup/transfer-dates/:id/remove": {
+    "name": "TransferDatesController_remove",
+    "method": "POST",
+    "path": "/api/setup/transfer-dates/:id/remove",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {},
       "additionalProperties": false
     }
   },

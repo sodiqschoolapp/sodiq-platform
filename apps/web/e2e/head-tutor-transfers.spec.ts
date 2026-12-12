@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { en } from '../src/i18n/locales/en';
 import { accountOf, type AccountKey } from './accounts';
 import { changeFirstPassword, heading, languageChooser, panelAction, signIn } from './steps';
+import { codeNow } from './totp';
 
 const noSidewaysScroll = (page: Page) =>
   page.evaluate<boolean>(
@@ -14,6 +15,16 @@ async function signedIn(page: Page, key: AccountKey) {
   await languageChooser(page).selectOption('en');
   await signIn(page, en, account.login, account.password);
   await changeFirstPassword(page, en, account);
+  if (key === 'transferVice') {
+    // The Academic Vice Principal sets up the second step of sign-in first.
+    await expect(heading(page, en.setUp.title)).toBeVisible();
+    await page.getByRole('button', { name: en.setUp.start, exact: true }).click();
+    const secret = await page.locator('dd').innerText();
+    await page.getByLabel(en.setUp.code, { exact: true }).fill(codeNow(secret));
+    await page.getByRole('button', { name: en.setUp.confirm, exact: true }).click();
+    await page.getByRole('checkbox', { name: en.setUp.saved }).check();
+    await page.getByRole('button', { name: en.setUp.continue, exact: true }).click();
+  }
   await expect(heading(page, en.home.title)).toBeVisible();
 }
 
