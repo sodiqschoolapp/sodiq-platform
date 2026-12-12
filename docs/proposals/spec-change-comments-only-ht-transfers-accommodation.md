@@ -1,6 +1,6 @@
 # Spec change proposal: the owner's requests of 12 December 2026
 
-**Status:** proposed, waiting for the owner's approval of the wording. Nothing in `docs/spec/` is changed yet.
+**Status:** approved in full by the owner in chat, 12 December 2026, and applied (`docs/spec-changes.md`, 12 December 2026). Tasks 11.60, 11.61 and 11.62 of the build plan.
 
 The owner asked in chat on 12 December 2026 for three changes, and answered four questions:
 

@@ -228,6 +228,10 @@ A page of its own, Class attendance (Sinf davomati), in the menu of the roles be
 - **Sabablar.** The one list of absences and their reasons: the days of the chosen classes (every class the reader may read first) in a quarter (the current one by default; a reason can be written until its quarter closes) on which a student had a 0 or 3, or has a reason, oldest first, each with the day, the student and the class, the marks and their lessons, and the reason. It opens on the days with no reason yet, and shows them all at a switch. Writing the reason opens the same card as a 0 or 3 of Davomat; a row opens the day's record, where a file is attached to the reason. The Vice Principal for Spiritual and Moral Education has no such list.
 - **Who opens it.** The Tutor and the Class teacher, own classes only; the Head Tutor, the Academic Vice Principal, the Principal and the Super Admin, every class of the branch.
 
+## Comments-only journals
+
+A journal of a comments-only subject (`05`, Subject; owner, 12 December 2026) shows the student list and one column per dated lesson, each cell holding the note to the student for that lesson; there is no attendance, no work, no rating exam, no quarter results and no legend of weights. Lesson mode shows the student list with the comment button only. Its lessons have no lesson status: they are not counted on the teacher's home, in reminders, in "lessons about to lock" or in the journal discipline report. They are not columns of Class attendance and do not count in any attendance figure. The edit period and locks apply to its notes as to every comment.
+
 ## Who can do what
 
 | Role | Journal access |
