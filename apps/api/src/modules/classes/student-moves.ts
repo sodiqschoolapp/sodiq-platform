@@ -4,6 +4,7 @@ import type { CurrentAssignment } from '../access/current-assignments.js';
 import type { Access } from '../access/permission.guard.js';
 import { ApiException } from '../../http/api-exception.js';
 import { notFound } from '../setup/setup-refusals.js';
+import { accountNames } from '../timetable/edit-lock.js';
 import { membershipsOf } from './class-membership-rows.js';
 import { groupMembershipsOf, type StoredGroupMembership } from './group-membership-rows.js';
 import type { StoredMembership } from './membership-plan.js';
@@ -22,6 +23,12 @@ import type { StoredMembership } from './membership-plan.js';
 export const MOVE_REFUSALS: Readonly<Record<string, ErrorCode>> = {
   student_moves_not_scheduled: 'move_not_scheduled',
   student_moves_not_begun: 'move_not_undoable',
+  // Task 11.62: the Head Tutor rules (0221), checked by the service first.
+  student_moves_head_tutor_date: 'transfer_date_not_open',
+  student_moves_head_tutor_limit: 'head_tutor_moves_used',
+  student_moves_head_tutor_past: 'move_in_past',
+  student_moves_head_tutor_assignment: 'request_refused',
+  student_moves_head_tutor_check: 'request_refused',
   // Faults of the service.
   student_moves_state: 'request_refused',
   student_moves_student_branch: 'request_refused',
@@ -48,6 +55,10 @@ export interface StoredMove {
   cancelledByLeavingId: string | null;
   /** The cancelled move this one replaced by a change (task 3.5c, H34), if any. */
   replacesMoveId: string | null;
+  /** The account that made the move (task 11.62); `null` for a move made before. */
+  madeBy: string | null;
+  /** The Head Tutor assignment of a move made under the Head Tutor rules (task 11.62), else `null`. */
+  headTutorAssignmentId: string | null;
 }
 
 function movesIn(transaction: Transaction) {
@@ -69,6 +80,8 @@ function movesIn(transaction: Transaction) {
       'undone_at',
       'cancelled_by_leaving_id',
       'replaces_move_id',
+      'made_by',
+      'head_tutor_assignment_id',
     ]);
 }
 
@@ -91,6 +104,8 @@ const storedOf = (row: MoveRow): StoredMove => ({
   undoneAt: row.undone_at,
   cancelledByLeavingId: row.cancelled_by_leaving_id,
   replacesMoveId: row.replaces_move_id,
+  madeBy: row.made_by,
+  headTutorAssignmentId: row.head_tutor_assignment_id,
 });
 
 /**
@@ -347,6 +362,11 @@ export async function moveSummaries(
   );
   // The classes and groups of a move are of its branch, which the
   // transaction sees; a name is never missing for a stored move.
+  // Task 11.62: who made each move, named as the audit log of the branch names its actors.
+  const makers = await accountNames(
+    transaction,
+    [...new Set(moves.map((move) => move.madeBy).filter((id): id is string => id !== null))],
+  );
   const named = <T>(map: ReadonlyMap<string, T>, id: string | null): T | null =>
     id === null ? null : (map.get(id) ?? null);
   return moves.map((move) => ({
@@ -361,6 +381,8 @@ export async function moveSummaries(
     state: moveState(move, today),
     cancelledByLeaving: move.cancelledByLeavingId !== null,
     undoable: undoable(move, today, facts),
+    byHeadTutor: move.headTutorAssignmentId !== null,
+    madeBy: move.madeBy === null ? null : { name: makers.get(move.madeBy) ?? '' },
   }));
 }
 

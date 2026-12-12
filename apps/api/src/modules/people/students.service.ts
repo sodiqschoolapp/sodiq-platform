@@ -26,6 +26,7 @@ import {
   type StatusCause,
   type StudentStatus,
   type StudentUidCorrection,
+  HEAD_TUTOR_MOVES_PER_YEAR,
 } from '@sodiq/shared';
 import { sql, type RawBuilder } from 'kysely';
 import { transactionMoment, Transactions, type Transaction } from '../../database/transactions.js';
@@ -61,6 +62,11 @@ import {
 } from '../classes/class-membership-rows.js';
 import { studentGroupsOn } from '../classes/group-membership-rows.js';
 import { cancelledOf, moveSummaries, movesOf, pastMoverOf } from '../classes/student-moves.js';
+import {
+  classMoverOf,
+  headTutorMovesOf,
+  openTransferDates,
+} from '../classes/head-tutor-moves.js';
 import { inGroupScope } from '../access/group-scope.js';
 import { permitting } from '../access/permission-check.js';
 import {
@@ -1355,6 +1361,9 @@ export class Students {
       | 'canMoveClass'
       | 'groupMoveSubjects'
       | 'canMoveInPast'
+      | 'classMoveRule'
+      | 'headTutorMovesLeft'
+      | 'transferDates'
       | 'readsHistory'
     >
   > {
@@ -1380,13 +1389,15 @@ export class Students {
         ).map((one) => one.subject_id),
       ),
     ].sort();
+    const headTutor = await this.headTutorMovesOfDetail(transaction, access, id, today, basicOnly);
     return {
+      ...headTutor,
       scheduledMoves: moves.filter((move) => move.state === 'scheduled'),
       lastClassMove:
         moves.filter((move) => move.kind === 'class' && move.state === 'done').at(-1) ?? null,
       canMoveClass:
         decide(
-          { area: 'classes', action: 'edit', branch: 'request' },
+          { area: 'class_transfers', action: 'edit', branch: 'request' },
           access.assignments,
           access.branchId,
           PERMISSIONS,
@@ -1398,6 +1409,47 @@ export class Students {
       ),
       canMoveInPast: pastMoverOf(access) !== undefined,
       readsHistory: readerOf(access, 'student_history', scope) !== undefined,
+    };
+  }
+
+  /**
+   * Task 11.62 (plan decisions 3 and 14): the rule of this reader's class moves and, under the
+   * Head Tutor rule, the moves left for the student and the open transfer dates of the branch's
+   * current year, so that the move dialog needs no other request.
+   */
+  private async headTutorMovesOfDetail(
+    transaction: Transaction,
+    access: Access,
+    id: string,
+    today: SchoolDate,
+    basicOnly: boolean,
+  ): Promise<Pick<StudentDetail, 'classMoveRule' | 'headTutorMovesLeft' | 'transferDates'>> {
+    const mover =
+      decide(
+        { area: 'class_transfers', action: 'edit', branch: 'request' },
+        access.assignments,
+        access.branchId,
+        PERMISSIONS,
+      ) === undefined
+        ? undefined
+        : classMoverOf(access);
+    if (mover === undefined || mover.rule === 'any' || basicOnly || access.branchId === null) {
+      return { classMoveRule: mover?.rule ?? null, headTutorMovesLeft: null, transferDates: [] };
+    }
+    const year = await transaction
+      .selectFrom('academic_years')
+      .select('id')
+      .where('branch_id', '=', access.branchId)
+      .where('status', '=', 'current')
+      .executeTakeFirst();
+    if (year === undefined) {
+      return { classMoveRule: 'head_tutor', headTutorMovesLeft: null, transferDates: [] };
+    }
+    const used = await headTutorMovesOf(transaction, id, year.id);
+    return {
+      classMoveRule: 'head_tutor',
+      headTutorMovesLeft: Math.max(0, HEAD_TUTOR_MOVES_PER_YEAR - used.length),
+      transferDates: await openTransferDates(transaction, access.branchId, year.id, today),
     };
   }
 

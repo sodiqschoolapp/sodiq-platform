@@ -43,10 +43,13 @@ import { StudentMoves } from './student-moves.service.js';
 
 /**
  * Class transfers (docs/spec/04-people.md, Movements: "class transfers are
- * done by the Academic Vice Principal"; task 3.3a, pull request #95):
- * `classes` `edit`, the Super Admin and the Academic Vice Principal
- * (decision 3), for the branch of the request. Each answers the student as
- * the record route does.
+ * done by the Academic Vice Principal, and by the Head Tutor under the rules
+ * below"; task 3.3a, pull request #95; task 11.62, pull request #477): the
+ * transfer, its change and its cancel are `class_transfers` `edit` (the Super
+ * Admin, the Academic Vice Principal and the Head Tutor, whose rules the
+ * service decides from every assignment); the undo stays `classes` `edit`
+ * ("an undo after the date ... stay[s] with the Academic Vice Principal"). For
+ * the branch of the request. Each answers the student as the record route does.
  */
 @Controller('classes/transfers')
 export class ClassTransfersController {
@@ -54,7 +57,7 @@ export class ClassTransfersController {
 
   @Post()
   @HttpCode(200)
-  @Requires('classes', 'edit')
+  @Requires('class_transfers', 'edit')
   @Returns(studentDetailSchema)
   transfer(
     @CurrentAccess() access: Access,
@@ -66,7 +69,7 @@ export class ClassTransfersController {
 
   @Post(':id/change')
   @HttpCode(200)
-  @Requires('classes', 'edit')
+  @Requires('class_transfers', 'edit')
   @Returns(studentDetailSchema)
   change(
     @CurrentAccess() access: Access,
@@ -79,7 +82,7 @@ export class ClassTransfersController {
 
   @Post(':id/cancel')
   @HttpCode(200)
-  @Requires('classes', 'edit')
+  @Requires('class_transfers', 'edit')
   @Returns(studentDetailSchema)
   cancel(
     @CurrentAccess() access: Access,

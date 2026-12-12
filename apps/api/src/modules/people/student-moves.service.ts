@@ -77,6 +77,11 @@ import {
 } from '../classes/student-moves.js';
 import { lockOpenQuarters } from '../setup/closed-quarters.js';
 import { notFound, refusingConstraints } from '../setup/setup-refusals.js';
+import {
+  refuseHeadTutorMove,
+  requireClassMover,
+  type ClassMover,
+} from '../classes/head-tutor-moves.js';
 import { arrivedOn, branchMoveState, branchMovesOf } from './branch-moves.js';
 import { Students } from './students.service.js';
 
@@ -229,14 +234,25 @@ export class StudentMoves {
           await refuseForeignAnswerGroups(transaction, input.groups, input.notPlaced);
           const today = await this.students.todayIn(transaction, branchId);
           this.pastAllowed(access, input.from, today);
+          // Task 11.62 (plan decision 3): the rule of the request, from every assignment.
+          const mover = requireClassMover(access);
           await this.lockQuarters(transaction, access, input.from, 'class_quarter_closed');
           const student = await this.lockStudent(transaction, input.studentId, input.version);
+          await this.refuseHeadTutor(transaction, branchId, mover, student, input.toClassId, input.from, today);
           const follow = await followJournal(transaction, student.id, input.from);
-          const moved = await this.moveClass(transaction, access, student, today, input, requestId);
+          const moved = await this.moveClass(
+            transaction,
+            access,
+            student,
+            today,
+            { ...input, headTutorAssignmentId: headTutorOf(mover) },
+            requestId,
+          );
           const journal = await settleMove(transaction, access, follow, moved.moveId, today, input);
           await this.record(transaction, access, student.id, 'student.class_transferred', {
             newValue: { ...moved, journal },
             requestId,
+            assignmentId: mover.assignment.id,
           });
           return this.students.readDetail(transaction, access, student.id);
         }),
@@ -257,6 +273,8 @@ export class StudentMoves {
         this.transactions.run(access.branchIds, async (transaction) => {
           const studentId = await studentOfMove(transaction, branchId, moveId, 'class');
           const stored = await storedMove(transaction, branchId, studentId, moveId);
+          const mover = requireClassMover(access);
+          refuseOthersMove(mover, stored);
           await seenClass(transaction, branchId, input.toClassId);
           await refuseForeignAnswerGroups(transaction, input.groups, input.notPlaced);
           const today = await this.students.todayIn(transaction, branchId);
@@ -284,6 +302,8 @@ export class StudentMoves {
             requestId,
           );
           const again = await this.lockStudent(transaction, studentId, null);
+          // Task 11.62: checked after the cancel, which no longer counts (review correction 3).
+          await this.refuseHeadTutor(transaction, branchId, mover, again, input.toClassId, input.from, today);
           const moved = await this.moveClass(
             transaction,
             access,
@@ -299,6 +319,7 @@ export class StudentMoves {
               replacesMoveId: move.id,
               groups: input.groups,
               notPlaced: input.notPlaced,
+              headTutorAssignmentId: headTutorOf(mover),
             },
             requestId,
           );
@@ -307,6 +328,7 @@ export class StudentMoves {
             oldValue: cancelled,
             newValue: { ...moved, journal },
             requestId,
+            assignmentId: mover.assignment.id,
           });
           return this.students.readDetail(transaction, access, studentId);
         }),
@@ -646,6 +668,41 @@ export class StudentMoves {
   }
 
   /**
+   * Task 11.62: the checks of a Head Tutor move, after the student is locked (the grade, an open
+   * transfer date, the two moves of the year); nothing under the Super Admin's or the Academic
+   * Vice Principal's rule. Another branch's or an unknown class was answered 404 before.
+   */
+  private async refuseHeadTutor(
+    transaction: Transaction,
+    branchId: string,
+    mover: ClassMover,
+    student: PlacementStudent,
+    toClassId: string,
+    from: SchoolDate,
+    today: SchoolDate,
+  ): Promise<void> {
+    if (mover.rule !== 'head_tutor') {
+      return;
+    }
+    const target = await transaction
+      .selectFrom('classes')
+      .select(['grade', 'academic_year_id'])
+      .where('id', '=', toClassId)
+      .executeTakeFirst();
+    if (target === undefined) {
+      throw notFound();
+    }
+    await refuseHeadTutorMove(
+      transaction,
+      branchId,
+      student,
+      { grade: target.grade, yearId: target.academic_year_id },
+      from,
+      today,
+    );
+  }
+
+  /**
    * The class move itself, after the student is locked: the class row that
    * holds `from` ends there, the new row runs from `from` to the end of the
    * new class's year, cut at a scheduled leaving and naming it (must-fix 5);
@@ -669,6 +726,8 @@ export class StudentMoves {
       /** Task 11.29: the answers for the new class's split and group subjects. */
       groups?: readonly { subjectId: string; groupId: string }[] | undefined;
       notPlaced?: readonly string[] | undefined;
+      /** Task 11.62: the Head Tutor assignment of a move made under the Head Tutor rules. */
+      headTutorAssignmentId?: string | null;
     },
     requestId: string,
   ): Promise<Moved> {
@@ -743,6 +802,8 @@ export class StudentMoves {
       to_class_id: target.id,
       effective_on: from,
       replaces_move_id: input.replacesMoveId ?? null,
+      made_by: access.accountId,
+      head_tutor_assignment_id: input.headTutorAssignmentId ?? null,
     });
     // Every class row of the year with days from `from` on ends there.
     const cut = student.memberships.filter(
@@ -874,6 +935,12 @@ export class StudentMoves {
         this.transactions.run(access.branchIds, async (transaction) => {
           const studentId = await studentOfMove(transaction, branchId, moveId, 'class');
           const stored = await storedMove(transaction, branchId, studentId, moveId);
+          // Task 11.62: a cancel under the Head Tutor rule takes a Head Tutor move only; the undo
+          // is `classes` `edit`, the Super Admin and the Academic Vice Principal.
+          const mover = cause === 'cancel' ? requireClassMover(access) : undefined;
+          if (mover !== undefined) {
+            refuseOthersMove(mover, stored);
+          }
           await this.lockQuarters(transaction, access, stored.effectiveOn, 'class_quarter_closed');
           const student = await this.lockStudent(transaction, studentId, version);
           const move = await lockMove(transaction, branchId, moveId, 'class');
@@ -902,7 +969,12 @@ export class StudentMoves {
             cause === 'cancel'
               ? 'student.class_transfer_cancelled'
               : 'student.class_transfer_undone',
-            { newValue: { ...taken, journal }, ...(reason === null ? {} : { reason }), requestId },
+            {
+              newValue: { ...taken, journal },
+              ...(reason === null ? {} : { reason }),
+              requestId,
+              ...(mover === undefined ? {} : { assignmentId: mover.assignment.id }),
+            },
           );
           return this.students.readDetail(transaction, access, studentId);
         }),
@@ -1247,6 +1319,7 @@ export class StudentMoves {
       to_group_id: target.id,
       effective_on: from,
       replaces_move_id: input.replacesMoveId ?? null,
+      made_by: access.accountId,
     });
     await this.cutGroupRow(transaction, row, from, moveId);
     const written = await transaction
@@ -1470,6 +1543,8 @@ export class StudentMoves {
       to_group_id?: string;
       effective_on: SchoolDate;
       replaces_move_id?: string | null;
+      made_by: string;
+      head_tutor_assignment_id?: string | null;
     },
   ): Promise<string> {
     const row = await transaction
@@ -1511,6 +1586,21 @@ export class StudentMoves {
       .set({ valid_until: until, ended_by: 'transfer', leaving_id: null, ended_by_move_id: moveId })
       .where('id', '=', row.id)
       .execute();
+  }
+}
+
+/** Task 11.62: the Head Tutor assignment a move is made under, or `null` under no limit. */
+function headTutorOf(mover: ClassMover): string | null {
+  return mover.rule === 'head_tutor' ? mover.assignment.id : null;
+}
+
+/**
+ * Task 11.62 (`04`: "The Head Tutor changes or cancels a scheduled Head Tutor move"; plan decision
+ * 8): under the Head Tutor rule, a move made under no limit is refused, `move_not_head_tutors`.
+ */
+function refuseOthersMove(mover: ClassMover, move: StoredMove): void {
+  if (mover.rule === 'head_tutor' && move.headTutorAssignmentId === null) {
+    throw new ApiException('move_not_head_tutors', 403);
   }
 }
 
