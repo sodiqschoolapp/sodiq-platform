@@ -6038,6 +6038,99 @@ try {
   seeded.notesTeacher = { login: notesTeacher.login, password: notesTeacher.firstPassword };
   seeded.notesVice = { login: notesVice.login, password: notesVice.firstPassword };
 
+  // Task 11.62: class moves by the Head Tutor on transfer dates. A branch of its own with a
+  // current year, 7 Oxford and 7 Yale, one student in 7 Oxford, its Academic Vice Principal (who
+  // adds a transfer date) and its Head Tutor (who moves the student on it). All names are invented.
+  const transferBranch = await insertBranch(migrator, 'Transfer dates browser test branch');
+  const transferVice = await create('Nodira', 'Xolmatova');
+  const transferHeadTutor = await create('Feruza', 'Nazarova');
+  await transactions.run([transferBranch], async (transaction) => {
+    await assignments.give(transaction, {
+      accountId: transferVice.id,
+      role: 'academic_vice_principal',
+      branchId: transferBranch,
+      givenBy: null,
+    });
+    await assignments.give(transaction, {
+      accountId: transferHeadTutor.id,
+      role: 'head_tutor',
+      branchId: transferBranch,
+      givenBy: null,
+    });
+  });
+  {
+    const transferKit = await LessonsKit.create(migrator);
+    const yearEnd = isoDate(new Date(yearStart.getTime() + 364 * dayMs));
+    const yearId = await transferKit.load.classes.year(
+      transferBranch,
+      'current',
+      startDate,
+      yearEnd,
+    );
+    const oxford = await transferKit.load.classes.schoolClass(transferBranch, yearId, {
+      grade: 7,
+      name: 'Oxford',
+    });
+    await transferKit.load.classes.schoolClass(transferBranch, yearId, { grade: 7, name: 'Yale' });
+    await migrator.transaction().execute(async (transaction) => {
+      const found = await sql<{ id: string }>`select uuidv7() as id`.execute(transaction);
+      const id = found.rows[0]?.id ?? '';
+      const uid = '2607962';
+      await transaction
+        .insertInto('students')
+        .values({
+          id,
+          branch_id: transferBranch,
+          uid,
+          first_name: 'Sarvinoz',
+          last_name: 'Ismoilova',
+          name_key: studentNameKey('Ismoilova', 'Sarvinoz'),
+          sex: 'female',
+          birth_date: '2013-02-14',
+          grade: 7,
+          starts_on: startDate,
+          created_by: transferVice.id,
+        })
+        .execute();
+      await transaction
+        .insertInto('student_uids')
+        .values({ uid, student_id: id, branch_id: transferBranch, held_from: yearStart })
+        .execute();
+      await transaction
+        .insertInto('student_contracts')
+        .values({ student_id: id, branch_id: transferBranch, number: 'TD-1', signed_on: startDate })
+        .execute();
+      await transaction
+        .insertInto('student_statuses')
+        .values({
+          student_id: id,
+          branch_id: transferBranch,
+          status: 'active',
+          valid_from: startDate,
+          cause: 'start',
+        })
+        .execute();
+      const ownUntil = isoDate(new Date(yearStart.getTime() + 365 * dayMs));
+      await transaction
+        .insertInto('class_memberships')
+        .values({
+          branch_id: transferBranch,
+          student_id: id,
+          class_id: oxford,
+          valid_from: startDate,
+          valid_until: ownUntil,
+          own_until: ownUntil,
+          cause: 'create',
+        })
+        .execute();
+    });
+  }
+  seeded.transferVice = { login: transferVice.login, password: transferVice.firstPassword };
+  seeded.transferHeadTutor = {
+    login: transferHeadTutor.login,
+    password: transferHeadTutor.firstPassword,
+  };
+
   // Task 11.38: the journal on a phone (`07`, Lesson mode). A branch of its own, the shape of the
   // journal grid's: a teacher's class journal of 7 Cambridge with lessons ten days and the two days
   // before today at 08:00 and none after, so lesson mode opens at yesterday's lesson; no work and no mark

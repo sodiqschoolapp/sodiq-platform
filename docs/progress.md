@@ -2,6 +2,18 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 12 December 2026: class transfers by the Head Tutor on transfer dates (task 11.62)
+
+- Built: migration 0221 (`transfer_dates` with the branch filter, removal by marking; `student_moves.made_by` and `head_tutor_assignment_id`; the guard `student_moves_limit_head_tutor`: a Head Tutor assignment in force, today or later, an open transfer date of the target year, at most two live Head Tutor moves per student and year; a date with a scheduled Head Tutor move is not removed). Areas `class_transfers` (the transfer, change and cancel routes moved there) and `transfer_dates`, as the owner approved.
+- Routes: the transfer dates' list, add and remove (`/api/setup/transfer-dates`); the Head Tutor rule on the class transfer, change and cancel (`head-tutor-moves.ts`); the record answers `classMoveRule`, `headTutorMovesLeft`, `transferDates`; each move `byHeadTutor` and `madeBy`.
+- Web: School setup → Transfer dates; the Head Tutor's move form (the open dates in a select, the moves left, why when none); change and cancel of Head Tutor moves only, no undo; History names who moved; texts in three languages; handbook `02` and `04`.
+- Left out: nothing of the task. A notice of a Head Tutor move (the spec names none).
+
+The next sessions must know:
+
+- A class move now writes `made_by`; a move under the Head Tutor rule also `head_tutor_assignment_id`. Decide the rule with `classMoverOf` (`classes/head-tutor-moves.ts`), never from `access.role`.
+- The class transfer routes are `class_transfers` `edit`; the undo is still `classes` `edit`.
+
 ## 12 December 2026: comments-only journals (task 11.61)
 
 - Built: migration 0218 (the third journal type; `lesson_comments_only` and `quarter_comments_only`, the one reader of the switch log; refusal `journal_comments_only` of a person's mark, score, work, rating entry and comment on a kept entry; counts of every branch, `subject_comments_only_entries`; the forced delete of entries, `journal_entries` stores). The subject edit takes Keep or the Super Admin's Delete with a reason; a change from comments only is free.

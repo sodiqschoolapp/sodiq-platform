@@ -138,6 +138,9 @@ export type AccountKey =
   | 'accommodationVice'
   | 'notesTeacher'
   | 'notesVice'
+  // Task 11.62: the Academic Vice Principal and the Head Tutor of the Transfer dates branch.
+  | 'transferVice'
+  | 'transferHeadTutor'
   // Task 11.59: the Tutor of the Tutor comments branch's 7 Oxford.
   | 'tutorCommentsTutor'
   | 'plansTeacher'

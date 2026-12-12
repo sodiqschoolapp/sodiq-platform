@@ -98,3 +98,39 @@ The Principal and the other roles do not open the page.
 - The reports are part of the student's personal data report.
 
 <!-- Sources: spec 05 (Roster reports), 07 (Entering data: Not in this group), 10 (Notifications to staff), 02; task 11.56 (owner, 7 December 2026) -->
+
+## Class moves by the Head Tutor
+
+<!-- Sources: spec 04 (Movements, Class transfers by the Head Tutor), spec 02 (Head Tutor), spec 03 (Transfer dates), edge/students-classes-groups (the four Head Tutor rows); task 11.62, pull request #477 -->
+
+**What it is.** The Head Tutor moves a student to another class of the same grade of the branch, on one of the branch's transfer dates (School setup → Transfer dates). The move is the same as the Academic Vice Principal's: the student's groups are answered the same way, the seat is checked, and the old journals keep what was entered.
+
+**Who can use it.**
+
+| Role | What the role may do | Where |
+| --- | --- | --- |
+| Head Tutor | Move a student on a transfer date, at most twice per student in a year; change or cancel a scheduled Head Tutor move | Own branch |
+| Academic Vice Principal, Super Admin | Every move, on any date, with no limit; change or cancel any scheduled move; undo a move | Own branch (Super Admin: every branch) |
+
+**How it works.**
+
+1. Open the student in the student list and choose **Move to another class**.
+2. Choose the class and one of the open transfer dates. The form says how many Head Tutor moves are left for the student this year.
+3. Press **Save**. Until the date the move is scheduled and can be changed or cancelled.
+
+**Rules.**
+
+- At most two Head Tutor moves per student in an academic year. A scheduled move counts; a cancelled or undone one does not. The moves of the Academic Vice Principal and the Super Admin neither count nor are limited.
+- The History tab names who made each move.
+- Backdating, an undo after the date, a move to another grade and a first placement in a class stay with the Academic Vice Principal.
+
+**What happens if…**
+
+| Case | What happens |
+| --- | --- |
+| The Head Tutor moves a student a third time in a year | Refused, naming the two earlier moves with their dates. The Academic Vice Principal can make the move. |
+| No transfer date is open | The form says so; the Academic Vice Principal adds dates. |
+| The Head Tutor wants a date that is not a transfer date, or one in the past | Not offered; the system refuses it too. |
+| The Head Tutor opens a move the Academic Vice Principal made | No change or cancel is offered; the system refuses it too. |
+| The Academic Vice Principal changes a Head Tutor move | The new move is the Academic Vice Principal's and does not count toward the two. |
+| Two people move the same student at the same moment | The second gets "student changed, reload". |
