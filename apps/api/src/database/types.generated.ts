@@ -2364,9 +2364,11 @@ export interface StudentMoves {
   effective_on: string;
   from_class_id: string | null;
   from_group_id: string | null;
+  head_tutor_assignment_id: string | null;
   id: Generated<string>;
   kind: string;
   made_at: Timestamp;
+  made_by: string | null;
   reason: string | null;
   replaces_move_id: string | null;
   student_id: string;
@@ -2736,6 +2738,18 @@ export interface TimetableVersions {
   weight_teacher_preferred_times: Generated<number>;
 }
 
+export interface TransferDates {
+  academic_year_id: string;
+  added_at: Timestamp;
+  added_by: string;
+  branch_id: string;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  on_date: string;
+  removed_at: Timestamp | null;
+  removed_by: string | null;
+}
+
 export interface TravelTimes {
   branch_high: string;
   branch_low: string;
@@ -2980,6 +2994,7 @@ export interface DB {
   timetable_version_days: TimetableVersionDays;
   timetable_version_out_of_date_causes: TimetableVersionOutOfDateCauses;
   timetable_versions: TimetableVersions;
+  transfer_dates: TransferDates;
   travel_times: TravelTimes;
   vacancy_fill_rows: VacancyFillRows;
   vacancy_fills: VacancyFills;
