@@ -13,6 +13,7 @@ import { randomUUID } from 'node:crypto';
 import request, { type Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Transactions, type Transaction } from '../../database/transactions.js';
+import { journalEntriesOf } from '../portal/digest/digest-read.js';
 import { dayTemplatesKit, START, type DayTemplatesKit } from '../../testing/day-templates-kit.js';
 import { LoadKit } from '../../testing/load-kit.js';
 import { MembersKit } from '../../testing/members-kit.js';
@@ -570,6 +571,90 @@ describe('a change to comments only', () => {
       .where('id', '=', s.subject)
       .executeTakeFirstOrThrow();
     expect(subject.journal_type).toBe('comments_only');
+  });
+
+  // The readers (`07`, Comments-only journals: "Its lessons have no lesson status ... They are not
+  // columns of Class attendance and do not count in any attendance figure"; `edge/journal`: kept
+  // entries "are not shown and not counted anywhere"; `10`: the notes visible to parents still
+  // reach the digest): each read before and after the change, so that each can fail.
+  it('leaves the lessons and the kept entries out of reminders, Class attendance, reasons, comments and the digest', async () => {
+    const owner = await account();
+    const vice = await account();
+    const s = await scene({ teacher: owner.account.id });
+    await entries(s, owner);
+    const second = s.lessons[1] ?? '';
+    const read = async () => {
+      const reminders = await as(owner, s.branch, teacherIn(s), async (calls) =>
+        (
+          ok(await calls.get('/api/journal/reminders')) as {
+            reminders: { lesson?: { id: string } }[];
+          }
+        ).reminders.flatMap((one) => (one.lesson === undefined ? [] : [one.lesson.id])),
+      );
+      return as(vice, s.branch, viceIn(s), async (calls) => {
+        const day = ok(
+          await calls.get(`/api/journal/class-attendance?classId=${s.classId}&date=2026-10-12`),
+        ) as { columns: unknown[] };
+        const absences = ok(
+          await calls.get(
+            `/api/journal/student-absences?classId=${s.classId}&from=2026-10-12&to=2026-10-12`,
+          ),
+        ) as { days: unknown[] };
+        const commentsOf = async (studentId: string) =>
+          (
+            ok(await calls.get(`/api/people/students/${studentId}/comments`)) as {
+              journal: { target: string; body: string }[];
+            }
+          ).journal.map((one) => one.target);
+        const digest = await t.app.get(Transactions).run([s.branch], async (transaction) => [
+          ...(await journalEntriesOf(transaction, {
+            branchId: s.branch,
+            studentId: s.ahmedov,
+            from: new Date('2026-10-01T00:00:00+05:00'),
+            until: new Date('2026-11-01T00:00:00+05:00'),
+            sent: new Map(),
+          })),
+          ...(await journalEntriesOf(transaction, {
+            branchId: s.branch,
+            studentId: s.boboyev,
+            from: new Date('2026-10-01T00:00:00+05:00'),
+            until: new Date('2026-11-01T00:00:00+05:00'),
+            sent: new Map(),
+          })),
+        ]);
+        return {
+          reminded: reminders.filter((id) => s.lessons.includes(id)).length > 0,
+          columns: day.columns.length,
+          absences: absences.days.length,
+          ahmedov: await commentsOf(s.ahmedov),
+          boboyev: await commentsOf(s.boboyev),
+          digest: digest
+            .filter((one) => one.value !== null)
+            .map((one) => one.kind)
+            .sort(),
+        };
+      });
+    };
+    expect(await read()).toEqual({
+      reminded: true,
+      columns: 1,
+      absences: 1,
+      ahmedov: ['mark'],
+      boboyev: ['note'],
+      digest: ['attendance', 'attendance', 'comment', 'comment', 'score'],
+    });
+    await as(vice, s.branch, viceIn(s), async (calls) => {
+      ok(await edit(calls, s, { ...toCommentsOnly, entries: { choice: 'keep', seen: 4 } }));
+    });
+    expect(await read()).toEqual({
+      reminded: false,
+      columns: 0,
+      absences: 0,
+      ahmedov: [],
+      boboyev: ['note'],
+      digest: ['comment'],
+    });
+    expect(second).not.toBe('');
   });
 
   // The database guards (0218): the type checks, the refusal of a person's entry on a
