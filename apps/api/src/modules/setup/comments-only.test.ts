@@ -702,7 +702,7 @@ describe('a change to comments only', () => {
       const s = await scene({ teacher: owner.account.id });
       await entries(s, owner);
       // The Academic Vice Principal assignment is given first, so it comes first by id.
-      await as(both, s.branch, viceIn(s), async () => undefined);
+      await as(both, s.branch, viceIn(s), () => Promise.resolve(undefined));
       await as(both, s.branch, superAdmin, async (calls) => {
         ok(
           await edit(calls, s, {
