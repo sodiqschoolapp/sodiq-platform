@@ -324,11 +324,9 @@ describe('transfer dates and Head Tutor moves in the database', () => {
     it('takes a Head Tutor move on a transfer date, today or later, and refuses each broken rule', async () => {
       const { oxford, yale, student } = await pupil();
       const base = { student, fromClassId: oxford, toClassId: yale };
-      expect(
-        await refusal(
-          move({ ...base, from: FRIDAY, kind: 'group' } as Parameters<typeof insertMove>[1]),
-        ),
-      ).toMatchObject({ constraint: 'student_moves_head_tutor_check' });
+      expect(await refusal(move({ ...base, from: FRIDAY, kind: 'group' }))).toMatchObject({
+        constraint: 'student_moves_head_tutor_check',
+      });
       expect(await refusal(move({ ...base, from: FRIDAY, madeBy: null }))).toMatchObject({
         constraint: 'student_moves_head_tutor_check',
       });

@@ -405,7 +405,8 @@ describe('class transfers by the Head Tutor', () => {
     ok(await transfer(one.id, yale, '2026-10-16', t.vicePrincipal));
     const [move] = await movesOf(one.id);
     if (move === undefined) throw new Error('No move.');
-    expect(move).toMatchObject({ head_tutor_assignment_id: null, made_by: expect.any(String) });
+    expect(move.head_tutor_assignment_id).toBeNull();
+    expect(move.made_by).not.toBeNull();
     const before = await rowsOf();
     refusedWith(await change(one.id, move.id, oxford, MONDAY), 403, 'move_not_head_tutors');
     refusedWith(await cancel(one.id, move.id), 403, 'move_not_head_tutors');

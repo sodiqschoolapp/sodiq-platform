@@ -365,6 +365,10 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'The UID of the other record of the same student, to be merged with this one.',
   'features/people/student-moves.tsx#button:people.students.moves.undo':
     'Opens a form to undo this move, with a reason.',
+  'features/people/student-moves.tsx#button:people.students.moves.close':
+    'Closes the note that the Head Tutor can move this student no more this year, or that no transfer date is open.',
+  'features/people/student-moves.tsx#field:people.students.moves.transferDate':
+    "The Head Tutor's choice of the student's first day in the new class: one of the branch's open transfer dates.",
   'features/people/student-moves.tsx#field:people.students.moves.from':
     "The student's first day in the new class.",
   'features/people/student-moves.tsx#field:people.students.moves.from:2':

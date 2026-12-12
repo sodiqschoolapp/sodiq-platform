@@ -3423,7 +3423,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [
     "TransferDatesController_remove"
    ],
-   "description": ""
+   "description": "The transfer dates of the branch for the current year: the only dates on which the Head Tutor moves students between classes, each with its scheduled Head Tutor moves. Here the Academic Vice Principal or the Super Admin adds and removes them; the Head Tutor reads them."
   },
   {
    "id": "page:/setup/travel-times",
@@ -23451,7 +23451,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": ""
+   "description": "Closes the note that the Head Tutor can move this student no more this year, or that no transfer date is open."
   },
   {
    "id": "features/people/student-moves.tsx#button:people.students.moves.undo",
@@ -23647,7 +23647,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": ""
+   "description": "The Head Tutor's choice of the student's first day in the new class: one of the branch's open transfer dates."
   },
   {
    "id": "features/people/student-moves.tsx#field:people.students.reason",
@@ -36971,7 +36971,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": "/setup/transfer-dates",
-   "description": ""
+   "description": "Opens the Transfer dates page of School setup (/setup/transfer-dates)."
   },
   {
    "id": "features/setup/setup-page.tsx#tab:setup.travelTimesLink",
@@ -39182,7 +39182,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "TransferDatesController_remove"
    ],
    "opens": null,
-   "description": ""
+   "description": "Removes this transfer date after a confirmation; refused while a Head Tutor move is scheduled on it."
   },
   {
    "id": "features/setup/transfer-dates-page.tsx#field:setup.transferDates.date",
@@ -39203,7 +39203,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    ],
    "operations": [],
    "opens": null,
-   "description": ""
+   "description": "The transfer date to add: a school day of the current year, today or later."
   },
   {
    "id": "features/setup/travel-times-page.tsx#field:setup.travelTimes.minutes",
