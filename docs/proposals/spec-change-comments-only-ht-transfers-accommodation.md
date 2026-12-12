@@ -1,6 +1,6 @@
 # Spec change proposal: the owner's requests of 12 December 2026
 
-**Status:** approved in full by the owner in chat, 12 December 2026, and applied (`docs/spec-changes.md`, 12 December 2026). Tasks 11.60, 11.61 and 11.62 of the build plan.
+**Status:** approved in full by the owner in chat, 12 December 2026, and applied (`docs/spec-changes.md`, 12 December 2026). Tasks 11.60, 11.61 and 11.62 of the build plan. One move: the rows of 1.4 and 1.5 went to `edge-cases/journal.md`, a new section "Comments-only journals", as the exception to the row of `edge/calculation`, which is unchanged; every row of `edge/calculation` is pinned by `packages/calc/src/spec-rows.test.ts`, and changing one would need a change in `packages/calc` (stop-list item 4).
 
 The owner asked in chat on 12 December 2026 for three changes, and answered four questions:
 
