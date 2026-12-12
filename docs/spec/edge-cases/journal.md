@@ -69,3 +69,10 @@
 | Daily attendance percent of a class. | Cells marked present or late, divided by all marked cells of non-exempt students that day, over class and group lessons. Unmarked cells are left out of both and shown as a separate count. |
 | "Absent or skipped today" on the Tutor's home page. | Students of the own class with a 0 or a 3 in any held lesson today, with those lessons. Exempt lessons carry no mark and never list a student. |
 | "Three absences in a row". | Three held lessons in a row of one journal marked 0 or 3. Exempt and cancelled lessons neither break nor extend the run. |
+
+## Comments-only journals
+
+| Case | Rule |
+| --- | --- |
+| A subject is comments only. | Comments-only subjects (`05`, Subject; owner, 12 December 2026) have no weights, no averages, no result and no grade. They are left out of the results table, rating, year result, attendance reports, the daily percent and early warnings. |
+| A subject with entries becomes comments only in week 5. | The one exception to the row of `edge/calculation` on switches in a started quarter (owner, 12 December 2026). When the quarters the change reaches hold attendance marks, works, scores or rating exam entries of the subject, in any branch, the person is shown their numbers per quarter and kind and chooses **Keep** or **Delete**. Keep stores them unchanged; while the subject is comments only they are not shown and not counted anywhere, and a later change back brings them back as they were. Delete removes them, with the comments on those cells, and is the Super Admin's only, with a reason (a forced delete); the Academic Vice Principal can only keep. The general notes to a student for a lesson stay either way. A closed quarter is never reached by a change. Lesson plans are not entries: they are kept either way and are not required while the subject is comments only. A change back from comments only in a started quarter is free; a lesson held meanwhile has nothing entered and is listed like any such lesson. Every other change of the switches in a started quarter stays refused while scores exist. |
