@@ -134,7 +134,8 @@ export class PlanMinimumsService {
           'subject_plan_minimums.version',
         ])
         .where('subjects.archived_at', 'is', null)
-        .where('subjects.journal_type', '<>', 'attendance_only')
+        // Task 11.61: a plan is required for graded subjects only (`09`, What a plan contains).
+        .where('subjects.journal_type', '=', 'graded')
         .orderBy('subjects.name_en')
         .execute();
       return planMinimumsSchema.parse({
@@ -166,7 +167,7 @@ export class PlanMinimumsService {
           .where('id', '=', input.subjectId)
           .executeTakeFirst();
         if (subject === undefined) throw notFound();
-        if (subject.archived_at !== null || subject.journal_type === 'attendance_only') {
+        if (subject.archived_at !== null || subject.journal_type !== 'graded') {
           throw new ApiException('plan_attendance_only', 409);
         }
         const stored = await transaction

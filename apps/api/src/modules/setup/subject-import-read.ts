@@ -279,7 +279,8 @@ export function parseSubjectImportRow(
       continue;
     }
     if (!graded) {
-      if (journalType === 'attendance_only') {
+      // Task 11.61: a comments-only subject has no weights either.
+      if (journalType !== 'graded') {
         problem(column, 'weights_attendance_only');
       }
       continue;
@@ -291,7 +292,7 @@ export function parseSubjectImportRow(
     }
     weights.set(column, value);
   }
-  if (journalType === 'attendance_only' && switches.ratingExam) {
+  if (journalType !== 'graded' && switches.ratingExam) {
     problem('ratingExam', 'rating_exam_attendance_only');
   }
 

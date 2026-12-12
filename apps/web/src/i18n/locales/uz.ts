@@ -3300,6 +3300,7 @@ export const uz: Texts<'one' | 'other'> = {
         subject_unknown: 'bunday nomli fan yoʻq.',
         subject_ambiguous: 'bu nom ikki fanda bor; boshqa tilda yozing.',
         subject_attendance_only: 'bu fanda faqat davomat; ishni boʻsh qoldiring.',
+        subject_comments_only: 'bu chorakda fanda faqat izohlar; qator qabul qilinmaydi.',
         work_incomplete:
           'nomi, jami va ballni birga toʻldiring yoki uchalasini ham boʻsh qoldiring.',
         title_too_long: 'nom koʻpi bilan 100 belgi.',

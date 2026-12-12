@@ -20,6 +20,7 @@ const HISTORY = '019a0000-0000-7000-8000-0000000000d1';
 const PE = '019a0000-0000-7000-8000-0000000000d2';
 const TWIN_A = '019a0000-0000-7000-8000-0000000000d3';
 const TWIN_B = '019a0000-0000-7000-8000-0000000000d4';
+const ETHICS = '019a0000-0000-7000-8000-0000000000d5';
 
 /**
  * The north went live on Monday 12 October 2026; its year runs from 1 September with quarter 1
@@ -111,14 +112,22 @@ const CONTEXT: PastMarkContext = {
     ],
   ]),
   subjects: [
-    { id: HISTORY, names: ['Tarix', 'История', 'History'], attendanceOnly: false },
+    { id: HISTORY, names: ['Tarix', 'История', 'History'], attendanceOnly: false, commentsOnly: [] },
     {
       id: PE,
       names: ['Jismoniy tarbiya', 'Физкультура', 'Physical education'],
       attendanceOnly: true,
+      commentsOnly: [],
     },
-    { id: TWIN_A, names: ['Fan A', 'Предмет', 'Twin A'], attendanceOnly: false },
-    { id: TWIN_B, names: ['Fan B', 'Предмет', 'Twin B'], attendanceOnly: false },
+    { id: TWIN_A, names: ['Fan A', 'Предмет', 'Twin A'], attendanceOnly: false, commentsOnly: [] },
+    { id: TWIN_B, names: ['Fan B', 'Предмет', 'Twin B'], attendanceOnly: false, commentsOnly: [] },
+    // Task 11.61: comments only in the second quarter, graded in the first.
+    {
+      id: ETHICS,
+      names: ['Odob', 'Этика', 'Ethics'],
+      attendanceOnly: false,
+      commentsOnly: [{ startDate: '2026-11-09', endDate: '2026-12-28' }],
+    },
   ],
 };
 
@@ -284,6 +293,29 @@ describe('reading a row of past marks', () => {
         classworkScore: '9',
       }),
     ).toEqual(['classworkTitle:subject_attendance_only']);
+  });
+
+  // Task 11.61 (`10`, The rules of a row): "a comments-only subject takes no row", by the quarter
+  // of the date: an attendance mark too, and the same subject takes rows in a graded quarter.
+  it('refuses any row of a subject that is comments only in the quarter of the date', () => {
+    // A go-live date after the second quarter's first days, so both quarters take past marks.
+    const late = (cells: PastMarkImportRow['cells']) =>
+      parsePastMarkRow(row(cells), { ...CONTEXT, goLiveDate: '2026-12-20' }).problems.map(
+        (one) => `${String(one.column)}:${one.code}`,
+      );
+    expect(late({ subject: 'Ethics', date: '2026-11-09', attendance: '1' })).toEqual([
+      'subject:subject_comments_only',
+    ]);
+    expect(
+      late({
+        subject: 'Ethics',
+        date: '2026-11-10',
+        classworkTitle: 'Essay',
+        classworkTotal: '10',
+        classworkScore: '9',
+      }),
+    ).toEqual(['subject:subject_comments_only']);
+    expect(late({ subject: 'Ethics', date: '2026-09-07', attendance: '1' })).toEqual([]);
   });
 
   it('refuses a lesson, a mark and an empty row that cannot be read', () => {

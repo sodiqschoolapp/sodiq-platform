@@ -3265,6 +3265,7 @@ export const en = {
         subject_unknown: 'no subject has this name.',
         subject_ambiguous: 'two subjects have this name; write it in another language.',
         subject_attendance_only: 'this subject takes attendance only; leave the work empty.',
+        subject_comments_only: 'this subject holds comments only in that quarter; it takes no row.',
         work_incomplete:
           'fill the title, the total and the score together, or leave all three empty.',
         title_too_long: 'a title has at most 100 characters.',

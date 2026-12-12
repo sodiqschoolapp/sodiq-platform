@@ -129,6 +129,8 @@ export interface PastMarkSubject {
   id: string;
   names: readonly string[];
   attendanceOnly: boolean;
+  /** Task 11.61: the quarters (first and last day) in which the subject is comments only. */
+  commentsOnly: readonly { readonly startDate: string; readonly endDate: string }[];
 }
 
 /** What the database holds that a row is checked against, read by the service. */
@@ -306,6 +308,14 @@ export function parsePastMarkRow(
     const found = subjectOf(context.subjects, subjectText);
     if (typeof found === 'string') problem('subject', found);
     else subject = found;
+  }
+  // Task 11.61 (`10`, past marks): "a comments-only subject takes no row", by the quarter of the date.
+  if (
+    subject !== null &&
+    date !== null &&
+    subject.commentsOnly.some((one) => one.startDate <= date && date <= one.endDate)
+  ) {
+    problem('subject', 'subject_comments_only');
   }
 
   // The lesson: empty means 1.

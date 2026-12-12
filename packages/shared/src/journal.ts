@@ -380,6 +380,11 @@ export const journalGridSchema = z.object({
     /** `edge/calculation`: attendance-only subjects have no weights, score, result or grade. */
     attendanceOnly: z.boolean(),
     /**
+     * Task 11.61 (`07`, Comments-only journals): the quarter shown holds the notes to the students
+     * only: no attendance, no work, no rating exam, no figures (`attendanceOnly` is true too).
+     */
+    commentsOnly: z.boolean(),
+    /**
      * The journal has the rating exam in the quarter shown (task 8.2: the quarter's switches; task
      * 9.4f: a journal of grades 0–4 only while its quarter's state of "Rating exams in grades
      * 0–4" is on).
