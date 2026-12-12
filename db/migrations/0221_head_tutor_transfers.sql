@@ -175,6 +175,11 @@ begin
   if new.head_tutor_assignment_id is null then
     return new;
   end if;
+  -- The shape first (a class move with its maker), so that each later refusal is its own.
+  if new.kind <> 'class' or new.made_by is null then
+    raise exception 'student_moves_head_tutor_check'
+      using errcode = 'check_violation', constraint = 'student_moves_head_tutor_check';
+  end if;
   if moment is null or not exists (
     select 1 from assignments a
     where a.id = new.head_tutor_assignment_id
