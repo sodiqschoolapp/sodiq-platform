@@ -1543,6 +1543,7 @@ export function JournalGridView({
     ];
   }, [
     grid,
+    comments,
     hidden,
     t,
     language,
@@ -1686,7 +1687,7 @@ export function JournalGridView({
         }
       }
     },
-    [grid.lessons, entry, comments, rating, commentCellOf],
+    [grid.lessons, grid.journal.commentsOnly, entry, comments, rating, commentCellOf],
   );
 
   const pinnedBottomRowData = useMemo(

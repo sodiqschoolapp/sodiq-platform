@@ -513,6 +513,9 @@ export class JournalGridReader {
     // Task 11.61 (`07`, Comments-only journals): a comments-only quarter shows the notes only;
     // its kept marks, works and scores are neither read nor shown.
     const notesOnly = switchesIn(journal, quarter.id)?.commentsOnly === true;
+    // Review correction 5: a quarter that is attendance only after comments only shows its kept
+    // marks and none of its kept works (an attendance-only journal has none).
+    const noWorks = switchesIn(journal, quarter.id)?.attendanceOnly !== false;
     const enteredIds = notesOnly ? [] : lessonIds;
     const [away, slots, plan, cells, expected, memberships, weights, changedAt, names, goLive] =
       await Promise.all([
@@ -559,7 +562,7 @@ export class JournalGridReader {
     const numbers = lessonNumbersOf(journal, works.lessons);
     // Task 8.1: the columns of each lesson (`lesson-columns.ts`); a column with no row has no number.
     const columnsOf = new Map(
-      lessonIds.map((id) => [id, notesOnly ? null : (works.columns.get(id) ?? null)] as const),
+      lessonIds.map((id) => [id, noWorks ? null : (works.columns.get(id) ?? null)] as const),
     );
     const worksOf = new Map<string, GridWorkRow[]>(
       lessonIds.map((id) => [
