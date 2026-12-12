@@ -200,6 +200,7 @@ const SUPPORT: JournalSupport = {
       },
       stored: { mark: 0, works: [] },
       hiddenBy: { kind: 'temporary', startDate: '2026-10-26', endDate: '2026-10-26' },
+      hiddenByCommentsOnly: null,
     },
   ],
   figures: {

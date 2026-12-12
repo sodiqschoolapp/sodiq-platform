@@ -410,7 +410,9 @@ function JournalLoaded({
         {/* Right above the grid, not among the selectors (owner, 13 November 2026). */}
         {!full && (
           <div className="mb-3 flex flex-wrap items-center justify-end gap-3">
-            <MarksStrip attendanceOnly={data.journal.attendanceOnly} />
+            {!data.journal.commentsOnly && (
+              <MarksStrip attendanceOnly={data.journal.attendanceOnly} />
+            )}
             {columnsButton}
             <Button
               variant="secondary"
@@ -440,7 +442,9 @@ function JournalLoaded({
               </Button>
             </div>
             {alerts}
-            <MarksStrip attendanceOnly={data.journal.attendanceOnly} />
+            {!data.journal.commentsOnly && (
+              <MarksStrip attendanceOnly={data.journal.attendanceOnly} />
+            )}
           </>
         )}
         <JournalGridView
@@ -819,6 +823,15 @@ function MarksStrip({ attendanceOnly }: { attendanceOnly: boolean }) {
 function Legend({ grid }: { grid: JournalGrid }) {
   const { t, i18n } = useTranslation();
   const { legend } = grid;
+  // Task 11.61 (`07`, Comments-only journals): no marks, no grade bands and no legend of weights.
+  if (grid.journal.commentsOnly) {
+    return (
+      <section className={`${PANEL} grid gap-3`} data-journal-legend="true">
+        <h2 className={SECTION_TITLE}>{t('journal.legend.title')}</h2>
+        <p className="text-sm">{t('journal.legend.commentsOnly')}</p>
+      </section>
+    );
+  }
   return (
     <section className={`${PANEL} grid gap-3`} data-journal-legend="true">
       <h2 className={SECTION_TITLE}>{t('journal.legend.title')}</h2>

@@ -408,7 +408,7 @@ function SupportResult({ view }: { view: JournalSupport }) {
 /** One lesson of the date: the cell as the grid shows it, the values stored and what hid them. */
 function LessonFigures({ lesson: one }: { lesson: Lesson }) {
   const { t, i18n } = useTranslation();
-  const { lesson, cell, stored, hiddenBy } = one;
+  const { lesson, cell, stored, hiddenBy, hiddenByCommentsOnly } = one;
   const mark =
     cell.exempt !== null
       ? cell.exempt === 'temporary'
@@ -457,6 +457,14 @@ function LessonFigures({ lesson: one }: { lesson: Lesson }) {
                   kind: t(`journal.support.kinds.${hiddenBy.kind}`),
                   from: schoolDateText(hiddenBy.startDate, i18n.language),
                   until: schoolDateText(hiddenBy.endDate, i18n.language),
+                }),
+              ]),
+          // Task 11.61: "what hid it" names the switch to comments only.
+          ...(hiddenByCommentsOnly === null
+            ? []
+            : [
+                t('journal.support.hiddenByCommentsOnly', {
+                  quarter: hiddenByCommentsOnly.quarter,
                 }),
               ]),
         ].join(' · ')}

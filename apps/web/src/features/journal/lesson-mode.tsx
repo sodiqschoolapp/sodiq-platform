@@ -525,6 +525,7 @@ export function LessonMode({
             entry={entry}
             comments={comments}
             roster={roster}
+            notesOnly={grid.journal.commentsOnly}
           />
         )}
       </div>
@@ -760,6 +761,7 @@ function AttendanceTab({
   entry,
   comments,
   roster,
+  notesOnly,
 }: {
   lesson: JournalLesson;
   index: number;
@@ -767,9 +769,42 @@ function AttendanceTab({
   entry: AttendanceEntry;
   comments: CommentsInput | undefined;
   roster: RosterInput | undefined;
+  /** Task 11.61 (`07`, Comments-only journals): the student list with the comment button only. */
+  notesOnly: boolean;
 }) {
   const { t } = useTranslation();
   const ahead = !lesson.held && lesson.cancelled === null;
+  if (notesOnly) {
+    return (
+      <ul className="grid" data-lesson-mode-list="notes">
+        {students.map((student) => {
+          const cell = student.cells[index];
+          const open = lesson.canEnter && cell !== undefined && !cell.closed;
+          return (
+            <li
+              key={student.id}
+              className="grid gap-2 border-b py-3 last:border-b-0"
+              data-student={student.id}
+            >
+              <StudentLead
+                student={student}
+                comment={
+                  comments === undefined
+                    ? undefined
+                    : {
+                        cell: { target: 'note', lessonId: lesson.id, studentId: student.id },
+                        comments,
+                        writes: open,
+                      }
+                }
+                roster={{ input: roster, lessonId: lesson.canReport ? lesson.id : null }}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
   return (
     <>
       <StatusLine

@@ -98,6 +98,7 @@ const gridOf = (codesOn: boolean, code: string | null, topicCode: string | null)
     subject: SUBJECT,
     year: YEAR,
     attendanceOnly: false,
+    commentsOnly: false,
     ratingExam: false,
   },
   rating: null,

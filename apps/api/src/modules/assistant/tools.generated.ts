@@ -18861,7 +18861,8 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
           "type": "string",
           "enum": [
             "graded",
-            "attendance_only"
+            "attendance_only",
+            "comments_only"
           ]
         },
         "ratingExam": {
@@ -25780,7 +25781,8 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
           "type": "string",
           "enum": [
             "graded",
-            "attendance_only"
+            "attendance_only",
+            "comments_only"
           ]
         },
         "ratingExam": {
@@ -25806,6 +25808,58 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
           "type": "integer",
           "minimum": 1,
           "maximum": 4
+        },
+        "entries": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "choice": {
+                  "type": "string",
+                  "enum": [
+                    "keep"
+                  ]
+                },
+                "seen": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "choice",
+                "seen"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "choice": {
+                  "type": "string",
+                  "enum": [
+                    "delete"
+                  ]
+                },
+                "seen": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "choice",
+                "seen",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          ]
         }
       },
       "required": [

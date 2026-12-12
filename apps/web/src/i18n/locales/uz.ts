@@ -3133,7 +3133,31 @@ export const uz: Texts<'one' | 'other'> = {
         brown: 'Jigarrang',
       },
       journalType: 'Jurnal turi',
-      journalTypes: { graded: 'Baholanadi', attendance_only: 'Faqat davomat' },
+      journalTypes: {
+        graded: 'Baholanadi',
+        attendance_only: 'Faqat davomat',
+        comments_only: 'Faqat izohlar',
+      },
+      entries: {
+        title: 'Oʻzgarish tegadigan choraklardagi yozuvlar',
+        quarter: '{{number}}-chorak',
+        kinds: {
+          attendance: 'Davomat belgilari',
+          classwork: 'Sinf ishlari',
+          homework: 'Uy ishlari',
+          rating: 'Reyting imtihoni',
+        },
+        count_one: '{{count}} ta yozuv',
+        count_other: '{{count}} ta yozuv',
+        keepText:
+          '«Saqlash» ularni oʻzgarishsiz va yashirin saqlaydi; fan qaytarilsa, ular qaytadi.',
+        keep: 'Saqlash',
+        delete: 'Oʻchirish',
+        deleteNow: 'Yozuvlarni oʻchirish',
+        back: 'Orqaga',
+        reason: 'Oʻchirish sababi',
+        reasonMissing: 'Yozuvlar nega oʻchirilayotganini yozing.',
+      },
       ratingExam: 'Reyting imtihoni',
       switchesFrom: 'Kuchga kiradi',
       fromQuarter: '{{number}}-chorakdan',
@@ -9067,6 +9091,7 @@ export const uz: Texts<'one' | 'other'> = {
       mark: 'Belgi {{mark}}',
       stored: 'Saqlangan: belgi {{mark}}, sonlar {{works}}',
       hiddenBy: '{{kind}} ozod qilish bilan yashirilgan {{from}} – {{until}}',
+      hiddenByCommentsOnly: 'yashirilgan: {{quarter}}-chorakdan fanda faqat izohlar',
     },
     editor: {
       open: 'Darsni tahrirlash',
@@ -9547,6 +9572,9 @@ export const uz: Texts<'one' | 'other'> = {
       cancelledReason: 'Bekor qilingan: {{reason}}',
       closed: 'Yopiq',
       attendanceShort: 'Dav',
+      noteShort: 'Izoh',
+      note: 'Izoh',
+      noteAdd: 'Izoh qoʻshish',
       attendance: 'Davomat',
       classworkShort: 'SI {{number}}',
       homeworkShort: 'UV {{number}}',
@@ -9573,6 +9601,7 @@ export const uz: Texts<'one' | 'other'> = {
       band: '{{from}}–{{to}}',
       weights: 'Ulushlar',
       attendanceOnly: 'Faqat davomat: ulush, natija va baho yoʻq.',
+      commentsOnly: 'Bu fanda faqat izohlar: davomat, baholar va ulushlar yoʻq.',
       quarterly:
         'Chorak natijasi: davomat {{attendance}} · sinf ishi {{classwork}} · uyga vazifa {{homework}}',
       quarterlyNoRating:

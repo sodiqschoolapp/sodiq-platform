@@ -181,6 +181,7 @@ const gridOf = (lessonIds: string[]): JournalGrid => {
       subject,
       year,
       attendanceOnly: false,
+      commentsOnly: false,
       ratingExam: false,
     },
     rating: null,

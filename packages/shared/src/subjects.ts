@@ -140,19 +140,19 @@ const subjectFieldsSchema = z.object({
  * There is no daily distribution (task 11.17; `07`, Calculation rules, rule 3).
  */
 const subjectRecordFieldsSchema = subjectFieldsSchema.extend({
-    /**
-     * The start date of a department move of the subject (`edge/people-roles-accounts`,
-     * row 15; task 3.4c, decision 2): sent with a move only, today or later in
-     * the branch's time zone and no later than the end of its latest year.
-     */
-    departmentStartsOn: schoolDateSchema.nullable().optional(),
-    /**
-     * The quarter a change of the journal type or the rating exam switch takes
-     * effect from, in the year of today in each branch and in every later year
-     * (task 8.2, decision 16; `edge/calculation`: "These switches are stored per
-     * quarter"). Sent with a change of the switches only.
-     */
-    switchesFrom: z.int().min(1).max(4).nullable().optional(),
+  /**
+   * The start date of a department move of the subject (`edge/people-roles-accounts`,
+   * row 15; task 3.4c, decision 2): sent with a move only, today or later in
+   * the branch's time zone and no later than the end of its latest year.
+   */
+  departmentStartsOn: schoolDateSchema.nullable().optional(),
+  /**
+   * The quarter a change of the journal type or the rating exam switch takes
+   * effect from, in the year of today in each branch and in every later year
+   * (task 8.2, decision 16; `edge/calculation`: "These switches are stored per
+   * quarter"). Sent with a change of the switches only.
+   */
+  switchesFrom: z.int().min(1).max(4).nullable().optional(),
 });
 
 /** `edge/calculation`, `edge/journal`: only a graded subject has a rating exam. */
@@ -176,6 +176,13 @@ export type SubjectRecord = z.infer<typeof subjectRecordSchema>;
 /** Task 11.61: the longest reason of a Delete of entries (a forced delete, `forced_deletes`). */
 export const ENTRIES_DELETE_REASON_MAX_LENGTH = 500;
 
+/** The reason of a Delete of entries (task 11.61): 1 to 500 characters, trimmed. */
+export const entriesDeleteReasonSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(ENTRIES_DELETE_REASON_MAX_LENGTH);
+
 /**
  * Task 11.61 (`edge/journal`, Comments-only journals): the choice made for the entries of the
  * quarters a change to comments only reaches. `seen` is the number of entries shown to the
@@ -187,7 +194,7 @@ export const subjectEntriesChoiceSchema = z.discriminatedUnion('choice', [
   z.strictObject({
     choice: z.literal('delete'),
     seen: z.int().min(0),
-    reason: z.string().trim().min(1).max(ENTRIES_DELETE_REASON_MAX_LENGTH),
+    reason: entriesDeleteReasonSchema,
   }),
 ]);
 

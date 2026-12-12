@@ -3100,7 +3100,31 @@ export const en = {
         brown: 'Brown',
       },
       journalType: 'Journal type',
-      journalTypes: { graded: 'Graded', attendance_only: 'Attendance only' },
+      journalTypes: {
+        graded: 'Graded',
+        attendance_only: 'Attendance only',
+        comments_only: 'Comments only',
+      },
+      entries: {
+        title: 'Entries in the quarters this change reaches',
+        quarter: 'Quarter {{number}}',
+        kinds: {
+          attendance: 'Attendance marks',
+          classwork: 'Classwork',
+          homework: 'Homework',
+          rating: 'Rating exam',
+        },
+        count_one: '{{count}} entry',
+        count_other: '{{count}} entries',
+        keepText:
+          'Keep stores them unchanged and hidden; they come back if the subject is switched back.',
+        keep: 'Keep',
+        delete: 'Delete',
+        deleteNow: 'Delete the entries',
+        back: 'Back',
+        reason: 'Reason for the delete',
+        reasonMissing: 'Write why the entries are deleted.',
+      },
       ratingExam: 'Rating exam',
       switchesFrom: 'Takes effect from',
       fromQuarter: 'Quarter {{number}}',
@@ -8987,6 +9011,7 @@ export const en = {
       mark: 'Mark {{mark}}',
       stored: 'Stored: mark {{mark}}, numbers {{works}}',
       hiddenBy: 'hidden by a {{kind}} exemption {{from}} – {{until}}',
+      hiddenByCommentsOnly: 'hidden: the subject is comments only from quarter {{quarter}}',
     },
     editor: {
       open: 'Edit lesson',
@@ -9466,6 +9491,9 @@ export const en = {
       cancelledReason: 'Cancelled: {{reason}}',
       closed: 'Closed',
       attendanceShort: 'Att',
+      noteShort: 'Note',
+      note: 'Note',
+      noteAdd: 'Add a note',
       attendance: 'Attendance',
       classworkShort: 'CW {{number}}',
       homeworkShort: 'HW {{number}}',
@@ -9492,6 +9520,7 @@ export const en = {
       band: '{{from}}–{{to}}',
       weights: 'Weights',
       attendanceOnly: 'Attendance only: no weights, no result and no grade.',
+      commentsOnly: 'This subject holds comments only: no attendance, no marks, no weights.',
       quarterly:
         'Quarter result: attendance {{attendance}} · classwork {{classwork}} · homework {{homework}}',
       quarterlyNoRating:

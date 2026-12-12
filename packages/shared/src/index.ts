@@ -565,6 +565,7 @@ export {
   subjectEntriesCountSchema,
   SUBJECT_ENTRY_KINDS,
   ENTRIES_DELETE_REASON_MAX_LENGTH,
+  entriesDeleteReasonSchema,
   subjectSchema,
   WEIGHT_MAX,
   WEIGHT_MIN,
