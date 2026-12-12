@@ -1043,6 +1043,15 @@ describe('a change to comments only', () => {
         }),
         monday,
       );
+      // Lessons today before 08:00: the lessons of the subject still to start (`ahead`).
+      const ahead = await as(
+        vice,
+        s.branch,
+        viceIn(s),
+        async (calls) =>
+          ((await got(calls, '/api/journal/lessons-today')) as { ahead: number }).ahead,
+        '2026-10-26T06:00:00+05:00',
+      );
       return as(
         vice,
         s.branch,
@@ -1082,6 +1091,7 @@ describe('a change to comments only', () => {
           return {
             viewStatus: view.lessons.find((one) => one.id === s.first)?.status ?? null,
             held: today.held,
+            ahead,
             percent,
             discipline: JSON.stringify(discipline.totals),
             report,
@@ -1095,8 +1105,19 @@ describe('a change to comments only', () => {
       );
     };
     const before = await read();
+    // The plan minimum of the subject is saved while it is graded.
+    const minimum = (calls: Calls) =>
+      calls.put('/api/plans/minimums', {
+        subjectId: s.subject,
+        classworks: 2,
+        homeworks: 1,
+        version: null,
+      });
     await as(vice, s.branch, viceIn(s), async (calls) => {
+      ok(await minimum(calls));
       ok(await edit(calls, s, { ...toCommentsOnly, entries: { choice: 'keep', seen: 6 } }));
+      // A comments-only subject has no plan: its minimum is refused (`09`, What a plan contains).
+      expect(codeOf(await minimum(calls))).toBe('plan_attendance_only');
     });
     const after = await read();
     const parsed = (value: string) => JSON.parse(value) as { total: Record<string, unknown> };
@@ -1105,6 +1126,8 @@ describe('a change to comments only', () => {
     expect(after.viewStatus).toBeNull();
     // Lessons today: two classes of the subject held this Monday, then none.
     expect([before.held, after.held]).toEqual([2, 0]);
+    // Lessons today ahead of 08:00: two, then none (`lesson-status.service.ts`, `later`).
+    expect([before.ahead, after.ahead]).toEqual([2, 0]);
     // The daily percent of the Tutor's class: one of two attended, then nothing counted.
     expect(parsed(before.percent).total).toMatchObject({ attended: 1, marked: 2, percent: 50 });
     expect(parsed(after.percent).total).toMatchObject({ attended: 0, marked: 0, percent: null });
