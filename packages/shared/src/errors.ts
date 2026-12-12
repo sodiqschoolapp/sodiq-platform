@@ -1553,6 +1553,13 @@ export const errorDetailSchema = z.object({
    * `recordId` is its id.
    */
   staffName: z.string().optional(),
+  /**
+   * On a `transfer_date_has_moves` (task 11.62; `03`, Transfer dates: "the refusal lists those
+   * moves"): the student of the scheduled Head Tutor move and the class it goes to.
+   */
+  transferMove: z
+    .object({ studentId: z.uuid(), studentName: z.string(), toClass: z.string() })
+    .optional(),
   /** The first day a row would lose on a `student_merge_overlap` (task 3.3d, decision 4). */
   day: z
     .string()

@@ -78,6 +78,11 @@ const CLASS_VIEWERS: readonly Role[] = [
   'head_teacher',
 ];
 const CLASS_EDITORS: readonly Role[] = ['super_admin', 'academic_vice_principal'];
+// Task 11.62 (pull request #477): the areas `class_transfers` and `transfer_dates`, approved by
+// the owner in chat on 12 December 2026 (build plan 11.62, point 2).
+const CLASS_MOVERS: readonly Role[] = ['super_admin', 'academic_vice_principal', 'head_tutor'];
+const TRANSFER_DATE_VIEWERS = CLASS_MOVERS;
+const TRANSFER_DATE_WRITERS = CLASS_EDITORS;
 
 // Task 3.3a (pull request #95): the areas `group_transfers` and `student_history`.
 const GROUP_MOVERS: readonly Role[] = [
@@ -487,6 +492,9 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   // Task 11.41: the bell schedule, read by the readers of day templates, saved by their writers.
   'GET /api/setup/bell-schedule': { branch: 'request', roles: TEMPLATE_VIEWERS },
   'POST /api/setup/bell-schedule/versions': { branch: 'request', roles: TEMPLATE_WRITERS },
+  'GET /api/setup/transfer-dates': { branch: 'request', roles: TRANSFER_DATE_VIEWERS },
+  'POST /api/setup/transfer-dates': { branch: 'request', roles: TRANSFER_DATE_WRITERS },
+  'POST /api/setup/transfer-dates/:id/remove': { branch: 'request', roles: TRANSFER_DATE_WRITERS },
   'GET /api/setup/calendar-entries': { branch: 'request', roles: CALENDAR_VIEWERS },
   'POST /api/setup/calendar-entries': { branch: 'request', roles: CALENDAR_WRITERS },
   'POST /api/setup/calendar-entries/preview': { branch: 'request', roles: CALENDAR_WRITERS },
@@ -937,9 +945,9 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   // group transfers under the new area `group_transfers` (decision 2, Look first), the
   // Head Teachers' scope decided in the route (people/group-transfers.test.ts); the
   // History tab under the new area `student_history` (decision 9, Look first).
-  'POST /api/classes/transfers': { branch: 'request', roles: CLASS_EDITORS },
-  'POST /api/classes/transfers/:id/change': { branch: 'request', roles: CLASS_EDITORS },
-  'POST /api/classes/transfers/:id/cancel': { branch: 'request', roles: CLASS_EDITORS },
+  'POST /api/classes/transfers': { branch: 'request', roles: CLASS_MOVERS },
+  'POST /api/classes/transfers/:id/change': { branch: 'request', roles: CLASS_MOVERS },
+  'POST /api/classes/transfers/:id/cancel': { branch: 'request', roles: CLASS_MOVERS },
   'POST /api/classes/transfers/:id/undo': { branch: 'request', roles: CLASS_EDITORS },
   'POST /api/groups/transfers': { branch: 'request', roles: GROUP_MOVERS },
   'POST /api/groups/transfers/:id/change': { branch: 'request', roles: GROUP_MOVERS },

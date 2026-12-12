@@ -13,6 +13,8 @@ import { DemoClockService } from './demo-clock.service.js';
 import { DayTemplatesController } from './day-templates.controller.js';
 import { BellSchedulesController } from './bell-schedules.controller.js';
 import { BellSchedules } from './bell-schedules.service.js';
+import { TransferDatesController } from './transfer-dates.controller.js';
+import { TransferDates } from './transfer-dates.service.js';
 import { DayTemplates } from './day-templates.service.js';
 import { Buildings } from './buildings.service.js';
 import { DivisionsController } from './divisions.controller.js';
@@ -58,6 +60,7 @@ import { Subscriptions } from './subscriptions.service.js';
     AcademicYearsController,
     DayTemplatesController,
     BellSchedulesController,
+    TransferDatesController,
     CalendarController,
     SettingsController,
     DemoClockController,
@@ -76,6 +79,7 @@ import { Subscriptions } from './subscriptions.service.js';
     QuarterLessons,
     DayTemplates,
     BellSchedules,
+    TransferDates,
     TemplateLessons,
     Calendar,
     Settings,
