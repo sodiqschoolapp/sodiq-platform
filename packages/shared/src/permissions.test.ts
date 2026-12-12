@@ -346,6 +346,31 @@ describe('a frozen permission table', () => {
     }
   });
 
+  // Task 11.62, point 2 approved by the owner in chat on 12 December 2026 (plan decisions 1
+  // and 2, Look first): 04, Movements, "class transfers are done by the Academic Vice
+  // Principal, and by the Head Tutor under the rules below"; 03, Transfer dates, "The Academic
+  // Vice Principal and the Super Admin add and remove them ... shown to the Head Tutor".
+  it('gives the class transfers to the Super Admin, the Academic Vice Principal and the Head Tutor, edit only', () => {
+    const movers = ['super_admin', 'academic_vice_principal', 'head_tutor'];
+    for (const role of ROLES) {
+      expect(PERMISSIONS.class_transfers[role], role).toEqual(
+        movers.includes(role) ? ['edit'] : [],
+      );
+    }
+  });
+
+  it('gives the transfer dates to the Super Admin and the Academic Vice Principal, view to the Head Tutor', () => {
+    for (const role of ROLES) {
+      const expected =
+        role === 'super_admin' || role === 'academic_vice_principal'
+          ? ['view', 'edit']
+          : role === 'head_tutor'
+            ? ['view']
+            : [];
+      expect(PERMISSIONS.transfer_dates[role], role).toEqual(expected);
+    }
+  });
+
   // Task 3.3d, decision 10 of pull request #98: edge/students-classes-groups,
   // "The Super Admin can merge two records; the older UID survives".
   it('gives the merge of two student records to the Super Admin alone', () => {
@@ -879,6 +904,7 @@ describe('a frozen permission table', () => {
       'branches',
       'calendar',
       'class_attendance',
+      'class_transfers',
       'classes',
       'current_period',
       'day_templates',
@@ -938,6 +964,7 @@ describe('a frozen permission table', () => {
       'timetable',
       'timetable_load',
       'timetable_views',
+      'transfer_dates',
       'tutor_comments',
       'tutor_contacts',
       'vacancies',

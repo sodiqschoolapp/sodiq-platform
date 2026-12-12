@@ -33,7 +33,41 @@ const ATTENDANCE_READERS =
 const RELATIVES_TAB = `${RELATIVES} > gives each reader what its group allows (02; decision 5)`;
 const PROFILE_TABS = `${STUDENT_RESULTS} > answers each subject only to a reader of its journal, and refuses the readers outside the record`;
 
+const HEAD_TUTOR_MOVES = 'src/modules/people/head-tutor-transfers.test.ts';
+const HEAD_TUTOR_RULE =
+  '04, Movements: the Head Tutor moves on a transfer date, today or later, to the same grade, at most twice per student in a year, and changes or cancels a Head Tutor move only (task 11.62)';
+
+function headTutorMoveLines() {
+  return [
+    {
+      roles: ['head_tutor'] as const,
+      scope: 'narrower' as const,
+      rule: HEAD_TUTOR_RULE,
+      refusedIn: [
+        `${HEAD_TUTOR_MOVES} > refuses the Head Tutor a date that is not a transfer date, a removed one, one of another branch and a past date, writing nothing`,
+        `${HEAD_TUTOR_MOVES} > refuses the Head Tutor a class of another grade, a student with no class and one who left`,
+        `${HEAD_TUTOR_MOVES} > refuses a third move in the year naming both earlier moves, counts no cancelled move and lets a Head Tutor change a move at the limit`,
+        `${HEAD_TUTOR_MOVES} > refuses the Head Tutor the change, the cancel and the undo of a move the Academic Vice Principal made`,
+      ],
+    },
+  ];
+}
+
 export const NARROWER_SCOPES: RouteScopes = {
+  // Task 11.62 (`04`, Movements, Class transfers by the Head Tutor): the Head Tutor moves on the
+  // branch's transfer dates, today or later, within the grade, twice a year, own rule's moves only.
+  'POST /api/classes/transfers': headTutorMoveLines(),
+  'POST /api/classes/transfers/:id/change': headTutorMoveLines(),
+  'POST /api/classes/transfers/:id/cancel': [
+    {
+      roles: ['head_tutor'],
+      scope: 'narrower',
+      rule: HEAD_TUTOR_RULE,
+      refusedIn: [
+        `${HEAD_TUTOR_MOVES} > refuses the Head Tutor the change, the cancel and the undo of a move the Academic Vice Principal made`,
+      ],
+    },
+  ],
   // Field groups on the student list and record (edge/people, Personal data).
   'GET /api/people/students': [
     {

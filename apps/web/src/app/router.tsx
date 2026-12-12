@@ -113,6 +113,7 @@ import { TravelTimesPage } from '@/features/setup/travel-times-page';
 import { DemoClockPage } from '@/features/setup/demo-clock-page';
 import { DayTemplatesPage } from '@/features/setup/day-templates-page';
 import { BellSchedulePage } from '@/features/setup/bell-schedule-page';
+import { TransferDatesPage } from '@/features/setup/transfer-dates-page';
 import { TemplateSettingsPage } from '@/features/setup/template-settings-page';
 import { RoomsPage, roomsSearch } from '@/features/setup/rooms-page';
 import { SetupPage } from '@/features/setup/setup-page';
@@ -1087,6 +1088,13 @@ const bellScheduleRoute = createRoute({
   component: guarded('bell_schedules', BellSchedulePage),
 });
 
+// Task 11.62: the transfer dates, for the readers of `transfer_dates`.
+const transferDatesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/setup/transfer-dates',
+  component: guarded('transfer_dates', TransferDatesPage),
+});
+
 const templateSettingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/setup/day-template-settings',
@@ -1181,6 +1189,7 @@ const routeTree = rootRoute.addChildren([
     calendarRoute,
     dayTemplatesRoute,
     bellScheduleRoute,
+    transferDatesRoute,
     templateSettingsRoute,
     settingsRoute,
     assistantSettingsRoute,

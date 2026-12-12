@@ -519,6 +519,18 @@ export const en = {
       'The student is already in this class or group on the day before, so this would only continue that stay. Cancel or undo the earlier change instead.',
     move_in_past:
       'Only the Academic Vice Principal or the Super Admin records a move with a date before today. Choose today or a later date.',
+    transfer_date_not_open:
+      "The Head Tutor moves a student only on one of the branch's transfer dates, today or later. Choose one of the dates offered, or ask the Academic Vice Principal.",
+    head_tutor_moves_used:
+      'The Head Tutor has already moved this student twice this academic year. The Academic Vice Principal can make another move.',
+    move_not_head_tutors:
+      'The Head Tutor changes or cancels only a move made by the Head Tutor. Ask the Academic Vice Principal about this one.',
+    transfer_date_has_moves:
+      'Head Tutor moves are scheduled on this date. Move them to another date or cancel them first.',
+    transfer_date_past: 'A transfer date is today or later. Choose another date.',
+    transfer_date_outside_year: 'This date is outside the academic year. Choose a date inside it.',
+    transfer_date_not_school_day:
+      'This date is not a school day in the calendar. Choose a school day.',
     move_not_scheduled:
       'This move has already begun, or was cancelled or undone, so it can no longer be changed or cancelled. Reload to see it as it is now.',
     move_not_undoable:
@@ -1758,6 +1770,9 @@ export const en = {
       DayTemplatesController_createTemplate: 'Add a day template',
       DayTemplatesController_end: 'End a day template setting',
       DayTemplatesController_listAssignments: 'Read the day template settings',
+      TransferDatesController_list: 'Read the transfer dates',
+      TransferDatesController_add: 'Add a transfer date',
+      TransferDatesController_remove: 'Remove a transfer date',
       BellSchedulesController_read: 'Read the bell schedule',
       BellSchedulesController_save: 'Save a bell schedule from a date',
       DayTemplatesController_listSlotTypes: 'Read the lesson and break types',
@@ -2209,6 +2224,8 @@ export const en = {
       classes: 'Classes',
       current_period: 'Current year and quarter',
       day_templates: 'Slot types and day templates',
+      class_transfers: 'Class moves',
+      transfer_dates: 'Transfer dates',
       bell_schedules: 'Bell schedule',
       demo_clock: 'Demo clock',
       digest_log: "Parents' digest log",
@@ -2660,6 +2677,7 @@ export const en = {
     slotTypesLink: 'Slot types',
     dayTemplatesLink: 'Day templates',
     bellScheduleLink: 'Bell schedule',
+    transferDatesLink: 'Transfer dates',
     templateSettingsLink: 'Where templates apply',
     calendarLink: 'Calendar',
     settingsLink: 'Settings',
@@ -3307,6 +3325,23 @@ export const en = {
           'this lesson already has an attendance mark in a saved upload.',
         work_already_imported: 'this work is already in a saved upload.',
       },
+    },
+    transferDates: {
+      title: 'Transfer dates',
+      none: 'No branch is chosen. Choose one in the top bar.',
+      noYear: 'The branch has no current academic year.',
+      empty:
+        'No transfer dates yet. The Head Tutor moves students between classes only on these dates.',
+      date: 'Date',
+      moves: 'Head Tutor moves',
+      addedBy: 'Added by',
+      add: 'Add the date',
+      addTitle: 'Add a transfer date',
+      remove: 'Remove',
+      removeTitle: 'Remove this transfer date?',
+      removeText: 'The Head Tutor can no longer move students on this date.',
+      hasMoves: 'Head Tutor moves are scheduled on this date. Move or cancel them first:',
+      moveLine: '{{student}} to {{class}}',
     },
     travelTimes: {
       title: 'Travel time',
@@ -4349,6 +4384,15 @@ export const en = {
         void_other: 'Void {{count}} entries',
       },
       moves: {
+        transferDate: 'Transfer date',
+        headTutorLeft_one: '{{count}} Head Tutor move left this year',
+        headTutorLeft_other: '{{count}} Head Tutor moves left this year',
+        headTutorNoneLeft:
+          'The Head Tutor has moved this student twice this year. The Academic Vice Principal can make another move.',
+        headTutorNoDates:
+          'The branch has no open transfer date. The Academic Vice Principal adds them in School setup.',
+        close: 'Close',
+        madeBy: 'By {{name}}',
         moveClass: 'Move to another class',
         notPlaced: 'Not placed yet in',
         moveGroup: 'Move to another group',
@@ -5713,6 +5757,7 @@ export const en = {
       relative: 'Parent',
     },
     recordTypes: {
+      transfer_date: 'Transfer date',
       student: 'Student',
       staff: 'Staff member',
       relative: 'Parent',
@@ -5938,6 +5983,7 @@ export const en = {
         restore: 'Day template restored',
       },
       bell_schedule: { save: 'Bell schedule saved from a date' },
+      transfer_date: { add: 'Transfer date added', remove: 'Transfer date removed' },
       day_template_assignment: {
         set: 'Day template setting made',
         end: 'Day template setting ended',

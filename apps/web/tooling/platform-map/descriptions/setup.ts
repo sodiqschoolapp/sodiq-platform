@@ -482,6 +482,12 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Opens the Day templates page of School setup (/setup/day-templates).',
   'features/setup/setup-page.tsx#tab:setup.bellScheduleLink':
     'Opens the Bell schedule page of School setup (/setup/bell-schedule).',
+  'features/setup/setup-page.tsx#tab:setup.transferDatesLink':
+    'Opens the Transfer dates page of School setup (/setup/transfer-dates).',
+  'features/setup/transfer-dates-page.tsx#field:setup.transferDates.date':
+    'The transfer date to add: a school day of the current year, today or later.',
+  'features/setup/transfer-dates-page.tsx#button:setup.transferDates.remove':
+    'Removes this transfer date after a confirmation; refused while a Head Tutor move is scheduled on it.',
   'features/setup/setup-page.tsx#tab:setup.templateSettingsLink':
     'Opens the Where templates apply page of School setup (/setup/day-template-settings).',
   'features/setup/setup-page.tsx#tab:setup.calendarLink':

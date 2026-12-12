@@ -296,6 +296,34 @@ describe('the values of an entry', () => {
     expect(await panelRows()).toEqual([[en.setup.years.startDate, '2026-09-01', '2026-09-02']]);
   });
 
+  // Task 11.62: a transfer date of the branch, named with its action, kind and field.
+  it('names a transfer date added, its kind and its date field', async () => {
+    const DATE: AuditEntryAnswer = {
+      ...EDIT,
+      id: uid(6),
+      action: 'transfer_date.add',
+      viaKey: null,
+      record: { type: 'transfer_date', id: uid(44), name: null },
+      oldValue: null,
+      newValue: { date: '2026-10-19' },
+      hidden: [],
+    };
+    fakeApi({
+      'GET /api/auth/session': () => json(sessionAs('principal')),
+      'GET /api/audit/entries': () => json(page([DATE])),
+    });
+    renderApp(PATH);
+    await waitFor(() => {
+      expect(rowsDrawn()).toHaveLength(1);
+    });
+    expect(rowsDrawn()[0]?.slice(1)).toEqual([
+      en.audit.actions.transfer_date.add,
+      'Saidova Dilnoza',
+      '',
+      en.audit.recordTypes.transfer_date,
+    ]);
+  });
+
   it('shows a role and a sex in the language of the account', async () => {
     fakeApi({
       'GET /api/auth/session': () => json(sessionAs('principal', 'ru')),

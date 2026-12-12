@@ -482,6 +482,8 @@ describe('OpenAPI document', () => {
         '/api/setup/subscriptions/{id}/cancel',
         '/api/setup/subscriptions/{id}/renewed',
         '/api/setup/subscriptions/{id}/restore',
+        '/api/setup/transfer-dates',
+        '/api/setup/transfer-dates/{id}/remove',
         '/api/setup/travel-times',
         '/api/system-status',
         '/api/system-status/providers',

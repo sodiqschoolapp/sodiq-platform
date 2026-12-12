@@ -7,6 +7,7 @@ import { classNotRestoredSchema, groupAnswersShape, studentClassSchema } from '.
 import { studentGroupSchema } from './groups.js';
 import { moveClassSchema, moveGroupSchema, studentMoveSchema } from './moves.js';
 import { branchMoveLineSchema, studentBranchMoveSchema } from './branch-moves.js';
+import { classMoveRuleSchema } from './transfer-dates.js';
 import { spellingKey, storedStudentName, validName } from './names.js';
 import { studentRelativesInputSchema } from './relatives.js';
 import { jshshirSchema, sexSchema, staffPhoneSchema } from './staff.js';
@@ -663,7 +664,7 @@ export const studentDetailSchema = studentListItemSchema.extend({
   scheduledMoves: z.array(studentMoveSchema),
   /** The Academic block's "transfer history" (`04`, Student record): the latest class move begun, if any. */
   lastClassMove: studentMoveSchema.nullable(),
-  /** Class transfers: `classes` `edit`, the Super Admin and the Academic Vice Principal (task 3.3a, decision 3). */
+  /** Class transfers: `class_transfers` `edit`, the Super Admin, the Academic Vice Principal and the Head Tutor (task 3.3a, decision 3; task 11.62). */
   canMoveClass: z.boolean(),
   /**
    * The subjects whose group rows of the student this reader may move
@@ -672,6 +673,16 @@ export const studentDetailSchema = studentListItemSchema.extend({
   groupMoveSubjects: z.array(z.uuid()),
   /** A move dated before today: the Super Admin and the Academic Vice Principal (task 3.3a, decision 4). */
   canMoveInPast: z.boolean(),
+  /**
+   * The rule of this reader's class moves (task 11.62, plan decision 3): `any` (the Super Admin,
+   * the Academic Vice Principal), `head_tutor` (the branch's Head Tutor), `null` (none).
+   * `canMoveClass` is true for both.
+   */
+  classMoveRule: classMoveRuleSchema.nullable(),
+  /** Under the Head Tutor rule: the Head Tutor moves left for the student this academic year; else `null`. */
+  headTutorMovesLeft: z.int().min(0).nullable(),
+  /** Under the Head Tutor rule: the branch's open transfer dates of the current year (today or later, school days); else empty. */
+  transferDates: z.array(schoolDateSchema),
   /** The History tab (`student_history` `view` in its scope; task 3.3a, decision 9). */
   readsHistory: z.boolean(),
   /**

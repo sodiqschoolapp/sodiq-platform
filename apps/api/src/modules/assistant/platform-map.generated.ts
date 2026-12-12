@@ -3406,6 +3406,26 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "The Super Admin’s list of what the school pays for regularly (software, services, hosting, licences): above it the yearly cost of the active ones, one total per currency; each with its provider, branch or the whole school, plan and seats, price per period, next renewal with the days left and a due-soon or overdue mark, auto-renews, the responsible person and its state. Here one adds and edits a subscription, marks it renewed, cancels it with an end date and restores it. It opens on the active ones; the cancelled ones are shown by their number beside the filters. A record only: nothing is paid."
   },
   {
+   "id": "page:/setup/transfer-dates",
+   "path": "/setup/transfer-dates",
+   "title": {
+    "uz": "Koʻchirish sanalari",
+    "ru": "Даты перевода",
+    "en": "Transfer dates"
+   },
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "head_tutor"
+   ],
+   "params": {},
+   "search": {},
+   "operations": [
+    "TransferDatesController_remove"
+   ],
+   "description": "The transfer dates of the branch for the current year: the only dates on which the Head Tutor moves students between classes, each with its scheduled Head Tutor moves. Here the Academic Vice Principal or the Super Admin adds and removes them; the Head Tutor reads them."
+  },
+  {
    "id": "page:/setup/travel-times",
    "path": "/setup/travel-times",
    "title": {
@@ -4098,6 +4118,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/setup/slot-types",
     "/setup/subjects",
     "/setup/subscriptions",
+    "/setup/transfer-dates",
     "/setup/travel-times",
     "/setup/years",
     "/timetable/absences",
@@ -4166,6 +4187,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "/setup/slot-types",
     "/setup/subjects",
     "/setup/subscriptions",
+    "/setup/transfer-dates",
     "/setup/travel-times",
     "/setup/years",
     "/timetable/absences",
@@ -23404,6 +23426,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "The UID of the other record of the same student, to be merged with this one."
   },
   {
+   "id": "features/people/student-moves.tsx#button:people.students.moves.close",
+   "kind": "button",
+   "label": {
+    "uz": "Yopish",
+    "ru": "Закрыть",
+    "en": "Close"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Closes the note that the Head Tutor can move this student no more this year, or that no transfer date is open."
+  },
+  {
    "id": "features/people/student-moves.tsx#button:people.students.moves.undo",
    "kind": "button",
    "label": {
@@ -23570,6 +23620,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "The group of the same subject the student moves to."
+  },
+  {
+   "id": "features/people/student-moves.tsx#field:people.students.moves.transferDate",
+   "kind": "field",
+   "label": {
+    "uz": "Koʻchirish sanasi",
+    "ru": "Дата перевода",
+    "en": "Transfer date"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The Head Tutor's choice of the student's first day in the new class: one of the branch's open transfer dates."
   },
   {
    "id": "features/people/student-moves.tsx#field:people.students.reason",
@@ -36875,6 +36953,27 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Opens the Where templates apply page of School setup (/setup/day-template-settings)."
   },
   {
+   "id": "features/setup/setup-page.tsx#tab:setup.transferDatesLink",
+   "kind": "tab",
+   "label": {
+    "uz": "Koʻchirish sanalari",
+    "ru": "Даты перевода",
+    "en": "Transfer dates"
+   },
+   "pages": [
+    "/setup"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal"
+   ],
+   "operations": [],
+   "opens": "/setup/transfer-dates",
+   "description": "Opens the Transfer dates page of School setup (/setup/transfer-dates)."
+  },
+  {
    "id": "features/setup/setup-page.tsx#tab:setup.travelTimesLink",
    "kind": "tab",
    "label": {
@@ -39061,6 +39160,50 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "The dialog that shows the templates table after a change, with changed cells marked, and what the change does to the published timetable, before it is saved."
+  },
+  {
+   "id": "features/setup/transfer-dates-page.tsx#button:setup.transferDates.remove",
+   "kind": "button",
+   "label": {
+    "uz": "Olib tashlash",
+    "ru": "Удалить",
+    "en": "Remove"
+   },
+   "pages": [
+    "/setup/transfer-dates"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "head_tutor"
+   ],
+   "operations": [
+    "TransferDatesController_remove"
+   ],
+   "opens": null,
+   "description": "Removes this transfer date after a confirmation; refused while a Head Tutor move is scheduled on it."
+  },
+  {
+   "id": "features/setup/transfer-dates-page.tsx#field:setup.transferDates.date",
+   "kind": "field",
+   "label": {
+    "uz": "Sana",
+    "ru": "Дата",
+    "en": "Date"
+   },
+   "pages": [
+    "/setup/transfer-dates"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "academic_vice_principal",
+    "head_tutor"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The transfer date to add: a school day of the current year, today or later."
   },
   {
    "id": "features/setup/travel-times-page.tsx#field:setup.travelTimes.minutes",

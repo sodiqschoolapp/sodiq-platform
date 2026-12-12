@@ -65,6 +65,25 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 12 December 2026: class transfers by the Head Tutor on transfer dates (task 11.62)
+
+The owner's spec change of 12 December 2026 (`docs/spec-changes.md`); the plan approved on pull request #477 with corrections 1 to 5; stop-list item 5 approved by the owner in chat on 12 December 2026 (build plan 11.62, point 2). Decided without the owner; on issue #42:
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** A new area `class_transfers` `edit` (Super Admin, Academic Vice Principal, Head Tutor) carries the class transfer, its change and its cancel, which were `classes` `edit`; the undo stays `classes` `edit`. | The narrowest way to give the Head Tutor the move: `classes` `edit` would add create, edit, archive and placement. As the owner approved it. |
+| **Look first.** `transfer_dates`: view for the Super Admin, the Academic Vice Principal and the Head Tutor; edit for the first two. The Principal gets none. | Exactly the owner's approved list; widening it is the owner's. |
+| The rule of a request is decided from every current assignment: the Super Admin or the branch's Academic Vice Principal move under no limit; otherwise the Head Tutor rule. The audit entry names the assignment that allowed it. | `.claude/rules/api.md`; `04`: their moves "neither count nor are limited". |
+| A transfer date is removed by marking it (`removed_at`, `removed_by`), never deleted; a removed date can be added again. | Archive, do not delete. |
+| Only a date with a scheduled Head Tutor move (not cancelled nor undone, after today) is refused removal; a move that has begun does not hold it. | `03` and the edge row name scheduled moves (review correction 2). |
+| "School day" is checked when a date is added and again at a Head Tutor move (`transfer_date_not_open`); the database checks the year and "today or later". | A later calendar change must not let a move land on a day off. |
+| The year of the limit is the target class's academic year, within the branch. | `04`: "the year of the effective date"; years are per branch, and a branch move is the Academic Vice Principals'. |
+| The Head Tutor changes and cancels any Head Tutor move of the branch (another Head Tutor's too), never one made under no limit (`move_not_head_tutors`, 403); a change by the Academic Vice Principal or the Super Admin writes their own move, not counted. | `04`: "a scheduled Head Tutor move" (review correction 4). |
+| `student_moves` gains `made_by` (History) and `head_tutor_assignment_id` (the rule), both empty on existing moves, which stay unchanged and are read as not by the Head Tutor. | One person may hold both posts; no row changed (item 3). |
+| A Head Tutor move "today" follows the rule of a transfer saved the same day. | `04`. |
+| The Head Tutor still has no History tab; History names who made each move to its readers; a move of another branch shows no maker. | `02` lists the Head Tutor's tabs without History; who made it is not read across branches. |
+| The moves left and the open dates come on the student's record (`classMoveRule`, `headTutorMovesLeft`, `transferDates`). | No extra request for the dialog. |
+
 ## 12 December 2026: comments-only journals (task 11.61)
 
 The owner's spec change of 12 December 2026 (`docs/spec-changes.md`); the plan approved on pull request #476 with corrections 1 to 5. Decided without the owner; on issue #42:

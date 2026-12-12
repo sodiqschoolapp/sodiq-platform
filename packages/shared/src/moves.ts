@@ -146,6 +146,10 @@ export const studentMoveSchema = z.object({
    * `canMoveClass` or `groupMoveSubjects` of the record.
    */
   undoable: z.boolean(),
+  /** Made under the Head Tutor rules (task 11.62): counted toward the two of the year. */
+  byHeadTutor: z.boolean(),
+  /** Who made the move (`04`: "The profile's History tab names who made each move"); `null` for a move made before task 11.62. */
+  madeBy: z.object({ name: z.string() }).nullable(),
 });
 
 export type StudentMove = z.infer<typeof studentMoveSchema>;

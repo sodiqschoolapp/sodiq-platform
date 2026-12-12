@@ -337,3 +337,39 @@ Not built yet: the mark on the timetable itself (task 5.4a).
 | The responsible person leaves the school or goes on leave | The subscription keeps them, marked "left the school" or "inactive"; a new choice offers active staff only. |
 | A cancelled subscription | It cannot be changed or renewed until restored. |
 | Any other role, through a screen, the API, an integration key or the assistant | Refused. |
+
+## Transfer dates
+
+<!-- Sources: spec 03 (Transfer dates), spec 04 (Movements, Class transfers by the Head Tutor), edge/students-classes-groups (the four Head Tutor rows); task 11.62, pull request #477 -->
+
+**What it is.** The dates of the current academic year on which the Head Tutor may move students to another class. The Head Tutor moves a student only on one of these dates; the Academic Vice Principal and the Super Admin move on any date.
+
+**Who can use it.**
+
+| Role | What the role may do | Where |
+| --- | --- | --- |
+| Super Admin | See the dates, add and remove them | Every branch |
+| Academic Vice Principal | See the dates, add and remove them | Own branch |
+| Head Tutor | See the dates | Own branch |
+
+**How it works.**
+
+1. School setup → Transfer dates (**Koʻchirish sanalari**).
+2. Under **Add a transfer date**, choose the date and press **Save**.
+3. To remove a date, press **Remove** in its row and confirm.
+
+**Rules.**
+
+- A date is a school day of the year's calendar, today or later, inside the year. Each date once per branch.
+- The list shows how many Head Tutor moves are scheduled on each date.
+- Every add and removal is in the audit log.
+
+**What happens if…**
+
+| Case | What happens |
+| --- | --- |
+| A Head Tutor move is scheduled on the date | The removal is refused and the moves are listed: move them to another date or cancel them first. |
+| A Head Tutor move on the date has already happened | The date can be removed; the move stays. |
+| The calendar turns the date into a day off later | The Head Tutor can no longer choose it. |
+| A date in the past, outside the year, or not a school day | The system refuses it. |
+| A removed date | It can be added again. |

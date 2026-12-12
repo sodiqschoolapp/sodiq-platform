@@ -423,6 +423,9 @@ async function rowsElsewhere(
         state,
         cancelledByLeaving: data.cancelledByLeaving === true,
         undoable: false,
+        // Task 11.62: who made a move of another branch is not read across branches.
+        byHeadTutor: false,
+        madeBy: null,
       });
       replaces.set(text(data.id), orNull(data.replacesMoveId));
     }

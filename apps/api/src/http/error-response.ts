@@ -375,6 +375,15 @@ const MESSAGE: Record<ErrorCode, string> = {
   stay_continues: 'The student is already in this class or group on the day before.',
   move_in_past: 'A move dated before today is for the Super Admin and the Academic Vice Principal.',
   move_not_scheduled: 'Only a scheduled move is changed or cancelled.',
+  transfer_date_not_open:
+    'The Head Tutor moves a student only on a transfer date of the branch, today or later.',
+  head_tutor_moves_used: 'The Head Tutor has already moved this student twice this academic year.',
+  move_not_head_tutors: 'The Head Tutor changes or cancels only a move made by the Head Tutor.',
+  transfer_date_has_moves:
+    'Head Tutor moves are scheduled on this date; move or cancel them first.',
+  transfer_date_past: 'A transfer date is today or later.',
+  transfer_date_outside_year: 'A transfer date lies inside its academic year.',
+  transfer_date_not_school_day: 'A transfer date is a school day of the calendar.',
   move_not_undoable: 'The move cannot be undone.',
   move_scheduled: 'Another move of the student is scheduled.',
   branch_move_same_branch: 'The student is in that branch already.',
