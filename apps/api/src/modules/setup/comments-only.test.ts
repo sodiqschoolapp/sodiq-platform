@@ -8,9 +8,11 @@ import {
   type JournalGrid,
   type Subject,
 } from '@sodiq/shared';
+import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import request, { type Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Transactions, type Transaction } from '../../database/transactions.js';
 import { dayTemplatesKit, START, type DayTemplatesKit } from '../../testing/day-templates-kit.js';
 import { LoadKit } from '../../testing/load-kit.js';
 import { MembersKit } from '../../testing/members-kit.js';
@@ -568,5 +570,391 @@ describe('a change to comments only', () => {
       .where('id', '=', s.subject)
       .executeTakeFirstOrThrow();
     expect(subject.journal_type).toBe('comments_only');
+  });
+
+  // The database guards (0218): the type checks, the refusal of a person's entry on a
+  // comments-only lesson (each on insert and on update, inside the edit period and unlocked, so
+  // nothing else refuses first), the note allowed, the system paths and clearing let through, the
+  // reader of the switch log and the counts of every branch.
+  describe('in the database', () => {
+    /** The error a promise was refused with, or a failure when it was not refused. */
+    async function refusal(work: Promise<unknown>): Promise<{ constraint?: string }> {
+      try {
+        await work;
+      } catch (error) {
+        return error as { constraint?: string };
+      }
+      throw new Error('The database did not refuse it.');
+    }
+
+    /** As the application, in the branch, at the moment of the test. */
+    const asApp = async <T>(branch: string, work: (transaction: Transaction) => Promise<T>) => {
+      t.clock.set(MOMENT);
+      try {
+        return await t.app.get(Transactions).run([branch], async (transaction) => {
+          const result = await work(transaction);
+          await transaction
+            .insertInto('audit_log')
+            .values({ occurred_at: new Date(MOMENT), branch_id: branch, action: 'test.cells' })
+            .execute();
+          return result;
+        });
+      } finally {
+        t.clock.set(START);
+      }
+    };
+
+    /** Switches the subject from the quarter named, as the edit route does. */
+    const switchTo = (s: Scene, journalType: string, from: number) =>
+      asApp(s.branch, (transaction) =>
+        transaction
+          .updateTable('subjects')
+          .set({ journal_type: journalType, rating_exam: false, switches_from: from })
+          .where('id', '=', s.subject)
+          .execute(),
+      );
+
+    it('takes the third type and refuses a rating exam on it', async () => {
+      const s = await scene();
+      expect(
+        (
+          await refusal(
+            t.database.migrator
+              .updateTable('subjects')
+              .set({ journal_type: 'notes' })
+              .where('id', '=', s.subject)
+              .execute(),
+          )
+        ).constraint,
+      ).toBe('subjects_journal_type_check');
+      expect(
+        (
+          await refusal(
+            t.database.migrator
+              .updateTable('subjects')
+              .set({ journal_type: 'comments_only', rating_exam: true })
+              .where('id', '=', s.subject)
+              .execute(),
+          )
+        ).constraint,
+      ).toBe('subjects_rating_needs_graded_check');
+    });
+
+    it("refuses a person's mark, score, work and comment on a kept entry, and lets a note, a clear and a give-back through", async () => {
+      const owner = await account();
+      const s = await scene({ teacher: owner.account.id });
+      const { classwork } = await entries(s, owner);
+      await switchTo(s, 'comments_only', 1);
+      const second = s.lessons[1] ?? '';
+      const cell = (studentId: string, work: string | null) => ({
+        branch_id: s.branch,
+        lesson_id: second,
+        student_id: studentId,
+        work_id: work,
+        version: 1,
+        changed_by: owner.account.id,
+        changed_how: 'entry',
+        changed_at: new Date(MOMENT),
+      });
+      const refused = async (work: (transaction: Transaction) => Promise<unknown>) =>
+        (await refusal(asApp(s.branch, work))).constraint;
+      // journal_cells: a mark on insert and on update; a score on update (a kept work's cell).
+      expect(
+        await refused((x) =>
+          x
+            .insertInto('journal_cells')
+            .values({ ...cell(s.ahmedov, null), mark: 1 })
+            .execute(),
+        ),
+      ).toBe('journal_comments_only');
+      const updateCell =
+        (studentId: string, work: string | null, set: object) => (x: Transaction) =>
+          x
+            .updateTable('journal_cells')
+            .set({ ...set, changed_by: owner.account.id, changed_how: 'entry' })
+            .where('lesson_id', '=', s.first)
+            .where('student_id', '=', studentId)
+            .where('work_id', work === null ? 'is' : '=', work)
+            .execute();
+      expect(await refused(updateCell(s.ahmedov, null, { mark: 2 }))).toBe('journal_comments_only');
+      expect(await refused(updateCell(s.ahmedov, classwork, { score: 6 }))).toBe(
+        'journal_comments_only',
+      );
+      expect(
+        await refused((x) =>
+          x
+            .insertInto('journal_cells')
+            .values({ ...cell(s.ahmedov, classwork), lesson_id: s.first, score: 4 })
+            .execute(),
+        ),
+      ).toBe('journal_comments_only');
+      // journal_works: an insert, a total and "not held".
+      expect(
+        await refused((x) =>
+          x
+            .insertInto('journal_works')
+            .values({ branch_id: s.branch, lesson_id: second, kind: 'classwork', title: 'Essay' })
+            .execute(),
+        ),
+      ).toBe('journal_comments_only');
+      const updateWork = (set: object) => (x: Transaction) =>
+        x
+          .updateTable('journal_works')
+          .set({ ...set, changed_by: owner.account.id, changed_how: 'entry' })
+          .where('id', '=', classwork)
+          .execute();
+      expect(await refused(updateWork({ total: 20 }))).toBe('journal_comments_only');
+      expect(await refused(updateWork({ total: null, not_held: true }))).toBe(
+        'journal_comments_only',
+      );
+      // Comments: on a mark and on a work, on insert and on update; a note with each choice.
+      const comment = (target: string, studentId: string, extra: object = {}) => ({
+        branch_id: s.branch,
+        student_id: studentId,
+        target,
+        lesson_id: s.first,
+        body: 'Kind words',
+        visibility: 'staff',
+        version: 1,
+        changed_by: owner.account.id,
+        changed_how: 'entry',
+        changed_at: new Date(MOMENT),
+        ...extra,
+      });
+      expect(
+        await refused((x) =>
+          x.insertInto('journal_comments').values(comment('mark', s.boboyev)).execute(),
+        ),
+      ).toBe('journal_comments_only');
+      expect(
+        await refused((x) =>
+          x
+            .insertInto('journal_comments')
+            .values(comment('work', s.ahmedov, { work_id: classwork }))
+            .execute(),
+        ),
+      ).toBe('journal_comments_only');
+      expect(
+        await refused((x) =>
+          x
+            .updateTable('journal_comments')
+            .set({ body: 'Changed', changed_by: owner.account.id, changed_how: 'entry' })
+            .where('target', '=', 'mark')
+            .where('lesson_id', '=', s.first)
+            .execute(),
+        ),
+      ).toBe('journal_comments_only');
+      for (const [visibility, studentId] of [
+        ['staff', s.ahmedov],
+        ['parents', s.boboyev],
+      ] as const) {
+        await asApp(s.branch, (x) =>
+          x
+            .insertInto('journal_comments')
+            .values(comment('note', studentId, { lesson_id: second, visibility }))
+            .execute(),
+        );
+      }
+      await asApp(s.branch, (x) =>
+        x
+          .updateTable('journal_comments')
+          .set({ visibility: 'tutor', changed_by: owner.account.id, changed_how: 'entry' })
+          .where('target', '=', 'note')
+          .where('lesson_id', '=', second)
+          .where('student_id', '=', s.ahmedov)
+          .execute(),
+      );
+      // The exemption's give-back writes a kept value back (its own way, not a person's entry),
+      // and a person's clear goes through.
+      await asApp(s.branch, (x) =>
+        x
+          .updateTable('journal_cells')
+          .set({ mark: 3, changed_by: owner.account.id, changed_how: 'exemption' })
+          .where('lesson_id', '=', s.first)
+          .where('student_id', '=', s.boboyev)
+          .where('work_id', 'is', null)
+          .execute(),
+      );
+      await asApp(s.branch, updateCell(s.ahmedov, null, { mark: null }));
+      const marks = await t.database.migrator
+        .selectFrom('journal_cells')
+        .select(['student_id', 'mark'])
+        .where('lesson_id', '=', s.first)
+        .where('work_id', 'is', null)
+        .execute();
+      expect(new Map(marks.map((one) => [one.student_id, one.mark]))).toEqual(
+        new Map([
+          [s.ahmedov, null],
+          [s.boboyev, 3],
+        ]),
+      );
+    });
+
+    it('refuses a rating entry and "not held" of a comments-only quarter', async () => {
+      const owner = await account();
+      const s = await scene({ teacher: owner.account.id });
+      await t.database.migrator
+        .updateTable('subjects')
+        .set({ rating_exam: true })
+        .where('id', '=', s.subject)
+        .execute();
+      const exam = await asApp(
+        s.branch,
+        async (x) =>
+          (
+            await x
+              .insertInto('journal_rating_exams')
+              .values({
+                branch_id: s.branch,
+                journal_id: s.journal,
+                quarter_id: s.q1,
+                exam_date: '2026-10-26',
+                version: 1,
+                changed_by: owner.account.id,
+                changed_at: new Date(MOMENT),
+              })
+              .returning('id')
+              .executeTakeFirstOrThrow()
+          ).id,
+      );
+      const entry = (studentId: string) => ({
+        branch_id: s.branch,
+        rating_exam_id: exam,
+        student_id: studentId,
+        kind: 'score',
+        score: 60,
+        version: 1,
+        changed_by: owner.account.id,
+        changed_how: 'entry',
+        changed_at: new Date(MOMENT),
+      });
+      await asApp(s.branch, (x) =>
+        x.insertInto('journal_rating_entries').values(entry(s.ahmedov)).execute(),
+      );
+      await switchTo(s, 'comments_only', 1);
+      const refused = async (work: (transaction: Transaction) => Promise<unknown>) =>
+        (await refusal(asApp(s.branch, work))).constraint;
+      expect(
+        await refused((x) =>
+          x.insertInto('journal_rating_entries').values(entry(s.boboyev)).execute(),
+        ),
+      ).toBe('journal_comments_only');
+      expect(
+        await refused((x) =>
+          x
+            .updateTable('journal_rating_entries')
+            .set({
+              kind: 'did_not_sit',
+              score: null,
+              changed_by: owner.account.id,
+              changed_how: 'entry',
+            })
+            .where('rating_exam_id', '=', exam)
+            .execute(),
+        ),
+      ).toBe('journal_comments_only');
+      expect(
+        await refused((x) =>
+          x
+            .updateTable('journal_rating_exams')
+            .set({ not_held: true, changed_by: owner.account.id })
+            .where('id', '=', exam)
+            .execute(),
+        ),
+      ).toBe('journal_comments_only');
+      expect(
+        await refused((x) =>
+          x
+            .insertInto('journal_comments')
+            .values({
+              branch_id: s.branch,
+              student_id: s.ahmedov,
+              target: 'rating',
+              rating_exam_id: exam,
+              body: 'Well done',
+              visibility: 'staff',
+              version: 1,
+              changed_by: owner.account.id,
+              changed_how: 'entry',
+              changed_at: new Date(MOMENT),
+            })
+            .execute(),
+        ),
+      ).toBe('journal_comments_only');
+      // A rating entry leaves only through the store of a Delete (0218).
+      expect(
+        await refused((x) =>
+          x.deleteFrom('journal_rating_entries').where('rating_exam_id', '=', exam).execute(),
+        ),
+      ).toBe('journal_cell_delete');
+    });
+
+    it("reads the switch log for the quarter of the date, in each branch's own quarters", async () => {
+      const s = await scene();
+      // A branch whose second quarter starts a week later.
+      const other = await publishedScene(t, load, {
+        graded: true,
+        subject: s.subject,
+        quarters: [
+          ['2026-09-01', '2026-11-07'],
+          ['2026-11-16', '2026-12-28'],
+          ['2027-01-11', '2027-03-20'],
+          ['2027-03-30', '2027-05-31'],
+        ],
+      });
+      await switchTo(s, 'comments_only', 2);
+      const read = async (branch: string, day: string) =>
+        (
+          await sql<{ on: boolean }>`
+            select lesson_comments_only(${s.subject}::uuid, ${branch}::uuid, ${day}::date) as on
+          `.execute(t.database.migrator)
+        ).rows[0]?.on;
+      expect(await read(s.branch, '2026-10-31')).toBe(false);
+      expect(await read(s.branch, '2026-11-09')).toBe(true);
+      expect(await read(other.branch, '2026-11-09')).toBe(false);
+      expect(await read(other.branch, '2026-11-16')).toBe(true);
+      // A day in no quarter is not comments only.
+      expect(await read(s.branch, '2026-11-03')).toBe(false);
+    });
+
+    it('counts the entries of every branch, and none of a closed quarter', async () => {
+      const owner = await account();
+      const otherOwner = await account();
+      const s = await scene({ teacher: owner.account.id });
+      const other = await scene({ teacher: otherOwner.account.id }, s.subject);
+      await entries(s, owner);
+      await entries(other, otherOwner);
+      const counts = async () =>
+        (
+          await sql<{ quarter_number: number; kind: string; entries: number }>`
+            select * from subject_comments_only_entries(
+              ${s.subject}::uuid, 1::smallint, ${MOMENT}::timestamptz
+            )
+          `.execute(t.database.migrator)
+        ).rows;
+      expect(await counts()).toEqual([
+        { quarter_number: 1, kind: 'attendance', entries: 4 },
+        { quarter_number: 1, kind: 'classwork', entries: 4 },
+      ]);
+      // The other branch closes its first quarter: it is never reached.
+      await asApp(other.branch, (x) =>
+        x
+          .insertInto('quarter_closings')
+          .values({
+            branch_id: other.branch,
+            quarter_id: other.q1,
+            version: 1,
+            closed_at: new Date(MOMENT),
+            closed_by: otherOwner.account.id,
+            lock_now: false,
+            warnings: JSON.stringify([]),
+          })
+          .execute(),
+      );
+      expect(await counts()).toEqual([
+        { quarter_number: 1, kind: 'attendance', entries: 2 },
+        { quarter_number: 1, kind: 'classwork', entries: 2 },
+      ]);
+    });
   });
 });
