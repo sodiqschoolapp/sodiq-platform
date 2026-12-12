@@ -67,6 +67,8 @@ const RECORD_TYPES = [
   'student_note',
   // Task 11.56: a report that a student is not in a group or class.
   'roster_report',
+  // Task 11.62: a transfer date of the branch.
+  'transfer_date',
 ] as const;
 
 /** The name of a kind of record; a kind the list does not hold shows as stored. */

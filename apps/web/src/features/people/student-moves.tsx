@@ -73,7 +73,8 @@ export const targetOf = (move: StudentMove): string =>
 /** Whether this reader changes, cancels or undoes the move (the server's rule, as the record says it). */
 export const movesIt = (student: StudentDetail, move: StudentMove): boolean =>
   move.kind === 'class'
-    ? student.canMoveClass
+    ? // Task 11.62: the Head Tutor changes and cancels a Head Tutor move only.
+      student.canMoveClass && (student.classMoveRule !== 'head_tutor' || move.byHeadTutor)
     : move.subjectId !== null && student.groupMoveSubjects.includes(move.subjectId);
 
 interface MoveFormProps {
@@ -169,11 +170,23 @@ export function ClassMoveForm({
         one.id !== student.class?.id,
     )
     .map((one) => ({ value: one.id, label: classDisplayName(one.grade, one.name) }));
+  // Task 11.62 (`04`, Movements): the Head Tutor moves on the branch's open transfer dates only.
+  const headTutor = student.classMoveRule === 'head_tutor';
+  const dates = headTutor
+    ? student.transferDates.map((date) => ({
+        value: date,
+        label: schoolDateText(date, i18n.language),
+      }))
+    : [];
   const form = useRecordForm<ClassMoveField, ClassTransfer | ClassTransferChange>({
     schema: move === null ? CLASS_MOVE_SCHEMA : CLASS_CHANGE_SCHEMA,
     initial: {
       toClassId: move?.toClass?.id ?? '',
-      from: move?.from ?? nextDay(student.today),
+      from: headTutor
+        ? student.transferDates.includes(move?.from ?? '')
+          ? (move?.from ?? '')
+          : (student.transferDates[0] ?? '')
+        : (move?.from ?? nextDay(student.today)),
     },
     read: (typed) => {
       const answered = readAnswers(answers, subjectsOf(typed.toClassId));
@@ -254,6 +267,25 @@ export function ClassMoveForm({
   }
   // H24: a full class named with its first day without a seat.
   const classFullText = useClassFullText(form.failure);
+  // A change replaces its own move, which then no longer counts.
+  const left = (student.headTutorMovesLeft ?? 0) + (move === null ? 0 : 1);
+  if (headTutor && (left === 0 || dates.length === 0)) {
+    return (
+      <section className="grid gap-3">
+        <h3 className={SECTION_TITLE}>{title}</h3>
+        <p className="text-sm text-muted-foreground">
+          {left === 0
+            ? t('people.students.moves.headTutorNoneLeft')
+            : t('people.students.moves.headTutorNoDates')}
+        </p>
+        <span>
+          <Button variant="secondary" onClick={onCancel}>
+            {t('people.students.moves.close')}
+          </Button>
+        </span>
+      </section>
+    );
+  }
   return (
     <section className="grid gap-3">
       {dialog}
@@ -274,7 +306,16 @@ export function ClassMoveForm({
             options={[{ value: '', label: t('people.students.choose') }, ...options]}
             {...form.bind('toClassId')}
           />
-          <DateField label={t('people.students.moves.from')} {...form.bind('from')} />
+          {headTutor ? (
+            <SelectField
+              label={t('people.students.moves.transferDate')}
+              note={t('people.students.moves.headTutorLeft', { count: left })}
+              options={dates}
+              {...form.bind('from')}
+            />
+          ) : (
+            <DateField label={t('people.students.moves.from')} {...form.bind('from')} />
+          )}
           <GroupAnswerFields
             subjects={subjectsOf(form.bind('toClassId').value)}
             answers={answers}
@@ -716,7 +757,16 @@ export function HistoryTab({
                     {text}
                   </span>
                 ))}
-              {move !== null && move.undoable && movesIt(student, move) && (
+              {move?.madeBy !== null && move?.madeBy !== undefined && (
+                <span className="text-muted-foreground">
+                  {t('people.students.moves.madeBy', { name: move.madeBy.name })}
+                </span>
+              )}
+              {move !== null &&
+                move.undoable &&
+                movesIt(student, move) &&
+                // Task 11.62: the undo of a class move stays with the Academic Vice Principal.
+                (move.kind !== 'class' || student.classMoveRule === 'any') && (
                 <span>
                   <Button
                     variant="secondary"

@@ -41,6 +41,7 @@ export const SETUP_PAGES: readonly (IndexedPage & { area?: string; action?: Acti
   { titleKey: 'setup.bellSchedule.title', to: '/setup/bell-schedule' },
   { titleKey: 'setup.templateSettings.title', to: '/setup/day-template-settings' },
   { titleKey: 'setup.calendar.title', to: '/setup/calendar' },
+  { titleKey: 'setup.transferDates.title', to: '/setup/transfer-dates' },
   { titleKey: 'setup.settings.title', to: '/setup/settings' },
   { titleKey: 'setup.travelTimes.title', to: '/setup/travel-times' },
   // Task 11.20: the Assistant settings page, the Super Admin's.

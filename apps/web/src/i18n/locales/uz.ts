@@ -528,6 +528,17 @@ export const uz: Texts<'one' | 'other'> = {
       'Oʻquvchi bir kun oldin allaqachon shu sinf yoki guruhda, bu oʻsha davrni davom ettirar edi xolos. Buning oʻrniga avvalgi oʻzgarishni bekor qiling yoki qaytaring.',
     move_in_past:
       'Bugundan oldingi sanali koʻchirishni faqat oʻquv ishlari boʻyicha direktor oʻrinbosari yoki super administrator rasmiylashtiradi. Bugungi yoki keyingi sanani tanlang.',
+    transfer_date_not_open:
+      'Bosh tyutor oʻquvchini faqat filialning koʻchirish sanalaridan birida, bugun yoki keyinroq koʻchiradi. Taklif qilingan sanalardan birini tanlang yoki oʻquv ishlari boʻyicha direktor oʻrinbosariga murojaat qiling.',
+    head_tutor_moves_used:
+      'Bosh tyutor bu oʻquvchini shu oʻquv yilida ikki marta koʻchirgan. Yana bir koʻchirishni oʻquv ishlari boʻyicha direktor oʻrinbosari qila oladi.',
+    move_not_head_tutors:
+      'Bosh tyutor faqat bosh tyutor qilgan koʻchirishni oʻzgartiradi yoki bekor qiladi. Bu haqda oʻquv ishlari boʻyicha direktor oʻrinbosariga murojaat qiling.',
+    transfer_date_has_moves:
+      'Bu sanaga bosh tyutorning koʻchirishlari rejalashtirilgan. Avval ularni boshqa sanaga oʻtkazing yoki bekor qiling.',
+    transfer_date_past: 'Koʻchirish sanasi bugun yoki keyinroq boʻladi. Boshqa sanani tanlang.',
+    transfer_date_outside_year: 'Bu sana oʻquv yilidan tashqarida. Yil ichidagi sanani tanlang.',
+    transfer_date_not_school_day: 'Bu sana kalendarda oʻquv kuni emas. Oʻquv kunini tanlang.',
     move_not_scheduled:
       'Bu koʻchirish allaqachon boshlangan, bekor qilingan yoki qaytarilgan, shuning uchun uni oʻzgartirib yoki bekor qilib boʻlmaydi. Hozirgi holatini koʻrish uchun sahifani yangilang.',
     move_not_undoable:
@@ -2692,6 +2703,7 @@ export const uz: Texts<'one' | 'other'> = {
     slotTypesLink: 'Dars va tanaffus turlari',
     dayTemplatesLink: 'Kun shablonlari',
     bellScheduleLink: 'Qoʻngʻiroqlar jadvali',
+    transferDatesLink: 'Koʻchirish sanalari',
     templateSettingsLink: 'Shablonlar qayerda amal qiladi',
     calendarLink: 'Taqvim',
     settingsLink: 'Sozlamalar',
@@ -3342,6 +3354,22 @@ export const uz: Texts<'one' | 'other'> = {
           'bu darsning davomat belgisi saqlangan yuklamada allaqachon bor.',
         work_already_imported: 'bu ish saqlangan yuklamada allaqachon bor.',
       },
+    },
+    transferDates: {
+      title: 'Koʻchirish sanalari',
+      none: 'Filial tanlanmagan. Uni yuqori panelda tanlang.',
+      noYear: 'Filialda joriy oʻquv yili yoʻq.',
+      empty: 'Hali koʻchirish sanalari yoʻq. Bosh tyutor oʻquvchilarni sinflar oʻrtasida faqat shu sanalarda koʻchiradi.',
+      date: 'Sana',
+      moves: 'Bosh tyutor koʻchirishlari',
+      addedBy: 'Qoʻshgan',
+      add: 'Sanani qoʻshish',
+      addTitle: 'Koʻchirish sanasini qoʻshish',
+      remove: 'Olib tashlash',
+      removeTitle: 'Bu koʻchirish sanasi olib tashlansinmi?',
+      removeText: 'Bosh tyutor bu sanada oʻquvchilarni endi koʻchira olmaydi.',
+      hasMoves: 'Bu sanaga bosh tyutor koʻchirishlari rejalashtirilgan. Avval ularni oʻtkazing yoki bekor qiling:',
+      moveLine: '{{student}} → {{class}}',
     },
     travelTimes: {
       title: 'Yoʻl vaqti',
@@ -4391,6 +4419,15 @@ export const uz: Texts<'one' | 'other'> = {
         void_other: '{{count}} ta yozuvni bekor qilish',
       },
       moves: {
+        transferDate: 'Koʻchirish sanasi',
+        headTutorLeft_one: 'Bu yil bosh tyutorga {{count}} ta koʻchirish qoldi',
+        headTutorLeft_other: 'Bu yil bosh tyutorga {{count}} ta koʻchirish qoldi',
+        headTutorNoneLeft:
+          'Bosh tyutor bu oʻquvchini bu yil ikki marta koʻchirgan. Yana bir koʻchirishni oʻquv ishlari boʻyicha direktor oʻrinbosari qila oladi.',
+        headTutorNoDates:
+          'Filialda ochiq koʻchirish sanasi yoʻq. Ularni oʻquv ishlari boʻyicha direktor oʻrinbosari Maktab sozlamalarida qoʻshadi.',
+        close: 'Yopish',
+        madeBy: 'Bajargan: {{name}}',
         moveClass: 'Boshqa sinfga koʻchirish',
         notPlaced: 'Hali joylashtirilmasin',
         moveGroup: 'Boshqa guruhga koʻchirish',
@@ -5768,6 +5805,7 @@ export const uz: Texts<'one' | 'other'> = {
       relative: 'Ota-ona',
     },
     recordTypes: {
+      transfer_date: 'Koʻchirish sanasi',
       student: 'Oʻquvchi',
       staff: 'Xodim',
       relative: 'Ota-ona',
@@ -5993,6 +6031,7 @@ export const uz: Texts<'one' | 'other'> = {
         restore: 'Kun shabloni tiklandi',
       },
       bell_schedule: { save: 'Qoʻngʻiroqlar jadvali sanadan saqlandi' },
+      transfer_date: { add: 'Koʻchirish sanasi qoʻshildi', remove: 'Koʻchirish sanasi olib tashlandi' },
       day_template_assignment: {
         set: 'Kun shabloni sozlamasi oʻrnatildi',
         end: 'Kun shabloni sozlamasi tugatildi',

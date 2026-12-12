@@ -194,6 +194,8 @@ const LABELS: Record<string, Record<string, ParseKeys>> = {
   subject_quarter_primary_weights: SUBJECT,
   school_settings: { ratingExamsPrimary: 'setup.settings.school.ratingExamsPrimary' },
   academic_year: YEAR,
+  // Task 11.62: a transfer date of the branch's year.
+  transfer_date: { date: 'setup.transferDates.date' },
   quarters: YEAR,
   calendar_entry: CALENDAR,
   slot_type: SLOT_TYPE,

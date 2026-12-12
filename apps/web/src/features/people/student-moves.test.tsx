@@ -7,7 +7,7 @@ import {
   type StudentListItem,
   type StudentMove,
 } from '@sodiq/shared';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
@@ -65,6 +65,8 @@ const MOVE: StudentMove = {
   state: 'scheduled',
   cancelledByLeaving: false,
   undoable: false,
+  byHeadTutor: false,
+  madeBy: null,
 };
 
 const detailOf = (fields: Partial<StudentDetail> = {}): StudentDetail => ({
@@ -86,6 +88,9 @@ const detailOf = (fields: Partial<StudentDetail> = {}): StudentDetail => ({
   canMoveClass: true,
   groupMoveSubjects: [],
   canMoveInPast: true,
+  classMoveRule: 'any',
+  headTutorMovesLeft: null,
+  transferDates: [],
   readsHistory: true,
   branchMove: null,
   lastBranchMove: null,
@@ -140,9 +145,10 @@ function open(
   detail: StudentDetail,
   extra: Record<string, (body: unknown) => Response> = {},
   language: 'en' | 'ru' = 'en',
+  role: Role = 'academic_vice_principal',
 ) {
   return fakeApi({
-    'GET /api/auth/session': () => json(sessionAs('academic_vice_principal', language)),
+    'GET /api/auth/session': () => json(sessionAs(role, language)),
     'GET /api/people/students': () =>
       json({
         students: [STUDENT],
@@ -736,5 +742,148 @@ describe('the History tab of one stay', () => {
         .replace('{{class}}', '7 Oxford')
         .replace('{{until}}', schoolDateText('2026-10-22', 'ru')),
     );
+  });
+});
+
+// Task 11.62 (`04`, Movements, Class transfers by the Head Tutor): the Head Tutor moves on the
+// branch's open transfer dates only, at most twice per student in a year, changes and cancels a
+// Head Tutor move only, and never undoes one.
+describe('class transfers by the Head Tutor in the side panel', () => {
+  const headTutorDetail = (fields: Partial<StudentDetail> = {}) =>
+    detailOf({
+      canMoveInPast: false,
+      classMoveRule: 'head_tutor',
+      headTutorMovesLeft: 1,
+      transferDates: ['2026-10-12', '2026-10-19'],
+      readsHistory: false,
+      ...fields,
+    });
+
+  it('offers the open transfer dates in place of a free date, with the moves left, and sends the one chosen', async () => {
+    let moved = false;
+    const calls = open(
+      headTutorDetail(),
+      {
+        [`GET /api/people/students/${STUDENT.id}`]: () =>
+          json(
+            moved
+              ? headTutorDetail({ version: 4, scheduledMoves: [{ ...MOVE, byHeadTutor: true }] })
+              : headTutorDetail(),
+          ),
+        'POST /api/classes/transfers': () => {
+          moved = true;
+          return json(
+            headTutorDetail({ version: 4, scheduledMoves: [{ ...MOVE, byHeadTutor: true }] }),
+          );
+        },
+      },
+      'en',
+      'head_tutor',
+    );
+    renderApp(`${PATH}?open=${STUDENT.id}`);
+    const panel = await screen.findByRole('complementary', { name: 'Oʻtkir Rahimov' });
+    await panelAction(panel, en.people.students.moves.moveClass);
+    const form = await edit(
+      panel,
+      en.people.students.moves.moveClass,
+      en.people.students.moves.moveClass,
+    );
+    expect(within(form).queryByLabelText(en.people.students.moves.from)).toBeNull();
+    const date = within(form).getByLabelText<HTMLSelectElement>(
+      en.people.students.moves.transferDate,
+    );
+    expect([...date.options].map((option) => option.value)).toEqual(['2026-10-12', '2026-10-19']);
+    expect(
+      within(form).getByText(en.people.students.moves.headTutorLeft_one.replace('{{count}}', '1')),
+    ).toBeDefined();
+    fireEvent.change(date, { target: { value: '2026-10-19' } });
+    fireEvent.change(within(form).getByLabelText(en.people.students.moves.toClass), {
+      target: { value: YALE.id },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
+    await waitFor(() => {
+      expect(moved).toBe(true);
+    });
+    expect(calls.find((call) => call.route === 'POST /api/classes/transfers')?.body).toEqual({
+      studentId: STUDENT.id,
+      version: 2,
+      toClassId: YALE.id,
+      from: '2026-10-19',
+    });
+  });
+
+  it('says why when no move is left this year, or no transfer date is open', async () => {
+    open(headTutorDetail({ headTutorMovesLeft: 0 }), {}, 'en', 'head_tutor');
+    renderApp(`${PATH}?open=${STUDENT.id}`);
+    let panel = await screen.findByRole('complementary', { name: 'Oʻtkir Rahimov' });
+    fireEvent.click(await panelAction(panel, en.people.students.moves.moveClass));
+    expect(
+      await within(panel).findByText(en.people.students.moves.headTutorNoneLeft),
+    ).toBeDefined();
+    expect(within(panel).queryByRole('button', { name: en.form.save })).toBeNull();
+    cleanup();
+    open(headTutorDetail({ transferDates: [] }), {}, 'en', 'head_tutor');
+    renderApp(`${PATH}?open=${STUDENT.id}`);
+    panel = await screen.findByRole('complementary', { name: 'Oʻtkir Rahimov' });
+    fireEvent.click(await panelAction(panel, en.people.students.moves.moveClass));
+    expect(await within(panel).findByText(en.people.students.moves.headTutorNoDates)).toBeDefined();
+  });
+
+  it("offers the change and cancel of a Head Tutor move only, never of the Academic Vice Principal's", async () => {
+    const own = { ...MOVE, id: uid(81), byHeadTutor: true };
+    const theirs = { ...MOVE, id: uid(82), byHeadTutor: false, toClass: MOSCOW };
+    open(headTutorDetail({ scheduledMoves: [own] }), {}, 'en', 'head_tutor');
+    renderApp(`${PATH}?open=${STUDENT.id}`);
+    let panel = await screen.findByRole('complementary', { name: 'Oʻtkir Rahimov' });
+    const change = en.people.students.moves.change.replace('{{target}}', '7 Yale');
+    await waitFor(async () => {
+      expect(await allActionNames(panel)).toContain(change);
+    });
+    cleanup();
+    open(headTutorDetail({ scheduledMoves: [theirs] }), {}, 'en', 'head_tutor');
+    renderApp(`${PATH}?open=${STUDENT.id}`);
+    panel = await screen.findByRole('complementary', { name: 'Oʻtkir Rahimov' });
+    await within(panel).findByText(
+      en.people.students.moves.scheduled
+        .replace('{{target}}', '7 Moskva')
+        .replace('{{date}}', schoolDateText(theirs.from, 'en')),
+    );
+    const names = await allActionNames(panel);
+    expect(names).not.toContain(en.people.students.moves.change.replace('{{target}}', '7 Moskva'));
+    expect(names).not.toContain(en.people.students.moves.cancel.replace('{{target}}', '7 Moskva'));
+  });
+
+  it('names who made a move on the History tab', async () => {
+    open(detailOf(), {
+      [`GET /api/people/students/${STUDENT.id}/history`]: () =>
+        json({
+          ...HISTORY,
+          lines: [
+            {
+              kind: 'move',
+              move: {
+                ...MOVE,
+                from: '2026-10-05',
+                state: 'done',
+                undoable: true,
+                byHeadTutor: true,
+                madeBy: { name: 'Yusupova Malika' },
+              },
+              changes: [],
+            },
+            ...HISTORY.lines.slice(1),
+          ],
+        }),
+    });
+    renderApp(`${PATH}?open=${STUDENT.id}`);
+    const panel = await screen.findByRole('complementary', { name: 'Oʻtkir Rahimov' });
+    fireEvent.click(
+      await within(panel).findByRole('radio', { name: en.people.students.tabs.history }),
+    );
+    expect(
+      await within(panel).findByText(
+        en.people.students.moves.madeBy.replace('{{name}}', 'Yusupova Malika'),
+      ),
+    ).toBeDefined();
   });
 });

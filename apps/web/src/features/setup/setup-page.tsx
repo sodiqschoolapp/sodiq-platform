@@ -12,6 +12,7 @@ import {
   DateRangeIcon,
   DeleteIcon,
   DirectionsWalkIcon,
+  EventIcon,
   EventRepeatIcon,
   FeedbackIcon,
   KeyIcon,
@@ -47,6 +48,7 @@ const ICONS = {
   bellSchedule: NotificationsIcon,
   templateSettings: EventRepeatIcon,
   calendar: CalendarMonthIcon,
+  transferDates: EventIcon,
   settings: TuneIcon,
   assistantSettings: SmartToyIcon,
   demoClock: ScheduleIcon,
@@ -154,6 +156,13 @@ export function SetupPage() {
       to: '/setup/calendar',
       title: t('setup.calendarLink'),
       area: 'calendar',
+    },
+    {
+      // Task 11.62: the dates of the Head Tutor's class moves.
+      key: 'transferDates',
+      to: '/setup/transfer-dates',
+      title: t('setup.transferDatesLink'),
+      area: 'transfer_dates',
     },
     {
       key: 'settings',
