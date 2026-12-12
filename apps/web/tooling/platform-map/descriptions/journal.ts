@@ -184,6 +184,10 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Opens or folds the section at the bottom of the grid that lists the students exempt from the subject.',
   'features/journal/journal-grid.tsx#column:journal.grid.attendanceShort':
     "The attendance column of a lesson: each student's mark (present, late, absent, missed the lesson or exempt); its header shows the lock and offers All present.",
+  'features/journal/journal-grid.tsx#column:journal.grid.noteShort':
+    "The one column of a lesson of a comments-only journal: each student's note for that lesson; there is no attendance and no mark.",
+  'features/journal/journal-grid.tsx#button:journal.grid.noteAdd':
+    "Opens the student's note for the lesson of a comments-only journal, to read it or, within the edit period, to write it.",
   'features/journal/journal-grid.tsx#column:journal.grid.grade':
     "Shows the grade that the student's result gives.",
   'features/journal/journal-grid.tsx#column:journal.grid.monthResult':

@@ -279,7 +279,7 @@ Not built yet: the mark on the timetable itself (task 5.4a).
 - The date is before the branch's go-live date, in the current academic year, inside a quarter, and a school day of the calendar for the student's grade. Days off before go-live are entered in the calendar first.
 - The name is checked against the UID after spelling differences are taken out (Oʻtkir, O'tkir and Ўткир are one name).
 - The student was in the branch of the import on that date: a student who moved to another branch later is imported by the branch where the lesson was.
-- An attendance-only subject takes attendance only.
+- An attendance-only subject takes attendance only; a comments-only subject takes no row (task 11.61).
 - A lesson has one attendance mark, and a work (the same lesson, kind and title) appears once, in the file and in every upload that stands. Titles are compared without case, spaces at either end or apostrophes.
 - The same file cannot be imported again while its upload stands; after it is withdrawn it can.
 - A withdrawn upload is kept with its reason and its rows; parents no longer see them.

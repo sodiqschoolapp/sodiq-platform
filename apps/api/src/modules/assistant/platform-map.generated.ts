@@ -3302,6 +3302,7 @@ export const PLATFORM_MAP_SOURCE: unknown = {
        "kind": "enum",
        "values": [
         "attendance_only",
+        "comments_only",
         "graded"
        ]
       },
@@ -15033,6 +15034,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Opens or folds the section at the bottom of the grid that lists the students exempt from the subject."
   },
   {
+   "id": "features/journal/journal-grid.tsx#button:journal.grid.noteAdd",
+   "kind": "button",
+   "label": {
+    "uz": "Izoh qoʻshish",
+    "ru": "Добавить комментарий",
+    "en": "Add a note"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Opens the student's note for the lesson of a comments-only journal, to read it or, within the edit period, to write it."
+  },
+  {
    "id": "features/journal/journal-grid.tsx#column:journal.grid.attendanceShort",
    "kind": "column",
    "label": {
@@ -15115,6 +15144,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "Shows the student's result for the chosen period (the month without the rating exam, or the quarter), worked out by the platform, with signs for provisional, partial or carried-in results."
+  },
+  {
+   "id": "features/journal/journal-grid.tsx#column:journal.grid.noteShort",
+   "kind": "column",
+   "label": {
+    "uz": "Izoh",
+    "ru": "Комм.",
+    "en": "Note"
+   },
+   "pages": [
+    "/journal/$journalId"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The one column of a lesson of a comments-only journal: each student's note for that lesson; there is no attendance and no mark."
   },
   {
    "id": "features/journal/journal-grid.tsx#column:journal.grid.number",

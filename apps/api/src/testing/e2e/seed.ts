@@ -5758,6 +5758,286 @@ try {
   }
   seeded.journalTeacher = { login: journalTeacher.login, password: journalTeacher.firstPassword };
 
+  // Task 11.61: comments-only journals. A branch whose class Oxford has two subjects of one
+  // teacher, each with a lesson every school day from two weeks ago to a week ahead and a mark of
+  // every student before today: Rhetoric, made comments only after its marks (they are kept and
+  // hidden), with a note visible to parents, which the teacher reads in the grid and in lesson
+  // mode; and Etiquette, graded, which the branch's Academic Vice Principal makes comments only,
+  // keeping its entries. All names are invented.
+  const notesBranch = await insertBranch(migrator, 'Comments-only browser test branch');
+  const notesTeacher = await create('Dilshod', 'Rahimov');
+  const notesVice = await create('Gulnora', 'Saidova');
+  await transactions.run([notesBranch], async (transaction) => {
+    await assignments.give(transaction, {
+      accountId: notesTeacher.id,
+      role: 'teacher',
+      branchId: notesBranch,
+      givenBy: null,
+    });
+    await assignments.give(transaction, {
+      accountId: notesVice.id,
+      role: 'academic_vice_principal',
+      branchId: notesBranch,
+      givenBy: null,
+    });
+  });
+  {
+    const todayDate = isoDate(tashkentToday);
+    const plus = (days: number) => isoDate(new Date(tashkentToday.getTime() + days * dayMs));
+    const lessonsKit = await LessonsKit.create(migrator);
+    const rhetoric = await lessonsKit.load.classes.subject({
+      grades: [7],
+      name: 'Rhetoric',
+      journalType: 'graded',
+    });
+    const etiquette = await lessonsKit.load.classes.subject({
+      grades: [7],
+      name: 'Etiquette',
+      journalType: 'graded',
+    });
+    const { yearId, classId, staffId, studentIds, quarterIds } = await migrator
+      .transaction()
+      .execute(async (transaction) => {
+        const academic = await transaction
+          .selectFrom('divisions')
+          .select('id')
+          .where('name_en', '=', 'Academic')
+          .executeTakeFirstOrThrow();
+        const steam = await transaction
+          .selectFrom('departments')
+          .select('id')
+          .where('name_en', '=', 'STEAM')
+          .executeTakeFirstOrThrow();
+        const person = await transaction
+          .insertInto('staff')
+          .values({
+            kind: 'person',
+            staff_id: 'S-269461',
+            account_id: notesTeacher.id,
+            first_name: 'Dilshod',
+            last_name: 'Rahimov',
+            sex: 'male',
+            birth_date: '1985-05-06',
+            phone: '+998935557461',
+            admission_date: '2026-09-01',
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        await transaction
+          .insertInto('staff_branches')
+          .values({ staff_id: person.id, branch_id: notesBranch, is_main: true })
+          .execute();
+        await transaction
+          .insertInto('staff_divisions')
+          .values({
+            staff_id: person.id,
+            division_id: academic.id,
+            department_id: steam.id,
+            is_main: true,
+          })
+          .execute();
+        await transaction
+          .insertInto('staff_languages')
+          .values({ staff_id: person.id, language: 'uz' })
+          .execute();
+        await transaction
+          .insertInto('staff_subjects')
+          .values([
+            { staff_id: person.id, subject_id: rhetoric, grades: [7] },
+            { staff_id: person.id, subject_id: etiquette, grades: [7] },
+          ])
+          .execute();
+        await transaction
+          .insertInto('staff_statuses')
+          .values({ staff_id: person.id, status: 'active', valid_from: '2026-09-01' })
+          .execute();
+        const year = await transaction
+          .insertInto('academic_years')
+          .values({
+            branch_id: notesBranch,
+            start_date: startDate,
+            end_date: isoDate(new Date(yearStart.getTime() + 364 * dayMs)),
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        const quarterDates: [string, string][] = [
+          [startDate, plus(20)],
+          [plus(30), plus(90)],
+          [plus(100), plus(170)],
+          [plus(180), isoDate(new Date(yearStart.getTime() + 364 * dayMs))],
+        ];
+        const quarters = await transaction
+          .insertInto('quarters')
+          .values(
+            quarterDates.map(([start, end], index) => ({
+              branch_id: notesBranch,
+              academic_year_id: year.id,
+              number: index + 1,
+              start_date: start,
+              end_date: end,
+            })),
+          )
+          .returning('id')
+          .execute();
+        for (const subject of [rhetoric, etiquette]) {
+          await transaction
+            .insertInto('subject_quarter_weights')
+            .values(
+              quarters.map((quarter) => ({
+                branch_id: notesBranch,
+                subject_id: subject,
+                quarter_id: quarter.id,
+                attendance: 20,
+                classwork: 40,
+                homework: 40,
+              })),
+            )
+            .execute();
+        }
+        const oxford = await transaction
+          .insertInto('classes')
+          .values({
+            branch_id: notesBranch,
+            academic_year_id: year.id,
+            grade: 7,
+            name: 'Oxford',
+            language: 'uz',
+            max_size: 24,
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        const students: string[] = [];
+        for (const [uid, first, last, phone] of [
+          ['9999861', 'Shahzoda', 'Ergasheva', '+998935553361'],
+          ['9999862', 'Ulugʻbek', 'Toshmatov', '+998935553362'],
+        ] as const) {
+          students.push(
+            await studentInClass(transaction, {
+              branch: notesBranch,
+              classId: oxford.id,
+              uid,
+              first,
+              last,
+              createdBy: notesTeacher.id,
+              phone,
+            }),
+          );
+        }
+        return {
+          yearId: year.id,
+          classId: oxford.id,
+          staffId: person.id,
+          studentIds: students,
+          quarterIds: quarters.map((one) => one.id),
+        };
+      });
+    for (const [subject, hour] of [
+      [rhetoric, '08'],
+      [etiquette, '10'],
+    ] as const) {
+      const source = await lessonsKit.source(
+        notesBranch,
+        yearId,
+        [{ classId, groupId: null, subjectId: subject, rowTeacherId: staffId }],
+        startDate,
+      );
+      await migrator
+        .insertInto('journals')
+        .values({
+          branch_id: notesBranch,
+          academic_year_id: yearId,
+          class_id: classId,
+          group_id: null,
+          subject_id: subject,
+          runs: `{[${startDate},)}`,
+        })
+        .execute();
+      for (let offset = -14; offset <= 7; offset += 1) {
+        const date = plus(offset);
+        const lessonId = await migrator.transaction().execute(async (transaction) => {
+          const block = await transaction
+            .insertInto('lesson_blocks')
+            .values({
+              branch_id: notesBranch,
+              academic_year_id: yearId,
+              quarter_id: quarterIds[0] ?? '',
+              lesson_date: date,
+              starts_at: new Date(`${date}T${hour}:00:00+05:00`),
+              ends_at: new Date(`${date}T${hour}:45:00+05:00`),
+              version_id: source.versionId,
+              pattern_block_id: source.patternBlockId,
+            })
+            .returning(['id', 'lesson_date', 'starts_at', 'ends_at'])
+            .executeTakeFirstOrThrow();
+          return (
+            await transaction
+              .insertInto('lessons')
+              .values({
+                branch_id: notesBranch,
+                block_id: block.id,
+                lesson_date: block.lesson_date,
+                starts_at: block.starts_at,
+                ends_at: block.ends_at,
+                class_id: classId,
+                subject_id: subject,
+                teacher_id: staffId,
+                load_row_id: source.lessons[0]?.loadRowId ?? '',
+                pattern_entry_id: source.lessons[0]?.patternEntryId ?? '',
+              })
+              .returning('id')
+              .executeTakeFirstOrThrow()
+          ).id;
+        });
+        if (date >= todayDate) continue;
+        await migrator.transaction().execute(async (transaction) => {
+          await sql`select set_config('app.now', ${`${date}T${hour}:50:00+05:00`}, true)`.execute(
+            transaction,
+          );
+          for (const studentId of studentIds) {
+            await transaction
+              .insertInto('journal_cells')
+              .values({
+                branch_id: notesBranch,
+                lesson_id: lessonId,
+                student_id: studentId,
+                mark: 1,
+                version: 1,
+                changed_by: notesTeacher.id,
+                changed_how: 'entry',
+                changed_at: new Date(`${date}T${hour}:50:00+05:00`),
+              })
+              .execute();
+          }
+          if (subject === rhetoric && offset === -1) {
+            await transaction
+              .insertInto('journal_comments')
+              .values({
+                branch_id: notesBranch,
+                student_id: studentIds[0] ?? '',
+                target: 'note',
+                lesson_id: lessonId,
+                body: 'Spoke clearly and calmly',
+                visibility: 'parents',
+                version: 1,
+                changed_by: notesTeacher.id,
+                changed_how: 'entry',
+                changed_at: new Date(`${date}T${hour}:50:00+05:00`),
+              })
+              .execute();
+          }
+        });
+      }
+    }
+    // Rhetoric becomes comments only after its marks: they are kept and hidden (`edge/journal`).
+    await migrator
+      .updateTable('subjects')
+      .set({ journal_type: 'comments_only' })
+      .where('id', '=', rhetoric)
+      .execute();
+  }
+  seeded.notesTeacher = { login: notesTeacher.login, password: notesTeacher.firstPassword };
+  seeded.notesVice = { login: notesVice.login, password: notesVice.firstPassword };
+
   // Task 11.38: the journal on a phone (`07`, Lesson mode). A branch of its own, the shape of the
   // journal grid's: a teacher's class journal of 7 Cambridge with lessons ten days and the two days
   // before today at 08:00 and none after, so lesson mode opens at yesterday's lesson; no work and no mark

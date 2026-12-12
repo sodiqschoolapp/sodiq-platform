@@ -136,6 +136,8 @@ export type AccountKey =
   | 'classAttendanceHeadTutor'
   // Task 11.60: the Academic Vice Principal of the Class attendance branch (school accommodation).
   | 'accommodationVice'
+  | 'notesTeacher'
+  | 'notesVice'
   // Task 11.59: the Tutor of the Tutor comments branch's 7 Oxford.
   | 'tutorCommentsTutor'
   | 'plansTeacher'
