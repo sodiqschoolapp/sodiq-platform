@@ -72,24 +72,26 @@ export function startedLessons(
   now: Date,
   timeZone: string,
 ) {
-  return transaction
-    .selectFrom('lessons')
-    .select([
-      'lessons.id',
-      'lessons.subject_id',
-      sql<string>`lessons.lesson_date::text`.as('lesson_date'),
-      sql<number>`(extract(epoch from (lessons.starts_at at time zone ${timeZone})::time) / 60)::int`.as(
-        'start_minutes',
-      ),
-      'lessons.teacher_id',
-    ])
-    .where('lessons.branch_id', '=', branchId)
-    .where('lessons.lesson_date', '>=', from)
-    .where('lessons.lesson_date', '<=', to)
-    .where('lessons.starts_at', '<=', now)
-    .where('lessons.cancel_cause', 'is', null)
-    // Task 11.61: a comments-only lesson has no status (`07`, Comments-only journals).
-    .where(notCommentsOnly());
+  return (
+    transaction
+      .selectFrom('lessons')
+      .select([
+        'lessons.id',
+        'lessons.subject_id',
+        sql<string>`lessons.lesson_date::text`.as('lesson_date'),
+        sql<number>`(extract(epoch from (lessons.starts_at at time zone ${timeZone})::time) / 60)::int`.as(
+          'start_minutes',
+        ),
+        'lessons.teacher_id',
+      ])
+      .where('lessons.branch_id', '=', branchId)
+      .where('lessons.lesson_date', '>=', from)
+      .where('lessons.lesson_date', '<=', to)
+      .where('lessons.starts_at', '<=', now)
+      .where('lessons.cancel_cause', 'is', null)
+      // Task 11.61: a comments-only lesson has no status (`07`, Comments-only journals).
+      .where(notCommentsOnly())
+  );
 }
 
 /** The statuses, who each lesson counts for, and the journals of candidate lessons. */

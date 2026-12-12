@@ -112,7 +112,12 @@ const CONTEXT: PastMarkContext = {
     ],
   ]),
   subjects: [
-    { id: HISTORY, names: ['Tarix', 'История', 'History'], attendanceOnly: false, commentsOnly: [] },
+    {
+      id: HISTORY,
+      names: ['Tarix', 'История', 'History'],
+      attendanceOnly: false,
+      commentsOnly: [],
+    },
     {
       id: PE,
       names: ['Jismoniy tarbiya', 'Физкультура', 'Physical education'],

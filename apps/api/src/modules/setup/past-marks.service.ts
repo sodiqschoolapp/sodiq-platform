@@ -470,10 +470,12 @@ export class PastMarks {
         id: one.id,
         names: [one.name_uz, one.name_ru, one.name_en],
         attendanceOnly: one.journal_type === 'attendance_only',
-        commentsOnly: notesOnly.filter((row) => row.subject_id === one.id).map((row) => ({
-          startDate: row.start_date,
-          endDate: row.end_date,
-        })),
+        commentsOnly: notesOnly
+          .filter((row) => row.subject_id === one.id)
+          .map((row) => ({
+            startDate: row.start_date,
+            endDate: row.end_date,
+          })),
       })),
     };
   }

@@ -907,7 +907,13 @@ export class JournalGridReader {
         const counted = lessonsOf(inMonth);
         if (notesOnly) {
           return {
-            figures: { attendance: null, classwork: null, homework: null, ratingExam: null, result: null },
+            figures: {
+              attendance: null,
+              classwork: null,
+              homework: null,
+              ratingExam: null,
+              result: null,
+            },
             exact: NO_EXACT,
           };
         }

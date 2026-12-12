@@ -762,7 +762,9 @@ export class Subjects {
         ? await commentsOnlyRows(transaction, subjectId, switchesFrom)
         : null;
     const counts =
-      rows === null ? await commentsOnlyCounts(transaction, subjectId, switchesFrom) : countsOf(rows);
+      rows === null
+        ? await commentsOnlyCounts(transaction, subjectId, switchesFrom)
+        : countsOf(rows);
     const total = totalOf(counts);
     if (total === 0) return null;
     if (choice === undefined || choice.seen !== total) {
@@ -784,7 +786,12 @@ export class Subjects {
     if (choice.choice === 'keep' || rows === null) {
       return { choice: 'keep', counts, reason: null, deleted: [] };
     }
-    const deleted = await deleteCommentsOnlyRows(transaction, rows, access.accountId, choice.reason);
+    const deleted = await deleteCommentsOnlyRows(
+      transaction,
+      rows,
+      access.accountId,
+      choice.reason,
+    );
     return { choice: 'delete', counts, reason: choice.reason, deleted };
   }
 

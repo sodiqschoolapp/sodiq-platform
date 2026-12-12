@@ -13,7 +13,7 @@ import { codeNow } from './totp';
 
 const noSidewaysScroll = (page: Page) =>
   page.evaluate<boolean>(
-    () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    '(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)()',
   );
 
 // Task 11.61: docs/spec/07-journal.md, Comments-only journals: "A journal of a comments-only
@@ -49,9 +49,9 @@ test('a teacher reads a comments-only journal: notes only, in the grid and in le
 
   // At phone width, lesson mode of yesterday lists the students with the comment button only.
   // The full-screen grid is left first: a window in full screen cannot be resized.
-  await page.evaluate(async () => {
-    if (document.fullscreenElement !== null) await document.exitFullscreen();
-  });
+  await page.evaluate(
+    '(async () => { if (document.fullscreenElement !== null) await document.exitFullscreen(); })()',
+  );
   const yesterday = await page.evaluate(() => {
     const now = new Date(Date.now() + 5 * 3_600_000 - 86_400_000);
     return now.toISOString().slice(0, 10);
