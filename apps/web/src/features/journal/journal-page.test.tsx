@@ -567,6 +567,46 @@ describe('a journal', () => {
     expect(headers).not.toContain(en.journal.grid.ratingExam);
   });
 
+  // Task 11.61 (`07`, Comments-only journals): one column per lesson holding the note, no
+  // marks, no legend of weights.
+  it('draws a comments-only journal as the notes of each lesson, with its legend line', async () => {
+    const grid = structuredClone(GRID);
+    Object.assign(grid.journal, { attendanceOnly: true, commentsOnly: true });
+    for (const lesson of grid.lessons) Object.assign(lesson, { works: [] });
+    const [first] = grid.students;
+    const [lesson] = grid.lessons;
+    if (first === undefined || lesson === undefined) throw new Error('The grid has a row.');
+    for (const student of grid.students) {
+      Object.assign(student, {
+        cells: student.cells.map((cell) => ({ ...cell, mark: null, works: [] })),
+      });
+    }
+    Object.assign(first, {
+      comments: [
+        {
+          id: uid(95),
+          target: 'note',
+          studentId: first.id,
+          lessonId: lesson.id,
+          workId: null,
+          body: 'Read the poem aloud',
+          visibility: 'parents',
+          version: 1,
+          changedBy: 'Karimova Aziza',
+          changedAt: '2026-10-27T09:00:00.000Z',
+          resolution: null,
+        },
+      ],
+    });
+    open(grid);
+    await waitFor(() => {
+      expect(cellOf(first.id, `${lesson.id}:a`)?.textContent).toBe('Read the poem aloud');
+    });
+    const legend = document.querySelector('[data-journal-legend]');
+    expect(legend?.textContent).toContain(en.journal.legend.commentsOnly);
+    expect(legend?.querySelector('[data-quarter-weights]')).toBeNull();
+  });
+
   it('shows the legend with the weights and "changed on"', async () => {
     open(GRID);
     const legend = await waitFor(() => {

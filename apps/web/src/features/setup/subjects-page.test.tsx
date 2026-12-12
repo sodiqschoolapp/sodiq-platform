@@ -581,6 +581,102 @@ describe('the subjects page', () => {
   // Decision 17: only the Super Admin moves a subject to another department.
   // Task 2.2a, decision 13 and correction 7 of the review of pull request #53:
   // the teachers of this branch by name, those of other branches as a number.
+  // Task 11.61 (`edge/journal`, Comments-only journals): a change to comments only that reaches
+  // entries shows their counts per quarter and kind and sends Keep, or the Super Admin's Delete
+  // with a reason, with the number shown.
+  describe('a change to comments only', () => {
+    const entriesRefusal = (mayDelete: boolean) => () =>
+      Response.json(
+        {
+          error: {
+            code: 'subject_comments_only_entries',
+            message: 'ENGLISH TEXT FOR THE DEVELOPER',
+            requestId: 'test-request',
+            details: [
+              {
+                path: 'entries',
+                code: 'attendance',
+                message: 'x',
+                quarter: 2,
+                count: 3,
+                mayDelete,
+              },
+              { path: 'entries', code: 'classwork', message: 'x', quarter: 2, count: 2, mayDelete },
+            ],
+          },
+        },
+        { status: 409 },
+      );
+    const answers = (mayDelete: boolean) => {
+      let asked = false;
+      return (body: unknown) => {
+        if (!asked) {
+          asked = true;
+          return entriesRefusal(mayDelete)();
+        }
+        return json({ ...MATHS, ...(body as object) });
+      };
+    };
+    const entriesText = subjectsText.entries;
+
+    async function change(mayDelete: boolean) {
+      const opened = await openList({
+        extra: { [`PUT /api/setup/subjects/${MATHS.id}`]: answers(mayDelete) },
+      });
+      fireEvent.click(rowButton('Mathematics'));
+      const panel = await screen.findByRole('complementary', { name: 'Mathematics' });
+      const form = await edit(panel, 'Mathematics');
+      fireEvent.change(within(form).getByLabelText(subjectsText.journalType), {
+        target: { value: 'comments_only' },
+      });
+      fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
+      const dialog = await screen.findByRole('form', { name: entriesText.title });
+      const puts = () =>
+        opened.calls.filter((call) => call.route === `PUT /api/setup/subjects/${MATHS.id}`);
+      return { dialog, puts };
+    }
+
+    it('lists the counts and sends Keep with the number shown, offering no Delete when not allowed', async () => {
+      const { dialog, puts } = await change(false);
+      const lines = [...dialog.querySelectorAll('[data-entry-counts] li')].map(
+        (li) => li.textContent,
+      );
+      expect(lines).toEqual([
+        `${entriesText.quarter.replace('{{number}}', '2')} · ${entriesText.kinds.attendance}: ${entriesText.count_other.replace('{{count}}', '3')}`,
+        `${entriesText.quarter.replace('{{number}}', '2')} · ${entriesText.kinds.classwork}: ${entriesText.count_other.replace('{{count}}', '2')}`,
+      ]);
+      expect(within(dialog).queryByRole('button', { name: entriesText.delete })).toBeNull();
+      fireEvent.click(within(dialog).getByRole('button', { name: entriesText.keep }));
+      await waitFor(() => {
+        expect(puts()).toHaveLength(2);
+      });
+      expect(puts()[0]?.body).not.toHaveProperty('entries');
+      expect(puts()[1]?.body).toMatchObject({
+        journalType: 'comments_only',
+        ratingExam: false,
+        entries: { choice: 'keep', seen: 5 },
+      });
+    });
+
+    it('asks the reason of a Delete and sends it', async () => {
+      const { dialog, puts } = await change(true);
+      fireEvent.click(within(dialog).getByRole('button', { name: entriesText.delete }));
+      fireEvent.click(within(dialog).getByRole('button', { name: entriesText.deleteNow }));
+      expect(await within(dialog).findByText(entriesText.reasonMissing)).toBeDefined();
+      expect(puts()).toHaveLength(1);
+      fireEvent.change(within(dialog).getByLabelText(entriesText.reason, { exact: false }), {
+        target: { value: 'Assessed by comments now' },
+      });
+      fireEvent.click(within(dialog).getByRole('button', { name: entriesText.deleteNow }));
+      await waitFor(() => {
+        expect(puts()).toHaveLength(2);
+      });
+      expect(puts()[1]?.body).toMatchObject({
+        entries: { choice: 'delete', seen: 5, reason: 'Assessed by comments now' },
+      });
+    });
+  });
+
   it('names the teachers of the branch and counts the others when a grade cannot be removed', async () => {
     const teacher = uid(91);
     await openList({
