@@ -6,7 +6,7 @@ The owner asked in chat on 12 December 2026 for three changes, and answered four
 
 1. "We need third type of journal for few subjects. No attendance and no grading. If that subject has att or CW, HW, once we move it to no att and no grading, it should ask the admin whether to delete or keep all entries if they exist before this change." Answers: the journal keeps **comments only**; **keep** means the entries are stored, not shown and not counted anywhere, and come back as they were if the subject is switched back.
 2. "Head tutor should be able to change the classes of students … two class changes allowed per student … we should be able to put open date or open dates for transfers." Answers: the limit is **two moves by the Head Tutor per student in an academic year** (the Academic Vice Principal and the Super Admin keep moving without a limit); the Head Tutor saves a move at any time, but its **effective date must be one of the open transfer dates still ahead**.
-3. "When creating a student profile there should be option fields which asks whether student stays in school accommodation."
+3. "When creating a student profile there should be option fields which asks whether student stays in school accommodation." Then: "School accomodation should be no by default and we can turn that on."
 
 Each part below quotes the spec text today ("Now") and gives the wording proposed ("New"). The points marked *Decided without the owner* are Claude's readings, for the owner to confirm or change.
 
@@ -121,12 +121,12 @@ After "Sees the student list of the branch (view only) …" add:
 ### 3.1 `04-people.md`, Student record, the Personal row
 
 - Now: "… region, previous school, diagnostic test score."
-- New: "… region, previous school, diagnostic test score, school accommodation (stays in the school's accommodation: yes or no; optional, empty means not stated)."
+- New: "… region, previous school, diagnostic test score, school accommodation (a switch: whether the student stays in the school's accommodation; off, meaning no, by default, and turned on for a student who stays)."
 
 ### 3.2 `04-people.md`, the student list and the Excel import
 
 - Filters, now: "Filters: grade, class, group, status, language." New: "Filters: grade, class, group, status, language, school accommodation."
-- Excel import: after "every typed field of the student record" no change is needed; the template gains one column, School accommodation (yes, no or empty).
+- Excel import: after "every typed field of the student record" no change is needed; the template gains one column, School accommodation (yes or no; empty means no).
 
 ### 3.3 `edge-cases/people-roles-accounts.md`, the Basic field group
 
@@ -135,7 +135,7 @@ After "Sees the student list of the branch (view only) …" add:
 
 *Decided without the owner (Part 3):*
 
-- **Yes, no or not stated.** The 2,000 students already on the platform stay "not stated" (no existing row is changed, stop-list item 3 not reached); the form asks the question with no answer chosen.
+- **Off by default** (owner, 12 December 2026). The switch is off on the create form and on every student already on the platform; it is turned on for those who stay. Stop-list item 3: the migration adds the column as "no" for every existing student; that is the value the owner asked for, and it changes no other data. The owner approved it by this request; the task's plan names it.
 - **Basic group:** every staff member who reads the student reads it (a Tutor and a teacher may need to know who sleeps at school). The owner may prefer a narrower group.
 - Written by those who create and edit students (Super Admin, Academic Vice Principal); audited like every field.
 
@@ -143,7 +143,7 @@ After "Sees the student list of the branch (view only) …" add:
 
 ## Proposed tasks
 
-- **11.60 School accommodation on the student record** (Part 3): migration (one nullable column, no row changed), schema, form, profile, list filter, Excel template and import, export, three languages, handbook.
+- **11.60 School accommodation on the student record** (Part 3): migration (one column, "no" by default for every student), schema, form, profile, list filter, Excel template and import, export, three languages, handbook.
 - **11.61 Comments-only journals** (Part 1): the third value of the journal type and its quarter switch; the Keep and Delete step with its counts; Delete as the Super Admin's forced delete with a reason; every reader (journal grid and lesson mode, lesson status, discipline, reminders, Class attendance, attendance reports, results, rating, year result, early warnings, portal, past-marks import, plan requirement) leaving out comments-only quarters; database refusal of attendance and score writes in such a quarter.
 - **11.62 Head Tutor class transfers and transfer dates** (Part 2): the transfer dates setting; the Head Tutor's move with its date and limit checks (and a database guard for the limit and the date); History naming who moved; stop-list item 5 approval in the plan.
 
