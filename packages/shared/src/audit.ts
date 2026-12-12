@@ -900,6 +900,9 @@ const NOT_IDENTITY_KEYS = new Set([
   'photo_id',
   'photoType',
   'photo_type',
+  // Task 11.60: Basic (edge/people-roles-accounts).
+  'schoolAccommodation',
+  'school_accommodation',
   'type',
   'width',
   'height',

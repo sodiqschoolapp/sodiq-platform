@@ -2,6 +2,17 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 12 December 2026: school accommodation on the student record (task 11.60)
+
+- Built: migration 0217 (`students.school_accommodation`, not null, false by default: every existing student reads "no"); the create takes it (default "no"), the edit changes it and keeps it when left out, both audited; the list and the record answer it to every Basic reader.
+- The import template's column (yes or no in three languages, empty is no, another word `value_unknown`), the export column (Basic), the merge's field, the personal data report and the audit log's Basic keys. Web: the checkbox on the form, the Overview row, the list filter; handbook `03`.
+- Left out: nothing of the task.
+
+The next sessions must know:
+
+- An import file made from an older template is refused as not the template (its keys changed).
+- `StudentRecord.schoolAccommodation` is optional: an edit without it keeps the stored value (`students.service.ts`, `edit`).
+
 ## 10 December 2026: comments for the tutor; "other" and a required text in a reason of absence (task 11.59)
 
 - Built in the owner's session (branch `claude/laughing-bohr-y4euti`), from the owner's request and answers in chat; spec change of the same day (`07`, `04`, `02`, `08`, `10`, `edge/journal`).

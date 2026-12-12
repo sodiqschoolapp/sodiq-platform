@@ -309,7 +309,15 @@ const DOCUMENT_PAIR = {
  * decided in the build of task 2.4a).
  */
 export const studentRecordSchema = z
-  .strictObject(studentFields)
+  .strictObject({
+    ...studentFields,
+    /**
+     * School accommodation (task 11.60; `04`, Personal): left out, the edit
+     * keeps the stored value, so a client that does not know the field never
+     * turns a "yes" off (decision 1 of the plan).
+     */
+    schoolAccommodation: z.boolean().optional(),
+  })
   .refine(documentPair, DOCUMENT_PAIR);
 
 export type StudentRecord = z.infer<typeof studentRecordSchema>;
@@ -318,6 +326,8 @@ export type StudentRecord = z.infer<typeof studentRecordSchema>;
 export const studentCreateSchema = z
   .strictObject({
     ...studentFields,
+    /** School accommodation (task 11.60; `04`, Personal): "off, meaning no, by default". */
+    schoolAccommodation: z.boolean().default(false),
     startsOn: schoolDateSchema,
     uid: studentUidSchema,
     /** Any relatives, none included; exactly one main contact when there are some (`04`, Close relatives). */
@@ -442,6 +452,11 @@ export const studentListItemSchema = z.object({
   startsOn: schoolDateSchema,
   /** The current photo (Basic: "name, class, photo, UID"; task 2.4b-2), `null` when there is none. */
   photoId: z.uuid().nullable(),
+  /**
+   * Whether the student stays in the school's accommodation (task 11.60; Basic:
+   * "name, class, photo, UID, school accommodation", edge/people-roles-accounts).
+   */
+  schoolAccommodation: z.boolean(),
   /**
    * Whether no enrolment consent is recorded (answer 23: "a list shows active
    * students without it"); `null` for a reader without the Financial group,

@@ -1758,6 +1758,13 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "f": {
      "kind": "record",
      "keys": {
+      "accommodation": {
+       "kind": "enum",
+       "values": [
+        "no",
+        "yes"
+       ]
+      },
       "class": {
        "kind": "idOrEnum",
        "values": [
@@ -22942,6 +22949,34 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "The student's first day at school."
+  },
+  {
+   "id": "features/people/student-form.tsx#field:people.students.staysInAccommodation",
+   "kind": "field",
+   "label": {
+    "uz": "Maktab yotoqxonasida yashaydi",
+    "ru": "Живёт в школьном общежитии",
+    "en": "Stays in school accommodation"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Whether the student stays in the school accommodation; unticked (no) by default."
   },
   {
    "id": "features/people/student-form.tsx#field:people.students.uid",

@@ -113,6 +113,8 @@ export const STUDENT_MERGE_FIELDS = [
   'region',
   'previousSchool',
   'diagnosticScore',
+  // Task 11.60: compared as the others; a yes/no is never empty, so never filled.
+  'schoolAccommodation',
   'consentSignedOn',
 ] as const;
 

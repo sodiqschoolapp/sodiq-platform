@@ -56,6 +56,7 @@ const REPORT: StudentReport = {
     grade: 7,
     startsOn: '2026-09-02',
     photoId: null,
+    schoolAccommodation: false,
     phone: null,
     email: null,
     birthDate: '2013-04-11',

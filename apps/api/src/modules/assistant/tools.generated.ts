@@ -10417,6 +10417,10 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
             "signedOn"
           ]
         },
+        "schoolAccommodation": {
+          "default": false,
+          "type": "boolean"
+        },
         "startsOn": {
           "type": "string",
           "format": "date",
@@ -12133,7 +12137,7 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
         },
         "columns": {
           "minItems": 1,
-          "maxItems": 31,
+          "maxItems": 32,
           "type": "array",
           "items": {
             "type": "string",
@@ -12148,6 +12152,7 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
               "sex",
               "grade",
               "startsOn",
+              "schoolAccommodation",
               "phone",
               "email",
               "birthDate",
@@ -24177,6 +24182,9 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
             "number",
             "signedOn"
           ]
+        },
+        "schoolAccommodation": {
+          "type": "boolean"
         }
       },
       "required": [

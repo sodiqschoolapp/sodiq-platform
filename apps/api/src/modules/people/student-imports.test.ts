@@ -787,6 +787,42 @@ describe('the student import', () => {
       expect((await confirmed(answer.importId)).outcome).toBe('not_clean');
     });
 
+    // Task 11.60 (`04`, Excel import; docs/spec-changes.md, 12 December 2026): the school
+    // accommodation column, yes or no in any language, empty means no; another word is a
+    // problem of its row and nothing is saved.
+    it('saves the school accommodation of each row: yes, no and empty (no); a wrong word saves nothing', async () => {
+      const target = await newClass();
+      const rows = [
+        studentRow(target.name, { schoolAccommodation: 'Ha' }),
+        studentRow(target.name, { schoolAccommodation: 'Нет' }),
+        studentRow(target.name),
+      ];
+      const wrong = await uploaded([
+        ...rows,
+        studentRow(target.name, { schoolAccommodation: 'Maybe' }),
+      ]);
+      expect(codesAt(wrong, 6)).toEqual(['schoolAccommodation:value_unknown']);
+      expect(wrong.clean).toBe(false);
+      const before = await rowsOf();
+      expect((await confirmed(wrong.importId)).outcome).toBe('not_clean');
+      expect(await rowsOf()).toEqual(before);
+      const answer = await uploaded(rows);
+      expect(answer.clean).toBe(true);
+      expect((await confirmed(answer.importId)).outcome).toBe('saved');
+      const stored = await t.database.migrator
+        .selectFrom('students')
+        .select(['uid', 'school_accommodation'])
+        .where(
+          'uid',
+          'in',
+          rows.map((row) => String(row.uid)),
+        )
+        .execute();
+      expect(
+        rows.map((row) => stored.find((one) => one.uid === String(row.uid))?.school_accommodation),
+      ).toEqual([true, false, false]);
+    });
+
     it('a row refused only at the save (a JSHSHIR taken meanwhile) rolls the whole confirm back', async () => {
       const target = await newClass();
       const rows = [studentRow(target.name), studentRow(target.name)];

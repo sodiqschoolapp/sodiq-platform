@@ -496,6 +496,53 @@ describe('who sees what: the students a Teacher teaches', () => {
   // or classes (view only; an acting Tutor also the acting class for that period) ... no other
   // student of the branch"; Class teacher: "Own class"). Own classes are the Tutor and acting
   // rows in force at the request (decision 4); the clock stands on 10 October 2026.
+  // Task 11.60 (edge/people-roles-accounts L49, L50): the school accommodation is Basic, so a
+  // Teacher reads it on a student taught and a Tutor on own class and a student taught, in the
+  // list and the record, and the Tutor writes it in the file of own class.
+  describe('school accommodation', () => {
+    beforeAll(async () => {
+      await t.database.migrator
+        .updateTable('students')
+        .set({ school_accommodation: true })
+        .where('id', 'in', [inGroup, elsewhere, taughtByBoth])
+        .execute();
+    });
+
+    it('answers "yes" to a Teacher on a student taught and to a Tutor on own class and a student taught', async () => {
+      for (const [cookie, id] of [
+        [teacher, inGroup],
+        [tutorTeacher, elsewhere],
+        [tutorTeacher, taughtByBoth],
+      ] as const) {
+        const row = (await listed(cookie)).students.find((one) => one.id === id);
+        expect(row?.schoolAccommodation, id).toBe(true);
+        const response = await get(`/api/people/students/${id}`, cookie);
+        expect(response.status, JSON.stringify(response.body)).toBe(200);
+        expect(studentDetailSchema.parse(response.body).schoolAccommodation, id).toBe(true);
+      }
+    });
+
+    it('writes it in the Tutor’s file of own class', async () => {
+      const response = await request(t.kit.server)
+        .post('/api/people/students/export')
+        .set('Cookie', tutorTeacher)
+        .set(BRANCH_HEADER, t.north)
+        .send({
+          columns: ['uid', 'schoolAccommodation'],
+          search: '',
+          filters: {},
+          ids: [elsewhere],
+          selection: 'ticked',
+        })
+        .buffer(true)
+        .parse(binary);
+      expect(response.status).toBe(200);
+      const file = await fileOf(response);
+      // The account's language: Uzbek by default (0012).
+      expect(file.sheet.rows).toEqual([[...(await uidsOf([elsewhere])), 'Ha']]);
+    });
+  });
+
   describe('a Tutor and a Class teacher who teach nothing: own classes only', () => {
     let tutorAlone: string;
     let former: string;

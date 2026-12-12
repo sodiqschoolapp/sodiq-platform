@@ -89,6 +89,9 @@ export function mergeValueText(
         ...number,
       ].join(' ');
     }
+    // Task 11.60: stored as "true" or "false" (`scalarText`).
+    case 'schoolAccommodation':
+      return value === 'true' ? t('people.students.yes') : t('people.students.no');
     case 'birthDate':
     case 'consentSignedOn':
       return schoolDateText(value, language);

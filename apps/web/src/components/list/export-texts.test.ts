@@ -131,6 +131,7 @@ const SCREEN: Record<ExportList, Record<string, (texts: Texts) => string>> = {
     scholarshipAmount: (texts) => texts.people.students.scholarshipAmount,
     previousSchool: (texts) => texts.people.students.previousSchool,
     diagnosticScore: (texts) => texts.people.students.diagnosticScore,
+    schoolAccommodation: (texts) => texts.people.students.schoolAccommodation,
     consentSignedOn: (texts) => texts.people.students.consentSignedOn,
     // Task 2.5b-2: the relatives, Contact columns.
     mainContactName: (texts) => texts.people.students.mainContactName,

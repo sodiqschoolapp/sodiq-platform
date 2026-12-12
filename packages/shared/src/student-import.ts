@@ -68,6 +68,8 @@ export const STUDENT_IMPORT_COLUMNS = [
   'region',
   'previousSchool',
   'diagnosticScore',
+  // Task 11.60: yes or no in any of the three languages; empty means no.
+  'schoolAccommodation',
   'contractNumber',
   'contractSignedOn',
   'scholarshipType',
@@ -83,6 +85,9 @@ export const STUDENT_IMPORT_COLUMNS = [
 export type StudentImportColumn = (typeof STUDENT_IMPORT_COLUMNS)[number];
 
 export const studentImportColumnSchema = z.enum(STUDENT_IMPORT_COLUMNS);
+
+/** The answers of the yes-or-no column (task 11.60), written in the words of `EXPORT_TEXTS` (`yes`, `no`). */
+export const STUDENT_IMPORT_ANSWERS = ['yes', 'no'] as const;
 
 /** The name of the template's sheet; with the row of keys it marks the system's template. */
 export const STUDENT_IMPORT_SHEET = 'Students';

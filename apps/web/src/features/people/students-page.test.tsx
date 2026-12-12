@@ -57,6 +57,7 @@ const OTKIR: StudentListItem = {
   grade: 7,
   startsOn: '2026-09-02',
   photoId: null,
+  schoolAccommodation: false,
   consentMissing: null,
   status: 'active',
   planned: null,
@@ -88,6 +89,7 @@ const ZARINA: StudentListItem = {
   grade: 8,
   startsOn: '2026-11-02',
   photoId: null,
+  schoolAccommodation: false,
   consentMissing: null,
   status: null,
   planned: null,
@@ -120,6 +122,7 @@ const LOLA: StudentListItem = {
   grade: 7,
   startsOn: '2026-09-02',
   photoId: null,
+  schoolAccommodation: false,
   consentMissing: null,
   status: 'inactive',
   planned: null,
@@ -585,6 +588,122 @@ describe('the profile of a student', () => {
     expect(term.nextElementSibling?.textContent).toBe('Sherzod oʻgʻli');
     // The Principal edits nothing: no Edit and no opener.
     expect(panelActions(panel)).toBeNull();
+  });
+
+  // Task 11.60: `04` (Personal, Filters); edge/people-roles-accounts L49 (Basic).
+  describe('school accommodation', () => {
+    const staying = { ...ZARINA, schoolAccommodation: true };
+    const listWith = (role: Role) =>
+      openList(role, {
+        'GET /api/people/students': () =>
+          json({
+            students: [OTKIR, staying],
+            canArchive: false,
+            exportGroups: [],
+            readsFinancial: false,
+            today: '2026-10-10',
+          }),
+      });
+
+    it('filters the list by yes and by no, for a reader of the Basic group', async () => {
+      listWith('head_teacher');
+      renderApp(`${PATH}?f=${encodeURIComponent(JSON.stringify({ accommodation: 'yes' }))}`);
+      await waitFor(() => {
+        expect(rowsDrawn().map((row) => row[2])).toEqual(['Saidova Zarina']);
+      });
+      cleanup();
+      listWith('head_teacher');
+      renderApp(`${PATH}?f=${encodeURIComponent(JSON.stringify({ accommodation: 'no' }))}`);
+      await waitFor(() => {
+        expect(rowsDrawn().map((row) => row[2])).toEqual(['Rahimov Oʻtkir']);
+      });
+    });
+
+    it('shows "No" and "Yes" in the Overview', async () => {
+      openList('principal', {}, 'en', { canEdit: false });
+      renderApp(PATH);
+      fireEvent.click(await screen.findByText('Rahimov Oʻtkir', { selector: 'button' }));
+      let panel = await screen.findByRole('complementary', { name: 'Oʻtkir Rahimov' });
+      let term = await within(panel).findByText(en.people.students.schoolAccommodation, {
+        selector: 'dt',
+      });
+      expect(term.nextElementSibling?.textContent).toBe(en.people.students.no);
+      cleanup();
+      openList('principal', {}, 'en', { canEdit: false, schoolAccommodation: true });
+      renderApp(PATH);
+      fireEvent.click(await screen.findByText('Rahimov Oʻtkir', { selector: 'button' }));
+      panel = await screen.findByRole('complementary', { name: 'Oʻtkir Rahimov' });
+      term = await within(panel).findByText(en.people.students.schoolAccommodation, {
+        selector: 'dt',
+      });
+      expect(term.nextElementSibling?.textContent).toBe(en.people.students.yes);
+    });
+
+    it('offers an unticked box with no asterisk on a new student, and sends no, then yes when ticked', async () => {
+      for (const tick of [false, true]) {
+        cleanup();
+        const calls = openList('academic_vice_principal', {
+          'POST /api/people/students/check': () => json({ sameNameAndBirth: [], elsewhere: false }),
+          'POST /api/people/students': () => json(detailOf({ ...OTKIR, id: uid(9) }), 201),
+          [`GET /api/people/students/${uid(9)}`]: () => json(detailOf({ ...OTKIR, id: uid(9) })),
+        });
+        renderApp(PATH);
+        fireEvent.click(await screen.findByRole('button', { name: en.people.students.add }));
+        const form = within(
+          await screen.findByRole('complementary', { name: en.people.students.newTitle }),
+        ).getByRole('form', { name: en.people.students.newTitle });
+        const box = within(form).getByRole('checkbox', {
+          name: en.people.students.staysInAccommodation,
+        });
+        expect((box as HTMLInputElement).checked).toBe(false);
+        expect(box.getAttribute('aria-required')).not.toBe('true');
+        const type = (label: string, value: string) => {
+          fireEvent.change(within(form).getByLabelText(label), { target: { value } });
+        };
+        type(en.people.students.uid, '2606011');
+        type(en.people.students.lastName, 'Rahimov');
+        type(en.people.students.firstName, 'Sardor');
+        type(en.people.students.sex, 'male');
+        type(en.people.students.grade, '7');
+        type(en.people.students.startsOn, '2026-11-02');
+        if (tick) {
+          fireEvent.click(box);
+        }
+        fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
+        await waitFor(() => {
+          expect(
+            calls.find((call) => call.route === 'POST /api/people/students')?.body,
+          ).toMatchObject({ schoolAccommodation: tick });
+        });
+      }
+    });
+
+    it('shows the stored value on Edit and sends it as changed', async () => {
+      const calls = openList(
+        'academic_vice_principal',
+        {
+          [`PUT /api/people/students/${OTKIR.id}`]: () => json(detailOf(OTKIR, { canEdit: true })),
+        },
+        'en',
+        { canEdit: true, schoolAccommodation: true },
+      );
+      renderApp(PATH);
+      fireEvent.click(await screen.findByText('Rahimov Oʻtkir', { selector: 'button' }));
+      const panel = await screen.findByRole('complementary', { name: 'Oʻtkir Rahimov' });
+      const form = await edit(panel, 'Oʻtkir Rahimov');
+      const box = within(form).getByRole('checkbox', {
+        name: en.people.students.staysInAccommodation,
+      });
+      expect((box as HTMLInputElement).checked).toBe(true);
+      expect(box.getAttribute('aria-required')).not.toBe('true');
+      fireEvent.click(box);
+      fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
+      await waitFor(() => {
+        expect(calls.find((call) => call.route.startsWith('PUT'))?.body).toMatchObject({
+          schoolAccommodation: false,
+        });
+      });
+    });
   });
 
   it('asks before a tab takes typed changes of a relative away, and closes the form when the person leaves', async () => {
@@ -2838,6 +2957,31 @@ describe('the export of the student list', () => {
     ]);
     // Every column of the file is in one of the groups or the list (the shared order).
     expect(STUDENT_EXPORT_COLUMNS).toEqual(expect.arrayContaining(sentColumns(calls) ?? []));
+    vi.restoreAllMocks();
+  });
+
+  // Task 11.60: the school accommodation is a Basic column of the file (edge/people-roles-accounts L49).
+  it('adds the school accommodation with the Basic group under "Also export"', async () => {
+    const calls = openExport(['basic']);
+    renderApp(PATH);
+    await waitFor(() => {
+      expect(rowsDrawn()).toHaveLength(2);
+    });
+    fireEvent.click(screen.getByRole('button', { name: en.list.exportAlso }));
+    const menu = await screen.findByRole('menu');
+    fireEvent.click(
+      within(menu).getByRole('menuitemcheckbox', { name: en.people.students.exportGroups.basic }),
+    );
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    await exported(calls, 1);
+    expect(sentColumns(calls)).toEqual([
+      ...STUDENT_LIST_EXPORT_COLUMNS,
+      'paternalName',
+      'sex',
+      'grade',
+      'startsOn',
+      'schoolAccommodation',
+    ]);
     vi.restoreAllMocks();
   });
 

@@ -65,6 +65,20 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 12 December 2026: school accommodation on the student record (task 11.60)
+
+The owner's spec change of 12 December 2026 (`docs/spec-changes.md`); the plan approved on pull request #475 with no corrections. Decided without the owner; on issue #42:
+
+| Decision | Reason |
+| --- | --- |
+| An edit may leave `schoolAccommodation` out and keeps the stored value; a create without it stores "no". | `04`: "off, meaning no, by default"; a client that does not know the field never turns a "yes" off. |
+| The form draws a checkbox "Stays in school accommodation", unticked, without an asterisk. | `docs/design-system.md` has checkboxes and no toggle; a yes/no is always answered. |
+| An import file from the template before this task is refused `import_not_template`. | `edge/students-classes-groups`: "Only the system's template is accepted"; the template's keys changed. |
+| The list filter runs in the browser over the rows, as grade, class and language do; the export takes ticked or matching ids. | The list already answers the field to every Basic reader. |
+| The field is Basic everywhere: list, record, every exporter's file, the assistant's field filter, the personal data report, and the audit log (`NOT_IDENTITY_KEYS`, so the Principal sees it). | `edge/people-roles-accounts` L49. |
+| A merge keeps the kept record's value and lists a different one; the report names the merged record's value. | A yes/no is never empty, so it is never filled from the merged record. |
+| Export, Overview and filter say "Yes"/"No"; the texts: uz "Maktab yotoqxonasi", "Maktab yotoqxonasida yashaydi"; ru "Школьное общежитие", "Живёт в школьном общежитии". | Short words for the school's accommodation in each language; the owner reads them on the test site. |
+
 ## 10 December 2026: comments for the tutor; "other" and a required text in a reason of absence (task 11.59)
 
 Built in the owner's session (branch `claude/laughing-bohr-y4euti`), from the owner's request and answers in chat on 10 December 2026 (the choice in the comment dialog, the Tutor resolves and the readers of Student comments read, the home list, a required note; "Other" and a text required in every category; the wording, the area `tutor_comments` and the migration approved). Decided without the owner; on issue #42:

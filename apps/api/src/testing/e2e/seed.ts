@@ -7259,6 +7259,21 @@ try {
       });
     }
   }
+  // Task 11.60: an Academic Vice Principal of the Class attendance branch, who turns on the
+  // school accommodation of Davronova Dilnoza and filters the Students list by it.
+  const accommodationVice = await create('Mohira', 'Xolmatova');
+  await transactions.run([classAttendanceBranch], (transaction) =>
+    assignments.give(transaction, {
+      accountId: accommodationVice.id,
+      role: 'academic_vice_principal',
+      branchId: classAttendanceBranch,
+      givenBy: null,
+    }),
+  );
+  seeded.accommodationVice = {
+    login: accommodationVice.login,
+    password: accommodationVice.firstPassword,
+  };
   seeded.classAttendanceTutor = { login: caTutor.login, password: caTutor.firstPassword };
   seeded.classAttendanceHeadTutor = {
     login: caHeadTutor.login,

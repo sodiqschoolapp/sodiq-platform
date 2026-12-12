@@ -77,6 +77,14 @@ describe('the template', () => {
     const values: unknown[] = [];
     lists?.getColumn(1).eachCell((cell) => values.push(cell.value));
     expect(values.slice(1).filter((value) => value !== null)).toEqual(['Мужской', 'Женский']);
+    // Task 11.60: the school accommodation column offers yes and no in the language of the file.
+    const accommodation = STUDENT_IMPORT_COLUMNS.indexOf('schoolAccommodation') + 1;
+    expect(sheet.getRow(3).getCell(accommodation).dataValidation.type).toBe('list');
+    const formula: unknown = sheet.getRow(3).getCell(accommodation).dataValidation.formulae?.[0];
+    const letter = /!\$([A-Z]+)\$/.exec(String(formula))?.[1] ?? '';
+    const answers: unknown[] = [];
+    lists?.getColumn(letter).eachCell((cell) => answers.push(cell.value));
+    expect(answers.slice(1).filter((value) => value !== null)).toEqual(['Да', 'Нет']);
   });
 });
 
@@ -222,6 +230,31 @@ describe('one row', () => {
       relatives: [],
     });
     expect(parsed.relatives).toEqual([]);
+  });
+
+  // Task 11.60 (`04`, Excel import; docs/spec-changes.md, 12 December 2026:
+  // "a column of the import template", yes or no, empty means no).
+  it('reads school accommodation as yes or no in any language or as the code; empty is no', async () => {
+    for (const [cell, value] of [
+      ['Ha', true],
+      ['Да', true],
+      ['Yes', true],
+      [' yes ', true],
+      ['Yoʻq', false],
+      ['Нет', false],
+      ['no', false],
+      [undefined, false],
+    ] as const) {
+      const parsed = await one(studentRow('Oxford', { schoolAccommodation: cell }));
+      expect(parsed.problems, String(cell)).toEqual([]);
+      expect(parsed.input?.schoolAccommodation, String(cell)).toBe(value);
+    }
+  });
+
+  it('names a school accommodation that is neither yes nor no a problem of its row', async () => {
+    const parsed = await one(studentRow('Oxford', { schoolAccommodation: 'Maybe' }));
+    expect(parsed.input).toBeNull();
+    expect(problemsOf(parsed)).toEqual(['schoolAccommodation:value_unknown']);
   });
 
   it('a relative without a phone may be the main contact, as by hand', async () => {

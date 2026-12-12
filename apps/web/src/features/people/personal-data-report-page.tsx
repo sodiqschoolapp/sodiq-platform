@@ -176,6 +176,10 @@ function StudentParts({ report, words }: { report: StudentReport; words: Words }
           ],
           [t('people.students.previousSchool'), words.text(s.previousSchool)],
           [t('people.students.diagnosticScore'), words.text(s.diagnosticScore)],
+          [
+            t('people.students.schoolAccommodation'),
+            s.schoolAccommodation ? t('people.students.yes') : t('people.students.no'),
+          ],
         ]}
       />
       <Part
