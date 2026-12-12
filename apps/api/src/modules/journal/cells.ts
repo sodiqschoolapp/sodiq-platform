@@ -1,5 +1,6 @@
 import type { ErrorCode, ErrorDetail } from '@sodiq/shared';
 import { sql } from 'kysely';
+import { holdSubjectSwitches } from '../setup/subject-switches.js';
 import { ApiException } from '../../http/api-exception.js';
 import type { Transaction } from '../../database/transactions.js';
 import type { Audit } from '../audit/audit.service.js';
@@ -22,6 +23,8 @@ export const CELL_REFUSALS: Readonly<Record<string, ErrorCode>> = {
   journal_cell_not_held: 'work_not_held',
   // Task 8.4 (0122): the guard of the edit period, which the routes decide first.
   journal_locked: 'journal_locked',
+  // Task 11.61 (0218): an entry on a lesson whose journal is comments only.
+  journal_comments_only: 'journal_comments_only',
   journal_correction_role: 'journal_correction_role',
   // Task 11.24 (0186): a cell's lesson changes only by the cascade of the one-time move; no route
   // writes it (the application has no right to). Mapped so that no path can answer 500.
@@ -206,6 +209,22 @@ export async function saveCells(
   // the plan): the cell trigger reads them, so a cancel, a date move or a
   // delete waits for the save or the save for it.
   const lessonIds = [...new Set(saves.map((save) => save.lessonId))].sort();
+  // Task 11.61 (decision 10): the subjects FOR SHARE first, in the order of the id, as every
+  // writer of a score holds its subject (`holdSubjectSwitches`): a change to comments only holds
+  // the subject FOR UPDATE before it counts and deletes, so a mark never slips between.
+  const subjectIds = (
+    await transaction
+      .selectFrom('lessons')
+      .select('subject_id')
+      .distinct()
+      .where('id', 'in', lessonIds)
+      .execute()
+  )
+    .map((lesson) => lesson.subject_id)
+    .sort();
+  for (const subjectId of subjectIds) {
+    await holdSubjectSwitches(transaction, subjectId);
+  }
   const lessons = await transaction
     .selectFrom('lessons')
     .select(['id', 'branch_id'])

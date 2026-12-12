@@ -313,6 +313,8 @@ export const LOCK_REFUSALS = {
   journal_locked: 'journal_locked',
   journal_correction_role: 'journal_correction_role',
   journal_correction_reason: 'validation_failed',
+  // Task 11.61 (0218): an entry on a lesson or quarter whose journal is comments only.
+  journal_comments_only: 'journal_comments_only',
 } as const;
 
 /** The unlock requests of one person on targets, for a screen: open approvals and the waiting one. */
