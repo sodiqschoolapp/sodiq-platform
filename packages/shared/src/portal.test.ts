@@ -122,8 +122,10 @@ describe('the portal schemas of grades and attendance (task 11.3)', () => {
       }).success,
     ).toBe(false);
     expect(
-      portalSubjectGradesSchema.safeParse({ ...notesOnly, lessonNotes: [{ date: '30 November', body: 'x' }] })
-        .success,
+      portalSubjectGradesSchema.safeParse({
+        ...notesOnly,
+        lessonNotes: [{ date: '30 November', body: 'x' }],
+      }).success,
     ).toBe(false);
     expect(portalSubjectGradesSchema.safeParse({ ...grades, unit: { id: ID } }).success).toBe(
       false,

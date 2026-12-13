@@ -155,9 +155,7 @@ test('a parent reads the notes of a comments-only subject on the Grades page at 
     .getByRole('radio', { name: en.portal.grades.views.quarter, exact: true })
     .check({ force: true });
   const row = page.locator('li[data-subject-row]').filter({ hasText: 'Rhetoric' });
-  await expect(row.locator('[data-comments-only]')).toHaveText(
-    en.portal.grades.commentsOnlyShort,
-  );
+  await expect(row.locator('[data-comments-only]')).toHaveText(en.portal.grades.commentsOnlyShort);
   await expect(row.locator('[data-result]')).toHaveCount(0);
   await expect(row.locator('[data-subject-state]')).toHaveCount(0);
   await row.getByRole('button').click();

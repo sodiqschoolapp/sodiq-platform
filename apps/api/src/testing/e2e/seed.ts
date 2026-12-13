@@ -6050,12 +6050,16 @@ try {
       .set({ journal_type: 'comments_only' })
       .where('id', '=', rhetoric)
       .execute();
-    // Task 11.63: the mother of the first student reads the Rhetoric notes on the Grades page.
-    const notesMother = await migrator.transaction().execute((transaction) =>
-      linkRelative(transaction, studentIds[0] ?? '', notesBranch, yearStart, {
-        fullName: 'Mohira Ergasheva',
-      }),
-    );
+    // Task 11.63: the responsible relative of the first student (`studentInClass` links one)
+    // reads the Rhetoric notes on the Grades page.
+    const notesMother = (
+      await migrator
+        .selectFrom('student_relatives')
+        .select('relative_id')
+        .where('student_id', '=', studentIds[0] ?? '')
+        .where('main_contact', '=', true)
+        .executeTakeFirstOrThrow()
+    ).relative_id;
     const notesParent = await create('Mohira', 'Ergasheva');
     await migrator.transaction().execute(async (transaction) => {
       await sql`select set_config(${MOMENT_SETTING}, ${yearStart.toISOString()}, true)`.execute(
