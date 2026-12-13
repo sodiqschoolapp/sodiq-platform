@@ -280,6 +280,17 @@ export const portalSubjectGradesSchema = z.strictObject({
   rating: portalRatingEntrySchema.nullable(),
   /** The comments "visible to parents" on the child's rating exam entry. */
   ratingComments: z.array(z.string()),
+  /**
+   * Task 11.63 (`07`, Comments-only journals): a subject that is comments only in the quarter
+   * shown: no figure, score, rating or year; only its `lessonNotes`.
+   */
+  commentsOnly: z.boolean(),
+  /**
+   * Task 11.63 (`10`, Grades): the general notes to the child for a lesson of a comments-only
+   * subject marked "visible to parents", with the lesson date, newest first; empty for every
+   * other subject. Never a staff-only note or a note for the tutor.
+   */
+  lessonNotes: z.array(z.strictObject({ date: schoolDateSchema, body: z.string() })),
 });
 
 export type PortalSubjectGrades = z.infer<typeof portalSubjectGradesSchema>;

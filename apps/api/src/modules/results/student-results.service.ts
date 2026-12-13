@@ -102,6 +102,19 @@ export interface FamilyGrades {
   readonly lessons: readonly StudentResultLessons[];
   /** The subjects of the closed quarter shown that are read live under a reopening (9.2c). */
   readonly readLive: ReadonlySet<string>;
+  /**
+   * Task 11.63 (`10`, Grades; `07`, Comments-only journals): the subjects of the child's class
+   * and group rows that are comments only in the quarter shown (`comments_only_spans`), once that
+   * quarter has started; by name. They have no figure and are in neither `results` nor `lessons`.
+   */
+  readonly commentsOnly: readonly FamilySubject[];
+}
+
+/** A subject as the portal names it. */
+export interface FamilySubject {
+  readonly id: string;
+  readonly names: { readonly uz: string; readonly ru: string; readonly en: string };
+  readonly colour: string;
 }
 
 /** A held lesson of the child with its mark (4 and 5 from an exemption in force). */
@@ -327,7 +340,43 @@ export class StudentResultsService {
           if (found.reopened) readLive.add(subject.subject.id);
         }
       }
-      return { results, attendance, quarterId: quarter?.id ?? null, lessons, readLive };
+      // Task 11.63: only the subjects the reads above left out, so no graded read is repeated.
+      const commentsOnly: FamilySubject[] = [];
+      if (year !== null && quarter !== undefined && quarter.startDate <= context.today) {
+        const graded = new Set(
+          results.subjects
+            .filter((subject) => subject.quarters.some((one) => one.quarterId === quarter.id))
+            .map((subject) => subject.subject.id),
+        );
+        const left = (
+          await subjectsOf(context.transaction, context.studentId, year.id, quarter)
+        ).filter((id) => !graded.has(id));
+        if (left.length > 0) {
+          const rows = await context.transaction
+            .selectFrom('comments_only_spans')
+            .innerJoin('subjects', 'subjects.id', 'comments_only_spans.subject_id')
+            .select(['subjects.id', 'name_uz', 'name_ru', 'name_en', 'colour'])
+            .where('comments_only_spans.branch_id', '=', context.branchId)
+            .where('comments_only_spans.quarter_id', '=', quarter.id)
+            .where('comments_only_spans.subject_id', 'in', left)
+            .execute();
+          for (const row of rows) {
+            commentsOnly.push({
+              id: row.id,
+              names: { uz: row.name_uz, ru: row.name_ru, en: row.name_en },
+              colour: row.colour,
+            });
+          }
+        }
+      }
+      return {
+        results,
+        attendance,
+        quarterId: quarter?.id ?? null,
+        lessons,
+        readLive,
+        commentsOnly,
+      };
     });
   }
 
