@@ -1,6 +1,6 @@
 # Spec change proposal: automatic student UIDs
 
-**Status:** proposed, waiting for the owner's approval of the wording. Nothing in `docs/spec/` is changed yet.
+**Status:** approved in full by the owner in chat, 13 December 2026, with the new area for the Super Admin (stop-list item 5), and applied (`docs/spec-changes.md`, 13 December 2026). Task 11.10 rewritten and moved above the gate of 15 November by the owner.
 
 The owner asked in chat on 13 December 2026: "We need to automatise UID generation process", from the school's document "UID nomer berish" (uploaded in chat; not kept in the repository). The document says: a new student gets a UID after signing a contract; the UID is unique, never repeats, and stays with the student for good, also after leaving and coming back; it has three parts, the year in which the student's grade was opened at Sodiq School, that grade at the time, and the student's number in the grade's set in order of contract date; the table of sets for 2026–2027 and the numbers given so far; "the platform must keep a way to correct a student's UID".
 
