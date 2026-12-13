@@ -425,6 +425,9 @@ export const en = {
     membership_in_force:
       'The student is already in the class. Only a placement that has not begun can be withdrawn.',
     membership_not_planned: 'This placement has ended. There is nothing to withdraw.',
+    // Task 11.10: a correction of a student who waits for the system's UID.
+    uid_not_given:
+      'This student gets a UID from the system once the class and the contract with its number and date are entered. A UID is typed by hand only to correct one, or when the set of the grade is full.',
     student_needs_class: 'A student who starts today or earlier joins a class. Choose the class.',
     student_grade_class:
       'The student is in a class of their grade. The grade changes with a move to a class of the new grade.',
@@ -2678,6 +2681,7 @@ export const en = {
     dayTemplatesLink: 'Day templates',
     bellScheduleLink: 'Bell schedule',
     transferDatesLink: 'Transfer dates',
+    uidSetsLink: 'UID sets',
     templateSettingsLink: 'Where templates apply',
     calendarLink: 'Calendar',
     settingsLink: 'Settings',
@@ -3325,6 +3329,17 @@ export const en = {
           'this lesson already has an attendance mark in a saved upload.',
         work_already_imported: 'this work is already in a saved upload.',
       },
+    },
+    // Task 11.10 (`04`, UID sets, The table).
+    uidSets: {
+      title: 'UID sets',
+      grade: 'Grade',
+      set: 'Set',
+      lastGiven: 'Last given',
+      left: 'Numbers left',
+      low: 'Under 50 left',
+      full: 'Full',
+      none: 'None given yet',
     },
     transferDates: {
       title: 'Transfer dates',
@@ -4360,6 +4375,14 @@ export const en = {
       saveAnyway: 'Save anyway',
       recordTitle: 'Record',
       // Task 9.4c: a UID is typed in any form.
+      // Task 11.10: what a record without a UID waits for.
+      uidWaiting: {
+        contract:
+          'No UID yet: it is given once the student has a class and a contract with its number and date.',
+        class: 'No UID yet: it is given once the student is placed in a class.',
+        not_active: 'No UID: the student left before one was given.',
+        set_full: 'No UID: the UID set of this grade is full. Type one with Correct the UID.',
+      },
       uidFormat: 'Letters, digits or both, up to 20 characters.',
       uidTitle: 'Correct the UID',
       uidLabel: 'UID of {{name}}',
@@ -6064,6 +6087,7 @@ export const en = {
         create: 'Student record created',
         edit: 'Student record changed',
         uid_corrected: 'UID corrected',
+        uid_given: 'UID given',
         photo: 'Student photo changed',
         leave: 'Leaving recorded',
         leave_cancelled: 'Leaving cancelled',
@@ -6826,6 +6850,11 @@ export const en = {
           'The edit request prepared for {{unit}}, quarter {{quarter}} is still waiting to be sent.',
         request_refused:
           'Your edit request for {{unit}}, quarter {{quarter}} is refused: {{reason}}.',
+      },
+      // Task 11.10.
+      people: {
+        uid_set_low:
+          'Numbers left in the UID set {{set}} of grade {{grade}}: {{left}}. When the set is full, the UIDs of that grade are typed by hand.',
       },
       roster: {
         reported:

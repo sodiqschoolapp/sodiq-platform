@@ -19,7 +19,6 @@ const NOT_CLEAN: StudentImportPreview = {
   rows: [
     {
       rowNumber: 4,
-      uid: 'IMP-2',
       lastName: 'Aliyev',
       firstName: 'Sardor',
       className: '7 Oxford',
@@ -36,7 +35,6 @@ const NOT_CLEAN: StudentImportPreview = {
     },
     {
       rowNumber: 5,
-      uid: 'IMP-3',
       lastName: 'Karimova',
       firstName: 'Dilnoza',
       className: null,
@@ -47,7 +45,6 @@ const NOT_CLEAN: StudentImportPreview = {
     },
     {
       rowNumber: 3,
-      uid: 'IMP-1',
       lastName: 'Rahimov',
       firstName: 'Botir',
       className: '7 Oxford',

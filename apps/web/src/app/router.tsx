@@ -114,6 +114,7 @@ import { DemoClockPage } from '@/features/setup/demo-clock-page';
 import { DayTemplatesPage } from '@/features/setup/day-templates-page';
 import { BellSchedulePage } from '@/features/setup/bell-schedule-page';
 import { TransferDatesPage } from '@/features/setup/transfer-dates-page';
+import { UidSetsPage } from '@/features/setup/uid-sets-page';
 import { TemplateSettingsPage } from '@/features/setup/template-settings-page';
 import { RoomsPage, roomsSearch } from '@/features/setup/rooms-page';
 import { SetupPage } from '@/features/setup/setup-page';
@@ -1095,6 +1096,13 @@ const transferDatesRoute = createRoute({
   component: guarded('transfer_dates', TransferDatesPage),
 });
 
+// Task 11.10: the table of the UID sets, the Super Admin's (`uid_sets` `view`).
+const uidSetsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/setup/uid-sets',
+  component: guarded('uid_sets', UidSetsPage),
+});
+
 const templateSettingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/setup/day-template-settings',
@@ -1190,6 +1198,7 @@ const routeTree = rootRoute.addChildren([
     dayTemplatesRoute,
     bellScheduleRoute,
     transferDatesRoute,
+    uidSetsRoute,
     templateSettingsRoute,
     settingsRoute,
     assistantSettingsRoute,

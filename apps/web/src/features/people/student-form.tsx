@@ -77,7 +77,6 @@ import {
 
 /** The fields of the form: one per input. */
 export type StudentField =
-  | 'uid'
   | 'firstName'
   | 'lastName'
   | 'paternalName'
@@ -165,8 +164,11 @@ function fieldOf(path: readonly PropertyKey[]): PropertyKey[] {
   return [...path];
 }
 
-/** The field a refusal of the server names (`details` of 409 `student_value_taken`). */
-const FIELD_OF_DETAIL: Readonly<Record<string, StudentField>> = {
+/**
+ * The field a refusal of the server names (`details` of 409 `student_value_taken`): the UID on
+ * the correction (task 11.10: the create takes none), the JSHSHIR and the document on the form.
+ */
+const FIELD_OF_DETAIL: Readonly<Record<string, StudentField | 'uid'>> = {
   uid: 'uid',
   jshshir: 'jshshir',
   documentNumber: 'documentNumber',
@@ -186,7 +188,7 @@ export function typedContract(
 
 /** A value refused as taken. */
 export interface Taken {
-  field: StudentField;
+  field: StudentField | 'uid';
   /** The student of this branch who holds it, when named. */
   holderId: string | null;
   /** A UID of a student deleted as created twice: reserved for good (task 2.4b-1). */
@@ -363,7 +365,6 @@ export function StudentForm({
     requiredWhen: REQUIRED_WHEN,
     known: { today: period.data?.today },
     initial: {
-      uid: student?.uid ?? '',
       firstName: student?.firstName ?? '',
       lastName: student?.lastName ?? '',
       paternalName: student?.paternalName ?? '',
@@ -449,7 +450,6 @@ export function StudentForm({
       if (picked !== null) {
         return {
           ...record,
-          uid: typed.uid,
           startsOn: typed.startsOn,
           classId: orNull(typed.classId),
           ...groupAnswers.read(typed.classId),
@@ -471,7 +471,6 @@ export function StudentForm({
       if (relativeLeftEmpty(typed)) {
         return {
           ...record,
-          uid: typed.uid,
           startsOn: typed.startsOn,
           classId: orNull(typed.classId),
           ...groupAnswers.read(typed.classId),
@@ -526,7 +525,6 @@ export function StudentForm({
               };
       return {
         ...record,
-        uid: typed.uid,
         startsOn: typed.startsOn,
         classId: orNull(typed.classId),
         ...groupAnswers.read(typed.classId),
@@ -534,7 +532,7 @@ export function StudentForm({
       };
     },
     save: async (typedValues) => {
-      if ('uid' in typedValues) {
+      if ('startsOn' in typedValues) {
         // H26: a relative's phone typed but not yet looked up (Save pressed
         // before the lookup answered): Save waits for it and links the person
         // found, with the default "same person" (decision 2).
@@ -645,13 +643,6 @@ export function StudentForm({
   return (
     <>
       <RecordForm form={form} failureText={classFullText} label={label} onCancel={onCancel}>
-        {creating && (
-          <Field
-            label={t('people.students.uid')}
-            note={t('people.students.uidFormat')}
-            {...bind('uid')}
-          />
-        )}
         <Field label={t('people.students.lastName')} autoComplete="off" {...bind('lastName')} />
         <Field label={t('people.students.firstName')} autoComplete="off" {...bind('firstName')} />
         <Field

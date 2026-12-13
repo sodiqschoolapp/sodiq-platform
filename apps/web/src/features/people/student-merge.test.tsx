@@ -20,7 +20,7 @@ const texts = en.people.students.merge;
 // merge two records; the older UID survives". Task 3.3d, pull request #98.
 const OXFORD = { id: uid(50), grade: 7, name: 'Oxford' };
 
-const STUDENT: StudentListItem = {
+const STUDENT: StudentListItem & { uid: string } = {
   id: uid(1),
   uid: '2607001',
   mergedUids: [],
@@ -46,6 +46,7 @@ const STUDENT: StudentListItem = {
 
 const detailOf = (fields: Partial<StudentDetail> = {}): StudentDetail => ({
   ...STUDENT,
+  uidWaiting: null,
   contact: null,
   identity: null,
   identityHidden: false,
@@ -75,7 +76,9 @@ const detailOf = (fields: Partial<StudentDetail> = {}): StudentDetail => ({
   ...fields,
 });
 
-const side = (fields: Partial<StudentMergePreview['kept']> = {}): StudentMergePreview['kept'] => ({
+const side = (
+  fields: Partial<StudentMergePreview['kept'] & { uid: string }> = {},
+): StudentMergePreview['kept'] & { uid: string } => ({
   id: STUDENT.id,
   uid: STUDENT.uid,
   firstName: STUDENT.firstName,

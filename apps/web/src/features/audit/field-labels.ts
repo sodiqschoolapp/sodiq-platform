@@ -36,6 +36,8 @@ const STUDENT: Record<string, ParseKeys> = {
   status: 'people.students.status',
   // Task 11.29: the subjects left "Not placed yet" (`student.group_not_placed`).
   notPlaced: 'people.students.moves.notPlaced',
+  // Task 11.10: the numbers left in the set after a UID given (`student.uid_given`).
+  left: 'setup.uidSets.left',
 };
 
 const STAFF: Record<string, ParseKeys> = {

@@ -422,6 +422,9 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     membership_in_force:
       'Ученик уже в классе. Отменить можно только зачисление, которое ещё не началось.',
     membership_not_planned: 'Это зачисление уже закончилось. Отменять нечего.',
+    // Task 11.10: a correction of a student who waits for the system's UID.
+    uid_not_given:
+      'Этому ученику UID выдаёт система, когда введены класс и договор с номером и датой. UID вводится вручную только для исправления или когда набор UID класса заполнен.',
     student_needs_class:
       'Ученик, который начинает учиться сегодня или раньше, зачисляется в класс. Выберите класс.',
     student_grade_class:
@@ -2755,6 +2758,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
     dayTemplatesLink: 'Шаблоны дня',
     bellScheduleLink: 'Расписание звонков',
     transferDatesLink: 'Даты перевода',
+    uidSetsLink: 'Наборы UID',
     templateSettingsLink: 'Где действуют шаблоны',
     calendarLink: 'Календарь',
     settingsLink: 'Настройки',
@@ -3469,6 +3473,17 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
           'у этого урока уже есть отметка посещаемости в сохранённой загрузке.',
         work_already_imported: 'эта работа уже есть в сохранённой загрузке.',
       },
+    },
+    // Task 11.10 (`04`, UID sets, The table).
+    uidSets: {
+      title: 'Наборы UID',
+      grade: 'Класс',
+      set: 'Набор',
+      lastGiven: 'Последний выданный',
+      left: 'Осталось номеров',
+      low: 'Осталось меньше 50',
+      full: 'Заполнен',
+      none: 'Ещё не выдавался',
     },
     transferDates: {
       title: 'Даты перевода',
@@ -4590,6 +4605,14 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       saveAnyway: 'Всё равно сохранить',
       recordTitle: 'Запись',
       // Task 9.4c: a UID is typed in any form.
+      // Task 11.10: what a record without a UID waits for.
+      uidWaiting: {
+        contract:
+          'UID ещё нет: он выдаётся, когда у ученика есть класс и договор с номером и датой.',
+        class: 'UID ещё нет: он выдаётся, когда ученика определят в класс.',
+        not_active: 'UID нет: ученик ушёл до выдачи UID.',
+        set_full: 'UID нет: набор UID этого класса заполнен. Введите UID через «Исправить UID».',
+      },
       uidFormat: 'Буквы, цифры или и то и другое, до 20 знаков.',
       uidTitle: 'Исправить UID',
       uidLabel: 'UID: {{name}}',
@@ -6435,6 +6458,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         create: 'Запись ученика создана',
         edit: 'Запись ученика изменена',
         uid_corrected: 'UID исправлен',
+        uid_given: 'UID выдан',
         photo: 'Фото ученика изменено',
         leave: 'Выбытие записано',
         leave_cancelled: 'Выбытие отменено',
@@ -7243,6 +7267,11 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
         request_unsent:
           'Подготовленный запрос на правку для {{unit}}, {{quarter}}-я четверть, ещё не отправлен.',
         request_refused: 'Ваш запрос отклонён: {{unit}}, {{quarter}}-я четверть: {{reason}}.',
+      },
+      // Task 11.10.
+      people: {
+        uid_set_low:
+          'Осталось номеров в наборе UID {{set}} для {{grade}} класса: {{left}}. Когда набор заполнится, UID этого класса вводятся вручную.',
       },
       roster: {
         reported:

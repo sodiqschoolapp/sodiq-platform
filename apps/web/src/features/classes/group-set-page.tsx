@@ -131,9 +131,9 @@ export function GroupSetPage() {
       {
         key: 'uid',
         header: t('people.students.uid'),
-        cell: (row) => row.uid,
-        sortValue: (row) => row.uid,
-        searchText: (row) => row.uid,
+        cell: (row) => row.uid ?? '—',
+        sortValue: (row) => row.uid ?? '',
+        searchText: (row) => row.uid ?? '',
       },
       {
         key: 'name',

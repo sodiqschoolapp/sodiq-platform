@@ -42,6 +42,8 @@ export const SETUP_PAGES: readonly (IndexedPage & { area?: string; action?: Acti
   { titleKey: 'setup.templateSettings.title', to: '/setup/day-template-settings' },
   { titleKey: 'setup.calendar.title', to: '/setup/calendar' },
   { titleKey: 'setup.transferDates.title', to: '/setup/transfer-dates' },
+  // Task 11.10: the UID sets, the Super Admin's.
+  { titleKey: 'setup.uidSets.title', to: '/setup/uid-sets', area: 'uid_sets' },
   { titleKey: 'setup.settings.title', to: '/setup/settings' },
   { titleKey: 'setup.travelTimes.title', to: '/setup/travel-times' },
   // Task 11.20: the Assistant settings page, the Super Admin's.

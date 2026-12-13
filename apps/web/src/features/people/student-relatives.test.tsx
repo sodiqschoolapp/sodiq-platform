@@ -50,6 +50,7 @@ const OTKIR: StudentListItem = {
 
 const DETAIL: StudentDetail = {
   ...OTKIR,
+  uidWaiting: null,
   contact: { phone: null, email: null },
   identity: {
     birthDate: '2014-03-02',

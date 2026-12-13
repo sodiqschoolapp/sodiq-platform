@@ -22,6 +22,7 @@ import {
   NotificationsIcon,
   ScheduleIcon,
   SmartToyIcon,
+  TableChartIcon,
   StoreIcon,
   SubscriptionsIcon,
   TuneIcon,
@@ -49,6 +50,7 @@ const ICONS = {
   templateSettings: EventRepeatIcon,
   calendar: CalendarMonthIcon,
   transferDates: EventIcon,
+  uidSets: TableChartIcon,
   settings: TuneIcon,
   assistantSettings: SmartToyIcon,
   demoClock: ScheduleIcon,
@@ -163,6 +165,13 @@ export function SetupPage() {
       to: '/setup/transfer-dates',
       title: t('setup.transferDatesLink'),
       area: 'transfer_dates',
+    },
+    {
+      // Task 11.10: the UID sets of the school, the Super Admin's.
+      key: 'uidSets',
+      to: '/setup/uid-sets',
+      title: t('setup.uidSetsLink'),
+      area: 'uid_sets',
     },
     {
       key: 'settings',

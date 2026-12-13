@@ -71,6 +71,7 @@ const MOVE: StudentMove = {
 
 const detailOf = (fields: Partial<StudentDetail> = {}): StudentDetail => ({
   ...STUDENT,
+  uidWaiting: null,
   contact: null,
   identity: null,
   identityHidden: false,
