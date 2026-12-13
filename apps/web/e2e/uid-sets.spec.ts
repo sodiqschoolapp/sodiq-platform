@@ -44,7 +44,8 @@ async function addStudent(page: Page, last: string, first: string, contract: boo
   await form.getByLabel(en.people.students.startsOn, { exact: true }).fill(today());
   await form
     .getByLabel(en.people.students.class, { exact: true })
-    .selectOption({ label: '7 Oxford' });
+    // The one class of the branch, 7 Oxford.
+    .selectOption({ index: 1 });
   if (contract) {
     await form.getByLabel(en.people.students.contractNumber, { exact: true }).fill(`UID-${last}`);
     await form.getByLabel(en.people.students.contractSignedOn, { exact: true }).fill(today());
