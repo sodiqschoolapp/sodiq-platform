@@ -128,7 +128,6 @@ describe('student photos', () => {
   async function student(branch = t.north): Promise<StudentDetail> {
     count += 1;
     const response = await t.postStudent(branch, {
-      uid: String(2607800 + count),
       firstName: 'Zarina',
       lastName: `Qosimova${'a'.repeat(count % 9)}`,
       paternalName: '',

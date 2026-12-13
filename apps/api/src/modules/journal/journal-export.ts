@@ -262,7 +262,8 @@ function columnsOf(input: JournalFileInput, texts: JournalExportTexts): Column[]
   const columns: Column[] = [
     { heading: c.number, cell: (student) => student.number },
     { heading: c.name, cell: (student) => names.get(student.id) ?? '' },
-    { heading: c.uid, cell: (student) => student.uid },
+    // Task 11.10 (plan decision 9): a file writes an empty cell for a student with no UID.
+    { heading: c.uid, cell: (student) => student.uid ?? '' },
   ];
   const own = (student: JournalStudent) => figuresOf(student, input.month);
   if (figures.attendance) {

@@ -82,7 +82,6 @@ describe('phone owners, merges and the notice to the other branch', () => {
   function body(relatives: unknown[]): Record<string, unknown> {
     count += 1;
     return {
-      uid: String(2609000 + count),
       firstName: 'Kamola',
       lastName: `Ergasheva${'a'.repeat(count % 7)}`,
       paternalName: '',

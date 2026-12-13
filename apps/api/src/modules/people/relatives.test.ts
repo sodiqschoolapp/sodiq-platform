@@ -64,7 +64,6 @@ describe('close relatives', () => {
   function body(relatives: unknown[]): Record<string, unknown> {
     count += 1;
     return {
-      uid: String(2607000 + count),
       firstName: 'Kamola',
       lastName: `Ergasheva${'a'.repeat(count % 7)}`,
       paternalName: '',
@@ -974,7 +973,6 @@ describe('close relatives', () => {
       );
       const edit = {
         ...body([]),
-        uid: undefined,
         startsOn: undefined,
         relatives: undefined,
         firstName: 'Kamila',

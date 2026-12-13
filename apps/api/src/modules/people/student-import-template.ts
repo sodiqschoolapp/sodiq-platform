@@ -48,9 +48,8 @@ function listsOf(language: Language): Partial<Record<StudentImportColumn, string
   };
 }
 
-/** Columns kept as text, so Excel does not turn a UID, a number or a phone into a number. */
+/** Columns kept as text, so Excel does not turn a number or a phone into a number. */
 const TEXT_COLUMNS: ReadonlySet<StudentImportColumn> = new Set([
-  'uid',
   'documentNumber',
   'jshshir',
   'phone',

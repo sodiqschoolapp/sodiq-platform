@@ -55,7 +55,6 @@ export function studentRow(className: string | null, overrides: TemplateRow = {}
   count += 1;
   const n = String(count).padStart(3, '0');
   return {
-    uid: `IMP-${n}`,
     lastName: `Toshmatov${lettersOf(count)}`,
     firstName: 'Sardor',
     paternalName: 'Akmalovich',

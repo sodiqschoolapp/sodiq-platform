@@ -1,3 +1,4 @@
+import { givenUid } from '../../testing/uids.js';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Transactions, type Transaction } from '../../database/transactions.js';
@@ -160,9 +161,9 @@ describe('groups for one sex in the database', () => {
         kept_id: kept,
         merged_id: merged,
         merged_branch_id: of(merged).branch_id,
-        kept_uid: of(kept).uid,
-        merged_uid: of(merged).uid,
-        merged_uids: [of(merged).uid],
+        kept_uid: givenUid(of(kept).uid),
+        merged_uid: givenUid(of(merged).uid),
+        merged_uids: [givenUid(of(merged).uid)],
         merged_record: JSON.stringify({ id: merged }),
         left_rows: JSON.stringify({}),
         reason: 'Created twice by mistake',

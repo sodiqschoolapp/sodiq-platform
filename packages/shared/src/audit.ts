@@ -170,6 +170,7 @@ export const AUDIT_ACTION_GROUPS = {
     'student_import.confirm',
     'student.edit',
     'student.uid_corrected',
+    'student.uid_given',
     'student.photo',
     'student.leave',
     'student.leave_cancelled',

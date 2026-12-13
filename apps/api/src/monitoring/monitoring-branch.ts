@@ -12,13 +12,13 @@ import type { MonitoringApi } from './monitoring-api.js';
  *
  * One lesson at 06:30 on each of the seven days, in a year whose four quarters touch, so a held
  * lesson of today exists from 07:00 every day (plan decision 3; `edge/system-behaviour`: "every 5
- * minutes from 07:00"). Every record is invented: the UIDs are `MON0001` to `MON0003`, a form no
- * real UID of the school takes, and the teacher's phone is of no operator.
+ * minutes from 07:00"). Every record is invented, and the teacher's phone is of no operator. The
+ * students have no contract, so they never take a number of the school's UID sets (task 11.10:
+ * the system gives a UID once the class and the contract are there) and show "—".
  */
 
 export const MONITORING_BRANCH_NAME = 'Monitoring';
 export const MONITORING_CLASS_NAME = 'M-1';
-export const MONITORING_UIDS = ['MON0001', 'MON0002', 'MON0003'] as const;
 const STUDENTS = [
   { firstName: 'Sinov', lastName: 'Birinchi', sex: 'male' },
   { firstName: 'Sinov', lastName: 'Ikkinchi', sex: 'female' },
@@ -117,19 +117,6 @@ export async function monitoringPrecheck(
     if (subject.group_subject) {
       throw new MonitoringBranchRefused(
         `"${subjectName}" is taught in groups; choose a subject of whole classes.`,
-      );
-    }
-    const keys = MONITORING_UIDS.map((uid) => sql<string>`student_uid_key(${uid})`);
-    const taken = await sql<{ n: number }>`
-      select count(*)::int as n from (
-        select uid_key from students where uid_key in (${sql.join(keys)})
-        union all
-        select uid_key from student_uids where uid_key in (${sql.join(keys)})
-      ) found
-    `.execute(transaction);
-    if ((taken.rows[0]?.n ?? 0) > 0) {
-      throw new MonitoringBranchRefused(
-        `A student of the school already has one of the UIDs ${MONITORING_UIDS.join(', ')}. Nothing was written.`,
       );
     }
     return {
@@ -305,7 +292,6 @@ export async function buildMonitoringBranch(
     await api.post(
       '/api/people/students',
       {
-        uid: MONITORING_UIDS[index],
         firstName: student.firstName,
         lastName: student.lastName,
         paternalName: '',
@@ -324,7 +310,8 @@ export async function buildMonitoringBranch(
         diagnosticScore: null,
         scholarship: { type: 'none', coverage: null, amount: null },
         consentSignedOn: null,
-        contract: { number: `MONITORING-${String(index + 1)}`, signedOn: input.yearStart },
+        // No contract: a UID would take a number of the school's sets (task 11.10).
+        contract: null,
         classId: schoolClass.id,
         // A student needs a relative (`04`); invented, with a phone of no operator.
         relatives: [

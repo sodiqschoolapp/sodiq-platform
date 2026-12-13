@@ -43,7 +43,6 @@ describe('leaving, return and delete of a student', () => {
   function body(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     count += 1;
     return {
-      uid: String(2607200 + count),
       firstName: 'Shahzoda',
       lastName: `Murodova${'a'.repeat(count % 7)}`,
       paternalName: null,

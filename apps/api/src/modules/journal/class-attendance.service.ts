@@ -282,7 +282,7 @@ interface DayRow {
   readonly firstName: string;
   readonly lastName: string;
   readonly paternalName: string | null;
-  readonly uid: string;
+  readonly uid: string | null;
   readonly cells: ClassAttendanceCell[];
   readonly day: AttendanceFigure;
   readonly covers: number[];

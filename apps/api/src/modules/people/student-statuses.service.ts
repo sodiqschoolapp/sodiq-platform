@@ -22,6 +22,7 @@ import { studentCellCount } from '../journal/cells.js';
 import { decide } from '../access/permission-check.js';
 import type { Access } from '../access/permission.guard.js';
 import { Audit } from '../audit/audit.service.js';
+import { UidGiving } from './uid-giving.js';
 import {
   applyMembershipPlan,
   classesInService,
@@ -250,6 +251,7 @@ export class StudentStatuses {
     private readonly audit: Audit,
     private readonly students: Students,
     private readonly relatives: RelativeWrites,
+    private readonly uids: UidGiving,
   ) {}
 
   /** Leaving the school: the last day and a reason; scheduled when the last day is today or later. */
@@ -908,6 +910,10 @@ export class StudentStatuses {
           reason: change.reason ?? undefined,
           requestId,
         });
+        // Task 11.10 (plan decisions 4 and 5): a change that leaves the student active (a
+        // return, a restore, the cancel or the undo of a leaving) gives the UID when the class
+        // and the contract are there; the student is locked above, before any set.
+        await this.uids.give(transaction, access, [id], requestId);
         const detail = await this.students.readDetail(transaction, access, id);
         if (also !== undefined) {
           return { ...detail, groupsPlaced: also.groupsPlaced };

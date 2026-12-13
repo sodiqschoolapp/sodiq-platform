@@ -1,3 +1,4 @@
+import { withUid } from '../../testing/uids.js';
 import { randomUUID } from 'node:crypto';
 import {
   exemptionCreatedSchema,
@@ -53,7 +54,6 @@ describe('the merge of two student records', () => {
   ): Record<string, unknown> {
     count += 1;
     return {
-      uid: String(2609500 + count),
       firstName: 'Nodira',
       lastName: `Saidova${'s'.repeat(count % 9)}${String.fromCharCode(97 + (count % 26))}`,
       paternalName: null,
@@ -91,7 +91,7 @@ describe('the merge of two student records', () => {
       fields?: Record<string, unknown>;
       classId?: string;
     } = {},
-  ): Promise<StudentDetail> {
+  ): Promise<StudentDetail & { uid: string }> {
     const branch = input.branch ?? t.north;
     const year = branch === t.north ? northYear : southYear;
     const own = input.classId ?? (await classes.schoolClass(branch, year, { grade: 7 }));
@@ -102,13 +102,16 @@ describe('the merge of two student records', () => {
     );
     expect(response.status, JSON.stringify(response.body)).toBe(201);
     t.clock.advance(1000);
-    return studentDetailSchema.parse(response.body);
+    return withUid(studentDetailSchema.parse(response.body));
   }
 
-  const fresh = async (id: string, branch = t.north): Promise<StudentDetail> => {
+  const fresh = async (
+    id: string,
+    branch = t.north,
+  ): Promise<StudentDetail & { uid: string }> => {
     const response = await t.get(`/api/people/students/${id}`, branch);
     expect(response.status, JSON.stringify(response.body)).toBe(200);
-    return studentDetailSchema.parse(response.body);
+    return withUid(studentDetailSchema.parse(response.body));
   };
 
   /** A leaving by the Super Admin, the last day given. */
@@ -1762,7 +1765,7 @@ describe('the merge of two student records', () => {
       });
       expect(response.status, JSON.stringify(response.body)).toBe(201);
       t.clock.advance(1000);
-      const other = studentDetailSchema.parse(response.body);
+      const other = withUid(studentDetailSchema.parse(response.body));
       // The kept record started later and keeps the 7th grade; the other
       // record's 8th grade class row is cut at its first day and stays in
       // the past, so this pair merges.
@@ -1778,7 +1781,7 @@ describe('the merge of two student records', () => {
       });
       expect(eighthPupil.status, JSON.stringify(eighthPupil.body)).toBe(201);
       t.clock.advance(1000);
-      const record = studentDetailSchema.parse(eighthPupil.body);
+      const record = withUid(studentDetailSchema.parse(eighthPupil.body));
       const refused = await previewOf(future.id, record.uid);
       const before = await rowsOf();
       refusedWith(

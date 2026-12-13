@@ -1,3 +1,4 @@
+import { givenUid } from '../../testing/uids.js';
 import {
   apiErrorSchema,
   auditPageSchema,
@@ -39,7 +40,6 @@ describe('student records', () => {
   function body(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     count += 1;
     return {
-      uid: String(2607000 + count),
       firstName: 'Oʻtkir',
       lastName: `Saidov${'a'.repeat(count % 7)}`,
       paternalName: 'Anvarovich',
@@ -100,14 +100,30 @@ describe('student records', () => {
     };
   };
 
+  /** The UID correction of a student by the Super Admin (`edge`, the UID rows). */
+  const correct = (id: string, uid: string, branch = '', reason = 'Typed wrongly at enrolment.') =>
+    t.put(`/api/people/students/${id}/uid`, branch || t.north, { uid, reason });
+
+  /**
+   * A new student in a class of the grade with a contract: the system gives its UID (task
+   * 11.10). With `uid` among the overrides, that UID is then typed by a correction, the only
+   * way a UID is typed (`04`, UID sets).
+   */
   async function create(
     overrides: Record<string, unknown> = {},
     branch = '',
     cookie?: string,
   ): Promise<StudentDetail> {
-    const response = await t.postStudent(branch || t.north, body(overrides), cookie);
+    const { uid, ...rest } = overrides;
+    const response = await t.postStudent(branch || t.north, body(rest), cookie);
     expect(response.status, JSON.stringify(response.body)).toBe(201);
-    return studentDetailSchema.parse(response.body);
+    const created = studentDetailSchema.parse(response.body);
+    if (typeof uid !== 'string') {
+      return created;
+    }
+    const typed = await correct(created.id, uid, branch);
+    expect(typed.status, JSON.stringify(typed.body)).toBe(200);
+    return studentDetailSchema.parse(typed.body);
   }
 
   const detail = async (id: string, cookie = t.admin, branch = '') => {
@@ -200,13 +216,16 @@ describe('student records', () => {
   });
 
   describe('create', () => {
-    it('writes the record, its reserved UID, contract, first status and switched-off account', async () => {
+    it('writes the record, the UID given by the system, contract, first status and switched-off account', async () => {
       const input = body();
       const response = await t.postStudent(t.north, input, t.vicePrincipal);
       expect(response.status, JSON.stringify(response.body)).toBe(201);
       const student = studentDetailSchema.parse(response.body);
+      // Task 11.10: a class (the kit names one) and a contract with its number and date: the next
+      // number of the set of grade 7 (`04`, UID sets).
+      expect(student.uid).toMatch(/^2607[0-9]{3}$/);
       expect(student).toMatchObject({
-        uid: input.uid,
+        uidWaiting: null,
         firstName: 'Oʻtkir',
         grade: 7,
         startsOn: '2026-09-02',
@@ -223,12 +242,12 @@ describe('student records', () => {
         .execute();
       expect(uid).toEqual([
         {
-          uid: input.uid,
+          uid: student.uid,
           student_id: student.id,
           branch_id: t.north,
           held_from: MOMENT,
           released_at: null,
-          uid_key: input.uid,
+          uid_key: student.uid,
         },
       ]);
       const account = await t.database.migrator
@@ -249,7 +268,14 @@ describe('student records', () => {
         assignment_id: t.viceAssignment,
         request_id: response.headers['x-request-id'],
       });
-      expect((entry?.new_value as Record<string, unknown>).uid).toBe(input.uid);
+      expect((entry?.new_value as Record<string, unknown>).uid).toBeUndefined();
+      const [given] = await t.entries('student.uid_given', student.id);
+      expect(given).toMatchObject({
+        branch_id: t.north,
+        assignment_id: t.viceAssignment,
+        old_value: { uid: null },
+        new_value: { uid: student.uid, grade: 7 },
+      });
     });
 
     it('stores a student with only the required fields', async () => {
@@ -300,9 +326,19 @@ describe('student records', () => {
     });
   });
 
-  describe('a UID typed in any form (04, UID sets, Release 1; task 9.4c)', () => {
+  describe('a UID typed in a correction, in any form (04, UID sets; tasks 9.4c and 11.10)', () => {
     /** A UID with letters of its own: "SI" and a number no other test uses. */
     const letters = () => `SI${String(5600000 + count)}`;
+
+    it('takes no UID on the create: a typed one is refused with nothing written', async () => {
+      const before = await snapshot();
+      refusedWith(
+        await t.postStudent(t.north, body({ uid: letters() })),
+        400,
+        'validation_failed',
+      );
+      expect(await snapshot()).toEqual(before);
+    });
 
     it('saves "SI2607001"-like and "A15" UIDs as typed', async () => {
       const uid = letters();
@@ -313,20 +349,22 @@ describe('student records', () => {
         .selectFrom('student_uids')
         .select('uid')
         .where('student_id', '=', student.id)
+        .where('uid', '=', uid)
         .execute();
       expect(stored).toEqual([{ uid }]);
     });
 
     it('saves a UID without its spaces and invisible characters, never a 500 (decision 4)', async () => {
       const uid = letters();
-      const typed = ` ${uid.slice(0, 2)}\u00a0${uid.slice(2, 4)}\u0085${uid.slice(4)}\ufeff `;
+      const typed = ` ${uid.slice(0, 2)} ${uid.slice(2, 4)}\u0085${uid.slice(4)}﻿ `;
       expect((await create({ uid: typed })).uid).toBe(uid);
     });
 
     it('refuses an empty UID and one longer than 20 characters', async () => {
+      const student = await create();
       const before = await snapshot();
       for (const uid of ['', '  ', 'A'.repeat(21)]) {
-        refusedWith(await t.postStudent(t.north, body({ uid })), 400, 'validation_failed');
+        refusedWith(await correct(student.id, uid), 400, 'validation_failed');
       }
       expect(await snapshot()).toEqual(before);
       expect((await create({ uid: `B${String(count)}`.padEnd(20, 'Z') })).uid).toHaveLength(20);
@@ -335,9 +373,10 @@ describe('student records', () => {
     it('refuses "si 2607001" while "SI2607001" is held here, naming the holder', async () => {
       const uid = letters();
       const holder = await create({ uid });
+      const student = await create();
       const before = await snapshot();
       const typed = `${uid.slice(0, 2).toLowerCase()} ${uid.slice(2)}`;
-      const response = await t.postStudent(t.north, body({ uid: typed }));
+      const response = await correct(student.id, typed);
       refusedWith(response, 409, 'student_value_taken');
       expect(detailsOf(response)).toEqual([
         expect.objectContaining({ path: 'uid', code: 'already_exists', recordId: holder.id }),
@@ -346,10 +385,10 @@ describe('student records', () => {
     });
 
     it('refuses it in another case when another branch holds it, naming nobody', async () => {
-      const held = body({ uid: letters() });
-      expect((await t.postStudent(t.south, held)).status).toBe(201);
+      const held = await create({ uid: letters() }, t.south);
+      const student = await create();
       const before = await snapshot();
-      const response = await t.postStudent(t.north, body({ uid: String(held.uid).toLowerCase() }));
+      const response = await correct(student.id, givenUid(held.uid).toLowerCase());
       refusedWith(response, 409, 'student_value_taken');
       expect(detailsOf(response)).toEqual([
         { path: 'uid', code: 'held_elsewhere', message: 'A student of another branch holds it.' },
@@ -368,7 +407,8 @@ describe('student records', () => {
       });
       expect(left.status, JSON.stringify(left.body)).toBe(200);
       expect((await detail(holder.id)).status).toBe('inactive');
-      const response = await t.postStudent(t.north, body({ uid: uid.toLowerCase() }));
+      const student = await create();
+      const response = await correct(student.id, uid.toLowerCase());
       refusedWith(response, 409, 'student_value_taken');
       expect(detailsOf(response)[0]).toMatchObject({
         path: 'uid',
@@ -380,26 +420,19 @@ describe('student records', () => {
     it('refuses it in another case when it was corrected away', async () => {
       const uid = letters();
       const holder = await create({ uid });
-      const corrected = await t.put(`/api/people/students/${holder.id}/uid`, t.north, {
-        uid: letters(),
-        reason: 'Typed wrongly at enrolment.',
-      });
-      expect(corrected.status, JSON.stringify(corrected.body)).toBe(200);
-      const response = await t.postStudent(t.south, body({ uid: ` ${uid.toLowerCase()}` }));
+      expect((await correct(holder.id, letters())).status).toBe(200);
+      const student = await create({}, t.south);
+      const response = await correct(student.id, ` ${uid.toLowerCase()}`, t.south);
       refusedWith(response, 409, 'student_value_taken');
       expect(detailsOf(response)[0]).toMatchObject({ path: 'uid', code: 'held_elsewhere' });
     });
 
-    it('saves a UID outside the set of the grade at once: no route warns of a set', async () => {
-      // Grade 7 of 2026–2027 was the set 2607; the warning is gone
-      // (docs/spec-changes.md, 26 October 2026).
+    it('takes a UID outside the set of the grade: no route warns of a set', async () => {
+      // Docs/spec-changes.md, 26 October 2026: the set warning is gone; a correction is typed
+      // in any form (04, UID sets, Correction).
       const student = await create({ uid: '2606901', grade: 7 });
       expect(student.uid).toBe('2606901');
-      const corrected = await t.put(`/api/people/students/${student.id}/uid`, t.north, {
-        uid: '2308901',
-        reason: 'Typed wrongly at enrolment.',
-      });
-      expect(corrected.status, JSON.stringify(corrected.body)).toBe(200);
+      expect((await correct(student.id, '2308901')).status).toBe(200);
       // Its confirmation is no longer a field: the strict schema refuses it.
       refusedWith(
         await t.postStudent(t.north, { ...body(), confirmUidSet: true }),
@@ -429,8 +462,9 @@ describe('student records', () => {
   describe('values taken across the school', () => {
     it('refuses a UID of this branch and names its holder', async () => {
       const holder = await create();
+      const student = await create();
       const before = await snapshot();
-      const response = await t.postStudent(t.north, body({ uid: holder.uid }));
+      const response = await correct(student.id, givenUid(holder.uid));
       refusedWith(response, 409, 'student_value_taken');
       expect(detailsOf(response)).toEqual([
         expect.objectContaining({ path: 'uid', code: 'already_exists', recordId: holder.id }),
@@ -439,7 +473,6 @@ describe('student records', () => {
     });
 
     it.each([
-      ['uid', (holder: Record<string, unknown>) => ({ uid: holder.uid })],
       ['jshshir', (holder: Record<string, unknown>) => ({ jshshir: holder.jshshir })],
       [
         'documentNumber',
@@ -498,7 +531,10 @@ describe('student records', () => {
       return { release, done };
     }
 
-    /** The writes of a create of the service, with the values given. */
+    /**
+     * The writes of a student that holds a UID (one who held it before the platform, or a
+     * correction), with the values given.
+     */
     async function writeStudent(
       transaction: Transaction,
       branch: string,
@@ -544,36 +580,28 @@ describe('student records', () => {
       await linkRelative(transaction, id, branch, MOMENT);
     }
 
-    it.each([
-      ['uid', 'south'],
-      ['jshshir', 'south'],
-    ] as const)(
-      'answers 409 to the save that waited for another with the same %s',
-      async (path, other) => {
-        // Task 9.4c: the two saves of one UID spell it differently.
-        const input = body(path === 'uid' ? { uid: `SI${String(5700000 + count)}` } : {});
-        const branch = other === 'south' ? t.south : t.north;
-        const held = await holdOpen(branch, (transaction) =>
-          writeStudent(transaction, branch, {
-            uid: path === 'uid' ? String(input.uid).toLowerCase() : String(2600000 + count + 500),
-            ...(path === 'jshshir' ? { jshshir: String(input.jshshir) } : {}),
-          }),
-        );
-        const save = t.postStudent(t.north, input).then((response) => response);
-        await expect.poll(waitingForALock, { timeout: 20_000, interval: 50 }).toBe(1);
-        held.release();
-        await held.done;
-        const response = await save;
-        refusedWith(response, 409, 'student_value_taken');
-        expect(detailsOf(response)[0]?.path).toBe(path);
-      },
-    );
+    it('answers 409 to the save that waited for another with the same jshshir', async () => {
+      const input = body();
+      const held = await holdOpen(t.south, (transaction) =>
+        writeStudent(transaction, t.south, {
+          uid: String(2600000 + count + 500),
+          jshshir: String(input.jshshir),
+        }),
+      );
+      const save = t.postStudent(t.north, input).then((response) => response);
+      await expect.poll(waitingForALock, { timeout: 20_000, interval: 50 }).toBe(1);
+      held.release();
+      await held.done;
+      const response = await save;
+      refusedWith(response, 409, 'student_value_taken');
+      expect(detailsOf(response)[0]?.path).toBe('jshshir');
+    });
 
-    it('answers 409 to a create that waited for a UID correction to the same UID', async () => {
-      const other = studentDetailSchema.parse((await t.postStudent(t.south, body())).body);
-      // Task 9.4c: the correction and the create spell the UID differently.
-      const input = body({ uid: `SI${String(5800000 + count)}` });
-      const uid = String(input.uid).toLowerCase();
+    it('answers 409 to a UID correction that waited for another correction to the same UID', async () => {
+      const other = await create({}, t.south);
+      const student = await create();
+      // Task 9.4c: the two corrections spell the UID differently.
+      const uid = `si${String(5800000 + count)}`;
       // What the correction does, in its order: the current UID, then its reservation.
       const held = await holdOpen(t.south, async (transaction) => {
         await transaction.updateTable('students').set({ uid }).where('id', '=', other.id).execute();
@@ -582,28 +610,24 @@ describe('student records', () => {
           .values({ uid, student_id: other.id, branch_id: t.south, held_from: MOMENT })
           .execute();
       });
-      const save = t.postStudent(t.north, input).then((response) => response);
+      const correction = correct(student.id, uid.toUpperCase()).then((response) => response);
       await expect.poll(waitingForALock, { timeout: 20_000, interval: 50 }).toBe(1);
       held.release();
       await held.done;
-      const response = await save;
+      const response = await correction;
       refusedWith(response, 409, 'student_value_taken');
       expect(detailsOf(response)[0]).toMatchObject({ path: 'uid', code: 'held_elsewhere' });
+      expect((await detail(student.id)).uid).toBe(student.uid);
     });
 
-    it('answers 409 to a UID correction that waited for a create of the same UID', async () => {
+    it('answers 409 to a UID correction that waited for a save of the same UID', async () => {
       const student = await create();
-      // Task 9.4c: the create and the correction spell the UID differently.
+      // Task 9.4c: the save and the correction spell the UID differently.
       const uid = `si${String(5900000 + count)}`;
       const held = await holdOpen(t.south, (transaction) =>
         writeStudent(transaction, t.south, { uid }),
       );
-      const correction = t
-        .put(`/api/people/students/${student.id}/uid`, t.north, {
-          uid: uid.toUpperCase(),
-          reason: 'Typed wrongly at enrolment.',
-        })
-        .then((response) => response);
+      const correction = correct(student.id, uid.toUpperCase()).then((response) => response);
       await expect.poll(waitingForALock, { timeout: 20_000, interval: 50 }).toBe(1);
       held.release();
       await held.done;
@@ -1419,7 +1443,8 @@ describe('student records', () => {
         reason: 'Typed wrongly at enrolment.',
         assignment_id: t.viceAssignment,
       });
-      const taken = await t.postStudent(t.south, body({ uid: student.uid }));
+      const southern = await create({}, t.south);
+      const taken = await correct(southern.id, givenUid(student.uid), t.south);
       refusedWith(taken, 409, 'student_value_taken');
       // The old UID is the student's for good; it can be taken back.
       const back = await t.put(`/api/people/students/${student.id}/uid`, t.north, {
@@ -1433,39 +1458,42 @@ describe('student records', () => {
     it('wants a reason and refuses a UID held here or elsewhere, in any spelling', async () => {
       const student = await create();
       const holder = await create();
-      const elsewhere = body();
-      expect((await t.postStudent(t.south, elsewhere)).status).toBe(201);
+      const elsewhere = await create({}, t.south);
       const before = await snapshot();
-      const correct = (uid: string, reason = 'Typo.') =>
+      const correctThis = (uid: string, reason = 'Typo.') =>
         t.put(`/api/people/students/${student.id}/uid`, t.north, { uid, reason });
-      refusedWith(await correct('2607993', ''), 400, 'validation_failed');
-      refusedWith(await correct('A'.repeat(21)), 400, 'validation_failed');
-      const here = await correct(holder.uid);
+      refusedWith(await correctThis('2607993', ''), 400, 'validation_failed');
+      refusedWith(await correctThis('A'.repeat(21)), 400, 'validation_failed');
+      const here = await correctThis(givenUid(holder.uid));
       refusedWith(here, 409, 'student_value_taken');
       expect(detailsOf(here)[0]).toMatchObject({ path: 'uid', recordId: holder.id });
-      const there = await correct(String(elsewhere.uid));
+      const there = await correctThis(givenUid(elsewhere.uid));
       refusedWith(there, 409, 'student_value_taken');
       expect(detailsOf(there)[0]).toMatchObject({ path: 'uid', code: 'held_elsewhere' });
       expect(await snapshot()).toEqual(before);
-      expect((await correct('2606994', 'Repeated grade 6.')).status).toBe(200);
+      expect((await correctThis('2606994', 'Repeated grade 6.')).status).toBe(200);
     });
 
     it('corrects the case of a UID, keeps the first spelling reserved and logs both (decision 3)', async () => {
       const uid = `si${String(6000000 + count)}`;
+      // The UID typed by a first correction (task 11.10: no UID is typed at the create).
       const student = await create({ uid });
-      const correct = (typed: string) =>
+      const correctThis = (typed: string) =>
         t.put(`/api/people/students/${student.id}/uid`, t.north, {
           uid: typed,
           reason: 'Typed in small letters.',
         });
+      const earlier = (await t.entries('student.uid_corrected', student.id)).length;
       // The same spelling once spaces are removed: nothing changes.
-      const same = await correct(`${uid.slice(0, 2)} ${uid.slice(2)}`);
+      const same = await correctThis(`${uid.slice(0, 2)} ${uid.slice(2)}`);
       expect(same.status, JSON.stringify(same.body)).toBe(200);
-      expect(await t.entries('student.uid_corrected', student.id)).toEqual([]);
-      const response = await correct(uid.toUpperCase());
+      expect(await t.entries('student.uid_corrected', student.id)).toHaveLength(earlier);
+      const response = await correctThis(uid.toUpperCase());
       expect(response.status, JSON.stringify(response.body)).toBe(200);
       expect(studentDetailSchema.parse(response.body).uid).toBe(uid.toUpperCase());
-      const [entry] = await t.entries('student.uid_corrected', student.id);
+      const entry = (await t.entries('student.uid_corrected', student.id)).find(
+        (one) => (one.new_value as { uid?: string }).uid === uid.toUpperCase(),
+      );
       expect(entry).toMatchObject({
         old_value: { uid },
         new_value: { uid: uid.toUpperCase() },
@@ -1475,10 +1503,12 @@ describe('student records', () => {
         .selectFrom('student_uids')
         .select('uid')
         .where('student_id', '=', student.id)
+        .where('uid_key', '=', uid.toUpperCase())
         .execute();
       expect(reserved).toEqual([{ uid }]);
       // Still the student's in every spelling.
-      const taken = await t.postStudent(t.north, body({ uid: `Si${uid.slice(2)}` }));
+      const other = await create();
+      const taken = await correct(other.id, `Si${uid.slice(2)}`);
       refusedWith(taken, 409, 'student_value_taken');
       expect(detailsOf(taken)[0]).toMatchObject({ path: 'uid', recordId: student.id });
     });

@@ -1,3 +1,4 @@
+import { givenUid } from '../../testing/uids.js';
 import {
   BRANCH_HEADER,
   studentDetailSchema,
@@ -448,7 +449,7 @@ describe('who sees what: the students a Teacher teaches', () => {
         .where('id', 'in', [...ids])
         .execute()
     )
-      .map((row) => row.uid)
+      .map((row) => givenUid(row.uid))
       .sort();
 
   // Task 11.48, review corrections 2 and 4: a Tutor who also teaches exports own class only,

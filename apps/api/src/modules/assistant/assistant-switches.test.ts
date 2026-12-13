@@ -350,7 +350,6 @@ describe('the Super Admin’s switches of the assistant’s actions', () => {
       name: 'Oxford P',
     });
     const body = {
-      uid: '2607111',
       firstName: 'Nodira',
       lastName: 'Previewova',
       paternalName: '',

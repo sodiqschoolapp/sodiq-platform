@@ -42,13 +42,13 @@ test('an Academic Vice Principal imports students from the template', async ({ p
   await expect(page.getByText('2 rows, 0 with problems.')).toBeVisible();
   const rows = page.locator('tbody tr');
   await expect(rows).toHaveCount(2);
-  await expect(rows.filter({ hasText: 'IMPORT-E2E-1' })).toContainText(texts.rowClean);
+  await expect(rows.filter({ hasText: 'Laylo' })).toContainText(texts.rowClean);
   await page.getByRole('button', { name: 'Save all 2 students', exact: true }).click();
   await expect(page.getByText('2 students saved.')).toBeVisible();
 
   await page.getByRole('link', { name: texts.toList, exact: true }).click();
   await expect(heading(page, en.people.students.title)).toBeVisible();
   const list = page.locator('tbody tr');
-  await expect(list.filter({ hasText: 'IMPORT-E2E-1' })).toContainText('7 Seeded');
-  await expect(list.filter({ hasText: 'IMPORT-E2E-2' })).toContainText('7 Seeded');
+  await expect(list.filter({ hasText: 'Laylo' })).toContainText('7 Seeded');
+  await expect(list.filter({ hasText: 'Jahongir' })).toContainText('7 Seeded');
 });

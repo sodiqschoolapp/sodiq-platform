@@ -74,7 +74,6 @@ export function familyKit(t: DayTemplatesKit, base: number): FamilyKit {
       const response = await t.postStudent(
         branch,
         {
-          uid: String(base + 1000000 + count),
           firstName: values.firstName ?? 'Kamola',
           lastName: `Ergasheva${'a'.repeat(count % 7)}`,
           paternalName: '',

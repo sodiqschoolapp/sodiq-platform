@@ -51,7 +51,6 @@ describe('the class of a return and of a graduate restore', () => {
   function body(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     count += 1;
     return {
-      uid: String(2608300 + count),
       firstName: 'Dilnoza',
       lastName: `Karimova${'d'.repeat(count % 9)}${String.fromCharCode(97 + (count % 26))}`,
       paternalName: null,

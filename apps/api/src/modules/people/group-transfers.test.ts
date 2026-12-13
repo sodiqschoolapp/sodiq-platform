@@ -64,7 +64,6 @@ describe('group transfers and the History tab', () => {
   async function pupil(classId: string): Promise<StudentDetail> {
     count += 1;
     const response = await post('/api/people/students', {
-      uid: String(2607300 + count),
       firstName: 'Nodira',
       lastName: `Saidova${'e'.repeat(count % 9)}${String.fromCharCode(97 + (count % 26))}`,
       paternalName: null,

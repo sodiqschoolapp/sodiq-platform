@@ -35,7 +35,6 @@ describe('the group answers of the class paths and of an exemption change', () =
   function body(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     count += 1;
     return {
-      uid: String(2607950 + count),
       firstName: 'Shahzoda',
       lastName: `Ergasheva${'d'.repeat(count % 9)}${String.fromCharCode(97 + (count % 26))}`,
       paternalName: null,

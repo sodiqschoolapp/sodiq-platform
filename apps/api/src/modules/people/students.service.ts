@@ -44,6 +44,7 @@ import {
 import { decide } from '../access/permission-check.js';
 import type { Access } from '../access/permission.guard.js';
 import { Audit } from '../audit/audit.service.js';
+import { UidGiving } from './uid-giving.js';
 import {
   CLASS_GROUP_REFUSALS,
   coverClassRows,
@@ -120,7 +121,7 @@ export class TakenValue extends Error {
 
 export interface StudentRow {
   id: string;
-  uid: string;
+  uid: string | null;
   first_name: string;
   last_name: string;
   paternal_name: string | null;
@@ -322,6 +323,7 @@ export class Students {
     private readonly transactions: Transactions,
     private readonly audit: Audit,
     private readonly relatives: RelativeWrites,
+    private readonly uids: UidGiving,
   ) {}
 
   /** Today in the time zone of the branch, at the moment of the transaction. */
@@ -536,8 +538,8 @@ export class Students {
 
   /**
    * A new student of the branch of the request (answer 17: the grade they
-   * join and a start date). The UID is reserved in `student_uids` in the same
-   * transaction (decision 7); the first contract, the first status row
+   * join and a start date). No UID is typed: the system gives one in the same transaction once
+   * the student has a class and a contract with its number and date (task 11.10); the first contract, the first status row
    * (`active` from the start date) and the switched-off student account
    * (decision 9) are written with it, and its relatives, new or found by
    * phone, if any (`04`, Relatives are optional; owner, 7 November 2026).
@@ -577,6 +579,11 @@ export class Students {
      * the only groups taken, never the smallest one. The hand create passes none.
      */
     chosenGroups?: ReadonlyMap<string, string>,
+    /**
+     * Task 11.10: the import gives the UIDs itself once every row is saved, in order of contract
+     * date, then of the file (`04`, Excel import); the hand create gives it here.
+     */
+    giveUid = true,
   ): Promise<string> {
     const branchId = branchOf(access);
     // Task 3.1b, decision 2: a student who starts today or earlier
@@ -605,30 +612,18 @@ export class Students {
       throw new Error('No id for the new student.');
     }
     await this.inserting(
-      { uid: input.uid, jshshir: input.jshshir, documentNumber: input.documentNumber },
+      { jshshir: input.jshshir, documentNumber: input.documentNumber },
       () =>
         transaction
           .insertInto('students')
           .values({
             id,
             branch_id: branchId,
-            uid: input.uid,
             starts_on: input.startsOn,
             created_by: access.accountId,
             ...columnsOf(input),
           })
           .execute(),
-    );
-    await this.inserting({ uid: input.uid }, () =>
-      transaction
-        .insertInto('student_uids')
-        .values({
-          uid: input.uid,
-          student_id: id,
-          branch_id: branchId,
-          held_from: moment,
-        })
-        .execute(),
     );
     // A student without a contract still has its row, with no number and no
     // date (0182): the edit corrects the newest row in place.
@@ -748,6 +743,9 @@ export class Students {
         requestId,
       );
     }
+    if (giveUid) {
+      await this.uids.give(transaction, access, [id], requestId);
+    }
     return id;
   }
 
@@ -817,6 +815,8 @@ export class Students {
                 .where('id', '=', contract.id)
                 .execute();
             }
+            // Task 11.10: a contract completed by this save gives the UID in it (`04`, UID sets).
+            await this.uids.give(transaction, access, [id], requestId);
             await this.audit.record(transaction, {
               branchId,
               actorId: access.accountId,
@@ -856,6 +856,18 @@ export class Students {
         // Exact: "si2607001" corrected to "SI2607001" is a correction.
         if (row.uid === input.uid) {
           return this.readDetail(transaction, access, id);
+        }
+        // Task 11.10: a UID is typed for a student who has none only when the set is full (`04`,
+        // The table: "the Academic Vice Principal types one by hand as a correction"); one who
+        // waits for a contract or a class gets it from the system (plan decision 10).
+        if (row.uid === null && (await this.uids.waitingOf(transaction, id)) !== 'set_full') {
+          throw new ApiException('uid_not_given', 422, undefined, [
+            {
+              path: 'uid',
+              code: 'uid_not_given',
+              message: 'The system gives this student a UID; it is corrected once given.',
+            },
+          ]);
         }
         // The current UID first, then its reservation: the order of the create,
         // so that a correction and a create of one UID meet first on
@@ -1171,6 +1183,8 @@ export class Students {
     return {
       id: row.id,
       uid: row.uid,
+      // Task 11.10: what the record waits for, to the readers of the contract (Financial) only.
+      uidWaiting: financial ? await this.uids.waitingOf(transaction, id) : null,
       mergedUids: basicOnly ? [] : await this.mergedUidsOf(transaction, id),
       firstName: row.first_name,
       lastName: row.last_name,

@@ -100,7 +100,6 @@ describe('the personal-data groups switched off, through every read of the Super
       .post('/api/people/students', scene.admin)
       .set(BRANCH_HEADER, north)
       .send({
-        uid: '2607999',
         firstName: 'Kamola',
         lastName: 'Sentinelova',
         paternalName: '',

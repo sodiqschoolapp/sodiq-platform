@@ -230,7 +230,6 @@ describe('every export is logged', () => {
         studentDetailSchema.parse(
           created(
             await t.postStudent(t.north, {
-              uid: '2607901',
               firstName: 'Shoira',
               lastName: 'Komilova',
               paternalName: null,

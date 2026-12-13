@@ -50,7 +50,6 @@ export const STUDENT_IMPORT_GROUP_COLUMNS: readonly StudentImportGroupColumn[] =
  * these keys (hidden): the mark of the system's template (plan decision 8).
  */
 export const STUDENT_IMPORT_COLUMNS = [
-  'uid',
   'lastName',
   'firstName',
   'paternalName',
@@ -271,7 +270,6 @@ export const studentImportHolderSchema = z.object({
 
 export const studentImportPreviewRowSchema = z.object({
   rowNumber: z.int(),
-  uid: z.string().nullable(),
   lastName: z.string().nullable(),
   firstName: z.string().nullable(),
   /** The class as read, "7 Oxford"; `null` without one. */

@@ -1,3 +1,4 @@
+import { givenUid } from '../../testing/uids.js';
 import { ROSTER_REPORT_MESSAGE_MAX } from '@sodiq/shared';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -332,9 +333,9 @@ describe('roster reports in the database', () => {
             kept_id: other,
             merged_id: at.student,
             merged_branch_id: north,
-            kept_uid: await uidOf(other),
-            merged_uid: await uidOf(at.student),
-            merged_uids: [await uidOf(at.student)],
+            kept_uid: givenUid(await uidOf(other)),
+            merged_uid: givenUid(await uidOf(at.student)),
+            merged_uids: [givenUid(await uidOf(at.student))],
             merged_record: JSON.stringify({ id: at.student }),
             left_rows: '{}',
             reason: 'Created twice by mistake',

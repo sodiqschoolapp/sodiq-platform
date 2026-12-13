@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { NotificationsModule } from '../notifications/notifications.module.js';
+import { UidGivingModule } from '../people/uid-giving.module.js';
 import { ClassMembers } from './class-members.service.js';
 import { ClassTutors } from './class-tutors.service.js';
 import { ClassesController } from './classes.controller.js';
@@ -19,7 +20,7 @@ import { TutorContactsReader } from './tutor-contacts.service.js';
  * Tutor and their phone for the teachers of a class (task 11.47).
  */
 @Module({
-  imports: [NotificationsModule],
+  imports: [NotificationsModule, UidGivingModule],
   controllers: [
     TutorContactsController,
     ClassesController,

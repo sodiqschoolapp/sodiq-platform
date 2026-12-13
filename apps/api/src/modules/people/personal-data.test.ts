@@ -82,7 +82,6 @@ describe('the personal data report', () => {
   async function student(branch: string, consent: string | null = '2026-08-25'): Promise<string> {
     count += 1;
     const response = await t.postStudent(branch, {
-      uid: String(2607700 + count),
       firstName: 'Gulnoza',
       lastName: `Ismoilova${'a'.repeat(count % 7)}`,
       paternalName: 'Anvarovna',
