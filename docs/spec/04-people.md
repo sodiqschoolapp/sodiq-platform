@@ -9,10 +9,10 @@ Every student and staff member has one profile that keeps its full history. Reco
 
 | Block | Fields |
 | --- | --- |
-| System | UID: the student's number in the school's unified UID system (for example 2607001; the main file writes it as SI2607001). See UID sets below. In Release 1 it is typed by hand when the student is created, in any form; the system checks only that it is filled and not already used. From Release 2 the system takes the next free number of the grade's set. Shown on the profile and in every list. |
+| System | UID: the student's number in the school's unified UID system (for example 2607001; the main file writes it as SI2607001). See UID sets below. The system gives it once the student has a class and a contract with its number and date; until then the student has no UID, and lists show "—". It is typed by hand only to correct one. Shown on the profile and in every list. |
 | Personal | Photo, name, surname, paternal name, sex, date of birth (optional), passport or ID with JSHSHIR or birth certificate number, phone, email, address (optional), region, previous school, diagnostic test score, school accommodation (a switch: whether the student stays in the school's accommodation; off, meaning no, by default, and turned on for a student who stays; owner, 12 December 2026). |
 | Close relatives (optional) | Full name, relationship (father, mother, grandfather, grandmother, uncle, aunt, brother, sister, guardian, other), main phone (optional), workplace, email. A relative is a separate record that can be linked to several students. One relative of the student is the responsible relative, who holds the family account; see Close relatives below. |
-| Contract | Optional: a contract number and a contract date. A contract entered has its date; its number may be left empty. Two students may have the same contract number. |
+| Contract | Optional: a contract number and a contract date. A contract entered has its date; its number may be left empty, but the UID is given only once both are entered (UID sets). Two students may have the same contract number. |
 | Academic | Class, groups, tutor and main classroom (both come from the class), transfer history. |
 | Payment | Scholarship type and amount; with no scholarship chosen, the type is None. Stipend history (filled from Release 2). |
 | Medical | Filled by the nurse module in Release 3. |
@@ -21,7 +21,7 @@ Every student and staff member has one profile that keeps its full history. Reco
 - Student list columns, in this order: checkbox, number, photo, UID, name and surname, class (grade and name, for example 7 Oxford), groups, tutor, status. A last column shows the current quarter's attendance percent and average.
 - Filters: grade, class, group, status, language, school accommodation. Search by name or UID. Phone numbers are not shown in the list.
 - Bulk actions on ticked rows: put into a class, put into a group, archive, export.
-- **Excel import.** Students are imported from the system's Excel template, downloaded from the student list, with its column headings in Uzbek, Russian and English. One row is one student: every typed field of the student record, the UID, the start date, the class (grade and name), the contract, the scholarship, and up to three close relatives (full name, relationship, main phone, workplace, email; the first is the main contact, the responsible relative). The date of birth, the scholarship (None when empty), the contract (a number needs its date) and the relatives may be left empty; the same contract number may stand on several rows. The Super Admin and the Academic Vice Principal import into their branch. The upload first shows a preview of every row with its problems. Nothing is saved until every row is clean; confirming checks everything again and saves all rows or none (Edge cases, students, classes and groups). Each student is placed in the class from the start date, and into the groups the row names: up to eight group columns, each holding a group name such as 7-M-1 (the subject is the group's). The row names one group for every split or group subject of the class that binds the student (Classes, groups and subjects, Group), a group of the year of the start date that takes students from that class and has a free seat from the start date; nothing is placed automatically. A missing, unknown, full or unsuitable group, or two groups of one subject, is a problem of the row (owner, 7 November 2026). An exempt student is placed like every other; the exemption is entered afterwards. A full exemption from a subject then lets the Academic Vice Principal or the Super Admin take the student out of its group (`07`, Exemptions). Students can still be entered by hand, with the bulk screens for placing them. Export to Excel is available from the start.
+- **Excel import.** Students are imported from the system's Excel template, downloaded from the student list, with its column headings in Uzbek, Russian and English. One row is one student: every typed field of the student record, the start date, the class (grade and name), the contract, the scholarship, and up to three close relatives (full name, relationship, main phone, workplace, email; the first is the main contact, the responsible relative). The date of birth, the scholarship (None when empty), the contract (a number needs its date) and the relatives may be left empty; the same contract number may stand on several rows. The Super Admin and the Academic Vice Principal import into their branch. The upload first shows a preview of every row with its problems. Nothing is saved until every row is clean; confirming checks everything again and saves all rows or none (Edge cases, students, classes and groups). Each row with a contract number and date gets its UID on confirming, as a student saved by hand, the rows taken in order of contract date and then of the file. Each student is placed in the class from the start date, and into the groups the row names: up to eight group columns, each holding a group name such as 7-M-1 (the subject is the group's). The row names one group for every split or group subject of the class that binds the student (Classes, groups and subjects, Group), a group of the year of the start date that takes students from that class and has a free seat from the start date; nothing is placed automatically. A missing, unknown, full or unsuitable group, or two groups of one subject, is a problem of the row (owner, 7 November 2026). An exempt student is placed like every other; the exemption is entered afterwards. A full exemption from a subject then lets the Academic Vice Principal or the Super Admin take the student out of its group (`07`, Exemptions). Students can still be entered by hand, with the bulk screens for placing them. Export to Excel is available from the start.
 - Profile tabs: Overview, Results, Attendance, Exemptions, Timetable, Relatives, Contract and scholarship, History, Comments.
 - **Comments tab and the Student comments page** (owner, 6 December 2026). The Comments tab of the profile lists what was written about the student in the branch, newest first: the comments of the journals (on an attendance mark, a score or a rating entry, and the notes to a student for a lesson; `07`, Entering data) and the notes on the student (below). A journal comment shows its text, "staff only", "visible to parents" or "for the tutor" (a comment for the tutor also "open", or who resolved it, when and the note; `07`, Entering data: Comments), what it is on (attendance, the work by its kind and number, the rating exam, a note for the lesson), the lesson's date, subject and class or group, who wrote it and when; a cleared comment is not listed. The page **Student comments** (Oʻquvchi izohlari) shows the same list: a class is chosen, its students are listed with the number of journal comments and notes of each and of the open comments for the tutor, and a student opens the list. Readers: the Super Admin, the Academic Vice Principal, the Principal and the Head Tutor read every student of the branch; the Tutor and the Class teacher read the students of own class, read only. No other role reads it.
 - **Notes on a student** (owner, 6 December 2026). A note is a comment on the student that is not tied to a lesson or a mark: a text of at most 1000 characters, "staff only" or "visible to parents". The Super Admin, the Academic Vice Principal, the Principal and the Head Tutor write notes on the students of their branch, from the Comments tab or the Student comments page. A note shows who wrote it and when, and "edited" after a change. Only its author edits it; the author, the Academic Vice Principal and the Super Admin archive it and restore it. An archived note is listed only to those who may restore it, and is never shown to parents. Every write is audited. A note visible to parents is shown in the portal (Grades) and sent in the digest (`10`).
@@ -29,27 +29,29 @@ Every student and staff member has one profile that keeps its full history. Reco
 
 ## UID sets
 
-The school has one UID system for all branches ("Yagona UID tizimi"). Each grade has a set for the academic year: four digits, followed by a number from 001 to 999.
+The school has one UID system for all branches ("Yagona UID tizimi"; the school's document "UID nomer berish", owner, 13 December 2026). Each grade has one set, fixed for good: a prefix and then a number from 001 to 999. The prefix is the year and the grade in which the school opened that grade's classes, and it does not change from year to year: a student who joins grade 4 in 2030 gets a 2604 number, as one who joined in 2026.
 
-| Grade in 2026–2027 | Set |
-| --- | --- |
-| 1 | 2601XXX |
-| 2 | 2602XXX |
-| 3 | 2603XXX |
-| 4 | 2604XXX |
-| 5 | 2605XXX |
-| 6 | 2606XXX |
-| 7 | 2607XXX |
-| 8 | 2507XXX |
-| 9 | 2407XXX |
-| 10 | 2307XXX |
-| 11 | 2308XXX |
+| Grade | Set | Last number given before the platform (December 2026) |
+| --- | --- | --- |
+| 0 | 26-XXX | 26-070 |
+| 1 | 2601XXX | 2601131 |
+| 2 | 2602XXX | 2602133 |
+| 3 | 2603XXX | 2603103 |
+| 4 | 2604XXX | 2604073 |
+| 5 | 2605XXX | 2605144 |
+| 6 | 2606XXX | 2606096 |
+| 7 | 2607XXX | 2607148 |
+| 8 | 2507XXX | 2507165 |
+| 9 | 2407XXX | 2407194 |
+| 10 | 2307XXX | 2307230 |
+| 11 | 2308XXX | 2308201 |
 
-- From Release 2, a new student receives a UID from the set of the grade they join.
-- A UID stays with the student for good. It does not change when the student moves up a grade, changes class or branch, or leaves and returns, and it is never given to another student.
-- A set belongs to the students who are in a grade together and moves up with them: the set 2607 will serve grade 8 in 2027–2028, and a new set is opened for the new grade 0 (a reading of the table, decided with Release 2).
-- **Release 1.** The UID is typed by hand, in any form: digits, letters or both, up to 20 characters. The system refuses an empty UID and one already used by any student, compared without spaces and ignoring upper and lower case. It does not check the grade's set.
-- **Release 2.** The Super Admin keeps the table of sets for each academic year. When a student is created, the system offers the lowest free number in the set of the student's grade and reserves it in the same step as the save. At year rollover the sets move up with their grades and a set for the new grade 0 is proposed for confirmation. When a set is full, the system says so and the UID is typed by hand.
+- **Given by the system.** A student gets a UID when the record holds both a class and a contract with its number and date, in the same save that completes them. The number is the next one of the set of the grade of the student's first class at the school: one after the last number the system gave in that set (the table's last number at the start), skipping a number another student holds. The system never gives a number twice, even one freed by a correction. There is one count per set for the whole school, so two students saved at the same moment, in any branches, never get the same number.
+- **Until then** the student has no UID. A UID once given stays when the contract is changed or removed.
+- **For good.** A UID stays with the student. It does not change when the student moves up a grade, changes class or branch, or leaves and returns, and it is never given to another student.
+- **Correction.** A UID is typed by hand only to correct one (`edge/students-classes-groups`): in any form, digits, letters or both, up to 20 characters. The system refuses one already held by any student of any branch, inactive and graduated ones included, compared without spaces and ignoring upper and lower case.
+- **The table.** The Super Admin sees the table: each grade's set, the last number given and the numbers left. When a set has fewer than 50 numbers left the Super Admins are told once, and the table marks it. When a set is full the system gives no UID and says so on the record, and the Academic Vice Principal types one by hand as a correction. The sets change only by a change of this spec.
+- Students who already have a UID keep it.
 
 ## Close relatives
 

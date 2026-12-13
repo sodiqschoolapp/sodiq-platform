@@ -2,6 +2,18 @@
 
 The spec in `docs/spec/` was taken from the full spec document on 3 October 2026 (revision 88). Every later change to a spec file is listed here, newest first, with the date, what changed, why, and the files touched. Changes are made only with the `/spec-change` skill and the owner's approval.
 
+## 13 December 2026: automatic student UIDs from one fixed set per grade
+
+- What changed:
+  - **UID sets** (`04`, replaced whole): one set per grade, fixed for good (grade 0 26-XXX, grade 1 2601XXX … grade 8 2507XXX … grade 11 2308XXX), with the last number given before the platform for each. A set no longer belongs to an academic year, no longer moves up with its students, and no set opens for each new grade 0.
+  - **Given by the system** (`04`, Student record: System and Contract): once the student has a class and a contract with its number and date, in the save that completes them; the set of the grade of the student's first class; one after the last number the system gave in the set, skipping a number another student holds; one count per set for the whole school; never a number twice. Until then the student has no UID and lists show "—". The student import loses its UID column; its rows with a contract get their UIDs in order of contract date, then of the file.
+  - **Typed by hand only to correct one**, by the Academic Vice Principal with a reason, refused when another student holds it (`edge/students-classes-groups`, the UID rows replaced by four). The Super Admin sees the table with the numbers left, is told once under 50 left; a full set gives no UID and the Academic Vice Principal types one.
+  - `edge/developer-rules` (Identifiers) and `16` (question 12) say the same.
+- Why: the owner, 13 December 2026, in chat: "We need to automatise UID generation process", from the school's document "UID nomer berish" (the UID given after the contract, unique and never repeated, kept for good; year and grade in which the grade was opened, then the number in order of contract date; the sets and the numbers given so far; a way to correct a UID). Then, to Claude's questions: "UID is never typed. It will be given automatically, 132, 133, 134 etc. Only when we want to correct the UID, we might write the UID by hand"; "if grade 4 is made in 2026, then all grade 4s will be given 2604XXX even when they join in 2030"; "each grade 0 class from this year on gets 26-XXX"; given once the contract number and date are entered; grade 0 written 26-071; a full set warned and typed by hand. The wording of `docs/proposals/spec-change-automatic-uids.md` and the Super Admin's new area approved in chat the same day.
+- Not changed: a UID stays with the student for good and is unique across the school, archived and graduated students included; existing UIDs; the correction by the Academic Vice Principal with a reason.
+- Files: `docs/spec/04-people.md` (Student record: System, Contract; Excel import; UID sets), `docs/spec/edge-cases/students-classes-groups.md` (the UID rows), `docs/spec/edge-cases/developer-rules.md` (Identifiers), `docs/spec/16-open-questions.md` (question 12), `docs/spec/01-overview.md` (Releases, row 2).
+- Task: 11.10.
+
 ## 12 December 2026: comments-only journals; class transfers by the Head Tutor on transfer dates; school accommodation
 
 - What changed:
