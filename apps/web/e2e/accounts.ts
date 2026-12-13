@@ -173,7 +173,9 @@ export type AccountKey =
   | 'assistantTeacher'
   // Task 11.26: the importer and the parent of past-marks.spec.ts.
   | 'pastMarksVice'
-  | 'pastMarksParent';
+  | 'pastMarksParent'
+  // Task 11.63: the parent of comments-only.spec.ts.
+  | 'notesParent';
 
 /** Invented for the tests. */
 export const NEW_PASSWORD = 'a-new-password-73';

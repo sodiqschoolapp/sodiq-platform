@@ -6023,6 +6023,24 @@ try {
               })
               .execute();
           }
+          // Task 11.63: a staff-only note, which the parent never sees on the Grades page.
+          if (subject === rhetoric && offset === -2) {
+            await transaction
+              .insertInto('journal_comments')
+              .values({
+                branch_id: notesBranch,
+                student_id: studentIds[0] ?? '',
+                target: 'note',
+                lesson_id: lessonId,
+                body: 'Staff only: spoke too fast',
+                visibility: 'staff',
+                version: 1,
+                changed_by: notesTeacher.id,
+                changed_how: 'entry',
+                changed_at: new Date(`${date}T${hour}:50:00+05:00`),
+              })
+              .execute();
+          }
         });
       }
     }
@@ -6032,6 +6050,24 @@ try {
       .set({ journal_type: 'comments_only' })
       .where('id', '=', rhetoric)
       .execute();
+    // Task 11.63: the mother of the first student reads the Rhetoric notes on the Grades page.
+    const notesMother = await migrator.transaction().execute((transaction) =>
+      linkRelative(transaction, studentIds[0] ?? '', notesBranch, yearStart, {
+        fullName: 'Mohira Ergasheva',
+      }),
+    );
+    const notesParent = await create('Mohira', 'Ergasheva');
+    await migrator.transaction().execute(async (transaction) => {
+      await sql`select set_config(${MOMENT_SETTING}, ${yearStart.toISOString()}, true)`.execute(
+        transaction,
+      );
+      await transaction
+        .updateTable('relative_accounts')
+        .set({ account_id: notesParent.id, switched_on_at: yearStart })
+        .where('relative_id', '=', notesMother)
+        .execute();
+    });
+    seeded.notesParent = { login: notesParent.login, password: notesParent.firstPassword };
   }
   seeded.notesTeacher = { login: notesTeacher.login, password: notesTeacher.firstPassword };
   seeded.notesVice = { login: notesVice.login, password: notesVice.firstPassword };

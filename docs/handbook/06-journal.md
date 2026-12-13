@@ -477,7 +477,7 @@ The Tutor's and the Class teacher's home shows, under today's list, **Absences w
 - **Delete** removes them in every branch, with the comments written on those marks and scores. The notes to a student for a lesson stay either way, and so do lesson plans. A Delete is in the audit log of the school and of each branch that lost entries.
 - A closed quarter is never reached by the change.
 - The lessons of a comments-only subject stay in the timetable. They have no lesson status: they are not on the teacher's home counts, in reminders, in lessons about to lock or in Journal discipline. They are not columns of Class attendance and count in no attendance figure, report or daily percent.
-- A comments-only subject is in no results table, rating, year result or early warning, needs no lesson plan and no weights at publishing, and takes no row of the past marks import. Parents see its notes marked visible to parents in the digest, and no grade.
+- A comments-only subject is in no results table, rating, year result or early warning, needs no lesson plan and no weights at publishing, and takes no row of the past marks import. Parents see its notes marked visible to parents in the digest and on the portal's Grades page, and no grade.
 - Changing back from comments only is always allowed. Every other change of the journal type in a started quarter is refused while scores exist, as before.
 - An exported journal of a comments-only quarter is the list of students: comments are in no exported journal.
 
