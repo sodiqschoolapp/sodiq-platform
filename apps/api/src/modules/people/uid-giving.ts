@@ -5,6 +5,10 @@ import { transactionMoment, Transactions, type Transaction } from '../../databas
 import { Audit } from '../audit/audit.service.js';
 import type { Access } from '../access/permission.guard.js';
 import { Notifications } from '../notifications/notifications.service.js';
+import { notFound } from '../setup/setup-refusals.js';
+
+/** SQLSTATE 42501: the refusal of `student_uid_give` for a student of another branch. */
+const INSUFFICIENT_PRIVILEGE = '42501';
 
 /** What `student_uid_give` (db/migrations/0222) answers for one student. */
 interface GivenRow {
@@ -58,9 +62,18 @@ export class UidGiving {
     if (ids.length === 0) {
       return [];
     }
+    // A student outside the branches of the transaction is refused by the function; every caller
+    // has read the student through the branch filter first, so it answers 404 as they would.
     const found = await sql<GivenRow>`
       select * from student_uid_give(${ids}::uuid[])
-    `.execute(transaction);
+    `
+      .execute(transaction)
+      .catch((error: unknown) => {
+        if ((error as { code?: unknown }).code === INSUFFICIENT_PRIVILEGE) {
+          throw notFound();
+        }
+        throw error;
+      });
     const given: GivenUid[] = [];
     for (const row of found.rows) {
       if (row.given_state !== 'given' || row.given_uid === null || row.given_grade === null) {
@@ -79,10 +92,10 @@ export class UidGiving {
         action: 'student.uid_given',
         record: { type: 'student', id: row.given_student },
         oldValue: { uid: null },
+        // The numbers left in the set are the Super Admin's (the table): not in a branch entry.
         newValue: {
           uid: row.given_uid,
           grade: row.given_grade,
-          left: row.given_left,
           ...(importId === undefined ? {} : { importId }),
         },
         requestId,
@@ -135,8 +148,8 @@ export class UidGiving {
 
   /**
    * "When a set has fewer than 50 numbers left the Super Admins are told once" (`04`): every
-   * Super Admin whose assignment is in force at the moment of the save and whose account is not
-   * locked (plan decision 7). The sets are school-wide: no branch.
+   * active Super Admin, by the rule of `super_admin_active_count` (`super_admin_accounts`, 0223;
+   * plan decision 7). The sets are school-wide: no branch.
    */
   private async tellSuperAdmins(transaction: Transaction, grade: number, left: number) {
     const moment = await transactionMoment(transaction);
@@ -145,23 +158,11 @@ export class UidGiving {
       .select(['prefix', 'separator'])
       .where('grade', '=', grade)
       .executeTakeFirstOrThrow();
-    const holders = await transaction
-      .selectFrom('assignments')
-      .innerJoin('accounts', 'accounts.id', 'assignments.account_id')
-      .select('assignments.account_id')
-      .distinct()
-      .where('assignments.role', '=', 'super_admin')
-      .where('assignments.branch_id', 'is', null)
-      .where('assignments.valid_from', '<=', moment)
-      .where((eb) =>
-        eb.or([
-          eb('assignments.valid_until', 'is', null),
-          eb('assignments.valid_until', '>', moment),
-        ]),
-      )
-      .where('accounts.locked_at', 'is', null)
-      .orderBy('assignments.account_id')
-      .execute();
+    // The rule of `super_admin_active_count` (0027): in force, not locked, not left.
+    const found = await sql<{ account_id: string }>`
+      select account_id from super_admin_accounts(${moment})
+    `.execute(transaction);
+    const holders = found.rows;
     if (holders.length === 0) {
       return;
     }

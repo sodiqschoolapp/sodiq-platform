@@ -32,7 +32,8 @@ const today = (): string =>
 
 /** Adds a student of 7 Oxford from today through the side panel's form, with or without a contract. */
 async function addStudent(page: Page, last: string, first: string, contract: boolean) {
-  await page.getByRole('button', { name: en.people.students.add, exact: true }).click();
+  // While the list is empty its empty state offers the same button.
+  await page.getByRole('button', { name: en.people.students.add, exact: true }).first().click();
   const form = page.getByRole('form', { name: en.people.students.newTitle });
   // Task 11.10: the form has no UID field; the system gives it.
   await expect(form.getByLabel(en.people.students.uid, { exact: true })).toHaveCount(0);

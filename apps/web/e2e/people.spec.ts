@@ -340,7 +340,9 @@ async function studentScreenshot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: path.join(STUDENT_SCREENS, `${name}.png`) });
 }
 
-test('an Academic Vice Principal adds a student and is refused a second with the same UID', async ({
+// Task 11.10: the UID is given by the system; a correction to a UID another student holds is
+// refused, naming the holder.
+test('an Academic Vice Principal adds a student, sees the UID given, and is refused that UID for a second', async ({
   page,
 }) => {
   const account = accountOf('students');
@@ -367,11 +369,10 @@ test('an Academic Vice Principal adds a student and is refused a second with the
   const texts = en.people.students;
   // Today in Tashkent: inside the seeded year, which began 100 days ago.
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(Date.now());
-  async function add(lastName: string, contract: string, uid: string) {
+  async function add(lastName: string, contract: string) {
     // While the list is empty its empty state offers the same button.
     await page.getByRole('button', { name: texts.add, exact: true }).first().click();
     const form = page.getByRole('form', { name: texts.newTitle });
-    await form.getByLabel(texts.uid, { exact: true }).fill(uid);
     await form.getByLabel(texts.lastName, { exact: true }).fill(lastName);
     await form.getByLabel(texts.firstName, { exact: true }).fill("O'tkir");
     await form.getByLabel(texts.sex, { exact: true }).selectOption('male');
@@ -392,11 +393,13 @@ test('an Academic Vice Principal adds a student and is refused a second with the
     return form;
   }
 
-  await add('Rahimov', 'E2E-STUDENT-1', 'SI9999001');
+  await add('Rahimov', 'E2E-STUDENT-1');
   await expect(page.getByRole('form', { name: texts.newTitle })).toHaveCount(0);
   await page.getByRole('searchbox', { name: en.list.search }).fill('Ўткир');
   await expect(page.locator('tbody tr')).toHaveCount(1);
-  await expect(page.locator('tbody tr').first()).toContainText('SI9999001');
+  // The class and the contract are there: the next number of the set of grade 7.
+  await expect(page.locator('tbody tr').first()).toContainText(/2607[0-9]{3}/);
+  const given = /2607[0-9]{3}/.exec(await page.locator('tbody tr').first().innerText())?.[0] ?? '';
   await studentScreenshot(page, 'list');
 
   await page.getByRole('button', { name: 'Rahimov Oʻtkir', exact: true }).click();
@@ -407,11 +410,21 @@ test('an Academic Vice Principal adds a student and is refused a second with the
   await studentScreenshot(page, 'profile');
   await panel.getByRole('button', { name: en.list.closePanel }).click();
 
-  const form = await add('Qodirov', 'E2E-STUDENT-2', 'si 9999001');
+  await add('Qodirov', 'E2E-STUDENT-2');
+  await expect(page.getByRole('form', { name: texts.newTitle })).toHaveCount(0);
+  await page.getByRole('searchbox', { name: en.list.search }).fill('Qodirov');
+  await page.getByRole('button', { name: 'Qodirov Oʻtkir', exact: true }).click();
+  const second = page.getByRole('complementary', { name: 'Oʻtkir Qodirov' });
+  await (await panelAction(second, texts.uidTitle)).click();
+  const form = second.getByRole('form', {
+    name: texts.uidLabel.replace('{{name}}', 'Oʻtkir Qodirov'),
+  });
+  await form.getByLabel(texts.uid, { exact: true }).fill(given);
+  await form.getByLabel(texts.reason, { exact: true }).fill('Typed wrongly.');
+  await form.getByRole('button', { name: en.form.save, exact: true }).click();
   await expect(
-    form.getByText(texts.takenHere.replace('{{student}}', 'Rahimov Oʻtkir (SI9999001)')),
+    form.getByText(texts.takenHere.replace('{{student}}', `Rahimov Oʻtkir (${given})`)),
   ).toBeVisible();
-  await form.getByLabel(texts.uid, { exact: true }).scrollIntoViewIfNeeded();
   await studentScreenshot(page, 'uid-taken');
 });
 
@@ -461,10 +474,9 @@ test('an Academic Vice Principal records a leaving, undoes it, brings the studen
       .toISOString()
       .slice(0, 10);
   };
-  async function add(uid: string, lastName: string, contract: string) {
+  async function add(lastName: string, contract: string) {
     await page.getByRole('button', { name: texts.add, exact: true }).first().click();
     const form = page.getByRole('form', { name: texts.newTitle });
-    await form.getByLabel(texts.uid, { exact: true }).fill(uid);
     await form.getByLabel(texts.lastName, { exact: true }).fill(lastName);
     await form.getByLabel(texts.firstName, { exact: true }).fill('Madina');
     await form.getByLabel(texts.sex, { exact: true }).selectOption('female');
@@ -485,7 +497,7 @@ test('an Academic Vice Principal records a leaving, undoes it, brings the studen
     await expect(page.getByRole('form', { name: texts.newTitle })).toHaveCount(0);
   }
 
-  await add('9998001', 'Yoqubova', 'E2E-LEAVE-1');
+  await add('Yoqubova', 'E2E-LEAVE-1');
   await page.getByRole('button', { name: 'Yoqubova Madina', exact: true }).click();
   const panel = page.getByRole('complementary', { name: 'Madina Yoqubova' });
 
@@ -502,7 +514,7 @@ test('an Academic Vice Principal records a leaving, undoes it, brings the studen
 
   // Scheduled: the last day is today, so the student is inactive from tomorrow.
   await leave(today);
-  const row = page.locator('tbody tr').filter({ hasText: '9998001' });
+  const row = page.locator('tbody tr').filter({ hasText: 'Yoqubova Madina' });
   await expect(row).toContainText(texts.statuses.active);
   await expect(row).toContainText(texts.inactiveFrom.replace('{{date}}', '').trim());
   await panel.getByRole('heading', { name: texts.statusTitle }).scrollIntoViewIfNeeded();
@@ -553,7 +565,7 @@ test('an Academic Vice Principal records a leaving, undoes it, brings the studen
   await panel.getByRole('button', { name: en.list.closePanel }).click();
 
   // A student created twice by mistake, deleted with a reason.
-  await add('9998002', 'Yoqubovaa', 'E2E-LEAVE-2');
+  await add('Yoqubovaa', 'E2E-LEAVE-2');
   await page.getByRole('button', { name: 'Yoqubovaa Madina', exact: true }).click();
   const twice = page.getByRole('complementary', { name: 'Madina Yoqubovaa' });
   await (await panelAction(twice, texts.deleteAction)).click();
@@ -565,7 +577,7 @@ test('an Academic Vice Principal records a leaving, undoes it, brings the studen
     .getByRole('button', { name: texts.deleteAction, exact: true })
     .click();
   await expect(twice.getByText(texts.deleted, { exact: true })).toBeVisible();
-  await expect(page.locator('tbody tr').filter({ hasText: '9998002' })).toHaveCount(0);
+  await expect(page.locator('tbody tr').filter({ hasText: 'Yoqubovaa' })).toHaveCount(0);
   await leavingScreenshot(page, 'deleted');
 });
 
@@ -624,7 +636,6 @@ test('an Academic Vice Principal exports students with their documents, adds a p
   ) {
     await page.getByRole('button', { name: texts.add, exact: true }).first().click();
     const form = page.getByRole('form', { name: texts.newTitle });
-    await form.getByLabel(texts.uid, { exact: true }).fill(uid);
     await form.getByLabel(texts.lastName, { exact: true }).fill(lastName);
     await form.getByLabel(texts.firstName, { exact: true }).fill('Kamola');
     await form.getByLabel(texts.sex, { exact: true }).selectOption('female');
@@ -664,7 +675,11 @@ test('an Academic Vice Principal exports students with their documents, adds a p
   await expect(page.locator('tbody tr')).toHaveCount(2);
 
   // A ticked row, with the documents, birth date and address added to the file.
-  await page.locator('tbody tr').filter({ hasText: '9997002' }).getByRole('checkbox').check();
+  await page
+    .locator('tbody tr')
+    .filter({ hasText: 'Musayeva Kamola' })
+    .getByRole('checkbox')
+    .check();
   await page.getByRole('button', { name: en.list.exportAlso, exact: true }).click();
   await page
     .getByRole('menuitemcheckbox', { name: texts.exportGroups.identity, exact: true })
@@ -686,7 +701,7 @@ test('an Academic Vice Principal exports students with their documents, adds a p
   await expect(page.getByRole('alert')).toHaveCount(0);
 
   // A photo, shrunk by the browser and shown in the photo column.
-  const row = page.locator('tbody tr').filter({ hasText: '9997001' });
+  const row = page.locator('tbody tr').filter({ hasText: 'Ergasheva Kamola' });
   await row.getByRole('button', { name: 'Ergasheva Kamola' }).click();
   const panel = page.getByRole('complementary', { name: 'Kamola Ergasheva' });
   await panel.getByLabel(en.people.staff.photo.add).setInputFiles({
@@ -739,10 +754,9 @@ test('an Academic Vice Principal links one relative to students of two branches'
   const relatives = en.people.relatives;
   const phone = '+998 90 555 01 25';
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(Date.now());
-  async function add(uid: string, lastName: string, contract: string, found: boolean) {
+  async function add(lastName: string, contract: string, found: boolean) {
     await page.getByRole('button', { name: texts.add, exact: true }).first().click();
     const form = page.getByRole('form', { name: texts.newTitle });
-    await form.getByLabel(texts.uid, { exact: true }).fill(uid);
     await form.getByLabel(texts.lastName, { exact: true }).fill(lastName);
     await form.getByLabel(texts.firstName, { exact: true }).fill('Nodira');
     await form.getByLabel(texts.sex, { exact: true }).selectOption('female');
@@ -772,14 +786,14 @@ test('an Academic Vice Principal links one relative to students of two branches'
 
   await page.goto('/people/students');
   await expect(heading(page, texts.title)).toBeVisible();
-  await add('9999201', 'Tursunova', 'E2E-RELATIVE-1', false);
+  await add('Tursunova', 'E2E-RELATIVE-1', false);
 
   // The other branch: the same phone finds the same person.
   const branches = page.getByRole('combobox', { name: en.switcher.branch, exact: true });
   const other = await branches.locator('option:not(:checked)').first().getAttribute('value');
   await branches.selectOption(other ?? '');
   await expect(page.locator('tbody tr')).toHaveCount(0);
-  await add('9999202', 'Rasulova', 'E2E-RELATIVE-2', true);
+  await add('Rasulova', 'E2E-RELATIVE-2', true);
 
   await page.goto('/people/parents');
   await expect(heading(page, relatives.title)).toBeVisible();
@@ -824,7 +838,6 @@ test('the number of a relative of another branch gets a new owner, and that bran
   await expect(heading(page, texts.title)).toBeVisible();
   await page.getByRole('button', { name: texts.add, exact: true }).first().click();
   const form = page.getByRole('form', { name: texts.newTitle });
-  await form.getByLabel(texts.uid, { exact: true }).fill('9999302');
   await form.getByLabel(texts.lastName, { exact: true }).fill('Rasulova');
   await form.getByLabel(texts.firstName, { exact: true }).fill('Madina');
   await form.getByLabel(texts.sex, { exact: true }).selectOption('female');
@@ -1001,10 +1014,9 @@ test('a relative found by name is linked, and Change responsible moves the broth
   const texts = en.people.students;
   const relatives = en.people.relatives;
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(Date.now());
-  async function add(uid: string, firstName: string, contract: string, found: boolean) {
+  async function add(firstName: string, contract: string, found: boolean) {
     await page.getByRole('button', { name: texts.add, exact: true }).first().click();
     const form = page.getByRole('form', { name: texts.newTitle });
-    await form.getByLabel(texts.uid, { exact: true }).fill(uid);
     await form.getByLabel(texts.lastName, { exact: true }).fill('Olimov');
     await form.getByLabel(texts.firstName, { exact: true }).fill(firstName);
     await form.getByLabel(texts.sex, { exact: true }).selectOption('male');
@@ -1033,8 +1045,8 @@ test('a relative found by name is linked, and Change responsible moves the broth
 
   await page.goto('/people/students');
   await expect(heading(page, texts.title)).toBeVisible();
-  await add('9999311', 'Jahongir', 'E2E-RESPONSIBLE-1', false);
-  await add('9999312', 'Sanjar', 'E2E-RESPONSIBLE-2', true);
+  await add('Jahongir', 'E2E-RESPONSIBLE-1', false);
+  await add('Sanjar', 'E2E-RESPONSIBLE-2', true);
 
   // The father, new, added to Sanjar on his Relatives tab.
   await page.getByRole('button', { name: 'Olimov Sanjar', exact: true }).click();

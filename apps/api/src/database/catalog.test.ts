@@ -423,6 +423,8 @@ const SECURITY_DEFINER_FUNCTIONS: Record<string, string> = {
     'What a student of the branch without a UID waits for, a full set read across branches (04, UID sets: "says so on the record"; task 11.10 of pull request #479); a state, null outside the branches of the transaction.',
   'uid_sets_left()':
     'The table of the UID sets for the Super Admin with the numbers left, held UIDs of every branch left out (04, UID sets, The table; task 11.10 of pull request #479); counts only.',
+  'super_admin_accounts(timestamp with time zone)':
+    "The accounts of the active Super Admins, by the rule of super_admin_active_count, told when a UID set falls under 50 (04, UID sets; task 11.10, code review of pull request #479); a Super Admin's record may be in any branch; account ids only.",
   'super_admin_active_count(timestamp with time zone)':
     "The number of active Super Admins (the last Super Admin rule and its banner); a Super Admin's record may be in any branch.",
   'student_relatives_not_merged()':

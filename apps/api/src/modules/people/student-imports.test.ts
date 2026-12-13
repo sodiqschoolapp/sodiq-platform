@@ -1417,6 +1417,51 @@ describe('the student import', () => {
     });
   });
 
+  // Task 11.10 (`04`, Excel import: "Each row with a contract number and date gets its UID on
+  // confirming, as a student saved by hand, the rows taken in order of contract date and then of
+  // the file"): rows of one grade, their contracts out of order in the file.
+  describe('the UIDs given on confirming (task 11.10)', () => {
+    it('gives the rows UIDs in order of contract date, then of the file, and none to a row without a contract', async () => {
+      const target = await newClass(25);
+      const rows = [
+        studentRow(target.name, { contractSignedOn: '25.08.2026' }),
+        studentRow(target.name, { contractSignedOn: '10.08.2026' }),
+        studentRow(target.name, { contractNumber: undefined, contractSignedOn: undefined }),
+        studentRow(target.name, { contractSignedOn: '25.08.2026' }),
+        studentRow(target.name, { contractSignedOn: '01.08.2026' }),
+      ];
+      const before = await t.database.migrator
+        .selectFrom('uid_sets')
+        .select('last_number')
+        .where('grade', '=', 7)
+        .executeTakeFirstOrThrow();
+      const answer = await uploaded(rows);
+      expect(answer.clean, JSON.stringify(answer.rows)).toBe(true);
+      // The preview gives nothing: it is rolled back.
+      expect((await studentOf(rows[0]?.lastName))?.uid).toBeUndefined();
+      expect((await confirmed(answer.importId)).outcome).toBe('saved');
+      const uidOf = async (row: number) => (await studentOf(rows[row]?.lastName))?.uid;
+      const number = (n: number) => `2607${String(before.last_number + n).padStart(3, '0')}`;
+      // 1 August, 10 August, 25 August (the first in the file), 25 August (the later).
+      expect(await Promise.all([4, 1, 0, 3].map(uidOf))).toEqual([
+        number(1),
+        number(2),
+        number(3),
+        number(4),
+      ]);
+      expect(await uidOf(2)).toBeNull();
+      const given = await t.database.migrator
+        .selectFrom('audit_log')
+        .select('new_value')
+        .where('action', '=', 'student.uid_given')
+        .where('record_id', '=', String((await studentOf(rows[4]?.lastName))?.id))
+        .execute();
+      expect(given).toEqual([
+        { new_value: { uid: number(1), grade: 7, importId: answer.importId } },
+      ]);
+    });
+  });
+
   describe('the day of an earlier import', () => {
     it('is the day in the time zone of the branch: a confirm at 00:05 in Tashkent is of that day', async () => {
       // Last in the file: the clock moves forward for this test only.

@@ -458,6 +458,29 @@ describe('UIDs given by the system (task 11.10)', () => {
       );
     });
 
+    it('gives the numbers in the other order: the north held, the south waiting', async () => {
+      const before = await setOf(5);
+      const northern = await create({ grade: 5, contract: null });
+      const held = await holdOpen([t.north], async (transaction) => {
+        await transaction
+          .updateTable('student_contracts')
+          .set({ number: 'UG-HELD-N', signed_on: '2026-10-01' })
+          .where('student_id', '=', northern.id)
+          .execute();
+        await sql`select * from student_uid_give(${[northern.id]}::uuid[])`.execute(transaction);
+      });
+      const save = started(() => t.postStudent(t.south, body({ grade: 5 })));
+      await expect.poll(() => blockedBy(held.pid), { timeout: 20_000, interval: 50 }).toBe(true);
+      held.release();
+      await held.done;
+      const response = await save;
+      expect(response.status, JSON.stringify(response.body)).toBe(201);
+      expect((await detail(northern.id)).uid).toBe(await numbered(5, before.last_number + 1));
+      expect(studentDetailSchema.parse(response.body).uid).toBe(
+        await numbered(5, before.last_number + 2),
+      );
+    });
+
     it('takes the number after one a correction of the same moment took', async () => {
       const other = await create({ grade: 4 }, t.south);
       const before = await setOf(4);
@@ -557,6 +580,109 @@ describe('UIDs given by the system (task 11.10)', () => {
         expect(await t.entries('student.uid_given', student.id)).toHaveLength(1);
       },
     );
+  });
+
+  describe('the other saves that complete a record (plan decision 5)', () => {
+    it('gives the UID at the restore of a graduate who has a contract and no class', async () => {
+      const student = await create({ contract: null });
+      // A graduate of the year close (as `student-statuses.test.ts` writes one): no class row, and
+      // a contract entered before (by the migrator, so that no save gave a UID).
+      await t.database.migrator
+        .deleteFrom('class_memberships')
+        .where('student_id', '=', student.id)
+        .execute();
+      await t.database.migrator
+        .updateTable('student_contracts')
+        .set({ number: 'UG-GRADUATE', signed_on: '2026-08-20' })
+        .where('student_id', '=', student.id)
+        .execute();
+      await t.database.migrator
+        .updateTable('student_statuses')
+        .set({ valid_until: '2026-10-01' })
+        .where('student_id', '=', student.id)
+        .execute();
+      await t.database.migrator
+        .insertInto('student_statuses')
+        .values({
+          student_id: student.id,
+          branch_id: t.north,
+          status: 'graduated',
+          valid_from: '2026-10-01',
+          cause: 'graduation',
+        })
+        .execute();
+      expect((await detail(student.id)).uid).toBeNull();
+      const before = await setOf(7);
+      const restored = await t.post(`/api/people/students/${student.id}/restore`, t.north, {
+        from: '2026-10-05',
+        classId: await t.classOf(t.north, 7, '2026-10-05'),
+        reason: 'Graduated by mistake.',
+        version: (await detail(student.id)).version,
+      });
+      expect(restored.status, JSON.stringify(restored.body)).toBe(200);
+      expect(studentDetailSchema.parse(restored.body).uid).toBe(
+        await numbered(7, before.last_number + 1),
+      );
+    });
+
+    it('gives the UID at the acceptance of a branch move into a class', async () => {
+      // A student of the south with no class row and a contract, written by the migrator so that
+      // no save gave a UID (the shape of a record whose class rows a merge left behind).
+      const created = await create({ contract: null }, t.south);
+      await t.database.migrator
+        .deleteFrom('class_memberships')
+        .where('student_id', '=', created.id)
+        .execute();
+      await t.database.migrator
+        .updateTable('student_contracts')
+        .set({ number: 'UG-MOVE', signed_on: '2026-08-20' })
+        .where('student_id', '=', created.id)
+        .execute();
+      const student = await detail(created.id, t.south);
+      expect(student.uidWaiting).toBe('class');
+      const released = await t.post(`/api/people/students/${student.id}/branch-move`, t.south, {
+        toBranchId: t.north,
+        // Today: a release is accepted from its date on.
+        from: '2026-10-10',
+        version: student.version,
+      });
+      expect(released.status, JSON.stringify(released.body)).toBe(200);
+      const moveId = studentDetailSchema.parse(released.body).branchMove?.id;
+      expect(moveId).toBeDefined();
+      const before = await setOf(7);
+      const accepted = await t.post(`/api/people/branch-moves/${String(moveId)}/accept`, t.north, {
+        classId: await t.classOf(t.north, 7, '2026-10-10'),
+        groups: [],
+      });
+      expect(accepted.status, JSON.stringify(accepted.body)).toBe(200);
+      expect(studentDetailSchema.parse(accepted.body).uid).toBe(
+        await numbered(7, before.last_number + 1),
+      );
+      const [entry] = await t.entries('student.uid_given', student.id);
+      expect(entry).toMatchObject({ branch_id: t.north });
+    });
+  });
+
+  describe('who reads what the record waits for (task 11.10, plan decision 14)', () => {
+    it('answers it to the readers of the contract and null to the other readers of the record', async () => {
+      const student = await create({ contract: null });
+      const signedIn = async (role: string, last: string) => {
+        const browser = await t.kit.fullSession('Shahnoza', last);
+        await t.kit.giveRole(browser.account.id, { role: role as never, branchId: t.north });
+        return browser.cookie;
+      };
+      const read = async (cookie: string) => {
+        const response = await t.get(`/api/people/students/${student.id}`, t.north, cookie);
+        expect(response.status, JSON.stringify(response.body)).toBe(200);
+        return studentDetailSchema.parse(response.body).uidWaiting;
+      };
+      expect(await read(t.admin)).toBe('contract');
+      expect(await read(t.vicePrincipal)).toBe('contract');
+      expect(await read(t.principal)).toBe('contract');
+      // Readers of the record without the Financial group (`edge/people-roles-accounts`).
+      expect(await read(await signedIn('spiritual_vice_principal', 'Rahmonova'))).toBeNull();
+      expect(await read(await signedIn('head_teacher', 'Sodiqova'))).toBeNull();
+    });
   });
 
   describe('the table of the sets', () => {
