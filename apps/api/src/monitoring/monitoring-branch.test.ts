@@ -145,7 +145,11 @@ describe('the command that builds the Monitoring branch, and the check that uses
       .execute();
     expect(pupils).toEqual([{ uid: null }, { uid: null }, { uid: null }]);
     expect(
-      await database.migrator.selectFrom('student_uids').select('uid').where('branch_id', '=', built.branchId).execute(),
+      await database.migrator
+        .selectFrom('student_uids')
+        .select('uid')
+        .where('branch_id', '=', built.branchId)
+        .execute(),
     ).toEqual([]);
     const marked = await database.migrator
       .selectFrom('audit_log_school')

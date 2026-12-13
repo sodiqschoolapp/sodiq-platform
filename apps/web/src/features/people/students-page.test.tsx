@@ -2640,24 +2640,27 @@ describe('the Status section', () => {
     ['class', false],
     ['not_active', false],
     ['set_full', true],
-  ] as const)('shows a student with no UID as "—" waiting for %s, the correction offered: %s', async (waiting, offered) => {
-    const none = { ...OTKIR, uid: null };
-    const detail = detailOf(none, { canEdit: true, uidWaiting: waiting });
-    openOne('academic_vice_principal', none, detail, {
-      [`GET /api/people/students/${OTKIR.id}`]: () => json(detail),
-    });
-    renderApp(`${PATH}?open=${OTKIR.id}`);
-    const panel = await screen.findByRole('complementary', { name: 'Oʻtkir Rahimov' });
-    await within(panel).findByRole('heading', { name: en.people.students.statusTitle });
-    const term = await within(panel).findByText(en.people.students.uid, { selector: 'dt' });
-    expect(term.nextElementSibling?.textContent).toBe(
-      `— · ${en.people.students.uidWaiting[waiting]}`,
-    );
-    expect(panelActionNames(panel).includes(en.people.students.uidTitle)).toBe(offered);
-    // The list shows "—" in the UID column.
-    const cells = [...document.querySelectorAll('tbody tr td')].map((cell) => cell.textContent);
-    expect(cells).toContain('—');
-  });
+  ] as const)(
+    'shows a student with no UID as "—" waiting for %s, the correction offered: %s',
+    async (waiting, offered) => {
+      const none = { ...OTKIR, uid: null };
+      const detail = detailOf(none, { canEdit: true, uidWaiting: waiting });
+      openOne('academic_vice_principal', none, detail, {
+        [`GET /api/people/students/${OTKIR.id}`]: () => json(detail),
+      });
+      renderApp(`${PATH}?open=${OTKIR.id}`);
+      const panel = await screen.findByRole('complementary', { name: 'Oʻtkir Rahimov' });
+      await within(panel).findByRole('heading', { name: en.people.students.statusTitle });
+      const term = await within(panel).findByText(en.people.students.uid, { selector: 'dt' });
+      expect(term.nextElementSibling?.textContent).toBe(
+        `— · ${en.people.students.uidWaiting[waiting]}`,
+      );
+      expect(panelActionNames(panel).includes(en.people.students.uidTitle)).toBe(offered);
+      // The list shows "—" in the UID column.
+      const cells = [...document.querySelectorAll('tbody tr td')].map((cell) => cell.textContent);
+      expect(cells).toContain('—');
+    },
+  );
 
   it('corrects a UID to letters at once, without its spaces and with no question about a set (task 9.4c)', async () => {
     let detail = detailOf(OTKIR, { canEdit: true });

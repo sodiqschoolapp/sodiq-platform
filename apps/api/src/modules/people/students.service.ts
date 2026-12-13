@@ -611,19 +611,17 @@ export class Students {
     if (id === undefined) {
       throw new Error('No id for the new student.');
     }
-    await this.inserting(
-      { jshshir: input.jshshir, documentNumber: input.documentNumber },
-      () =>
-        transaction
-          .insertInto('students')
-          .values({
-            id,
-            branch_id: branchId,
-            starts_on: input.startsOn,
-            created_by: access.accountId,
-            ...columnsOf(input),
-          })
-          .execute(),
+    await this.inserting({ jshshir: input.jshshir, documentNumber: input.documentNumber }, () =>
+      transaction
+        .insertInto('students')
+        .values({
+          id,
+          branch_id: branchId,
+          starts_on: input.startsOn,
+          created_by: access.accountId,
+          ...columnsOf(input),
+        })
+        .execute(),
     );
     // A student without a contract still has its row, with no number and no
     // date (0182): the edit corrects the newest row in place.

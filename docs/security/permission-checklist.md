@@ -138,12 +138,12 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 
 ## The routes in numbers
 
-- Routes of the application: 609, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
-- Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 569.
+- Routes of the application: 610, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
+- Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 570.
 - Open to integration keys: 108 (tasks 10.10 and 10.11).
 - Routes with a limit inside the route: 190.
 - Routes that take an id: 467, with 978 ids (branch 816, school 107, own 22, none 33).
-- Areas of the permission table: 80.
+- Areas of the permission table: 81.
 
 ## Routes without a role
 
@@ -2468,6 +2468,12 @@ Every area of `PERMISSIONS` (`packages/shared/src/permissions.ts`), the table th
 | senior_head_teacher | yes |  |  |  |  |
 | head_teacher | yes |  |  |  |  |
 | teacher | yes |  |  |  |  |
+
+### `uid_sets`
+
+| Role | view | create | edit | archive | export |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| super_admin | yes |  |  |  |  |
 
 ### `vacancies`
 

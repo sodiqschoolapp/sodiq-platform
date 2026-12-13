@@ -297,7 +297,8 @@ const MESSAGE: Record<ErrorCode, string> = {
   membership_in_force: 'The placement is in force; a transfer moves the student.',
   membership_not_planned: 'The placement has ended.',
   student_needs_class: 'A student who starts today or earlier is created with a class.',
-  uid_not_given: 'The system gives this student a UID once the class and the contract are there; a UID is corrected once given.',
+  uid_not_given:
+    'The system gives this student a UID once the class and the contract are there; a UID is corrected once given.',
   student_grade_class: 'The student is in a class of another grade, now or planned.',
   class_has_members: 'The class has members in force or planned.',
   class_has_lessons: 'The class has lessons dated after today.',

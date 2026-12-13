@@ -460,6 +460,13 @@ export const SETUP_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     records: [],
   },
 
+  // Task 11.10: the UID sets of the school (`04`, UID sets, The table), the Super Admin's.
+  'GET /api/setup/uid-sets': {
+    group: 'setup',
+    description:
+      'The UID sets of the school, one per grade: the set as written (2601XXX, 26-XXX), the last UID the system gave, the numbers left, and whether the set is under 50 or full.',
+  },
+
   // Feedback reports and the system status (school-wide, the Super Admin).
   'GET /api/feedback-reports': {
     group: 'setup',

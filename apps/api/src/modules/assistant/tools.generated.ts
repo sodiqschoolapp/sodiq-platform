@@ -3396,6 +3396,12 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
     "path": "/api/setup/travel-times",
     "parameters": []
   },
+  "GET /api/setup/uid-sets": {
+    "name": "UidSetsController_list",
+    "method": "GET",
+    "path": "/api/setup/uid-sets",
+    "parameters": []
+  },
   "GET /api/system-status": {
     "name": "SystemStatusController_own",
     "method": "GET",

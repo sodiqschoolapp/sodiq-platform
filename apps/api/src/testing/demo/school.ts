@@ -447,10 +447,9 @@ export async function buildDemoSchool(input: {
         const name = personName(random);
         const parent = personName(random);
         uids += 1;
-        const uid = String(26_100_000 + uids * 13);
         const born = 2026 - one.grade - 6;
+        // Task 11.10: no UID is typed; the system gives it with the class and the contract.
         const body = {
-          uid,
           firstName: name.first,
           lastName: name.last,
           paternalName: '',

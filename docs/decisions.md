@@ -65,6 +65,28 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 13 December 2026: automatic student UIDs (task 11.10)
+
+The owner's spec change of 13 December 2026 (`docs/spec-changes.md`); the plan approved on pull request #479 with corrections 1 to 3; stop-list item 5 (the area `uid_sets`) approved by the owner in chat on 13 December 2026 (build plan 11.10). Decided without the owner; on issue #42:
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** The create and the import take no UID (a typed `uid` is refused 400); the tests that typed one at the create now type it through the correction, which keeps every refusal (format, taken here or elsewhere, merged, released). | The requirement changed (`04`: "typed by hand only to correct one"); no test is weakened. |
+| **Look first.** `student_uid_give`, `student_uid_state`, `student_uid_waiting`, `uid_set_free` and `uid_sets_left` are SECURITY DEFINER (allow-list of `catalog.test.ts`); `uid_sets` is school-wide (`SCHOOL_WIDE_TABLES`). | One count per set for the school and "a number another student holds" need `student_uids` and the first class of every branch; they answer UIDs, states and counts only and refuse a student outside the branches of the transaction. |
+| **Look first.** The Monitoring branch's three invented students are created without a contract, so they take no number of the school's sets and show "—"; a branch made before keeps `MON0001` to `MON0003`. | A contract would give them real UIDs of grade sets. |
+| "A class" is any class row that holds days, planned ones too; the first class is the first such row by its start, of any branch. | `04`: "the set of the grade of the student's first class at the school". |
+| No UID while the newest status row is not active and has begun (review correction 1); a leaving set for a later date does not hold it back; a return, a restore, the cancel and the undo of a leaving give it. | `edge`: "A student who leaves before that keeps no UID". |
+| The saves that give a UID: the create, the edit, every status change, the putting into a class, the acceptance of a branch move and the import's confirm (in contract-date order, then the file's). A class move never writes a first class. | Every writer of a first class row, a newest contract or an active status (`04`: "the same save that completes them"). |
+| Lock order: the students `for update` by id, then the sets by grade, then the writes (review correction 2). | Two saves of one student, or of two students of two sets, never wait in a circle. |
+| A correction to the very number the count gives next, at the same moment, makes the save take the number after it. | `04`: "skipping a number another student holds". |
+| "Told once" is the stored moment `low_told_at`, written by the save that leaves fewer than 50; every active Super Admin is told, with no branch (`people.uid_set_low`). | State from stored moments; the sets are school-wide. |
+| "Numbers left" are the numbers after the last one that no student holds. | `04`: the numbers that can still be given. |
+| A correction gives a UID to a student who has none only when the set is full (`uid_not_given` otherwise). | `04`, The table; `edge`, "A student is enrolled before the contract is signed". |
+| The merge: a record with no UID holds its UID last, so the other one survives; a merged record with no UID carries none (`merged_uid` empty). | `edge`: "the older UID survives". |
+| What a record waits for (`uidWaiting`) is answered to the readers of the contract (Financial) only. | It tells whether a contract is there. |
+| Files write an empty cell for a missing UID; screens show "—". | `04`: "lists show —". |
+| A file of the old import template (with a UID column) is refused as not the template. | Its keys row no longer matches. |
+
 ## 12 December 2026: class transfers by the Head Tutor on transfer dates (task 11.62)
 
 The owner's spec change of 12 December 2026 (`docs/spec-changes.md`); the plan approved on pull request #477 with corrections 1 to 5; stop-list item 5 approved by the owner in chat on 12 December 2026 (build plan 11.62, point 2). Decided without the owner; on issue #42:

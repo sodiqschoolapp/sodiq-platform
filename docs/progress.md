@@ -2,6 +2,17 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 13 December 2026: automatic student UIDs (task 11.10)
+
+- Built: migration 0222 (`uid_sets`, the twelve sets of `04`; `students.uid` may be empty; `student_uid_give`, one count per set for the school, the students and then the sets locked, held numbers skipped, the Super Admins told once under 50; the merge of a record without a UID). The UID is given in the create, the edit, the status changes, the putting into a class, the branch-move acceptance and the import's confirm (contract-date order). Area `uid_sets` and `GET /api/setup/uid-sets` for the Super Admin.
+- Web: no UID field on the new student form and none in the import template; "—" with what the record waits for; Correct the UID only with a UID or a full set; School setup → UID sets; the notice; texts in three languages; handbook `02` and `03`.
+- Left out: nothing of the task.
+
+The next sessions must know:
+
+- `students.uid` is `string | null`: a new reader shows "—" (screens) or an empty cell (files); a test that needs one reads it through `givenUid` (`apps/api/src/testing/uids.ts`) and types one only through the correction.
+- A new save that writes a student's first class row, newest contract or active status calls `UidGiving.give` after its writes, with the student already locked `for update`.
+
 ## 12 December 2026: class transfers by the Head Tutor on transfer dates (task 11.62)
 
 - Built: migration 0221 (`transfer_dates` with the branch filter, removal by marking; `student_moves.made_by` and `head_tutor_assignment_id`; the guard `student_moves_limit_head_tutor`: a Head Tutor assignment in force, today or later, an open transfer date of the target year, at most two live Head Tutor moves per student and year; a date with a scheduled Head Tutor move is not removed). Areas `class_transfers` (the transfer, change and cancel routes moved there) and `transfer_dates`, as the owner approved.

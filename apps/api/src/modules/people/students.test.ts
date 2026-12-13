@@ -332,11 +332,7 @@ describe('student records', () => {
 
     it('takes no UID on the create: a typed one is refused with nothing written', async () => {
       const before = await snapshot();
-      refusedWith(
-        await t.postStudent(t.north, body({ uid: letters() })),
-        400,
-        'validation_failed',
-      );
+      refusedWith(await t.postStudent(t.north, body({ uid: letters() })), 400, 'validation_failed');
       expect(await snapshot()).toEqual(before);
     });
 
@@ -356,7 +352,7 @@ describe('student records', () => {
 
     it('saves a UID without its spaces and invisible characters, never a 500 (decision 4)', async () => {
       const uid = letters();
-      const typed = ` ${uid.slice(0, 2)} ${uid.slice(2, 4)}\u0085${uid.slice(4)}﻿ `;
+      const typed = ` ${uid.slice(0, 2)}\u00a0${uid.slice(2, 4)}\u0085${uid.slice(4)}\ufeff `;
       expect((await create({ uid: typed })).uid).toBe(uid);
     });
 

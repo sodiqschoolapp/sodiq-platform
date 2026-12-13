@@ -116,10 +116,7 @@ describe('the merge of two student records', () => {
     return withUid(studentDetailSchema.parse(typed.body));
   }
 
-  const fresh = async (
-    id: string,
-    branch = t.north,
-  ): Promise<StudentDetail & { uid: string }> => {
+  const fresh = async (id: string, branch = t.north): Promise<StudentDetail & { uid: string }> => {
     const response = await t.get(`/api/people/students/${id}`, branch);
     expect(response.status, JSON.stringify(response.body)).toBe(200);
     return withUid(studentDetailSchema.parse(response.body));
@@ -648,9 +645,7 @@ describe('the merge of two student records', () => {
         { side: 'kept', number: null, signedOn: '2026-08-20' },
         { side: 'merged', number: null, signedOn: null },
       ]);
-      merged(
-        await post(twice.id, { uid: firstUid, reason: 'Created twice', digest: seen.digest }),
-      );
+      merged(await post(twice.id, { uid: firstUid, reason: 'Created twice', digest: seen.digest }));
       const stored = await t.database.migrator
         .selectFrom('student_merges')
         .select(['kept_uid', 'merged_uid', 'merged_uids'])

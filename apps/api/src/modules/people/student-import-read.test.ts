@@ -278,7 +278,12 @@ describe('one row', () => {
     });
     expect(parsed.input).toBeNull();
     expect(problemsOf(parsed).sort()).toEqual(
-      ['birthDate:date_invalid', 'sex:value_unknown', 'phone:phone_invalid', 'lastName:required'].sort(),
+      [
+        'birthDate:date_invalid',
+        'sex:value_unknown',
+        'phone:phone_invalid',
+        'lastName:required',
+      ].sort(),
     );
   });
 

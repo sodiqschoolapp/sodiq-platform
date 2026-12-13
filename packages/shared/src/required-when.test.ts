@@ -50,10 +50,7 @@ describe('requiredWhen beside its schema (task 11.18)', () => {
     };
     expectTiedTo(
       studentCreateSchema,
-      [
-        create,
-        { ...WITH_DOCUMENT, startsOn: '2026-09-01', relatives: [], classId: null },
-      ],
+      [create, { ...WITH_DOCUMENT, startsOn: '2026-09-01', relatives: [], classId: null }],
       studentCreateRequiredWhen,
       { today: '2026-08-20' },
       ['classId'],

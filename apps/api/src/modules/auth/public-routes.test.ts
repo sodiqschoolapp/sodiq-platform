@@ -234,6 +234,7 @@ describe('the routes that work without sign-in', () => {
       'GET /api/setup/subscriptions/choices',
       'GET /api/setup/transfer-dates',
       'GET /api/setup/travel-times',
+      'GET /api/setup/uid-sets',
       'GET /api/system-status',
       'GET /api/system-status/providers',
       'GET /api/timetable/absences',
