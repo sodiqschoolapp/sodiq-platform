@@ -134,3 +134,25 @@
 
 - A staff-only note is never shown to a family, and neither is an archived one.
 - The same notes are sent in the Telegram digest; a note changed or archived after it was sent is followed by "corrected" or "removed".
+
+## Comments-only subjects on the Grades page
+
+<!-- Sources: spec 10 (Grades; What parents see; The parents' digest), spec 07 (Comments-only journals), edge/journal (Comments-only journals); task 11.63, plan of pull request #480 -->
+
+**What it is.** A subject whose journal is **Comments only** in the quarter shown has a row of its own on the Grades page (the **Quarter** view). The row says **Comments only** where other subjects show their result, and opens to the teacher's notes to the child for a lesson marked "visible to parents", each with its lesson date, newest first.
+
+**Rules.**
+
+- Nothing else of the subject is shown: no average, result, grade, attendance figure, score or "provisional".
+- A staff-only note and a note for the tutor are never shown to a family.
+- Marks and scores entered while the subject was still graded, and kept when it became comments only, stay hidden, and so do the comments on them.
+- A note on a cancelled lesson, or on a lesson the child was exempt from, is not shown, as in the Telegram digest.
+- With no note visible to parents in the quarter, the opened row says so.
+- The **Daily** view lists scores only, so a comments-only subject has nothing there.
+
+**What happens if…**
+
+| Case | What happens |
+| --- | --- |
+| A subject was graded in the first quarter and is comments only from the second | The first quarter shows its result as before; the second shows its notes only. |
+| Marks from before go-live were imported for the subject, which became comments only later in that quarter | They are not shown for that quarter, and the subject has one row only. |

@@ -107,6 +107,8 @@ const GRADES = (closed: boolean): PortalGrades => ({
       ],
       rating: { kind: 'score', score: 77 },
       ratingComments: ['Exam on Friday'],
+      commentsOnly: false,
+      lessonNotes: [],
     },
     {
       subject: assembly,
@@ -118,6 +120,8 @@ const GRADES = (closed: boolean): PortalGrades => ({
       scores: [],
       rating: null,
       ratingComments: [],
+      commentsOnly: false,
+      lessonNotes: [],
     },
   ],
 });
@@ -464,6 +468,8 @@ describe('the past marks in the portal', () => {
         ],
         rating: null,
         ratingComments: [],
+        commentsOnly: false,
+        lessonNotes: [],
       },
     ],
   };
@@ -633,5 +639,87 @@ describe('Telegram’s script on a portal page', () => {
     } finally {
       forgetTelegramLaunch();
     }
+  });
+});
+
+// Task 11.63 (`10`, Grades; `07`, Comments-only journals): a comments-only subject lists the
+// teacher's notes visible to parents with their lesson dates, newest first as answered, and
+// nothing else: no result, figure, score or "provisional".
+describe('a comments-only subject in the portal', () => {
+  const rhetoric = {
+    id: '0190a000-0000-7000-8000-0000000000c3',
+    names: { uz: 'Notiqlik', ru: 'Риторика', en: 'Rhetoric' },
+    colour: 'violet' as const,
+  };
+  const notesOnly = (lessonNotes: { date: string; body: string }[]) => ({
+    subject: rhetoric,
+    final: false,
+    attendanceOnly: false,
+    figures: null,
+    attendance: null,
+    year: null,
+    scores: [],
+    rating: null,
+    ratingComments: [],
+    commentsOnly: true,
+    lessonNotes,
+  });
+  const NOTES: PortalGrades = {
+    quarters: [quarter(Q2, 2, false)],
+    quarterId: Q2,
+    notes: [],
+    subjects: [
+      notesOnly([
+        { date: '2026-11-30', body: 'Asked a good question' },
+        { date: '2026-11-09', body: 'Read chapter two aloud' },
+      ]),
+    ],
+  };
+
+  const answer = (grades: PortalGrades) => {
+    fakeApi({
+      'GET /api/auth/session': () => json(PARENT()),
+      'GET /api/portal/children': () => json(CHILDREN),
+      [`GET /api/portal/children/${ANVAR}/grades`]: () => json(grades),
+    });
+  };
+
+  it('says "Comments only" in the row, with no result, and lists the notes with their dates when opened', async () => {
+    answer(NOTES);
+    renderApp(`/portal/${ANVAR}/grades?view=quarter`);
+    await screen.findByText(en.portal.grades.provisional);
+    const row = document.querySelector(`[data-subject-row="${rhetoric.id}"]`);
+    expect(row?.querySelector('[data-comments-only]')?.textContent).toBe(
+      en.portal.grades.commentsOnlyShort,
+    );
+    expect(row?.querySelector('[data-result]')).toBeNull();
+    expect(row?.querySelector('[data-subject-state]')).toBeNull();
+    expect(row?.querySelector('[data-row-note]')).toBeNull();
+    const card = await openRow(rhetoric.id);
+    const notes = [...card.querySelectorAll('[data-lesson-note]')].map((one) => one.textContent);
+    expect(notes).toEqual([
+      `${schoolDateText('2026-11-30', 'en', false)}Asked a good question`,
+      `${schoolDateText('2026-11-09', 'en', false)}Read chapter two aloud`,
+    ]);
+    expect(card.querySelector('[data-figure]')).toBeNull();
+    expect(within(card).queryByText(en.portal.grades.scores)).toBeNull();
+    expect(within(card).queryByText(en.portal.grades.noScores)).toBeNull();
+  });
+
+  it('says there is no note when the quarter has none', async () => {
+    answer({ ...NOTES, subjects: [notesOnly([])] });
+    renderApp(`/portal/${ANVAR}/grades?view=quarter`);
+    await screen.findByText(en.portal.grades.provisional);
+    const card = await openRow(rhetoric.id);
+    expect(within(card).getByText(en.portal.grades.noLessonNotes)).toBeDefined();
+    expect(card.querySelector('[data-lesson-note]')).toBeNull();
+  });
+
+  it('lists no note in the daily view, which lists scores', async () => {
+    answer(NOTES);
+    renderApp(`/portal/${ANVAR}/grades`);
+    await screen.findByText(en.portal.grades.noScores);
+    expect(screen.queryByText('Asked a good question')).toBeNull();
+    expect(document.querySelector('[data-score-row]')).toBeNull();
   });
 });

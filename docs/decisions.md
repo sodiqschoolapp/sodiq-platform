@@ -65,6 +65,20 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 13 December 2026: comments-only notes on the portal's Grades page (task 11.63)
+
+The plan approved on pull request #480 with no corrections. Decided without the owner; on issue #42:
+
+| Decision | Reason |
+| --- | --- |
+| The child's subjects comments only in the quarter shown, from the child's class and group rows (`subjectsOf`), in the present branch; the notes are the child's on that subject's lessons of the quarter. | The page's one set of subjects (11.3 decision 3). |
+| A subject with no note visible to parents is listed with one line saying so, also before its first held lesson of a started quarter. | The build plan lists the subjects, each with its notes. |
+| A note on a cancelled lesson or an exempt one is not shown; no other state of the lesson counts. | The digest's filter: "the same things in the portal"; comments-only lessons have no status. |
+| The notes are in the Quarter view only; the Daily view lists scores. | A note is not a score. |
+| Order: lesson date, lesson start, moment saved, newest first. | "their lesson date, newest first". |
+| Past scores of a comments-only quarter are not shown, and the subject has one row. | `edge/journal`: entries of such a quarter "are not shown". |
+| Only the general notes for a lesson; a comment on a kept entry stays hidden. | `edge/journal`; `commentShown` (11.61). |
+
 ## 13 December 2026: automatic student UIDs (task 11.10)
 
 The owner's spec change of 13 December 2026 (`docs/spec-changes.md`); the plan approved on pull request #479 with corrections 1 to 3; stop-list item 5 (the area `uid_sets`) approved by the owner in chat on 13 December 2026 (build plan 11.10). Decided without the owner; on issue #42:

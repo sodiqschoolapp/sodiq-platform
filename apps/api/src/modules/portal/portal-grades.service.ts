@@ -12,7 +12,7 @@ import {
 import { sql } from 'kysely';
 import { Transactions, type Transaction } from '../../database/transactions.js';
 import { StudentResultsService } from '../results/student-results.service.js';
-import { lessonTimes } from './portal-grades.query.js';
+import { lessonNotes, lessonTimes } from './portal-grades.query.js';
 import { journalRows, slotNumbers } from '../journal/journal-grid.query.js';
 import { attendanceCellOf, attendanceCounts } from './family-attendance.js';
 import {
@@ -290,6 +290,8 @@ export class PortalGradesService {
             : comments.rating
                 .filter((one) => one.subject_id === subject.subject.id)
                 .flatMap((one) => (one.body === null ? [] : [one.body])),
+        commentsOnly: false,
+        lessonNotes: [],
       });
     }
     // Review correction 1: an attendance-only subject with its attendance figure, no result.
@@ -310,6 +312,42 @@ export class PortalGradesService {
         scores: [],
         rating: null,
         ratingComments: [],
+        commentsOnly: false,
+        lessonNotes: [],
+      });
+    }
+    // Task 11.63 (`07`, Comments-only journals; `10`, Grades): each comments-only subject of the
+    // quarter shown with the notes for a lesson visible to parents, and nothing else; its past
+    // scores are not shown (`edge/journal`: "not shown"), so it gets no row of them below.
+    const notes =
+      quarter === undefined || found.commentsOnly.length === 0
+        ? new Map<string, { date: string; body: string }[]>()
+        : await this.transactions.run([child.branchId], (transaction) =>
+            lessonNotes(
+              transaction,
+              child.id,
+              found.commentsOnly.map((one) => one.id),
+              quarter,
+            ),
+          );
+    for (const subject of found.commentsOnly) {
+      pastBySubject.delete(subject.id);
+      subjects.push({
+        subject: {
+          id: subject.id,
+          names: subject.names,
+          colour: subjectColourSchema.parse(subject.colour),
+        },
+        final: closedShown,
+        attendanceOnly: false,
+        figures: null,
+        attendance: null,
+        year: null,
+        scores: [],
+        rating: null,
+        ratingComments: [],
+        commentsOnly: true,
+        lessonNotes: notes.get(subject.id) ?? [],
       });
     }
     // Plan decision 16: a subject with past scores and no row of the platform in that quarter (a
@@ -331,6 +369,8 @@ export class PortalGradesService {
         scores: works.map(pastScore),
         rating: null,
         ratingComments: [],
+        commentsOnly: false,
+        lessonNotes: [],
       });
     }
     subjects.sort((a, b) => a.subject.names.en.localeCompare(b.subject.names.en, 'en'));

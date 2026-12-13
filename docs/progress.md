@@ -2,6 +2,16 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 13 December 2026: comments-only notes on the portal's Grades page (task 11.63)
+
+- Built: `familyGrades` answers the child's subjects that are comments only in the quarter shown (`comments_only_spans`, only those missing from the results); `lessonNotes` (`portal-grades.query.ts`) reads their notes for a lesson visible to parents, not on a cancelled or exempt lesson, newest first; the subject's past scores are not shown. `portalSubjectGradesSchema` has `commentsOnly` and `lessonNotes`.
+- Web: the Quarter view's row says "Comments only" and opens to the notes, or "No notes from the teacher in this quarter."; texts in three languages; handbook `10` and `06`. Browser test in `comments-only.spec.ts` at 375 px (seed: the parent `notesParent` and a staff-only note).
+- Left out: nothing of the task.
+
+The next sessions must know:
+
+- A new field of `portalSubjectGradesSchema` is set on every subject the Grades answer builds (graded, attendance only, past scores only, comments only).
+
 ## 13 December 2026: automatic student UIDs (task 11.10)
 
 - Built: migration 0222 (`uid_sets`, the twelve sets of `04`; `students.uid` may be empty; `student_uid_give`, one count per set for the school, the students and then the sets locked, held numbers skipped, the Super Admins told once under 50; the merge of a record without a UID). The UID is given in the create, the edit, the status changes, the putting into a class, the branch-move acceptance and the import's confirm (contract-date order). Area `uid_sets` and `GET /api/setup/uid-sets` for the Super Admin.

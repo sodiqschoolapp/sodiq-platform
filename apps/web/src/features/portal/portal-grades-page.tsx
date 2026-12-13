@@ -27,7 +27,8 @@ import { workTitle } from './portal-today-page';
  * quarter is closed; a row opens the subject's figures as the staff results page shows them (the
  * same labels, review decision 4), the year result when shown, the rating exam and each score
  * with the work's name, the lesson date and the comment visible to parents. Every figure comes
- * from the server; nothing is calculated here.
+ * from the server; nothing is calculated here. Task 11.63: a comments-only subject's row says
+ * "Comments only" and opens to the teacher's notes visible to parents, by lesson date, newest first.
  */
 export function PortalGradesPage(): React.JSX.Element {
   const { t, i18n } = useTranslation();
@@ -124,7 +125,7 @@ export function PortalGradesPage(): React.JSX.Element {
                     key={`${shown.id}-${subject.subject.id}`}
                     subject={subject}
                     language={language}
-                    reopened={shown.closed && !subject.final}
+                    reopened={shown.closed && !subject.final && !subject.commentsOnly}
                   />
                 ))}
               </ul>
@@ -273,6 +274,14 @@ function GradeLabel({ grade }: { grade: number }): React.JSX.Element {
 function RowResult({ subject }: { subject: PortalSubjectGrades }): React.JSX.Element {
   const { t } = useTranslation();
   const figures = subject.figures;
+  if (subject.commentsOnly) {
+    // Task 11.63: a comments-only subject has no result; its notes open below.
+    return (
+      <span className="text-right text-sm text-muted-foreground" data-comments-only="">
+        {t('portal.grades.commentsOnlyShort')}
+      </span>
+    );
+  }
   if (figures === null) {
     // Task 11.26: a subject with past scores only (a quarter "not in the system") has no result.
     return subject.attendanceOnly ? (
@@ -401,6 +410,9 @@ function SubjectDetails({
     </div>
   );
   const labels = figures === null ? [] : labelsOf(figures, t, language);
+  if (subject.commentsOnly) {
+    return <LessonNotes notes={subject.lessonNotes} language={language} />;
+  }
   return (
     <>
       {reopened && <p className="text-sm">{t('portal.grades.reopened')}</p>}
@@ -469,6 +481,44 @@ function SubjectDetails({
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * Task 11.63 (`10`, Grades; `07`, Comments-only journals): the teacher's notes to the child for a
+ * lesson of a comments-only subject marked "visible to parents", each with its lesson date, newest
+ * first as the server answers them; nothing else of the subject.
+ */
+function LessonNotes({
+  notes,
+  language,
+}: {
+  notes: PortalSubjectGrades['lessonNotes'];
+  language: Language;
+}): React.JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <div data-lesson-notes="">
+      <h4 className={cn(SUBSECTION_TITLE, 'mb-1')}>{t('portal.grades.lessonNotes')}</h4>
+      {notes.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t('portal.grades.noLessonNotes')}</p>
+      ) : (
+        <ul>
+          {notes.map((note, index) => (
+            <li
+              key={`${note.date}-${String(index)}`}
+              className="grid gap-0.5 border-b border-border py-2.5 text-sm last:border-b-0"
+              data-lesson-note=""
+            >
+              <span className="text-muted-foreground">
+                {schoolDateText(note.date, language, false)}
+              </span>
+              <p className="break-words whitespace-pre-line">{note.body}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

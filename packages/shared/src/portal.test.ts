@@ -102,8 +102,31 @@ describe('the portal schemas of grades and attendance (task 11.3)', () => {
       scores: [],
       rating: null,
       ratingComments: [],
+      commentsOnly: false,
+      lessonNotes: [],
     };
     expect(portalSubjectGradesSchema.safeParse(grades).success).toBe(true);
+    // Task 11.63: a comments-only subject with its notes for a lesson, each a date and a text.
+    const notesOnly = {
+      ...grades,
+      attendanceOnly: false,
+      attendance: null,
+      commentsOnly: true,
+      lessonNotes: [{ date: '2026-11-30', body: 'Asked a good question' }],
+    };
+    expect(portalSubjectGradesSchema.safeParse(notesOnly).success).toBe(true);
+    expect(
+      portalSubjectGradesSchema.safeParse({
+        ...notesOnly,
+        lessonNotes: [{ date: '2026-11-30', body: 'x', visibility: 'staff' }],
+      }).success,
+    ).toBe(false);
+    expect(
+      portalSubjectGradesSchema.safeParse({
+        ...notesOnly,
+        lessonNotes: [{ date: '30 November', body: 'x' }],
+      }).success,
+    ).toBe(false);
     expect(portalSubjectGradesSchema.safeParse({ ...grades, unit: { id: ID } }).success).toBe(
       false,
     );

@@ -132,3 +132,39 @@ test('an Academic Vice Principal makes a subject comments only and keeps its ent
   );
   expect(await noSidewaysScroll(page)).toBe(true);
 });
+
+// Task 11.63: docs/spec/10-portal-notifications-release-2.md, Grades: "the comments marked
+// "visible to parents""; What parents see: "A parent never sees staff-only comments". The mother
+// of the first student of Oxford opens Grades at 375 px: Rhetoric, comments only, says so in its
+// row, with no result, attendance or "provisional", and opens to the note of yesterday visible to
+// parents, never the staff-only note of the day before. All names are invented.
+test('a parent reads the notes of a comments-only subject on the Grades page at phone width', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const account = accountOf('notesParent');
+  await page.goto('/sign-in');
+  await languageChooser(page).selectOption('en');
+  await signIn(page, en, account.login, account.password);
+  await changeFirstPassword(page, en, account);
+  await expect(page).toHaveURL(/\/portal\/[0-9a-f-]+\/today$/);
+  await page.goto(page.url().replace(/\/today$/, '/grades'));
+  // The switch's label covers its radio, as in portal.spec.ts.
+  await page
+    .getByRole('radio', { name: en.portal.grades.views.quarter, exact: true })
+    .check({ force: true });
+  const row = page.locator('li[data-subject-row]').filter({ hasText: 'Rhetoric' });
+  await expect(row.locator('[data-comments-only]')).toHaveText(en.portal.grades.commentsOnlyShort);
+  await expect(row.locator('[data-result]')).toHaveCount(0);
+  await expect(row.locator('[data-subject-state]')).toHaveCount(0);
+  await row.getByRole('button').click();
+  const notes = row.locator('[data-lesson-note]');
+  await expect(notes).toHaveCount(1);
+  await expect(notes).toContainText('Spoke clearly and calmly');
+  await expect(row).not.toContainText('Staff only: spoke too fast');
+  await expect(row.locator('[data-figure]')).toHaveCount(0);
+  await expect(row.locator('[data-score]')).toHaveCount(0);
+  await expect(row).not.toContainText(en.portal.grades.scores);
+  expect(await noSidewaysScroll(page)).toBe(true);
+});
