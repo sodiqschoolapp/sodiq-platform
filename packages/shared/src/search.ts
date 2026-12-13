@@ -33,7 +33,7 @@ export type SearchQuery = z.infer<typeof searchQuerySchema>;
  */
 export const studentFoundSchema = z.object({
   id: z.uuid(),
-  uid: z.string(),
+  uid: z.string().nullable(),
   firstName: z.string(),
   lastName: z.string(),
   paternalName: z.string().nullable(),

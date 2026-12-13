@@ -156,7 +156,7 @@ export const studentReportSchema = z.strictObject({
   ...reportBase,
   student: z.strictObject({
     id: z.uuid(),
-    uid: z.string(),
+    uid: z.string().nullable(),
     /** Every UID the student held, the current one included. */
     uids: z.array(
       z.strictObject({
@@ -474,7 +474,7 @@ export const relativeReportSchema = z.strictObject({
     studentLinkSchema.extend({
       student: z.strictObject({
         id: z.uuid(),
-        uid: z.string(),
+        uid: z.string().nullable(),
         firstName: z.string(),
         lastName: z.string(),
         branch: z.string(),

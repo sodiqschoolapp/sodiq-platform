@@ -49,7 +49,7 @@ export const mergeBranchSchema = z.object({ id: z.uuid(), name: z.string() });
 /** One record of the pair as the preview shows it. */
 export const studentMergeSideSchema = z.object({
   id: z.uuid(),
-  uid: z.string(),
+  uid: z.string().nullable(),
   firstName: z.string(),
   lastName: z.string(),
   grade: studentGradeSchema,

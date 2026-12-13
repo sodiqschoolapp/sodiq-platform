@@ -210,7 +210,7 @@ export const RESET_ENTRY_HOURS = 48;
 /** One entry under a reset: a cell line of the branch, with its student. */
 export const resetEntrySchema = cellLineSchema.extend({
   student: z
-    .strictObject({ id: z.uuid(), uid: z.string(), firstName: z.string(), lastName: z.string() })
+    .strictObject({ id: z.uuid(), uid: z.string().nullable(), firstName: z.string(), lastName: z.string() })
     .nullable(),
 });
 

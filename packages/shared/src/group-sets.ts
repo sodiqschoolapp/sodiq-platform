@@ -111,7 +111,7 @@ export type GroupSetQuery = z.infer<typeof groupSetQuerySchema>;
 
 const setStudentSchema = z.object({
   id: z.uuid(),
-  uid: z.string(),
+  uid: z.string().nullable(),
   firstName: z.string(),
   lastName: z.string(),
   class: setClassSchema,

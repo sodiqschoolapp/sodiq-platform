@@ -244,7 +244,7 @@ export const relativeStudentSchema = z.object({
   id: z.uuid(),
   firstName: z.string(),
   lastName: z.string(),
-  uid: z.string(),
+  uid: z.string().nullable(),
   relationship: relationshipSchema,
   mainContact: z.boolean(),
 });

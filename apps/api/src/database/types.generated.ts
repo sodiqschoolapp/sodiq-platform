@@ -2350,7 +2350,7 @@ export interface StudentMerges {
   merged_by: string;
   merged_id: string;
   merged_record: Json;
-  merged_uid: string;
+  merged_uid: string | null;
   merged_uids: string[];
   merged_xact: Generated<string>;
   reason: string;
@@ -2437,8 +2437,8 @@ export interface Students {
   school_accommodation: Generated<boolean>;
   sex: string;
   starts_on: string;
-  uid: string;
-  uid_key: Generated<string>;
+  uid: string | null;
+  uid_key: Generated<string | null>;
 }
 
 export interface StudentStatuses {
@@ -2757,6 +2757,14 @@ export interface TravelTimes {
   minutes: number;
 }
 
+export interface UidSets {
+  grade: number;
+  last_number: number;
+  low_told_at: Timestamp | null;
+  prefix: string;
+  separator: string;
+}
+
 export interface VacancyFillRows {
   branch_id: string;
   class_id: string | null;
@@ -2996,6 +3004,7 @@ export interface DB {
   timetable_versions: TimetableVersions;
   transfer_dates: TransferDates;
   travel_times: TravelTimes;
+  uid_sets: UidSets;
   vacancy_fill_rows: VacancyFillRows;
   vacancy_fills: VacancyFills;
 }

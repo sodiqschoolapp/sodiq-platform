@@ -300,6 +300,10 @@ function rows(
  *   11.62): `view` for the Super Admin, the Academic Vice Principal and the Head Tutor, `edit`
  *   for the first two. A new area for new routes; approved by the owner in chat on 12 December
  *   2026 (build plan 11.62, point 2; plan decision 2, Look first).
+ * - `uid_sets` (`04`, UID sets, The table: "The Super Admin sees the table: each grade's set,
+ *   the last number given and the numbers left"; task 11.10): `view` for the Super Admin only.
+ *   A new area for a new route; approved by the owner in chat on 13 December 2026 (build plan
+ *   11.10; plan decision 13).
  * - `student_history` (`04`, Profile tabs: History; task 3.3a): the History
  *   tab of a student, for the Super Admin, the Principal, the Academic Vice
  *   Principal, the Tutor (own classes, decided in the route), the Head
@@ -613,6 +617,9 @@ export const PERMISSIONS = freezeTable({
     super_admin: ['view', 'edit'],
     academic_vice_principal: ['view', 'edit'],
     head_tutor: ['view'],
+  }),
+  uid_sets: rows({
+    super_admin: ['view'],
   }),
   branch_moves: rows({
     super_admin: ['view', 'edit'],

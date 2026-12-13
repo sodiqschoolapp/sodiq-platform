@@ -285,7 +285,7 @@ export type AbsenceReason = z.infer<typeof absenceReasonSchema>;
 export const studentAbsenceDaySchema = z.object({
   student: z.object({
     id: z.uuid(),
-    uid: z.string(),
+    uid: z.string().nullable(),
     firstName: z.string(),
     lastName: z.string(),
     paternalName: z.string().nullable(),

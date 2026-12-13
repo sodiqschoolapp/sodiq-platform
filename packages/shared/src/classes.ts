@@ -379,7 +379,7 @@ export const classMemberSchema = z.object({
   /** The membership row; a planned one is withdrawn by it. */
   id: z.uuid(),
   studentId: z.uuid(),
-  uid: z.string(),
+  uid: z.string().nullable(),
   firstName: z.string(),
   lastName: z.string(),
   from: schoolDateSchema,

@@ -102,7 +102,7 @@ export interface JournalExportTexts {
   readonly columns: {
     readonly number: string;
     readonly name: string;
-    readonly uid: string;
+    readonly uid: string | null;
     readonly attendance: string;
     readonly classwork: string;
     readonly homework: string;

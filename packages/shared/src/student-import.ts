@@ -285,7 +285,7 @@ export const studentImportPreviewRowSchema = z.object({
    */
   warning: z
     .object({
-      students: z.array(z.object({ id: z.uuid(), uid: z.string() })),
+      students: z.array(z.object({ id: z.uuid(), uid: z.string().nullable() })),
       elsewhere: z.boolean(),
       rows: z.array(z.int()),
       confirmed: z.boolean(),

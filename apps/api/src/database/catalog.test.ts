@@ -58,6 +58,8 @@ const SCHOOL_WIDE_TABLES: Record<string, string> = {
     'The departments of the divisions, one list for the whole school as their divisions (docs/spec/03, Division: "Departments"); a row holds ids, names, a position and moments (task 1.2, decided by the owner).',
   staff_id_counters:
     'One counter of staff IDs per year of first hire for the whole school (docs/spec/edge-cases/developer-rules.md, Identifiers: "one school-wide counter per year"); a row holds a year and a number, nothing personal (task 2.2a, confirmed at the review of pull request #53).',
+  uid_sets:
+    'One UID set per grade for the whole school, with its last number given (docs/spec/04, UID sets: "one count per set for the whole school"; task 11.10, Look first of pull request #479); a row holds a grade, a prefix, a number and a moment, nothing personal.',
   subjects:
     'One subject list for the whole school (owner, answer 3 of "Decided ahead for tasks 2.1 to 2.6"); its weights are per branch in subject_daily_weights and subject_quarter_weights. A row holds names, a department id, grades, a colour, switches and moments (task 2.1).',
   subject_switches:
@@ -411,6 +413,16 @@ const SECURITY_DEFINER_FUNCTIONS: Record<string, string> = {
     'The first and last name of the administrator who reset an account\'s password, shown to that account\'s person while the reset password is in use ("your password was reset by X").',
   'student_duplicate_elsewhere(text,date)':
     'Whether a student of another branch has the same folded name and birth date (the duplicate warning across all branches, edge/students-classes-groups; task 2.4a, decision 16 of pull request #67); a yes or no.',
+  'uid_set_free(smallint)':
+    'The numbers of a UID set that can still be given, held UIDs of every branch left out (04, UID sets; task 11.10, decision 12 of pull request #479); a count, not granted to the application.',
+  'student_uid_state(uuid)':
+    'Where a student stands for a UID: the newest status, contract and first class of any branch (04, UID sets; task 11.10, decision 2 of pull request #479); a state and a grade, not granted to the application.',
+  'student_uid_give(uuid[])':
+    'Gives the next UID of the set of the first class, one count per set for the whole school, skipping a UID held in any branch (04, UID sets; task 11.10, decision 2 of pull request #479, Look first); refuses a student outside the branches of the transaction and answers UIDs and counts only.',
+  'student_uid_waiting(uuid)':
+    'What a student of the branch without a UID waits for, a full set read across branches (04, UID sets: "says so on the record"; task 11.10 of pull request #479); a state, null outside the branches of the transaction.',
+  'uid_sets_left()':
+    'The table of the UID sets for the Super Admin with the numbers left, held UIDs of every branch left out (04, UID sets, The table; task 11.10 of pull request #479); counts only.',
   'super_admin_active_count(timestamp with time zone)':
     "The number of active Super Admins (the last Super Admin rule and its banner); a Super Admin's record may be in any branch.",
   'student_relatives_not_merged()':

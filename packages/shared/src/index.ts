@@ -732,6 +732,8 @@ export {
   studentUidSchema,
   studentYearOf,
   STUDENT_UID_MAX_LENGTH,
+  UID_WAITING,
+  type UidWaiting,
   UID_REASON_MAX_LENGTH,
   type DocumentType,
   type Region,
@@ -2853,3 +2855,12 @@ export * from './closest-students.js';
 export * from './class-attendance.js';
 export * from './student-comments.js';
 export * from './roster-reports.js';
+export {
+  UID_SET_LAST,
+  UID_SET_LOW,
+  uidSetListSchema,
+  uidSetSchema,
+  uidSetWritten,
+  type UidSet,
+  type UidSetList,
+} from './uid-sets.js';

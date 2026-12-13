@@ -115,6 +115,14 @@ export type ScholarshipCoverage = z.infer<typeof scholarshipCoverageSchema>;
 /** Grades 0 to 11 (answer 17; task 9.4d). */
 export const studentGradeSchema = schoolGradeSchema;
 
+/**
+ * What a student without a UID waits for (task 11.10, `student_uid_waiting` of
+ * db/migrations/0222).
+ */
+export const UID_WAITING = ['contract', 'class', 'not_active', 'set_full'] as const;
+
+export type UidWaiting = (typeof UID_WAITING)[number];
+
 /** `04`, UID sets, Release 1: "up to 20 characters" (task 9.4c). */
 export const STUDENT_UID_MAX_LENGTH = 20;
 
@@ -323,14 +331,17 @@ export const studentRecordSchema = z
 
 export type StudentRecord = z.infer<typeof studentRecordSchema>;
 
-/** The create: the record, the start date and the UID. */
+/**
+ * The create: the record and the start date. No UID: the system gives it once the student has
+ * a class and a contract with its number and date (task 11.10; `04`, UID sets); a typed `uid`
+ * is refused (strict).
+ */
 export const studentCreateSchema = z
   .strictObject({
     ...studentFields,
     /** School accommodation (task 11.60; `04`, Personal): "off, meaning no, by default". */
     schoolAccommodation: z.boolean().default(false),
     startsOn: schoolDateSchema,
-    uid: studentUidSchema,
     /** Any relatives, none included; exactly one main contact when there are some (`04`, Close relatives). */
     relatives: studentRelativesInputSchema,
     /**
@@ -402,7 +413,7 @@ export const studentCheckResultSchema = z.object({
   sameNameAndBirth: z.array(
     z.object({
       id: z.uuid(),
-      uid: z.string(),
+      uid: z.string().nullable(),
       firstName: z.string(),
       lastName: z.string(),
       status: studentStatusSchema.nullable(),
@@ -438,7 +449,7 @@ export type StudentFieldGroup = z.infer<typeof studentFieldGroupSchema>;
 /** A student as the list answers it: the Basic group (edge, Personal data) and the status. */
 export const studentListItemSchema = z.object({
   id: z.uuid(),
-  uid: z.string(),
+  uid: z.string().nullable(),
   /**
    * The UIDs of the records merged into this one (task 3.3d; the System
    * block's "Also UID ...", and the list's UID search), by the moment of
@@ -614,6 +625,12 @@ export type StudentStatusRow = z.infer<typeof studentStatusRowSchema>;
  * and the audit log). The Principal sees Identity hidden, with a logged show.
  */
 export const studentDetailSchema = studentListItemSchema.extend({
+  /**
+   * What a student without a UID waits for (task 11.10; `04`, UID sets: "says so on the
+   * record"): a contract with its number and date, a class, the student left before one was
+   * given, or the set of the grade is full; `null` with a UID.
+   */
+  uidWaiting: z.enum(UID_WAITING).nullable(),
   contact: studentContactSchema.nullable(),
   identity: studentIdentitySchema.nullable(),
   /** `identity` is `null` and a show is offered (the Principal). */
@@ -758,7 +775,7 @@ export const studentHistoryLineSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('merged'),
     on: schoolDateSchema,
-    uid: z.string(),
+    uid: z.string().nullable(),
     reason: z.string(),
   }),
 ]);

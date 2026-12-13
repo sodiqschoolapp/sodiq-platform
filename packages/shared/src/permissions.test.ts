@@ -371,6 +371,14 @@ describe('a frozen permission table', () => {
     }
   });
 
+  // Task 11.10 (`04`, UID sets, The table: "The Super Admin sees the table"), approved by the
+  // owner in chat on 13 December 2026.
+  it('gives the UID sets to the Super Admin alone, to view', () => {
+    for (const role of ROLES) {
+      expect(PERMISSIONS.uid_sets[role], role).toEqual(role === 'super_admin' ? ['view'] : []);
+    }
+  });
+
   // Task 3.3d, decision 10 of pull request #98: edge/students-classes-groups,
   // "The Super Admin can merge two records; the older UID survives".
   it('gives the merge of two student records to the Super Admin alone', () => {
@@ -967,6 +975,7 @@ describe('a frozen permission table', () => {
       'transfer_dates',
       'tutor_comments',
       'tutor_contacts',
+      'uid_sets',
       'vacancies',
     ]);
     expect(PERMISSIONS.branches.super_admin).toEqual(['view', 'create', 'edit']);

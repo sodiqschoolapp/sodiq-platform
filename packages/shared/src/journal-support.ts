@@ -178,7 +178,7 @@ export const journalSupportSchema = z.object({
     firstName: z.string(),
     lastName: z.string(),
     paternalName: z.string().nullable(),
-    uid: z.string(),
+    uid: z.string().nullable(),
     /** Left or moved before the reference date: the journal's folded section. */
     folded: z.boolean(),
   }),

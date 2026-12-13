@@ -659,6 +659,16 @@ export const NOTIFICATION_KINDS = {
     unit: z.string().min(1).max(120),
     date: schoolDateSchema,
   }),
+  /**
+   * Task 11.10 (`04`, UID sets: "When a set has fewer than 50 numbers left the Super Admins are
+   * told once"): the grade, its set as written (`2601XXX`, `26-XXX`) and the numbers left. No
+   * branch: the sets are school-wide.
+   */
+  'people.uid_set_low': z.strictObject({
+    grade: z.string().regex(/^(?:[0-9]|1[01])$/),
+    set: z.string().min(1).max(10),
+    left: z.string().regex(/^[0-9]{1,3}$/),
+  }),
 } as const satisfies Record<string, z.ZodType>;
 
 export type NotificationKind = keyof typeof NOTIFICATION_KINDS;

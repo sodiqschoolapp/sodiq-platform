@@ -45,7 +45,6 @@ describe('requiredWhen beside its schema (task 11.18)', () => {
     const create = {
       ...RECORD,
       startsOn: '2026-09-01',
-      uid: '26-0001',
       relatives: [],
       classId: null,
     };
@@ -53,7 +52,7 @@ describe('requiredWhen beside its schema (task 11.18)', () => {
       studentCreateSchema,
       [
         create,
-        { ...WITH_DOCUMENT, startsOn: '2026-09-01', uid: '26-0001', relatives: [], classId: null },
+        { ...WITH_DOCUMENT, startsOn: '2026-09-01', relatives: [], classId: null },
       ],
       studentCreateRequiredWhen,
       { today: '2026-08-20' },

@@ -107,7 +107,7 @@ const closingStudentSchema = z.object({
   firstName: z.string(),
   lastName: z.string(),
   paternalName: z.string().nullable(),
-  uid: z.string(),
+  uid: z.string().nullable(),
 });
 
 /** A flagged result on the checklist, with what may be decided now. */
