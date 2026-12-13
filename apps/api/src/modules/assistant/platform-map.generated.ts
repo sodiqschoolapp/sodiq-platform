@@ -3444,6 +3444,22 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Sets the travel time in minutes between the chosen branch and every other branch, used for teachers who work in several branches."
   },
   {
+   "id": "page:/setup/uid-sets",
+   "path": "/setup/uid-sets",
+   "title": {
+    "uz": "UID toʻplamlari",
+    "ru": "Наборы UID",
+    "en": "UID sets"
+   },
+   "roles": [
+    "super_admin"
+   ],
+   "params": {},
+   "search": {},
+   "operations": [],
+   "description": "The UID sets of the school, one per grade: the last UID the system gave and the numbers left, marked under 50 and when full. Read only; the Super Admin's."
+  },
+  {
    "id": "page:/setup/years",
    "path": "/setup/years",
    "title": {
@@ -23058,34 +23074,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "description": "Whether the student stays in the school accommodation; unticked (no) by default."
   },
   {
-   "id": "features/people/student-form.tsx#field:people.students.uid",
-   "kind": "field",
-   "label": {
-    "uz": "UID",
-    "ru": "UID",
-    "en": "UID"
-   },
-   "pages": [
-    "/people/students"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "The student's UID: letters, digits or both, up to 20 characters; a UID is never given twice."
-  },
-  {
    "id": "features/people/student-import-page.tsx#button:people.import.confirm",
    "kind": "button",
    "label": {
@@ -23312,34 +23300,6 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "The class on the row."
-  },
-  {
-   "id": "features/people/student-import-page.tsx#column:people.students.uid",
-   "kind": "column",
-   "label": {
-    "uz": "UID",
-    "ru": "UID",
-    "en": "UID"
-   },
-   "pages": [
-    "/people/students/import"
-   ],
-   "parent": null,
-   "roles": [
-    "super_admin",
-    "principal",
-    "academic_vice_principal",
-    "spiritual_vice_principal",
-    "head_tutor",
-    "tutor",
-    "class_teacher",
-    "senior_head_teacher",
-    "head_teacher",
-    "teacher"
-   ],
-   "operations": [],
-   "opens": null,
-   "description": "The UID on the row."
   },
   {
    "id": "features/people/student-merge.tsx#button:people.students.merge.show",
@@ -36993,6 +36953,27 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": "/setup/travel-times",
    "description": "Opens the Travel time page of School setup (/setup/travel-times)."
+  },
+  {
+   "id": "features/setup/setup-page.tsx#tab:setup.uidSetsLink",
+   "kind": "tab",
+   "label": {
+    "uz": "UID toʻplamlari",
+    "ru": "Наборы UID",
+    "en": "UID sets"
+   },
+   "pages": [
+    "/setup"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal"
+   ],
+   "operations": [],
+   "opens": "/setup/uid-sets",
+   "description": "Opens the UID sets page of School setup (/setup/uid-sets), the Super Admin's."
   },
   {
    "id": "features/setup/setup-page.tsx#tab:setup.yearsLink",

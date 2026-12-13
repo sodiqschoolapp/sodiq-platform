@@ -339,8 +339,6 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     "The student's first day at school.",
   'features/people/student-form.tsx#field:people.students.staysInAccommodation':
     'Whether the student stays in the school accommodation; unticked (no) by default.',
-  'features/people/student-form.tsx#field:people.students.uid':
-    "The student's UID: letters, digits or both, up to 20 characters; a UID is never given twice.",
   'features/people/student-import-page.tsx#button:people.import.confirm':
     'Saves every row of the file as students; it is on only when every row is clean and every question is decided.',
   'features/people/student-import-page.tsx#button:people.import.reading':
@@ -356,7 +354,6 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'features/people/student-import-page.tsx#column:people.import.row':
     'The row number in the uploaded file.',
   'features/people/student-import-page.tsx#column:people.students.class': 'The class on the row.',
-  'features/people/student-import-page.tsx#column:people.students.uid': 'The UID on the row.',
   'features/people/student-merge.tsx#button:people.students.merge.show':
     'Shows what merging the two records would do: which record stays, the rows that change and the values that differ.',
   'features/people/student-merge.tsx#field:people.students.merge.reason':

@@ -157,7 +157,6 @@ describe('the relative step of a new student', () => {
     const type = (label: string, value: string) => {
       fireEvent.change(within(form).getByLabelText(label), { target: { value } });
     };
-    type(en.people.students.uid, '2607002');
     type(en.people.students.lastName, 'Nazarov');
     type(en.people.students.firstName, 'Jamshid');
     type(en.people.students.sex, 'male');
@@ -233,7 +232,6 @@ describe('the search in the relative step of a new student (task 11.32)', () => 
     const type = (label: string, value: string) => {
       fireEvent.change(within(form).getByLabelText(label), { target: { value } });
     };
-    type(en.people.students.uid, '2607003');
     type(en.people.students.lastName, 'Yusupov');
     type(en.people.students.firstName, 'Sardor');
     type(en.people.students.sex, 'male');
@@ -293,7 +291,6 @@ describe('the new owner of a typed phone (task 2.5b-1; edge/close-relatives, row
     const type = (label: string, value: string) => {
       fireEvent.change(within(form).getByLabelText(label), { target: { value } });
     };
-    type(en.people.students.uid, '2607003');
     type(en.people.students.lastName, 'Nazarov');
     type(en.people.students.firstName, 'Jamshid');
     type(en.people.students.sex, 'male');
@@ -802,7 +799,6 @@ describe('the extra phones of a relative', () => {
     const type = (label: string, value: string) => {
       fireEvent.change(within(form).getByLabelText(label), { target: { value } });
     };
-    type(en.people.students.uid, '2607004');
     type(en.people.students.lastName, 'Nazarov');
     type(en.people.students.firstName, 'Jamshid');
     type(en.people.students.sex, 'male');
@@ -882,7 +878,6 @@ describe('a typed phone of a staff member (edge/close-relatives, "A teacher is a
     const type = (label: string, value: string) => {
       fireEvent.change(within(form).getByLabelText(label), { target: { value } });
     };
-    type(en.people.students.uid, '2607005');
     type(en.people.students.lastName, 'Karimova');
     type(en.people.students.firstName, 'Madina');
     type(en.people.students.sex, 'female');

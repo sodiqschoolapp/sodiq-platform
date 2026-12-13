@@ -373,3 +373,27 @@ Not built yet: the mark on the timetable itself (task 5.4a).
 | The calendar turns the date into a day off later | The Head Tutor can no longer choose it. |
 | A date in the past, outside the year, or not a school day | The system refuses it. |
 | A removed date | It can be added again. |
+
+## UID sets
+
+<!-- Sources: spec 04 (Student record: System and Contract; Excel import; UID sets), edge/students-classes-groups (the UID rows), edge/developer-rules (Identifiers); task 11.10, pull request #479 -->
+
+**What it is.** The school's one UID system for all branches: each grade has one set, fixed for good, such as 2607XXX for grade 7 and 26-XXX for grade 0. The system gives each student the next number of a set; this page shows how far each set has gone.
+
+**Who can use it.**
+
+| Role | What the role may do | Where |
+| --- | --- | --- |
+| Super Admin | See the table | The whole school |
+
+**How it works.**
+
+1. School setup → UID sets (**UID toʻplamlari**).
+2. Each row is a grade: its set, the last number given and how many numbers are left.
+
+**Rules.**
+
+- The sets change only by a change of the spec: the page has nothing to edit.
+- "Numbers left" counts only numbers no student holds: a UID typed by hand above the last number given uses one up.
+- When a set falls under 50 numbers left, every Super Admin gets one notification, and the row is marked **Under 50 left**.
+- A full set is marked **Full**: it gives no more UIDs (see People, Student UIDs).
