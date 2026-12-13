@@ -6,7 +6,7 @@ Newest entry first. Each finished task adds an entry: what was built, what was l
 
 - Built: `familyGrades` answers the child's subjects that are comments only in the quarter shown (`comments_only_spans`, only those missing from the results); `lessonNotes` (`portal-grades.query.ts`) reads their notes for a lesson visible to parents, not on a cancelled or exempt lesson, newest first; the subject's past scores are not shown. `portalSubjectGradesSchema` has `commentsOnly` and `lessonNotes`.
 - Web: the Quarter view's row says "Comments only" and opens to the notes, or "No notes from the teacher in this quarter."; texts in three languages; handbook `10` and `06`. Browser test in `comments-only.spec.ts` at 375 px (seed: the parent `notesParent` and a staff-only note).
-- Left out: nothing of the task. A note on a lesson whose teacher is away is shown (the digest's filter); no test sets up an away teacher (decision 3).
+- Left out: nothing of the task.
 
 The next sessions must know:
 

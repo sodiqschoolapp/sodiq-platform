@@ -58,6 +58,7 @@ describe('the portal grades of a comments-only subject', () => {
       post: (path: string, body?: object) => Promise<Response>;
       put: (path: string, body: object) => Promise<Response>;
     }) => Promise<T>,
+    branch?: string,
   ): Promise<T> {
     t.clock.set(moment);
     try {
@@ -70,7 +71,7 @@ describe('the portal grades of a comments-only subject', () => {
         request(t.kit.server)
           [method](path)
           .set('Cookie', caller.cookie)
-          .set(BRANCH_HEADER, s.branch);
+          .set(BRANCH_HEADER, branch ?? s.branch);
       return await work({
         get: (path) => at('get', path),
         post: (path, body = {}) =>
@@ -101,19 +102,23 @@ describe('the portal grades of a comments-only subject', () => {
     );
 
   /** The parent's Grades page of the child. */
-  async function gradesOf(studentId: string, quarter?: string): Promise<Response> {
+  async function gradesOf(
+    studentId: string,
+    quarter?: string,
+    caller: { cookie: string; accountId: string } = parent,
+  ): Promise<Response> {
     t.clock.set(MOMENT);
     try {
       await t.database.migrator
         .updateTable('sessions')
         .set({ created_at: new Date(MOMENT), last_used_at: new Date(MOMENT) })
-        .where('account_id', '=', parent.accountId)
+        .where('account_id', '=', caller.accountId)
         .execute();
       return await request(t.kit.server)
         .get(
           `/api/portal/children/${studentId}/grades${quarter === undefined ? '' : `?quarter=${quarter}`}`,
         )
-        .set('Cookie', parent.cookie);
+        .set('Cookie', caller.cookie);
     } finally {
       t.clock.set(START);
     }
@@ -126,23 +131,35 @@ describe('the portal grades of a comments-only subject', () => {
     answer.subjects.filter((one) => one.subject.id === subjectId);
 
   /** The subject as the subject edit route takes it, with the changes given. */
-  async function editSubject(overrides: Record<string, unknown>): Promise<Response> {
-    return as(vice, '2026-11-10T10:00:00+05:00', async (calls) => {
-      const listed = subjectListSchema.parse(ok(await calls.get('/api/setup/subjects')));
-      const subject = listed.subjects.find((one) => one.id === s.subject) as Subject;
-      return calls.put(`/api/setup/subjects/${s.subject}`, {
-        names: subject.names,
-        departmentId: subject.departmentId,
-        grades: subject.grades,
-        colour: subject.colour,
-        journalType: subject.journalType,
-        ratingExam: subject.ratingExam,
-        groupSubject: subject.groupSubject,
-        languageRule: subject.languageRule,
-        demanding: subject.demanding,
-        ...overrides,
-      });
-    });
+  async function editSubject(
+    overrides: Record<string, unknown>,
+    on: { caller: Caller; branch: string; subjectId: string } = {
+      caller: vice,
+      branch: s.branch,
+      subjectId: s.subject,
+    },
+  ): Promise<Response> {
+    return as(
+      on.caller,
+      '2026-11-10T10:00:00+05:00',
+      async (calls) => {
+        const listed = subjectListSchema.parse(ok(await calls.get('/api/setup/subjects')));
+        const subject = listed.subjects.find((one) => one.id === on.subjectId) as Subject;
+        return calls.put(`/api/setup/subjects/${on.subjectId}`, {
+          names: subject.names,
+          departmentId: subject.departmentId,
+          grades: subject.grades,
+          colour: subject.colour,
+          journalType: subject.journalType,
+          ratingExam: subject.ratingExam,
+          groupSubject: subject.groupSubject,
+          languageRule: subject.languageRule,
+          demanding: subject.demanding,
+          ...overrides,
+        });
+      },
+      on.branch,
+    );
   }
 
   /** A score of a new classwork of the lesson, typed by the teacher on its day. */
@@ -388,6 +405,20 @@ describe('the portal grades of a comments-only subject', () => {
         })
         .execute();
     });
+    // The teacher is away on 30 November (an absence entered after the note): the note stays shown,
+    // as in the digest; comments-only lessons have no status (decision 3).
+    await t.database.migrator
+      .insertInto('absences')
+      .values({
+        staff_id: s.teacher.staffId,
+        starts_on: '2026-11-30',
+        ends_on: '2026-11-30',
+        applies_from: new Date('2026-11-30T00:00:00+05:00'),
+        applies_until: new Date('2026-12-01T00:00:00+05:00'),
+        reason: 'Ill',
+        created_by: vice.account.id,
+      })
+      .execute();
     // A note on a lesson cancelled afterwards, its cancel stored as a one-day cancel stores it.
     await note('2026-12-14', child, 'CANCELLED-note', 'parents');
     await t.database.migrator
@@ -475,7 +506,7 @@ describe('the portal grades of a comments-only subject', () => {
 
   it('lists the subject in a started quarter before any lesson of it was held', async () => {
     // The third quarter is comments only too (the switch holds from the second on); at 11
-    // January, 08:00, its first Monday's lesson has not started.
+    // January, 07:00, before its first Monday's lesson has not started.
     t.clock.set('2027-01-11T07:00:00+05:00');
     try {
       await t.database.migrator
@@ -545,10 +576,109 @@ describe('the portal grades of a comments-only subject', () => {
         total: 10,
       })
       .execute();
+    // The control: the same past score in the first quarter, graded, is listed, so the row is read.
+    await t.database.migrator
+      .insertInto('past_works')
+      .values({
+        branch_id: s.branch,
+        upload_id: upload.id,
+        academic_year_id: s.year,
+        student_id: child,
+        subject_id: s.subject,
+        school_date: '2026-10-13',
+        lesson_number: 1,
+        kind: 'classwork',
+        position: 1,
+        title: 'PAST-control',
+        score: 7,
+        total: 10,
+      })
+      .execute();
+    expect(
+      rowsOf(await grades(q1), s.subject).flatMap((one) => one.scores.map((score) => score.title)),
+    ).toContain('PAST-control');
     const answer = await grades(q2);
     expect(JSON.stringify(answer)).not.toContain('PAST-classwork');
     expect(rowsOf(answer, s.subject).map((one) => [one.commentsOnly, one.scores])).toEqual([
       [true, []],
     ]);
+  });
+
+  it('leaves a graded subject of the same quarter as it was beside a comments-only one', async () => {
+    // Another branch: the other class has graded maths and an attendance-only subject of its own
+    // teacher, which becomes comments only from the second quarter (no entries: a free change).
+    const secondTeacher = await t.kit.completeSession('Sardor', 'Yusupov');
+    const two = await publishedScene(t, load, {
+      graded: true,
+      secondSubject: true,
+      accounts: { teacher: secondTeacher.account.id },
+    });
+    await t.kit.giveRole(secondTeacher.account.id, {
+      role: 'teacher',
+      branchId: two.branch,
+      validFrom: new Date('2026-09-01T00:00:00+05:00'),
+    });
+    const secondVice = await t.kit.completeSession('Nodira', 'Xolmatova');
+    await t.kit.giveRole(secondVice.account.id, {
+      role: 'academic_vice_principal',
+      branchId: two.branch,
+      validFrom: new Date('2026-09-01T00:00:00+05:00'),
+    });
+    const second = two.secondSubject ?? '';
+    const pupil = await parents.student(two.branch);
+    await parents.members.member({
+      branch: two.branch,
+      classId: two.otherClass,
+      studentId: pupil.studentId,
+      from: '2026-09-01',
+    });
+    const session = await parents.session(pupil.relativeId);
+    const family = { cookie: session.cookie, accountId: session.account.id };
+    const read = async () =>
+      portalGradesSchema.parse(ok(await gradesOf(pupil.studentId, undefined, family)));
+    const before = await read();
+    const mathsBefore = rowsOf(before, two.subject);
+    expect(mathsBefore.map((one) => [one.commentsOnly, one.figures === null])).toEqual([
+      [false, false],
+    ]);
+    expect(rowsOf(before, second).map((one) => one.attendanceOnly)).toEqual([true]);
+
+    ok(
+      await editSubject(
+        { journalType: 'comments_only', ratingExam: false, switchesFrom: 2 },
+        { caller: secondVice, branch: two.branch, subjectId: second },
+      ),
+    );
+    const lessonOf = (
+      await t.database.migrator
+        .selectFrom('lessons')
+        .select('id')
+        .where('class_id', '=', two.otherClass)
+        .where('subject_id', '=', second)
+        .where('lesson_date', '=', '2026-11-30')
+        .executeTakeFirstOrThrow()
+    ).id;
+    await as(
+      secondTeacher,
+      '2026-11-30T18:00:00+05:00',
+      async (calls) =>
+        ok(
+          await calls.put('/api/journal/comments', {
+            on: { target: 'note', lessonId: lessonOf, studentId: pupil.studentId },
+            body: 'Sang the anthem well, parents',
+            visibility: 'parents',
+            version: null,
+          }),
+        ),
+      two.branch,
+    );
+
+    const after = await read();
+    expect(after.quarterId).toBe(before.quarterId);
+    // The graded subject's row is unchanged; the other subject is now comments only, notes only.
+    expect(rowsOf(after, two.subject)).toEqual(mathsBefore);
+    expect(
+      rowsOf(after, second).map((one) => [one.commentsOnly, one.attendanceOnly, one.lessonNotes]),
+    ).toEqual([[true, false, [{ date: '2026-11-30', body: 'Sang the anthem well, parents' }]]]);
   });
 });
