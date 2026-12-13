@@ -1,3 +1,4 @@
+import { givenUid } from '../../testing/uids.js';
 import {
   BRANCH_HEADER,
   pastMarkConfirmResultSchema,
@@ -165,7 +166,7 @@ describe('the import of past marks', () => {
       .select(['uid', 'last_name', 'first_name'])
       .where('id', '=', id)
       .executeTakeFirstOrThrow();
-    return { id, uid: row.uid, lastName: row.last_name, firstName: row.first_name };
+    return { id, uid: givenUid(row.uid), lastName: row.last_name, firstName: row.first_name };
   }
 
   /** Holds a transaction of the migrator open after its steps; answers its backend and the release. */

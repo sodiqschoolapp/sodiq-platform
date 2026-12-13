@@ -24,7 +24,6 @@ describe('people routes with an id of another branch', () => {
   function body(relatives: Record<string, unknown>[]): Record<string, unknown> {
     count += 1;
     return {
-      uid: String(2609300 + count),
       firstName: 'Shahzoda',
       lastName: `Yoqubova${String.fromCharCode(97 + (count % 26))}`,
       paternalName: null,

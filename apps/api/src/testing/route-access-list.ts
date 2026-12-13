@@ -523,6 +523,8 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   'GET /api/digest-log': { branch: 'none', roles: ['super_admin'] },
   // Task 10.5: the demo time of the test environment, the Super Admin alone, school-wide.
   'GET /api/setup/demo-clock': { branch: 'none', roles: ['super_admin'] },
+  // Task 11.10: the table of the UID sets (`04`, UID sets, The table), the Super Admin alone.
+  'GET /api/setup/uid-sets': { branch: 'none', roles: ['super_admin'] },
   'POST /api/setup/demo-clock/jumps': { branch: 'none', roles: ['super_admin'] },
   'GET /api/setup/travel-times': { branch: 'request', roles: SETUP_VIEWERS },
   'PUT /api/setup/travel-times': { branch: 'request', roles: ['super_admin'] },

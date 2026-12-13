@@ -1,3 +1,4 @@
+import { givenUid } from '../../testing/uids.js';
 import {
   apiErrorSchema,
   studentDetailSchema,
@@ -43,7 +44,6 @@ describe('leaving, return and delete of a student', () => {
   function body(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     count += 1;
     return {
-      uid: String(2607200 + count),
       firstName: 'Shahzoda',
       lastName: `Murodova${'a'.repeat(count % 7)}`,
       paternalName: null,
@@ -68,13 +68,31 @@ describe('leaving, return and delete of a student', () => {
     };
   }
 
+  /** The UID correction of a student by the Super Admin (`edge`, the UID rows). */
+  const correct = (id: string, uid: string, branch = '') =>
+    t.put(`/api/people/students/${id}/uid`, branch || t.north, {
+      uid,
+      reason: 'Typed wrongly at enrolment.',
+    });
+
+  /**
+   * A new student; with `uid` among the overrides, that UID is typed by a correction after the
+   * create, the only way a UID is typed (task 11.10).
+   */
   async function create(
     overrides: Record<string, unknown> = {},
     branch = '',
   ): Promise<StudentDetail> {
-    const response = await t.postStudent(branch || t.north, body(overrides));
+    const { uid, ...rest } = overrides;
+    const response = await t.postStudent(branch || t.north, body(rest));
     expect(response.status, JSON.stringify(response.body)).toBe(201);
-    return studentDetailSchema.parse(response.body);
+    const created = studentDetailSchema.parse(response.body);
+    if (typeof uid !== 'string') {
+      return created;
+    }
+    const typed = await correct(created.id, uid, branch);
+    expect(typed.status, JSON.stringify(typed.body)).toBe(200);
+    return studentDetailSchema.parse(typed.body);
   }
 
   const detail = async (id: string, cookie = t.admin) => {
@@ -1011,7 +1029,8 @@ describe('leaving, return and delete of a student', () => {
       expect((old.contracts as unknown[]).length).toBe(1);
       expect((old.statuses as unknown[]).length).toBe(1);
 
-      const again = await t.postStudent(t.north, body({ uid: student.uid }));
+      const other = await create();
+      const again = await correct(other.id, givenUid(student.uid));
       refusedWith(again, 409, 'student_value_taken');
       const detailOf = apiErrorSchema.parse(again.body).error.details?.[0];
       expect(detailOf).toMatchObject({ path: 'uid', code: 'uid_released' });
@@ -1021,14 +1040,16 @@ describe('leaving, return and delete of a student', () => {
     it('keeps a deleted UID for good in any spelling (task 9.4c)', async () => {
       const student = await create({ uid: `TW${String(7000000 + count)}` });
       expect((await remove(student)).status).toBe(204);
-      const typed = ` ${student.uid.toLowerCase().slice(0, 4)} ${student.uid.slice(4)}`;
-      const again = await t.postStudent(t.south, body({ uid: typed }));
+      const uid = givenUid(student.uid);
+      const typed = ` ${uid.toLowerCase().slice(0, 4)} ${uid.slice(4)}`;
+      const southern = await create({}, t.south);
+      const again = await correct(southern.id, typed, t.south);
       refusedWith(again, 409, 'student_value_taken');
       expect(apiErrorSchema.parse(again.body).error.details?.[0]).toMatchObject({
         path: 'uid',
         code: 'held_elsewhere',
       });
-      const here = await t.postStudent(t.north, body({ uid: typed }));
+      const here = await correct((await create()).id, typed);
       expect(apiErrorSchema.parse(here.body).error.details?.[0]).toMatchObject({
         path: 'uid',
         code: 'uid_released',

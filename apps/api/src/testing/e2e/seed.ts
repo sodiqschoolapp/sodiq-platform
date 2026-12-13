@@ -814,13 +814,11 @@ try {
     STUDENT_IMPORT_FILE,
     await filledTemplate([
       studentRow('Seeded', {
-        uid: 'IMPORT-E2E-1',
         lastName: 'Rahimova',
         firstName: 'Laylo',
         startsOn: dotted,
       }),
       studentRow('Seeded', {
-        uid: 'IMPORT-E2E-2',
         lastName: 'Rahimov',
         firstName: 'Jahongir',
         startsOn: dotted,
@@ -6130,6 +6128,37 @@ try {
     login: transferHeadTutor.login,
     password: transferHeadTutor.firstPassword,
   };
+
+  // Task 11.10: UIDs given by the system. A branch of its own with a current year and 7 Oxford,
+  // its Academic Vice Principal (who adds two students, one with a contract and one without) and a
+  // Super Admin (who reads the UID sets). No student is seeded. All names are invented.
+  const uidBranch = await insertBranch(migrator, 'UID sets browser test branch');
+  const uidVice = await create('Malika', 'Sobirova');
+  const uidAdmin = await create('Bahrom', 'Qosimov');
+  await transactions.run([uidBranch], async (transaction) => {
+    await assignments.give(transaction, {
+      accountId: uidVice.id,
+      role: 'academic_vice_principal',
+      branchId: uidBranch,
+      givenBy: null,
+    });
+  });
+  await transactions.run([], (transaction) =>
+    assignments.give(transaction, {
+      accountId: uidAdmin.id,
+      role: 'super_admin',
+      branchId: null,
+      givenBy: null,
+    }),
+  );
+  {
+    const uidKit = await LessonsKit.create(migrator);
+    const yearEnd = isoDate(new Date(yearStart.getTime() + 364 * dayMs));
+    const yearId = await uidKit.load.classes.year(uidBranch, 'current', startDate, yearEnd);
+    await uidKit.load.classes.schoolClass(uidBranch, yearId, { grade: 7, name: 'Oxford' });
+  }
+  seeded.uidVice = { login: uidVice.login, password: uidVice.firstPassword };
+  seeded.uidAdmin = { login: uidAdmin.login, password: uidAdmin.firstPassword };
 
   // Task 11.38: the journal on a phone (`07`, Lesson mode). A branch of its own, the shape of the
   // journal grid's: a teacher's class journal of 7 Cambridge with lessons ten days and the two days

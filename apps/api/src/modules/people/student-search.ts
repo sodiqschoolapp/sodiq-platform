@@ -29,7 +29,11 @@ const UID_PREFIX_MIN = 3;
  * without spaces and ignoring case, the whole UID, or its start from 3
  * characters.
  */
-function uidMatches(typed: string, uid: string): boolean {
+/** A student with no UID yet (task 11.10) matches no typed UID. */
+function uidMatches(typed: string, uid: string | null): boolean {
+  if (uid === null) {
+    return false;
+  }
   const key = studentUidKey(uid);
   return typed === key || (typed.length >= UID_PREFIX_MIN && key.startsWith(typed));
 }

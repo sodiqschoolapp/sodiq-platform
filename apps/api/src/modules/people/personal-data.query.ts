@@ -125,6 +125,7 @@ export const ENTRY_ABOUT: Readonly<Record<PeopleAction, readonly About[]>> = {
   'student.create': ['record'],
   'student.edit': ['record'],
   'student.uid_corrected': ['record'],
+  'student.uid_given': ['record'],
   'student.photo': ['record'],
   'student.leave': ['record'],
   'student.leave_cancelled': ['record'],

@@ -15,7 +15,6 @@ import {
   relativeNameKey,
   studentCreateSchema,
   studentNameKey,
-  studentUidKey,
   type ExportTexts,
   type RelativeLinkInput,
   type StudentCreate,
@@ -208,7 +207,7 @@ export interface ParsedRow {
   groups: { column: StudentImportGroupColumn; name: string }[];
   problems: StudentImportProblem[];
   /** For the preview: what was read, even when the row has problems. */
-  shown: { uid: string | null; lastName: string | null; firstName: string | null };
+  shown: { lastName: string | null; firstName: string | null };
 }
 
 /** The column a path of `studentCreateSchema` is typed in. */
@@ -373,7 +372,6 @@ export function parseImportRow(row: StudentImportRow): ParsedRow {
   // A row may have no relative (`04`, Relatives are optional).
   problems.push(...relativeProblems);
   for (const column of [
-    'uid',
     'lastName',
     'firstName',
   ] as const satisfies readonly StudentImportColumn[]) {
@@ -410,7 +408,6 @@ export function parseImportRow(row: StudentImportRow): ParsedRow {
         ? null
         : { number: cell('contractNumber') ?? '', signedOn: contractSignedOn ?? '2000-01-01' },
     startsOn: startsOn ?? '2000-01-01',
-    uid: cell('uid') ?? '',
     relatives: relatives.map((relative) => ({
       ...relative.link,
       relative: {
@@ -449,7 +446,6 @@ export function parseImportRow(row: StudentImportRow): ParsedRow {
     }
   }
   const shown = {
-    uid: cell('uid') ?? null,
     lastName: cell('lastName') ?? null,
     firstName: cell('firstName') ?? null,
   };
@@ -491,7 +487,7 @@ const push = <K, V>(map: Map<K, V[]>, key: K, value: V) => {
 };
 
 /**
- * The checks across the rows of the file: the same UID, JSHSHIR or document
+ * The checks across the rows of the file: the same JSHSHIR or document
  * number on two rows (both rows, plan decision 5; a contract number may repeat,
  * owner, 24 November 2026), the
  * same relative phone under two names (both rows; `edge`, the relative phone
@@ -507,7 +503,6 @@ export function fileChecks(rows: readonly ParsedRow[]): {
     column: StudentImportColumn;
     key: (input: StudentCreate) => string | null;
   }[] = [
-    { column: 'uid', key: (input) => studentUidKey(input.uid) },
     { column: 'jshshir', key: (input) => input.jshshir },
     { column: 'documentNumber', key: (input) => input.documentNumber },
   ];

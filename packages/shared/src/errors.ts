@@ -545,6 +545,8 @@ export const ERROR_CODES = [
   'membership_not_planned',
   /** A student who starts today or earlier is created with a class (`edge/students-classes-groups`, "An active student with no class is allowed only before their start date"; task 3.1b, decision 2). */
   'student_needs_class',
+  // Task 11.10: a correction of a student who waits for the system's UID (not a full set).
+  'uid_not_given',
   /** The grade of a student in a class, now or planned, cannot change away from the class's grade (task 3.1b, decision 4). */
   'student_grade_class',
   /** A class with members in force or planned is not archived (task 3.1b). */

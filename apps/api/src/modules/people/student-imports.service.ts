@@ -24,6 +24,7 @@ import type { UploadedFile } from '../../http/file-routes.js';
 import { XlsxFile } from '../../http/xlsx.js';
 import type { Access } from '../access/permission.guard.js';
 import { Audit } from '../audit/audit.service.js';
+import { UidGiving } from './uid-giving.js';
 import { CLASS_GROUP_REFUSALS, groupSubjectRuns } from '../classes/class-groups.js';
 import { MEMBERSHIP_REFUSALS } from '../classes/class-membership-rows.js';
 import { notFound, refusingConstraints } from '../setup/setup-refusals.js';
@@ -94,6 +95,8 @@ interface ImportRecord {
 interface RunResult {
   preview: StudentImportPreview;
   studentIds: string[];
+  /** Task 11.10: the new students, with the date of a contract that has its number. */
+  toGive: { id: string; signedOn: string | null }[];
 }
 
 /**
@@ -111,6 +114,7 @@ export class StudentImports {
     private readonly audit: Audit,
     private readonly students: Students,
     private readonly relatives: RelativeWrites,
+    private readonly uids: UidGiving,
   ) {}
 
   /** The system's template; it holds no data, so it is not logged (plan decision 9). */
@@ -220,6 +224,27 @@ export class StudentImports {
         if (!result.preview.clean) {
           throw new RolledBack(result.preview);
         }
+        // Task 11.10 (`04`, Excel import): "Each row with a contract number and date gets its UID
+        // on confirming, as a student saved by hand, the rows taken in order of contract date and
+        // then of the file"; every row saved first (the sort is stable: the file's order).
+        const order = [...result.toGive].sort((a, b) =>
+          a.signedOn === b.signedOn
+            ? 0
+            : a.signedOn === null
+              ? 1
+              : b.signedOn === null
+                ? -1
+                : a.signedOn < b.signedOn
+                  ? -1
+                  : 1,
+        );
+        await this.uids.give(
+          transaction,
+          access,
+          order.map((one) => one.id),
+          requestId,
+          id,
+        );
         const moment = await transactionMoment(transaction);
         await transaction
           .updateTable('student_imports')
@@ -337,6 +362,8 @@ export class StudentImports {
     const deferred = await deferredConstraints(transaction);
     const previewRows: StudentImportPreviewRow[] = [];
     const studentIds: string[] = [];
+    // Task 11.10: the new students with the date of a contract that has its number.
+    const toGive: { id: string; signedOn: string | null }[] = [];
     const written = new Set<string>();
     let clean = true;
     for (const row of parsed) {
@@ -414,6 +441,13 @@ export class StudentImports {
         );
         if (typeof saved === 'string') {
           studentIds.push(saved);
+          toGive.push({
+            id: saved,
+            signedOn:
+              input.contract !== null && input.contract.number !== null
+                ? input.contract.signedOn
+                : null,
+          });
           // The relatives this row created; one it linked was in the system already.
           for (const link of links) {
             if (link.kind === 'new' && link.relative.phone !== null) {
@@ -428,7 +462,6 @@ export class StudentImports {
       clean &&= rowClean;
       previewRows.push({
         rowNumber: row.rowNumber,
-        uid: row.shown.uid,
         lastName: row.shown.lastName,
         firstName: row.shown.firstName,
         className: shownClass,
@@ -451,6 +484,7 @@ export class StudentImports {
         clean,
       },
       studentIds,
+      toGive,
     };
   }
 
@@ -734,6 +768,8 @@ export class StudentImports {
                     importId,
                     // A row with a class places the student only into the groups it names.
                     input.classId === null ? undefined : named.bySubject,
+                    // Task 11.10: the UIDs are given once every row is saved, in contract-date order.
+                    false,
                   );
                   await sql`set constraints all immediate`.execute(transaction);
                   if (deferred.length > 0) {

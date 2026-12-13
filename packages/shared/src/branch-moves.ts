@@ -100,7 +100,7 @@ export type BranchMoveTargets = z.infer<typeof branchMoveTargetsSchema>;
 export const incomingBranchMoveSchema = z.object({
   id: z.uuid(),
   studentId: z.uuid(),
-  uid: z.string(),
+  uid: z.string().nullable(),
   firstName: z.string(),
   lastName: z.string(),
   grade: classGradeSchema,

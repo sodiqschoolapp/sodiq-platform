@@ -1,3 +1,4 @@
+import { givenUid } from '../uids.js';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import {
   BRANCH_HEADER,
@@ -186,7 +187,7 @@ describe('the figures of the demo school across an import of past marks', () => 
       if (students.length === 0) continue;
       const rows: PastMarkTemplateRow[] = students.flatMap((student, index) =>
         DAYS.map((date, day) => ({
-          uid: student.uid,
+          uid: givenUid(student.uid),
           lastName: student.last_name,
           firstName: student.first_name,
           date,

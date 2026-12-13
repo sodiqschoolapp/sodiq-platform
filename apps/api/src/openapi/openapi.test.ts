@@ -485,6 +485,7 @@ describe('OpenAPI document', () => {
         '/api/setup/transfer-dates',
         '/api/setup/transfer-dates/{id}/remove',
         '/api/setup/travel-times',
+        '/api/setup/uid-sets',
         '/api/system-status',
         '/api/system-status/providers',
         '/api/telegram/claim',

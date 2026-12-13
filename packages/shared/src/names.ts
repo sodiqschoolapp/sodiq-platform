@@ -195,24 +195,32 @@ function compareRanks(left: string, right: string): number {
  * still equal, the UID tells them apart"): surname, first name, paternal name
  * (none first), then UID, each in the order of `orderRanks`.
  */
+/** Two UIDs in order, a student without one (task 11.10) after every UID. */
+function compareUids(left: string | null, right: string | null): number {
+  if (left === null || right === null) {
+    return left === right ? 0 : left === null ? 1 : -1;
+  }
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 export function compareStudentNames(
   left: {
     readonly lastName: string;
     readonly firstName: string;
     readonly paternalName: string | null;
-    readonly uid: string;
+    readonly uid: string | null;
   },
   right: {
     readonly lastName: string;
     readonly firstName: string;
     readonly paternalName: string | null;
-    readonly uid: string;
+    readonly uid: string | null;
   },
 ): number {
   return (
     compareRanks(left.lastName, right.lastName) ||
     compareRanks(left.firstName, right.firstName) ||
     compareRanks(left.paternalName ?? '', right.paternalName ?? '') ||
-    (left.uid < right.uid ? -1 : left.uid > right.uid ? 1 : 0)
+    compareUids(left.uid, right.uid)
   );
 }

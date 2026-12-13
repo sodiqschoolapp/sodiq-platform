@@ -227,7 +227,7 @@ export function StudentsPage() {
   );
   const holderText = (id: string): string | null => {
     const found = byId.get(id);
-    return found === undefined ? null : `${fullName(found)} (${found.uid})`;
+    return found === undefined ? null : `${fullName(found)} (${found.uid ?? '—'})`;
   };
   // A graduated holder is offered only to a reader who may restore one (the Super Admin).
   const canRestoreGraduated =
@@ -338,7 +338,7 @@ export function StudentsPage() {
           text: found.elsewhere
             ? t('people.students.duplicateElsewhere')
             : t('people.students.duplicateHere'),
-          names: found.sameNameAndBirth.map((match) => `${fullName(match)} (${match.uid})`),
+          names: found.sameNameAndBirth.map((match) => `${fullName(match)} (${match.uid ?? '—'})`),
           action: t('people.students.saveAnyway'),
           destructive: false,
         });
@@ -392,10 +392,11 @@ export function StudentsPage() {
       {
         key: 'uid',
         header: t('people.students.uid'),
-        cell: (row) => row.uid,
-        sortValue: (row) => row.uid,
+        // Task 11.10: "—" for a student the system has not given a UID yet (`04`).
+        cell: (row) => row.uid ?? '—',
+        sortValue: (row) => row.uid ?? '',
         // Task 3.3d: a UID of a record merged into this one finds it too.
-        searchText: (row) => [row.uid, ...row.mergedUids].join(' '),
+        searchText: (row) => [row.uid ?? '', ...row.mergedUids].join(' '),
       },
       {
         key: 'name',

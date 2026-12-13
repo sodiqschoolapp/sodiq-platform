@@ -128,7 +128,7 @@ export const studentCommentsClassSchema = z.strictObject({
   students: z.array(
     z.strictObject({
       id: z.uuid(),
-      uid: z.string(),
+      uid: z.string().nullable(),
       firstName: z.string(),
       lastName: z.string(),
       journalComments: z.int().min(0),

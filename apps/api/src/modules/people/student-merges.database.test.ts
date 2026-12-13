@@ -1,3 +1,4 @@
+import { givenUid } from '../../testing/uids.js';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Transactions, type Transaction } from '../../database/transactions.js';
@@ -130,9 +131,9 @@ describe('student merges in the database', () => {
         kept_id: kept,
         merged_id: merged,
         merged_branch_id: of(merged).branch_id,
-        kept_uid: of(kept).uid,
-        merged_uid: of(merged).uid,
-        merged_uids: [of(merged).uid],
+        kept_uid: givenUid(of(kept).uid),
+        merged_uid: givenUid(of(merged).uid),
+        merged_uids: [givenUid(of(merged).uid)],
         merged_record: JSON.stringify({ id: merged }),
         left_rows: JSON.stringify(archive),
         reason: 'Created twice by mistake',
@@ -842,13 +843,15 @@ describe('student merges in the database', () => {
           }),
         ),
       ).toMatchObject({ constraint: 'students_delete_guard' });
-      const uid = (
-        await database.migrator
-          .selectFrom('students')
-          .select('uid')
-          .where('id', '=', merged)
-          .executeTakeFirstOrThrow()
-      ).uid;
+      const uid = givenUid(
+        (
+          await database.migrator
+            .selectFrom('students')
+            .select('uid')
+            .where('id', '=', merged)
+            .executeTakeFirstOrThrow()
+        ).uid,
+      );
       // `student_relatives_guard` skips the removed record (0036); the kept
       // record still has its main contact.
       // A row the archive does not name refuses the removal.

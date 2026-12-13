@@ -166,32 +166,29 @@ describe('the student record', () => {
     );
   });
 
-  it('takes a UID in any form on the create, and no set confirmation (task 9.4c)', () => {
-    for (const uid of ['2607001', 'SI2607001', 'A15']) {
-      expect(
-        studentCreateSchema.safeParse({ ...record, startsOn: '2026-09-02', uid, relatives })
-          .success,
-        uid,
-      ).toBe(true);
-    }
-    for (const uid of ['', 'A'.repeat(21)]) {
+  it('takes no UID on the create: the system gives it (task 11.10)', () => {
+    expect(
+      studentCreateSchema.safeParse({ ...record, startsOn: '2026-09-02', relatives }).success,
+    ).toBe(true);
+    // `04`, UID sets: "It is typed by hand only to correct one"; the strict schema refuses it.
+    for (const uid of ['2607001', 'SI2607001']) {
       expect(
         studentCreateSchema.safeParse({ ...record, startsOn: '2026-09-02', uid, relatives })
           .success,
         uid,
       ).toBe(false);
     }
-    // The set warning is gone (docs/spec-changes.md, 26 October 2026): the
-    // strict schema refuses its confirmation.
-    expect(
-      studentCreateSchema.safeParse({
-        ...record,
-        startsOn: '2026-09-02',
-        uid: '2607001',
-        confirmUidSet: true,
-        relatives,
-      }).success,
-    ).toBe(false);
+  });
+
+  it('takes a corrected UID in any form, up to 20 characters (task 9.4c)', () => {
+    for (const uid of ['2607001', 'SI2607001', 'A15', '26-071']) {
+      expect(studentUidCorrectionSchema.safeParse({ uid, reason: 'Typo' }).success, uid).toBe(true);
+    }
+    for (const uid of ['', 'A'.repeat(21)]) {
+      expect(studentUidCorrectionSchema.safeParse({ uid, reason: 'Typo' }).success, uid).toBe(
+        false,
+      );
+    }
   });
 
   it('wants a document type and its number together, upper-cased without spaces', () => {

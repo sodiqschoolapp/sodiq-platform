@@ -65,7 +65,6 @@ describe('group membership', () => {
   function body(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     count += 1;
     return {
-      uid: String(2607500 + count),
       firstName: 'Dilnoza',
       lastName: `Karimova${'b'.repeat(count % 9)}${String.fromCharCode(97 + (count % 26))}`,
       paternalName: null,

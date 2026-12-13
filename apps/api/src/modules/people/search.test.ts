@@ -1,3 +1,4 @@
+import { givenUid } from '../../testing/uids.js';
 import {
   relativeNameKey,
   relativeSearchSchema,
@@ -204,13 +205,15 @@ describe('Ctrl+K over students and staff', () => {
     );
     southern = await student(t.south, { last: 'Qodirova', first: 'Gʻulnora' });
     await inClass(t.south, southClass, southern);
-    ownUid = (
-      await t.database.migrator
-        .selectFrom('students')
-        .select('uid')
-        .where('id', '=', own)
-        .executeTakeFirstOrThrow()
-    ).uid;
+    ownUid = givenUid(
+      (
+        await t.database.migrator
+          .selectFrom('students')
+          .select('uid')
+          .where('id', '=', own)
+          .executeTakeFirstOrThrow()
+      ).uid,
+    );
 
     karimov = await person(t.north, 'Dilshod', 'Karimov', {
       father: 'Rustamovich',

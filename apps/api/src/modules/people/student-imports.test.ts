@@ -127,11 +127,12 @@ describe('the student import', () => {
       .orderBy('id')
       .execute();
 
-  const studentOf = (uid: unknown) =>
+  /** A student of a row, by its surname: each row of the kit has one of its own (task 11.10: the file holds no UID). */
+  const studentOf = (lastName: unknown) =>
     t.database.migrator
       .selectFrom('students')
-      .select(['id', 'branch_id'])
-      .where('uid', '=', String(uid))
+      .select(['id', 'branch_id', 'uid'])
+      .where('last_name', '=', String(lastName))
       .executeTakeFirst();
 
   beforeAll(async () => {
@@ -238,14 +239,14 @@ describe('the student import', () => {
       expect(answer.clean).toBe(true);
       expect(answer.alreadyImportedOn).toBeNull();
       // The preview saved nothing.
-      expect(await studentOf(rows[0]?.uid)).toBeUndefined();
+      expect(await studentOf(rows[0]?.lastName)).toBeUndefined();
       const result = await confirmed(answer.importId);
       if (result.outcome !== 'saved') {
         throw new Error(JSON.stringify(result));
       }
       expect(result.created).toBe(30);
       for (const [index, row] of rows.entries()) {
-        const student = await studentOf(row.uid);
+        const student = await studentOf(row.lastName);
         expect(student?.branch_id).toBe(t.north);
         const target = made[index % 3];
         const membership = await t.database.migrator
@@ -324,7 +325,7 @@ describe('the student import', () => {
         .where('phone', '=', '+998951110010')
         .executeTakeFirstOrThrow();
       const clean = [studentRow(target.name), studentRow(target.name), studentRow(target.name)];
-      const duplicate = studentRow(target.name, { uid: clean[0]?.uid });
+      const duplicate = studentRow(target.name, { jshshir: clean[0]?.jshshir });
       const phoneRow = studentRow(target.name, {
         relative1FullName: 'Nilufar Saidova',
         relative1Phone: holderPhone,
@@ -333,8 +334,8 @@ describe('the student import', () => {
       const before = await rowsOf();
       const answer = await uploaded([...clean, duplicate, phoneRow, unknownClass]);
       expect(answer.clean).toBe(false);
-      expect(codesAt(answer, 3)).toEqual(['uid:duplicate_in_file']);
-      expect(codesAt(answer, 6)).toEqual(['uid:duplicate_in_file']);
+      expect(codesAt(answer, 3)).toEqual(['jshshir:duplicate_in_file']);
+      expect(codesAt(answer, 6)).toEqual(['jshshir:duplicate_in_file']);
       expect(codesAt(answer, 7)).toEqual(['relative1Phone:phone_held']);
       expect(rowAt(answer, 7).held).toEqual([
         {
@@ -415,7 +416,7 @@ describe('the student import', () => {
       ).name;
 
     /** The group rows of a saved student. */
-    const groupRowsOf = async (uid: unknown) =>
+    const groupRowsOf = async (lastName: unknown) =>
       t.database.migrator
         .selectFrom('group_memberships')
         .innerJoin('students', 'students.id', 'group_memberships.student_id')
@@ -426,7 +427,7 @@ describe('the student import', () => {
           'group_memberships.cause',
           'group_memberships.review',
         ])
-        .where('students.uid', '=', String(uid))
+        .where('students.last_name', '=', String(lastName))
         .orderBy('group_memberships.valid_from')
         .execute();
 
@@ -458,7 +459,7 @@ describe('the student import', () => {
       const answer = await uploaded(rows);
       expect(answer.rows.flatMap((row) => row.problems)).toEqual([]);
       await confirmed(answer.importId);
-      expect(await groupRowsOf(rows[0]?.uid)).toEqual([
+      expect(await groupRowsOf(rows[0]?.lastName)).toEqual([
         {
           group_id: second,
           valid_from: '2026-09-02',
@@ -467,8 +468,8 @@ describe('the student import', () => {
           review: false,
         },
       ]);
-      expect((await groupRowsOf(rows[1]?.uid)).map((row) => row.group_id)).toEqual([first]);
-      const student = await studentOf(rows[0]?.uid);
+      expect((await groupRowsOf(rows[1]?.lastName)).map((row) => row.group_id)).toEqual([first]);
+      const student = await studentOf(rows[0]?.lastName);
       const entries = await t.entries('student.group_joined', student?.id);
       expect(entries).toHaveLength(1);
       expect(entries[0]?.new_value).toMatchObject({
@@ -727,7 +728,7 @@ describe('the student import', () => {
       );
       expect(saved.status, JSON.stringify(saved.body)).toBe(200);
       // One stay over both stretches (`group_memberships_one_stay`).
-      expect(await groupRowsOf(kept.uid)).toEqual([
+      expect(await groupRowsOf(kept.lastName)).toEqual([
         {
           group_id: a,
           valid_from: '2026-09-02',
@@ -761,7 +762,7 @@ describe('the student import', () => {
         t.admin,
       );
       expect(saved.status, JSON.stringify(saved.body)).toBe(200);
-      expect(await groupRowsOf(named.uid)).toEqual([
+      expect(await groupRowsOf(named.lastName)).toEqual([
         {
           group_id: groups[0],
           valid_from: '2026-11-02',
@@ -811,15 +812,18 @@ describe('the student import', () => {
       expect((await confirmed(answer.importId)).outcome).toBe('saved');
       const stored = await t.database.migrator
         .selectFrom('students')
-        .select(['uid', 'school_accommodation'])
+        .select(['last_name', 'school_accommodation'])
         .where(
-          'uid',
+          'last_name',
           'in',
-          rows.map((row) => String(row.uid)),
+          rows.map((row) => String(row.lastName)),
         )
         .execute();
       expect(
-        rows.map((row) => stored.find((one) => one.uid === String(row.uid))?.school_accommodation),
+        rows.map(
+          (row) =>
+            stored.find((one) => one.last_name === String(row.lastName))?.school_accommodation,
+        ),
       ).toEqual([true, false, false]);
     });
 
@@ -839,14 +843,15 @@ describe('the student import', () => {
         expect(codesAt(refused.preview, 4)).toEqual(['jshshir:student_value_taken']);
       }
       expect((await rowsOf()).slice(0, 11)).toEqual(before.slice(0, 11));
-      expect(await studentOf(rows[0]?.uid)).toBeUndefined();
+      expect(await studentOf(rows[0]?.lastName)).toBeUndefined();
     });
 
     it('the name and date of birth warning: a student of the branch is named, the row waits until confirmed', async () => {
       const target = await newClass();
       const stored = studentRow(target.name);
       expect((await confirmed((await uploaded([stored])).importId)).outcome).toBe('saved');
-      const storedId = (await studentOf(stored.uid))?.id;
+      const storedStudent = await studentOf(stored.lastName);
+      const storedId = storedStudent?.id;
       const twin = studentRow(target.name, {
         lastName: stored.lastName,
         firstName: stored.firstName,
@@ -855,7 +860,7 @@ describe('the student import', () => {
       const answer = await uploaded([twin]);
       expect(codesAt(answer, 3)).toEqual([]);
       expect(rowAt(answer, 3).warning).toEqual({
-        students: [{ id: storedId, uid: stored.uid }],
+        students: [{ id: storedId, uid: storedStudent?.uid }],
         elsewhere: false,
         rows: [],
         confirmed: false,
@@ -873,8 +878,8 @@ describe('the student import', () => {
       const dated = studentRow(target.name);
       const undated = studentRow(target.name, { birthDate: undefined });
       expect((await confirmed((await uploaded([dated, undated])).importId)).outcome).toBe('saved');
-      const datedId = (await studentOf(dated.uid))?.id;
-      const undatedId = (await studentOf(undated.uid))?.id;
+      const datedId = (await studentOf(dated.lastName))?.id;
+      const undatedId = (await studentOf(undated.lastName))?.id;
       const answer = await uploaded([
         // No date: matches the stored student with a date.
         studentRow(target.name, {
@@ -1409,6 +1414,51 @@ describe('the student import', () => {
           : errorCode(response),
       );
       expect(outcomes.sort()).toEqual(['import_already_done', 'saved']);
+    });
+  });
+
+  // Task 11.10 (`04`, Excel import: "Each row with a contract number and date gets its UID on
+  // confirming, as a student saved by hand, the rows taken in order of contract date and then of
+  // the file"): rows of one grade, their contracts out of order in the file.
+  describe('the UIDs given on confirming (task 11.10)', () => {
+    it('gives the rows UIDs in order of contract date, then of the file, and none to a row without a contract', async () => {
+      const target = await newClass(25);
+      const rows = [
+        studentRow(target.name, { contractSignedOn: '25.08.2026' }),
+        studentRow(target.name, { contractSignedOn: '10.08.2026' }),
+        studentRow(target.name, { contractNumber: undefined, contractSignedOn: undefined }),
+        studentRow(target.name, { contractSignedOn: '25.08.2026' }),
+        studentRow(target.name, { contractSignedOn: '01.08.2026' }),
+      ];
+      const before = await t.database.migrator
+        .selectFrom('uid_sets')
+        .select('last_number')
+        .where('grade', '=', 7)
+        .executeTakeFirstOrThrow();
+      const answer = await uploaded(rows);
+      expect(answer.clean, JSON.stringify(answer.rows)).toBe(true);
+      // The preview gives nothing: it is rolled back.
+      expect((await studentOf(rows[0]?.lastName))?.uid).toBeUndefined();
+      expect((await confirmed(answer.importId)).outcome).toBe('saved');
+      const uidOf = async (row: number) => (await studentOf(rows[row]?.lastName))?.uid;
+      const number = (n: number) => `2607${String(before.last_number + n).padStart(3, '0')}`;
+      // 1 August, 10 August, 25 August (the first in the file), 25 August (the later).
+      expect(await Promise.all([4, 1, 0, 3].map(uidOf))).toEqual([
+        number(1),
+        number(2),
+        number(3),
+        number(4),
+      ]);
+      expect(await uidOf(2)).toBeNull();
+      const given = await t.database.migrator
+        .selectFrom('audit_log')
+        .select('new_value')
+        .where('action', '=', 'student.uid_given')
+        .where('record_id', '=', String((await studentOf(rows[4]?.lastName))?.id))
+        .execute();
+      expect(given).toEqual([
+        { new_value: { uid: number(1), grade: 7, importId: answer.importId } },
+      ]);
     });
   });
 

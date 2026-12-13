@@ -203,13 +203,6 @@ export function StudentImportPage(): React.JSX.Element {
         fixed: true,
       },
       {
-        key: 'uid',
-        header: t('people.students.uid'),
-        cell: (row) => row.uid ?? '—',
-        sortValue: (row) => row.uid ?? '',
-        searchText: (row) => row.uid ?? '',
-      },
-      {
         key: 'name',
         header: t('people.import.name'),
         cell: (row) =>

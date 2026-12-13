@@ -323,7 +323,7 @@ const localizedSchema = z.strictObject({ uz: z.string(), ru: z.string(), en: z.s
 
 export const exemptionStudentSchema = z.strictObject({
   id: z.uuid(),
-  uid: z.string(),
+  uid: z.string().nullable(),
   firstName: z.string(),
   lastName: z.string(),
   paternalName: z.string().nullable(),

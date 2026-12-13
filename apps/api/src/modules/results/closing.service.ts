@@ -150,7 +150,7 @@ interface StudentName {
   readonly firstName: string;
   readonly lastName: string;
   readonly paternalName: string | null;
-  readonly uid: string;
+  readonly uid: string | null;
 }
 
 /** A final record to store, with its shown outcome (task 9.2c). */

@@ -82,8 +82,9 @@ function quarterCounts(t: TFunction, data: ClosingChecklist): string {
 const SEPARATOR = ' · ';
 const COLON = ': ';
 
-const studentName = (student: { firstName: string; lastName: string; uid: string }) =>
-  [`${student.lastName} ${student.firstName}`, student.uid].join(SEPARATOR);
+// Task 11.10: a student with no UID yet is named without one.
+const studentName = (student: { firstName: string; lastName: string; uid: string | null }) =>
+  [`${student.lastName} ${student.firstName}`, student.uid ?? '—'].join(SEPARATOR);
 
 /**
  * The closing checklist of a quarter (task 9.2a, pull request #229; `07`,

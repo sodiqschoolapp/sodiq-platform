@@ -151,7 +151,6 @@ describe('transfer dates', () => {
     const oxford = await classes.schoolClass(t.north, year, { grade: 7 });
     const yale = await classes.schoolClass(t.north, year, { grade: 7 });
     const created = await post('/api/people/students', {
-      uid: '2607801',
       firstName: 'Gulchehra',
       lastName: 'Toshpulatova',
       paternalName: null,
@@ -234,7 +233,6 @@ describe('transfer dates', () => {
     const oxford = await classes.schoolClass(t.north, year, { grade: 7 });
     const yale = await classes.schoolClass(t.north, year, { grade: 7 });
     const created = await post('/api/people/students', {
-      uid: '2607802',
       firstName: 'Dildora',
       lastName: 'Mahmudova',
       paternalName: null,

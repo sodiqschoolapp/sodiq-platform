@@ -54,7 +54,6 @@ describe('class transfers', () => {
   async function pupil(classId: string): Promise<StudentDetail> {
     count += 1;
     const response = await post('/api/people/students', {
-      uid: String(2607500 + count),
       firstName: 'Dilnoza',
       lastName: `Karimova${'d'.repeat(count % 9)}${String.fromCharCode(97 + (count % 26))}`,
       paternalName: null,

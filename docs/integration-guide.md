@@ -1070,7 +1070,7 @@ Answer `200`:
     firstName: string;
     lastName: string;
     paternalName: string | null;
-    uid: string;
+    uid: string | null;
     photoId: uuid | null;
     folded: boolean;
     exemptions: {
@@ -5181,7 +5181,7 @@ Answer `200`:
   }[];
   notPlaced: {
     id: uuid;
-    uid: string;
+    uid: string | null;
     firstName: string;
     lastName: string;
     class: {
@@ -5193,7 +5193,7 @@ Answer `200`:
   }[];
   exemptNoGroup: {
     id: uuid;
-    uid: string;
+    uid: string | null;
     firstName: string;
     lastName: string;
     class: {
@@ -5259,7 +5259,7 @@ Answer `200`:
   members: {
     id: uuid;
     studentId: uuid;
-    uid: string;
+    uid: string | null;
     firstName: string;
     lastName: string;
     class: {

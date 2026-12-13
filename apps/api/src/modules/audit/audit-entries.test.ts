@@ -165,7 +165,6 @@ describe('the audit log page', () => {
   function studentBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     count += 1;
     return {
-      uid: String(2607600 + count),
       firstName: 'Madina',
       lastName: `Qodirova${'a'.repeat(count % 7)}`,
       paternalName: null,

@@ -66,7 +66,6 @@ describe('a membership that puts a student into two lessons of one block', () =>
   function studentBody(classId: string | null, startsOn = '2026-09-02'): Record<string, unknown> {
     count += 1;
     return {
-      uid: String(2612500 + count),
       firstName: 'Nodira',
       lastName: `Saidova${'c'.repeat(count % 9)}${String.fromCharCode(97 + (count % 26))}`,
       paternalName: null,

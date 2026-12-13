@@ -160,13 +160,15 @@ interface WholeRow {
 /** One record of the pair as the merge reads it. */
 interface Record_ {
   id: string;
-  uid: string;
+  /** `null` for a record the system has not given a UID yet (task 11.10). */
+  uid: string | null;
   branchId: string;
   grade: number;
   firstName: string;
   lastName: string;
   whole: Record<string, unknown>;
-  firstHeld: Date;
+  /** `null` without a UID: such a record holds its UID last (task 11.10, plan decision 11). */
+  firstHeld: Date | null;
   uids: string[];
 }
 
@@ -458,7 +460,7 @@ export class StudentMerges {
         throw uidRefusal('student_merge_not_found');
       }
       const own = uids.filter((one) => same(one.studentId, id));
-      const current = String(row.uid);
+      const current = typeof row.uid === 'string' ? row.uid : null;
       const held = own
         .map((one) => new Date(String(one.row.held_from)))
         .sort((a, b) => a.getTime() - b.getTime());
@@ -470,15 +472,19 @@ export class StudentMerges {
         firstName: String(row.first_name),
         lastName: String(row.last_name),
         whole: row,
-        firstHeld: held[0] ?? new Date(0),
-        uids: [
-          current,
-          ...own
-            .map((one) => one.id)
-            // By key: a UID corrected in case only is listed once (task 9.4c).
-            .filter((one) => studentUidKey(one) !== studentUidKey(current))
-            .sort(),
-        ],
+        firstHeld: current === null ? null : (held[0] ?? new Date(0)),
+        // A record without a UID holds none (task 11.10): it carries no UIDs.
+        uids:
+          current === null
+            ? []
+            : [
+                current,
+                ...own
+                  .map((one) => one.id)
+                  // By key: a UID corrected in case only is listed once (task 9.4c).
+                  .filter((one) => studentUidKey(one) !== studentUidKey(current))
+                  .sort(),
+              ],
       };
     });
     const [a, b] = records as [Record_, Record_];
@@ -1029,6 +1035,11 @@ export class StudentMerges {
       student_accounts: mergedOnly('student_accounts').map((one) => one.row),
     };
 
+    // The other record is named by its UID, so one of the two holds a UID, and a record
+    // without one holds it last (`keptOf`): the kept record has a UID (task 11.10).
+    if (kept.uid === null) {
+      throw new Error('The kept record of a merge has a UID.');
+    }
     const mergeRow = await transaction
       .insertInto('student_merges')
       .values({

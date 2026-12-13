@@ -27,6 +27,8 @@ const SITES = [
   'modules/journal/unlocks.service.ts: journal.unlock_refused',
   'modules/journal/unlocks.service.ts: journal.unlock_requested',
   'modules/people/relative-writes.ts: kind',
+  // Task 11.10: a UID set under 50 numbers left, to every active Super Admin, once.
+  'modules/people/uid-giving.ts: people.uid_set_low',
   'modules/plans/plan-delivery.service.ts: plans.not_delivered',
   'modules/plans/plan-follow.ts: plans.followed',
   'modules/plans/plan-follow.ts: plans.followed_counts',
@@ -142,7 +144,7 @@ describe('every call of notifications.send', () => {
 
   it('is on the list, and the list holds every call (53)', () => {
     expect(sites.map((site) => site.name).sort()).toEqual([...SITES].sort());
-    expect(SITES).toHaveLength(54);
+    expect(SITES).toHaveLength(55);
   });
 
   it('would catch a call that names no role, or gives no recipients with roles', () => {

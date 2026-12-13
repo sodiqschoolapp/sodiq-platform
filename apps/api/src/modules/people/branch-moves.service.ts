@@ -22,6 +22,7 @@ import { ApiException } from '../../http/api-exception.js';
 import { decide } from '../access/permission-check.js';
 import type { Access } from '../access/permission.guard.js';
 import { Audit } from '../audit/audit.service.js';
+import { UidGiving } from './uid-giving.js';
 import {
   CLASS_GROUP_REFUSALS,
   coverClassRows,
@@ -155,6 +156,7 @@ export class BranchMoves {
     private readonly audit: Audit,
     private readonly students: Students,
     private readonly notifications: Notifications,
+    private readonly uids: UidGiving,
   ) {}
 
   /** The release of a student of the branch of the request (decisions 9 and 11). */
@@ -625,6 +627,9 @@ export class BranchMoves {
             },
             requestId,
           );
+          // Task 11.10 (plan decision 5): the class chosen on arrival may complete the class and
+          // the contract; the student is locked above, before any set.
+          await this.uids.give(transaction, access, [move.studentId], requestId);
           // Task 8.6 (From 3.3c, decisions 6 and 19: "a late accept cuts the old
           // branch's class and group rows back to the date: the entries of the old
           // journals on or after the date are listed as for a late transfer (moved

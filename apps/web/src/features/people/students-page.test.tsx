@@ -137,6 +137,7 @@ const LOLA: StudentListItem = {
 
 const detailOf = (row: StudentListItem, fields: Partial<StudentDetail> = {}): StudentDetail => ({
   ...row,
+  uidWaiting: null,
   contact: { phone: '+998901234567', email: null },
   identity: {
     birthDate: '2014-03-02',
@@ -663,7 +664,6 @@ describe('the profile of a student', () => {
         const type = (label: string, value: string) => {
           fireEvent.change(within(form).getByLabelText(label), { target: { value } });
         };
-        type(en.people.students.uid, '2606011');
         type(en.people.students.lastName, 'Rahimov');
         type(en.people.students.firstName, 'Sardor');
         type(en.people.students.sex, 'male');
@@ -855,7 +855,6 @@ describe('adding a student', () => {
   async function fillAndSave(
     classId?: string,
     phones: { relative?: string; own?: string } = {},
-    typedUid = '2606001',
     grade = '7',
   ) {
     fireEvent.click(await screen.findByRole('button', { name: en.people.students.add }));
@@ -866,7 +865,6 @@ describe('adding a student', () => {
     const type = (label: string, value: string) => {
       fireEvent.change(within(form).getByLabelText(label), { target: { value } });
     };
-    type(en.people.students.uid, typedUid);
     type(en.people.students.lastName, 'Rahimov');
     type(en.people.students.firstName, "O'tkir");
     type(en.people.students.sex, 'male');
@@ -923,7 +921,6 @@ describe('adding a student', () => {
     await waitFor(() => {
       // The scholarship always holds a choice ("None"); the schema needs one (decision 4).
       expect(marked()).toEqual([
-        'uid',
         'lastName',
         'firstName',
         'sex',
@@ -933,7 +930,7 @@ describe('adding a student', () => {
       ]);
     });
     // Every mark is the red asterisk beside its label, never the browser's own `required`.
-    expect(form.querySelectorAll('[data-required-mark]')).toHaveLength(7);
+    expect(form.querySelectorAll('[data-required-mark]')).toHaveLength(6);
     expect(form.querySelector('[required]')).toBeNull();
     // Today or earlier: the class is needed.
     type(en.people.students.startsOn, '2026-09-02');
@@ -958,7 +955,7 @@ describe('adding a student', () => {
         json(detailOf({ ...OTKIR, id: uid(9), grade: 0 })),
     });
     renderApp(PATH);
-    const form = await fillAndSave(undefined, {}, '2606009', '0');
+    const form = await fillAndSave(undefined, {}, '0');
     const grade = within(form).getByLabelText<HTMLSelectElement>(en.people.students.grade);
     expect([...grade.options].map((one) => one.value)).toEqual([
       '',
@@ -986,7 +983,6 @@ describe('adding a student', () => {
     const type = (label: string, value: string) => {
       fireEvent.change(within(form).getByLabelText(label), { target: { value } });
     };
-    type(en.people.students.uid, '2606011');
     type(en.people.students.lastName, 'Rahimov');
     type(en.people.students.firstName, 'Sardor');
     type(en.people.students.sex, 'male');
@@ -1007,38 +1003,26 @@ describe('adding a student', () => {
     ).toMatchObject({ birthDate: null });
   });
 
-  // Task 9.4c: a UID in any form, asked nothing about the grade's set.
-  it('sends a UID of letters as typed without its spaces, and asks nothing about a set', async () => {
+  // Task 11.10 (`04`, UID sets): "It is typed by hand only to correct one": the new student form
+  // has no UID field and sends none; the system gives it.
+  it('has no UID field and sends no UID, asking nothing about a set', async () => {
     const calls = openList('academic_vice_principal', {
       'POST /api/people/students/check': () => json({ sameNameAndBirth: [], elsewhere: false }),
       'POST /api/people/students': () =>
-        json(detailOf({ ...OTKIR, id: uid(9), uid: 'si2607001' }), 201),
+        json(detailOf({ ...OTKIR, id: uid(9), uid: '2607149' }), 201),
       [`GET /api/people/students/${uid(9)}`]: () =>
-        json(detailOf({ ...OTKIR, id: uid(9), uid: 'si2607001' })),
+        json(detailOf({ ...OTKIR, id: uid(9), uid: '2607149' })),
     });
     renderApp(PATH);
-    const form = await fillAndSave(undefined, {}, ' si 2607 001');
-    expect(within(form).getByText(en.people.students.uidFormat)).toBeDefined();
+    const form = await fillAndSave();
+    expect(within(form).queryByLabelText(en.people.students.uid)).toBeNull();
     await waitFor(() => {
       expect(calls.filter((call) => call.route === 'POST /api/people/students')).toHaveLength(1);
     });
     const sent = calls.find((call) => call.route === 'POST /api/people/students')?.body;
-    expect(sent).toMatchObject({ uid: 'si2607001' });
+    expect(sent).not.toHaveProperty('uid');
     expect(sent).not.toHaveProperty('confirmUidSet');
     expect(screen.queryByRole('alertdialog')).toBeNull();
-  });
-
-  it('refuses an empty UID and one longer than 20 characters on the field', async () => {
-    const calls = openList('academic_vice_principal', {
-      'POST /api/people/students/check': () => json({ sameNameAndBirth: [], elsewhere: false }),
-    });
-    renderApp(PATH);
-    const form = await fillAndSave(undefined, {}, 'A'.repeat(21));
-    const field = within(form).getByLabelText(en.people.students.uid);
-    await waitFor(() => {
-      expect(field.getAttribute('aria-invalid')).toBe('true');
-    });
-    expect(calls.some((call) => call.route === 'POST /api/people/students')).toBe(false);
   });
 
   // Task 3.5b, H25 of issue #105: a number pasted after the prefilled "+998 ".
@@ -1452,7 +1436,6 @@ describe('adding a student', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
     const sent = calls.filter((call) => call.route === 'POST /api/people/students');
     expect(sent[0]?.body).toMatchObject({
-      uid: '2606001',
       firstName: 'Oʻtkir',
       grade: 7,
       phone: null,
@@ -1520,7 +1503,8 @@ describe('adding a student', () => {
     expect(form.textContent).toContain(en.errors.class_group_no_seat);
   });
 
-  it('names the student of this branch who holds the UID, and says only "another branch" otherwise', async () => {
+  // Task 11.10: the create takes no UID; the same refusal names the holder of a JSHSHIR.
+  it('names the student of this branch who holds the JSHSHIR, and says only "another branch" otherwise', async () => {
     let elsewhere = false;
     openList('academic_vice_principal', {
       'POST /api/people/students/check': () => json({ sameNameAndBirth: [], elsewhere: false }),
@@ -1533,8 +1517,8 @@ describe('adding a student', () => {
               requestId: 'r',
               details: [
                 elsewhere
-                  ? { path: 'uid', code: 'held_elsewhere', message: 'x' }
-                  : { path: 'uid', code: 'already_exists', message: 'x', recordId: OTKIR.id },
+                  ? { path: 'jshshir', code: 'held_elsewhere', message: 'x' }
+                  : { path: 'jshshir', code: 'already_exists', message: 'x', recordId: OTKIR.id },
               ],
             },
           },
@@ -2196,7 +2180,6 @@ describe('leaving, return and delete', () => {
     const type = (label: string, value: string) => {
       fireEvent.change(within(form).getByLabelText(label), { target: { value } });
     };
-    type(en.people.students.uid, '2607044');
     type(en.people.students.lastName, 'Karimova');
     type(en.people.students.firstName, 'Lola');
     type(en.people.students.sex, 'female');
@@ -2251,7 +2234,6 @@ describe('leaving, return and delete', () => {
     const type = (label: string, value: string) => {
       fireEvent.change(within(form).getByLabelText(label), { target: { value } });
     };
-    type(en.people.students.uid, '2607045');
     type(en.people.students.lastName, 'Rahimov');
     type(en.people.students.firstName, 'Aziz');
     type(en.people.students.sex, 'male');
@@ -2271,44 +2253,6 @@ describe('leaving, return and delete', () => {
       ),
     ).toBeDefined();
     expect(screen.queryByRole('button', { name: en.people.students.restoreThis })).toBeNull();
-  });
-
-  it('says that a UID of a deleted student is never given again', async () => {
-    openList('academic_vice_principal', {
-      'POST /api/people/students/check': () => json({ sameNameAndBirth: [], elsewhere: false }),
-      'POST /api/people/students': () =>
-        Response.json(
-          {
-            error: {
-              code: 'student_value_taken',
-              message: 'x',
-              requestId: 'r',
-              details: [{ path: 'uid', code: 'uid_released', message: 'x' }],
-            },
-          },
-          { status: 409 },
-        ),
-    });
-    renderApp(PATH);
-    fireEvent.click(await screen.findByRole('button', { name: en.people.students.add }));
-    const form = await screen.findByRole('form', { name: en.people.students.newTitle });
-    const type = (label: string, value: string) => {
-      fireEvent.change(within(form).getByLabelText(label), { target: { value } });
-    };
-    type(en.people.students.uid, '2607044');
-    type(en.people.students.lastName, 'Rahimov');
-    type(en.people.students.firstName, 'Aziz');
-    type(en.people.students.sex, 'male');
-    type(en.people.students.birthDate, '2014-03-02');
-    type(en.people.students.grade, '7');
-    type(en.people.students.startsOn, '2026-09-02');
-    type(en.people.students.contractNumber, 'SQ-2026/131');
-    type(en.people.students.contractSignedOn, '2026-08-20');
-    type(en.people.relatives.phone, '+998 90 111 22 33');
-    type(en.people.relatives.fullNameField, 'Dilfuza Rahimova');
-    type(en.people.relatives.relationship, 'mother');
-    fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
-    expect(await within(form).findByText(en.people.students.uidReleased)).toBeDefined();
   });
 
   it('deletes a student created twice after a confirmation, and says so in the panel', async () => {
@@ -2655,6 +2599,69 @@ describe('the Status section', () => {
     );
   });
 
+  // Task 11.10: the create takes no UID, so the refusal of a UID of a deleted student comes
+  // from the correction.
+  it('says on a correction that a UID of a deleted student is never given again', async () => {
+    const detail = detailOf(OTKIR, { canEdit: true });
+    openOne('academic_vice_principal', OTKIR, detail, {
+      [`GET /api/people/students/${OTKIR.id}`]: () => json(detail),
+      [`PUT /api/people/students/${OTKIR.id}/uid`]: () =>
+        Response.json(
+          {
+            error: {
+              code: 'student_value_taken',
+              message: 'x',
+              requestId: 'r',
+              details: [{ path: 'uid', code: 'uid_released', message: 'x' }],
+            },
+          },
+          { status: 409 },
+        ),
+    });
+    renderApp(`${PATH}?open=${OTKIR.id}`);
+    const panel = await screen.findByRole('complementary', { name: 'Oʻtkir Rahimov' });
+    await within(panel).findByRole('heading', { name: en.people.students.statusTitle });
+    const label = en.people.students.uidLabel.replace('{{name}}', 'Oʻtkir Rahimov');
+    const form = await edit(panel, label, en.people.students.uidTitle);
+    fireEvent.change(within(form).getByLabelText(en.people.students.uid), {
+      target: { value: '2606078' },
+    });
+    fireEvent.change(within(form).getByLabelText(en.people.students.reason), {
+      target: { value: 'Typed wrong' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: en.form.save }));
+    expect(await within(form).findByText(en.people.students.uidReleased)).toBeDefined();
+  });
+
+  // Task 11.10 (`04`: "until then the student has no UID, and lists show —"; "says so on the
+  // record"): "—" with what the record waits for; no correction until the set is full.
+  it.each([
+    ['contract', false],
+    ['class', false],
+    ['not_active', false],
+    ['set_full', true],
+  ] as const)(
+    'shows a student with no UID as "—" waiting for %s, the correction offered: %s',
+    async (waiting, offered) => {
+      const none = { ...OTKIR, uid: null };
+      const detail = detailOf(none, { canEdit: true, uidWaiting: waiting });
+      openOne('academic_vice_principal', none, detail, {
+        [`GET /api/people/students/${OTKIR.id}`]: () => json(detail),
+      });
+      renderApp(`${PATH}?open=${OTKIR.id}`);
+      const panel = await screen.findByRole('complementary', { name: 'Oʻtkir Rahimov' });
+      await within(panel).findByRole('heading', { name: en.people.students.statusTitle });
+      const term = await within(panel).findByText(en.people.students.uid, { selector: 'dt' });
+      expect(term.nextElementSibling?.textContent).toBe(
+        `— · ${en.people.students.uidWaiting[waiting]}`,
+      );
+      expect(panelActionNames(panel).includes(en.people.students.uidTitle)).toBe(offered);
+      // The list shows "—" in the UID column.
+      const cells = [...document.querySelectorAll('tbody tr td')].map((cell) => cell.textContent);
+      expect(cells).toContain('—');
+    },
+  );
+
   it('corrects a UID to letters at once, without its spaces and with no question about a set (task 9.4c)', async () => {
     let detail = detailOf(OTKIR, { canEdit: true });
     const calls = openOne('academic_vice_principal', OTKIR, detail, {
@@ -2769,7 +2776,7 @@ describe('the Status section', () => {
       const type = (label: string, value: string) => {
         fireEvent.change(within(form).getByLabelText(label), { target: { value } });
       };
-      type(en.people.students.uid, '2607046');
+
       type(en.people.students.lastName, 'Ergasheva');
       type(en.people.students.firstName, 'Nodira');
       type(en.people.students.sex, 'female');

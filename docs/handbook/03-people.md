@@ -270,3 +270,47 @@ Each student has one family account: the account of the responsible relative (th
 | The mother is responsible for children in two branches | She sees both in her one account. |
 | The father is made responsible again later | His account sees the child again; he signs in again with the same password. |
 | Printing a slip for a relative who is not responsible | "This relative is not the responsible relative of a student here, so they have no family account." |
+
+## Student UIDs
+
+<!-- Sources: spec 04 (Student record: System and Contract; Excel import; UID sets), edge/students-classes-groups (the UID rows), edge/developer-rules (Identifiers), docs/spec-changes.md (13 December 2026); task 11.10, pull request #479 -->
+
+**What it is.** Every student's number in the school's one UID system, for example 2607149 (the main file writes it SI2607149). The system gives it; nobody types it when a student is added.
+
+**Who can use it.**
+
+| Role | What the role may do | Where |
+| --- | --- | --- |
+| Every reader of the student list | See the UID, or "—" | Own branch, as the list allows |
+| Super Admin, Academic Vice Principal | Correct a UID, with a reason | Own branch (the Super Admin every branch) |
+| Super Admin | See the UID sets (School setup) | The whole school |
+
+**How it works.**
+
+1. Add the student as usual: the form has no UID field.
+2. The UID is given in the same save once the record has **both** a class and a contract with its number and date. Until then the list shows "—" and the record says what is missing.
+3. The number is the next one of the set of the grade of the student's **first** class at the school. A student who joins grade 4 in 2030 still gets a 2604 number.
+4. To correct a wrong UID, open the student and press **Correct the UID**, type the right one and a reason.
+
+**Rules.**
+
+- One count per set for the whole school: two students saved at the same moment, in any branches, never get the same number.
+- A number another student holds is skipped; a number is never given twice, even one freed by a correction.
+- A UID once given stays: when the contract is changed or removed, when the student moves up a grade, changes class or branch, or leaves and returns.
+- Students who had a UID before the platform keep it.
+- The student import has no UID column: each row with a contract number and date gets its UID on confirming, in order of contract date, then of the file.
+- Every UID given and every correction is in the audit log.
+
+**What happens if…**
+
+| Case | What happens |
+| --- | --- |
+| The student is enrolled before the contract is signed | No UID and "—"; the UID is given when the contract number and date are entered. |
+| The contract has a date but no number | No UID yet: it needs both. |
+| The student starts later and has no class yet | No UID until the student is put into a class. |
+| The student leaves before a UID is given | The student keeps no UID; a return with a contract gives one. |
+| A leaving is set for a later date | The student is still at school: entering the contract gives the UID. |
+| The set of the grade is full | No UID; the record says so, and the Academic Vice Principal types one with **Correct the UID**. |
+| Someone tries to type a UID for a student who waits for a contract | Refused: the system gives it. |
+| A correction types a UID another student holds, in any branch | Refused; a student of this branch is named, "a student of another branch" otherwise. |
+| Two records of one student are merged | The older UID survives; a record without a UID never keeps its place. |

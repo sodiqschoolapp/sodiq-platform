@@ -64,6 +64,7 @@ const RELEASE: StudentBranchMove = {
 
 const detailOf = (fields: Partial<StudentDetail> = {}): StudentDetail => ({
   ...STUDENT,
+  uidWaiting: null,
   contact: null,
   identity: null,
   identityHidden: false,

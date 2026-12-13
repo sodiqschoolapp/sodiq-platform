@@ -433,6 +433,9 @@ export const uz: Texts<'one' | 'other'> = {
     membership_in_force:
       'Oʻquvchi allaqachon sinfda. Faqat hali boshlanmagan joylashtirishni bekor qilish mumkin.',
     membership_not_planned: 'Bu joylashtirish tugagan. Bekor qiladigan narsa yoʻq.',
+    // Task 11.10: a correction of a student who waits for the system's UID.
+    uid_not_given:
+      'Bu oʻquvchiga UID sinf va raqami hamda sanasi bilan shartnoma kiritilgach tizim tomonidan beriladi. UID qoʻlda faqat tuzatish uchun yoki sinfning UID toʻplami toʻlganda yoziladi.',
     student_needs_class:
       'Bugun yoki undan oldin oʻqishni boshlaydigan oʻquvchi sinfga joylashtiriladi. Sinfni tanlang.',
     student_grade_class:
@@ -1794,6 +1797,7 @@ export const uz: Texts<'one' | 'other'> = {
       DayTemplatesController_end: 'Kun shabloni belgilanishini tugatish',
       DayTemplatesController_listAssignments: 'Kun shablonlari belgilanishlari',
       TransferDatesController_list: 'Koʻchirish sanalarini oʻqish',
+      UidSetsController_list: 'UID toʻplamlarini oʻqish',
       TransferDatesController_add: 'Koʻchirish sanasini qoʻshish',
       TransferDatesController_remove: 'Koʻchirish sanasini olib tashlash',
       BellSchedulesController_read: 'Qoʻngʻiroqlar jadvalini koʻrish',
@@ -2251,6 +2255,7 @@ export const uz: Texts<'one' | 'other'> = {
       day_templates: 'Dars va tanaffus turlari, kun shablonlari',
       class_transfers: 'Sinflar oʻrtasida koʻchirish',
       transfer_dates: 'Koʻchirish sanalari',
+      uid_sets: 'UID toʻplamlari',
       bell_schedules: 'Qoʻngʻiroqlar jadvali',
       demo_clock: 'Demo vaqt',
       digest_log: 'Ota-onalar xulosasi jurnali',
@@ -2709,6 +2714,7 @@ export const uz: Texts<'one' | 'other'> = {
     dayTemplatesLink: 'Kun shablonlari',
     bellScheduleLink: 'Qoʻngʻiroqlar jadvali',
     transferDatesLink: 'Koʻchirish sanalari',
+    uidSetsLink: 'UID toʻplamlari',
     templateSettingsLink: 'Shablonlar qayerda amal qiladi',
     calendarLink: 'Taqvim',
     settingsLink: 'Sozlamalar',
@@ -3359,6 +3365,17 @@ export const uz: Texts<'one' | 'other'> = {
           'bu darsning davomat belgisi saqlangan yuklamada allaqachon bor.',
         work_already_imported: 'bu ish saqlangan yuklamada allaqachon bor.',
       },
+    },
+    // Task 11.10 (`04`, UID sets, The table).
+    uidSets: {
+      title: 'UID toʻplamlari',
+      grade: 'Sinf',
+      set: 'Toʻplam',
+      lastGiven: 'Oxirgi berilgan',
+      left: 'Qolgan raqamlar',
+      low: '50 tadan kam qoldi',
+      full: 'Toʻlgan',
+      none: 'Hali berilmagan',
     },
     transferDates: {
       title: 'Koʻchirish sanalari',
@@ -4401,6 +4418,15 @@ export const uz: Texts<'one' | 'other'> = {
       saveAnyway: 'Baribir saqlash',
       recordTitle: 'Yozuv',
       // Task 9.4c: a UID is typed in any form.
+      // Task 11.10: what a record without a UID waits for.
+      uidWaiting: {
+        contract:
+          'UID hali yoʻq: oʻquvchining sinfi va raqami hamda sanasi bilan shartnomasi boʻlgach beriladi.',
+        class: 'UID hali yoʻq: oʻquvchi sinfga qoʻyilgach beriladi.',
+        not_active: 'UID yoʻq: oʻquvchi UID berilishidan oldin ketgan.',
+        set_full:
+          'UID yoʻq: bu sinfning UID toʻplami toʻlgan. «UIDni tuzatish» orqali qoʻlda yozing.',
+      },
       uidFormat: 'Harflar, raqamlar yoki ikkalasi, 20 belgigacha.',
       uidTitle: 'UIDni tuzatish',
       uidLabel: '{{name}} UIDsi',
@@ -6122,6 +6148,7 @@ export const uz: Texts<'one' | 'other'> = {
         create: 'Oʻquvchi yozuvi yaratildi',
         edit: 'Oʻquvchi yozuvi oʻzgartirildi',
         uid_corrected: 'UID tuzatildi',
+        uid_given: 'UID berildi',
         photo: 'Oʻquvchi surati oʻzgartirildi',
         leave: 'Ketish qayd etildi',
         leave_cancelled: 'Ketish bekor qilindi',
@@ -6896,6 +6923,11 @@ export const uz: Texts<'one' | 'other'> = {
           '{{unit}}, {{quarter}}-chorak uchun tayyorlangan tahrir soʻrovi hali yuborilmagan.',
         request_refused:
           '{{unit}}, {{quarter}}-chorak boʻyicha soʻrovingiz rad etildi: {{reason}}.',
+      },
+      // Task 11.10.
+      people: {
+        uid_set_low:
+          '{{grade}}-sinf UID toʻplami {{set}} da qolgan raqamlar: {{left}}. Toʻplam toʻlganda bu sinf UIDlari qoʻlda yoziladi.',
       },
       roster: {
         reported:

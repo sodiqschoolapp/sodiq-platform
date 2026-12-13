@@ -19,7 +19,6 @@ const NOT_CLEAN: StudentImportPreview = {
   rows: [
     {
       rowNumber: 4,
-      uid: 'IMP-2',
       lastName: 'Aliyev',
       firstName: 'Sardor',
       className: '7 Oxford',
@@ -36,7 +35,6 @@ const NOT_CLEAN: StudentImportPreview = {
     },
     {
       rowNumber: 5,
-      uid: 'IMP-3',
       lastName: 'Karimova',
       firstName: 'Dilnoza',
       className: null,
@@ -47,7 +45,6 @@ const NOT_CLEAN: StudentImportPreview = {
     },
     {
       rowNumber: 3,
-      uid: 'IMP-1',
       lastName: 'Rahimov',
       firstName: 'Botir',
       className: '7 Oxford',
@@ -112,20 +109,20 @@ describe('the student import page', () => {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       size: 2,
     });
-    const rowOf = (uid: string) => {
-      const found = rows().find((row) => row.textContent.includes(uid));
-      if (found === undefined) throw new Error(`The row of ${uid}.`);
+    const rowOf = (name: string) => {
+      const found = rows().find((row) => row.textContent.includes(name));
+      if (found === undefined) throw new Error(`The row of ${name}.`);
       return found as HTMLElement;
     };
     // Each problem names its column with the template's heading.
-    expect(rowOf('IMP-3').textContent).toContain('Class name:');
-    expect(rowOf('IMP-3').textContent).toContain(en.people.import.problems.class_unknown);
-    expect(rowOf('IMP-2').textContent).toContain(en.people.import.problems.phone_held);
+    expect(rowOf('Karimova').textContent).toContain('Class name:');
+    expect(rowOf('Karimova').textContent).toContain(en.people.import.problems.class_unknown);
+    expect(rowOf('Aliyev').textContent).toContain(en.people.import.problems.phone_held);
     const save = screen.getByRole('button', { name: /Save all 3 students/ });
     expect((save as HTMLButtonElement).disabled).toBe(true);
     // "Link to the existing person, whose stored name is kept".
     fireEvent.click(
-      within(rowOf('IMP-2')).getByRole('checkbox', {
+      within(rowOf('Aliyev')).getByRole('checkbox', {
         name: /Relative 1: link to Shoira Nazarova/,
       }),
     );
@@ -192,7 +189,6 @@ describe('the student import page', () => {
           rows: [
             {
               rowNumber: 3,
-              uid: 'IMP-9',
               lastName: 'Guruhov',
               firstName: 'Anvar',
               className: '7 Oxford',

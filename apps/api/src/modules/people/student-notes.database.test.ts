@@ -1,3 +1,4 @@
+import { givenUid } from '../../testing/uids.js';
 import { STUDENT_NOTE_MAX_LENGTH, studentNameKey } from '@sodiq/shared';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -292,9 +293,9 @@ describe('the notes on a student in the database', () => {
             kept_id: kept,
             merged_id: merged,
             merged_branch_id: north,
-            kept_uid: await uidOf(kept),
-            merged_uid: await uidOf(merged),
-            merged_uids: [await uidOf(merged)],
+            kept_uid: givenUid(await uidOf(kept)),
+            merged_uid: givenUid(await uidOf(merged)),
+            merged_uids: [givenUid(await uidOf(merged))],
             merged_record: JSON.stringify({ id: merged }),
             left_rows: '{}',
             reason: 'Created twice by mistake',

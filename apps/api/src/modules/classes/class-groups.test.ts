@@ -53,7 +53,6 @@ describe('groups on every class membership path', () => {
   function body(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     count += 1;
     return {
-      uid: String(2607800 + count),
       firstName: 'Shahnoza',
       lastName: `Yusupova${'c'.repeat(count % 9)}${String.fromCharCode(97 + (count % 26))}`,
       paternalName: null,

@@ -69,7 +69,6 @@ describe('class transfers by the Head Tutor', () => {
       '/api/people/students',
       branch,
       {
-        uid: String(2607700 + count),
         firstName: 'Shahnoza',
         lastName: `Qodirova${'h'.repeat(count % 9)}${String.fromCharCode(97 + (count % 26))}`,
         paternalName: null,

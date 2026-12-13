@@ -138,10 +138,14 @@ export function fateOf(row: DatedRow, life: readonly Stretch[], cuttable: boolea
   return cuttable ? { action: 'cut', at: first.from } : { action: 'refused', day: first.from };
 }
 
-/** The record that keeps its UID (decision 3): its first UID held first, ties by id. */
-export function keptOf<T extends { id: string; firstHeld: Date }>(a: T, b: T): [T, T] {
+/**
+ * The record that keeps its UID (decision 3): its first UID held first, ties by id. A record
+ * with no UID yet (task 11.10, plan decision 11) holds its UID last: "the older UID survives".
+ */
+export function keptOf<T extends { id: string; firstHeld: Date | null }>(a: T, b: T): [T, T] {
+  const held = (one: T): number => one.firstHeld?.getTime() ?? Number.POSITIVE_INFINITY;
   const order =
-    a.firstHeld.getTime() - b.firstHeld.getTime() ||
+    (held(a) === held(b) ? 0 : held(a) < held(b) ? -1 : 1) ||
     (a.id.toLowerCase() < b.id.toLowerCase() ? -1 : 1);
   return order < 0 ? [a, b] : [b, a];
 }

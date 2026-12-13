@@ -563,6 +563,7 @@ const STUDENT: StudentListItem = {
 
 const DETAIL: StudentDetail = {
   ...STUDENT,
+  uidWaiting: null,
   contact: null,
   identity: null,
   identityHidden: false,

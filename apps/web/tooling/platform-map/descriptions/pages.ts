@@ -124,6 +124,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Shows which day template applies on a date to each weekday and grade, and the settings by level. Here one sets a template from a date for the branch, a weekday or a range of grades, after seeing the changes. The settings open on those planned or in force; the ended ones are shown by their number beside the filters or the state filter.',
   'page:/setup/bell-schedule':
     'The bell schedule of the branch: its soats (numbered periods) with their times, its versions, and the day templates and dated lessons whose start falls in no soat or shares one. Here the Academic Vice Principal or the Super Admin saves a new schedule from a date; every lesson is numbered by its soat from that date.',
+  'page:/setup/uid-sets':
+    "The UID sets of the school, one per grade: the last UID the system gave and the numbers left, marked under 50 and when full. Read only; the Super Admin's.",
   'page:/setup/transfer-dates':
     'The transfer dates of the branch for the current year: the only dates on which the Head Tutor moves students between classes, each with its scheduled Head Tutor moves. Here the Academic Vice Principal or the Super Admin adds and removes them; the Head Tutor reads them.',
   'page:/setup/day-templates':

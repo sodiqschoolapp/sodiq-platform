@@ -58,7 +58,6 @@ describe('one stay in a class and a group', () => {
   async function pupil(classId: string, startsOn = '2026-09-02'): Promise<StudentDetail> {
     count += 1;
     const response = await post('/api/people/students', {
-      uid: String(2607700 + count),
       firstName: 'Malika',
       lastName: `Karimova${'k'.repeat(count % 9)}${String.fromCharCode(97 + (count % 26))}`,
       paternalName: null,

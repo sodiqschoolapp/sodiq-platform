@@ -484,6 +484,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Opens the Bell schedule page of School setup (/setup/bell-schedule).',
   'features/setup/setup-page.tsx#tab:setup.transferDatesLink':
     'Opens the Transfer dates page of School setup (/setup/transfer-dates).',
+  'features/setup/setup-page.tsx#tab:setup.uidSetsLink':
+    "Opens the UID sets page of School setup (/setup/uid-sets), the Super Admin's.",
   'features/setup/transfer-dates-page.tsx#field:setup.transferDates.date':
     'The transfer date to add: a school day of the current year, today or later.',
   'features/setup/transfer-dates-page.tsx#button:setup.transferDates.remove':

@@ -42,7 +42,6 @@ describe('class membership', () => {
   function body(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     count += 1;
     return {
-      uid: String(2607300 + count),
       firstName: 'Shahlo',
       lastName: `Yusupova${'a'.repeat(count % 7)}`,
       paternalName: null,

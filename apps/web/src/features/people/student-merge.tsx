@@ -101,8 +101,9 @@ export function mergeValueText(
 }
 
 /** The text of the History tab's line of a record merged into this one. */
-export function mergedLineText(t: TFunction, line: { uid: string; reason: string }): string {
-  return t('people.students.merge.historyLine', { uid: line.uid, reason: line.reason });
+/** A record merged into this one; one the system had given no UID shows "—" (task 11.10). */
+export function mergedLineText(t: TFunction, line: { uid: string | null; reason: string }): string {
+  return t('people.students.merge.historyLine', { uid: line.uid ?? '—', reason: line.reason });
 }
 
 /** The Overview's line of the UIDs of the records merged into this one ("Also UID ..."). */

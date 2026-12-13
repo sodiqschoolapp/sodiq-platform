@@ -58,7 +58,6 @@ describe('class and group routes with an id of another branch', () => {
   function body(classId: string): Record<string, unknown> {
     count += 1;
     return {
-      uid: String(2609100 + count),
       firstName: 'Malika',
       lastName: `Sobirova${String.fromCharCode(97 + (count % 26))}`,
       paternalName: null,

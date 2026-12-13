@@ -74,7 +74,6 @@ describe('groups for one sex through the routes', () => {
     const typed = record(sex);
     const response = await post('/api/people/students', {
       ...typed,
-      uid: String(2607800 + count),
       startsOn: '2026-09-02',
       relatives: relativesInput(),
       classId,

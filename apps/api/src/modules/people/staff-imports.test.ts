@@ -265,7 +265,6 @@ describe('the staff import', () => {
     const student = await t.postStudent(
       branch,
       {
-        uid: String(2690100 + n),
         firstName: 'Madina',
         lastName: 'Ota-onaliyeva',
         paternalName: '',
@@ -765,7 +764,6 @@ describe('the staff import', () => {
       const student = await t.postStudent(
         t.north,
         {
-          uid: '2690001',
           firstName: 'Madina',
           lastName: 'Ota-onaliyeva',
           paternalName: '',

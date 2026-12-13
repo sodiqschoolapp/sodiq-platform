@@ -63,6 +63,7 @@ import { StudentsController } from './students.controller.js';
 import { Students } from './students.service.js';
 import { VacanciesController } from './vacancies.controller.js';
 import { Vacancies } from './vacancies.service.js';
+import { UidGivingModule } from './uid-giving.module.js';
 
 /**
  * People (docs/spec/04-people.md): staff records and their status (task
@@ -73,7 +74,7 @@ import { Vacancies } from './vacancies.service.js';
  * export and photos (task 2.4b-2), their close relatives (task 2.5a), the personal data report (task 2.6b), Ctrl+K over students and staff (task 3.2d), class and group transfers and the History tab (task 3.3a), the move to another branch (task 3.3c), the merge of two student records (task 3.3d).
  */
 @Module({
-  imports: [AccessModule, AuthModule, NotificationsModule],
+  imports: [AccessModule, AuthModule, NotificationsModule, UidGivingModule],
   controllers: [
     StaffController,
     StaffAccountsController,

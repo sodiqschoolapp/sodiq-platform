@@ -132,7 +132,6 @@ describe('group sets and group moves through an integration key', () => {
   function studentBody(classId: string, grade: number): Record<string, unknown> {
     count += 1;
     return {
-      uid: String(2611300 + count),
       firstName: 'Shahnoza',
       lastName: `Qodirova${'k'.repeat(count % 9)}${String.fromCharCode(97 + (count % 26))}`,
       paternalName: null,

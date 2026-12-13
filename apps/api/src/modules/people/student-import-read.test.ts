@@ -66,7 +66,7 @@ describe('the template', () => {
       (_, index) => sheet.getRow(2).getCell(index + 1).value,
     );
     expect(headings).toEqual(importHeadingRow());
-    expect(headings[1]).toBe('Familiya / Фамилия / Surname');
+    expect(headings[0]).toBe('Familiya / Фамилия / Surname');
     // No data in the template.
     expect(sheet.getRow(3).cellCount).toBe(0);
     // The sex column offers the values in the language of the file.
@@ -126,7 +126,7 @@ describe('reading an upload', () => {
 
   it('refuses a template without rows and one of more than 1000 rows; skips empty rows', async () => {
     expect(await codeOf(readImportWorkbook(await filledTemplate([])))).toBe('import_empty');
-    const many = Array.from({ length: 1001 }, () => ({ uid: 'X' }));
+    const many = Array.from({ length: 1001 }, () => ({ lastName: 'X' }));
     expect(await codeOf(readImportWorkbook(await filledTemplate(many)))).toBe(
       'import_too_many_rows',
     );
@@ -169,7 +169,6 @@ describe('one row', () => {
   it('reads a complete row into the create the hand form sends', async () => {
     const parsed = await one(
       studentRow('Oxford', {
-        uid: ' imp 9 ',
         sex: 'Ayol',
         region: 'Город Ташкент',
         scholarshipType: 'merit',
@@ -184,7 +183,6 @@ describe('one row', () => {
     );
     expect(parsed.problems).toEqual([]);
     expect(parsed.input).toMatchObject({
-      uid: 'imp9',
       sex: 'female',
       grade: 7,
       startsOn: '2026-09-02',
@@ -275,12 +273,17 @@ describe('one row', () => {
       birthDate: '2013-03-04',
       sex: 'Robot',
       phone: '12',
-      uid: undefined,
+      lastName: undefined,
       contractNumber: undefined,
     });
     expect(parsed.input).toBeNull();
     expect(problemsOf(parsed).sort()).toEqual(
-      ['birthDate:date_invalid', 'sex:value_unknown', 'phone:phone_invalid', 'uid:required'].sort(),
+      [
+        'birthDate:date_invalid',
+        'sex:value_unknown',
+        'phone:phone_invalid',
+        'lastName:required',
+      ].sort(),
     );
   });
 
@@ -320,11 +323,11 @@ describe('one row', () => {
 describe('across the rows of the file', () => {
   const parsedOf = async (rows: TemplateRow[]) => (await rowsOf(rows)).map(parseImportRow);
 
-  it('the same UID (another case and spacing), JSHSHIR or document number on two rows: both rows; a contract number may repeat', async () => {
+  it('the same JSHSHIR or document number on two rows: both rows; a contract number may repeat (the file holds no UID, task 11.10)', async () => {
     const first = studentRow('Oxford');
     const rows = [
       first,
-      studentRow('Oxford', { uid: ` ${String(first.uid).toLowerCase()}` }),
+      studentRow('Oxford'),
       studentRow('Oxford', { jshshir: first.jshshir }),
       studentRow('Oxford', { contractNumber: String(first.contractNumber).toLowerCase() }),
       studentRow('Oxford', { documentNumber: first.documentNumber }),
@@ -333,8 +336,8 @@ describe('across the rows of the file', () => {
     const { problems } = fileChecks(await parsedOf(rows));
     const at = (row: number) =>
       (problems.get(row) ?? []).map((one) => `${String(one.column)}:${(one.rows ?? []).join(',')}`);
-    expect(at(3).sort()).toEqual(['documentNumber:7', 'jshshir:5', 'uid:4'].sort());
-    expect(at(4)).toEqual(['uid:3']);
+    expect(at(3).sort()).toEqual(['documentNumber:7', 'jshshir:5'].sort());
+    expect(at(4)).toEqual([]);
     expect(at(5)).toEqual(['jshshir:3']);
     expect(at(6)).toEqual([]);
     expect(at(7)).toEqual(['documentNumber:3']);

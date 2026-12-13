@@ -48,8 +48,9 @@ import {
 
 const SEPARATOR = ' · ';
 
-const studentName = (student: { firstName: string; lastName: string; uid: string }) =>
-  [`${student.lastName} ${student.firstName}`, student.uid].join(SEPARATOR);
+// Task 11.10: a student with no UID yet is named without one.
+const studentName = (student: { firstName: string; lastName: string; uid: string | null }) =>
+  [`${student.lastName} ${student.firstName}`, student.uid ?? '—'].join(SEPARATOR);
 
 /** A result as it is shown: the number and grade, or its state. */
 function OutcomeText({ outcome }: { outcome: ClosingOutcome | null }) {

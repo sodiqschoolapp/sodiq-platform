@@ -39,7 +39,6 @@ test('a new student: the full class marked, the parent found by a pasted phone o
   await expect(heading(page, texts.title)).toBeVisible();
   await page.getByRole('button', { name: texts.add, exact: true }).first().click();
   const form = page.getByRole('form', { name: texts.newTitle });
-  await form.getByLabel(texts.uid, { exact: true }).fill('9999813');
   await form.getByLabel(texts.lastName, { exact: true }).fill('Qodirov');
   await form.getByLabel(texts.firstName, { exact: true }).fill('Javohir');
   await form.getByLabel(texts.sex, { exact: true }).selectOption('male');

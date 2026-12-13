@@ -265,7 +265,7 @@ export const groupMemberSchema = z.object({
   /** The group row; a planned one is withdrawn by it. */
   id: z.uuid(),
   studentId: z.uuid(),
-  uid: z.string(),
+  uid: z.string().nullable(),
   firstName: z.string(),
   lastName: z.string(),
   /** The class of the student on the first day of the row. */
@@ -353,7 +353,7 @@ export type PlacementGroup = z.infer<typeof placementGroupSchema>;
  */
 export const unplacedStudentSchema = z.object({
   id: z.uuid(),
-  uid: z.string(),
+  uid: z.string().nullable(),
   firstName: z.string(),
   lastName: z.string(),
   class: z.object({ id: z.uuid(), grade: classGradeSchema, name: z.string() }),

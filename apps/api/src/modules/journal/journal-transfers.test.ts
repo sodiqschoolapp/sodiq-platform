@@ -111,7 +111,6 @@ describe('transfers and leaving inside the journal', () => {
   async function pupil(branch: string, classId: string): Promise<StudentDetail> {
     count += 1;
     const response = await t.post('/api/people/students', branch, {
-      uid: String(2608600 + count),
       firstName: 'Malika',
       lastName: `Tursunova${'t'.repeat(count % 9)}${String.fromCharCode(97 + (count % 26))}`,
       paternalName: null,

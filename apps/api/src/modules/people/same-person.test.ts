@@ -68,7 +68,6 @@ describe('the mark "same person" read from the phones', () => {
   ): Record<string, unknown> {
     count += 1;
     return {
-      uid: String(2611000 + count),
       firstName: 'Madina',
       lastName: `Yusupova${'a'.repeat(count % 7)}`,
       paternalName: '',

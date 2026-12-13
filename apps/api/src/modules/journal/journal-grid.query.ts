@@ -518,7 +518,7 @@ export interface GridStudentRow {
   readonly firstName: string;
   readonly lastName: string;
   readonly paternalName: string | null;
-  readonly uid: string;
+  readonly uid: string | null;
   /** The current photo; `null` for none, and for a former member of another branch. */
   readonly photoId: string | null;
 }

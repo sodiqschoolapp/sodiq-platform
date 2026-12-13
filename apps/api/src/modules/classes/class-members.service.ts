@@ -13,6 +13,7 @@ import { Transactions, transactionMoment, type Transaction } from '../../databas
 import { ApiException } from '../../http/api-exception.js';
 import type { Access } from '../access/permission.guard.js';
 import { Audit } from '../audit/audit.service.js';
+import { UidGiving } from '../people/uid-giving.js';
 import { notFound, refusingConstraints } from '../setup/setup-refusals.js';
 import {
   classesInService,
@@ -49,6 +50,7 @@ export class ClassMembers {
   constructor(
     private readonly transactions: Transactions,
     private readonly audit: Audit,
+    private readonly uids: UidGiving,
   ) {}
 
   /** The Students tab; a Tutor's own class only (task 3.1c, decision 9 of pull request #90). */
@@ -171,6 +173,14 @@ export class ClassMembers {
               giveBack: null,
               groups,
             },
+            requestId,
+          );
+          // Task 11.10 (plan decision 5): a first class may complete the class and the contract;
+          // the students are locked above, before any set.
+          await this.uids.give(
+            transaction,
+            access,
+            input.students.map((student) => student.id),
             requestId,
           );
           return {

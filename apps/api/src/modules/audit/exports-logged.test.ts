@@ -230,7 +230,6 @@ describe('every export is logged', () => {
         studentDetailSchema.parse(
           created(
             await t.postStudent(t.north, {
-              uid: '2607901',
               firstName: 'Shoira',
               lastName: 'Komilova',
               paternalName: null,
@@ -258,11 +257,10 @@ describe('every export is logged', () => {
   };
 
   /** A student of `north` with a relative of its own, created by the route. */
-  const reportStudent = async (uid: string, contract: string): Promise<string> =>
+  const reportStudent = async (contract: string): Promise<string> =>
     studentDetailSchema.parse(
       created(
         await t.postStudent(t.north, {
-          uid,
           firstName: 'Nodira',
           lastName: 'Tursunova',
           paternalName: null,
@@ -296,7 +294,7 @@ describe('every export is logged', () => {
     'POST /api/people/students/:id/report': {
       action: 'student.personal_data_report',
       type: 'student',
-      row: () => reportStudent('2607911', 'PD-2026/1'),
+      row: () => reportStudent('PD-2026/1'),
     },
     'POST /api/people/staff/:id/report': {
       action: 'staff.personal_data_report',
@@ -307,7 +305,7 @@ describe('every export is logged', () => {
       action: 'relative.personal_data_report',
       type: 'relative',
       row: async () => {
-        const student = await reportStudent('2607912', 'PD-2026/2');
+        const student = await reportStudent('PD-2026/2');
         return (
           await t.database.migrator
             .selectFrom('student_relatives')

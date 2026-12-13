@@ -298,7 +298,7 @@ export const journalStudentSchema = z.object({
   firstName: z.string(),
   lastName: z.string(),
   paternalName: z.string().nullable(),
-  uid: z.string(),
+  uid: z.string().nullable(),
   /**
    * The current photo, `null` when there is none (the owner, 28 October 2026: a photo column
    * in the journal). Only its id: the photo itself is read through the student's photo route,

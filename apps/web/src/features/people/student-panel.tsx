@@ -379,7 +379,10 @@ export function StudentPanel({ id, name, holderText }: StudentPanelProps) {
     },
   });
   const secondary = [
-    student.canEdit && opens('uid', t('people.students.uidTitle'), 'secondary'),
+    // Task 11.10: a UID is typed only to correct one, or when the set of the grade is full.
+    student.canEdit &&
+      (student.uid !== null || student.uidWaiting === 'set_full') &&
+      opens('uid', t('people.students.uidTitle'), 'secondary'),
     allowed.cancel && (
       <Button
         key="cancel"
@@ -862,7 +865,14 @@ function Overview({ student }: { student: StudentDetail }) {
   const notSet = t('people.students.notSet');
   const identity = student.identity ?? shown;
   const rows: [string, string][] = [
-    [t('people.students.uid'), student.uid],
+    // Task 11.10: "—" and what the record waits for (`04`: "says so on the record").
+    [
+      t('people.students.uid'),
+      student.uid ??
+        (student.uidWaiting === null
+          ? '—'
+          : `— · ${t(`people.students.uidWaiting.${student.uidWaiting}`)}`),
+    ],
     // Task 3.3d: the UIDs of the records merged into this one.
     ...alsoUidRow(t, student),
     // The one field of the record's form the overview lacked (task 2.7c-2b-2b, decision 4).
@@ -1022,7 +1032,7 @@ function UidCorrection({
   const { t } = useTranslation();
   const form = useRecordForm<UidField, StudentUidCorrection>({
     schema: UID_SCHEMA,
-    initial: { uid: student.uid, reason: '' },
+    initial: { uid: student.uid ?? '', reason: '' },
     read: (typed) => ({ uid: typed.uid, reason: typed.reason }),
     // Keyed by the student alone: its own save keeps "Saved." and empties the
     // reason for the next correction (finding 18).
