@@ -10,7 +10,6 @@ import { insertBranch } from '../testing/branch-filter-sql.js';
 import { createTestApp } from '../testing/create-test-app.js';
 import { FixedClock } from '../testing/fixed-clock.js';
 import { K6_SCRIPT, runK6Script } from '../testing/k6-script.js';
-import { MembersKit } from '../testing/members-kit.js';
 import { NEW_PASSWORD, signInKit, type SignInKit } from '../testing/sign-in-kit.js';
 import { createTestDatabase, type TestDatabase } from '../testing/test-database.js';
 import { MonitoringApi, signIn } from './monitoring-api.js';
@@ -78,24 +77,12 @@ describe('the command that builds the Monitoring branch, and the check that uses
     const admin = await kit.completeSession('Owner', 'Sodiq');
     const transactions = app.get(Transactions);
 
-    // Refused before anything is written: no subject of that name, a subject of groups, an
-    // invented UID held by a student of any branch, also one it held before, in another case (9.4c).
+    // Refused before anything is written: no subject of that name, a subject of groups. The
+    // students take no UID (task 11.10: no contract), so no UID can be held already.
     await expect(monitoringPrecheck(transactions, 'Astronomy')).rejects.toThrow(
       MonitoringBranchRefused,
     );
     await expect(monitoringPrecheck(transactions, 'English')).rejects.toThrow('taught in groups');
-    const clash = await new MembersKit(database.migrator, admin.account.id).student(north);
-    await database.migrator
-      .insertInto('student_uids')
-      .values({
-        uid: 'mon0002',
-        student_id: clash,
-        branch_id: north,
-        held_from: new Date('2026-08-01T09:00:00+05:00'),
-      })
-      .execute();
-    await expect(monitoringPrecheck(transactions, 'Mathematics')).rejects.toThrow('UIDs');
-    await database.migrator.deleteFrom('student_uids').where('uid', '=', 'mon0002').execute();
     branchesAfterRefusals = (
       await database.migrator.selectFrom('branches').select('id').execute()
     ).map((one) => one.id);
@@ -150,6 +137,16 @@ describe('the command that builds the Monitoring branch, and the check that uses
       .where('id', '=', built.branchId)
       .executeTakeFirstOrThrow();
     expect(branch).toEqual({ purpose: 'monitoring', working_weekdays: [1, 2, 3, 4, 5, 6, 7] });
+    // Task 11.10: three students without a contract take no number of the school's UID sets.
+    const pupils = await database.migrator
+      .selectFrom('students')
+      .select('uid')
+      .where('branch_id', '=', built.branchId)
+      .execute();
+    expect(pupils).toEqual([{ uid: null }, { uid: null }, { uid: null }]);
+    expect(
+      await database.migrator.selectFrom('student_uids').select('uid').where('branch_id', '=', built.branchId).execute(),
+    ).toEqual([]);
     const marked = await database.migrator
       .selectFrom('audit_log_school')
       .select(['record_id', 'assignment_id'])

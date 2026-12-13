@@ -95,14 +95,25 @@ describe('the merge of two student records', () => {
     const branch = input.branch ?? t.north;
     const year = branch === t.north ? northYear : southYear;
     const own = input.classId ?? (await classes.schoolClass(branch, year, { grade: 7 }));
+    // Task 11.10: no UID is typed at the create; a UID asked for is typed by a correction.
+    const { uid, ...fields } = input.fields ?? {};
     const response = await t.post(
       '/api/people/students',
       branch,
-      body(own, input.from ?? '2026-09-02', input.fields),
+      body(own, input.from ?? '2026-09-02', fields),
     );
     expect(response.status, JSON.stringify(response.body)).toBe(201);
     t.clock.advance(1000);
-    return withUid(studentDetailSchema.parse(response.body));
+    const created = studentDetailSchema.parse(response.body);
+    if (typeof uid !== 'string') {
+      return withUid(created);
+    }
+    const typed = await t.put(`/api/people/students/${created.id}/uid`, branch, {
+      uid,
+      reason: 'Typed wrongly at enrolment.',
+    });
+    expect(typed.status, JSON.stringify(typed.body)).toBe(200);
+    return withUid(studentDetailSchema.parse(typed.body));
   }
 
   const fresh = async (
@@ -113,6 +124,26 @@ describe('the merge of two student records', () => {
     expect(response.status, JSON.stringify(response.body)).toBe(200);
     return withUid(studentDetailSchema.parse(response.body));
   };
+
+  /** A student of a new 7th class of the north, whatever its UID (task 11.10: maybe none). */
+  async function bare(from: string, fields: Record<string, unknown>): Promise<StudentDetail> {
+    const own = await classes.schoolClass(t.north, northYear, { grade: 7 });
+    const response = await t.post('/api/people/students', t.north, body(own, from, fields));
+    expect(response.status, JSON.stringify(response.body)).toBe(201);
+    t.clock.advance(1000);
+    return studentDetailSchema.parse(response.body);
+  }
+
+  /** A UID held before the platform (`04`: "Students who already have a UID keep it"). */
+  async function holdUid(id: string, uid: string): Promise<void> {
+    await t.database.migrator.transaction().execute(async (transaction) => {
+      await transaction
+        .insertInto('student_uids')
+        .values({ uid, student_id: id, branch_id: t.north, held_from: new Date(t.clock.now()) })
+        .execute();
+      await transaction.updateTable('students').set({ uid }).where('id', '=', id).execute();
+    });
+  }
 
   /** A leaving by the Super Admin, the last day given. */
   async function leave(id: string, lastDay: string, branch = t.north): Promise<void> {
@@ -602,16 +633,31 @@ describe('the merge of two student records', () => {
     // without a number and the row of "no contract" too, since the newest row
     // is the student's contract after the merge.
     it('lists a contract without a number and the row of "no contract" in the preview', async () => {
-      const first = await pupil({
-        from: '2026-09-02',
-        fields: { contract: { number: '', signedOn: '2026-08-20' } },
-      });
-      const twice = await pupil({ from: '2026-09-10', fields: { contract: null } });
-      const seen = await previewOf(first.id, twice.uid);
+      // Task 11.10: a contract without a number gives no UID; this one held a UID before the
+      // platform, and the duplicate without a contract has none.
+      const first = await bare('2026-09-02', { contract: { number: '', signedOn: '2026-08-20' } });
+      await holdUid(first.id, `HL${String(7300000 + count)}`);
+      const twice = await bare('2026-09-10', { contract: null });
+      expect(twice.uid).toBeNull();
+      const firstUid = (await fresh(first.id)).uid;
+      // The record with no UID is named by the path, the other by its UID; the one with a UID
+      // is kept: "the older UID survives" (plan decision 11).
+      const seen = await previewOf(twice.id, firstUid);
+      expect(seen.kept.id).toBe(first.id);
       expect(seen.values.contracts).toEqual([
         { side: 'kept', number: null, signedOn: '2026-08-20' },
         { side: 'merged', number: null, signedOn: null },
       ]);
+      merged(
+        await post(twice.id, { uid: firstUid, reason: 'Created twice', digest: seen.digest }),
+      );
+      const stored = await t.database.migrator
+        .selectFrom('student_merges')
+        .select(['kept_uid', 'merged_uid', 'merged_uids'])
+        .where('kept_id', '=', first.id)
+        .executeTakeFirstOrThrow();
+      expect(stored).toEqual({ kept_uid: firstUid, merged_uid: null, merged_uids: [] });
+      expect((await fresh(first.id)).mergedUids).toEqual([]);
     });
 
     it('leaves behind the duplicate that started later, its class row with it', async () => {
@@ -2349,18 +2395,6 @@ describe('the merge of two student records', () => {
       const tutorSearch = await t.get(`/api/search/students?q=${other.uid}`, t.north, tutor);
       expect(tutorSearch.status, JSON.stringify(tutorSearch.body)).toBe(200);
       expect((tutorSearch.body as { items: unknown[] }).items).toEqual([]);
-      const classId = await classes.schoolClass(t.north, northYear, { grade: 7 });
-      const created = await t.post('/api/people/students', t.north, {
-        ...body(classId, '2026-09-02'),
-        uid: other.uid,
-      });
-      refusedWith(created, 409, 'student_value_taken');
-      expect((created.body as { error: { details: unknown[] } }).error.details[0]).toMatchObject({
-        path: 'uid',
-        code: 'uid_merged',
-        recordId: kept.id,
-      });
-      // The correction of a UID meets the same answer.
       const third = await pupil();
       const corrected = await t.put(`/api/people/students/${third.id}/uid`, t.north, {
         uid: other.uid,
@@ -2372,10 +2406,10 @@ describe('the merge of two student records', () => {
         recordId: kept.id,
       });
       // From another branch: "a student of another branch".
-      const southClass = await classes.schoolClass(t.south, southYear, { grade: 7 });
-      const elsewhere = await t.post('/api/people/students', t.south, {
-        ...body(southClass, '2026-09-02'),
+      const southern = await pupil({ branch: t.south });
+      const elsewhere = await t.put(`/api/people/students/${southern.id}/uid`, t.south, {
         uid: other.uid,
+        reason: 'Typed wrongly at enrolment.',
       });
       refusedWith(elsewhere, 409, 'student_value_taken');
       const detail = (elsewhere.body as { error: { details: Record<string, unknown>[] } }).error
@@ -2409,13 +2443,18 @@ describe('the merge of two student records', () => {
         .select(['kept_uid', 'merged_uid', 'merged_uids'])
         .where('kept_id', '=', kept.id)
         .executeTakeFirstOrThrow();
-      expect(stored).toEqual({ kept_uid: kept.uid, merged_uid: upper, merged_uids: [upper] });
-      expect((await fresh(kept.id)).mergedUids).toEqual([upper]);
+      // Task 11.10: the record held the UID the system gave it before its corrections; the
+      // "si…" spelling is listed once, in its current one.
+      expect(stored).toMatchObject({ kept_uid: kept.uid, merged_uid: upper });
+      expect(stored.merged_uids[0]).toBe(upper);
+      expect(stored.merged_uids).toHaveLength(2);
+      expect(stored.merged_uids.filter((one) => one.toUpperCase() === upper)).toEqual([upper]);
+      expect((await fresh(kept.id)).mergedUids).toEqual(stored.merged_uids);
       // A UID merged away leads to the kept record in any spelling.
-      const classId = await classes.schoolClass(t.north, northYear, { grade: 7 });
-      const created = await t.post('/api/people/students', t.north, {
-        ...body(classId, '2026-09-02'),
+      const newcomer = await pupil();
+      const created = await t.put(`/api/people/students/${newcomer.id}/uid`, t.north, {
         uid: other.uid,
+        reason: 'Typed wrongly at enrolment.',
       });
       refusedWith(created, 409, 'student_value_taken');
       expect((created.body as { error: { details: unknown[] } }).error.details[0]).toMatchObject({
@@ -2424,10 +2463,10 @@ describe('the merge of two student records', () => {
         recordId: kept.id,
       });
       // From another branch, in another case: "a student of another branch".
-      const southClass = await classes.schoolClass(t.south, southYear, { grade: 7 });
-      const elsewhere = await t.post('/api/people/students', t.south, {
-        ...body(southClass, '2026-09-02'),
+      const southern = await pupil({ branch: t.south });
+      const elsewhere = await t.put(`/api/people/students/${southern.id}/uid`, t.south, {
         uid: ` ${upper.toLowerCase()}`,
+        reason: 'Typed wrongly at enrolment.',
       });
       refusedWith(elsewhere, 409, 'student_value_taken');
       const detail = (elsewhere.body as { error: { details: Record<string, unknown>[] } }).error
