@@ -194,6 +194,8 @@ const GRADES: PortalGrades = {
       ],
       rating: null,
       ratingComments: [],
+      commentsOnly: false,
+      lessonNotes: [],
     },
   ],
 };

@@ -227881,6 +227881,12 @@ export interface operations {
                                 kind: "not_held";
                             }) | null;
                             ratingComments: string[];
+                            commentsOnly: boolean;
+                            lessonNotes: {
+                                /** Format: date */
+                                date: string;
+                                body: string;
+                            }[];
                         }[];
                         notes: {
                             /** Format: date */
