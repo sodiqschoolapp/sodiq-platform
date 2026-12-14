@@ -473,6 +473,16 @@ describe('the student card page', () => {
       const backLink = await linkOf(back.student);
       const gone = await pupil();
       const goneLink = await linkOf(gone.student);
+      // Both leave; one link is switched off while its student is inactive (review correction 2).
+      for (const one of [back, gone]) {
+        await statuses(one.student, [
+          { status: 'active', from: '2026-09-01', until: '2026-10-01' },
+          { status: 'inactive', from: '2026-10-01' },
+        ]);
+      }
+      await notValid(backLink.key);
+      await end(goneLink.id, 'switched_off');
+      // Both are restored to active.
       for (const one of [back, gone]) {
         await statuses(one.student, [
           { status: 'active', from: '2026-09-01', until: '2026-10-01' },
@@ -480,7 +490,6 @@ describe('the student card page', () => {
           { status: 'active', from: '2026-10-14' },
         ]);
       }
-      await end(goneLink.id, 'switched_off');
       await card(backLink.key);
       await notValid(goneLink.key);
       expect(
