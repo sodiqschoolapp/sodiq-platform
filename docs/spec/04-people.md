@@ -98,3 +98,14 @@ A close relative is a person record of its own, not a set of fields inside the s
 - **Graduation.** Grade 11 students are marked graduated when the year closes.
 - **Year rollover.** A guided step at year end creates next year's classes (7 Oxford becomes 8 Oxford: the name stays and the grade goes up), moves students, and makes last year's journals read only.
 - **Archive.** Students, staff, classes, groups and subjects have Archive instead of Delete once they hold any data.
+
+## Student cards
+
+A student can have a card link (owner, 14 December 2026): a web address with a random key of 22 letters and digits that cannot be guessed, printed as a QR code on the student's card. One link per student; links of different students are separate.
+
+- **The card page.** Opening the link needs no sign-in. It shows the school's name and logo, the student's photo (initials when there is none), name and surname, UID, branch, grade and class (for example 9 Oxford), and the subjects the student is exempt from today: each subject (or "All subjects"), with "until" and the last date of a temporary exemption, "until the end of the year" for a full one, or "today, lessons 3 and 4" for one of chosen lesson slots. It shows no reason, document, relative, contact or any other field, and it says when it was read. It follows the record: a change of class, photo or exemption shows at the next opening. It is in the reader's browser language among Uzbek, Russian and English, with a switch. Search engines are told not to list it, and it is never kept in a cache.
+- **A link that no longer works** (switched off, replaced, or the student inactive or graduated) shows only "This card is not valid", the same answer as a key that never existed, so it tells nothing of a student.
+- **Making links.** The Super Admin and the Academic Vice Principal tick students in the student list and choose "Card links": each ticked student without a link gets one, and a student who has one keeps it. The profile's Overview shows the student's link and QR code. "Replace link" makes a new link and switches the old one off at once (a lost card); "Switch off" ends it with no new one.
+- **Downloads.** For the ticked students: the QR codes as images, one PNG file per student named by class, surname and name, in one zip file; and an Excel list of class, name, surname, UID and link. Students with no link are left out and counted. Every download is logged as an export.
+- **Opened.** Each link shows when it was last opened and how many times; the person opening it is not recorded.
+- Every link made, replaced or switched off is audited.

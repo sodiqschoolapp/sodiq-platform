@@ -2,6 +2,17 @@
 
 The spec in `docs/spec/` was taken from the full spec document on 3 October 2026 (revision 88). Every later change to a spec file is listed here, newest first, with the date, what changed, why, and the files touched. Changes are made only with the `/spec-change` skill and the owner's approval.
 
+## 14 December 2026: student cards with a QR code
+
+- What changed:
+  - **Student cards** (`04`, a new section): one card link per student with a random key of 22 letters and digits, printed as a QR code. The card page needs no sign-in and shows the school's name and logo, the student's photo, name and surname, UID, branch, grade and class, and the subjects the student is exempt from today with each one's end; nothing else. A link switched off, replaced, or of an inactive or graduated student shows "This card is not valid", the same answer as an unknown key. The Super Admin and the Academic Vice Principal make links for ticked students (a student who has one keeps it), replace a link (the old one stops at once), switch one off, and download the QR codes as PNG files in a zip and the list of links in Excel, each download logged as an export. Each link keeps when it was last opened and how often, not by whom. Every change is audited.
+  - `02`: the card page joins the list of routes without sign-in; the Academic Vice Principal row names the card links.
+  - `edge/people-roles-accounts`: a lost card or a photo of it posted online. `edge/students-classes-groups`: a student with a card link leaves, graduates or comes back.
+- Why: the owner, 14 December 2026, in chat: badge cards with "the name and mainly QR code … Anyone should be able to scan the QR code, and they should be able to see some information about the student": the name, photo, grade, class and the subjects the student is exempt from; a long link that cannot be guessed, made for ticked students with one button, separate for each, and the QR codes downloaded as images. Then, to Claude's questions: anyone sees every detail without sign-in, knowing a lost card shows them to whoever holds it; the exemptions of today; the Super Admin and the Academic Vice Principal make the links; making links again keeps a link, "Replace link" for a lost card. On reading the proposal: "we can include UID and the branch", and the zip download. The wording of `docs/proposals/spec-change-student-cards.md` approved the same day.
+- Not changed: who reads a student's record inside the platform; exemptions and who grants them.
+- Files: `docs/spec/04-people.md` (Student cards), `docs/spec/00-index.md` (the line of `04`), `docs/spec/02-roles-and-access.md` (Accounts and sign-in; Academic Vice Principal), `docs/spec/edge-cases/people-roles-accounts.md` (a lost card), `docs/spec/edge-cases/students-classes-groups.md` (a student with a card link leaves).
+- Task: 11.64.
+
 ## 13 December 2026: automatic student UIDs from one fixed set per grade
 
 - What changed:
