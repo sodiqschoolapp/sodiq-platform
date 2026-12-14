@@ -1829,6 +1829,11 @@ export const PLATFORM_MAP_SOURCE: unknown = {
     "RelativesController_changeResponsible",
     "RelativesController_ofStudent",
     "RelativesController_unlink",
+    "StudentCardsController_list",
+    "StudentCardsController_make",
+    "StudentCardsController_qrCodes",
+    "StudentCardsController_replace",
+    "StudentCardsController_switchOff",
     "StudentCommentsController_archiveNote",
     "StudentCommentsController_restoreNote",
     "StudentPhotosController_removePhoto",
@@ -21832,6 +21837,272 @@ export const PLATFORM_MAP_SOURCE: unknown = {
    "operations": [],
    "opens": null,
    "description": "The side panel of a staff member: the record, photo, subjects and languages, branches, status, availability, account and roles, and sign-in access."
+  },
+  {
+   "id": "features/people/student-cards-panel.tsx#button:people.students.cancel",
+   "kind": "button",
+   "label": {
+    "uz": "Bekor qilish",
+    "ru": "Отмена",
+    "en": "Cancel"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": "features/people/student-cards-panel.tsx#panel",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Closes the Card links panel."
+  },
+  {
+   "id": "features/people/student-cards-panel.tsx#button:studentCards.list",
+   "kind": "button",
+   "label": {
+    "uz": "Roʻyxatni yuklab olish",
+    "ru": "Скачать список",
+    "en": "Download list"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": "features/people/student-cards-panel.tsx#panel",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [
+    "StudentCardsController_list"
+   ],
+   "opens": null,
+   "description": "Downloads the Excel list of class, name, surname, UID and link of the ticked students with a link; the download is logged."
+  },
+  {
+   "id": "features/people/student-cards-panel.tsx#button:studentCards.make",
+   "kind": "button",
+   "label": {
+    "uz": "Havolalar yaratish",
+    "ru": "Создать ссылки",
+    "en": "Make links"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": "features/people/student-cards-panel.tsx#panel",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [
+    "StudentCardsController_make"
+   ],
+   "opens": null,
+   "description": "Makes a card link for each ticked active student without one; a student who has one keeps it."
+  },
+  {
+   "id": "features/people/student-cards-panel.tsx#button:studentCards.profile.copy",
+   "kind": "button",
+   "label": {
+    "uz": "Havolani nusxalash",
+    "ru": "Копировать ссылку",
+    "en": "Copy link"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": "features/people/student-cards-panel.tsx#panel",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "Copies the card link of the student."
+  },
+  {
+   "id": "features/people/student-cards-panel.tsx#button:studentCards.profile.makeOne",
+   "kind": "button",
+   "label": {
+    "uz": "Havola yaratish",
+    "ru": "Создать ссылку",
+    "en": "Make link"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": "features/people/student-cards-panel.tsx#panel",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [
+    "StudentCardsController_make",
+    "StudentCardsController_replace",
+    "StudentCardsController_switchOff"
+   ],
+   "opens": null,
+   "description": "Makes a card link for this student."
+  },
+  {
+   "id": "features/people/student-cards-panel.tsx#button:studentCards.profile.replace",
+   "kind": "button",
+   "label": {
+    "uz": "Havolani almashtirish",
+    "ru": "Заменить ссылку",
+    "en": "Replace link"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": "features/people/student-cards-panel.tsx#panel",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [
+    "StudentCardsController_make",
+    "StudentCardsController_replace",
+    "StudentCardsController_switchOff"
+   ],
+   "opens": null,
+   "description": "Makes a new card link after a confirmation; the old one stops working at once (a lost card)."
+  },
+  {
+   "id": "features/people/student-cards-panel.tsx#button:studentCards.profile.switchOff",
+   "kind": "button",
+   "label": {
+    "uz": "Oʻchirish",
+    "ru": "Отключить",
+    "en": "Switch off"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": "features/people/student-cards-panel.tsx#panel",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [
+    "StudentCardsController_make",
+    "StudentCardsController_replace",
+    "StudentCardsController_switchOff"
+   ],
+   "opens": null,
+   "description": "Switches the card link off after a confirmation; the card stops working and no new link is made."
+  },
+  {
+   "id": "features/people/student-cards-panel.tsx#button:studentCards.qr",
+   "kind": "button",
+   "label": {
+    "uz": "QR kodlarni yuklab olish",
+    "ru": "Скачать QR-коды",
+    "en": "Download QR codes"
+   },
+   "pages": [
+    "/people/students"
+   ],
+   "parent": "features/people/student-cards-panel.tsx#panel",
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [
+    "StudentCardsController_qrCodes"
+   ],
+   "opens": null,
+   "description": "Downloads the QR codes of the ticked students with a link as PNG files in one zip; the download is logged."
+  },
+  {
+   "id": "features/people/student-cards-panel.tsx#panel",
+   "kind": "panel",
+   "label": null,
+   "pages": [
+    "/people/students"
+   ],
+   "parent": null,
+   "roles": [
+    "super_admin",
+    "principal",
+    "academic_vice_principal",
+    "spiritual_vice_principal",
+    "head_tutor",
+    "tutor",
+    "class_teacher",
+    "senior_head_teacher",
+    "head_teacher",
+    "teacher"
+   ],
+   "operations": [],
+   "opens": null,
+   "description": "The side panel of Card links for the ticked students: make their card links and download the QR codes and the list."
   },
   {
    "id": "features/people/student-comments-page.tsx#column:people.studentComments.journalCount",

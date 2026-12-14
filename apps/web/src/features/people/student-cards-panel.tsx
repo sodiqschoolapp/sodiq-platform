@@ -11,6 +11,7 @@ import { languageOf } from '@/i18n/i18n';
 import { momentDateText, momentText } from '@/lib/dates';
 import { save } from '@/components/list/use-export';
 import { Button } from '@/components/ui/button';
+import { SECTION_TITLE } from '@/components/ui/control';
 import {
   cardLinkKey,
   cardQrCodes,
@@ -378,7 +379,7 @@ export function StudentCardPart({ studentId }: { studentId: string }) {
   }
   return (
     <section className="grid gap-3" aria-labelledby={`card-link-${studentId}`} data-cards="profile">
-      <h3 id={`card-link-${studentId}`} className="font-semibold">
+      <h3 id={`card-link-${studentId}`} className={SECTION_TITLE}>
         {t('studentCards.profile.title')}
       </h3>
       {body}

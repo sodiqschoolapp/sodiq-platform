@@ -266,6 +266,16 @@ const CLASS_CHOICE: Record<string, (body: unknown) => Response> = {
   ),
 };
 
+/** Task 11.64: the live card link of Oʻtkir. */
+const CARD_LINK = {
+  id: uid(90),
+  url: 'https://app-test.example/card/Ab3dEf6hIj9kLm2nOp5qRs',
+  madeAt: '2026-10-05T09:00:00.000Z',
+  madeBy: 'Tursunova Dilnoza',
+  lastOpenedAt: '2026-10-09T07:30:00.000Z',
+  openedCount: 3,
+};
+
 function openList(
   role: Role,
   extra: Record<string, Handler> = {},
@@ -299,6 +309,8 @@ function openList(
     [`GET /api/people/students/${OTKIR.id}`]: () => json(detailOf(OTKIR, detail)),
     // Task 2.5a: the Relatives tab of the Contact readers.
     [`GET /api/people/students/${OTKIR.id}/relatives`]: () => json(MOTHER),
+    // Task 11.64: the card link of the profile, for the Super Admin and the Academic Vice Principal.
+    [`GET /api/people/students/${OTKIR.id}/card-link`]: () => json({ link: CARD_LINK }),
     ...extra,
   });
 }
@@ -4147,5 +4159,134 @@ describe('the Results and Attendance tabs', () => {
     await waitFor(() => {
       expect(calls.filter((call) => call.route.endsWith('/tabs')).length).toBeGreaterThan(before);
     });
+  });
+});
+
+// Task 11.64: docs/spec/04-people.md, Student cards (Making links, Downloads; "The profile's
+// Overview shows the student's link and QR code"; Replace link, Switch off).
+describe('student cards', () => {
+  const tickBoth = async () => {
+    await waitFor(() => {
+      expect(rowsDrawn()).toHaveLength(2);
+    });
+    for (const box of screen.getAllByRole('checkbox').slice(1)) {
+      fireEvent.click(box);
+    }
+  };
+
+  it('makes links for the ticked students and downloads the list from the side panel', async () => {
+    const calls = openList('academic_vice_principal', {
+      'POST /api/people/student-cards': () => json({ made: 1, kept: 1, notActive: 0 }, 201),
+      'POST /api/people/student-cards/list': () =>
+        new Response(new Blob(['x']), {
+          status: 200,
+          headers: {
+            'Content-Disposition': 'attachment; filename="card-links.xlsx"',
+            'X-Export-Rows-Left-Out': '1',
+          },
+        }),
+      'POST /api/people/student-cards/qr-codes': () => json({ rows: [], leftOut: 2 }),
+    });
+    const created = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:list');
+    const revoked = vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
+    renderApp(PATH);
+    await tickBoth();
+    fireEvent.click(await screen.findByRole('button', { name: en.studentCards.bulk }));
+    const panel = await screen.findByRole('complementary', { name: en.studentCards.panelTitle });
+    fireEvent.click(within(panel).getByRole('button', { name: en.studentCards.make }));
+    expect(
+      await within(panel).findByText(
+        en.studentCards.made
+          .replace('{{made}}', '1')
+          .replace('{{kept}}', '1')
+          .replace('{{notActive}}', '0'),
+      ),
+    ).toBeDefined();
+    expect(calls.find((call) => call.route === 'POST /api/people/student-cards')?.body).toEqual({
+      studentIds: [OTKIR.id, ZARINA.id],
+    });
+    fireEvent.click(within(panel).getByRole('button', { name: en.studentCards.list }));
+    expect(
+      await within(panel).findByText(en.studentCards.leftOut.replace('{{n}}', '1')),
+    ).toBeDefined();
+    fireEvent.click(within(panel).getByRole('button', { name: en.studentCards.qr }));
+    expect(
+      await within(panel).findByText(
+        `${en.studentCards.downloaded.replace('{{n}}', '0')} ${en.studentCards.leftOut.replace('{{n}}', '2')}`,
+      ),
+    ).toBeDefined();
+    expect(calls.find((call) => call.route.endsWith('/qr-codes'))?.body).toEqual({
+      studentIds: [OTKIR.id, ZARINA.id],
+    });
+    created.mockRestore();
+    revoked.mockRestore();
+  });
+
+  it('offers no Card links and reads no link for a role outside the area', async () => {
+    const calls = openList('principal');
+    renderApp(`${PATH}?open=${OTKIR.id}`);
+    const panel = await screen.findByRole('complementary', { name: 'Oʻtkir Rahimov' });
+    await within(panel).findByRole('heading', { name: en.people.students.statusTitle });
+    expect(
+      within(panel).queryByRole('heading', { name: en.studentCards.profile.title }),
+    ).toBeNull();
+    expect(calls.some((call) => call.route.endsWith('/card-link'))).toBe(false);
+    expect(screen.queryByRole('button', { name: en.studentCards.bulk })).toBeNull();
+  });
+
+  it('shows the link, its QR code and its openings in the Overview, and replaces it after asking', async () => {
+    const calls = openList('academic_vice_principal', {
+      [`POST /api/people/students/${OTKIR.id}/card-link/replace`]: () =>
+        json(
+          {
+            ...CARD_LINK,
+            id: uid(91),
+            url: 'https://app-test.example/card/Zz3dEf6hIj9kLm2nOp5qRs',
+            openedCount: 0,
+            lastOpenedAt: null,
+          },
+          201,
+        ),
+    });
+    renderApp(`${PATH}?open=${OTKIR.id}`);
+    const panel = await screen.findByRole('complementary', { name: 'Oʻtkir Rahimov' });
+    const part = (
+      await within(panel).findByRole('heading', { name: en.studentCards.profile.title })
+    ).closest('section');
+    if (part === null) throw new Error('No card link part.');
+    expect(await within(part).findByRole('link', { name: CARD_LINK.url })).toBeDefined();
+    expect(within(part).getByRole('img', { name: en.studentCards.profile.qr })).toBeDefined();
+    expect(part.querySelector('[data-cards="opened"]')?.textContent).toContain('3');
+    fireEvent.click(within(part).getByRole('button', { name: en.studentCards.profile.replace }));
+    const dialog = await screen.findByRole('alertdialog', {
+      name: en.studentCards.profile.replaceTitle,
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: en.studentCards.profile.replace }));
+    expect(await within(part).findByText(en.studentCards.profile.replaced)).toBeDefined();
+    expect(calls.find((call) => call.route.endsWith('/card-link/replace'))?.body).toEqual({
+      linkId: CARD_LINK.id,
+    });
+  });
+
+  it('sends nothing when the switch-off is declined', async () => {
+    const calls = openList('academic_vice_principal');
+    renderApp(`${PATH}?open=${OTKIR.id}`);
+    const panel = await screen.findByRole('complementary', { name: 'Oʻtkir Rahimov' });
+    const heading = await within(panel).findByRole('heading', {
+      name: en.studentCards.profile.title,
+    });
+    const part = heading.closest('section');
+    if (part === null) throw new Error('No card link part.');
+    fireEvent.click(
+      await within(part).findByRole('button', { name: en.studentCards.profile.switchOff }),
+    );
+    const dialog = await screen.findByRole('alertdialog', {
+      name: en.studentCards.profile.switchOffTitle,
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: en.form.cancel }));
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+    expect(calls.some((call) => call.route.endsWith('/switch-off'))).toBe(false);
   });
 });

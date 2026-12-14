@@ -9,7 +9,7 @@ import { LanguageChooser } from '@/components/language-chooser';
 import { initialsOf, PersonPhoto } from '@/components/person-photo';
 import { LoadingOutline } from '@/components/states';
 import { Button } from '@/components/ui/button';
-import { PANEL } from '@/components/ui/control';
+import { PANEL, SECTION_TITLE } from '@/components/ui/control';
 import { languageOf } from '@/i18n/i18n';
 import { momentDateText, schoolDateText } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -129,7 +129,7 @@ function CardBody({ cardKey, card }: { cardKey: string; card: StudentCard }) {
         </dd>
       </dl>
       <div className="grid gap-2">
-        <h2 className="font-semibold">{t('studentCards.page.exemptions')}</h2>
+        <h2 className={SECTION_TITLE}>{t('studentCards.page.exemptions')}</h2>
         {card.exemptions.length === 0 ? (
           <p className="text-muted-foreground" data-card="no-exemptions">
             {t('studentCards.page.noExemptions')}
