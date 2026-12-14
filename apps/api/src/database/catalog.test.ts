@@ -48,6 +48,8 @@ const SCHOOL_WIDE_TABLES: Record<string, string> = {
     'The subjects of a Head Teacher or Senior Head Teacher assignment, read with the assignments on every request before a branch is known; a row holds ids, a role and the moments of its assignment (task 2.3b-1, decision 2 of pull request #63).',
   sign_in_throttle:
     'Failed sign-ins are counted before any branch is known, also for logins that do not exist; a row holds hashes, a count and moments.',
+  student_card_misses:
+    'Failed openings of the student card page, counted per network address before any branch is known (04, Student cards; task 11.64, decision 2 of pull request #482, Look first); a row holds a hash, a count and moments.',
   feedback_reports:
     'A report about the app belongs to an account, which has no branch; a row holds ids, the roles of the session, the path of a page, a text, a moment and the handled mark. The Super Admin reads it on the Feedback reports page (task 0.8b-3; pull request #361).',
   notifications:
@@ -417,6 +419,8 @@ const SECURITY_DEFINER_FUNCTIONS: Record<string, string> = {
     'The numbers of a UID set that can still be given, held UIDs of every branch left out (04, UID sets; task 11.10, decision 12 of pull request #479); a count, not granted to the application.',
   'student_uid_state(uuid)':
     'Where a student stands for a UID: the newest status, contract and first class of any branch (04, UID sets; task 11.10, decision 2 of pull request #479); a state and a grade, not granted to the application.',
+  'student_card_find(text)':
+    'The link and branch of a live student card key, for the card page without sign-in, which knows no branch (04, Student cards; task 11.64, decision 2 of pull request #482, Look first); two ids, nothing of the student, whose card is then read under the row filter of that branch.',
   'student_uid_give(uuid[])':
     'Gives the next UID of the set of the first class, one count per set for the whole school, skipping a UID held in any branch (04, UID sets; task 11.10, decision 2 of pull request #479, Look first); refuses a student outside the branches of the transaction and answers UIDs and counts only.',
   'student_uid_waiting(uuid)':

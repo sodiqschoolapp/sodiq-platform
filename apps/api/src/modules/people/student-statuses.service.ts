@@ -76,6 +76,7 @@ import { linkValueOf, RelativeWrites } from './relative-writes.js';
 import { BRANCH_MOVE_REFUSALS, branchMovesOf } from './branch-moves.js';
 import { Students } from './students.service.js';
 import { exemptionsFollowLeaving } from '../journal/exemption-follow.js';
+import { cardLinksForAudit } from './student-cards.query.js';
 import {
   followJournal,
   giveBack,
@@ -782,6 +783,9 @@ export class StudentStatuses {
             archived.push(link.relative_id);
           }
         }
+        // Task 11.64: the card links go with the student (the cascade of 0225), kept in the entry
+        // without their keys.
+        const cardLinks = await cardLinksForAudit(transaction, id);
         await this.audit.record(transaction, {
           branchId,
           actorId: access.accountId,
@@ -798,6 +802,7 @@ export class StudentStatuses {
             moves,
             branchMoves,
             uids: uids.map((uid) => uid.uid),
+            cardLinks,
             relatives: links.map((link) => ({
               relativeId: link.relative_id,
               ...linkValueOf(id, link),

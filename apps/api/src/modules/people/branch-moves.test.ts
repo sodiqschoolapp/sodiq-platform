@@ -9,7 +9,7 @@ import {
 } from '@sodiq/shared';
 import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
-import { type Response } from 'supertest';
+import request, { type Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Transactions, type Transaction } from '../../database/transactions.js';
 import { ClassesKit } from '../../testing/classes-kit.js';
@@ -172,8 +172,16 @@ describe('the move of a student to another branch', () => {
       t.database.migrator.selectFrom('journal_cells').selectAll().orderBy('id').execute(),
       t.database.migrator.selectFrom('journal_voids').selectAll().orderBy('id').execute(),
       t.database.migrator.selectFrom('journal_optional_cells').selectAll().orderBy('id').execute(),
+      // Task 11.64: the accept carries the card link to the receiving branch (the cascade of 0224).
+      t.database.migrator.selectFrom('student_card_links').selectAll().orderBy('id').execute(),
       t.auditCount(),
     ]);
+
+  /** Task 11.64: a card link of the student, made through the route. */
+  const cardLinkOf = async (id: string, branch = t.north) => {
+    const made = await t.post('/api/people/student-cards', branch, { studentIds: [id] });
+    expect(made.status, JSON.stringify(made.body)).toBe(201);
+  };
 
   const classRowsOf = (id: string) =>
     t.database.migrator
@@ -304,6 +312,8 @@ describe('the move of a student to another branch', () => {
 
     it("answers 404 for another branch's student and an unknown branch or student, with nothing written", async () => {
       const { student } = await pupil(t.south);
+      // Task 11.64: a card link the move would carry.
+      await cardLinkOf(student.id, t.south);
       const before = await rowsOf();
       refusedWith(
         await t.post(
@@ -844,6 +854,39 @@ describe('the move of a student to another branch', () => {
   });
 
   describe('the accept (edge: "the receiving one accepts, choosing class and groups")', () => {
+    // Task 11.64 (decision 3): the card link follows the student, so a printed card keeps working.
+    it('keeps the card link of a student who moves, now read in the receiving branch', async () => {
+      const oxford = await classes.schoolClass(t.north, northYear, { grade: 7 });
+      const { student } = await pupil(t.north, oxford);
+      const made = await t.post('/api/people/student-cards', t.north, { studentIds: [student.id] });
+      expect(made.status, JSON.stringify(made.body)).toBe(201);
+      const link = await t.database.migrator
+        .selectFrom('student_card_links')
+        .select(['id', 'card_key'])
+        .where('student_id', '=', student.id)
+        .executeTakeFirstOrThrow();
+      const moveId =
+        accepted(await release(student.id, { from: '2026-10-05' })).branchMove?.id ?? '';
+      accepted(await accept(moveId, { classId: await southClass() }));
+      const moved = await t.database.migrator
+        .selectFrom('student_card_links')
+        .select(['branch_id', 'ended_at'])
+        .where('id', '=', link.id)
+        .executeTakeFirstOrThrow();
+      expect(moved).toEqual({ branch_id: t.south, ended_at: null });
+      const card = await request(t.kit.server).get(`/api/student-cards/${link.card_key}`);
+      expect(card.status, JSON.stringify(card.body)).toBe(200);
+      expect((card.body as { branch: string }).branch).toBe(
+        (
+          await t.database.migrator
+            .selectFrom('branches')
+            .select('name')
+            .where('id', '=', t.south)
+            .executeTakeFirstOrThrow()
+        ).name,
+      );
+    });
+
     it('cuts the old rows at the date, moves the record and places the class and its groups', async () => {
       const english = await classes.subject({ grades: [7, 8] });
       const maths = await classes.subject({ grades: [7, 8] });
@@ -1068,6 +1111,8 @@ describe('the move of a student to another branch', () => {
       const moveId = accepted(await release(student.id)).branchMove?.id ?? '';
       const yale = await southClass();
       const yaleGroup = await classes.group(t.south, southYear, english, [yale]);
+      // Task 11.64: a card link the accept would carry.
+      await cardLinkOf(student.id);
       const before = await rowsOf();
       refusedWith(await accept(moveId, { classId: oxford }), 404, 'not_found');
       // An unknown subject beside a group of the branch (task 10.3b).

@@ -348,6 +348,15 @@ describe('every export is logged', () => {
     'POST /api/people/relatives/export': { action: 'relative.export' },
   };
 
+  /**
+   * Task 11.64: the QR codes of students' card links (the rows the browser zips) and their list in
+   * Excel, logged with the students and the row count; tested with data in `student-cards.test.ts`.
+   */
+  const CARD_FILES: Record<string, { action: string }> = {
+    'POST /api/people/student-cards/qr-codes': { action: 'student_card.qr_download' },
+    'POST /api/people/student-cards/list': { action: 'student_card.list_download' },
+  };
+
   /** Task 9.3a: a rating list in Excel, one entry; the lists themselves are tested in `rating.test.ts`. */
   const RATING_FILES: Record<string, { action: string }> = {
     'POST /api/results/rating/export': { action: 'rating.export' },
@@ -451,6 +460,7 @@ describe('every export is logged', () => {
         ...Object.keys(RATING_FILES),
         ...Object.keys(REPORT_FILES),
         ...Object.keys(PARENT_FILES),
+        ...Object.keys(CARD_FILES),
       ].sort(),
     );
   });

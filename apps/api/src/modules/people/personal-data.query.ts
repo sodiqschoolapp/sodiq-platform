@@ -34,7 +34,7 @@ type About =
 type PeopleAction =
   | Extract<
       AuditAction,
-      `${'auth' | 'account' | 'assignment' | 'staff' | 'student' | 'relative' | 'vacancy' | 'parent_account'}.${string}`
+      `${'auth' | 'account' | 'assignment' | 'staff' | 'student' | 'student_card' | 'relative' | 'vacancy' | 'parent_account'}.${string}`
     >
   | 'audit.entry_shown';
 
@@ -127,6 +127,13 @@ export const ENTRY_ABOUT: Readonly<Record<PeopleAction, readonly About[]>> = {
   'student.uid_corrected': ['record'],
   'student.uid_given': ['record'],
   'student.photo': ['record'],
+  // Task 11.64: a card link made, replaced or switched off; its record is the student.
+  'student_card.make': ['record'],
+  'student_card.replace': ['record'],
+  'student_card.switch_off': ['record'],
+  // The downloads are exports: they name no person, as the other exports.
+  'student_card.qr_download': ['none'],
+  'student_card.list_download': ['none'],
   'student.leave': ['record'],
   'student.leave_cancelled': ['record'],
   'student.leave_undone': ['record'],

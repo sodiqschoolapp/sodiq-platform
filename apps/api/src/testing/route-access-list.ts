@@ -63,6 +63,9 @@ const ACCESS_EDITORS: readonly Role[] = ['super_admin', 'academic_vice_principal
 // file (tested in people/exports.test.ts).
 const EXPORTERS = SETUP_VIEWERS;
 
+/** Task 11.64: the card links of students (`04`, Student cards). */
+const CARD_MAKERS: readonly Role[] = ['super_admin', 'academic_vice_principal'];
+
 // Task 3.1a, decision 5 of pull request #88 (Look first): the area `classes`.
 // Task 3.1c (decision 1 of pull request #90): the Tutor reads own classes;
 // the route decides the class (classes/tutor-scope.test.ts).
@@ -348,6 +351,8 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   // Task 11.4 (`02`: "the Telegram bot's webhook, which checks the secret Telegram sends with
   // each update"; plan of #298, review decision 1, Look first).
   // Task 11.36: the mini app's claim of a family account with the bot's one-time key.
+  'GET /api/student-cards/:key': 'public',
+  'GET /api/student-cards/:key/photo': 'public',
   'POST /api/telegram/claim': 'public',
   'POST /api/telegram/webhook': 'public',
   // Task 11.1 (decision 2 of pull request #292, Look first): a parent session reaches the four
@@ -525,6 +530,14 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   'GET /api/setup/demo-clock': { branch: 'none', roles: ['super_admin'] },
   // Task 11.10: the table of the UID sets (`04`, UID sets, The table), the Super Admin alone.
   'GET /api/setup/uid-sets': { branch: 'none', roles: ['super_admin'] },
+  // Task 11.64: the card links of students (`04`, Student cards), the Super Admin and the
+  // Academic Vice Principal (approved by the owner in chat on 14 December 2026).
+  'POST /api/people/student-cards': { branch: 'request', roles: CARD_MAKERS },
+  'POST /api/people/student-cards/qr-codes': { branch: 'request', roles: CARD_MAKERS },
+  'POST /api/people/student-cards/list': { branch: 'request', roles: CARD_MAKERS },
+  'GET /api/people/students/:id/card-link': { branch: 'request', roles: CARD_MAKERS },
+  'POST /api/people/students/:id/card-link/replace': { branch: 'request', roles: CARD_MAKERS },
+  'POST /api/people/students/:id/card-link/switch-off': { branch: 'request', roles: CARD_MAKERS },
   'POST /api/setup/demo-clock/jumps': { branch: 'none', roles: ['super_admin'] },
   'GET /api/setup/travel-times': { branch: 'request', roles: SETUP_VIEWERS },
   'PUT /api/setup/travel-times': { branch: 'request', roles: ['super_admin'] },
@@ -1895,6 +1908,10 @@ export const PUBLIC_ROUTES: Record<string, string> = {
     'The new password is chosen with the link of the mail, without a session (task 2.3c-2, decision 1 of #66).',
   'POST /api/auth/sign-in':
     "Sign-in cannot require a session; from task 11.4 also the mini app opened from a linked Telegram chat, a step of sign-in that checks Telegram's signature.",
+  'GET /api/student-cards/:key':
+    "The student card page: anyone holding the card's link reads what 04, Student cards, names, without sign-in (02, Accounts and sign-in; owner, 14 December 2026; task 11.64); every key that does not work gets one answer, and misses are slowed per address.",
+  'GET /api/student-cards/:key/photo':
+    "The photo of the student card page, served only through the card's key, without sign-in (04, Student cards; task 11.64); the same checks and slowing as the card.",
   'POST /api/telegram/claim':
     "The mini app's claim of a family account with the bot's one-time key, made before the family has a password; it checks Telegram's signature and the key (02, Accounts and sign-in: build order; task 11.36, approved by the owner with the spec change of 30 November 2026, item 5).",
   'POST /api/telegram/webhook':

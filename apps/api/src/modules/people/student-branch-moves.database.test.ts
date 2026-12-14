@@ -31,6 +31,8 @@ async function refusal(work: Promise<unknown>): Promise<{ code?: string; constra
 const CARRIED = [
   'student_accounts',
   'student_branch_moves',
+  // Task 11.64 (decision 3): the card link follows the student, so a printed card keeps working.
+  'student_card_links',
   'student_contracts',
   'student_relatives',
   'student_statuses',
@@ -351,7 +353,10 @@ describe('branch moves in the database', () => {
         expect((await branchOf(table, student)).filter((branch) => branch !== south)).toEqual([]);
       }
       // The kit writes no account; every other carried table holds rows.
-      for (const table of CARRIED.filter((one) => one !== 'student_accounts')) {
+      // Nor a card link: branch-moves.test.ts moves one through the accept route.
+      for (const table of CARRIED.filter(
+        (one) => one !== 'student_accounts' && one !== 'student_card_links',
+      )) {
         expect(await branchOf(table, student)).toEqual([south]);
       }
       const students = await database.migrator

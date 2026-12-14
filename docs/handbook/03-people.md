@@ -314,3 +314,45 @@ Each student has one family account: the account of the responsible relative (th
 | Someone tries to type a UID for a student who waits for a contract | Refused: the system gives it. |
 | A correction types a UID another student holds, in any branch | Refused; a student of this branch is named, "a student of another branch" otherwise. |
 | Two records of one student are merged | The older UID survives; a record without a UID never keeps its place. |
+
+## Student cards
+
+<!-- Sources: spec 04 (Student cards), 02 (Accounts and sign-in; Academic Vice Principal), edge/people-roles-accounts (a lost card), edge/students-classes-groups (a student with a card link leaves), docs/spec-changes.md (14 December 2026); task 11.64, pull request #482 -->
+
+**What it is.** Each student can have a card link: a long web address that cannot be guessed, printed as a QR code on the student's badge card. Anyone who scans the code sees the student's card page, with no sign-in.
+
+**Who can use it.**
+
+| Role | What the role may do | Where |
+| --- | --- | --- |
+| Super Admin, Academic Vice Principal | Make links, see a student's link, replace or switch it off, download the QR codes and the list | Own branch (the Super Admin every branch) |
+| Anyone with the card | Open the card page | Anywhere, no sign-in |
+
+**How it works.**
+
+1. In **People → Students**, tick the students and choose **Card links**. The side panel opens.
+2. **Make links** gives each ticked student without a link one. A student who has a link keeps it. A student who has left or graduated gets none; the panel counts them.
+3. **Download QR codes** saves one zip with a PNG file per student, named by class, surname and name. **Download list** saves an Excel file with class, name, surname, UID and link. Students without a link are left out and counted. Every download is in the audit log.
+4. Open a student: the **Overview** shows **Card link** with its QR code, the link, who made it and when, and when it was last opened and how many times.
+5. A card is lost, or a photo of it is posted online: press **Replace link**. The old card stops working at once; print a new card with the new QR code. **Switch off** ends the link with no new one.
+
+**What the card page shows.** The school's name and logo, the student's photo (or initials), name and surname, UID, branch, grade and class (for example 9 Oxford), and the subjects the student is exempt from **today**, each with "until" its last day, "until the end of the year", or "today, lessons 3 and 4". It shows no reason, document, relative, phone or any other field. It says when it was read, is in Uzbek, Russian or English (from the phone's language, with a switch), and search engines are told not to list it.
+
+**Rules.**
+
+- One live link per student. A new link is made only by **Make links** (none yet) or **Replace link**.
+- The page follows the record: a new class, photo or exemption shows at the next opening.
+- Each link counts its openings and keeps the last moment; nothing is kept about who opened it.
+- Every link made, replaced or switched off is in the audit log.
+
+**What happens if…**
+
+| Case | What happens |
+| --- | --- |
+| The link was switched off or replaced, or the key is wrong | The page says only "This card is not valid", the same for every case. |
+| The student leaves or graduates | The card stops working that day and says "This card is not valid". |
+| The student comes back | The same link works again, unless it was replaced or switched off meanwhile. |
+| The student moves to another branch | The link moves with the student; the printed card keeps working and shows the new branch. |
+| Two records of one student are merged | The link of the merged record stops working; the record that stays keeps its own. |
+| Someone tries many wrong links from one network | After 20 wrong links in a day, every card page from that network waits 30 seconds, then longer, up to 15 minutes. Typing wrong links from the school's network slows the school's scans too. |
+| An active student has no class today | The card shows "No class today" in place of grade and class. |

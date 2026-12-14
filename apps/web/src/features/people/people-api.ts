@@ -263,7 +263,7 @@ export const invalidateVacancies = (queryClient: QueryClient): Promise<unknown> 
   queryClient.invalidateQueries({ queryKey: vacanciesKey() });
 
 /** Reads a photo as a `data:` address the page can show and keep in memory. */
-function dataUrlOf(file: Blob): Promise<string> {
+export function dataUrlOf(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {

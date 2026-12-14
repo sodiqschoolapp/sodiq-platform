@@ -104,6 +104,8 @@ describe('what a report of the web app holds', () => {
     ['https://app-test.example/people#row', 'https://app-test.example/people'],
     ['/journal/42?week=3#cell', '/journal/42'],
     ['/timetable', '/timetable'],
+    // Task 11.64: a card's key never leaves the browser in a report.
+    ['https://app-test.example/card/Ab3dEf6hIj9kLm2nOp5qRs', 'https://app-test.example/card/:key'],
   ])('cuts %s to %s', (url, page) => {
     expect(pageOf(url)).toBe(page);
   });

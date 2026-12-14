@@ -1944,6 +1944,23 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       }
     ]
   },
+  "GET /api/people/students/:id/card-link": {
+    "name": "StudentCardsController_read",
+    "method": "GET",
+    "path": "/api/people/students/:id/card-link",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      }
+    ]
+  },
   "GET /api/people/students/:id/comments": {
     "name": "StudentCommentsController_studentComments",
     "method": "GET",
@@ -10281,6 +10298,81 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       "additionalProperties": false
     }
   },
+  "POST /api/people/student-cards": {
+    "name": "StudentCardsController_make",
+    "method": "POST",
+    "path": "/api/people/student-cards",
+    "parameters": [],
+    "body": {
+      "type": "object",
+      "properties": {
+        "studentIds": {
+          "minItems": 1,
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
+      },
+      "required": [
+        "studentIds"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "POST /api/people/student-cards/list": {
+    "name": "StudentCardsController_list",
+    "method": "POST",
+    "path": "/api/people/student-cards/list",
+    "parameters": [],
+    "body": {
+      "type": "object",
+      "properties": {
+        "studentIds": {
+          "minItems": 1,
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
+      },
+      "required": [
+        "studentIds"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "POST /api/people/student-cards/qr-codes": {
+    "name": "StudentCardsController_qrCodes",
+    "method": "POST",
+    "path": "/api/people/student-cards/qr-codes",
+    "parameters": [],
+    "body": {
+      "type": "object",
+      "properties": {
+        "studentIds": {
+          "minItems": 1,
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        }
+      },
+      "required": [
+        "studentIds"
+      ],
+      "additionalProperties": false
+    }
+  },
   "POST /api/people/students": {
     "name": "StudentsController_create",
     "method": "POST",
@@ -10781,6 +10873,68 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
         "toBranchId",
         "from",
         "version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "POST /api/people/students/:id/card-link/replace": {
+    "name": "StudentCardsController_replace",
+    "method": "POST",
+    "path": "/api/people/students/:id/card-link/replace",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "linkId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "linkId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "POST /api/people/students/:id/card-link/switch-off": {
+    "name": "StudentCardsController_switchOff",
+    "method": "POST",
+    "path": "/api/people/students/:id/card-link/switch-off",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "linkId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "linkId"
       ],
       "additionalProperties": false
     }

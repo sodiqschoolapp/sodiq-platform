@@ -304,6 +304,13 @@ function rows(
  *   the last number given and the numbers left"; task 11.10): `view` for the Super Admin only.
  *   A new area for a new route; approved by the owner in chat on 13 December 2026 (build plan
  *   11.10; plan decision 13).
+ * - `student_cards` (`04`, Student cards: "The Super Admin and the Academic Vice Principal tick
+ *   students in the student list and choose Card links"; `02`, Academic Vice Principal: "Makes,
+ *   replaces and switches off the card links of the branch's students and downloads their QR
+ *   codes"; task 11.64): `view` (the profile's link), `create` (make links), `edit` (replace,
+ *   switch off), `export` (the zip and the list) for the Super Admin and the Academic Vice
+ *   Principal; a new area for new routes, approved by the owner in chat on 14 December 2026
+ *   (build plan 11.64; plan decision 12).
  * - `student_history` (`04`, Profile tabs: History; task 3.3a): the History
  *   tab of a student, for the Super Admin, the Principal, the Academic Vice
  *   Principal, the Tutor (own classes, decided in the route), the Head
@@ -620,6 +627,10 @@ export const PERMISSIONS = freezeTable({
   }),
   uid_sets: rows({
     super_admin: ['view'],
+  }),
+  student_cards: rows({
+    super_admin: ['view', 'create', 'edit', 'export'],
+    academic_vice_principal: ['view', 'create', 'edit', 'export'],
   }),
   branch_moves: rows({
     super_admin: ['view', 'edit'],

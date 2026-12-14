@@ -6200,6 +6200,91 @@ try {
   seeded.uidVice = { login: uidVice.login, password: uidVice.firstPassword };
   seeded.uidAdmin = { login: uidAdmin.login, password: uidAdmin.firstPassword };
 
+  // Task 11.64: student cards. A branch of its own with 7 Oxford and two active students with a
+  // contract, and its Academic Vice Principal, who makes their card links, downloads the codes
+  // and the list, opens a card and replaces a link. All names are invented.
+  const cardsBranch = await insertBranch(migrator, 'Student cards browser test branch');
+  const cardsVice = await create('Nilufar', 'Xolmatova');
+  await transactions.run([cardsBranch], (transaction) =>
+    assignments.give(transaction, {
+      accountId: cardsVice.id,
+      role: 'academic_vice_principal',
+      branchId: cardsBranch,
+      givenBy: null,
+    }),
+  );
+  {
+    const cardsKit = await LessonsKit.create(migrator);
+    const yearEnd = isoDate(new Date(yearStart.getTime() + 364 * dayMs));
+    const yearId = await cardsKit.load.classes.year(cardsBranch, 'current', startDate, yearEnd);
+    const oxford = await cardsKit.load.classes.schoolClass(cardsBranch, yearId, {
+      grade: 7,
+      name: 'Oxford',
+    });
+    const ownUntil = isoDate(new Date(yearStart.getTime() + 365 * dayMs));
+    for (const [uid, first, last] of [
+      ['2607971', 'Shahnoza', 'Abdullayeva'],
+      ['2607972', 'Jasur', 'Mirzayev'],
+    ] as const) {
+      await migrator.transaction().execute(async (transaction) => {
+        const found = await sql<{ id: string }>`select uuidv7() as id`.execute(transaction);
+        const id = found.rows[0]?.id ?? '';
+        await transaction
+          .insertInto('students')
+          .values({
+            id,
+            branch_id: cardsBranch,
+            uid,
+            first_name: first,
+            last_name: last,
+            name_key: studentNameKey(last, first),
+            sex: first === 'Jasur' ? 'male' : 'female',
+            birth_date: '2013-04-11',
+            grade: 7,
+            starts_on: startDate,
+            created_by: cardsVice.id,
+          })
+          .execute();
+        await transaction
+          .insertInto('student_uids')
+          .values({ uid, student_id: id, branch_id: cardsBranch, held_from: yearStart })
+          .execute();
+        await transaction
+          .insertInto('student_contracts')
+          .values({
+            student_id: id,
+            branch_id: cardsBranch,
+            number: `SC-${uid}`,
+            signed_on: startDate,
+          })
+          .execute();
+        await transaction
+          .insertInto('student_statuses')
+          .values({
+            student_id: id,
+            branch_id: cardsBranch,
+            status: 'active',
+            valid_from: startDate,
+            cause: 'start',
+          })
+          .execute();
+        await transaction
+          .insertInto('class_memberships')
+          .values({
+            branch_id: cardsBranch,
+            student_id: id,
+            class_id: oxford,
+            valid_from: startDate,
+            valid_until: ownUntil,
+            own_until: ownUntil,
+            cause: 'create',
+          })
+          .execute();
+      });
+    }
+  }
+  seeded.cardsVice = { login: cardsVice.login, password: cardsVice.firstPassword };
+
   // Task 11.38: the journal on a phone (`07`, Lesson mode). A branch of its own, the shape of the
   // journal grid's: a teacher's class journal of 7 Cambridge with lessons ten days and the two days
   // before today at 08:00 and none after, so lesson mode opens at yesterday's lesson; no work and no mark

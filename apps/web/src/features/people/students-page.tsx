@@ -64,6 +64,7 @@ import { GroupsPlacedNotice, PlaceTickedForm } from '@/features/classes/class-me
 import { PlaceTickedInGroupForm } from '@/features/classes/group-members';
 import { StudentForm } from './student-form';
 import { StudentPanel } from './student-panel';
+import { CardLinksPanel } from './student-cards-panel';
 import { IncomingMoves } from './branch-move';
 import { studentStatusText } from './status-cause';
 import { schoolDateText } from '@/lib/dates';
@@ -160,7 +161,8 @@ type NewForm =
   | { kind: 'student' }
   | { kind: 'leaving'; rows: StudentListItem[] }
   | { kind: 'place'; rows: StudentListItem[] }
-  | { kind: 'placeGroup'; rows: StudentListItem[] };
+  | { kind: 'placeGroup'; rows: StudentListItem[] }
+  | { kind: 'cards'; rows: StudentListItem[] };
 
 /** What a bulk leaving did: how many went through, the names of those refused, and a failure that stopped it. */
 interface Outcome {
@@ -195,6 +197,12 @@ export function StudentsPage() {
   const canPlace = role !== null && permits(PERMISSIONS, role, 'classes', 'edit');
   // "Put into a group" (task 3.2b, decision 6): the editors of groups; the server decides.
   const canPlaceInGroup = role !== null && permits(PERMISSIONS, role, 'groups', 'edit');
+  // "Card links" (task 11.64; `04`, Student cards): the Super Admin and the Academic Vice
+  // Principal; the server decides.
+  const canCards =
+    role !== null &&
+    (permits(PERMISSIONS, role, 'student_cards', 'create') ||
+      permits(PERMISSIONS, role, 'student_cards', 'export'));
   const [placedInGroup, setPlacedInGroup] = useState<number | null>(null);
   const [placed, setPlaced] = useState<number | null>(null);
   // Task 3.2c: the students the last placement put into groups automatically.
@@ -296,6 +304,17 @@ export function StudentsPage() {
             },
           ]
         : []),
+      ...(canCards
+        ? [
+            {
+              key: 'cards',
+              label: t('studentCards.bulk'),
+              run: (rows: StudentListItem[]) => {
+                startNew({ kind: 'cards', rows });
+              },
+            },
+          ]
+        : []),
       ...(canArchive
         ? [
             {
@@ -309,7 +328,7 @@ export function StudentsPage() {
           ]
         : []),
     ],
-    [canArchive, canPlace, canPlaceInGroup, t, startNew],
+    [canArchive, canCards, canPlace, canPlaceInGroup, t, startNew],
   );
 
   /**
@@ -683,6 +702,20 @@ export function StudentsPage() {
     };
   };
 
+  /** "Card links" of the ticked students (task 11.64), in the side panel of the list. */
+  const cardsPanel = (rows: StudentListItem[]): NewRecord => ({
+    key: `cards:${rows.map((row) => row.id).join()}`,
+    title: t('studentCards.panelTitle'),
+    content: ({ close }) => (
+      <CardLinksPanel
+        key={rows.map((row) => row.id).join()}
+        studentIds={rows.map((row) => row.id)}
+        onClose={close}
+      />
+    ),
+    ...newRecord.handlers,
+  });
+
   const leavingPanel = (rows: StudentListItem[]): NewRecord => {
     const title = t('people.students.bulkLeaveTitle', {
       count: rows.length,
@@ -864,7 +897,9 @@ export function StudentsPage() {
                 ? placePanel(newRecord.value.rows)
                 : newRecord.value.kind === 'placeGroup'
                   ? placeGroupPanel(newRecord.value.rows)
-                  : leavingPanel(newRecord.value.rows)
+                  : newRecord.value.kind === 'cards'
+                    ? cardsPanel(newRecord.value.rows)
+                    : leavingPanel(newRecord.value.rows)
         }
         rowOpens={(row) => row.opens}
         panel={(row) => (

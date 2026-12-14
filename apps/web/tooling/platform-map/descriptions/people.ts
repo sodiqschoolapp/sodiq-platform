@@ -377,6 +377,25 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'features/people/student-moves.tsx#field:people.students.moves.toGroup':
     'The group of the same subject the student moves to.',
   'features/people/student-moves.tsx#field:people.students.reason': 'Holds why the move is undone.',
+  // Task 11.64: the card links of students (`04`, Student cards).
+  'features/people/student-cards-panel.tsx#panel':
+    'The side panel of Card links for the ticked students: make their card links and download the QR codes and the list.',
+  'features/people/student-cards-panel.tsx#button:studentCards.make':
+    'Makes a card link for each ticked active student without one; a student who has one keeps it.',
+  'features/people/student-cards-panel.tsx#button:studentCards.qr':
+    'Downloads the QR codes of the ticked students with a link as PNG files in one zip; the download is logged.',
+  'features/people/student-cards-panel.tsx#button:studentCards.list':
+    'Downloads the Excel list of class, name, surname, UID and link of the ticked students with a link; the download is logged.',
+  'features/people/student-cards-panel.tsx#button:people.students.cancel':
+    'Closes the Card links panel.',
+  'features/people/student-cards-panel.tsx#button:studentCards.profile.makeOne':
+    'Makes a card link for this student.',
+  'features/people/student-cards-panel.tsx#button:studentCards.profile.copy':
+    'Copies the card link of the student.',
+  'features/people/student-cards-panel.tsx#button:studentCards.profile.replace':
+    'Makes a new card link after a confirmation; the old one stops working at once (a lost card).',
+  'features/people/student-cards-panel.tsx#button:studentCards.profile.switchOff':
+    'Switches the card link off after a confirmation; the card stops working and no new link is made.',
   'features/people/student-panel.tsx#button:people.students.branchMoves.cancel':
     'Cancels the release to another branch after a confirmation; the student stays in this branch.',
   'features/people/student-panel.tsx#button:people.students.cancelLeaving':

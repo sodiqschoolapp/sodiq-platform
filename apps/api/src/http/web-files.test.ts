@@ -38,6 +38,22 @@ describe('the web app served by the API', () => {
     await rm(directory, { recursive: true, force: true });
   });
 
+  // Task 11.64: `04`, The card page: "Search engines are told not to list it, and it is never
+  // kept in a cache"; the key in its address goes to no other site.
+  it('serves the student card page never kept, not listed and with no referrer', async () => {
+    const response = await request(server).get('/card/Ab3dEf6hIj9kLm2nOp5qRs');
+
+    expect(response.status).toBe(200);
+    expect(response.text).toBe(INDEX);
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(response.headers['x-robots-tag']).toBe('noindex, nofollow');
+    expect(response.headers['referrer-policy']).toBe('no-referrer');
+    // Another page keeps its own headers.
+    const other = await request(server).get('/people/students');
+    expect(other.headers['cache-control']).toBe('no-cache');
+    expect(other.headers['x-robots-tag']).toBeUndefined();
+  });
+
   it('serves index.html at the root, checked by the browser at every load', async () => {
     const response = await request(server).get('/');
 

@@ -202,6 +202,11 @@ export const AUDIT_ACTION_GROUPS = {
     'student.branch_moved',
     'student.merged',
     'student.stays_joined',
+    // Task 11.64: the card links of students (`04`, Student cards: "Every link made, replaced or
+    // switched off is audited").
+    'student_card.make',
+    'student_card.replace',
+    'student_card.switch_off',
     // Task 11.53: the notes on a student (`04`, Notes on a student).
     'student_note.create',
     'student_note.edit',
@@ -494,6 +499,9 @@ export const AUDIT_ACTION_GROUPS = {
     'relative.export',
     'vacancy.export',
     'student.export',
+    // Task 11.64: the QR codes (a zip made in the browser) and the list of card links.
+    'student_card.qr_download',
+    'student_card.list_download',
     'class.export',
     'group.export',
     // Task 5.9c-1: Print, PDF and Excel of a timetable view.

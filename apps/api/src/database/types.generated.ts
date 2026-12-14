@@ -2316,6 +2316,30 @@ export interface StudentBranchMoves {
   to_branch_id: string;
 }
 
+export interface StudentCardLinks {
+  branch_id: string;
+  card_key: string;
+  created_at: Generated<Timestamp>;
+  end_cause: string | null;
+  ended_at: Timestamp | null;
+  ended_by: string | null;
+  id: Generated<string>;
+  last_opened_at: Timestamp | null;
+  made_assignment_id: string | null;
+  made_at: Timestamp;
+  made_by: string;
+  opened_count: Generated<number>;
+  replaced_by: string | null;
+  student_id: string;
+}
+
+export interface StudentCardMisses {
+  address_hash: string;
+  blocked_until: Timestamp | null;
+  last_miss_at: Timestamp;
+  misses: number;
+}
+
 export interface StudentContracts {
   branch_id: string;
   created_at: Generated<Timestamp>;
@@ -2974,6 +2998,8 @@ export interface DB {
   student_absence_reasons: StudentAbsenceReasons;
   student_accounts: StudentAccounts;
   student_branch_moves: StudentBranchMoves;
+  student_card_links: StudentCardLinks;
+  student_card_misses: StudentCardMisses;
   student_contracts: StudentContracts;
   student_imports: StudentImports;
   student_merges: StudentMerges;

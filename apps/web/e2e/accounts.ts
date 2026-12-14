@@ -144,6 +144,8 @@ export type AccountKey =
   // Task 11.10: the Academic Vice Principal and a Super Admin of the UID sets branch.
   | 'uidVice'
   | 'uidAdmin'
+  // Task 11.64: the Academic Vice Principal of the Student cards branch.
+  | 'cardsVice'
   // Task 11.59: the Tutor of the Tutor comments branch's 7 Oxford.
   | 'tutorCommentsTutor'
   | 'plansTeacher'

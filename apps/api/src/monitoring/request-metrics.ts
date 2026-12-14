@@ -10,6 +10,7 @@ import type { NextFunction, Request, Response } from 'express';
 import type { Observable } from 'rxjs';
 import { CLOCK } from '../clock/clock.module.js';
 import { requestIdOf } from '../http/request-id.js';
+import { isCardRoutePath } from '../http/card-headers.js';
 import { declarationsOf } from '../modules/access/access.decorators.js';
 import type { Point } from './otlp.js';
 import { DURATION_BOUNDS, MEASUREMENTS } from './series.js';
@@ -123,7 +124,8 @@ export class RequestMetrics {
           method: request.method,
           route,
           // The path without its query: the list pattern puts the typed search there.
-          path: (request.originalUrl.split('?')[0] ?? '').slice(0, 300),
+          // A student card's key unlocks a student's card: its route pattern only (task 11.64).
+          path: loggedPath(request.originalUrl, route),
           status: response.statusCode,
           ms,
           branch,
@@ -195,4 +197,14 @@ export class RequestMetrics {
     }
     return points;
   }
+}
+
+/**
+ * The path a request line names: without its query (the list pattern puts the typed search
+ * there), and for the student card routes their pattern only, so that no card key reaches the
+ * logs (task 11.64: a key opens a student's card).
+ */
+export function loggedPath(originalUrl: string, route: string): string {
+  const bare = originalUrl.split('?')[0] ?? '';
+  return (isCardRoutePath(bare) ? route : bare).slice(0, 300);
 }
