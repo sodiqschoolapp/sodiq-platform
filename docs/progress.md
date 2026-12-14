@@ -2,6 +2,17 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 14 December 2026: student cards with a QR code (task 11.64)
+
+- Built: migrations 0224 to 0226 (`student_card_links`, one live link per student, the branch filter, `student_card_find`, `student_card_misses`; the cascades on a move and a merge; the deferred key of a replaced link). Area `student_cards` (Super Admin, Academic Vice Principal): make links, read, replace, switch off, the QR rows and the Excel list, each download logged. The public `GET /api/student-cards/:key` and its photo, with one "not valid" answer, the slowing per address, `noindex`, `no-referrer`, `no-store`, and no key in the logs.
+- Web: `/card/$key` outside the signed-in shell, in three languages; Card links in the student list (the zip drawn in the browser with `fflate`); the profile's Card link part; texts in three languages; handbook `03`; browser test `student-cards.spec.ts` (1440 × 900 and 375 px).
+- Left out: nothing of the task.
+
+The next sessions must know:
+
+- `student_card_links` follows the student by its foreign key (move and merge); a new route that removes a student keeps the links in its audit or merge row.
+- Any request line or report that writes a path goes through `loggedPath` (API) or `pageOf` (web), so no card key is logged.
+
 ## 13 December 2026: comments-only notes on the portal's Grades page (task 11.63)
 
 - Built: `familyGrades` answers the child's subjects that are comments only in the quarter shown (`comments_only_spans`, only those missing from the results); `lessonNotes` (`portal-grades.query.ts`) reads their notes for a lesson visible to parents, not on a cancelled or exempt lesson, newest first; the subject's past scores are not shown. `portalSubjectGradesSchema` has `commentsOnly` and `lessonNotes`.

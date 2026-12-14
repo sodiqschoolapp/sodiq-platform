@@ -95,7 +95,17 @@ const line = (
   ...(repeatIn === undefined ? {} : { repeatIn }),
 });
 
+// Task 11.64: the key of a student card names one link in the whole school (its unique index has
+// no branch; decision 3 of pull request #482); the public route answers every key that does not
+// work with one "not valid".
+const CARD_RULE =
+  '04, Student cards: "the same answer as a key that never existed"; plan decision 3 of #482; refused in student-card-page.test.ts';
+
 export const OTHER_IDS: RouteIds = {
+  'GET /api/student-cards/:key': [line('path:key', 'student card key', 'none', CARD_RULE, [])],
+  'GET /api/student-cards/:key/photo': [
+    line('path:key', 'student card key', 'none', CARD_RULE, []),
+  ],
   'POST /api/announcements': [
     line(
       'body:audience<kind=classes>.classIds',

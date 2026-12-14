@@ -142,7 +142,7 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 - Without sign-in: 8. For the own account: 25. The parent portal: 8. With a permission of the table: 576.
 - Open to integration keys: 108 (tasks 10.10 and 10.11).
 - Routes with a limit inside the route: 190.
-- Routes that take an id: 473, with 986 ids (branch 824, school 107, own 22, none 33).
+- Routes that take an id: 475, with 988 ids (branch 824, school 107, own 22, none 35).
 - Areas of the permission table: 82.
 
 ## Routes without a role
@@ -915,6 +915,8 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `GET /api/setup/subjects/:id/quarter-weights` | `path:id` | subject | school | `src/modules/setup/subjects.test.ts > of another branch's quarter or year, or an unknown one, are not found; nothing is written` |
 | `GET /api/setup/subjects/:id/quarter-weights` | `query:yearId` | academic year | branch | `src/modules/setup/subjects.test.ts > of another branch's quarter or year, or an unknown one, are not found; nothing is written` |
 | `GET /api/setup/transfer-dates` | `query:academicYearId` | academic year | branch | `src/modules/setup/transfer-dates.test.ts > answers 404 for a year or a date of another branch and an unknown one, writing nothing` |
+| `GET /api/student-cards/:key` | `path:key` | student card key | none | 04, Student cards: "the same answer as a key that never existed"; plan decision 3 of #482; refused in student-card-page.test.ts |
+| `GET /api/student-cards/:key/photo` | `path:key` | student card key | none | 04, Student cards: "the same answer as a key that never existed"; plan decision 3 of #482; refused in student-card-page.test.ts |
 | `GET /api/timetable/absences/:id/journals/:journalId/substitutes` | `path:id` | absence | branch | `src/modules/timetable/journal-substitutions.test.ts > answers 404 for another branch's or an unknown absence, journal, teacher and vacancy, and changes nothing` |
 | `GET /api/timetable/absences/:id/journals/:journalId/substitutes` | `path:journalId` | journal | branch | `src/modules/timetable/journal-substitutions.test.ts > answers 404 for another branch's or an unknown absence, journal, teacher and vacancy, and changes nothing` |
 | `GET /api/timetable/absences/:id/lessons` | `path:id` | absence | branch | `src/modules/timetable/absences.test.ts > answers 404 for another branch’s absence, an unknown one and a person not of the branch, and 422 for a vacancy` |

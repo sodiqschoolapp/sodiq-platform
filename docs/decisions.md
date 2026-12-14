@@ -65,6 +65,32 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 14 December 2026: student cards with a QR code (task 11.64)
+
+The plan approved on pull request #482 with its review's corrections. Decided without the owner; on issue #42:
+
+| Decision | Reason |
+| --- | --- |
+| **Look first.** `fflate` 0.8.4 (MIT, no dependencies, `apps/web` only, pinned exactly) makes the zip in the browser; the PNG files are drawn by `qrcode.react`. | `04`: the QR codes "in one zip file"; the plan review checked licence, upkeep and audit. |
+| **Look first.** `student_card_find(text)` is `SECURITY DEFINER` and answers a link id and a branch id for a live key only; every field is read in a transaction of that one branch. `student_card_misses` is school-wide (an address hash and counts). | The card page has no sign-in and so no branch. |
+| **Look first.** The unique index on `card_key` has no `branch_id`; the live-link index has. The link follows the student on a branch move by `on update cascade` (0224) and goes with a removed record by `on delete cascade` (0225). | A key names one link in the school; a printed card keeps working after a move. |
+| Keys: 22 characters of A–Z, a–z, 0–9 by `crypto.randomInt`, stored so the codes can be downloaded again. | `04`; the proposal. |
+| No link is made for an inactive or graduated student; such ticked students are counted. | Such a link would only answer "not valid". |
+| A download is logged when the server answers its data (the QR rows, the Excel file), with the student ids, the row count and the count left out. | `edge/people-roles-accounts`, exports. |
+| The slowing: per network address, 20 misses free in 24 hours, then 30 s doubling to 15 min, on the real clock; while an address waits, both card routes answer 429 before any key is read. | The plan review: otherwise the wait slows no guessing. |
+| "Today, lessons 3 and 4": the soats of the student's lessons of today in the slot window (the bells of the day); the clock times when none is there. | `04`, The card page. |
+| The opened count and last moment move on a valid opening of the card only, under the same "live" condition as the read. | `04`, Opened. |
+| Replace and Switch off name the link (`linkId`): an ended link answers `card_link_changed` (409); another branch's, another student's or an unknown link 404. | A second click must not replace twice; `.claude/rules/api.md` for ids in the body. |
+| Replace ends the old link first, naming the new one, and inserts the new one in the same transaction; the key from the old to the new is checked at the commit (0226). | One live link per student at every moment. |
+| A merge ends the merged record's live link (`merged`) and keeps its links in `left_rows`; the kept record keeps its own. | The merged record is no longer a student. |
+| An active student with no class today shows no grade and class. | `04` lists the fields; only "inactive or graduated" make a card not valid. |
+| The card key is kept out of the request log (`loggedPath`) and out of the web app's error reports (`pageOf`); the card page and its routes send `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer` and `no-store`. | A key opens a student's card. |
+
+The next sessions must know:
+
+- A new reader of a student's personal fields through the card adds the field to `studentCardSchema` (strict) only after a spec change: the page shows exactly what `04` names.
+- A writer that ends a student's record for good (a merge) ends its card links too.
+
 ## 13 December 2026: comments-only notes on the portal's Grades page (task 11.63)
 
 The plan approved on pull request #480 with no corrections. Decided without the owner; on issue #42:

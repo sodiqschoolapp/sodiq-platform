@@ -400,7 +400,8 @@ describe('student card links', () => {
       expect(String(response.headers['content-type'])).toContain('spreadsheetml');
       expect(response.headers['x-export-rows-left-out']).toBe('1');
       const workbook = new ExcelJS.Workbook();
-      await workbook.xlsx.load(response.body as unknown as ArrayBuffer);
+      const bytes = response.body as Buffer;
+      await workbook.xlsx.load(bytes as unknown as ArrayBuffer);
       const lines: unknown[][] = [];
       workbook.worksheets[0]?.eachRow((row) => {
         lines.push((row.values as unknown[]).slice(1));

@@ -350,7 +350,14 @@ export class StudentCards {
           a.firstName.localeCompare(b.firstName) ||
           a.studentId.localeCompare(b.studentId),
       )
-      .map(({ sortGrade: _grade, sortName: _name, ...row }) => row);
+      .map((row) => ({
+        studentId: row.studentId,
+        className: row.className,
+        lastName: row.lastName,
+        firstName: row.firstName,
+        uid: row.uid,
+        url: row.url,
+      }));
     return { rows, leftOut: students.length - rows.length };
   }
 
@@ -374,7 +381,16 @@ export class StudentCards {
         },
         requestId,
       });
-      return { rows: rows.map(({ uid: _uid, ...row }) => row), leftOut };
+      return {
+        rows: rows.map((row) => ({
+          studentId: row.studentId,
+          className: row.className,
+          lastName: row.lastName,
+          firstName: row.firstName,
+          url: row.url,
+        })),
+        leftOut,
+      };
     });
   }
 
