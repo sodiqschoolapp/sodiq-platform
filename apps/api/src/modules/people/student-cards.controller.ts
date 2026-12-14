@@ -1,4 +1,4 @@
-import { Controller, Get, Post } from '@nestjs/common';
+import { Controller, Get, HttpCode, Post } from '@nestjs/common';
 import {
   cardLinkChangeSchema,
   cardLinkSchema,
@@ -40,7 +40,7 @@ export class StudentCardsController {
   /** "Card links" for the ticked students: made, kept, not active. */
   @Post('student-cards')
   @Requires('student_cards', 'create')
-  @Returns(cardLinksMadeSchema)
+  @Returns(cardLinksMadeSchema, 201)
   make(
     @CurrentAccess() access: Access,
     @ValidBody(cardStudentsSchema) body: CardStudents,
@@ -52,6 +52,8 @@ export class StudentCardsController {
   /** The QR codes' rows of the ticked students; the browser draws and zips them. */
   @Post('student-cards/qr-codes')
   @Requires('student_cards', 'export')
+  // A read of rows the browser draws: nothing is created.
+  @HttpCode(200)
   @Returns(cardQrCodesSchema)
   qrCodes(
     @CurrentAccess() access: Access,
@@ -87,7 +89,7 @@ export class StudentCardsController {
   /** "Replace link": a new link, the old one switched off at once. */
   @Post('students/:id/card-link/replace')
   @Requires('student_cards', 'edit')
-  @Returns(cardLinkSchema)
+  @Returns(cardLinkSchema, 201)
   replace(
     @CurrentAccess() access: Access,
     @ValidParams(studentParamsSchema) params: StudentParams,

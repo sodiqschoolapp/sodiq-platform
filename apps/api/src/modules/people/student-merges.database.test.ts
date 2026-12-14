@@ -35,6 +35,8 @@ const MERGE_DOES: Readonly<
   bot_claim_keys: 'left behind',
   bot_claim_notices: 'left behind',
   class_memberships: 'carried',
+  // Task 11.64 (decision 13): the merged record's card links are ended and left behind on the merge row.
+  student_card_links: 'left behind',
   // Task 8.5: exemptions and their move offers go to the kept record, each staying
   // in the branch of its lessons; two that overlap refuse the merge by their exclusion.
   exemption_move_offers: 'carried',

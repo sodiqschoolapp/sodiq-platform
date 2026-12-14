@@ -12,7 +12,7 @@ import {
   type StudentMergePreview,
 } from '@sodiq/shared';
 import { sql } from 'kysely';
-import { type Response } from 'supertest';
+import request, { type Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Transactions, type Transaction } from '../../database/transactions.js';
 import { insertBranch } from '../../testing/branch-filter-sql.js';
@@ -198,6 +198,8 @@ describe('the merge of two student records', () => {
       t.database.migrator.selectFrom('early_warning_handled').selectAll().orderBy('id').execute(),
       // Task 6.3: the reasons of absence a merge carries (permission review, must-fix 1).
       t.database.migrator.selectFrom('student_absence_reasons').selectAll().orderBy('id').execute(),
+      // Task 11.64: the card links a merge ends and leaves behind.
+      t.database.migrator.selectFrom('student_card_links').selectAll().orderBy('id').execute(),
       // Task 11.53: the notes on a student a merge carries.
       t.database.migrator.selectFrom('student_notes').selectAll().orderBy('id').execute(),
       // Task 11.56: the roster reports a merge carries.
@@ -684,6 +686,46 @@ describe('the merge of two student records', () => {
       expect(left.student_accounts).toHaveLength(1);
       expect((stored.merged_record as { id: string }).id).toBe(twice.id);
       expect(stored.merged_uids).toEqual([twice.uid]);
+    });
+
+    // Task 11.64 (decision 13): the merged record's card link ends and stays on the merge row;
+    // the kept record's link still works.
+    it('ends the card link of the merged record and keeps it on the merge row', async () => {
+      const first = await pupil({ from: '2026-09-02' });
+      const twice = await pupil({ from: '2026-09-10' });
+      const made = await t.post('/api/people/student-cards', t.north, {
+        studentIds: [first.id, twice.id],
+      });
+      expect(made.status, JSON.stringify(made.body)).toBe(201);
+      const keyOf = async (id: string) =>
+        await t.database.migrator
+          .selectFrom('student_card_links')
+          .select(['id', 'card_key'])
+          .where('student_id', '=', id)
+          .executeTakeFirstOrThrow();
+      const kept = await keyOf(first.id);
+      const gone = await keyOf(twice.id);
+      merged(await merge(first.id, twice.uid ?? ''));
+      const stored = await t.database.migrator
+        .selectFrom('student_merges')
+        .select(['left_rows'])
+        .where('kept_id', '=', first.id)
+        .executeTakeFirstOrThrow();
+      const left = stored.left_rows as Record<string, { id: string; end_cause: string }[]>;
+      expect(left.student_card_links?.map((row) => [row.id, row.end_cause])).toEqual([
+        [gone.id, 'merged'],
+      ]);
+      expect(
+        await t.database.migrator
+          .selectFrom('student_card_links')
+          .select('id')
+          .where('id', '=', gone.id)
+          .execute(),
+      ).toEqual([]);
+      const old = await request(t.kit.server).get(`/api/student-cards/${gone.card_key}`);
+      expect(old.status).toBe(404);
+      const still = await request(t.kit.server).get(`/api/student-cards/${kept.card_key}`);
+      expect(still.status).toBe(200);
     });
 
     it('cuts the duplicate that started first at the kept record’s first day', async () => {
