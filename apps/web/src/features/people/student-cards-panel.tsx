@@ -300,7 +300,12 @@ export function StudentCardPart({ studentId, name }: { studentId: string; name: 
     body = (
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-sm text-muted-foreground">{t('studentCards.profile.none')}</p>
-        <Button size="sm" disabled={change.isPending} onClick={() => change.mutate('make')}>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={change.isPending}
+          onClick={() => change.mutate('make')}
+        >
           {t('studentCards.profile.makeOne')}
         </Button>
       </div>

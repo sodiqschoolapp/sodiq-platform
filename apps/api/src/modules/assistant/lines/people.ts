@@ -411,6 +411,45 @@ export const PEOPLE_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     outdatedCodes: IMPORT_OUTDATED,
     keepsFlags: ['confirmedWarnings'],
   },
+  // Task 11.64: the card links of students (`04`, Student cards).
+  'POST /api/people/student-cards': {
+    kind: 'change',
+    group: 'students',
+    description:
+      'Makes a card link for each named active student without one; a student who has one keeps it, and inactive or graduated students get none.',
+    basis: { kind: 'create' },
+  },
+  'POST /api/people/student-cards/qr-codes': {
+    kind: 'export',
+    group: 'students',
+    description:
+      'The QR codes of the named students with a card link, drawn and zipped as PNG files; every download is logged.',
+  },
+  'POST /api/people/student-cards/list': {
+    kind: 'download',
+    group: 'students',
+    description:
+      'The Excel list of class, name, surname, UID and card link of the named students with a link; every download is logged.',
+  },
+  'GET /api/people/students/:id/card-link': {
+    group: 'students',
+    description:
+      'The live card link of a student, or none: its address, who made it and when, when it was last opened and how often.',
+  },
+  'POST /api/people/students/:id/card-link/replace': {
+    kind: 'change',
+    group: 'students',
+    description:
+      'Replaces the card link of a student (a lost card): a new link, and the old one stops working at once.',
+    basis: STUDENT_BASIS,
+  },
+  'POST /api/people/students/:id/card-link/switch-off': {
+    kind: 'change',
+    group: 'students',
+    description:
+      'Switches the card link of a student off, with no new one; the card stops working.',
+    basis: STUDENT_BASIS,
+  },
   'GET /api/people/students/:id/photo': {
     kind: 'download',
     group: 'students',
