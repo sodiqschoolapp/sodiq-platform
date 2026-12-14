@@ -1,5 +1,10 @@
 import { Controller, Get } from '@nestjs/common';
-import { cardKeyParamsSchema, studentCardSchema, type CardKeyParams, type StudentCard } from '@sodiq/shared';
+import {
+  cardKeyParamsSchema,
+  studentCardSchema,
+  type CardKeyParams,
+  type StudentCard,
+} from '@sodiq/shared';
 import { ClientAddress } from '../../http/client-address.js';
 import type { PhotoFile } from '../../http/photo-file.js';
 import { Returns, ReturnsPhoto, ValidParams } from '../../http/schemas.js';

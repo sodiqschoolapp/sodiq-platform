@@ -31,6 +31,7 @@
     "ag-grid-react": "36.2.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.4.0",
+    "fflate": "0.8.4",
     "i18next": "^26.4.2",
     "openapi-fetch": "^0.17.0",
     "qrcode.react": "^4.2.0",

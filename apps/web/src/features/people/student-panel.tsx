@@ -32,6 +32,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { HistoryLink } from '@/features/audit/history-link';
 import { ReportLink } from './report-link';
 import { useMayView, useView } from '@/features/access/use-view';
+import { StudentCardPart } from './student-cards-panel';
 import { asFormSchema } from './form-schema';
 import { invalidateStudents, studentDetailQuery } from './people-api';
 import { StudentForm, takenOf, takenText } from './student-form';
@@ -682,6 +683,8 @@ export function StudentPanel({ id, name, holderText }: StudentPanelProps) {
             <>
               <Overview student={student} />
               <Academic student={student} />
+              {/* Task 11.64: the card link, for the readers of `student_cards`. */}
+              <StudentCardPart studentId={student.id} />
               {notRestored.length > 0 && (
                 <p role="status" className="text-sm">
                   {t('people.students.notRestored', {

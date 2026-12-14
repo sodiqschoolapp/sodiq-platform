@@ -22,7 +22,9 @@ export interface ReportingSettings {
 /** The address of a page without its query and hash: the list pattern puts the typed search there. */
 export function pageOf(url: string): string {
   const end = url.search(/[?#]/);
-  return end === -1 ? url : url.slice(0, end);
+  const page = end === -1 ? url : url.slice(0, end);
+  // A student card's key opens the card (task 11.64): its pattern only, never the key.
+  return page.replace(/\/card\/[^/]*/i, '/card/:key');
 }
 
 /**

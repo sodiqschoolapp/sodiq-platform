@@ -28,6 +28,7 @@ import { SystemStatusPage } from '@/features/feedback/system-status-page';
 import { CodePage } from '@/features/auth/code-page';
 import { ForgotPasswordPage } from '@/features/auth/forgot-password-page';
 import { ResetPasswordPage } from '@/features/auth/reset-password-page';
+import { CardPage } from '@/features/people/card-page';
 import { PasswordPage } from '@/features/auth/password-page';
 import {
   PASSWORD_CHANGED_KEY,
@@ -236,6 +237,16 @@ const resetPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/reset-password',
   component: ResetPasswordPage,
+});
+
+/**
+ * The student card page (task 11.64; `04`, Student cards): opened from a card's QR code by anyone,
+ * signed in or not. Its routes are public; it never asks for sign-in and calls nothing else.
+ */
+const cardRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/card/$key',
+  component: CardPage,
 });
 
 const codeRoute = createRoute({
@@ -1165,6 +1176,7 @@ const routeTree = rootRoute.addChildren([
   signInRoute,
   forgotPasswordRoute,
   resetPasswordRoute,
+  cardRoute,
   codeRoute,
   passwordRoute,
   setUpRoute,
