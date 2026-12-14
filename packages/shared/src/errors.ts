@@ -1511,6 +1511,10 @@ export const ERROR_CODES = [
   'past_marks_changed',
   /** Task 11.27: a code was sent for a subject whose codes for topics and works are off (`09`, Codes: "While a subject's codes are off, no code can be set in it"); `path` names the field. */
   'plan_codes_off',
+  /** Task 11.64: the student card key does not work (unknown, switched off, replaced, or the student inactive or graduated): one answer for all (`04`, Student cards). */
+  'card_not_valid',
+  /** Task 11.64 (decision 11): Replace link or Switch off named a link that is no longer the student's live one; read the profile again. */
+  'card_link_changed',
   /** Any other refusal that has no code of its own yet. */
   'request_refused',
   /** A fault on the server. The answer says nothing about it; the log does. */

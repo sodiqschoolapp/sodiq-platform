@@ -379,6 +379,18 @@ describe('a frozen permission table', () => {
     }
   });
 
+  // Task 11.64 (`04`, Student cards; `02`, Academic Vice Principal), approved by the owner in chat
+  // on 14 December 2026.
+  it('gives the student cards to the Super Admin and the Academic Vice Principal alone', () => {
+    for (const role of ROLES) {
+      expect(PERMISSIONS.student_cards[role], role).toEqual(
+        role === 'super_admin' || role === 'academic_vice_principal'
+          ? ['view', 'create', 'edit', 'export']
+          : [],
+      );
+    }
+  });
+
   // Task 3.3d, decision 10 of pull request #98: edge/students-classes-groups,
   // "The Super Admin can merge two records; the older UID survives".
   it('gives the merge of two student records to the Super Admin alone', () => {
@@ -957,6 +969,7 @@ describe('a frozen permission table', () => {
       'settings',
       'staff',
       'staff_teaching',
+      'student_cards',
       'student_comments',
       'student_contact',
       'student_diagnostic',

@@ -52,6 +52,7 @@ import {
   type Stretch,
 } from './student-merges.js';
 import { Students, uidKeyOf } from './students.service.js';
+import { endMergedCardLinks } from './student-cards.js';
 
 /**
  * The refusal of a merge whose carry would give the kept record two standing past marks of one
@@ -1033,6 +1034,12 @@ export class StudentMerges {
       student_moves: left('student_moves', leftMoves),
       student_relatives: mergedOnly('student_relatives').map((one) => one.row),
       student_accounts: mergedOnly('student_accounts').map((one) => one.row),
+      student_card_links: await endMergedCardLinks(
+        transaction,
+        merged.id,
+        access.accountId,
+        moment,
+      ),
     };
 
     // The other record is named by its UID, so one of the two holds a UID, and a record

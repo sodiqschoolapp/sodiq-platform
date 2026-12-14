@@ -825,6 +825,8 @@ const MESSAGE: Record<ErrorCode, string> = {
   past_marks_changed:
     'Another import of past marks was saved at the same moment. Nothing was saved; check the file again.',
   plan_codes_off: "The subject's codes for topics and works are off: no code can be set.",
+  card_not_valid: 'This card is not valid.',
+  card_link_changed: 'The card link changed meanwhile. Read the profile again.',
 };
 
 function codeOfStatus(status: number): ErrorCode {
