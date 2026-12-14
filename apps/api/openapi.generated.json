@@ -904932,8 +904932,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "type": "string",
-              "maxLength": 200
+              "type": "string"
             }
           }
         ],
@@ -905148,8 +905147,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "type": "string",
-              "maxLength": 200
+              "type": "string"
             }
           }
         ],

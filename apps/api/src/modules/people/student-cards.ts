@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { CARD_KEY_ALPHABET, CARD_KEY_LENGTH, CARD_KEY_PATTERN, cardPath } from '@sodiq/shared';
-import { sql } from 'kysely';
 import type { Transaction } from '../../database/transactions.js';
+import { cardLinkRowsOf } from './student-cards.query.js';
 
 /**
  * Student cards (docs/spec/04-people.md, Student cards; task 11.64, pull request #482): the key
@@ -41,10 +41,5 @@ export async function endMergedCardLinks(
     .where('student_id', '=', mergedId)
     .where('ended_at', 'is', null)
     .execute();
-  const rows = await sql<{ row: Record<string, unknown> }>`
-    select to_jsonb(l) as row from student_card_links l
-    where l.student_id = ${mergedId}::uuid
-    order by l.id
-  `.execute(transaction);
-  return rows.rows.map((one) => one.row);
+  return cardLinkRowsOf(transaction, mergedId);
 }

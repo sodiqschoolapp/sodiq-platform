@@ -114,4 +114,14 @@ describe('the student card page', () => {
     });
     expect(screen.getByText('Физика')).toBeDefined();
   });
+
+  it("opens in the browser's language and switches language in place", async () => {
+    fakeApi({ [ROUTE]: () => json(CARD) });
+    renderApp(PATH);
+    await screen.findByRole('heading', { name: 'Malika Rahimova' });
+    expect(screen.getByText(en.studentCards.page.exemptions)).toBeDefined();
+    fireEvent.change(screen.getByLabelText(en.language.label), { target: { value: 'ru' } });
+    expect(await screen.findByText(ru.studentCards.page.exemptions)).toBeDefined();
+    expect(screen.getByText('Физика')).toBeDefined();
+  });
 });

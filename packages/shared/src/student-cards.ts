@@ -89,8 +89,8 @@ export const cardQrCodesSchema = z.object({
 
 export type CardQrCodes = z.infer<typeof cardQrCodesSchema>;
 
-/** The key of the card page's path. Any text: a key of another shape is answered as a miss. */
-export const cardKeyParamsSchema = z.object({ key: z.string().max(200) });
+/** The key of the card page's path. Any text, of any length: a key of another shape is answered as a miss, never 400. */
+export const cardKeyParamsSchema = z.object({ key: z.string() });
 
 export type CardKeyParams = z.infer<typeof cardKeyParamsSchema>;
 

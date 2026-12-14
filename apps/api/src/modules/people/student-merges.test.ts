@@ -2359,6 +2359,14 @@ describe('the merge of two student records', () => {
       // Task 11.56: a roster report on each record, which a merge would carry.
       await rosterReportOf(t.south, south.id);
       await rosterReportOf(t.north, north.id);
+      // Task 11.64: a card link on each record, which a merge would end and leave behind.
+      for (const [branch, id] of [
+        [t.south, south.id],
+        [t.north, north.id],
+      ] as const) {
+        const made = await t.post('/api/people/student-cards', branch, { studentIds: [id] });
+        expect(made.status, JSON.stringify(made.body)).toBe(201);
+      }
       const before = await rowsOf();
       for (const id of [south.id, UNKNOWN]) {
         refusedWith(await preview(id, north.uid), 404, 'not_found');

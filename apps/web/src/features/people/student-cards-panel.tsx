@@ -234,7 +234,7 @@ export function CardLinksPanel({
  * code, the link, when it was made, opened and how often; Replace link and Switch off, each
  * asked first; Make link when there is none.
  */
-export function StudentCardPart({ studentId }: { studentId: string }) {
+export function StudentCardPart({ studentId, name }: { studentId: string; name: string }) {
   const { t, i18n } = useTranslation();
   const language = languageOf(i18n);
   const number = new Intl.NumberFormat(i18n.language);
@@ -270,6 +270,7 @@ export function StudentCardPart({ studentId }: { studentId: string }) {
         action: t(
           kind === 'replace' ? 'studentCards.profile.replace' : 'studentCards.profile.switchOff',
         ),
+        names: [name],
         destructive: true,
       });
       if (!go) return null;

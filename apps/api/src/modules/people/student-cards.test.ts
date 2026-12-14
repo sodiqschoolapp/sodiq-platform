@@ -209,14 +209,23 @@ describe('student card links', () => {
         const second = new Promise<Response>((resolve, reject) => {
           make([one.id], t.vicePrincipal).then(resolve, reject);
         });
-        for (let tries = 0; tries < 400; tries += 1) {
-          const waiting = await sql<{ count: number }>`
+        let waiting = 0;
+        for (let tries = 0; tries < 400 && waiting < 2; tries += 1) {
+          const found = await sql<{ count: number }>`
+            -- Each make waits on the held row, or behind the other make in the queue for it.
             select count(*)::int as count from pg_stat_activity a
-            where a.datname = current_database() and ${pid}::int = any(pg_blocking_pids(a.pid))
+            where a.datname = current_database()
+              and cardinality(pg_blocking_pids(a.pid)) > 0
+              and (${pid}::int = any(pg_blocking_pids(a.pid)) or exists (
+                select 1 from pg_stat_activity b
+                where b.pid = any(pg_blocking_pids(a.pid)) and ${pid}::int = any(pg_blocking_pids(b.pid))
+              ))
           `.execute(t.database.migrator);
-          if ((waiting.rows[0]?.count ?? 0) >= 2) break;
-          await new Promise((resolve) => setTimeout(resolve, 25));
+          waiting = found.rows[0]?.count ?? 0;
+          if (waiting < 2) await new Promise((resolve) => setTimeout(resolve, 25));
         }
+        // Both makes wait for the held branch row, before any link exists.
+        expect(waiting).toBe(2);
         return { first, second };
       });
       const { first, second } = await held;
@@ -311,16 +320,19 @@ describe('student card links', () => {
               reject,
             );
           });
-          for (let tries = 0; tries < 400; tries += 1) {
+          let waited = false;
+          for (let tries = 0; tries < 400 && !waited; tries += 1) {
             const found = await sql<{ waits: boolean }>`
               select exists (
                 select 1 from pg_stat_activity a
                 where a.datname = current_database() and ${pid}::int = any(pg_blocking_pids(a.pid))
               ) as waits
             `.execute(t.database.migrator);
-            if (found.rows[0]?.waits === true) break;
-            await new Promise((resolve) => setTimeout(resolve, 25));
+            waited = found.rows[0]?.waits === true;
+            if (!waited) await new Promise((resolve) => setTimeout(resolve, 25));
           }
+          // The route waits on this transaction's lock of the link.
+          expect(waited).toBe(true);
           const moment = new Date('2026-10-10T23:55:00+05:00');
           if (held === 'replace') {
             // As the replace route writes it: the old link ended naming the new one, then the new.
@@ -427,6 +439,72 @@ describe('student card links', () => {
     });
   });
 
+  describe('a student out of the school, and a record removed', () => {
+    // Review correction 2 of the plan: a link replaced while the student is inactive does not
+    // come back on a restore; only the new link works.
+    it('keeps a link replaced while the student was inactive ended after the restore', async () => {
+      const one = await student();
+      const old = await madeFor(one.id);
+      await t.database.migrator
+        .deleteFrom('class_memberships')
+        .where('student_id', '=', one.id)
+        .execute();
+      await t.database.migrator
+        .updateTable('student_statuses')
+        .set({ valid_until: '2026-10-01' })
+        .where('student_id', '=', one.id)
+        .execute();
+      await t.database.migrator
+        .insertInto('student_statuses')
+        .values({
+          student_id: one.id,
+          branch_id: t.north,
+          status: 'inactive',
+          valid_from: '2026-10-01',
+          valid_until: '2026-10-08',
+          cause: 'leaving',
+          reason: 'Moved to another city',
+        })
+        .execute();
+      refusedWith(await card(keyOf(old.url)), 404, 'card_not_valid');
+      const replaced = await replace(one.id, old.id);
+      expect(replaced.status, JSON.stringify(replaced.body)).toBe(201);
+      const fresh = cardLinkSchema.parse(replaced.body);
+      // Restored to active.
+      await t.database.migrator
+        .insertInto('student_statuses')
+        .values({
+          student_id: one.id,
+          branch_id: t.north,
+          status: 'active',
+          valid_from: '2026-10-08',
+          cause: 'restore',
+          reason: 'Came back',
+        })
+        .execute();
+      refusedWith(await card(keyOf(old.url)), 404, 'card_not_valid');
+      expect((await card(keyOf(fresh.url))).status).toBe(200);
+    });
+
+    it("keeps the links of a student created twice in the delete's entry, without their keys", async () => {
+      const one = await student();
+      const link = await madeFor(one.id);
+      const detail = studentDetailSchema.parse(
+        (await t.get(`/api/people/students/${one.id}`, t.north)).body,
+      );
+      const response = await t.post(`/api/people/students/${one.id}/delete`, t.north, {
+        reason: 'Created twice by mistake',
+        version: detail.version,
+      });
+      expect(response.status, JSON.stringify(response.body)).toBe(204);
+      const [entry] = await t.entries('student.delete', one.id);
+      const links = (entry?.old_value as { cardLinks?: { id: string }[] }).cardLinks;
+      expect(links?.map((row) => row.id)).toEqual([link.id]);
+      expect(JSON.stringify(entry)).not.toContain(keyOf(link.url));
+      refusedWith(await card(keyOf(link.url)), 404, 'card_not_valid');
+    });
+  });
+
   describe('ids of another branch', () => {
     // .claude/rules/api.md: another branch's id and an unknown one are 404 and change nothing.
     it('answers 404 for a student of another branch and an unknown one on every route, with nothing written', async () => {
@@ -485,6 +563,7 @@ describe('student card links', () => {
       refusedWith(await replace(one.id, link.id, cookie), 403, 'permission_denied');
       refusedWith(await switchOff(one.id, link.id, cookie), 403, 'permission_denied');
       refusedWith(await qrCodes([one.id], cookie), 403, 'permission_denied');
+      expect((await list([one.id], cookie)).status).toBe(403);
     }
     expect(await snapshot()).toEqual(before);
   });

@@ -4261,6 +4261,8 @@ describe('student cards', () => {
     const dialog = await screen.findByRole('alertdialog', {
       name: en.studentCards.profile.replaceTitle,
     });
+    // It names whose card stops working.
+    expect(within(dialog).getByText('Oʻtkir Rahimov')).toBeDefined();
     fireEvent.click(within(dialog).getByRole('button', { name: en.studentCards.profile.replace }));
     expect(await within(part).findByText(en.studentCards.profile.replaced)).toBeDefined();
     expect(calls.find((call) => call.route.endsWith('/card-link/replace'))?.body).toEqual({

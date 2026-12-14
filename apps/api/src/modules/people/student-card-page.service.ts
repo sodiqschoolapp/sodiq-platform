@@ -19,6 +19,7 @@ import { PHOTO_STORE, studentPhotoKey, type PhotoStore } from './photo-store.js'
 import { StudentCardThrottle } from './student-card-throttle.service.js';
 import { classLabel } from './student-cards.service.js';
 import { isCardKey } from './student-cards.js';
+import { heldLessonsOfStudentOn, liveCardOf } from './student-cards.query.js';
 import { statusOfStudentOn } from './students.service.js';
 
 /** The one answer for every key that does not work (`04`: "the same answer as a key that never existed"). */
@@ -73,15 +74,7 @@ export class StudentCardPage {
   /** The link and branch of a live key, or nothing. */
   private async find(key: string): Promise<{ linkId: string; branchId: string } | null> {
     if (!isCardKey(key)) return null;
-    const found = await this.transactions.run([], (transaction) =>
-      sql<{ link_id: string | null; branch_id: string | null }>`
-        select link_id, branch_id from student_card_find(${key})
-      `.execute(transaction),
-    );
-    const row = found.rows[0];
-    return row?.link_id == null || row.branch_id == null
-      ? null
-      : { linkId: row.link_id, branchId: row.branch_id };
+    return this.transactions.run([], (transaction) => liveCardOf(transaction, key));
   }
 
   /** Today in the branch's time zone, at the transaction's moment (decision 9). */
@@ -257,28 +250,14 @@ export class StudentCardPage {
     }
     const from = minutesOf(exemption.slots.start);
     const until = minutesOf(exemption.slots.end);
-    const lessons = await sql<{ starts_at: Date; ends_at: Date }>`
-      select l.starts_at, l.ends_at
-      from lessons l
-      where l.branch_id = ${student.branchId}::uuid
-        and l.lesson_date = ${today}::date
-        and l.cancel_cause is null
-        and (
-          l.class_id in (
-            select m.class_id from class_memberships m
-            where m.student_id = ${student.studentId}::uuid
-              and m.valid_from <= ${today}::date and ${today}::date < m.valid_until
-          )
-          or l.group_id in (
-            select m.group_id from group_memberships m
-            where m.student_id = ${student.studentId}::uuid
-              and m.valid_from <= ${today}::date and ${today}::date < m.valid_until
-          )
-        )
-    `.execute(transaction);
+    const lessons = await heldLessonsOfStudentOn(transaction, {
+      branchId: student.branchId,
+      studentId: student.studentId,
+      date: today,
+    });
     const bells = bellsOn(await loadBells(transaction), student.branchId, today);
     const soats = new Set<number>();
-    for (const lesson of lessons.rows) {
+    for (const lesson of lessons) {
       const start = minutesIn(lesson.starts_at, timeZone);
       const end = minutesIn(lesson.ends_at, timeZone);
       if (start < until && from < end) {

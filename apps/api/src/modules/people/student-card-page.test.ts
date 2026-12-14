@@ -274,7 +274,13 @@ describe('the student card page', () => {
           .execute();
       }
     });
-    app = await createTestApp({ database: database.app, clock, photoStore: store });
+    // Behind a proxy as on the server, so a test can send from another network address.
+    app = await createTestApp({
+      database: database.app,
+      clock,
+      photoStore: store,
+      config: { trustProxy: true },
+    });
     server = app.getHttpServer() as Server;
   });
 
@@ -386,6 +392,24 @@ describe('the student card page', () => {
   });
 
   describe('a key that does not work', () => {
+    it('answers the photo route "not valid" for a valid card with no photo, counting no miss', async () => {
+      const { student } = await pupil();
+      const link = await linkOf(student);
+      const response = await photo(link.key);
+      expect(response.status).toBe(404);
+      expect(errorCode(response)).toBe('card_not_valid');
+      expect(
+        await database.migrator.selectFrom('student_card_misses').select('misses').execute(),
+      ).toEqual([]);
+    });
+
+    it('answers a key of any length as a miss, never 400', async () => {
+      await notValid('a'.repeat(300));
+      expect(
+        await database.migrator.selectFrom('student_card_misses').select('misses').execute(),
+      ).toEqual([{ misses: 1 }]);
+    });
+
     it('gets the same answer whether unknown, malformed, switched off, replaced, inactive or graduated', async () => {
       const shapes: string[][] = [];
       shapes.push(await notValid(newCardKey()));
@@ -519,16 +543,19 @@ describe('the student card page', () => {
         const opening = new Promise<request.Response>((resolve, reject) => {
           open(link.key).then(resolve, reject);
         });
-        for (let tries = 0; tries < 200; tries += 1) {
+        let waited = false;
+        for (let tries = 0; tries < 400 && !waited; tries += 1) {
           const waiting = await sql<{ waits: boolean }>`
             select exists (
               select 1 from pg_stat_activity a
               where a.datname = current_database() and ${pid}::int = any(pg_blocking_pids(a.pid))
             ) as waits
           `.execute(database.migrator);
-          if (waiting.rows[0]?.waits === true) break;
-          await new Promise((resolve) => setTimeout(resolve, 25));
+          waited = waiting.rows[0]?.waits === true;
+          if (!waited) await new Promise((resolve) => setTimeout(resolve, 25));
         }
+        // The opening found the key and waits on this transaction's lock of the link.
+        expect(waited).toBe(true);
         await transaction
           .updateTable('student_card_links')
           .set({ ended_at: new Date(NOW), ended_by: account, end_cause: 'switched_off' })
@@ -620,6 +647,9 @@ describe('the student card page', () => {
       expect(valid.status).toBe(429);
       expect((await photo(link.key)).status).toBe(429);
       expect((await linkRow(link.id)).opened_count).toBe(0);
+      // Another address is still answered meanwhile.
+      const elsewhere = await open(link.key).set('X-Forwarded-For', '203.0.113.9');
+      expect(elsewhere.status, JSON.stringify(elsewhere.body)).toBe(200);
       clock.advance(31 * 1000);
       await card(link.key);
     });
@@ -632,9 +662,11 @@ describe('the student card page', () => {
       app.get(RequestMetrics).onLine((line) => {
         if (listening) lines.push(JSON.stringify(line));
       });
+      const missed = newCardKey();
       await card(link.key);
-      await notValid(newCardKey());
+      await notValid(missed);
       listening = false;
+      expect(lines.join('\n')).not.toContain(missed);
       expect(lines.join('\n')).not.toContain(link.key);
       expect(lines.some((line) => line.includes('/api/student-cards/:key'))).toBe(true);
     });

@@ -684,7 +684,10 @@ export function StudentPanel({ id, name, holderText }: StudentPanelProps) {
               <Overview student={student} />
               <Academic student={student} />
               {/* Task 11.64: the card link, for the readers of `student_cards`. */}
-              <StudentCardPart studentId={student.id} />
+              <StudentCardPart
+                studentId={student.id}
+                name={`${student.firstName} ${student.lastName}`}
+              />
               {notRestored.length > 0 && (
                 <p role="status" className="text-sm">
                   {t('people.students.notRestored', {

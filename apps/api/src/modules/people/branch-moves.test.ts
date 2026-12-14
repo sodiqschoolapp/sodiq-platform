@@ -172,8 +172,16 @@ describe('the move of a student to another branch', () => {
       t.database.migrator.selectFrom('journal_cells').selectAll().orderBy('id').execute(),
       t.database.migrator.selectFrom('journal_voids').selectAll().orderBy('id').execute(),
       t.database.migrator.selectFrom('journal_optional_cells').selectAll().orderBy('id').execute(),
+      // Task 11.64: the accept carries the card link to the receiving branch (the cascade of 0224).
+      t.database.migrator.selectFrom('student_card_links').selectAll().orderBy('id').execute(),
       t.auditCount(),
     ]);
+
+  /** Task 11.64: a card link of the student, made through the route. */
+  const cardLinkOf = async (id: string, branch = t.north) => {
+    const made = await t.post('/api/people/student-cards', branch, { studentIds: [id] });
+    expect(made.status, JSON.stringify(made.body)).toBe(201);
+  };
 
   const classRowsOf = (id: string) =>
     t.database.migrator
@@ -304,6 +312,8 @@ describe('the move of a student to another branch', () => {
 
     it("answers 404 for another branch's student and an unknown branch or student, with nothing written", async () => {
       const { student } = await pupil(t.south);
+      // Task 11.64: a card link the move would carry.
+      await cardLinkOf(student.id, t.south);
       const before = await rowsOf();
       refusedWith(
         await t.post(
@@ -1101,6 +1111,8 @@ describe('the move of a student to another branch', () => {
       const moveId = accepted(await release(student.id)).branchMove?.id ?? '';
       const yale = await southClass();
       const yaleGroup = await classes.group(t.south, southYear, english, [yale]);
+      // Task 11.64: a card link the accept would carry.
+      await cardLinkOf(student.id);
       const before = await rowsOf();
       refusedWith(await accept(moveId, { classId: oxford }), 404, 'not_found');
       // An unknown subject beside a group of the branch (task 10.3b).
