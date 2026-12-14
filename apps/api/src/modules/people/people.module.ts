@@ -35,6 +35,11 @@ import { ParentLoginsController } from './parent-logins.controller.js';
 import { ParentLogins } from './parent-logins.service.js';
 import { StaffImports } from './staff-imports.service.js';
 import { StudentImports } from './student-imports.service.js';
+import { StudentCardPageController } from './student-card-page.controller.js';
+import { StudentCardPage } from './student-card-page.service.js';
+import { StudentCardThrottle } from './student-card-throttle.service.js';
+import { StudentCardsController } from './student-cards.controller.js';
+import { StudentCards } from './student-cards.service.js';
 import { StudentPhotosController } from './student-photos.controller.js';
 import { StudentPhotos } from './student-photos.service.js';
 import { RelativeSearch } from './relative-search.js';
@@ -94,6 +99,8 @@ import { UidGivingModule } from './uid-giving.module.js';
     BranchMovesController,
     StudentMergesController,
     StudentPhotosController,
+    StudentCardsController,
+    StudentCardPageController,
     RelativesController,
     PersonalDataController,
     PeopleSearchController,
@@ -125,6 +132,9 @@ import { UidGivingModule } from './uid-giving.module.js';
     StudentImports,
     StaffImports,
     StudentPhotos,
+    StudentCards,
+    StudentCardPage,
+    StudentCardThrottle,
     RelativeWrites,
     Relatives,
     StudentSearch,

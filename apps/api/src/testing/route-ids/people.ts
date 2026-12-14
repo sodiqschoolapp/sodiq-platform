@@ -52,6 +52,11 @@ const DECLINE = `${BM} > answers 404 to a decline of an unknown release`;
 const HISTORY_MOVED = `${BM} > answers 404 to the History of a student of another branch, for the Super Admin too`;
 const MERGE = `src/modules/people/student-merges.test.ts > answers 404 for another branch's path record and an unknown one on both routes, as the Super Admin, with nothing written`;
 const STUDENT_PHOTO = `src/modules/people/student-photos.test.ts > answers 404 for a student of another branch and an unknown id on each route, also with no store`;
+// Task 11.64: the card links of students.
+const CARDS = 'src/modules/people/student-cards.test.ts';
+const CARD_STUDENT = `${CARDS} > answers 404 for a student of another branch and an unknown one on every route, with nothing written`;
+const CARD_BODY = `${CARDS} > answers 404 for a ticked student of another branch and an unknown one, with nothing written or logged`;
+const CARD_LINK = `${CARDS} > answers 404 for a link of another branch, of another student and an unknown one, with nothing written`;
 const R = 'src/modules/people/relatives.test.ts';
 const RELATIVE = `${R} > answers 404 for a relative of another branch only and an unknown one`;
 const RELATIVE_EDIT = `${R} > is refused to the Principal, and answers 404 for another branch`;
@@ -335,6 +340,20 @@ export const PEOPLE_IDS: RouteIds = {
     branch(SEEN, 'journal entry', BODY, [SEEN_MERGE]),
   ],
   'GET /api/people/students/:id/photo': [studentPath([STUDENT_PHOTO])],
+  'POST /api/people/student-cards': [branch('body:studentIds', 'student', BODY, [CARD_BODY])],
+  'POST /api/people/student-cards/qr-codes': [
+    branch('body:studentIds', 'student', BODY, [CARD_BODY]),
+  ],
+  'POST /api/people/student-cards/list': [branch('body:studentIds', 'student', BODY, [CARD_BODY])],
+  'GET /api/people/students/:id/card-link': [studentPath([CARD_STUDENT])],
+  'POST /api/people/students/:id/card-link/replace': [
+    studentPath([CARD_STUDENT]),
+    branch('body:linkId', 'student card link', BODY, [CARD_LINK]),
+  ],
+  'POST /api/people/students/:id/card-link/switch-off': [
+    studentPath([CARD_STUDENT]),
+    branch('body:linkId', 'student card link', BODY, [CARD_LINK]),
+  ],
   'PUT /api/people/students/:id/photo': [studentPath([STUDENT_PHOTO])],
   'DELETE /api/people/students/:id/photo': [studentPath([STUDENT_PHOTO])],
   'GET /api/people/relatives/:id': [

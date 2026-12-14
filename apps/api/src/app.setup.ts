@@ -18,6 +18,7 @@ import { sameSiteMiddleware } from './http/same-site.js';
 import { AssistantCalls } from './modules/access/assistant-calls.js';
 import { securityHeadersMiddleware } from './http/security-headers.js';
 import { ResponseSchemaInterceptor } from './http/response-schema.interceptor.js';
+import { cardHeadersMiddleware } from './http/card-headers.js';
 import { webFilesMiddleware } from './http/web-files.js';
 import { RequestMetrics } from './monitoring/request-metrics.js';
 
@@ -39,6 +40,8 @@ export function configureApp(app: NestExpressApplication): void {
   app.set('trust proxy', config.trustProxy ? 1 : false);
   // First of all, so that the web app's files carry them too (task 10.3a).
   app.use(securityHeadersMiddleware(config.trustProxy));
+  // The student card page and its routes (task 11.64): not listed, no referrer, no cache.
+  app.use(cardHeadersMiddleware(API_PREFIX));
   // On a server the web app's files are served first, outside the API prefix,
   // with their own caching headers; nothing below sees those requests. A
   // relative directory counts from the repository root, whatever the working

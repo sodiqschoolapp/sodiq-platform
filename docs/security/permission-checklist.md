@@ -138,12 +138,12 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 
 ## The routes in numbers
 
-- Routes of the application: 610, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
-- Without sign-in: 6. For the own account: 25. The parent portal: 8. With a permission of the table: 570.
+- Routes of the application: 618, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
+- Without sign-in: 8. For the own account: 25. The parent portal: 8. With a permission of the table: 576.
 - Open to integration keys: 108 (tasks 10.10 and 10.11).
 - Routes with a limit inside the route: 190.
-- Routes that take an id: 467, with 978 ids (branch 816, school 107, own 22, none 33).
-- Areas of the permission table: 81.
+- Routes that take an id: 473, with 986 ids (branch 824, school 107, own 22, none 33).
+- Areas of the permission table: 82.
 
 ## Routes without a role
 
@@ -152,6 +152,8 @@ Without sign-in (`PUBLIC_ROUTES`, `apps/api/src/testing/route-access-list.ts`; h
 | Route | Why it needs no sign-in |
 | --- | --- |
 | `GET /api/health` | Uptime monitoring and the deploy smoke test call it without a session. |
+| `GET /api/student-cards/:key` | The student card page: anyone holding the card's link reads what 04, Student cards, names, without sign-in (02, Accounts and sign-in; owner, 14 December 2026; task 11.64); every key that does not work gets one answer, and misses are slowed per address. |
+| `GET /api/student-cards/:key/photo` | The photo of the student card page, served only through the card's key, without sign-in (04, Student cards; task 11.64); the same checks and slowing as the card. |
 | `POST /api/auth/password-reset` | The person who forgot the password cannot sign in; "later password reset by email" is in the short list (task 2.3c-2, decision 1 of #66). |
 | `POST /api/auth/password-reset/confirm` | The new password is chosen with the link of the mail, without a session (task 2.3c-2, decision 1 of #66). |
 | `POST /api/auth/sign-in` | Sign-in cannot require a session; from task 11.4 also the mini app opened from a linked Telegram chat, a step of sign-in that checks Telegram's signature. |
@@ -837,6 +839,7 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `GET /api/people/staff/:id/photo` | `path:id` | staff | branch | `src/modules/people/staff-photos.test.ts > answers 404 for a vacancy, an unknown id and a person of another branch, also with no store` |
 | `GET /api/people/student-comments` | `query:classId` | class | branch | `src/modules/people/student-comments.test.ts > answers 404 for a class of another branch or an unknown one on the page, also as the Super Admin` |
 | `GET /api/people/students/:id` | `path:id` | student | branch | `src/modules/people/students.test.ts > answers 404 for a student of another branch or an unknown id on every record route` |
+| `GET /api/people/students/:id/card-link` | `path:id` | student | branch | `src/modules/people/student-cards.test.ts > answers 404 for a student of another branch and an unknown one on every route, with nothing written` |
 | `GET /api/people/students/:id/comments` | `path:id` | student | branch | `src/modules/people/student-comments.test.ts > answers 404 for a student of another branch or an unknown one on every route, also as the Super Admin, with nothing written` |
 | `GET /api/people/students/:id/history` | `path:id` | student | branch | `src/modules/people/other-branch-ids.test.ts > answers 404 to the History of a student of another branch or an unknown one`<br>`src/modules/people/branch-moves.test.ts > answers 404 to the History of a student of another branch, for the Super Admin too` |
 | `GET /api/people/students/:id/leaving-results` | `path:id` | student | branch | `src/modules/journal/leaving-results.test.ts > answers 404 for another branch’s student and an unknown one` |
@@ -1179,6 +1182,9 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `POST /api/people/staff/export` | `body:ids` | staff | branch | `src/modules/people/exports.test.ts > answers 404 for a person of another branch, an unknown id and a vacancy, also to the Super Admin` |
 | `POST /api/people/staff/imports/:id/confirm` | `path:id` | staff import | branch | `src/modules/people/staff-imports.test.ts > answers 404 for an import of another branch and an unknown one on the preview and the confirm, changing nothing` |
 | `POST /api/people/staff/imports/:id/preview` | `path:id` | staff import | branch | `src/modules/people/staff-imports.test.ts > answers 404 for an import of another branch and an unknown one on the preview and the confirm, changing nothing` |
+| `POST /api/people/student-cards` | `body:studentIds` | student | branch | `src/modules/people/student-cards.test.ts > answers 404 for a ticked student of another branch and an unknown one, with nothing written or logged` |
+| `POST /api/people/student-cards/list` | `body:studentIds` | student | branch | `src/modules/people/student-cards.test.ts > answers 404 for a ticked student of another branch and an unknown one, with nothing written or logged` |
+| `POST /api/people/student-cards/qr-codes` | `body:studentIds` | student | branch | `src/modules/people/student-cards.test.ts > answers 404 for a ticked student of another branch and an unknown one, with nothing written or logged` |
 | `POST /api/people/students` | `body:relatives[]<kind=existing>.relativeId` | relative | none | 04, Close relatives, and edge/close-relatives: the holder of a phone found by the phone match, in any branch; checked against the phone sent (relative_phone_changed), never read for the request |
 | `POST /api/people/students` | `body:relatives[]<kind=new_owner>.previousId` | relative | none | 04, Close relatives, and edge/close-relatives: the holder of a phone found by the phone match, in any branch; checked against the phone sent (relative_phone_changed), never read for the request |
 | `POST /api/people/students` | `body:classId` | class | branch | `src/modules/classes/class-members.test.ts > answers 404 for a class of another branch or unknown, creating nothing`<br>`src/modules/classes/class-groups.test.ts > answers 404 to the create with a class of another branch or unknown, changing nothing` |
@@ -1187,6 +1193,10 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `POST /api/people/students` | `body:notPlaced` | subject | school | `src/modules/classes/group-answers.test.ts > answers 404 on every path that takes a chosen group or a subject, changing nothing` |
 | `POST /api/people/students/:id/branch-move` | `path:id` | student | branch | `src/modules/people/branch-moves.test.ts > answers 404 for another branch's student and an unknown branch or student, with nothing written` |
 | `POST /api/people/students/:id/branch-move` | `body:toBranchId` | branch | school | 03: the branches are records of the whole school, given by the Super Admin; a student is released to another branch of the school (04, Movements) |
+| `POST /api/people/students/:id/card-link/replace` | `path:id` | student | branch | `src/modules/people/student-cards.test.ts > answers 404 for a student of another branch and an unknown one on every route, with nothing written` |
+| `POST /api/people/students/:id/card-link/replace` | `body:linkId` | student card link | branch | `src/modules/people/student-cards.test.ts > answers 404 for a link of another branch, of another student and an unknown one, with nothing written` |
+| `POST /api/people/students/:id/card-link/switch-off` | `path:id` | student | branch | `src/modules/people/student-cards.test.ts > answers 404 for a student of another branch and an unknown one on every route, with nothing written` |
+| `POST /api/people/students/:id/card-link/switch-off` | `body:linkId` | student card link | branch | `src/modules/people/student-cards.test.ts > answers 404 for a link of another branch, of another student and an unknown one, with nothing written` |
 | `POST /api/people/students/:id/delete` | `path:id` | student | branch | `src/modules/people/student-statuses.test.ts > answers 404 for a student of another branch or an unknown id on every route` |
 | `POST /api/people/students/:id/identity` | `path:id` | student | branch | `src/modules/people/students.test.ts > answers 404 for a student of another branch or an unknown id on every record route` |
 | `POST /api/people/students/:id/leaving` | `path:id` | student | branch | `src/modules/people/student-statuses.test.ts > answers 404 for a student of another branch or an unknown id on every route` |
@@ -2296,6 +2306,13 @@ Every area of `PERMISSIONS` (`packages/shared/src/permissions.ts`), the table th
 | super_admin | yes |  | yes |  |  |
 | principal | yes |  |  |  |  |
 | academic_vice_principal | yes |  | yes |  |  |
+
+### `student_cards`
+
+| Role | view | create | edit | archive | export |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| super_admin | yes | yes | yes |  | yes |
+| academic_vice_principal | yes | yes | yes |  | yes |
 
 ### `student_comments`
 

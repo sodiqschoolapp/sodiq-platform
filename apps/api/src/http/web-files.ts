@@ -1,3 +1,4 @@
+import { isCardPagePath } from './card-headers.js';
 import { createReadStream, statSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -95,7 +96,13 @@ async function serve(
       const immutable = file.startsWith(layout.immutableRoot);
       await send(request, response, file, immutable ? IMMUTABLE : REVALIDATE);
     } else {
-      await send(request, response, layout.index, REVALIDATE);
+      // The student card page (task 11.64): never kept in a cache (`04`, The card page).
+      await send(
+        request,
+        response,
+        layout.index,
+        isCardPagePath(request.path) ? 'no-store' : REVALIDATE,
+      );
     }
   } catch (error) {
     next(error);
