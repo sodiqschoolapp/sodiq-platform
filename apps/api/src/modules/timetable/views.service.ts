@@ -891,6 +891,33 @@ export class TimetableViews {
   }
 
   /**
+   * A student's day in one branch for the student card (task 11.65, pull request #484): the
+   * view of a class on one date, with the lessons the card picks for the student, from the one
+   * view builder (`06`, One source), so the day stands with its changes. A date outside the
+   * years answers an empty day, never 422; a student with no class that day has no `classId`
+   * (decision 8), and the card reads only the lessons, never the day's slots (approval
+   * correction 2).
+   */
+  async childDayIn(
+    transaction: Transaction,
+    /** Only fills the read state of a pattern day (decision 5): the read writes nothing. */
+    readerId: string,
+    branchId: string,
+    input: {
+      readonly date: string;
+      readonly classId: string | undefined;
+      readonly lesson: (lesson: ViewLesson) => boolean;
+    },
+  ): Promise<TimetableView> {
+    return this.viewOf(transaction, readerId, branchId, 'class', input.date, 'day', {
+      subject: null,
+      ...(input.classId === undefined ? {} : { classId: input.classId }),
+      quietOutside: true,
+      pick: () => ({ lesson: input.lesson, examRooms: () => [] }),
+    });
+  }
+
+  /**
    * The lessons of a version published before 0079, which has no dated
    * lessons, from its pattern (decision 13; 5.5b-2 decision 2), shaped as
    * stored lessons with the entry's id: one-day changes are not included.
