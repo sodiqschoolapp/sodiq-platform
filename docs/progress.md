@@ -6,7 +6,7 @@ Newest entry first. Each finished task adds an entry: what was built, what was l
 
 - Built: the public card answer gains `now` (a lesson, or free with `exempt`) and `next` (a lesson with `exempt`, or none), read through the timetable view builder (`TimetableViews.childDayIn`, span `day`) at the transaction's moment in the branch's time zone; the portal's `childUnits` and `isChildLesson` pick the class's and the student's groups' lessons; cancelled lessons are skipped; "exempt" is the journal's `exemptionMarksOf`, kept blocks included. No teacher in the answer.
 - Web: the card page's Now / Next part under the name, texts in three languages; handbook `03`; the browser test at 375 px reads it (seed: one all-day lesson of the cards branch).
-- Left out: nothing of the task. The exam itself is not shown on the card (`04` names lessons only); suggested on #42.
+- Left out: the exam itself on the card (`04` names lessons only; suggested on #42). Plan correction 2 (a group lesson for a student with no class) cannot be built: 0048 refuses such a group row, and a test proves it. On a pattern day (versions before 0079) no "exempt" is found: named, not fixed.
 
 The next sessions must know:
 
