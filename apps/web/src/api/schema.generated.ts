@@ -160821,6 +160821,37 @@ export interface operations {
                                 end: string;
                             };
                         }[];
+                        now: {
+                            /** @enum {string} */
+                            kind: "lesson";
+                            lesson: {
+                                subject: {
+                                    uz: string;
+                                    ru: string;
+                                    en: string;
+                                };
+                                room: string | null;
+                                soat: number | null;
+                                start: string;
+                                end: string;
+                            };
+                        } | {
+                            /** @enum {string} */
+                            kind: "free";
+                            exempt: boolean;
+                        };
+                        next: {
+                            subject: {
+                                uz: string;
+                                ru: string;
+                                en: string;
+                            };
+                            room: string | null;
+                            soat: number | null;
+                            start: string;
+                            end: string;
+                            exempt: boolean;
+                        } | null;
                         /** Format: date-time */
                         readAt: string;
                     };

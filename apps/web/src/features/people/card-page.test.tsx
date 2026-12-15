@@ -1,4 +1,4 @@
-import type { StudentCard } from '@sodiq/shared';
+import type { CardLesson, StudentCard } from '@sodiq/shared';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
@@ -8,6 +8,14 @@ import { fakeApi, json, refusal, renderApp } from '@/testing/render-app';
 const KEY = 'Ab3dEf6hIj9kLm2nOp5qRs';
 const PATH = `/card/${KEY}`;
 const ROUTE = `GET /api/student-cards/${KEY}`;
+
+const MATHS: CardLesson = {
+  subject: { uz: 'Matematika', ru: 'Математика', en: 'Mathematics' },
+  room: '204',
+  soat: 3,
+  start: '10:00',
+  end: '10:45',
+};
 
 const CARD: StudentCard = {
   firstName: 'Malika',
@@ -30,6 +38,15 @@ const CARD: StudentCard = {
       end: { kind: 'year_end' },
     },
   ],
+  now: { kind: 'lesson', lesson: MATHS },
+  next: {
+    subject: { uz: 'Ona tili', ru: 'Родной язык', en: 'Native language' },
+    room: null,
+    soat: null,
+    start: '11:00',
+    end: '11:45',
+    exempt: false,
+  },
   readAt: '2026-10-15T05:00:00.000Z',
 };
 
@@ -123,5 +140,61 @@ describe('the student card page', () => {
     fireEvent.change(screen.getByLabelText(en.language.label), { target: { value: 'ru' } });
     expect(await screen.findByText(ru.studentCards.page.exemptions)).toBeDefined();
     expect(screen.getByText('Физика')).toBeDefined();
+  });
+
+  // Task 11.65: where the student should be now (`04`, The card page; edge/students-classes-groups).
+  describe('where the student should be now', () => {
+    const page = en.studentCards.page;
+    const lessonSoat = (lesson: CardLesson) =>
+      page.lessonSoat
+        .replace('{{soat}}', String(lesson.soat))
+        .replace('{{start}}', lesson.start)
+        .replace('{{end}}', lesson.end);
+
+    it('shows the lesson under way with its room, soat and times, and the next one with no room', async () => {
+      fakeApi({ [ROUTE]: () => json(CARD) });
+      renderApp(PATH);
+      await screen.findByRole('heading', { name: 'Malika Rahimova' });
+      expect(field('now')).toBe(
+        `${page.now}: Mathematics, ${page.room.replace('{{room}}', '204')}, ${lessonSoat(MATHS)}`,
+      );
+      // No soat: the times only; no room: "no room".
+      expect(field('next')).toBe(`${page.next}: Native language, ${page.noRoom}, 11:00–11:45`);
+    });
+
+    it('says free now, exempt from the lesson under way, and an exempt next lesson', async () => {
+      fakeApi({
+        [ROUTE]: () =>
+          json({ ...CARD, now: { kind: 'free', exempt: true }, next: { ...MATHS, exempt: true } }),
+      });
+      renderApp(PATH);
+      await screen.findByRole('heading', { name: 'Malika Rahimova' });
+      expect(field('now')).toBe(`${page.freeNow}, ${page.exemptNow}`);
+      expect(field('next')).toBe(
+        `${page.next}: Mathematics, ${page.room.replace('{{room}}', '204')}, ${lessonSoat(MATHS)} · ${page.nextExempt}`,
+      );
+    });
+
+    it('says free now and no more lessons today', async () => {
+      fakeApi({
+        [ROUTE]: () => json({ ...CARD, now: { kind: 'free', exempt: false }, next: null }),
+      });
+      renderApp(PATH);
+      await screen.findByRole('heading', { name: 'Malika Rahimova' });
+      expect(field('now')).toBe(page.freeNow);
+      expect(field('next')).toBe(page.noMoreLessons);
+    });
+
+    it('speaks Russian', async () => {
+      fakeApi({ [ROUTE]: () => json(CARD) });
+      renderApp(PATH, 'ru');
+      await screen.findByRole('heading', { name: 'Malika Rahimova' });
+      await waitFor(() => {
+        expect(field('now')).toBe(
+          `${ru.studentCards.page.now}: Математика, ${ru.studentCards.page.room.replace('{{room}}', '204')}, 3-й урок, 10:00–10:45`,
+        );
+      });
+      expect(field('next')).toContain(ru.studentCards.page.noRoom);
+    });
   });
 });

@@ -1,4 +1,4 @@
-import type { CardExemption, StudentCard } from '@sodiq/shared';
+import type { CardExemption, CardLesson, StudentCard } from '@sodiq/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import { useEffect } from 'react';
@@ -113,6 +113,7 @@ function CardBody({ cardKey, card }: { cardKey: string; card: StudentCard }) {
         <h1 className="font-heading text-2xl font-semibold" data-card="name">
           {name}
         </h1>
+        <WhereNow card={card} />
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
         <dt className="text-muted-foreground">{t('studentCards.page.uid')}</dt>
@@ -151,6 +152,70 @@ function CardBody({ cardKey, card }: { cardKey: string; card: StudentCard }) {
         })}
       </p>
     </>
+  );
+}
+
+/**
+ * Where the student should be at the moment the page was read (`04`, The card page; task
+ * 11.65): "Now:" a lesson, or "Free now" (exempt from the lesson under way); "Next:" the next
+ * lesson of the day, or "No more lessons today". No teacher is shown.
+ */
+function WhereNow({ card }: { card: StudentCard }) {
+  const { t } = useTranslation();
+  return (
+    <div className="grid w-full gap-1.5 rounded-md bg-muted px-3 py-2 text-left" data-card="where">
+      <p data-card="now">
+        {card.now.kind === 'lesson' ? (
+          <>
+            <span className="font-semibold">{t('studentCards.page.now')}: </span>
+            <LessonText lesson={card.now.lesson} />
+          </>
+        ) : (
+          <>
+            <span className="font-semibold">{t('studentCards.page.freeNow')}</span>
+            {card.now.exempt && (
+              <span className="text-muted-foreground">, {t('studentCards.page.exemptNow')}</span>
+            )}
+          </>
+        )}
+      </p>
+      <p data-card="next">
+        {card.next === null ? (
+          <span className="text-muted-foreground">{t('studentCards.page.noMoreLessons')}</span>
+        ) : (
+          <>
+            <span className="font-semibold">{t('studentCards.page.next')}: </span>
+            <LessonText lesson={card.next} />
+            {card.next.exempt && (
+              <span className="text-muted-foreground"> · {t('studentCards.page.nextExempt')}</span>
+            )}
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
+/** "Mathematics, room 204, period 3, 10:00–10:45" in the page's language. */
+function LessonText({ lesson }: { lesson: CardLesson }) {
+  const { t, i18n } = useTranslation();
+  const language = languageOf(i18n);
+  const room =
+    lesson.room === null
+      ? t('studentCards.page.noRoom')
+      : t('studentCards.page.room', { room: lesson.room });
+  const time =
+    lesson.soat === null
+      ? t('studentCards.page.lessonTimes', { start: lesson.start, end: lesson.end })
+      : t('studentCards.page.lessonSoat', {
+          soat: lesson.soat,
+          start: lesson.start,
+          end: lesson.end,
+        });
+  return (
+    <span>
+      {lesson.subject[language]}, {room}, {time}
+    </span>
   );
 }
 

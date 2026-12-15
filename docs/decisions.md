@@ -65,6 +65,21 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 15 December 2026: the student card shows where the student should be now (task 11.65)
+
+The plan approved on pull request #484 with its review's corrections. Decided without the owner; on issue #42:
+
+| Decision | Reason |
+| --- | --- |
+| "Free now" when the student is exempt from the lesson under way names no subject. | `04`: the subject is named only after "Now:". |
+| The times shown are the lesson's own start and end; the soat is the view's `lessonNumber`; with no soat only the times. Posted for the owner to confirm. | `04`'s example; `03`: a lesson in no soat shows its time. |
+| A lesson holds `[start, end)` in minutes of the branch's time zone; "Next" starts after the moment's minute; lessons in a stable order by start. | One moment and zone with `today`; overlaps are prevented by the constraints. |
+| A lesson a kept block (an exam, an excursion) takes the class out of is the student's, marked exempt; a lesson cancelled for an exam is "Free now"; the exam is not shown. | `edge/timetable`, Exams; the journal's 4 (0124). |
+| The day is read through the view builder (`childDayIn`); a pattern day uses the link's maker as the reader and carries no one-day changes and no "exempt". | `06`, One source; correction 1 of the plan review. |
+| Any cancelled lesson is skipped by Now and Next. | `04`: "that is not cancelled". |
+| "Exempt" is the journal's own reader (`exemptionMarksOf`, `lesson_student_exemption` of 0124). | One answer for the card and the journal's 4 and 5. |
+| A student with no class today has no group today either (`group_memberships_in_class`, 0048): Now is free and Next none. | The database refuses a group row past the class row. |
+
 ## 14 December 2026: student cards with a QR code (task 11.64)
 
 The plan approved on pull request #482 with its review's corrections. Decided without the owner; on issue #42:

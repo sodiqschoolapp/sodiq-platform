@@ -317,7 +317,7 @@ Each student has one family account: the account of the responsible relative (th
 
 ## Student cards
 
-<!-- Sources: spec 04 (Student cards), 02 (Accounts and sign-in; Academic Vice Principal), edge/people-roles-accounts (a lost card), edge/students-classes-groups (a student with a card link leaves), docs/spec-changes.md (14 December 2026); task 11.64, pull request #482 -->
+<!-- Sources: spec 04 (Student cards), 02 (Accounts and sign-in; Academic Vice Principal), edge/people-roles-accounts (a lost card), edge/students-classes-groups (a student with a card link leaves), docs/spec-changes.md (14 December 2026, both entries); task 11.64, pull request #482; task 11.65, pull request #484 -->
 
 **What it is.** Each student can have a card link: a long web address that cannot be guessed, printed as a QR code on the student's badge card. Anyone who scans the code sees the student's card page, with no sign-in.
 
@@ -336,7 +336,7 @@ Each student has one family account: the account of the responsible relative (th
 4. Open a student: the **Overview** shows **Card link** with its QR code, the link, who made it and when, and when it was last opened and how many times.
 5. A card is lost, or a photo of it is posted online: press **Replace link**. The old card stops working at once; print a new card with the new QR code. **Switch off** ends the link with no new one.
 
-**What the card page shows.** The school's name and logo, the student's photo (or initials), name and surname, UID, branch, grade and class (for example 9 Oxford), and the subjects the student is exempt from **today**, each with "until" its last day, "until the end of the year", or "today, lessons 3 and 4". It shows no reason, document, relative, phone or any other field. It says when it was read, is in Uzbek, Russian or English (from the phone's language, with a switch), and search engines are told not to list it.
+**What the card page shows.** The school's name and logo, the student's photo (or initials), name and surname, UID, branch, grade and class (for example 9 Oxford), and the subjects the student is exempt from **today**, each with "until" its last day, "until the end of the year", or "today, lessons 3 and 4". Under the name it also shows where the student should be at that moment: **Now:** the lesson under way, with its subject, room ("no room" when none is set), soat and times, for example "Now: Mathematics, room 204, 3-soat, 10:00–10:45"; or **Free now** in a break, before or after school, on a day off or in a cancelled lesson, with "exempt from this lesson" when the student is exempt from the lesson under way. Below it, **Next:** the next lesson of the day that is not cancelled, marked "exempt" when the student is exempt from it, or **No more lessons today**. Both follow that day's timetable with its changes (a substitution, a room change, a cancel), and count only the class's lessons and the lessons of the student's own groups. The teacher is not shown. It shows no reason, document, relative, phone or any other field. It says when it was read, is in Uzbek, Russian or English (from the phone's language, with a switch), and search engines are told not to list it.
 
 **Rules.**
 

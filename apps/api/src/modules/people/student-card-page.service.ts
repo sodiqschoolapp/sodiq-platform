@@ -221,7 +221,7 @@ export class StudentCardPage {
    * lessons of today as the timetable view shows them, substitutions, room changes and cancels
    * included, read by the one view builder at the transaction's moment in the branch's time
    * zone. A lesson holds its minutes `[start, end)` (decision 3); a cancelled one is skipped
-   * (decision 6); "exempt" is the journal's own reading (`exemptionMarksOf`, decision 7), a
+   * (decision 6); "exempt" is the journal's own reading (`exemptionMarksOf`, `lesson_student_exemption` as 0124 left it; decision 7), a
    * kept block included (decision 4). No teacher is answered.
    */
   private async whereNow(
