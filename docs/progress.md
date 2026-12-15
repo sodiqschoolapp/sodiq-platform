@@ -2,6 +2,17 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 15 December 2026: the student card shows where the student should be now (task 11.65)
+
+- Built: the public card answer gains `now` (a lesson, or free with `exempt`) and `next` (a lesson with `exempt`, or none), read through the timetable view builder (`TimetableViews.childDayIn`, span `day`) at the transaction's moment in the branch's time zone; the portal's `childUnits` and `isChildLesson` pick the class's and the student's groups' lessons; cancelled lessons are skipped; "exempt" is the journal's `exemptionMarksOf`, kept blocks included. No teacher in the answer.
+- Web: the card page's Now / Next part under the name, texts in three languages; handbook `03`; the browser test at 375 px reads it (seed: one all-day lesson of the cards branch).
+- Left out: the exam itself on the card (`04` names lessons only; suggested on #42). Plan correction 2 (a group lesson for a student with no class) cannot be built: 0048 refuses such a group row, and a test proves it. On a pattern day (versions before 0079) no "exempt" is found: named, not fixed.
+
+The next sessions must know:
+
+- `PeopleModule` imports `TimetableModule` (for `TimetableViews`); `TimetableModule` must never import `PeopleModule`.
+- A day of a version published before 0079 is read from its pattern: no one-day changes and no "exempt" there (decision 5).
+
 ## 14 December 2026: student cards with a QR code (task 11.64)
 
 - Built: migrations 0224 to 0226 (`student_card_links`, one live link per student, the branch filter, `student_card_find`, `student_card_misses`; the cascades on a move and a merge; the deferred key of a replaced link). Area `student_cards` (Super Admin, Academic Vice Principal): make links, read, replace, switch off, the QR rows and the Excel list, each download logged. The public `GET /api/student-cards/:key` and its photo, with one "not valid" answer, the slowing per address, `noindex`, `no-referrer`, `no-store`, and no key in the logs.

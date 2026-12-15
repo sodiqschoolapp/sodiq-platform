@@ -122,6 +122,38 @@ export const cardExemptionSchema = z.strictObject({
 
 export type CardExemption = z.infer<typeof cardExemptionSchema>;
 
+const clockTime = z.string().regex(/^\d{2}:\d{2}$/);
+
+/**
+ * A lesson of the student shown on the card (`04`, The card page: "the subject, the room, the
+ * soat and its times"; task 11.65): no teacher, no id, no class or group, no cancel reason.
+ */
+export const cardLessonSchema = z.strictObject({
+  subject: z.strictObject({ uz: z.string(), ru: z.string(), en: z.string() }),
+  /** The room as the day stands, a room change included; `null`: "no room". */
+  room: z.string().nullable(),
+  /** The soat of the lesson's start (task 11.41), or `null` when no soat holds it (it shows its time). */
+  soat: z.int().min(1).nullable(),
+  /** The lesson's own times in the branch's time zone (decision 2). */
+  start: clockTime,
+  end: clockTime,
+});
+
+export type CardLesson = z.infer<typeof cardLessonSchema>;
+
+/** Where the student should be at the moment of opening: a lesson, or free (exempt from the lesson under way). */
+export const cardNowSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('lesson'), lesson: cardLessonSchema }),
+  z.strictObject({ kind: z.literal('free'), exempt: z.boolean() }),
+]);
+
+export type CardNow = z.infer<typeof cardNowSchema>;
+
+/** The next lesson of the day that is not cancelled, "exempt" when an exemption covers it. */
+export const cardNextSchema = cardLessonSchema.extend({ exempt: z.boolean() });
+
+export type CardNext = z.infer<typeof cardNextSchema>;
+
 /**
  * The card page: exactly the fields `04` names, and the moment it was read. A strict schema, so
  * no other field can be sent.
@@ -137,6 +169,10 @@ export const studentCardSchema = z.strictObject({
   className: z.string().nullable(),
   hasPhoto: z.boolean(),
   exemptions: z.array(cardExemptionSchema),
+  /** Task 11.65: the lesson under way at the moment of reading, or free. */
+  now: cardNowSchema,
+  /** Task 11.65: the next lesson of the day, or `null`: "No more lessons today". */
+  next: cardNextSchema.nullable(),
   readAt: z.iso.datetime({ offset: true }),
 });
 

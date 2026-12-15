@@ -102,6 +102,12 @@ test('makes card links for ticked students, downloads them, and shows the card w
     'Student cards browser test branch',
   );
   await expect(phone.locator('[data-card="no-exemptions"]')).toBeVisible();
+  // Task 11.65: where the student should be now: the seed's lesson over the whole of today, with
+  // no room and no soat (the branch has no bell schedule), and nothing after it.
+  await expect(phone.locator('[data-card="now"]')).toHaveText(
+    `${en.studentCards.page.now}: Card mathematics, ${en.studentCards.page.noRoom}, 00:00–23:59`,
+  );
+  await expect(phone.locator('[data-card="next"]')).toHaveText(en.studentCards.page.noMoreLessons);
   await expect(phone.locator('meta[name="robots"]')).toHaveAttribute(
     'content',
     'noindex, nofollow',

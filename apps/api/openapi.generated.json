@@ -905100,6 +905100,152 @@
                         "additionalProperties": false
                       }
                     },
+                    "now": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "lesson"
+                              ]
+                            },
+                            "lesson": {
+                              "type": "object",
+                              "properties": {
+                                "subject": {
+                                  "type": "object",
+                                  "properties": {
+                                    "uz": {
+                                      "type": "string"
+                                    },
+                                    "ru": {
+                                      "type": "string"
+                                    },
+                                    "en": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "uz",
+                                    "ru",
+                                    "en"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "room": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "soat": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                "start": {
+                                  "type": "string",
+                                  "pattern": "^\\d{2}:\\d{2}$"
+                                },
+                                "end": {
+                                  "type": "string",
+                                  "pattern": "^\\d{2}:\\d{2}$"
+                                }
+                              },
+                              "required": [
+                                "subject",
+                                "room",
+                                "soat",
+                                "start",
+                                "end"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "lesson"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "free"
+                              ]
+                            },
+                            "exempt": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "exempt"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "next": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "subject": {
+                          "type": "object",
+                          "properties": {
+                            "uz": {
+                              "type": "string"
+                            },
+                            "ru": {
+                              "type": "string"
+                            },
+                            "en": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "uz",
+                            "ru",
+                            "en"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "room": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "soat": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "start": {
+                          "type": "string",
+                          "pattern": "^\\d{2}:\\d{2}$"
+                        },
+                        "end": {
+                          "type": "string",
+                          "pattern": "^\\d{2}:\\d{2}$"
+                        },
+                        "exempt": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "subject",
+                        "room",
+                        "soat",
+                        "start",
+                        "end",
+                        "exempt"
+                      ],
+                      "additionalProperties": false
+                    },
                     "readAt": {
                       "type": "string",
                       "format": "date-time",
@@ -905115,6 +905261,8 @@
                     "className",
                     "hasPhoto",
                     "exemptions",
+                    "now",
+                    "next",
                     "readAt"
                   ],
                   "additionalProperties": false

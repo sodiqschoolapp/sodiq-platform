@@ -6282,6 +6282,63 @@ try {
           .execute();
       });
     }
+    // Task 11.65: one lesson of 7 Oxford over the whole of today (00:00 to 23:59 in Tashkent),
+    // so the card says "Now:" with it whenever the browser test runs. Its first quarter is dated
+    // to hold today; the lesson has no room.
+    const today = isoDate(tashkentToday);
+    const cardsQuarter = await migrator
+      .updateTable('quarters')
+      .set({
+        start_date: startDate,
+        end_date: isoDate(new Date(tashkentToday.getTime() + 30 * dayMs)),
+      })
+      .where('academic_year_id', '=', yearId)
+      .where('number', '=', 1)
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    const cardsSubject = await cardsKit.load.classes.subject({
+      grades: [7],
+      name: 'Card mathematics',
+    });
+    const cardsSource = await cardsKit.source(
+      cardsBranch,
+      yearId,
+      [{ classId: oxford, groupId: null, subjectId: cardsSubject }],
+      startDate,
+    );
+    const cardsRow = cardsSource.lessons[0];
+    if (cardsRow === undefined) throw new Error('The cards source has its load row.');
+    await migrator.transaction().execute(async (transaction) => {
+      const block = await transaction
+        .insertInto('lesson_blocks')
+        .values({
+          branch_id: cardsBranch,
+          academic_year_id: yearId,
+          quarter_id: cardsQuarter.id,
+          lesson_date: today,
+          starts_at: new Date(`${today}T00:00:00+05:00`),
+          ends_at: new Date(`${today}T23:59:00+05:00`),
+          version_id: cardsSource.versionId,
+          pattern_block_id: cardsSource.patternBlockId,
+        })
+        .returning(['id', 'lesson_date', 'starts_at', 'ends_at'])
+        .executeTakeFirstOrThrow();
+      await transaction
+        .insertInto('lessons')
+        .values({
+          branch_id: cardsBranch,
+          block_id: block.id,
+          lesson_date: block.lesson_date,
+          starts_at: block.starts_at,
+          ends_at: block.ends_at,
+          class_id: oxford,
+          subject_id: cardsSubject,
+          teacher_id: null,
+          load_row_id: cardsRow.loadRowId,
+          pattern_entry_id: cardsRow.patternEntryId,
+        })
+        .execute();
+    });
   }
   seeded.cardsVice = { login: cardsVice.login, password: cardsVice.firstPassword };
 

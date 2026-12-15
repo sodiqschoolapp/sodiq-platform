@@ -4,16 +4,26 @@ import {
   schoolDateOf,
   type CardExemption,
   type CardExemptionEnd,
+  type CardLesson,
+  type CardNext,
+  type CardNow,
   type SchoolDate,
   type StudentCard,
 } from '@sodiq/shared';
-import { soatOfLesson } from '@sodiq/timetable-rules';
+import { addDays, soatOfLesson } from '@sodiq/timetable-rules';
 import { sql } from 'kysely';
 import { Transactions, transactionMoment, type Transaction } from '../../database/transactions.js';
 import { ApiException } from '../../http/api-exception.js';
 import { PhotoFile } from '../../http/photo-file.js';
 import { studentClassesOn } from '../classes/class-membership-rows.js';
-import { studentExemptionsOf, type StudentExemption } from '../journal/exemption-read.js';
+import {
+  exemptionMarksOf,
+  studentExemptionsOf,
+  type StudentExemption,
+} from '../journal/exemption-read.js';
+import { childUnits } from '../portal/child-units.js';
+import { isChildLesson } from '../portal/portal-timetable.service.js';
+import { TimetableViews } from '../timetable/views.service.js';
 import { bellsOn, loadBells } from '../setup/bells-state.js';
 import { PHOTO_STORE, studentPhotoKey, type PhotoStore } from './photo-store.js';
 import { StudentCardThrottle } from './student-card-throttle.service.js';
@@ -35,7 +45,16 @@ interface CardStudent {
   studentId: string;
   photoId: string | null;
   photoType: string | null;
+  /** The account that made the link: only fills the read state of a pattern day (decision 5). */
+  madeBy: string;
 }
+
+/** `HH:MM` of minutes after midnight. */
+const clockOf = (minutes: number): string =>
+  `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+
+/** Nothing kept out by the portal's filter: a kept lesson stays and is marked exempt (decision 4). */
+const NONE_KEPT_OUT: ReadonlySet<string> = new Set();
 
 /** Minutes after midnight of a moment in a time zone. */
 function minutesIn(moment: Date, timeZone: string): number {
@@ -68,6 +87,7 @@ export class StudentCardPage {
   constructor(
     private readonly transactions: Transactions,
     private readonly throttle: StudentCardThrottle,
+    private readonly views: TimetableViews,
     @Inject(PHOTO_STORE) private readonly store: PhotoStore,
   ) {}
 
@@ -109,6 +129,7 @@ export class StudentCardPage {
       .select([
         'l.id',
         'l.student_id',
+        'l.made_by',
         's.photo_id',
         's.photo_type',
         statusOfStudentOn(sql.ref('s.id'), today).as('status'),
@@ -126,6 +147,7 @@ export class StudentCardPage {
       studentId: row.student_id,
       photoId: row.photo_id,
       photoType: row.photo_type,
+      madeBy: row.made_by,
     };
   }
 
@@ -187,9 +209,72 @@ export class StudentCardPage {
         className: current === null ? null : classLabel(current.grade, current.name),
         hasPhoto: student.photoId !== null,
         exemptions: await this.exemptionsOf(transaction, student, today, timeZone),
+        ...(await this.whereNow(transaction, student, today)),
         readAt: moment.toISOString(),
       };
     });
+  }
+
+  /**
+   * Where the student should be at the moment of reading (`04`, The card page;
+   * `edge/students-classes-groups`, a card scanned during a break; task 11.65): the student's
+   * lessons of today as the timetable view shows them, substitutions, room changes and cancels
+   * included, read by the one view builder at the transaction's moment in the branch's time
+   * zone. A lesson holds its minutes `[start, end)` (decision 3); a cancelled one is skipped
+   * (decision 6); "exempt" is the journal's own reading (`exemptionMarksOf`, `lesson_student_exemption` as 0124 left it; decision 7), a
+   * kept block included (decision 4). No teacher is answered.
+   */
+  private async whereNow(
+    transaction: Transaction,
+    student: CardStudent,
+    today: SchoolDate,
+  ): Promise<{ now: CardNow; next: CardNext | null }> {
+    const units = await childUnits(transaction, student.studentId, {
+      branchId: student.branchId,
+      from: today,
+      until: addDays(today, 1),
+    });
+    const ownClass = units.classOn(today);
+    const groups = units.groupsOn(today);
+    const view = await this.views.childDayIn(transaction, student.madeBy, student.branchId, {
+      date: today,
+      classId: ownClass,
+      lesson: (lesson) =>
+        lesson.date === today &&
+        lesson.cancelCause === null &&
+        isChildLesson(lesson, ownClass, groups, NONE_KEPT_OUT),
+    });
+    const lessons = [...view.lessons].sort((a, b) => a.start - b.start);
+    const marks = await exemptionMarksOf(
+      transaction,
+      lessons.map((one) => one.id),
+      [student.studentId],
+    );
+    const exempt = (id: string) => marks.get(id)?.has(student.studentId) === true;
+    const shown = (lesson: (typeof lessons)[number]): CardLesson => ({
+      subject: {
+        uz: lesson.subject.names.uz,
+        ru: lesson.subject.names.ru,
+        en: lesson.subject.names.en,
+      },
+      room: lesson.room?.name ?? null,
+      soat: lesson.lessonNumber,
+      start: clockOf(lesson.start),
+      end: clockOf(lesson.end),
+    });
+    // The view's own minutes of the moment: the same moment and zone as its `today`.
+    const minute = view.nowMinutes;
+    const under = lessons.find((one) => one.start <= minute && minute < one.end);
+    const coming = lessons.find((one) => one.start > minute);
+    return {
+      now:
+        under === undefined
+          ? { kind: 'free', exempt: false }
+          : exempt(under.id)
+            ? { kind: 'free', exempt: true }
+            : { kind: 'lesson', lesson: shown(under) },
+      next: coming === undefined ? null : { ...shown(coming), exempt: exempt(coming.id) },
+    };
   }
 
   /**

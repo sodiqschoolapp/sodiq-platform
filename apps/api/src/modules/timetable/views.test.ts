@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   BRANCH_HEADER,
   REQUEST_KEY_HEADER,
+  studentCardSchema,
   timetableViewSchema,
   viewChoicesSchema,
 } from '@sodiq/shared';
@@ -17,6 +18,8 @@ import { Transactions, type Transaction } from '../../database/transactions.js';
 import { standingExamOver } from '../../testing/exams-kit.js';
 import { heldEntry } from '../../testing/held-entry.js';
 import { LoadKit } from '../../testing/load-kit.js';
+import { MembersKit } from '../../testing/members-kit.js';
+import { newCardKey } from '../people/student-cards.js';
 import { publishedScene, publishOf, type PublishedScene } from '../../testing/published-scene.js';
 import { subjectsTaughtOn } from './views.service.js';
 import { errorCode } from '../../testing/sign-in-kit.js';
@@ -959,6 +962,69 @@ describe('the timetable views', () => {
       expect(read.days[0]?.fromPattern).toBe(true);
       expect(read.lessons).toHaveLength(1);
       expect(read.lessons[0]).toMatchObject({ start: 480, lessonNumber: 1, changed: false });
+    });
+
+    it('answers the student card of such a day from the pattern (task 11.65, decision 5)', async () => {
+      const scene = await publishedScene(t, load);
+      await t.app.get(Transactions).run([scene.branch], async (transaction: Transaction) => {
+        const blocks = await transaction
+          .selectFrom('lesson_blocks')
+          .select('id')
+          .where('version_id', '=', scene.version)
+          .execute();
+        const ids = blocks.map((one) => one.id);
+        await transaction.deleteFrom('lessons').where('block_id', 'in', ids).execute();
+        await transaction.deleteFrom('lesson_blocks').where('id', 'in', ids).execute();
+        await heldEntry(transaction, scene.branch);
+      });
+      // A student of the class with a card link; the account that made it is the pattern's reader.
+      const account = await load.classes.account();
+      const members = new MembersKit(t.database.migrator, account);
+      const student = await members.student(scene.branch, {
+        grade: scene.grade,
+        startsOn: '2026-09-01',
+      });
+      await members.member({
+        branch: scene.branch,
+        classId: scene.classId,
+        studentId: student,
+        from: '2026-09-01',
+      });
+      const key = newCardKey();
+      await t.database.migrator
+        .insertInto('student_card_links')
+        .values({
+          branch_id: scene.branch,
+          student_id: student,
+          card_key: key,
+          made_at: new Date(START),
+          made_by: account,
+        })
+        .execute();
+      const roomName = await t.database.migrator
+        .selectFrom('rooms')
+        .select('name')
+        .where('id', '=', scene.room)
+        .executeTakeFirstOrThrow();
+      const cardAt = async (moment: string) => {
+        t.clock.set(moment);
+        const response = await request(t.kit.server).get(`/api/student-cards/${key}`);
+        expect(response.status, JSON.stringify(response.body)).toBe(200);
+        return studentCardSchema.parse(response.body);
+      };
+      try {
+        // Monday 12 October in Tashkent: maths of the class from its pattern, 08:00 to 08:45.
+        const during = await cardAt('2026-10-12T08:10:00+05:00');
+        expect(during.now).toMatchObject({
+          kind: 'lesson',
+          lesson: { room: roomName.name, soat: 1, start: '08:00', end: '08:45' },
+        });
+        const early = await cardAt('2026-10-12T07:30:00+05:00');
+        expect(early.now).toEqual({ kind: 'free', exempt: false });
+        expect(early.next).toMatchObject({ start: '08:00', end: '08:45', exempt: false });
+      } finally {
+        t.clock.set(START);
+      }
     });
   });
 

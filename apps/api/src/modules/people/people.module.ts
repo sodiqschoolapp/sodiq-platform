@@ -4,6 +4,7 @@ import type { AppConfig } from '../../config/config.js';
 import { AccessModule } from '../access/access.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
+import { TimetableModule } from '../timetable/timetable.module.js';
 import { AccountAccessController } from './account-access.controller.js';
 import { AccountAccess } from './account-access.service.js';
 import { ResetEntries } from './reset-entries.service.js';
@@ -79,7 +80,8 @@ import { UidGivingModule } from './uid-giving.module.js';
  * export and photos (task 2.4b-2), their close relatives (task 2.5a), the personal data report (task 2.6b), Ctrl+K over students and staff (task 3.2d), class and group transfers and the History tab (task 3.3a), the move to another branch (task 3.3c), the merge of two student records (task 3.3d).
  */
 @Module({
-  imports: [AccessModule, AuthModule, NotificationsModule, UidGivingModule],
+  // Task 11.65: the card reads the student's day through the timetable view builder.
+  imports: [AccessModule, AuthModule, NotificationsModule, UidGivingModule, TimetableModule],
   controllers: [
     StaffController,
     StaffAccountsController,
