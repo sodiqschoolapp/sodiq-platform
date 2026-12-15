@@ -1020,6 +1020,21 @@ describe('the student card page', () => {
       expect(body.next).toBeNull();
     });
 
+    it("never shows another branch's lesson at the same moment", async () => {
+      const { key } = await alone();
+      // A class of South with the same name and grade, its lesson under way at the moment read.
+      const southClass = await cells.lessons.load.classes.schoolClass(south, southYear, {
+        grade: 7,
+        name: `Now ${String(classCount)}`,
+      });
+      const lesson = await cells.lesson(south, southYear, southClass, nextLessonDay());
+      await moveToToday(lesson, '09:50', '10:35');
+      at('10:00');
+      const body = await card(key);
+      expect(body.now).toEqual({ kind: 'free', exempt: false });
+      expect(body.next).toBeNull();
+    });
+
     it('still answers the card on a date outside every academic year', async () => {
       const { key } = await alone();
       clock.set('2027-07-15T10:00:00+05:00');
