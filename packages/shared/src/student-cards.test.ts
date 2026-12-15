@@ -60,8 +60,10 @@ describe('the student card answer', () => {
   });
 
   it('refuses a card without now or next', () => {
-    const { now: _now, ...noNow } = CARD;
-    const { next: _next, ...noNext } = CARD;
+    const without = (key: string) =>
+      Object.fromEntries(Object.entries(CARD).filter(([name]) => name !== key));
+    const noNow = without('now');
+    const noNext = without('next');
     expect(studentCardSchema.safeParse(noNow).success).toBe(false);
     expect(studentCardSchema.safeParse(noNext).success).toBe(false);
   });
