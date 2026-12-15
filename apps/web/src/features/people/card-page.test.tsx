@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
+import { uz } from '@/i18n/locales/uz';
 import { fakeApi, json, refusal, renderApp } from '@/testing/render-app';
 
 const KEY = 'Ab3dEf6hIj9kLm2nOp5qRs';
@@ -183,6 +184,23 @@ describe('the student card page', () => {
       await screen.findByRole('heading', { name: 'Malika Rahimova' });
       expect(field('now')).toBe(page.freeNow);
       expect(field('next')).toBe(page.noMoreLessons);
+    });
+
+    it('switches to Uzbek in place, with the soat and room in Uzbek', async () => {
+      fakeApi({ [ROUTE]: () => json(CARD) });
+      renderApp(PATH);
+      await screen.findByRole('heading', { name: 'Malika Rahimova' });
+      fireEvent.change(screen.getByLabelText(en.language.label), { target: { value: 'uz' } });
+      const page = uz.studentCards.page;
+      await waitFor(() => {
+        expect(field('now')).toBe(
+          `${page.now}: Matematika, ${page.room.replace('{{room}}', '204')}, ${page.lessonSoat
+            .replace('{{soat}}', '3')
+            .replace('{{start}}', '10:00')
+            .replace('{{end}}', '10:45')}`,
+        );
+      });
+      expect(field('next')).toBe(`${page.next}: Ona tili, ${page.noRoom}, 11:00–11:45`);
     });
 
     it('speaks Russian', async () => {

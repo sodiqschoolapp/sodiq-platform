@@ -11,7 +11,6 @@ import { CellsKit } from '../../testing/cells-kit.js';
 import { createTestApp } from '../../testing/create-test-app.js';
 import { FixedClock } from '../../testing/fixed-clock.js';
 import { pngOf } from '../../testing/photos-kit.js';
-import { substitutedIn } from '../../testing/substitutions-kit.js';
 import { errorCode } from '../../testing/sign-in-kit.js';
 import { createTestDatabase, type TestDatabase } from '../../testing/test-database.js';
 import { MemoryPhotoStore, studentPhotoKey } from './photo-store.js';
@@ -232,7 +231,7 @@ describe('the student card page', () => {
     classId: string,
     start: string,
     finish: string,
-    options: { keepTeacher?: boolean } = {},
+    options: { keepTeacher?: boolean; date?: string } = {},
   ): Promise<string> {
     // Made on a day of its own, then moved to today: the kit's own time would meet the others.
     const lesson = await cells.lesson(north, northYear, classId, nextLessonDay());
@@ -252,8 +251,9 @@ describe('the student card page', () => {
     lesson: string,
     start: string,
     finish: string,
-    options: { keepTeacher?: boolean } = {},
+    options: { keepTeacher?: boolean; date?: string } = {},
   ) {
+    const date = options.date ?? TODAY;
     // The kit gives every lesson one fixture teacher: lessons of other classes at one time would
     // meet on that teacher (the card shows no teacher), unless the test needs one.
     if (options.keepTeacher !== true) {
@@ -263,8 +263,8 @@ describe('the student card page', () => {
         .where('id', '=', lesson)
         .execute();
     }
-    const startsAt = new Date(`${TODAY}T${start}:00+05:00`);
-    const endsAt = new Date(`${TODAY}T${finish}:00+05:00`);
+    const startsAt = new Date(`${date}T${start}:00+05:00`);
+    const endsAt = new Date(`${date}T${finish}:00+05:00`);
     const row = await database.migrator
       .selectFrom('lessons')
       .select('block_id')
@@ -272,12 +272,12 @@ describe('the student card page', () => {
       .executeTakeFirstOrThrow();
     await database.migrator
       .updateTable('lesson_blocks')
-      .set({ lesson_date: TODAY, starts_at: startsAt, ends_at: endsAt })
+      .set({ lesson_date: date, starts_at: startsAt, ends_at: endsAt })
       .where('id', '=', row.block_id)
       .execute();
     await database.migrator
       .updateTable('lessons')
-      .set({ lesson_date: TODAY, starts_at: startsAt, ends_at: endsAt })
+      .set({ lesson_date: date, starts_at: startsAt, ends_at: endsAt })
       .where('id', '=', lesson)
       .execute();
   }
@@ -858,12 +858,66 @@ describe('the student card page', () => {
       const { classId, key } = await alone();
       // Out of the times of every other lesson of the file, so its teacher meets none.
       const lesson = await lessonAt(classId, '14:00', '14:45', { keepTeacher: true });
-      // The teacher of its load row teaches it, and a substitution takes it.
-      await sql`
-        update lessons l set teacher_id = r.teacher_id
-        from teaching_load_rows r where r.id = l.load_row_id and l.id = ${lesson}::uuid
-      `.execute(database.migrator);
-      expect(await substitutedIn(database.migrator, north, TODAY, 100)).toBeGreaterThan(0);
+      // The teacher of its load row teaches it; a substitution gives it to another teacher, as
+      // the substitution route writes one (0101, 0103), and the room changes for the day.
+      const own = await database.migrator
+        .selectFrom('lessons')
+        .innerJoin('teaching_load_rows as r', 'r.id', 'lessons.load_row_id')
+        .select(['r.teacher_id', 'lessons.class_id', 'lessons.group_id', 'lessons.subject_id'])
+        .select(['lessons.load_row_id', 'lessons.pattern_entry_id', 'lessons.starts_at'])
+        .select(['lessons.ends_at'])
+        .where('lessons.id', '=', lesson)
+        .executeTakeFirstOrThrow();
+      const substitute = await cells.lessons.load.teacher(north, {
+        languages: ['uz', 'ru'],
+        subjects: [{ subject: cells.subject, grades: [7] }],
+      });
+      await database.migrator.transaction().execute(async (transaction) => {
+        const record = await transaction
+          .insertInto('substitutions')
+          .values({
+            branch_id: north,
+            source: 'lesson',
+            replaced_id: own.teacher_id,
+            substitute_id: substitute.staffId,
+            relaxed: false,
+            reason: 'The teacher was ill',
+            made_at: new Date(NOW),
+            made_by: account,
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        await transaction
+          .insertInto('substitution_lessons')
+          .values({
+            substitution_id: record.id,
+            branch_id: north,
+            lesson_id: lesson,
+            lesson_date: TODAY,
+            relaxed: false,
+            class_id: own.class_id,
+            group_id: own.group_id,
+            subject_id: own.subject_id,
+            load_row_id: own.load_row_id,
+            pattern_entry_id: own.pattern_entry_id,
+            pattern_date: TODAY,
+            starts_at: own.starts_at,
+            ends_at: own.ends_at,
+          })
+          .execute();
+        await transaction
+          .updateTable('lessons')
+          .set({ teacher_id: substitute.staffId })
+          .where('id', '=', lesson)
+          .execute();
+      });
+      const live = await database.migrator
+        .selectFrom('substitution_lessons')
+        .select('id')
+        .where('lesson_id', '=', lesson)
+        .where('ended_at', 'is', null)
+        .execute();
+      expect(live).toHaveLength(1);
       const room = await cells.lessons.room(north);
       await database.migrator
         .updateTable('lessons')
@@ -884,13 +938,150 @@ describe('the student card page', () => {
         kind: 'lesson',
         lesson: lessonOf('14:00', '14:45', null, roomName.name),
       });
-      const teacher = await database.migrator
-        .selectFrom('lessons')
-        .innerJoin('staff', 'staff.id', 'lessons.teacher_id')
-        .select(['staff.first_name', 'staff.last_name'])
-        .where('lessons.id', '=', lesson)
+      // Neither the substitute nor the teacher replaced is named.
+      const people = await database.migrator
+        .selectFrom('staff')
+        .select(['first_name', 'last_name'])
+        .where('id', 'in', [substitute.staffId, own.teacher_id])
+        .execute();
+      expect(people).toHaveLength(2);
+      for (const person of people) {
+        expect(JSON.stringify(response.body)).not.toContain(person.last_name);
+      }
+    });
+
+    it('says free and nothing next on a calendar day off of the branch, whose lessons the timetable cancelled', async () => {
+      const { classId, key } = await alone();
+      // Friday 16 October: a working weekday made a day off; the lessons written for it are
+      // cancelled with the day off's own cause, as the expansion writes them.
+      await database.migrator
+        .insertInto('calendar_entries')
+        .values({
+          branch_id: north,
+          kind: 'day_off',
+          name: 'School holiday',
+          first_date: TOMORROW,
+          last_date: TOMORROW,
+        })
+        .execute();
+      const first = await lessonAt(classId, '09:50', '10:35', { date: TOMORROW });
+      const second = await lessonAt(classId, '10:45', '11:30', { date: TOMORROW });
+      await database.migrator
+        .updateTable('lessons')
+        .set({ cancel_cause: 'day_off' })
+        .where('id', 'in', [first, second])
+        .execute();
+      clock.set(`${TOMORROW}T10:00:00+05:00`);
+      const body = await card(key);
+      expect(body.now).toEqual({ kind: 'free', exempt: false });
+      expect(body.next).toBeNull();
+    });
+
+    it('says free on a day off of grade 7 while a grade 8 class has its lessons', async () => {
+      const { classId, key } = await alone();
+      const date = '2026-10-13';
+      const grade8 = await cells.lessons.load.classes.schoolClass(north, northYear, {
+        grade: 8,
+        name: `Now ${String(classCount)} eight`,
+      });
+      await database.migrator
+        .insertInto('calendar_entries')
+        .values({
+          branch_id: north,
+          kind: 'day_off',
+          name: 'Grade 7 trip day',
+          first_date: date,
+          last_date: date,
+          grade_from: 7,
+          grade_to: 7,
+        })
+        .execute();
+      const off = await lessonAt(classId, '09:50', '10:35', { date });
+      await database.migrator
+        .updateTable('lessons')
+        .set({ cancel_cause: 'day_off' })
+        .where('id', '=', off)
+        .execute();
+      // The other grade's lesson at the same time is held, and never the student's.
+      await lessonAt(grade8, '09:50', '10:35', { date });
+      clock.set(`${date}T10:00:00+05:00`);
+      const body = await card(key);
+      expect(body.now).toEqual({ kind: 'free', exempt: false });
+      expect(body.next).toBeNull();
+    });
+
+    it("shows the own group's lesson when another group of the class has one at the same time", async () => {
+      const { classId, student, key } = await alone();
+      const own = await cells.lessons.load.classes.group(north, northYear, cells.subject, [
+        classId,
+      ]);
+      const other = await cells.lessons.load.classes.group(north, northYear, cells.subject, [
+        classId,
+      ]);
+      await cells.lessons.inGroup(north, own, cells.subject, student);
+      // A split class: both groups' lessons in one block at one time, as the timetable places them.
+      const source = await cells.lessons.source(north, northYear, [
+        { classId: null, groupId: own, subjectId: cells.subject },
+        { classId: null, groupId: other, subjectId: cells.subject },
+      ]);
+      const quarter = await database.migrator
+        .selectFrom('quarters')
+        .select('id')
+        .where('academic_year_id', '=', northYear)
+        .where('number', '=', 1)
         .executeTakeFirstOrThrow();
-      expect(JSON.stringify(response.body)).not.toContain(teacher.last_name);
+      await database.migrator.transaction().execute(async (transaction) => {
+        const block = await transaction
+          .insertInto('lesson_blocks')
+          .values({
+            branch_id: north,
+            academic_year_id: northYear,
+            quarter_id: quarter.id,
+            lesson_date: TODAY,
+            starts_at: new Date(`${TODAY}T09:50:00+05:00`),
+            ends_at: new Date(`${TODAY}T10:35:00+05:00`),
+            version_id: source.versionId,
+            pattern_block_id: source.patternBlockId,
+          })
+          .returning(['id', 'lesson_date', 'starts_at', 'ends_at'])
+          .executeTakeFirstOrThrow();
+        for (const [index, groupId] of [own, other].entries()) {
+          const made = source.lessons[index];
+          if (made === undefined) throw new Error('The source has a row for each group.');
+          await transaction
+            .insertInto('lessons')
+            .values({
+              branch_id: north,
+              block_id: block.id,
+              lesson_date: block.lesson_date,
+              starts_at: block.starts_at,
+              ends_at: block.ends_at,
+              class_id: null,
+              group_id: groupId,
+              subject_id: cells.subject,
+              teacher_id: null,
+              load_row_id: made.loadRowId,
+              pattern_entry_id: made.patternEntryId,
+            })
+            .execute();
+        }
+      });
+      const room = await cells.lessons.room(north);
+      const roomName = await database.migrator
+        .selectFrom('rooms')
+        .select('name')
+        .where('id', '=', room)
+        .executeTakeFirstOrThrow();
+      // Only the other group's lesson has a room: a mix-up would show it.
+      await database.migrator
+        .updateTable('lessons')
+        .set({ room_id: room })
+        .where('group_id', '=', other)
+        .execute();
+      at('10:00');
+      const body = await card(key);
+      expect(body.now).toEqual({ kind: 'lesson', lesson: lessonOf('09:50', '10:35', 3, null) });
+      expect(JSON.stringify(body)).not.toContain(roomName.name);
     });
 
     it('answers no room for a lesson that has none', async () => {

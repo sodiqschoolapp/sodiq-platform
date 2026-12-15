@@ -6306,6 +6306,8 @@ try {
       [{ classId: oxford, groupId: null, subjectId: cardsSubject }],
       startDate,
     );
+    const cardsRow = cardsSource.lessons[0];
+    if (cardsRow === undefined) throw new Error('The cards source has its load row.');
     await migrator.transaction().execute(async (transaction) => {
       const block = await transaction
         .insertInto('lesson_blocks')
@@ -6332,8 +6334,8 @@ try {
           class_id: oxford,
           subject_id: cardsSubject,
           teacher_id: null,
-          load_row_id: cardsSource.lessons[0]?.loadRowId ?? '',
-          pattern_entry_id: cardsSource.lessons[0]?.patternEntryId ?? '',
+          load_row_id: cardsRow.loadRowId,
+          pattern_entry_id: cardsRow.patternEntryId,
         })
         .execute();
     });
