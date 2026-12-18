@@ -1,4 +1,4 @@
-import type { Exemption, ExemptionPreview } from '@sodiq/shared';
+import type { Exemption, ExemptionPreview, Subject } from '@sodiq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
@@ -89,13 +89,44 @@ const CLASS = {
 
 const CLASS_TWO = { ...CLASS, id: uid(32), name: 'Kent' };
 
+const subject = (n: number, fields: Partial<Subject> = {}): Subject => ({
+  codesOn: false,
+  departmentSince: null,
+  departmentMove: null,
+  id: uid(200 + n),
+  names: { uz: 'Matematika', ru: 'Математика', en: 'Mathematics' },
+  departmentId: uid(9),
+  grades: [7, 8],
+  colour: 'blue',
+  journalType: 'graded',
+  ratingExam: false,
+  groupSubject: false,
+  languageRule: true,
+  demanding: false,
+  archivedAt: null,
+  quarterWeightsMissing: 0,
+  quarterCount: 4,
+  ...fields,
+});
+
+const MATHS = subject(1);
+/** Archived: the subjects list answers it, marked (`GET /api/setup/subjects`). */
+const DRAWING = subject(2, {
+  names: { uz: 'Chizmachilik', ru: 'Черчение', en: 'Technical drawing' },
+  archivedAt: '2026-11-17T06:00:00.000Z',
+});
+const SUBJECTS = {
+  'GET /api/setup/subjects': () =>
+    json({ subjects: [MATHS, DRAWING], mayMoveDepartment: false, maySwitchCodes: false }),
+};
+
 /**
  * The list with "All" chosen in its state filter: it opens on the exemptions in
  * force or coming (owner, 28 November 2026), and these tests read an ended one.
  */
 const EVERY_STATE = `/journal/exemptions?f=${encodeURIComponent(JSON.stringify({ state: '*' }))}`;
 
-function open(
+function openShell(
   role: 'academic_vice_principal' | 'principal',
   more: Parameters<typeof fakeApi>[0] = {},
   path = EVERY_STATE,
@@ -146,9 +177,11 @@ function open(
     'POST /api/exemptions': () => json({ batchId: uid(2), exemptions: [EXEMPTION] }),
     ...more,
   });
-  renderApp(path, 'en');
-  return calls;
+  const shell = renderApp(path, 'en');
+  return { calls, shell };
 }
+
+const open = (...args: Parameters<typeof openShell>) => openShell(...args).calls;
 
 const posts = (calls: ReturnType<typeof fakeApi>, route: string) =>
   calls.filter((call) => call.route === route);
@@ -354,6 +387,60 @@ describe('the Exemptions page', () => {
     });
     expect(posts(calls, 'POST /api/exemptions/preview')[0]?.body).toMatchObject({
       studentIds: [uid(11)],
+    });
+  });
+
+  // Bug found on production, 17 December 2026: an archived subject was offered, and Check answered
+  // "not found". `05`, Subject: "Inactive subjects do not appear in pickers".
+  it('offers only active subjects', async () => {
+    open('academic_vice_principal', SUBJECTS);
+    fireEvent.click(await screen.findByRole('button', { name: en.journal.exemptions.new }));
+    const dialog = await screen.findByRole('form', { name: en.journal.exemptions.new });
+    fireEvent.change(within(dialog).getByRole('combobox', { name: en.journal.exemptions.scope }), {
+      target: { value: 'chosen' },
+    });
+    const field = await within(dialog).findByRole('group', {
+      name: en.journal.exemptions.subjects,
+    });
+    const offered = within(field)
+      .getAllByRole('checkbox')
+      .map((one) => (one as HTMLInputElement).value);
+    expect(offered).toEqual([MATHS.id]);
+  });
+
+  // `.claude/rules/web.md`: a field follows its options, so a tick it does not show is not sent
+  // (a set's page hands the subject of the set, which may be archived).
+  it('does not send an archived subject handed by the address', async () => {
+    const { calls, shell } = openShell('academic_vice_principal', SUBJECTS);
+    // The set's page links here with the session already read, as the app does.
+    await screen.findByRole('button', { name: en.journal.exemptions.new });
+    await shell.router.navigate({ to: '/' });
+    await shell.router.navigate({
+      to: '/journal/exemptions',
+      search: { create: 'true', students: uid(10), subject: DRAWING.id },
+    });
+    const dialog = await screen.findByRole('form', { name: en.journal.exemptions.new });
+    const field = await within(dialog).findByRole('group', {
+      name: en.journal.exemptions.subjects,
+    });
+    fireEvent.change(within(dialog).getByLabelText(en.journal.exemptions.startDate), {
+      target: { value: '2026-10-12' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(en.journal.exemptions.detail), {
+      target: { value: 'A certificate from the clinic' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.exemptions.check }));
+    expect(await within(field).findByText(en.form.chooseOne)).toBeDefined();
+    expect(posts(calls, 'POST /api/exemptions/preview')).toHaveLength(0);
+    fireEvent.click(within(field).getByRole('checkbox', { name: 'Mathematics' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.exemptions.check }));
+    await waitFor(() => {
+      expect(posts(calls, 'POST /api/exemptions/preview')).toHaveLength(1);
+    });
+    expect(posts(calls, 'POST /api/exemptions/preview')[0]?.body).toMatchObject({
+      studentIds: [uid(10)],
+      kind: 'full',
+      subjectIds: [MATHS.id],
     });
   });
 
