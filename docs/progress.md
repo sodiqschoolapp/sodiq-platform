@@ -2,6 +2,16 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 18 December 2026: exemptions and archived subjects (bug found on production, 17 December)
+
+- Fixed: the new-exemption form offered archived subjects (`GET /api/setup/subjects` answers them, marked), and the server answered one 404 `not_found` ("deleted or wrong address"). The form now offers active subjects only and sends only the ticks it shows (an archived `?subject=` from a set's page is left out); `05`, Subject: "Inactive subjects do not appear in pickers".
+- Server: `refuseForeign` of `exemptions.service.ts` answers an unknown subject 404 first, then an archived one 409 `exemption_subject_archived` (new code, texts in three languages), on preview, create, edit preview and edit.
+- Kept on purpose: the list's subject filter (built from the stored exemptions, so old rows stay findable) and `ChangeDialog`'s name lookup show archived subjects. Not a build-plan task: nothing to tick. Pull request #485.
+
+The next sessions must know:
+
+- Subjects are school-wide (0020): a picker of subjects filters `archivedAt === null` itself; the subjects list answers archived ones too.
+
 ## 15 December 2026: the student card shows where the student should be now (task 11.65)
 
 - Built: the public card answer gains `now` (a lesson, or free with `exempt`) and `next` (a lesson with `exempt`, or none), read through the timetable view builder (`TimetableViews.childDayIn`, span `day`) at the transaction's moment in the branch's time zone; the portal's `childUnits` and `isChildLesson` pick the class's and the student's groups' lessons; cancelled lessons are skipped; "exempt" is the journal's `exemptionMarksOf`, kept blocks included. No teacher in the answer.
