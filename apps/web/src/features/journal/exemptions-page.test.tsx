@@ -111,13 +111,13 @@ const subject = (n: number, fields: Partial<Subject> = {}): Subject => ({
 
 const MATHS = subject(1);
 /** Archived: the subjects list answers it, marked (`GET /api/setup/subjects`). */
-const DRAWING = subject(2, {
-  names: { uz: 'Chizmachilik', ru: 'Черчение', en: 'Technical drawing' },
-  archivedAt: '2026-11-17T06:00:00.000Z',
+const ARCHIVED = subject(2, {
+  names: { uz: 'Ornitologiya', ru: 'Орнитология', en: 'Ornithology' },
+  archivedAt: '2026-10-01T06:00:00.000Z',
 });
 const SUBJECTS = {
   'GET /api/setup/subjects': () =>
-    json({ subjects: [MATHS, DRAWING], mayMoveDepartment: false, maySwitchCodes: false }),
+    json({ subjects: [MATHS, ARCHIVED], mayMoveDepartment: false, maySwitchCodes: false }),
 };
 
 /**
@@ -417,7 +417,7 @@ describe('the Exemptions page', () => {
     await shell.router.navigate({ to: '/' });
     await shell.router.navigate({
       to: '/journal/exemptions',
-      search: { create: 'true', students: uid(10), subject: DRAWING.id },
+      search: { create: 'true', students: uid(10), subject: ARCHIVED.id },
     });
     const dialog = await screen.findByRole('form', { name: en.journal.exemptions.new });
     const field = await within(dialog).findByRole('group', {
