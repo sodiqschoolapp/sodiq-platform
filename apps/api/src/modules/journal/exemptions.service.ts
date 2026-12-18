@@ -562,13 +562,19 @@ export class Exemptions {
     if (students.length !== new Set(studentIds.map((id) => id.toLowerCase())).size)
       throw notFound();
     if (subjectIds !== null) {
+      // Subjects are of the whole school (0020). An unknown id is 404 first; an archived subject
+      // exists and is refused with a code of its own whose text is true (`05`, Subject: "Inactive
+      // subjects do not appear in pickers"; bug found on production, 17 December 2026: the
+      // archived one was answered `not_found`, "deleted or wrong address").
       const subjects = await transaction
         .selectFrom('subjects')
-        .select('id')
+        .select(['id', 'archived_at'])
         .where('id', 'in', [...subjectIds])
-        .where('archived_at', 'is', null)
         .execute();
       if (subjects.length !== subjectIds.length) throw notFound();
+      if (subjects.some((one) => one.archived_at !== null)) {
+        throw new ApiException('exemption_subject_archived', 409);
+      }
     }
   }
 

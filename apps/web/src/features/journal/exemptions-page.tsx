@@ -800,6 +800,12 @@ function ExemptionFormDialog({
   const language = i18n.language;
   const classes = useQuery(classesQuery(branchId));
   const subjects = useQuery(subjectsQuery(branchId));
+  // `05`, Subject: "Inactive subjects do not appear in pickers". The list answers archived ones
+  // too, marked, and the server refuses them (bug found on production, 17 December 2026).
+  const activeSubjects = useMemo(
+    () => subjects.data?.subjects.filter((one) => one.archivedAt === null),
+    [subjects.data],
+  );
   const [preview, setPreview] = useState<ExemptionPreview | null>(null);
   const [key] = useState(() => crypto.randomUUID());
   const { choices, choose, list, missing } = useChoices();
@@ -810,7 +816,14 @@ function ExemptionFormDialog({
       return {
         studentIds: initialStudent !== null ? [initialStudent] : listValues(typed.studentIds),
         kind: typed.kind,
-        subjectIds: typed.scope === 'all' ? null : listValues(typed.subjectIds),
+        // Only the ticks the field shows are sent: a subject handed by a set's page or archived
+        // while the form was open is left out (`.claude/rules/web.md`, a field follows its options).
+        subjectIds:
+          typed.scope === 'all'
+            ? null
+            : listValues(typed.subjectIds).filter(
+                (id) => activeSubjects === undefined || activeSubjects.some((one) => one.id === id),
+              ),
         startDate: typed.startDate,
         endDate: typed.kind === 'full' ? null : slots ? typed.startDate : typed.endDate,
         slots: slots ? { start: typed.slotStart, end: typed.slotEnd } : null,
@@ -819,7 +832,7 @@ function ExemptionFormDialog({
         choices: [],
       } satisfies Record<string, unknown>;
     },
-    [initialStudent],
+    [initialStudent, activeSubjects],
   );
   const lastSent = useRef<ExemptionCreate | null>(null);
   const form = useRecordForm<FormField, ExemptionCreate>({
@@ -988,12 +1001,12 @@ function ExemptionFormDialog({
                     void subjects.refetch();
                   }}
                 />
-              ) : subjects.data === undefined ? (
+              ) : activeSubjects === undefined ? (
                 <LoadingOutline />
               ) : (
                 <CheckboxGroupField
                   label={t('journal.exemptions.subjects')}
-                  options={subjects.data.subjects.map((one) => ({
+                  options={activeSubjects.map((one) => ({
                     value: one.id,
                     label: nameOf(one.names, language),
                   }))}

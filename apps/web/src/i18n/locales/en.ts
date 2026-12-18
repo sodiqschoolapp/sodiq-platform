@@ -453,6 +453,7 @@ export const en = {
     group_subject_grade:
       'The subject is not taught in a grade of these classes. Choose another subject, or add the grade to the subject.',
     group_subject_archived: 'The subject is archived. Choose an active subject.',
+    exemption_subject_archived: 'The subject is archived. Choose an active subject.',
     group_language:
       'These classes share a language, and the group takes it. Leave the language as it is.',
     group_language_needed: 'These classes differ in language. Choose the language of the group.',

@@ -859,6 +859,140 @@ describe('exemptions', () => {
       expect(rows).toEqual([]);
     });
 
+    // Bug found on production, 17 December 2026: an archived subject was answered 404 `not_found`
+    // ("deleted or wrong address"). `05`, Subject: "Inactive subjects do not appear in pickers";
+    // it is refused with a code of its own whose text is true. Subjects are school-wide (0020).
+    describe('an archived subject', () => {
+      const archived = async () => {
+        const id = await load.classes.subject({ grades: [5, 6, 7, 8, 9, 10, 11] });
+        await t.database.migrator
+          .updateTable('subjects')
+          .set({ archived_at: new Date('2026-10-01T06:00:00Z') })
+          .where('id', '=', id)
+          .execute();
+        return id;
+      };
+
+      it('is refused on preview and create with exemption_subject_archived, writing nothing', async () => {
+        const s = await scene();
+        const gone = await archived();
+        await as(s.branch, s.vice, [], async ({ post }) => {
+          const before = await t.auditCount();
+          const sent = body({ studentIds: [s.ahmedov], subjectIds: [gone] });
+          expect(codeOf(await post('/api/exemptions/preview', sent))).toBe(
+            'exemption_subject_archived',
+          );
+          const refused = await post('/api/exemptions', sent);
+          expect(refused.status).toBe(409);
+          expect(codeOf(refused)).toBe('exemption_subject_archived');
+          // With an active subject beside it, the archived one is still refused.
+          expect(
+            codeOf(
+              await post(
+                '/api/exemptions',
+                body({ studentIds: [s.ahmedov], subjectIds: [s.subject, gone] }),
+              ),
+            ),
+          ).toBe('exemption_subject_archived');
+          expect(await t.auditCount()).toBe(before);
+          // The same body with the active subject alone passes every check before it.
+          expect(
+            (
+              await post(
+                '/api/exemptions/preview',
+                body({ studentIds: [s.ahmedov], subjectIds: [s.subject] }),
+              )
+            ).status,
+          ).toBe(200);
+        });
+        const rows = await t.database.migrator
+          .selectFrom('exemptions')
+          .select('id')
+          .where('student_id', '=', s.ahmedov)
+          .execute();
+        expect(rows).toEqual([]);
+      });
+
+      it('is refused on the edit and its preview, the exemption unchanged', async () => {
+        const s = await scene();
+        const gone = await archived();
+        const id = await as(s.branch, s.vice, [], async ({ post }) => {
+          const made = await post(
+            '/api/exemptions',
+            body({
+              studentIds: [s.boboyev],
+              subjectIds: [s.subject],
+              startDate: '2026-11-10',
+              endDate: '2026-11-12',
+            }),
+          );
+          expect(made.status, JSON.stringify(made.body)).toBe(200);
+          return exemptionCreatedSchema.parse(made.body).exemptions[0]?.id ?? '';
+        });
+        const stored = () =>
+          Promise.all([
+            t.database.migrator
+              .selectFrom('exemptions')
+              .selectAll()
+              .where('id', '=', id)
+              .executeTakeFirstOrThrow(),
+            t.database.migrator
+              .selectFrom('exemption_subjects')
+              .select('subject_id')
+              .where('exemption_id', '=', id)
+              .execute(),
+          ]);
+        const before = await stored();
+        expect(before[1]).toEqual([{ subject_id: s.subject }]);
+        const edit = {
+          kind: 'temporary',
+          subjectIds: [gone],
+          startDate: '2026-11-10',
+          endDate: '2026-11-12',
+          slots: null,
+          category: 'illness',
+          detail: 'A certificate from the clinic',
+          choices: [],
+          version: 1,
+        };
+        await as(s.branch, s.vice, [], async ({ post, patch }) => {
+          const audited = await t.auditCount();
+          expect(codeOf(await post(`/api/exemptions/${id}/edit/preview`, edit))).toBe(
+            'exemption_subject_archived',
+          );
+          const refused = await patch(`/api/exemptions/${id}`, edit);
+          expect(refused.status).toBe(409);
+          expect(codeOf(refused)).toBe('exemption_subject_archived');
+          expect(await t.auditCount()).toBe(audited);
+          // The same edit with the active subject passes every check before it.
+          expect(
+            (
+              await post(`/api/exemptions/${id}/edit/preview`, {
+                ...edit,
+                subjectIds: [s.subject],
+              })
+            ).status,
+          ).toBe(200);
+        });
+        expect(await stored()).toEqual(before);
+      });
+
+      it('is told only after an unknown id, which stays 404', async () => {
+        const s = await scene();
+        const gone = await archived();
+        await as(s.branch, s.vice, [], async ({ post }) => {
+          for (const path of ['/api/exemptions/preview', '/api/exemptions']) {
+            const refused = await post(
+              path,
+              body({ studentIds: [s.ahmedov], subjectIds: [gone, UNKNOWN] }),
+            );
+            expect(refused.status).toBe(404);
+            expect(codeOf(refused)).toBe('not_found');
+          }
+        });
+      });
+    });
+
     it("answers 404 for another branch's exemption and batch on every route", async () => {
       const s = await scene();
       const elsewhere = await scene();

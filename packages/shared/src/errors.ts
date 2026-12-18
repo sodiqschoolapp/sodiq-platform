@@ -1316,6 +1316,8 @@ export const ERROR_CODES = [
   'exemption_offer_decided',
   /** The batch has no live exemption left (task 8.5). */
   'exemption_batch_empty',
+  /** A chosen subject is archived (`05`, Subject: "Inactive subjects do not appear in pickers"; bug found on production, 17 December 2026). */
+  'exemption_subject_archived',
   /** A merge would leave two overlapping exemptions on the kept record (task 8.5, From 3.3d). */
   'student_merge_exemption_overlap',
   'student_status_exemption_overlap',

@@ -463,6 +463,7 @@ export const uz: Texts<'one' | 'other'> = {
     group_subject_grade:
       'Bu sinflar paralleliga fan oʻqitilmaydi. Boshqa fanni tanlang yoki fanga parallelni qoʻshing.',
     group_subject_archived: 'Fan arxivda. Faol fanni tanlang.',
+    exemption_subject_archived: 'Fan arxivda. Faol fanni tanlang.',
     group_language: 'Bu sinflarning tili bitta, guruh ham shu tilni oladi. Tilni oʻzgartirmang.',
     group_language_needed: 'Bu sinflarning tillari har xil. Guruh tilini tanlang.',
     group_mixed_language:
