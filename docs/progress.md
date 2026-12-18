@@ -2,6 +2,14 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 18 December 2026: a typed `create=true` and `archived=true` from the address
+
+- Fixed: TanStack Router's default parse reads a typed `?create=true` as the boolean, and `exemptionsSearch` kept only the string, so a pasted address did not open the new-exemption form. The quoted form the app writes (`create=%22true%22`) always worked. The cause given in #485's report ("mayCreate is read before the session's branch is known") was wrong: the session is read in `appRoute`'s `beforeLoad`, before any page draws. `groupsSearch` had the same fault for `archived`. Both now take the boolean or the string and keep `'true'`. Pull request #486.
+
+The next sessions must know:
+
+- A search validator's flag takes both forms (`=== 'true' || === true`): the router writes it quoted, a person types it plain.
+
 ## 18 December 2026: exemptions and archived subjects (bug found on production, 17 December)
 
 - Fixed: the new-exemption form offered archived subjects (`GET /api/setup/subjects` answers them, marked), and the server answered one 404 `not_found` ("deleted or wrong address"). The form now offers active subjects only and sends only the ticks it shows (an archived `?subject=` from a set's page is left out); `05`, Subject: "Inactive subjects do not appear in pickers".

@@ -16,6 +16,7 @@ import { ru } from '@/i18n/locales/ru';
 import { panelAction } from '@/testing/panel';
 import { fakeApi, json, NORTH, refusal, renderApp, sessionOf } from '@/testing/render-app';
 import { setWindowWidth } from '@/testing/window-width';
+import { groupsSearch } from './groups-page';
 
 const PATH = '/groups?by=groups';
 /**
@@ -203,6 +204,14 @@ const tick = (form: HTMLElement, name: string): void => {
 // docs/spec/05-classes-groups-subjects.md, Group; Language of instruction,
 // Groups; task 3.2a, pull request #91.
 describe('the group list', () => {
+  // A typed `?archived=true` is the boolean once the router has read it; the app writes the
+  // string quoted. Both show the archived groups.
+  it('reads the archived flag from the address in either form', () => {
+    expect(groupsSearch({ archived: true }).archived).toBe('true');
+    expect(groupsSearch({ archived: 'true' }).archived).toBe('true');
+    expect(groupsSearch({ archived: false }).archived).toBeUndefined();
+  });
+
   it('lists the groups with their subject, classes, language and size', async () => {
     setWindowWidth(1440);
     await openList();

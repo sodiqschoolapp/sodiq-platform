@@ -5,6 +5,7 @@ import { en } from '@/i18n/locales/en';
 import { countButton, countsDrawn, countText } from '@/testing/list-counts';
 import { listFilter } from '@/testing/list-filters';
 import { fakeApi, json, NORTH, renderApp, sessionOf } from '@/testing/render-app';
+import { exemptionsSearch } from './exemptions-page';
 
 const uid = (n: number): string => `0199e000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 
@@ -126,7 +127,7 @@ const SUBJECTS = {
  */
 const EVERY_STATE = `/journal/exemptions?f=${encodeURIComponent(JSON.stringify({ state: '*' }))}`;
 
-function openShell(
+function open(
   role: 'academic_vice_principal' | 'principal',
   more: Parameters<typeof fakeApi>[0] = {},
   path = EVERY_STATE,
@@ -177,11 +178,9 @@ function openShell(
     'POST /api/exemptions': () => json({ batchId: uid(2), exemptions: [EXEMPTION] }),
     ...more,
   });
-  const shell = renderApp(path, 'en');
-  return { calls, shell };
+  renderApp(path, 'en');
+  return calls;
 }
-
-const open = (...args: Parameters<typeof openShell>) => openShell(...args).calls;
 
 const posts = (calls: ReturnType<typeof fakeApi>, route: string) =>
   calls.filter((call) => call.route === route);
@@ -410,15 +409,46 @@ describe('the Exemptions page', () => {
 
   // `.claude/rules/web.md`: a field follows its options, so a tick it does not show is not sent
   // (a set's page hands the subject of the set, which may be archived).
-  it('does not send an archived subject handed by the address', async () => {
-    const { calls, shell } = openShell('academic_vice_principal', SUBJECTS);
-    // The set's page links here with the session already read, as the app does.
-    await screen.findByRole('button', { name: en.journal.exemptions.new });
-    await shell.router.navigate({ to: '/' });
-    await shell.router.navigate({
-      to: '/journal/exemptions',
-      search: { create: 'true', students: uid(10), subject: ARCHIVED.id },
+  // A typed address writes the flag plain (`create=true`, read as the boolean); the app's links
+  // write it quoted (`create=%22true%22`, read as the string). Both open the form.
+  it('reads the flag of the form from the address in either form', () => {
+    expect(exemptionsSearch({ create: true }).create).toBe('true');
+    expect(exemptionsSearch({ create: 'true' }).create).toBe('true');
+    expect(exemptionsSearch({ create: false }).create).toBeUndefined();
+    expect(exemptionsSearch({ create: 'yes' }).create).toBeUndefined();
+  });
+
+  it('opens the form fresh at the address the app writes', async () => {
+    open(
+      'academic_vice_principal',
+      SUBJECTS,
+      `/journal/exemptions?create=%22true%22&students=${uid(10)}&subject=${MATHS.id}`,
+    );
+    const dialog = await screen.findByRole('form', { name: en.journal.exemptions.new });
+    const field = await within(dialog).findByRole('group', {
+      name: en.journal.exemptions.subjects,
     });
+    expect(
+      within(field).getByRole<HTMLInputElement>('checkbox', { name: 'Mathematics' }).checked,
+    ).toBe(true);
+  });
+
+  // A regression check of the refusal by role: the Principal reads exemptions only.
+  it('does not open the form from the address for a role that may not create', async () => {
+    open('principal', SUBJECTS, `${EVERY_STATE}&create=true&subject=${MATHS.id}`);
+    await waitFor(() => {
+      expect(document.querySelectorAll('tbody tr').length).toBeGreaterThan(0);
+    });
+    expect(screen.queryByRole('form', { name: en.journal.exemptions.new })).toBeNull();
+  });
+
+  it('does not send an archived subject handed by the address', async () => {
+    // Opened fresh at an address typed as text: the router reads `create=true` as the boolean.
+    const calls = open(
+      'academic_vice_principal',
+      SUBJECTS,
+      `/journal/exemptions?create=true&students=${uid(10)}&subject=${ARCHIVED.id}`,
+    );
     const dialog = await screen.findByRole('form', { name: en.journal.exemptions.new });
     const field = await within(dialog).findByRole('group', {
       name: en.journal.exemptions.subjects,
