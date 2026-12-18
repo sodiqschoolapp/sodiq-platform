@@ -407,8 +407,6 @@ describe('the Exemptions page', () => {
     expect(offered).toEqual([MATHS.id]);
   });
 
-  // `.claude/rules/web.md`: a field follows its options, so a tick it does not show is not sent
-  // (a set's page hands the subject of the set, which may be archived).
   // A typed address writes the flag plain (`create=true`, read as the boolean); the app's links
   // write it quoted (`create=%22true%22`, read as the string). Both open the form.
   it('reads the flag of the form from the address in either form', () => {
@@ -442,6 +440,8 @@ describe('the Exemptions page', () => {
     expect(screen.queryByRole('form', { name: en.journal.exemptions.new })).toBeNull();
   });
 
+  // `.claude/rules/web.md`: a field follows its options, so a tick it does not show is not sent
+  // (a set's page hands the subject of the set, which may be archived).
   it('does not send an archived subject handed by the address', async () => {
     // Opened fresh at an address typed as text: the router reads `create=true` as the boolean.
     const calls = open(
