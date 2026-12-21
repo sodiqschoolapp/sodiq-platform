@@ -226,7 +226,7 @@ Do one step at a time and check it before the next. Every value in angle bracket
    Apply. The first start fails, as it did for the test environment (no tables yet); the **build** must succeed. Then on the Blueprint's page turn **Auto-Sync off**, and note the two service ids (`srv-…`). Use the API key of the test environment or create one for production (Account Settings, API Keys).
 5. **DNS.** Render shows the record for `app.sodiqschool.uz`: at the registrar (Eskiz) add **one** CNAME `app` pointing at `sodiq-api`'s `onrender.com` host. Nothing else in the zone changes.
 6. **GitHub.** Repository Settings, Environments, **New environment** `production`:
-   - **Required reviewers**: the owner (`abbosc`); **Deployment branches**: `main` only;
+   - **Required reviewers**: the owner (`abbosc`) and the second developer (`mexriddin1`, 21 December 2026); **Deployment branches**: `main` only;
    - Secret `DATABASE_MIGRATION_URL`: the migrations address of step 1;
    - Secret `RENDER_API_KEY`: the key of step 4;
    - Variables `RENDER_API_SERVICE_ID`, `RENDER_WORKER_SERVICE_ID` (the `srv-…` ids of step 4) and `PRODUCTION_URL` = `https://app.sodiqschool.uz`.

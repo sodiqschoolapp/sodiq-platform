@@ -4,7 +4,7 @@ import {
   decideMerge,
   mergeReviewed,
   REPOSITORY,
-  REVIEWER,
+  REVIEWERS,
   verdictOf,
   type CheckFacts,
   type CommentFacts,
@@ -28,7 +28,7 @@ const pull = (change: Partial<PullFacts> = {}): PullFacts => ({
   ...change,
 });
 
-const review = (id: number, line: string, author = REVIEWER): CommentFacts => ({
+const review = (id: number, line: string, author = 'abbosc'): CommentFacts => ({
   id,
   author,
   body: `${line}\n\nMore text.`,
@@ -95,6 +95,15 @@ describe('the decision to merge', () => {
         .kind,
     ).toBe('skip');
     expect(decideMerge(pull(), [ready(10, OLD)], green, 10).kind).toBe('skip');
+  });
+
+  it('counts the reviews of both loop accounts (owner, 21 December 2026)', () => {
+    expect(REVIEWERS).toEqual(['abbosc', 'mexriddin1']);
+    const second = review(10, `[review] ready to merge at ${HEAD}`, 'mexriddin1');
+    expect(decideMerge(pull(), [second], green, 10).kind).toBe('merge');
+    // A changes needed by one account stands against a ready to merge by the other.
+    const against = review(9, `[review] changes needed at ${HEAD}`, 'mexriddin1');
+    expect(decideMerge(pull(), [against, ready(10)], green, 10).kind).not.toBe('merge');
   });
 
   it('merges only from the newest review at the head, and only in the run that review started', () => {
@@ -298,7 +307,7 @@ describe('a run of the merge', () => {
         '/issues/7/labels',
       ]);
       expect(notices.every((write) => write.token === 'Bearer workflow-token')).toBe(true);
-      expect(JSON.stringify(notices[0]?.body)).toContain(`@${REVIEWER}`);
+      for (const one of REVIEWERS) expect(JSON.stringify(notices[0]?.body)).toContain(`@${one}`);
       expect(JSON.stringify(notices[0]?.body)).toContain(words);
       expect(notices[1]?.body).toEqual({ labels: ['needs-owner'] });
       // Only the refused merge was ever tried; no token and no green checks try none.

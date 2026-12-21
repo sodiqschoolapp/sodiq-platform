@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   builderGone,
+  CAP_COMMENT_START,
   firesOnHead,
   heartbeatAlive,
   heartbeatBody,
   needsBuilder,
   newestVerdict,
   readHeartbeat,
+  isLoopAccount,
   recentlyResumed,
 } from './task-state.mjs';
 
@@ -164,4 +166,77 @@ test('a call to the owner resets the count, so removing needs-owner gives three 
   assert.equal(firesOnHead(comments, '2026-11-25T09:00:00Z'), 0);
   comments.push(bot('Watchdog: the builder is gone (x)', '2026-11-25T10:40:00Z'));
   assert.equal(firesOnHead(comments, '2026-11-25T09:00:00Z'), 1);
+});
+
+test('both loop accounts count, and nobody else does (owner, 21 December 2026)', () => {
+  assert.equal(isLoopAccount('abbosc'), true);
+  assert.equal(isLoopAccount('mexriddin1'), true);
+  assert.equal(isLoopAccount('someone-else'), false);
+  assert.equal(isLoopAccount(undefined), false);
+  const verdict = newestVerdict([
+    by(`[review] changes needed at ${OLD}`),
+    by(`[review] approved at ${HEAD}`, '2026-11-25T09:10:00Z', 'mexriddin1'),
+    by(`[review] changes needed at ${HEAD}`, '2026-11-25T09:20:00Z', 'someone-else'),
+  ]);
+  assert.equal(verdict.kind, 'approved');
+  assert.equal(verdict.sha, HEAD);
+});
+
+test('a heartbeat by the second account is read, and the newest one counts', () => {
+  const beat = (at, session, login, id) =>
+    by(heartbeatBody({ at, session, state: 'working' }), at, login, id);
+  const comments = [
+    beat('2026-11-25T09:00:00Z', 'one', 'abbosc', 1),
+    beat('2026-11-25T09:05:00Z', 'two', 'mexriddin1', 2),
+    beat('2026-11-25T09:06:00Z', 'three', 'someone-else', 3),
+  ];
+  assert.deepEqual(readHeartbeat(comments), {
+    id: 2,
+    at: '2026-11-25T09:05:00Z',
+    session: 'two',
+    state: 'working',
+  });
+});
+
+test('without a heartbeat, a comment by the second account keeps the builder alive', () => {
+  const comments = [by('Acting on the review.', '2026-11-25T09:00:00Z', 'mexriddin1')];
+  assert.equal(
+    builderGone({ comments, headCommitAt: null }, new Date('2026-11-25T09:30:00Z')).gone,
+    false,
+  );
+  assert.equal(
+    builderGone({ comments, headCommitAt: null }, new Date('2026-11-25T09:50:00Z')).gone,
+    true,
+  );
+});
+
+test('a resume by the second account holds the next fire', () => {
+  const comments = [by('Resumed by the start routine.', '2026-11-25T09:00:00Z', 'mexriddin1')];
+  assert.equal(recentlyResumed(comments, new Date('2026-11-25T09:05:00Z')), true);
+});
+
+test('the call to the owner mentions both accounts, and an earlier call with one mention still resets the count', () => {
+  assert.ok(CAP_COMMENT_START.startsWith('@abbosc @mexriddin1 The watchdog resumed this task'));
+  const bot = (body, at) => by(body, at, 'github-actions[bot]');
+  const fires = [
+    bot('Watchdog: the builder is gone (x)', '2026-11-25T09:10:00Z'),
+    bot('Watchdog: the builder is gone (x)', '2026-11-25T09:20:00Z'),
+  ];
+  for (const call of [
+    `${CAP_COMMENT_START} 3 times on abc1234`,
+    '@abbosc The watchdog resumed this task 3 times on abc1234',
+  ]) {
+    assert.equal(
+      firesOnHead([...fires, bot(call, '2026-11-25T09:40:00Z')], '2026-11-25T09:00:00Z'),
+      0,
+    );
+  }
+  // The words alone, without a mention first, are not the workflow's call.
+  assert.equal(
+    firesOnHead(
+      [...fires, bot('The watchdog resumed this task 3 times', '2026-11-25T09:40:00Z')],
+      '2026-11-25T09:00:00Z',
+    ),
+    2,
+  );
 });
