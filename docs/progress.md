@@ -6,6 +6,7 @@ Newest entry first. Each finished task adds an entry: what was built, what was l
 
 - Changed: at most 10 accounts may hold the Super Admin role at the same time (before, 5), asked and approved by the owner in chat. `MAX_SUPER_ADMINS = 10`, the refusal `too_many_super_admins` in the API and the three languages, the spec row of `02`, the spec-change log, the standing decision, the deploy notes and the security checklist. No migration: `super_admin_active_count` (0027) only counts.
 - Tests: `assignments.test.ts` types 10 (nine given, then two at the same moment, one refused); `staff-accounts.test.ts` refuses an eleventh. The browser-test seed keeps its three Super Admins.
+- **Look first** (widening who may hold the widest role): asked for and approved by the owner on 21 December 2026; posted on issue #42.
 
 ## 18 December 2026: a typed `create=true` and `archived=true` from the address
 
