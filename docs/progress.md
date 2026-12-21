@@ -2,6 +2,12 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 21 December 2026: ten Super Admins (spec change)
+
+- Changed: at most 10 accounts may hold the Super Admin role at the same time (before, 5), asked and approved by the owner in chat. `MAX_SUPER_ADMINS = 10`, the refusal `too_many_super_admins` in the API and the three languages, the spec row of `02`, the spec-change log, the standing decision, the deploy notes and the security checklist. No migration: `super_admin_active_count` (0027) only counts.
+- Tests: `assignments.test.ts` types 10 (nine given, then two at the same moment, one refused); `staff-accounts.test.ts` refuses an eleventh. The browser-test seed keeps its three Super Admins.
+- **Look first** (widening who may hold the widest role): asked for and approved by the owner on 21 December 2026; posted on issue #42.
+
 ## 18 December 2026: a typed `create=true` and `archived=true` from the address
 
 - Fixed: TanStack Router's default parse reads a typed `?create=true` as the boolean, and `exemptionsSearch` kept only the string, so a pasted address did not open the new-exemption form. The quoted form the app writes (`create=%22true%22`) always worked. The cause given in #485's report ("mayCreate is read before the session's branch is known") was wrong: the session is read in `appRoute`'s `beforeLoad`, before any page draws. `groupsSearch` had the same fault for `archived`. Both now take the boolean or the string and keep `'true'`. Pull request #486.

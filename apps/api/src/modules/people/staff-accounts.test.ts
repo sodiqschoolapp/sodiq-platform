@@ -589,22 +589,18 @@ describe('the account section of a staff record', () => {
       expect(roleOf(staffAccountSchema.parse(response.body), 'teacher').until).toBeNull();
     });
 
-    it('refuses a sixth Super Admin', async () => {
-      // The kit's own Super Admin and four more: five, the most there may be (`02`).
-      const more = [
-        await withAccount(),
-        await withAccount(),
-        await withAccount(),
-        await withAccount(),
-      ];
-      const sixth = await withAccount();
+    it('refuses an eleventh Super Admin', async () => {
+      // The kit's own Super Admin and nine more: ten, the most there may be (`02`).
+      const more = [];
+      for (let made = 0; made < 9; made += 1) more.push(await withAccount());
+      const eleventh = await withAccount();
       for (const made of more) {
         expect(
           (await give(made.id, { role: 'super_admin', branchId: null, from: TODAY })).status,
         ).toBe(201);
       }
       refusedWith(
-        await give(sixth.id, { role: 'super_admin', branchId: null, from: TODAY }),
+        await give(eleventh.id, { role: 'super_admin', branchId: null, from: TODAY }),
         409,
         'too_many_super_admins',
       );

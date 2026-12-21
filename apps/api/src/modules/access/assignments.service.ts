@@ -30,7 +30,7 @@ export class AssignmentOverlapError extends Error {
   }
 }
 
-/** docs/spec/02-roles-and-access.md, Super Admin: "At most 5 accounts." */
+/** docs/spec/02-roles-and-access.md, Super Admin: "At most 10 accounts." */
 export class TooManySuperAdminsError extends Error {
   constructor() {
     super(`At most ${String(MAX_SUPER_ADMINS)} accounts can be Super Admin.`);
@@ -395,7 +395,7 @@ export class Assignments {
   }
 
   /**
-   * "At most 5 accounts": counts the other accounts whose Super Admin
+   * "At most 10 accounts": counts the other accounts whose Super Admin
    * assignment has not ended, those that begin later included; one that was
    * taken back before it began has ended. Under a lock, so that of two given
    * at the same moment the second one sees the first.

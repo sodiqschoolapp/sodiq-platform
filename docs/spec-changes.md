@@ -2,6 +2,13 @@
 
 The spec in `docs/spec/` was taken from the full spec document on 3 October 2026 (revision 88). Every later change to a spec file is listed here, newest first, with the date, what changed, why, and the files touched. Changes are made only with the `/spec-change` skill and the owner's approval.
 
+## 21 December 2026: ten Super Admins
+
+- What changed: at most 10 accounts can hold the Super Admin role at the same time. Before, at most 5.
+- Why: the owner, 21 December 2026, in chat ("Increase super admin limit to 10"); the wording approved the same day.
+- Not changed: the last active Super Admin cannot be locked or removed; nobody removes their own Super Admin role; the banner while fewer than two exist; another Super Admin resets a Super Admin's second step.
+- Files: `docs/spec/02-roles-and-access.md` (roles table, Super Admin)
+
 ## 14 December 2026: the student card shows where the student should be now
 
 - What changed: the card page (`04`, Student cards) also shows where the student should be at the moment it is opened: in a lesson of the student that is not cancelled, "Now:" with the subject, the room, the soat and its times, as the day's timetable stands with its changes; otherwise "Free now", with "exempt from this lesson" when the student is exempt from the lesson under way; and the next lesson of the day that is not cancelled, "Next:" with the same details, or "No more lessons today". A new row in `edge/students-classes-groups` covers a break, after school, a day off, a cancelled lesson, a lesson the student is exempt from and a lesson with no room. The teacher is not shown.

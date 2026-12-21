@@ -606,8 +606,8 @@ describe('assignments', () => {
   });
 });
 
-// docs/spec/02-roles-and-access.md, Super Admin: "At most 5 accounts." (spec change of
-// 28 November 2026). The number is typed here, not read from MAX_SUPER_ADMINS, so that a
+// docs/spec/02-roles-and-access.md, Super Admin: "At most 10 accounts." (spec change of
+// 21 December 2026). The number is typed here, not read from MAX_SUPER_ADMINS, so that a
 // change of the constant alone fails this test (decisions: the constant, its test and the
 // spec row change together).
 describe('the Super Admin role', () => {
@@ -655,31 +655,37 @@ describe('the Super Admin role', () => {
     await database.destroy();
   });
 
-  it('is held by at most 5 accounts, also when two are given at the same moment', async () => {
-    const [first, second, third, fourth, fifth, sixth] = [
-      await account('Aziz', 'Saidov'),
-      await account('Barno', 'Saidova'),
-      await account('Charos', 'Saidova'),
-      await account('Davron', 'Saidov'),
-      await account('Iroda', 'Saidova'),
-      await account('Jasur', 'Saidov'),
-    ];
-    await give(first ?? '');
-    await give(second ?? '');
-    await give(third ?? '');
-    await give(fourth ?? '');
+  it('is held by at most 10 accounts, also when two are given at the same moment', async () => {
+    // Nine are given one by one; the tenth and the eleventh at the same moment.
+    const nine: string[] = [];
+    for (const [firstName, lastName] of [
+      ['Aziz', 'Saidov'],
+      ['Barno', 'Saidova'],
+      ['Charos', 'Saidova'],
+      ['Davron', 'Saidov'],
+      ['Iroda', 'Saidova'],
+      ['Jasur', 'Saidov'],
+      ['Kamola', 'Saidova'],
+      ['Laziz', 'Saidov'],
+      ['Malika', 'Saidova'],
+    ] as const) {
+      nine.push(await account(firstName, lastName));
+    }
+    const tenth = await account('Nodir', 'Saidov');
+    const eleventh = await account('Oysha', 'Saidova');
+    for (const one of nine) await give(one);
 
-    const runs = await Promise.allSettled([give(fifth ?? ''), give(sixth ?? '')]);
+    const runs = await Promise.allSettled([give(tenth), give(eleventh)]);
 
     expect(runs.map((run) => run.status).sort()).toEqual(['fulfilled', 'rejected']);
     expect(runs.find((run) => run.status === 'rejected')?.reason).toBeInstanceOf(
       TooManySuperAdminsError,
     );
-    expect(await superAdmins()).toBe(5);
+    expect(await superAdmins()).toBe(10);
   });
 
   it('counts one that begins later', async () => {
-    // Five hold it; one of them ends, and the place is given for next month.
+    // Ten hold it; one of them ends, and the place is given for next month.
     const held = await sql<{ id: string; account_id: string }>`
       select id, account_id from assignments order by id
     `.execute(database.migrator);
@@ -714,7 +720,7 @@ describe('the Super Admin role', () => {
     const replacing = await account('Gulom', 'Saidov');
     await give(replacing);
 
-    expect(await superAdmins()).toBe(5);
+    expect(await superAdmins()).toBe(10);
   });
 
   // Found by the review: its end is its start, next month, and it holds no place.
@@ -738,6 +744,6 @@ describe('the Super Admin role', () => {
     );
     await give(waiting);
 
-    expect(await superAdmins()).toBe(5);
+    expect(await superAdmins()).toBe(10);
   });
 });
