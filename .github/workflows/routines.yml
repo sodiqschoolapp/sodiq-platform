@@ -12,8 +12,10 @@ name: Routines
 #
 # The repository is public since 13 October 2026 (docs/decisions.md): a job
 # fires only for a pull request whose head is a branch of this repository, never
-# a fork's, and wake-builder only for a comment by the owner's account abbosc,
-# the account every session and routine acts as.
+# a fork's, and wake-builder only for a comment by one of the loop's accounts,
+# abbosc (the owner) or mexriddin1 (the second developer; owner, 21 December
+# 2026), the accounts every session and routine acts as. The same list is in
+# scripts/loop/task-state.mjs.
 
 on:
   pull_request:
@@ -50,7 +52,7 @@ jobs:
       issues: read
       pull-requests: read
     steps:
-      # A push to a draft whose newest [review] by abbosc is "approved" is the
+      # A push to a draft whose newest [review] by a loop account is "approved" is the
       # build of an approved plan: review-pr skips it, and the "ready for review"
       # of the finished work fires the review. A push to a draft with any other
       # newest verdict (a revised plan) still fires one.
@@ -91,7 +93,7 @@ jobs:
             [ "$count" -lt 100 ] && break
             page=$((page + 1))
           done
-          newest=$(jq -rs '[.[] | select(.user.login == "abbosc" and (.body | startswith("[review]")))] | last | (.body // "") | split("\n")[0] // ""' "$RUNNER_TEMP/comments.jsonl") || newest=""
+          newest=$(jq -rs '[.[] | select((.user.login == "abbosc" or .user.login == "mexriddin1") and (.body | startswith("[review]")))] | last | (.body // "") | split("\n")[0] // ""' "$RUNNER_TEMP/comments.jsonl") || newest=""
           echo "Newest [review]: ${newest:-none}"
           case "$newest" in
             "[review] approved"*)
@@ -196,14 +198,15 @@ jobs:
           fi
           echo "Session: $(jq -r '.claude_code_session_url // "(no session address in the answer)"' "$RUNNER_TEMP/response.json")"
 
-  # A [review] approved or changes needed by abbosc on a task pull request of
+  # A [review] approved or changes needed by a loop account on a task pull request of
   # this repository: the builder should wake now. The start routine watches for "Acting on the review." for
   # five minutes and resumes the task when it does not come (cloud-loop.md, §6).
   wake-builder:
     if: >-
       github.event_name == 'issue_comment'
       && github.event.issue.pull_request
-      && github.event.comment.user.login == 'abbosc'
+      && (github.event.comment.user.login == 'abbosc'
+      || github.event.comment.user.login == 'mexriddin1')
       && (startsWith(github.event.comment.body, '[review] approved')
       || startsWith(github.event.comment.body, '[review] changes needed'))
     runs-on: ubuntu-24.04

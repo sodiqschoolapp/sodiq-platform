@@ -77,8 +77,14 @@ function headChecksFailed(sha, cwd) {
 
 function writeBeat(number, beatId, body, cwd) {
   if (beatId) {
-    api(['-X', 'PATCH', `repos/${REPO}/issues/comments/${beatId}`, '-f', `body=${body}`], cwd);
-    return beatId;
+    try {
+      api(['-X', 'PATCH', `repos/${REPO}/issues/comments/${beatId}`, '-f', `body=${body}`], cwd);
+      return beatId;
+    } catch {
+      // The heartbeat was written by the loop's other account (a task begun by one
+      // developer and resumed by the other), whose comment this account may not be
+      // allowed to edit: write a new one. The newest heartbeat is the one that counts.
+    }
   }
   return api(['-X', 'POST', `repos/${REPO}/issues/${number}/comments`, '-f', `body=${body}`], cwd)
     .id;

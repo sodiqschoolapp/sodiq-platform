@@ -8,14 +8,14 @@ const root = path.resolve(import.meta.dirname, '../../../..');
 const workflow = readFileSync(path.join(root, '.github/workflows/merge-reviewed.yml'), 'utf8');
 
 describe('the Merge reviewed workflow', () => {
-  it('runs only on a new comment, for a pull request, by abbosc, that starts with ready to merge', () => {
+  it('runs only on a new comment, for a pull request, by a loop account, that starts with ready to merge', () => {
     const triggers = workflow.slice(
       workflow.indexOf('\non:\n'),
       workflow.indexOf('\npermissions:'),
     );
     expect(triggers).toBe('\non:\n  issue_comment:\n    types: [created]\n');
     expect(workflow).toContain(
-      "    if: >-\n      github.event.issue.pull_request\n      && github.event.comment.user.login == 'abbosc'\n      && startsWith(github.event.comment.body, '[review] ready to merge at ')\n",
+      "    if: >-\n      github.event.issue.pull_request\n      && (github.event.comment.user.login == 'abbosc'\n      || github.event.comment.user.login == 'mexriddin1')\n      && startsWith(github.event.comment.body, '[review] ready to merge at ')\n",
     );
   });
 

@@ -2,6 +2,16 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 21 December 2026: a second developer in the loop
+
+- Changed: the loop counts the comments of two GitHub accounts, `abbosc` (the owner) and `mexriddin1` (the second developer), asked by the owner in chat. The bridge and Merge reviewed workflows, `merge-reviewed.ts`, `scripts/loop/task-state.mjs`, the heartbeat hook, the three skills, `docs/cloud-loop.md` (with both routine prompts) and `docs/deploy.md`. Decision: `docs/decisions.md`, 21 December 2026. Not a build-plan task: nothing to tick.
+- Tests: `scripts/loop/task-state.test.mjs` (a verdict, a heartbeat, the silence rule and a resume by the second account; the watchdog's call with both mentions, and an earlier call with one mention still resets the count); `merge-reviewed.test.ts` (a ready to merge by the second account merges; a changes needed by one account holds a ready to merge by the other); `merge-workflow.test.ts` (the workflow's `if:`).
+
+The next sessions must know:
+
+- The list of loop accounts is written in five places (the two workflows, `merge-reviewed.ts`, `task-state.mjs`, the skills and `docs/cloud-loop.md`); change them together.
+- The routines keep the prompt they were created with: after this merges, the owner copies the prompts of `docs/cloud-loop.md` sections 4 and 6 into both routines again.
+
 ## 21 December 2026: ten Super Admins (spec change)
 
 - Changed: at most 10 accounts may hold the Super Admin role at the same time (before, 5), asked and approved by the owner in chat. `MAX_SUPER_ADMINS = 10`, the refusal `too_many_super_admins` in the API and the three languages, the spec row of `02`, the spec-change log, the standing decision, the deploy notes and the security checklist. No migration: `super_admin_active_count` (0027) only counts.

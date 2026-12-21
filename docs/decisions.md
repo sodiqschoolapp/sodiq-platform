@@ -65,6 +65,21 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 21 December 2026: a second developer in the loop
+
+Decided by the owner on 21 December 2026: the school's second developer, GitHub account `mexriddin1`, runs the loop with the same setup as the owner (his own Claude account, connected to his GitHub account, with the cloud environments and routines of `docs/cloud-loop.md`). The owner stays: both accounts count, for good, not only during a handover. This widens the rule of 13 October 2026 ("the loop trusts only the owner's account") to the two accounts and nobody else; the repository stays public.
+
+| Decision | Reason |
+| --- | --- |
+| **A comment counts for the loop when its author is `abbosc` or `mexriddin1`**: the bridge (`routines.yml`, `wake-builder` and the newest-verdict read of `review`), the workflow Merge reviewed (`merge-reviewed.yml` and `REVIEWERS` of `apps/api/src/deploy/merge-reviewed.ts`), the heartbeat and the watchdog (`LOOP_ACCOUNTS` of `scripts/loop/task-state.mjs`), the three skills and the routine prompts of `docs/cloud-loop.md` | Every session and routine posts as the GitHub account linked to the Claude account that runs it, so the second developer's builders, reviews and resumes post as `mexriddin1`. With one account in the list his `[review]` would be ignored, his heartbeat unread and his task taken for stalled. |
+| **The list is written out in each place, not read from one setting** | The workflows decide in their `if:` before any checkout, so they cannot read a file of the repository, and the skills are read by sessions that cannot read the repository's Actions variables. A comment beside each copy names the others. |
+| **A verdict by one account and one by the other at the same sha are one review**: "One verdict per head", the rounds and the merge's "an earlier verdict stands against it" count both accounts' `[review]` comments together | Two reviewers that disagree at one sha must still hold the merge, whoever's routine posted each verdict. |
+| **Every comment that needs a person mentions both: `@abbosc @mexriddin1`** (a stuck or owner-decision verdict, the held notices, the watchdog's call, the merge workflow's notice) | Both phones buzz; whichever developer is free answers. The watchdog still recognises its earlier calls that mention only `@abbosc`, so the cap of three fires is not reset by this change. |
+| **A heartbeat written by the other account is replaced, not edited**: when the hook cannot edit the heartbeat comment (a task begun by one developer and resumed by the other), it posts a new one; the newest heartbeat counts | GitHub may refuse to let one account edit another's comment; a heartbeat that cannot be written would make a live builder look gone. |
+| **Only one developer's routines run at a time** | Two review routines on one pull request would post two verdicts at one sha (the conflicts of #140). The second developer's routines stay off until the owner turns his own off, or the two agree who runs the loop that day. |
+| The `production` environment's required reviewers are `abbosc` and `mexriddin1` (`docs/deploy.md`) | Either developer may approve a production deploy, as the owner set on GitHub on 21 December 2026. |
+| `CLAUDE.md`, the stop list and production access are not changed | "The owner" in them is still `abbosc`. Access to production for the second developer's sessions is a separate decision. |
+
 ## 15 December 2026: the student card shows where the student should be now (task 11.65)
 
 The plan approved on pull request #484 with its review's corrections. Decided without the owner; on issue #42:

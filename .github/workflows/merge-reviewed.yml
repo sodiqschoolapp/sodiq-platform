@@ -8,13 +8,14 @@ name: Merge reviewed
 #
 # What is merged is decided by apps/api/src/deploy/merge-reviewed.ts, read from GitHub on every
 # attempt, as .claude/skills/review-pr step 10 says: a pull request of this repository, from a
-# task/ branch, into main, whose newest [review] by abbosc at its head sha is "ready to merge",
+# task/ branch, into main, whose newest [review] by a loop account at its head sha is "ready to merge",
 # with no other verdict at that sha standing against it, and with checks and e2e green at that
 # sha. Only that sha is merged; a later push is never merged. Anything else is left alone, or
 # held with a comment to the owner and the label needs-owner.
 #
-# The repository is public: the job runs only for a comment by abbosc, the account every session
-# and routine acts as. The code that runs is main's (an issue_comment run checks out the default
+# The repository is public: the job runs only for a comment by one of the loop's accounts, abbosc
+# (the owner) or mexriddin1 (the second developer; owner, 21 December 2026), the accounts every
+# session and routine acts as. The same list is in scripts/loop/task-state.mjs. The code that runs is main's (an issue_comment run checks out the default
 # branch, never the pull request's head), and no text of the comment reaches a shell: only its
 # id and the pull request's number. The merge itself uses the owner's token MERGE_TOKEN, because
 # a merge made with the workflow's own token starts no workflow (no CI on main, no test deploy,
@@ -30,7 +31,8 @@ jobs:
   merge:
     if: >-
       github.event.issue.pull_request
-      && github.event.comment.user.login == 'abbosc'
+      && (github.event.comment.user.login == 'abbosc'
+      || github.event.comment.user.login == 'mexriddin1')
       && startsWith(github.event.comment.body, '[review] ready to merge at ')
     runs-on: ubuntu-24.04
     timeout-minutes: 30

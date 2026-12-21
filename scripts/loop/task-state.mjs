@@ -6,8 +6,20 @@
 //
 // Pure functions over what the GitHub REST API answers; no I/O here.
 
-/** The account every session and routine of the loop acts as. */
-export const LOOP_ACCOUNT = 'abbosc';
+/**
+ * The accounts the sessions and routines of the loop act as: the owner's and the
+ * second developer's (owner, 21 December 2026; docs/decisions.md). A comment
+ * counts for the loop only when one of them wrote it: the repository is public.
+ * The same list is in .github/workflows/routines.yml, merge-reviewed.yml,
+ * apps/api/src/deploy/merge-reviewed.ts and the skills; change them together.
+ */
+export const LOOP_ACCOUNTS = Object.freeze(['abbosc', 'mexriddin1']);
+
+/** Whether a GitHub login is one of the loop's accounts. */
+export const isLoopAccount = (login) => LOOP_ACCOUNTS.includes(login);
+
+/** The mentions that buzz the phones of the people behind the loop. */
+export const OWNER_MENTIONS = LOOP_ACCOUNTS.map((one) => `@${one}`).join(' ');
 
 /** The marker of the one heartbeat comment of a task pull request. */
 export const HEARTBEAT_MARKER = '<!-- builder-heartbeat -->';
@@ -25,7 +37,7 @@ export const SILENCE_STALL_MS = 45 * 60_000;
 export function newestVerdict(comments) {
   const reviews = comments.filter(
     (one) =>
-      one.user?.login === LOOP_ACCOUNT &&
+      isLoopAccount(one.user?.login) &&
       typeof one.body === 'string' &&
       one.body.startsWith('[review]'),
   );
@@ -82,7 +94,7 @@ export function readHeartbeat(comments) {
     .reverse()
     .find(
       (one) =>
-        one.user?.login === LOOP_ACCOUNT &&
+        isLoopAccount(one.user?.login) &&
         typeof one.body === 'string' &&
         one.body.includes(HEARTBEAT_MARKER),
     );
@@ -113,7 +125,7 @@ export function builderGone({ comments, headCommitAt }, now) {
   const beat = readHeartbeat(comments);
   if (beat !== null) return { gone: !heartbeatAlive(beat, now), beat };
   const times = comments
-    .filter((one) => one.user?.login === LOOP_ACCOUNT)
+    .filter((one) => isLoopAccount(one.user?.login))
     .map((one) => Date.parse(one.created_at))
     .concat(headCommitAt ? [Date.parse(headCommitAt)] : []);
   const last = Math.max(0, ...times);
@@ -132,7 +144,7 @@ export function recentlyResumed(comments, now, withinMs = 10 * 60_000) {
   return comments.some(
     (one) =>
       typeof one.body === 'string' &&
-      ((one.user?.login === LOOP_ACCOUNT && one.body.startsWith('Resumed by the start routine.')) ||
+      ((isLoopAccount(one.user?.login) && one.body.startsWith('Resumed by the start routine.')) ||
         (one.user?.login === WATCHDOG_ACCOUNT && one.body.startsWith('Watchdog: '))) &&
       now.getTime() - Date.parse(one.created_at) < withinMs,
   );
@@ -141,8 +153,19 @@ export function recentlyResumed(comments, now, withinMs = 10 * 60_000) {
 /** After this many fires on one head with no new commit, the watchdog calls the owner instead. */
 export const MAX_FIRES_PER_HEAD = 3;
 
-/** The first words of the watchdog's comment when it calls the owner instead of firing. */
-export const CAP_COMMENT_START = '@abbosc The watchdog resumed this task';
+/** The words that mark the watchdog's comment calling the owner instead of firing. */
+export const CAP_COMMENT_WORDS = 'The watchdog resumed this task';
+
+/** The first words of that comment: the mentions, then the marking words. */
+export const CAP_COMMENT_START = `${OWNER_MENTIONS} ${CAP_COMMENT_WORDS}`;
+
+/**
+ * Whether a comment is such a call. By its words after the mentions, not by its
+ * whole start: a call written before the second account was added begins with
+ * one mention only, and must still count.
+ */
+const isCapComment = (body) =>
+  /^(?:@\S+ )+/.test(body) && body.replace(/^(?:@\S+ )+/, '').startsWith(`${CAP_COMMENT_WORDS} `);
 
 /**
  * The watchdog's fires that count toward the cap: its comments after the head
@@ -155,9 +178,7 @@ export function firesOnHead(comments, headCommitAt) {
   );
   const lastCap = Math.max(
     0,
-    ...ours
-      .filter((one) => one.body.startsWith(CAP_COMMENT_START))
-      .map((one) => Date.parse(one.created_at)),
+    ...ours.filter((one) => isCapComment(one.body)).map((one) => Date.parse(one.created_at)),
   );
   const since = Math.max(Date.parse(headCommitAt), lastCap);
   return ours.filter(

@@ -10,12 +10,16 @@ import type { Fetch, Sleep } from './render.js';
  *
  * The rule is the one of `.claude/skills/review-pr` step 10, read from GitHub on every attempt:
  * a pull request of this repository, from a `task/` branch, into `main`, whose newest `[review]`
- * by the owner's account at its head sha is `ready to merge`, with no other verdict at that sha
+ * by one of the loop's accounts at its head sha is `ready to merge`, with no other verdict at that sha
  * standing against it, and with `checks` and `e2e` green at that sha. Only that sha is merged.
  */
 
-/** The account every session and routine acts as; only its `[review]` comments count. */
-export const REVIEWER = 'abbosc';
+/**
+ * The accounts the sessions and routines act as (the owner's and the second developer's; owner,
+ * 21 December 2026); only their `[review]` comments count. The same list is in
+ * `scripts/loop/task-state.mjs`, the two workflows and the skills: change them together.
+ */
+export const REVIEWERS: readonly string[] = ['abbosc', 'mexriddin1'];
 export const REPOSITORY = 'sodiqschoolapp/sodiq-platform';
 /** The checks of `.github/workflows/ci.yml` a merge needs at the head sha. */
 export const MERGE_CHECKS = ['checks', 'e2e'] as const;
@@ -103,7 +107,7 @@ export function decideMerge(
   if (pull.state !== 'open') return { kind: 'skip', reason: 'closed' };
 
   const atHead: Review[] = comments.flatMap((comment) => {
-    if (comment.author !== REVIEWER) return [];
+    if (!REVIEWERS.includes(comment.author)) return [];
     const review = verdictOf(comment.body);
     return review === null || review.sha !== pull.headSha ? [] : [{ id: comment.id, ...review }];
   });
@@ -259,7 +263,7 @@ async function decideNow(options: MergeReviewedOptions): Promise<MergeDecision> 
 async function tellOwner(options: MergeReviewedOptions, reason: string): Promise<void> {
   const number = String(options.pullNumber);
   await call(options, options.token, 'POST', `/issues/${number}/comments`, {
-    body: `@${REVIEWER} The workflow Merge reviewed did not merge #${number}: ${reason}. Merge by hand when you agree.`,
+    body: `${REVIEWERS.map((one) => `@${one}`).join(' ')} The workflow Merge reviewed did not merge #${number}: ${reason}. Merge by hand when you agree.`,
   });
   await call(options, options.token, 'POST', `/issues/${number}/labels`, {
     labels: ['needs-owner'],
