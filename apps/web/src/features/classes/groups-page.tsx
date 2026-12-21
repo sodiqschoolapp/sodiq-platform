@@ -50,7 +50,8 @@ export type GroupsSearch = ListSearch & { by?: 'groups'; archived?: 'true' };
 export function groupsSearch(search: Record<string, unknown>): GroupsSearch {
   const result: GroupsSearch = listSearch(search);
   if (search.by === 'groups') result.by = 'groups';
-  if (search.archived === 'true') result.archived = 'true';
+  // A typed `?archived=true` is the boolean once the router has read it; the app writes the string.
+  if (search.archived === 'true' || search.archived === true) result.archived = 'true';
   return result;
 }
 

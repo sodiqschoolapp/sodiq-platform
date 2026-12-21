@@ -111,7 +111,9 @@ export function exemptionsSearch(search: Record<string, unknown>): ExemptionsSea
   if (typeof view === 'string' && (VIEWS as readonly string[]).includes(view)) {
     result.view = view as View;
   }
-  if (search.create === 'true') result.create = 'true';
+  // The router reads a typed `?create=true` as the boolean, and the quoted form the app writes
+  // (`create=%22true%22`) as the string; both open the form.
+  if (search.create === 'true' || search.create === true) result.create = 'true';
   const uuid = /^[0-9a-f-]{36}$/i;
   if (
     typeof search.students === 'string' &&
