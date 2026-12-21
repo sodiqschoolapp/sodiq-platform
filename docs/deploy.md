@@ -232,7 +232,7 @@ Do one step at a time and check it before the next. Every value in angle bracket
    - Variables `RENDER_API_SERVICE_ID`, `RENDER_WORKER_SERVICE_ID` (the `srv-…` ids of step 4) and `PRODUCTION_URL` = `https://app.sodiqschool.uz`.
 7. **Prove the image**: Actions, Deploy production, Run workflow with "Only build the image" ticked. Green before the first deploy.
 8. **The first deploy**, after 18:00 or at the weekend: Run workflow (not ticked), approve. The migrations create every table on the empty database, then the services start and the smoke test passes. `https://app.sodiqschool.uz` shows the sign-in page.
-9. **The first Super Admin** (answer 17; at most 5 Super Admins, `MAX_SUPER_ADMINS`): Render, `sodiq-api`, **Shell**:
+9. **The first Super Admin** (answer 17; at most 10 Super Admins, `MAX_SUPER_ADMINS`): Render, `sodiq-api`, **Shell**:
    ```bash
    node apps/api/dist/modules/auth/cli.js first-account --first-name <name> --last-name <name>
    ```
@@ -253,7 +253,7 @@ Once, by the owner, in this order:
    psql "postgresql://<the project's own role>@<host>/sodiq?sslmode=verify-full" -f db/setup/reader.sql
    ```
    It asks for a new password (letters and digits only) and prints the address. Close the terminal afterwards; keep the password in the password manager.
-2. **Claude's account in the app.** People, Staff, Add person: an invented name that says what it is ("Claude Assistant"), no phone, the Super Admin role (at most 5 Super Admins). Sign in once with the printed slip, choose a password and set up the second step; keep the authenticator's key (the text under the QR code) with the password.
+2. **Claude's account in the app.** People, Staff, Add person: an invented name that says what it is ("Claude Assistant"), no phone, the Super Admin role (at most 10 Super Admins). Sign in once with the printed slip, choose a password and set up the second step; keep the authenticator's key (the text under the QR code) with the password.
 3. **The environment.** The session that set this up proposed the cloud environment `sodiq-production` (personal, the same setup script as `sodiq-platform`, plus the hosts `app.sodiqschool.uz` and the Neon hosts of the database). In claude.ai/code, the environment's settings, add these **environment variables** (they are stored in plain text on your personal environment, seen by you and by the sessions you start in it):
    - `PROD_DATABASE_URL`: the address of step 1, `postgres://sodiq_reader:<password>@<host>/sodiq?sslmode=verify-full`;
    - `PROD_APP_LOGIN`, `PROD_APP_PASSWORD`, `PROD_APP_TOTP_SECRET`: Claude's account of step 2.
