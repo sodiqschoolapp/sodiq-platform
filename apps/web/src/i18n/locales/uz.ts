@@ -2027,6 +2027,7 @@ export const uz: Texts<'one' | 'other'> = {
       RatingController_export: 'Reytingni eksport qilish',
       RatingController_history: 'Reyting imtihoni yozuvi tarixi',
       RatingController_notHeld: 'Reyting imtihonini oʻtkazilmagan deb belgilash',
+      RatingController_total: 'Reyting imtihonining jamisini belgilash',
       RatingController_subject: 'Fan boʻyicha reyting',
       RelativesController_detail: 'Qarindosh maʼlumotlari',
       RelativesController_edit: 'Qarindoshni oʻzgartirish',

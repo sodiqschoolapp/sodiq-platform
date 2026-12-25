@@ -2002,6 +2002,7 @@ export const en = {
       RatingController_export: 'Export a rating list',
       RatingController_history: 'Read the history of a rating exam entry',
       RatingController_notHeld: 'Mark the rating exam not held',
+      RatingController_total: 'Set the total of the rating exam',
       RatingController_subject: 'Read the rating of a subject',
       RelativesController_detail: 'Read a relative',
       RelativesController_edit: 'Change a relative',

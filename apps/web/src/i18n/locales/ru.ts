@@ -2001,6 +2001,7 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       RatingController_export: 'Выгрузить рейтинг',
       RatingController_history: 'История записи рейтингового экзамена',
       RatingController_notHeld: 'Отметить, что рейтинговый экзамен не проводился',
+      RatingController_total: 'Задать максимальный балл рейтингового экзамена',
       RatingController_subject: 'Рейтинг по предмету',
       RelativesController_detail: 'Карточка родственника',
       RelativesController_edit: 'Изменить родственника',

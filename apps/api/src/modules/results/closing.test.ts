@@ -3796,9 +3796,11 @@ describe('the closing checklist (07, Closing a quarter)', () => {
     // 8 is compared on version 9 and nothing differs (a whole number gives the same fraction).
     // Task 11.29: a record of version 9 compared on version 10 (the module raised to 10). Task
     // 11.57: the share of lessons filled joined the module (10 to 11); a record of version 10 is
-    // compared on version 11.
-    it('finds no difference for a quarter closed on version 10 of the module, compared on version 11', async () => {
-      expect(CALC_VERSION).toBe(11);
+    // compared on version 11. The owner's spec change of 25 December 2026: the rating exam's total
+    // (11 to 12); a record of version 11, which holds no total, is compared on version 12 as out of
+    // 100.
+    it('finds no difference for a quarter closed on version 11 of the module, compared on version 12', async () => {
+      expect(CALC_VERSION).toBe(12);
       const b = await closeBase(await base({ teacher: (await account()).account.id }));
       const stored = await t.database.migrator
         .selectFrom('quarter_final_results')
@@ -3806,15 +3808,17 @@ describe('the closing checklist (07, Closing a quarter)', () => {
         .where('quarter_id', '=', b.q1)
         .execute();
       expect(stored.length).toBeGreaterThan(0);
-      // As a release of version 10 stored them; the record is append-only for everyone but its
-      // owner, which writes past its trigger.
+      // As a release of version 11 stored them, with no exam total; the record is append-only for
+      // everyone but its owner, which writes past its trigger.
       await t.database.migrator.transaction().execute(async (transaction) => {
         await sql`alter table quarter_final_results disable trigger quarter_final_results_merge_carry`.execute(
           transaction,
         );
         await transaction
           .updateTable('quarter_final_results')
-          .set({ record: sql`jsonb_set(record, '{moduleVersion}', '10'::jsonb)` })
+          .set({
+            record: sql`jsonb_set(record #- '{inputs,ratingExam,total}', '{moduleVersion}', '11'::jsonb)`,
+          })
           .where('quarter_id', '=', b.q1)
           .execute();
         await sql`alter table quarter_final_results enable trigger quarter_final_results_merge_carry`.execute(
@@ -3826,13 +3830,13 @@ describe('the closing checklist (07, Closing a quarter)', () => {
         .select(sql<number>`(record->>'moduleVersion')::int`.as('version'))
         .where('quarter_id', '=', b.q1)
         .execute();
-      expect(new Set(versions.map((one) => one.version))).toEqual(new Set([10]));
+      expect(new Set(versions.map((one) => one.version))).toEqual(new Set([11]));
       await vice(
         b.s.branch,
         async (calls) => {
           const answer = await calls.get(b.s.branch, recalculationPath(b.q1));
           expect(answer.status, JSON.stringify(answer.body)).toBe(200);
-          expect(answer.body).toMatchObject({ currentVersion: 11, rows: [] });
+          expect(answer.body).toMatchObject({ currentVersion: 12, rows: [] });
         },
         REOPEN,
       );
