@@ -353,7 +353,8 @@ export class TimetableViews {
    * branch the staff record is linked to.
    *
    * Task 11.45: in each branch where a role of the session also reads the journal, the
-   * caller's unfinished lessons and rating exams (the set of the reminders, `ownUnfinished`),
+   * caller's unfinished lessons and rating exams (the set of the reminders, `ownUnfinished`,
+   * less the lessons that lack only a topic),
    * and today's lessons' missing facts and lock moments; where it reads unlock requests, the
    * caller's own that wait or are open (`ownOpenRequests`); "Ask to edit" only where the
    * request route would take a request (`mayAskLesson`). The quarter of the request's branch.
@@ -477,7 +478,8 @@ export class TimetableViews {
         if (facts !== null) {
           for (const { lesson, row } of facts.lessons) {
             const answer = row.answer;
-            if (answer === null || (answer.status === 'complete' && !row.noTopic)) continue;
+            // A lesson that lacks only its topic is complete and is not listed (25 December 2026).
+            if (answer === null || answer.status === 'complete') continue;
             const locked = row.locksAt !== null && row.locksAt.getTime() <= moment.getTime();
             const request = requests.find(
               (one) => one.target === 'lesson' && one.lessonId === lesson.id,
@@ -1004,8 +1006,8 @@ function lockFactsOf(
   }
   const { row } = facts;
   const missing =
-    answer.unmarked > 0 || answer.worksMissing > 0 || row.noTopic
-      ? { unmarked: answer.unmarked, worksMissing: answer.worksMissing, noTopic: row.noTopic }
+    answer.unmarked > 0 || answer.worksMissing > 0
+      ? { unmarked: answer.unmarked, worksMissing: answer.worksMissing }
       : null;
   return {
     missing,

@@ -326,12 +326,13 @@ describe('the teaching home of design D', () => {
       missing: {
         unmarked: row.answer?.unmarked,
         worksMissing: row.answer?.worksMissing,
-        noTopic: row.noTopic,
       },
       locksAt: row.locksAt?.toISOString(),
       aboutToLock: false,
     });
-    expect(today[0]?.missing).toEqual({ unmarked: 1, worksMissing: 0, noTopic: true });
+    // It has no topic too: the home does not tell it.
+    expect(row.noTopic).toBe(true);
+    expect(today[0]?.missing).toEqual({ unmarked: 1, worksMissing: 0 });
     // 7 edit days: the 26th locks at 00:00 on 3 November.
     expect(today[0]?.locksAt).toBe(new Date('2026-11-03T00:00:00+05:00').toISOString());
 
@@ -343,29 +344,27 @@ describe('the teaching home of design D', () => {
       aboutToLock: false,
     });
 
-    // Marked and given a topic, the lesson is complete: nothing missing, out of Unfinished.
+    // Marked and still without a topic, the lesson is complete: nothing missing, out of Unfinished.
     await as(
       x.owner,
       x.branch,
       async (calls) => {
         ok(await mark(calls, x.third, x.ahmedov));
-        ok(
-          await calls.put(`/api/journal/lessons/${x.third}/topic`, {
-            topic: 'Fractions',
-            baseTopic: '',
-          }),
-        );
       },
       MONDAY,
     );
     const done = await homeAt(x.owner, x.branch, MONDAY);
-    expect(done.lessons.find((one) => one.id === x.third)?.missing).toBeNull();
+    expect((await statusRow(x.branch, x.third, MONDAY)).noTopic).toBe(true);
+    expect(done.lessons.find((one) => one.id === x.third)).toMatchObject({
+      status: 'complete',
+      missing: null,
+    });
     expect(rowOf(done, x.third)).toBeUndefined();
   });
 
-  it('lists own unfinished lessons in lock order, a locked one last, and a complete lesson without a topic', async () => {
+  it('lists own unfinished lessons in lock order, a locked one last, and leaves out a complete lesson without a topic', async () => {
     const x = await scene();
-    // The 19th: marked, no topic: complete and still listed for its topic.
+    // The 19th: marked, no topic: complete, so not listed; the journal's reminders still name it.
     await as(
       x.owner,
       x.branch,
@@ -375,20 +374,14 @@ describe('the teaching home of design D', () => {
       '2026-10-20T12:00:00+05:00',
     );
     const home = await homeAt(x.owner, x.branch, MONDAY);
-    // Not locked by lock moment (the 19th locks on the 27th, the 26th on 3 November), then the
+    // Not locked by lock moment (the 26th locks on 3 November), then the
     // locked 12th (it locked on the 20th).
     expect(lessonRows(home).map((one) => [one.lessonId, one.status, one.locked])).toEqual([
-      [x.second, 'complete', false],
       [x.third, 'not_started', false],
       [x.first, 'locked_incomplete', true],
     ]);
-    expect(rowOf(home, x.second)?.missing).toEqual({
-      unmarked: 0,
-      worksMissing: 0,
-      noTopic: true,
-    });
     expect(rowOf(home, x.first)?.locksAt).toBe(new Date('2026-10-20T00:00:00+05:00').toISOString());
-    // The same set as the reminders.
+    // The reminders name the same lessons, and the 19th for its topic.
     const reminders = await as(
       x.owner,
       x.branch,
@@ -404,6 +397,11 @@ describe('the teaching home of design D', () => {
         ),
       ].sort(),
     ).toEqual([x.first, x.second, x.third].sort());
+    expect(
+      reminders.reminders.flatMap((one) =>
+        one.kind !== 'rating_missing' && one.lesson.id === x.second ? [one.kind] : [],
+      ),
+    ).toEqual(['no_topic']);
     // Another teacher (the other class's) sees none of them.
     const other = await homeAt(x.spare, x.branch, MONDAY);
     expect(lessonRows(other).map((one) => one.lessonId)).not.toContain(x.first);
@@ -750,7 +748,7 @@ describe('the teaching home of design D', () => {
     // Marked, no topic, an attendance-only journal: complete and not unfinished.
     expect(rowOf(home, third)).toBeUndefined();
     // The 12th lacks its attendance: listed (the test can fail).
-    expect(rowOf(home, first)).toMatchObject({ missing: { unmarked: 1, noTopic: false } });
+    expect(rowOf(home, first)).toMatchObject({ missing: { unmarked: 1 } });
   });
 
   it('lists a cancelled lesson of tomorrow with its cause', async () => {

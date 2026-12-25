@@ -65,6 +65,15 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 25 December 2026: no missing topic on the teacher's home page (asked in chat, not a build-plan task)
+
+Asked by the second developer in a cloud session: a teacher is not warned on the home page that a lesson has no topic; everything else stays. For the owner to confirm on issue #42.
+
+| Decision | Reason |
+| --- | --- |
+| **Look first** (a spec text that should change; tests changed because the requirement changed). `GET /api/timetable/home` no longer lists a complete lesson that lacks only its topic in Unfinished lessons, and `missing` has no `noTopic`; today's such lesson reads "Complete". Proposed `/spec-change` of `07`, Reminders: "A panel on the journal lists: lessons with no attendance, planned works whose numbers are missing, lessons with no topic (graded subjects only), rating exam scores missing in the last two weeks of a quarter, and lessons about to lock. The teacher home page lists the same, except lessons with no topic." | The request. `docs/spec` is not edited: the owner runs `/spec-change` |
+| The journal's Reminders, Journal discipline, the plan reports and reminders and the closing checklist still tell a missing topic | "Everything else stays without any change"; confirmed in the chat |
+
 ## 21 December 2026: a second developer in the loop
 
 Decided by the owner on 21 December 2026: the school's second developer, GitHub account `mexriddin1`, runs the loop with the same setup as the owner (his own Claude account, connected to his GitHub account, with the cloud environments and routines of `docs/cloud-loop.md`). The owner stays: both accounts count, for good, not only during a handover. This widens the rule of 13 October 2026 ("the loop trusts only the owner's account") to the two accounts and nobody else; the repository stays public.

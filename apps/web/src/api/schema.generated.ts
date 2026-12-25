@@ -95911,7 +95911,6 @@ export interface operations {
                             missing: {
                                 unmarked: number;
                                 worksMissing: number;
-                                noTopic: boolean;
                             } | null;
                             /** Format: date-time */
                             locksAt: string | null;
@@ -96018,7 +96017,6 @@ export interface operations {
                             missing: {
                                 unmarked: number;
                                 worksMissing: number;
-                                noTopic: boolean;
                             } | null;
                             /** Format: date-time */
                             locksAt: string | null;
