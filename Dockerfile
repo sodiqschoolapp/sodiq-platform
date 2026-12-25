@@ -34,13 +34,13 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 COPY . .
-RUN npx -y pnpm@12.8.1 install --frozen-lockfile
+RUN npx -y pnpm@12.10.1 install --frozen-lockfile
 # A declared argument is in the environment of the commands below; one not
 # given stays unset (the image check builds without them). No source map is ever
 # served: those not uploaded (and deleted by the upload) are deleted here.
 RUN --mount=type=secret,id=sentry-auth-token,required=false \
     SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry-auth-token 2>/dev/null || true)" \
-    npx -y pnpm@12.8.1 turbo run build --filter=@sodiq/api --filter=@sodiq/web \
+    npx -y pnpm@12.10.1 turbo run build --filter=@sodiq/api --filter=@sodiq/web \
     && find apps/web/dist -name '*.map' -delete
 
 # The production dependencies of the API and its workspace packages only, at
@@ -53,7 +53,7 @@ COPY apps/web/package.json apps/web/
 COPY packages/calc/package.json packages/calc/
 COPY packages/shared/package.json packages/shared/
 COPY packages/timetable-rules/package.json packages/timetable-rules/
-RUN npx -y pnpm@12.8.1 install --frozen-lockfile --prod --filter "@sodiq/api..."
+RUN npx -y pnpm@12.10.1 install --frozen-lockfile --prod --filter "@sodiq/api..."
 
 FROM base AS runtime
 ENV NODE_ENV=production \

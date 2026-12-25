@@ -65,6 +65,15 @@ The owner's answers to the decided-ahead questions for Phase 10, given in chat o
 19. Production deploys only after 18:00 or at the weekend, Tashkent time.
 20. The test environment stays after go-live; every change is tried there first.
 
+## 25 December 2026: pnpm 12.10.1 and es-toolkit 1.54 for two audit findings
+
+Decided without the owner (pull request #489), for issue #42. Two new advisories failed the step "Audit the production dependencies": GHSA-jg5c-8mvg-5wph (critical, `pnpm` 12 below 12.10.0 writes files outside its store) and GHSA-mc5p-3gj7-h877 (high, `es-toolkit` below 1.53.1). `main` has the same versions.
+
+| Decision | Reason |
+| --- | --- |
+| **Look first** (dependencies changed). `packageManager` is `pnpm@12.10.1`, with `Dockerfile`, `render.yaml`, `scripts/cloud-setup.sh` and `docs/cloud-loop.md` | The nearest patched line; one version everywhere, held by `docker-image.test.ts` and `render-blueprint.test.ts` |
+| **Look first.** `pnpm-workspace.yaml` overrides `es-toolkit@>=1.26.0 <1.53.1` to `^1.53.2` (1.54.0 installed, MIT). Remove it once the installed `@nestjs/swagger` takes 1.53.1 or later | It reaches the API only through `@nestjs/swagger`; as for `unzipper` (8 December 2026) |
+
 ## 25 December 2026: no missing topic on the teacher's home page (asked in chat, not a build-plan task)
 
 Asked by the second developer in a cloud session: a teacher is not warned on the home page that a lesson has no topic; everything else stays. For the owner to confirm on issue #42.

@@ -2,6 +2,11 @@
 
 Newest entry first. Each finished task adds an entry: what was built, what was left out, and what the next session must know. A session that stops half-way writes where it stopped.
 
+## 25 December 2026: two audit findings (pnpm, es-toolkit)
+
+- Changed: `pnpm` 12.8.1 to 12.10.1 and an override of `es-toolkit` to 1.54.0, in pull request #489, because the audit step of CI was red. Decision: `docs/decisions.md`, 25 December 2026.
+- For the owner: `render.yaml` changed its build commands, and the Blueprint's Auto-Sync is off (`docs/deploy.md`): apply it by hand on Render (Manual Sync).
+
 ## 25 December 2026: no missing topic on the teacher's home page
 
 - Changed: the teaching home no longer warns that a lesson has no topic, in Today's lessons and in Unfinished lessons (`views.service.ts`, `homeMissingSchema`, `teaching-home-parts.tsx`, the text `home.teachingDay.missingTopic` removed in three languages, the API client). The journal's Reminders, Journal discipline, the plan reports and the closing checklist are as before. No migration, no permission change. Asked in chat by the second developer; not a build-plan task: nothing to tick. Decision: `docs/decisions.md`, 25 December 2026.
