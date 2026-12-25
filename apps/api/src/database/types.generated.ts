@@ -1171,7 +1171,7 @@ export interface JournalRatingEntries {
   kind: string | null;
   rating_exam_id: string;
   reason: string | null;
-  score: number | null;
+  score: Numeric | null;
   student_id: string;
   version: number;
 }
@@ -1186,6 +1186,7 @@ export interface JournalRatingExams {
   journal_id: string;
   not_held: Generated<boolean>;
   quarter_id: string;
+  total: Generated<Numeric>;
   version: number;
 }
 
@@ -1206,9 +1207,11 @@ export interface JournalRatingHistory {
   quarter_id: string;
   rating_exam_id: string;
   reason: string | null;
-  score_after: number | null;
-  score_before: number | null;
+  score_after: Numeric | null;
+  score_before: Numeric | null;
   student_id: string | null;
+  total_after: Numeric | null;
+  total_before: Numeric | null;
   unlock_id: string | null;
   version: number;
   written_xact: Generated<string>;

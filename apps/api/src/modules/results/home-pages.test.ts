@@ -725,7 +725,7 @@ describe('the home pages (08, Home pages by role)', () => {
             weights: { attendance: 20, classwork: 20, homework: 20, ratingExam: 40 },
             attendanceValues: { lateValue: 50, skippedValue: 0 },
             lessons: [{ mark: 1, classworks: [{ score: 10, total: 10 }], homeworks: [] }],
-            ratingExam: { kind: 'score', score: exam },
+            ratingExam: { kind: 'score', score: exam, total: 100 },
             quarterClosed: true,
             heldInJournals: 1,
             countsFrom: null,

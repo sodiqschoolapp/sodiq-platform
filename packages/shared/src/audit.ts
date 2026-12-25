@@ -354,6 +354,8 @@ export const AUDIT_ACTION_GROUPS = {
     // Task 8.2: the rating exam's date and "not held", a student's entry, a comment.
     'journal.rating_date',
     'journal.rating_not_held',
+    // The owner's spec change of 25 December 2026: the rating exam's total.
+    'journal.rating_total',
     'journal.rating_entry',
     'journal.comment',
     // Task 11.59: a comment for the tutor resolved by the Tutor or Class teacher.

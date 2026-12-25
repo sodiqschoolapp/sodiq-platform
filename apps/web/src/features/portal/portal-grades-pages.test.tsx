@@ -105,7 +105,7 @@ const GRADES = (closed: boolean): PortalGrades => ({
           past: false,
         },
       ],
-      rating: { kind: 'score', score: 77 },
+      rating: { kind: 'score', score: 77, total: 100 },
       ratingComments: ['Exam on Friday'],
       commentsOnly: false,
       lessonNotes: [],
@@ -204,7 +204,7 @@ describe('the portal grades', () => {
     expect(within(card).getByText('40%')).toBeDefined();
     expect(within(card).getByText('Good start')).toBeDefined();
     expect(within(card).getByText('Homework 2')).toBeDefined();
-    expect(within(card).getByText('Rating exam: 77')).toBeDefined();
+    expect(within(card).getByText('Rating exam: 77 / 100')).toBeDefined();
     expect(within(card).getByText('Exam on Friday')).toBeDefined();
     const only = await openRow(assembly.id);
     expect(within(only).getByText(en.portal.grades.attendanceOnlyShort)).toBeDefined();

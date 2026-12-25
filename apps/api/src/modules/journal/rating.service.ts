@@ -1,11 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type {
-  RatingDate,
-  RatingEntrySave,
-  RatingEntryValue,
-  RatingExam,
-  RatingHistory,
+import {
+  RATING_TOTAL_DEFAULT,
+  type ErrorDetail,
+  type RatingDate,
+  type RatingEntrySave,
+  type RatingEntryValue,
+  type RatingExam,
+  type RatingHistory,
 } from '@sodiq/shared';
+import { shownPercent } from '@sodiq/calc';
 import { sql } from 'kysely';
 import { Transactions, transactionMoment, type Transaction } from '../../database/transactions.js';
 import { ApiException } from '../../http/api-exception.js';
@@ -60,6 +63,9 @@ const RATING_REFUSALS = {
   journal_rating_not_member: 'rating_exam_not_member',
   journal_rating_reason: 'rating_exam_reason',
   journal_rating_date_quarter: 'rating_exam_date_quarter',
+  // The owner's spec change of 25 December 2026 (0227): the exam's total, as a work's.
+  journal_rating_above_total: 'rating_exam_above_total',
+  journal_rating_total_below: 'total_below_numbers',
   ...LOCK_REFUSALS,
 } as const;
 
@@ -148,6 +154,102 @@ export class RatingService {
           oldValue: { date: row.examDate },
           newValue: { date: input.date },
           details: { quarterId },
+          requestId,
+        });
+      },
+    );
+  }
+
+  /**
+   * The exam's total (the owner's spec change of 25 December 2026: `07`, Entering data, Rating
+   * exam; edge/calculation, "The total of a rating exam is changed after scores were entered"). It
+   * is set as the hand date is: the journal's teacher until the exam's lock, the Academic Vice
+   * Principal or the Super Admin at any time of an open quarter; also while a linked exam gives the
+   * date, since each journal has its own total. As a work's total (`07`, The total): below a score
+   * it is refused with those students listed (`total_below_numbers`), and with scores it needs
+   * `confirm` (`rating_exam_total_confirm`), the refusal
+   * showing each percent before and after.
+   */
+  setTotal(
+    access: Access,
+    journalId: string,
+    quarterId: string,
+    input: { readonly total: number; readonly version: number | null; readonly confirm: boolean },
+    requestId: string,
+  ): Promise<RatingExam> {
+    return this.write(
+      access,
+      journalId,
+      quarterId,
+      requestId,
+      (_transaction, frame) => {
+        if (!frame.rights.teacher && frame.rights.vicePrincipal === null) throw scopeRefusal();
+        return Promise.resolve();
+      },
+      async (transaction, scene) => {
+        const row = await this.lockedRow(transaction, scene);
+        if (row.version !== input.version && !(row.fresh && input.version === null)) {
+          throw new ApiException('rating_exam_stale', 409);
+        }
+        if (row.total === input.total) return;
+        if (scene.rights.vicePrincipal === null) {
+          const locksAt = await lockOf(transaction, {
+            kind: 'rating',
+            journalId: scene.journal.id,
+            quarterId,
+          });
+          if (locksAt !== null && (await transactionMoment(transaction)) >= locksAt) {
+            throw lockedRefusal(locksAt);
+          }
+        }
+        // The scores, locked so that none is written between this read and the change.
+        const scores = (
+          await transaction
+            .selectFrom('journal_rating_entries')
+            .select(['student_id', 'score'])
+            .where('rating_exam_id', '=', row.id)
+            .where('kind', '=', 'score')
+            .orderBy('student_id')
+            .forShare()
+            .execute()
+        ).flatMap((one) =>
+          one.score === null ? [] : [{ studentId: one.student_id, score: one.score }],
+        );
+        const scored = (one: { studentId: string; score: number }, index: number): ErrorDetail => ({
+          path: `students.${String(index)}`,
+          code: 'total',
+          message: 'A score of the rating exam.',
+          recordId: one.studentId,
+          workScore: {
+            score: one.score,
+            percentBefore: Number(shownPercent(one.score, row.total)),
+            percentAfter:
+              one.score > input.total ? null : Number(shownPercent(one.score, input.total)),
+          },
+        });
+        const above = scores.filter((one) => one.score > input.total);
+        if (above.length > 0) {
+          throw new ApiException('total_below_numbers', 409, undefined, above.map(scored));
+        }
+        if (scores.length > 0 && !input.confirm) {
+          throw new ApiException('rating_exam_total_confirm', 409, undefined, scores.map(scored));
+        }
+        await transaction
+          .updateTable('journal_rating_exams')
+          .set({ total: input.total, changed_by: scene.access.accountId })
+          .where('id', '=', row.id)
+          .execute();
+        await this.audit.record(transaction, {
+          branchId: scene.branchId,
+          actorId: scene.access.accountId,
+          assignmentId: scene.rights.teacher
+            ? entryAssignment(scene.access)
+            : (scene.rights.vicePrincipal ?? scene.access.assignmentId),
+          action: 'journal.rating_total',
+          record: { type: 'journal', id: journalId },
+          oldValue: { total: row.total },
+          newValue: { total: input.total },
+          details: { quarterId, scores: scores.length },
           requestId,
         });
       },
@@ -327,6 +429,11 @@ export class RatingService {
           const { date } = await ratingDateOf(transaction, journalId, quarterId);
           if (date === null) throw new ApiException('rating_exam_no_date', 409);
           if (scene.today < date) throw new ApiException('rating_exam_not_yet', 409);
+          // A score is from 0 up to the exam's total (0227; the owner's spec change of 25 December
+          // 2026), as a work's number is ("A number above the total is refused").
+          if (input.entry.kind === 'score' && input.entry.score > row.total) {
+            throw new ApiException('rating_exam_above_total', 409);
+          }
         }
         const values = {
           kind: input.entry?.kind ?? null,
@@ -398,7 +505,7 @@ export class RatingService {
     );
   }
 
-  /** The history of a student's entry and of the exam's date and "not held" (`07`: "Every cell keeps its history"). */
+  /** The history of a student's entry and of the exam's date, "not held" and total (`07`: "Every cell keeps its history"). */
   history(
     access: Access,
     journalId: string,
@@ -432,6 +539,8 @@ export class RatingService {
           sql<string | null>`date_after::text`.as('date_after'),
           'not_held_before',
           'not_held_after',
+          'total_before',
+          'total_after',
           'reason',
           'changed_by',
           'changed_at',
@@ -466,6 +575,8 @@ export class RatingService {
             dateAfter: row.date_after,
             notHeldBefore: row.not_held_before,
             notHeldAfter: row.not_held_after,
+            totalBefore: row.total_before,
+            totalAfter: row.total_after,
             reason: row.reason,
             changedBy: named?.name ?? named?.login ?? null,
             changedAt: row.changed_at.toISOString(),
@@ -587,6 +698,13 @@ export class RatingService {
       .execute();
     const row = await ratingRowOf(transaction, scene.journal.id, scene.quarterId, 'update');
     if (row === null) throw new Error('The rating exam row was just written.');
-    return { ...row, fresh: row.version === 1 && row.examDate === null && !row.notHeld };
+    return {
+      ...row,
+      fresh:
+        row.version === 1 &&
+        row.examDate === null &&
+        !row.notHeld &&
+        row.total === RATING_TOTAL_DEFAULT,
+    };
   }
 }

@@ -165,6 +165,7 @@ export const JOURNAL_IDS: RouteIds = {
   ],
   'PUT /api/journal/journals/:journalId/rating/:quarterId/date': rating(RATING),
   'PUT /api/journal/journals/:journalId/rating/:quarterId/not-held': rating(RATING),
+  'PUT /api/journal/journals/:journalId/rating/:quarterId/total': rating(RATING),
   'POST /api/journal/journals/:journalId/rating/:quarterId/entries': [
     ...rating(RATING),
     branch('body:studentId', 'student', BODY, [RATING]),

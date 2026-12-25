@@ -141,12 +141,13 @@ export async function journalEntriesOf(
     changed_at: Date;
     exam_date: string | null;
     not_held: boolean;
+    total: number;
     subject_id: string;
     name_uz: string | null;
     name_ru: string | null;
     name_en: string | null;
   }>`
-    select e.id, e.kind, e.score, e.changed_at, x.exam_date::text as exam_date, x.not_held,
+    select e.id, e.kind, e.score, e.changed_at, x.exam_date::text as exam_date, x.not_held, x.total,
       j.subject_id, s.name_uz, s.name_ru, s.name_en
     from journal_rating_entries e
     join journal_rating_exams x on x.id = e.rating_exam_id
@@ -294,7 +295,8 @@ export async function journalEntriesOf(
       savedInPeriod: inPeriod(row.changed_at),
       value:
         !row.not_held && row.kind === 'score' && row.score !== null
-          ? { mark: null, score: row.score, total: 100, version: null }
+          ? // The exam's own total (the owner's spec change of 25 December 2026).
+            { mark: null, score: row.score, total: row.total, version: null }
           : null,
     });
   }

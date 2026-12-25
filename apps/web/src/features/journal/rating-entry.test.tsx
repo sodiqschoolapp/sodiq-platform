@@ -11,7 +11,6 @@ import { describe, expect, it, beforeEach } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { ru } from '@/i18n/locales/ru';
 import { fakeApi, json, NORTH, renderApp, sessionOf } from '@/testing/render-app';
-import { typedScore } from './journal-grid';
 import { showEveryJournalColumn } from '@/testing/journal-columns';
 import { OPEN_LOCK } from '@/testing/edit-lock';
 
@@ -97,8 +96,11 @@ const EXAM: RatingExam = {
   date: '2026-10-26',
   fromExam: false,
   notHeld: false,
+  // The owner's spec change of 25 December 2026: scores are out of the exam's total.
+  total: 50,
   version: 2,
   canSetDate: true,
+  canSetTotal: true,
   canSetNotHeld: false,
   canEnter: true,
   canExempt: false,
@@ -153,18 +155,65 @@ const GRID: JournalGrid = {
 };
 
 const ENTRIES = `POST /api/journal/journals/${JOURNAL}/rating/${QUARTER.id}/entries`;
+const TOTAL = `PUT /api/journal/journals/${JOURNAL}/rating/${QUARTER.id}/total`;
+
+let totalSends = 0;
 
 function open(
   language: 'en' | 'ru' = 'en',
   grid: JournalGrid = GRID,
   role: 'teacher' | 'academic_vice_principal' = 'teacher',
 ) {
+  totalSends = 0;
   const calls = fakeApi({
     'GET /api/auth/session': () =>
       json(sessionOf({ language, assignments: [{ role, branchId: NORTH.id }] })),
     [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid),
     [ENTRIES]: () => json(EXAM),
     [`PUT /api/journal/journals/${JOURNAL}/rating/${QUARTER.id}/date`]: () => json(EXAM),
+    // The first send is asked about; the second, confirmed, is taken.
+    [TOTAL]: (body) =>
+      (body as { total: number }).total < 40
+        ? json(
+            {
+              error: {
+                code: 'total_below_numbers',
+                message: 'ENGLISH TEXT FOR THE DEVELOPER',
+                requestId: 'test-request',
+                details: [
+                  {
+                    path: 'students.0',
+                    code: 'total',
+                    message: '',
+                    recordId: uid(101),
+                    workScore: { score: 40, percentBefore: 80, percentAfter: null },
+                  },
+                ],
+              },
+            },
+            409,
+          )
+        : (totalSends += 1) > 1
+          ? json({ ...EXAM, total: 80, version: 3 })
+          : json(
+              {
+                error: {
+                  code: 'rating_exam_total_confirm',
+                  message: 'ENGLISH TEXT FOR THE DEVELOPER',
+                  requestId: 'test-request',
+                  details: [
+                    {
+                      path: 'students.0',
+                      code: 'total',
+                      message: '',
+                      recordId: uid(101),
+                      workScore: { score: 40, percentBefore: 80, percentAfter: 50 },
+                    },
+                  ],
+                },
+              },
+              409,
+            ),
     [`GET /api/journal/journals/${JOURNAL}/rating/${QUARTER.id}/students/${uid(101)}/history`]:
       () => json({ lines: [] }),
     'GET /api/journal/comments/history': () => json({ lines: [] }),
@@ -202,21 +251,57 @@ describe('the rating exam and comments in the grid', () => {
   // Task 10.7: these tests read the UID and the figures, hidden by default since then.
   beforeEach(showEveryJournalColumn);
 
-  it('takes a whole score from 0 to 100 in a cell and refuses the rest (edge/calculation: "Whole numbers from 0 to 100")', () => {
-    expect(typedScore('0', 100)).toBe(0);
-    expect(typedScore('100', 100)).toBe(100);
-    expect(typedScore('101', 100)).toBeUndefined();
-    expect(typedScore('49.5', 100)).toBeUndefined();
-    expect(typedScore('a', 100)).toBeUndefined();
-    expect(typedScore('', 100)).toBeNull();
-  });
-
-  it('shows the exam date under the column and the stored entries', async () => {
+  it('shows the exam date and total under the column and the stored entries', async () => {
     open();
     const cell = await cellOf(uid(101), 'ratingExam');
     expect(cell.textContent).toBe('40');
     const header = document.querySelector('[col-id="ratingExam"][role="columnheader"]');
     expect(header?.textContent).toContain('26 Oct');
+    expect(header?.textContent).toContain('of 50');
+  });
+
+  it('names the students whose scores are above a total refused as too low', async () => {
+    const calls = open();
+    fireEvent.click(await screen.findByRole('button', { name: en.journal.rating.examTitle }));
+    const dialog = await screen.findByRole('dialog', { name: en.journal.rating.examTitle });
+    fireEvent.change(within(dialog).getByLabelText(en.journal.rating.total), {
+      target: { value: '30' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.rating.saveTotal }));
+    await waitFor(() => {
+      expect(dialog.querySelector('[data-below-total]')?.textContent).toBe(
+        en.journal.works.aboveTotal.replace('{{names}}', 'Zokirov Ali'),
+      );
+    });
+    expect(sent(calls, TOTAL)).toEqual([{ total: 30, version: 2 }]);
+  });
+
+  // The owner's spec change of 25 December 2026: the exam's total, set as a work's is, over scores
+  // after a question that lists each percent before and after.
+  it('sets the total in the exam dialog, asking first over scores', async () => {
+    const calls = open();
+    fireEvent.click(await screen.findByRole('button', { name: en.journal.rating.examTitle }));
+    const dialog = await screen.findByRole('dialog', { name: en.journal.rating.examTitle });
+    const field = within(dialog).getByLabelText<HTMLInputElement>(en.journal.rating.total);
+    expect(field.value).toBe('50');
+    const save = within(dialog).getByRole('button', { name: en.journal.rating.saveTotal });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(field, { target: { value: '80.555' } });
+    expect(dialog.textContent).toContain(en.journal.refusals.decimals);
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(field, { target: { value: '80' } });
+    fireEvent.click(save);
+    const question = await screen.findByRole('alertdialog');
+    expect(question.textContent).toContain('Zokirov Ali: 40, 80% → 50%');
+    fireEvent.click(
+      within(question).getByRole('button', { name: en.journal.works.confirmTotalAction }),
+    );
+    await waitFor(() => {
+      expect(sent(calls, TOTAL)).toEqual([
+        { total: 80, version: 2 },
+        { total: 80, version: 2, confirm: true },
+      ]);
+    });
   });
 
   it("opens a student's entry at the key E and asks the reason over an entry (decision 9)", async () => {
@@ -228,7 +313,7 @@ describe('the rating exam and comments in the grid', () => {
     // The letter starts no edit of the score (decision 11).
     expect(document.querySelector('[data-refused-number]')).toBeNull();
     fireEvent.change(within(dialog).getByLabelText(en.journal.rating.score), {
-      target: { value: '75' },
+      target: { value: '45' },
     });
     const save = within(dialog).getByRole('button', { name: en.journal.rating.saveScore });
     expect((save as HTMLButtonElement).disabled).toBe(true);
@@ -240,7 +325,7 @@ describe('the rating exam and comments in the grid', () => {
       expect(sent(calls, ENTRIES)).toEqual([
         {
           studentId: uid(101),
-          entry: { kind: 'score', score: 75 },
+          entry: { kind: 'score', score: 45 },
           reason: 'Retake',
           version: 1,
         },
@@ -248,27 +333,37 @@ describe('the rating exam and comments in the grid', () => {
     });
   });
 
-  // Task 11.25b (`edge/journal`: "A rating exam score takes whole numbers only"): 7.5 typed in the
-  // rating cell is refused with the rating's own reason, while a work's cell takes decimals.
-  it('refuses 7.5 typed in the rating cell, naming whole numbers, and sends nothing', async () => {
+  // The owner's spec change of 25 December 2026 (until then this test refused 7.5: `edge/journal`
+  // said "A rating exam score takes whole numbers only"): a score is typed as a work's number, up
+  // to the exam's total.
+  it('refuses 50.5 above the total of 50 in the rating cell, naming the total, and sends 7,5 as 7.5', async () => {
     const calls = open();
     const cell = await cellOf(uid(102), 'ratingExam');
-    fireEvent.click(cell);
-    fireEvent.keyDown(cell, { key: 'Enter', code: 'Enter' });
-    const input = await waitFor(() => {
-      const found = cell.querySelector<HTMLInputElement>('input');
-      expect(found).not.toBeNull();
-      return found as HTMLInputElement;
-    });
-    // The grid's editor reads its value from the input event.
-    fireEvent.input(input, { target: { value: '7.5' } });
-    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
+    const typeIn = async (value: string) => {
+      fireEvent.click(cell);
+      fireEvent.keyDown(cell, { key: 'Enter', code: 'Enter' });
+      const input = await waitFor(() => {
+        const found = cell.querySelector<HTMLInputElement>('input');
+        expect(found).not.toBeNull();
+        return found as HTMLInputElement;
+      });
+      // The grid's editor reads its value from the input event.
+      fireEvent.input(input, { target: { value } });
+      fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
+    };
+    await typeIn('50.5');
     await waitFor(() => {
       expect(document.querySelector('[data-refused-number]')?.textContent).toBe(
-        en.journal.rating.wholeNumber.replace('{{max}}', '100'),
+        en.journal.works.amount.replace('{{total}}', '50'),
       );
     });
     expect(sent(calls, ENTRIES)).toEqual([]);
+    await typeIn('7,5');
+    await waitFor(() => {
+      expect(sent(calls, ENTRIES)).toEqual([
+        { studentId: uid(102), entry: { kind: 'score', score: 7.5 }, reason: null, version: null },
+      ]);
+    });
   });
 
   it('sends "did not sit" for a student with no entry, with no reason', async () => {
@@ -444,14 +539,14 @@ describe('the rating exam and comments in the grid', () => {
     // The reason of the correction is the entry's reason: no second field.
     expect(within(dialog).queryByLabelText(en.journal.rating.reason)).toBeNull();
     fireEvent.change(within(dialog).getByLabelText(en.journal.rating.score), {
-      target: { value: '68' },
+      target: { value: '48' },
     });
     fireEvent.click(within(dialog).getByRole('button', { name: en.journal.rating.saveScore }));
     await waitFor(() => {
       expect(sent(calls, ENTRIES)).toEqual([
         {
           studentId: uid(101),
-          entry: { kind: 'score', score: 68 },
+          entry: { kind: 'score', score: 48 },
           reason: 'Sat the exam after all',
           version: 1,
           correction: true,

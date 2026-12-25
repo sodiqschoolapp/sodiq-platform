@@ -88,7 +88,7 @@ import { gridComments } from './comments.query.js';
 import { firstsOfDoubles } from './doubles.query.js';
 import { countsFromOf, goLiveOf } from './start-quarter.js';
 import { decisionsOf, type StoredDecision } from '../results/quarter-decisions.js';
-import { ratingExamOf, ratingRightsOf } from './rating.js';
+import { calcEntryOf, ratingExamOf, ratingRightsOf } from './rating.js';
 import { roleReadingOf, shapeOf, teaches, type JournalScopeKey } from './journal-scope.js';
 import {
   carriedInOf,
@@ -720,7 +720,10 @@ export class JournalGridReader {
           ? null
           : rating.notHeld
             ? { kind: 'not_held' }
-            : (rating.entries.find((one) => one.studentId === studentId)?.entry ?? null),
+            : calcEntryOf(
+                rating.entries.find((one) => one.studentId === studentId)?.entry ?? null,
+                rating.total,
+              ),
       );
     const comments = await gridComments(transaction, {
       studentIds: students.map((student) => student.id),

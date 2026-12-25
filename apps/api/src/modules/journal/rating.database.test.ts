@@ -394,11 +394,15 @@ describe('the rating exam and comments in the database', () => {
       expect(off.constraint).toBe('journal_rating_switch_off');
     });
 
-    it('keeps a score from 0 to 100, set exactly with the kind "score"', async () => {
+    // The owner's spec change of 25 December 2026 (0227): a score is from 0 up to the exam's total,
+    // with at most two digits after the point.
+    it('keeps a score from 0 up to the exam total, set exactly with the kind "score"', async () => {
       const scene = await journalOf(north, await subject());
       const exam = await examRow(north, scene.journal);
       const above = await refusal(entry(north, exam, scene.student, { score: 101 }));
-      expect(above.constraint).toBe('journal_rating_entries_score_check');
+      expect(above.constraint).toBe('journal_rating_above_total');
+      const decimals = await refusal(entry(north, exam, scene.student, { score: 7.555 }));
+      expect(decimals.constraint).toBe('work_amount_check');
       const lost = await refusal(
         entry(north, exam, scene.student, { kind: 'did_not_sit', score: 40 }),
       );
@@ -407,6 +411,68 @@ describe('the rating exam and comments in the database', () => {
       const twice = await refusal(entry(north, exam, scene.student));
       expect(twice.code).toBe(UNIQUE_VIOLATION);
       expect(twice.constraint).toBe('journal_rating_entries_key');
+    });
+
+    // The owner's spec change of 25 December 2026 (0227): the exam's total.
+    it('takes a decimal score up to a changed total, and refuses a total below a score or below 1', async () => {
+      const scene = await journalOf(north, await subject());
+      const exam = await examRow(north, scene.journal);
+      const setTotal = (total: number) =>
+        inBranch(north, async (transaction) => {
+          await audited(transaction, north);
+          await transaction
+            .updateTable('journal_rating_exams')
+            .set({ total, changed_by: account })
+            .where('id', '=', exam)
+            .execute();
+        });
+      // 100 until it is changed, which is what every exam before 0227 was out of.
+      const stored = await database.migrator
+        .selectFrom('journal_rating_exams')
+        .select(['total'])
+        .where('id', '=', exam)
+        .executeTakeFirstOrThrow();
+      expect(stored.total).toBe(100);
+      await setTotal(12.5);
+      const written = await entry(north, exam, scene.student, { score: 7.5 });
+      const above = await refusal(
+        changeEntry(north, written.id, { score: 12.75, reason: 'A retake.' }),
+      );
+      expect(above.constraint).toBe('journal_rating_above_total');
+      // Below the stored 7.5: refused, and the total stays.
+      expect((await refusal(setTotal(7.25))).constraint).toBe('journal_rating_total_below');
+      await setTotal(7.5);
+      const history = await database.migrator
+        .selectFrom('journal_rating_history')
+        .select(['total_before', 'total_after', 'score_after'])
+        .where('rating_exam_id', '=', exam)
+        .orderBy('changed_at')
+        .orderBy('version')
+        .execute();
+      expect(history.filter((line) => line.total_before !== null)).toEqual([
+        { total_before: 100, total_after: 12.5, score_after: null },
+        { total_before: 12.5, total_after: 7.5, score_after: null },
+      ]);
+      expect(history.some((line) => line.score_after === 7.5)).toBe(true);
+    });
+
+    it('keeps a total from 1 to 1000 with at most two digits after the point', async () => {
+      const scene = await journalOf(north, await subject());
+      const exam = await examRow(north, scene.journal);
+      const setTotal = (total: number) =>
+        inBranch(north, async (transaction) => {
+          await audited(transaction, north);
+          await transaction
+            .updateTable('journal_rating_exams')
+            .set({ total, changed_by: account })
+            .where('id', '=', exam)
+            .execute();
+        });
+      expect((await refusal(setTotal(0.5))).constraint).toBe('journal_rating_exams_total_check');
+      expect((await refusal(setTotal(1000.5))).constraint).toBe('work_amount_check');
+      expect((await refusal(setTotal(30.125))).constraint).toBe('work_amount_check');
+      await setTotal(1);
+      await setTotal(1000);
     });
 
     it('refuses an entry without a date in force, on insert and on update', async () => {

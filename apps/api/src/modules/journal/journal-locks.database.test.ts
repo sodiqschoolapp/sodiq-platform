@@ -992,6 +992,27 @@ describe('the edit period in the database', () => {
         );
       // Decision 6 as the review changed it: "not held" is judged by the exam's window.
       expect((await refusal(notHeld(LOCKED, teacher.accountId))).constraint).toBe('journal_locked');
+      // The owner's spec change of 25 December 2026 (0227): the total is judged as the date is,
+      // here in the database and not only by the route.
+      const setTotal = (moment: string, by: string, total: number) =>
+        inBranch(north, moment, (transaction) =>
+          transaction
+            .updateTable('journal_rating_exams')
+            .set({ total, changed_by: by })
+            .where('id', '=', one.id)
+            .execute(),
+        );
+      expect((await refusal(setTotal(LOCKED, teacher.accountId, 80))).constraint).toBe(
+        'journal_locked',
+      );
+      await setTotal(LAST_MINUTE, teacher.accountId, 90);
+      await setTotal(LOCKED, vice, 80);
+      const total = await database.migrator
+        .selectFrom('journal_rating_exams')
+        .select('total')
+        .where('id', '=', one.id)
+        .executeTakeFirstOrThrow();
+      expect(total.total).toBe(80);
       // ... and at 23:59 of the last day the guard takes it (the route keeps "not held" the
       // Academic Vice Principal's, 8.2 decision 7).
       const other = await exam();

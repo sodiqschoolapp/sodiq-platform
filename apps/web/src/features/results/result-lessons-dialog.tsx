@@ -153,7 +153,10 @@ export function ResultLessonsDialog({
             {works && shows('ratingExam') && answer.ratingExam !== null && (
               <p className="text-sm" data-part="ratingExam">
                 {answer.ratingExam.kind === 'score'
-                  ? t('results.rating.score', { score: answer.ratingExam.score })
+                  ? t('results.rating.score', {
+                      score: answer.ratingExam.score,
+                      total: answer.ratingExam.total,
+                    })
                   : t(`results.rating.${answer.ratingExam.kind}`)}
               </p>
             )}

@@ -878,6 +878,10 @@ export const en = {
     rating_exam_date_quarter: 'The exam date must be inside the quarter.',
     rating_exam_stale:
       'Someone changed this entry a moment ago. Check the value shown and save again.',
+    rating_exam_above_total:
+      'The score is above the total of the rating exam. Type a score from 0 to the total, or change the total first.',
+    rating_exam_total_confirm:
+      'Scores are already typed for this rating exam. Confirm the new total: their percents change.',
     comment_scope: 'You can comment only on what you may enter in this lesson.',
     comment_no_value: 'Type the mark or the number first, then add the comment.',
     comment_stale: 'Someone changed this comment a moment ago. Open it again.',
@@ -6328,6 +6332,7 @@ export const en = {
         work_takeover: 'Hand-added works taken over by a plan row',
         work_rename: 'Hand-added work renamed',
         rating_date: 'Rating exam date set',
+        rating_total: 'Rating exam total changed',
         rating_not_held: 'Rating exam marked not held',
         rating_entry: 'Rating exam entry',
         comment: 'Journal comment',
@@ -9765,12 +9770,14 @@ export const en = {
       entryTitle: 'Rating exam: {{student}}',
       stored: 'Now',
       score: 'Score',
-      wholeNumber: 'A whole number from 0 to {{max}}.',
+      total: 'Total',
+      saveTotal: 'Save the total',
       reason: 'Reason of the change',
       saveScore: 'Save the score',
       clear: 'Clear',
       history: 'History',
       noHistory: 'No changes yet.',
+      totalLine: 'Total: {{before}} → {{after}}',
       examLine: 'Exam date: {{date}}',
       change: '{{before}} → {{after}}',
       line: '{{change}} · {{who}} · {{when}}',
@@ -10466,7 +10473,7 @@ export const en = {
     work: '{{name}}: {{score}} of {{total}}, {{percent}}%',
     workEmpty: '{{name}}: no number (of {{total}})',
     rating: {
-      score: 'Rating exam: {{score}}',
+      score: 'Rating exam: {{score}} / {{total}}',
       did_not_sit: 'Rating exam: did not sit (counts 0)',
       exempt: 'Rating exam: exempt',
       not_held: 'Rating exam: not held',

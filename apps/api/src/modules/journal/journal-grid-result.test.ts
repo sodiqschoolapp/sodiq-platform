@@ -11,7 +11,7 @@ describe('the result the quarter outcome fixes in the journal grid', () => {
     weights: { attendance: 20, classwork: 40, homework: 20, ratingExam: 20 },
     attendanceValues: { lateValue: 50, skippedValue: 0 },
     lessons: [],
-    ratingExam: { kind: 'score', score: 90 },
+    ratingExam: { kind: 'score', score: 90, total: 100 },
     quarterClosed: false,
     heldInJournals: 0,
     countsFrom: null,

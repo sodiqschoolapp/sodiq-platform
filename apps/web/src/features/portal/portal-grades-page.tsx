@@ -452,7 +452,8 @@ function SubjectDetails({
           {t('portal.grades.rating', {
             value:
               subject.rating.kind === 'score'
-                ? String(subject.rating.score)
+                ? // The score out of the exam's total (the owner's spec change of 25 December 2026).
+                  `${String(subject.rating.score)} / ${String(subject.rating.total)}`
                 : t(`portal.grades.ratingKinds.${subject.rating.kind}`),
           })}
         </p>

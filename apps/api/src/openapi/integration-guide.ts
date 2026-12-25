@@ -192,8 +192,10 @@ export const KEY_OPERATION_TEXTS: Readonly<Record<string, string>> = {
     'Set the lesson\'s empty cells to "not graded" in one call. This completes the lesson and leaves them out of the average.',
   RatingController_date: "Set the date of the quarter's rating exam for a journal.",
   RatingController_notHeld: 'Mark the quarter\'s rating exam "not held" for a journal, or undo it.',
+  RatingController_total:
+    "Set the total of the quarter's rating exam for a journal; scores are out of it.",
   RatingController_entry:
-    'Save a student\'s rating exam entry: a score, "did not sit" or "exempt".',
+    'Save a student\'s rating exam entry: a score out of the exam\'s total, "did not sit" or "exempt".',
   RatingController_history: "The history of one student's rating exam entry.",
   CommentsController_save: "Save a comment on a student's cell, lesson or journal.",
   CommentsController_history: 'The history of a comment.',

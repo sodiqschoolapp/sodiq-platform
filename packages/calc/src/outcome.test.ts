@@ -80,7 +80,7 @@ describe('07 Effect on totals: the quarter result of an exempt student', () => {
 
   // Decision 1: whatever the rating entry; a later sitting does not make a lesson remain.
   it.each([
-    [{ kind: 'score', score: 70 }],
+    [{ kind: 'score', score: 70, total: 100 }],
     [{ kind: 'did_not_sit' }],
     [{ kind: 'exempt' }],
     [null],
@@ -174,7 +174,7 @@ describe('edge/calculation: a result on attendance alone', () => {
   it.each([
     ['a typed classwork 0', [lesson(0, 0)], null],
     ['a homework number', [lesson(0, null, 40)], null],
-    ['a rating score', [lesson(0)], { kind: 'score', score: 30 }],
+    ['a rating score', [lesson(0)], { kind: 'score', score: 30, total: 100 }],
   ] as const)('is not attendance alone with %s', (_label, lessons, ratingExam) => {
     const outcome = numberOf(
       studentQuarterOutcome(input({ weights: WITH_RATING, lessons, ratingExam })),
@@ -596,7 +596,7 @@ describe('07 Exemptions: a student in no group', () => {
       input({
         weights: WITH_RATING,
         heldInJournals: 0,
-        ratingExam: { kind: 'score', score: 80 },
+        ratingExam: { kind: 'score', score: 80, total: 100 },
         noGroup: [covered],
       }),
     );
@@ -652,7 +652,7 @@ describe('07 Exemptions: a student in no group', () => {
       input({
         weights: WITH_RATING,
         heldInJournals: 0,
-        ratingExam: { kind: 'score', score: 90 },
+        ratingExam: { kind: 'score', score: 90, total: 100 },
         noGroup: [uncovered],
       }),
     );

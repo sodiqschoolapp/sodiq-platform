@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '@/i18n/locales/en';
 import { fakeApi, json, NORTH, renderApp, sessionOf } from '@/testing/render-app';
-import { typedScore, typedWorkEntry } from './journal-grid';
+import { typedWorkEntry } from './journal-grid';
 import { OPEN_LOCK } from '@/testing/edit-lock';
 
 const uid = (n: number): string => `0199e000-0000-7000-8000-${String(n).padStart(12, '0')}`;
@@ -212,16 +212,6 @@ const sent = (calls: ReturnType<typeof fakeApi>, route: string) =>
 // docs/spec/07-journal.md, Entering data, The total; docs/spec/edge-cases/journal.md, Entering;
 // task 8.1.
 describe('classwork and homework in the grid', () => {
-  it('refuses letters, decimals and numbers above the total in a cell, and takes an emptied cell', () => {
-    expect(typedScore('12', 30)).toBe(12);
-    expect(typedScore(' 0 ', 30)).toBe(0);
-    expect(typedScore('', 30)).toBeNull();
-    expect(typedScore('31', 30)).toBeUndefined();
-    expect(typedScore('2.5', 30)).toBeUndefined();
-    expect(typedScore('12a', 30)).toBeUndefined();
-    expect(typedScore('-1', 30)).toBeUndefined();
-  });
-
   // The owner, 20 November 2026: one lesson editor. A work's header opens it at its total. The
   // owner, 5 December 2026: the teacher types the total; no last total is offered in the field.
   it('heads a planned column with its title and opens the lesson editor at its total, with no total offered', async () => {

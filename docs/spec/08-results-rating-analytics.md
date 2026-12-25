@@ -7,7 +7,7 @@ Everything in this section reads from the journal. Nothing is typed twice, and e
 
 ## Student results
 
-A student's page shows, for each subject and quarter: attendance average, classwork average, homework average, rating exam, quarter result and grade. Clicking a figure opens the lessons behind it. The year result is shown when the fourth quarter is closed.
+A student's page shows, for each subject and quarter: attendance average, classwork average, homework average, rating exam (the score out of its total, with its percent), quarter result and grade. Clicking a figure opens the lessons behind it. The year result is shown when the fourth quarter is closed.
 
 ## Rating
 

@@ -364,6 +364,8 @@ describe('the journal routes outside the scope of a role', () => {
         ],
         ['put', `${rating}/date`, { date: '2026-10-26', version: null }, 'rating_exam_scope'],
         ['put', `${rating}/not-held`, { notHeld: true, version: null }, 'rating_exam_scope'],
+        // The owner's spec change of 25 December 2026: the exam's total.
+        ['put', `${rating}/total`, { total: 50, version: null }, 'rating_exam_scope'],
         [
           'post',
           `${rating}/entries`,
