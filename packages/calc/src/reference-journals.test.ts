@@ -106,7 +106,8 @@ function ratingExam(value: Json, path: string): RatingExamEntry | null {
   const entry = record(value, path, ['kind', 'score']);
   switch (entry.kind) {
     case 'score':
-      return { kind: 'score', score: whole(entry.score, `${path}.score`) };
+      // Last year's journals had no exam total: every exam was out of 100.
+      return { kind: 'score', score: whole(entry.score, `${path}.score`), total: 100 };
     case 'did_not_sit':
     case 'exempt':
     case 'not_held':

@@ -863,8 +863,10 @@ Answer `200`:
     date: date | null;
     fromExam: boolean;
     notHeld: boolean;
+    total: number;  // min 1, max 1000
     version: integer | null;  // min 1
     canSetDate: boolean;
+    canSetTotal: boolean;
     canSetNotHeld: boolean;
     canEnter: boolean;
     canExempt: boolean;
@@ -884,7 +886,7 @@ Answer `200`:
       studentId: uuid;
       entry: {
         kind: "score";
-        score: integer;  // min 0, max 100
+        score: number;  // min 0, max 1000
       } | {
         kind: "did_not_sit";
       } | {
@@ -1939,8 +1941,10 @@ Answer `200`:
   date: date | null;
   fromExam: boolean;
   notHeld: boolean;
+  total: number;  // min 1, max 1000
   version: integer | null;  // min 1
   canSetDate: boolean;
+  canSetTotal: boolean;
   canSetNotHeld: boolean;
   canEnter: boolean;
   canExempt: boolean;
@@ -1960,7 +1964,7 @@ Answer `200`:
     studentId: uuid;
     entry: {
       kind: "score";
-      score: integer;  // min 0, max 100
+      score: number;  // min 0, max 1000
     } | {
       kind: "did_not_sit";
     } | {
@@ -1981,7 +1985,30 @@ Answer `200`:
 }
 ```
 
-#### 31. `PUT /api/journal/journals/{journalId}/rating/{quarterId}/not-held`
+#### 31. `PUT /api/journal/journals/{journalId}/rating/{quarterId}/total`
+
+Set the total of the quarter's rating exam for a journal; scores are out of it.
+
+Needs `X-Branch-Id`.
+
+| Parameter | In | Required | Type |
+| --- | --- | --- | --- |
+| `journalId` | path | yes | `uuid` |
+| `quarterId` | path | yes | `uuid` |
+
+Request body (`application/json`):
+
+```ts
+{
+  total: number;  // min 1, max 1000
+  version: integer | null;  // min 1
+  confirm?: boolean;
+}
+```
+
+Answer `200`: the same shape as the answer of #30.
+
+#### 32. `PUT /api/journal/journals/{journalId}/rating/{quarterId}/not-held`
 
 Mark the quarter's rating exam "not held" for a journal, or undo it.
 
@@ -2004,9 +2031,9 @@ Request body (`application/json`):
 
 Answer `200`: the same shape as the answer of #30.
 
-#### 32. `POST /api/journal/journals/{journalId}/rating/{quarterId}/entries`
+#### 33. `POST /api/journal/journals/{journalId}/rating/{quarterId}/entries`
 
-Save a student's rating exam entry: a score, "did not sit" or "exempt".
+Save a student's rating exam entry: a score out of the exam's total, "did not sit" or "exempt".
 
 Needs `X-Branch-Id`.
 
@@ -2022,7 +2049,7 @@ Request body (`application/json`):
   studentId: uuid;
   entry: {
     kind: "score";
-    score: integer;  // min 0, max 100
+    score: number;  // min 0, max 1000
   } | {
     kind: "did_not_sit";
   } | {
@@ -2036,7 +2063,7 @@ Request body (`application/json`):
 
 Answer `200`: the same shape as the answer of #30.
 
-#### 33. `GET /api/journal/journals/{journalId}/rating/{quarterId}/students/{studentId}/history`
+#### 34. `GET /api/journal/journals/{journalId}/rating/{quarterId}/students/{studentId}/history`
 
 The history of one student's rating exam entry.
 
@@ -2057,7 +2084,7 @@ Answer `200`:
     kind: "entry" | "exam";
     before: {
       kind: "score";
-      score: integer;  // min 0, max 100
+      score: number;  // min 0, max 1000
     } | {
       kind: "did_not_sit";
     } | {
@@ -2065,7 +2092,7 @@ Answer `200`:
     };
     after: {
       kind: "score";
-      score: integer;  // min 0, max 100
+      score: number;  // min 0, max 1000
     } | {
       kind: "did_not_sit";
     } | {
@@ -2075,6 +2102,8 @@ Answer `200`:
     dateAfter: date | null;
     notHeldBefore: boolean | null;
     notHeldAfter: boolean | null;
+    totalBefore: number | null;  // min 0, max 1000
+    totalAfter: number | null;  // min 0, max 1000
     reason: string | null;
     changedBy: string | null;
     changedAt: date-time;
@@ -2087,7 +2116,7 @@ Answer `200`:
 
 ### Journal: comments
 
-#### 34. `PUT /api/journal/comments`
+#### 35. `PUT /api/journal/comments`
 
 Save a comment on a student's cell, lesson or journal.
 
@@ -2147,7 +2176,7 @@ Answer `200`:
 }
 ```
 
-#### 35. `GET /api/journal/comments/history`
+#### 36. `GET /api/journal/comments/history`
 
 The history of a comment.
 
@@ -2184,7 +2213,7 @@ Answer `200`:
 
 ### Journal: unlock requests
 
-#### 36. `GET /api/journal/unlocks`
+#### 37. `GET /api/journal/unlocks`
 
 Unlock requests: the person's own, or those waiting for their decision (`view`).
 
@@ -2236,7 +2265,7 @@ Answer `200`:
 }
 ```
 
-#### 37. `POST /api/journal/lessons/{lessonId}/unlocks`
+#### 38. `POST /api/journal/lessons/{lessonId}/unlocks`
 
 A Teacher asks to unlock a locked lesson, with a reason.
 
@@ -2256,7 +2285,7 @@ Request body (`application/json`):
 
 Answer `201`: the same shape as the answer of #29.
 
-#### 38. `POST /api/journal/unlocks/{unlockId}/decide`
+#### 39. `POST /api/journal/unlocks/{unlockId}/decide`
 
 A Head Teacher or Senior Head Teacher approves or refuses an unlock request.
 
@@ -2282,7 +2311,7 @@ Request body (`application/json`):
 
 Answer `200`: the same shape as the answer of #29.
 
-#### 39. `POST /api/journal/unlocks/{unlockId}/withdraw`
+#### 40. `POST /api/journal/unlocks/{unlockId}/withdraw`
 
 A Teacher withdraws their own unlock request.
 
@@ -2304,7 +2333,7 @@ Answer `200`: the same shape as the answer of #29.
 
 ### Journal: discipline report
 
-#### 40. `GET /api/journal/discipline`
+#### 41. `GET /api/journal/discipline`
 
 Journal discipline report (Head Teacher, Senior Head Teacher): counts per teacher of their subjects between two dates.
 
@@ -2392,7 +2421,7 @@ Answer `200`:
 }
 ```
 
-#### 41. `GET /api/journal/discipline/items`
+#### 42. `GET /api/journal/discipline/items`
 
 The lessons behind one count of one teacher in the discipline report.
 
@@ -2443,7 +2472,7 @@ Answer `200`:
 
 ### Lesson plans
 
-#### 42. `POST /api/plans/journals/{journalId}/not-covered/{itemId}/merge`
+#### 43. `POST /api/plans/journals/{journalId}/not-covered/{itemId}/merge`
 
 A "not covered" item at the end of a quarter is merged into a lesson of the plan.
 
@@ -2737,7 +2766,7 @@ Answer `200`:
 }
 ```
 
-#### 43. `POST /api/plans/journals/{journalId}/not-covered/{itemId}/carry`
+#### 44. `POST /api/plans/journals/{journalId}/not-covered/{itemId}/carry`
 
 A "not covered" item is carried to the next quarter (not in quarter 4).
 
@@ -2756,9 +2785,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #42.
+Answer `200`: the same shape as the answer of #43.
 
-#### 44. `POST /api/plans/journals/{journalId}/not-covered/{itemId}/drop`
+#### 45. `POST /api/plans/journals/{journalId}/not-covered/{itemId}/drop`
 
 A "not covered" item is dropped with a reason. Only the approver can drop.
 
@@ -2778,9 +2807,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #42.
+Answer `200`: the same shape as the answer of #43.
 
-#### 45. `POST /api/plans/journals/{journalId}/carried/{itemId}/place`
+#### 46. `POST /api/plans/journals/{journalId}/carried/{itemId}/place`
 
 A carried-in item of the next quarter's plan is placed on a lesson.
 
@@ -2801,9 +2830,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #42.
+Answer `200`: the same shape as the answer of #43.
 
-#### 46. `GET /api/plans`
+#### 47. `GET /api/plans`
 
 The lesson plans the person may read in the year: a Teacher's own, a Head Teacher's subjects.
 
@@ -2864,7 +2893,7 @@ Answer `200`:
 }
 ```
 
-#### 47. `GET /api/plans/journals/{journalId}`
+#### 48. `GET /api/plans/journals/{journalId}`
 
 One journal's plan for a quarter: its items, one per lesson, with their works and files.
 
@@ -2875,9 +2904,9 @@ Needs `X-Branch-Id`.
 | `quarterId` | query | no | `uuid` |
 | `journalId` | path | yes | `uuid` |
 
-Answer `200`: the same shape as the answer of #42.
+Answer `200`: the same shape as the answer of #43.
 
-#### 48. `GET /api/plans/lessons/{lessonId}`
+#### 49. `GET /api/plans/lessons/{lessonId}`
 
 The plan item of one lesson.
 
@@ -2948,7 +2977,7 @@ Answer `200`:
 }
 ```
 
-#### 49. `POST /api/plans/journals/{journalId}/items`
+#### 50. `POST /api/plans/journals/{journalId}/items`
 
 Add an item to a plan.
 
@@ -3024,7 +3053,7 @@ Answer `201`:
 }
 ```
 
-#### 50. `POST /api/plans/journals/{journalId}/share`
+#### 51. `POST /api/plans/journals/{journalId}/share`
 
 Another journal of the same teacher joins this journal's plan (inside the window).
 
@@ -3043,9 +3072,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #42.
+Answer `200`: the same shape as the answer of #43.
 
-#### 51. `POST /api/plans/journals/{journalId}/separate`
+#### 52. `POST /api/plans/journals/{journalId}/separate`
 
 The journal leaves its shared plan, keeping a copy of the items.
 
@@ -3063,9 +3092,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #42.
+Answer `200`: the same shape as the answer of #43.
 
-#### 52. `POST /api/plans/journals/{journalId}/copy`
+#### 53. `POST /api/plans/journals/{journalId}/copy`
 
 The items of another plan are copied into this empty plan.
 
@@ -3093,9 +3122,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #42.
+Answer `200`: the same shape as the answer of #43.
 
-#### 53. `PUT /api/plans/journals/{journalId}/queue`
+#### 54. `PUT /api/plans/journals/{journalId}/queue`
 
 Insert, delete, merge and reorder items of a plan.
 
@@ -3115,9 +3144,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #42.
+Answer `200`: the same shape as the answer of #43.
 
-#### 54. `PUT /api/plans/items/{itemId}`
+#### 55. `PUT /api/plans/items/{itemId}`
 
 Save a plan item: topic, objectives and links, materials, works.
 
@@ -3170,9 +3199,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #49.
+Answer `200`: the same shape as the answer of #50.
 
-#### 55. `POST /api/plans/items/{itemId}/clear`
+#### 56. `POST /api/plans/items/{itemId}/clear`
 
 Clear a plan item.
 
@@ -3186,7 +3215,7 @@ No request body.
 
 Answer `204`, no body.
 
-#### 56. `PUT /api/plans/items/{itemId}/files`
+#### 57. `PUT /api/plans/items/{itemId}/files`
 
 Attach a file to a plan item, or to one of its works (`workId`). The body is the file itself; `name` is its file name.
 
@@ -3212,7 +3241,7 @@ Answer `200`:
 }
 ```
 
-#### 57. `GET /api/plans/files/{fileId}`
+#### 58. `GET /api/plans/files/{fileId}`
 
 Download a file of a plan item.
 
@@ -3224,7 +3253,7 @@ Needs `X-Branch-Id`.
 
 Answer `200`: the file, with its own `Content-Type`.
 
-#### 58. `DELETE /api/plans/files/{fileId}`
+#### 59. `DELETE /api/plans/files/{fileId}`
 
 Remove a file of a plan item.
 
@@ -3238,7 +3267,7 @@ Answer `204`, no body.
 
 ### Lesson plans: windows, minimums and edit requests
 
-#### 59. `GET /api/plans/minimums`
+#### 60. `GET /api/plans/minimums`
 
 The minimum number of classworks and homeworks a plan must hold per quarter, by subject.
 
@@ -3266,7 +3295,7 @@ Answer `200`:
 }
 ```
 
-#### 60. `GET /api/plans/windows`
+#### 61. `GET /api/plans/windows`
 
 The plan windows of the year: when plans of each quarter can be written freely.
 
@@ -3306,7 +3335,7 @@ Answer `200`:
 }
 ```
 
-#### 61. `GET /api/plans/requests`
+#### 62. `GET /api/plans/requests`
 
 Plan edit requests: the person's own, or those waiting for their decision (`view`).
 
@@ -3386,7 +3415,7 @@ Answer `200`:
 }
 ```
 
-#### 62. `POST /api/plans/journals/{journalId}/requests`
+#### 63. `POST /api/plans/journals/{journalId}/requests`
 
 A Teacher sends a request to edit their plan after the window: which lessons, and the reason.
 
@@ -3465,7 +3494,7 @@ Answer `201`:
 }
 ```
 
-#### 63. `POST /api/plans/journals/{journalId}/requests/prepared`
+#### 64. `POST /api/plans/journals/{journalId}/requests/prepared`
 
 A Teacher sends the request the system prepared at the window's end, stored on the plan.
 
@@ -3484,9 +3513,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #62.
+Answer `200`: the same shape as the answer of #63.
 
-#### 64. `POST /api/plans/journals/{journalId}/requests/prepared/decide`
+#### 65. `POST /api/plans/journals/{journalId}/requests/prepared/decide`
 
 An approver decides that same prepared request at once, without waiting for the Teacher to send it.
 
@@ -3519,9 +3548,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #62.
+Answer `200`: the same shape as the answer of #63.
 
-#### 65. `POST /api/plans/requests/{requestId}/send`
+#### 66. `POST /api/plans/requests/{requestId}/send`
 
 A Teacher sends a request the system prepared (after a cancelled lesson, a day off, a new teacher taking over).
 
@@ -3539,9 +3568,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #62.
+Answer `200`: the same shape as the answer of #63.
 
-#### 66. `POST /api/plans/requests/{requestId}/decide`
+#### 67. `POST /api/plans/requests/{requestId}/decide`
 
 An approver (Head Teacher, Senior Head Teacher) approves a request with a number of school days, or refuses it with a reason.
 
@@ -3571,9 +3600,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #62.
+Answer `200`: the same shape as the answer of #63.
 
-#### 67. `POST /api/plans/requests/decide-event`
+#### 68. `POST /api/plans/requests/decide-event`
 
 An approver decides together every waiting request of one event (for example one day off), by subject if chosen.
 
@@ -3599,7 +3628,7 @@ Answer `200`:
 }
 ```
 
-#### 68. `POST /api/plans/requests/{requestId}/finish`
+#### 69. `POST /api/plans/requests/{requestId}/finish`
 
 A Teacher presses "finished" on an approved request to lock the plan again early.
 
@@ -3611,11 +3640,11 @@ Needs `X-Branch-Id`.
 
 No request body.
 
-Answer `200`: the same shape as the answer of #62.
+Answer `200`: the same shape as the answer of #63.
 
 ### Lesson plans: master plans
 
-#### 69. `GET /api/plans/masters`
+#### 70. `GET /api/plans/masters`
 
 Master plans the person may read, filtered by year, subject, grade or quarter.
 
@@ -3677,7 +3706,7 @@ Answer `200`:
 }
 ```
 
-#### 70. `POST /api/plans/masters`
+#### 71. `POST /api/plans/masters`
 
 A Head Teacher or Senior Head Teacher creates a master plan.
 
@@ -3745,7 +3774,7 @@ Answer `200`:
 }
 ```
 
-#### 71. `GET /api/plans/masters/{masterId}`
+#### 72. `GET /api/plans/masters/{masterId}`
 
 One master plan with its items.
 
@@ -3755,9 +3784,9 @@ Needs `X-Branch-Id`.
 | --- | --- | --- | --- |
 | `masterId` | path | yes | `uuid` |
 
-Answer `200`: the same shape as the answer of #70.
+Answer `200`: the same shape as the answer of #71.
 
-#### 72. `PATCH /api/plans/masters/{masterId}`
+#### 73. `PATCH /api/plans/masters/{masterId}`
 
 Rename a master plan.
 
@@ -3776,9 +3805,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #70.
+Answer `200`: the same shape as the answer of #71.
 
-#### 73. `POST /api/plans/masters/{masterId}/archive`
+#### 74. `POST /api/plans/masters/{masterId}/archive`
 
 Archive a master plan.
 
@@ -3796,9 +3825,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #70.
+Answer `200`: the same shape as the answer of #71.
 
-#### 74. `POST /api/plans/masters/{masterId}/restore`
+#### 75. `POST /api/plans/masters/{masterId}/restore`
 
 Restore an archived master plan.
 
@@ -3816,9 +3845,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #70.
+Answer `200`: the same shape as the answer of #71.
 
-#### 75. `POST /api/plans/masters/{masterId}/items`
+#### 76. `POST /api/plans/masters/{masterId}/items`
 
 Add an item to a master plan.
 
@@ -3853,9 +3882,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #70.
+Answer `200`: the same shape as the answer of #71.
 
-#### 76. `PUT /api/plans/masters/{masterId}/items/{itemId}`
+#### 77. `PUT /api/plans/masters/{masterId}/items/{itemId}`
 
 Save an item of a master plan.
 
@@ -3892,9 +3921,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #70.
+Answer `200`: the same shape as the answer of #71.
 
-#### 77. `POST /api/plans/masters/{masterId}/items/{itemId}/remove`
+#### 78. `POST /api/plans/masters/{masterId}/items/{itemId}/remove`
 
 Remove an item from a master plan.
 
@@ -3913,9 +3942,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #70.
+Answer `200`: the same shape as the answer of #71.
 
-#### 78. `PUT /api/plans/masters/{masterId}/order`
+#### 79. `PUT /api/plans/masters/{masterId}/order`
 
 Reorder the items of a master plan.
 
@@ -3934,9 +3963,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #70.
+Answer `200`: the same shape as the answer of #71.
 
-#### 79. `GET /api/plans/journals/{journalId}/master-compare`
+#### 80. `GET /api/plans/journals/{journalId}/master-compare`
 
 The "master updated" comparison of a plan: what changed in its master since the plan took it.
 
@@ -3999,7 +4028,7 @@ Answer `200`:
 }
 ```
 
-#### 80. `POST /api/plans/journals/{journalId}/master-take`
+#### 81. `POST /api/plans/journals/{journalId}/master-take`
 
 The plan takes the master's changes.
 
@@ -4018,9 +4047,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #42.
+Answer `200`: the same shape as the answer of #43.
 
-#### 81. `POST /api/plans/journals/{journalId}/master-keep`
+#### 82. `POST /api/plans/journals/{journalId}/master-keep`
 
 The plan keeps its own text after a master change.
 
@@ -4039,9 +4068,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `200`: the same shape as the answer of #42.
+Answer `200`: the same shape as the answer of #43.
 
-#### 82. `GET /api/plans/parallel`
+#### 83. `GET /api/plans/parallel`
 
 The parallel classes of a grade in a subject and quarter (for sharing or comparing plans).
 
@@ -4084,7 +4113,7 @@ Answer `200`:
 
 ### Lesson plans: reports
 
-#### 83. `GET /api/plans/reports/completeness`
+#### 84. `GET /api/plans/reports/completeness`
 
 Plan completeness report (Head Teacher, Senior Head Teacher): how complete the plans of their subjects are.
 
@@ -4207,7 +4236,7 @@ Answer `200`:
 }
 ```
 
-#### 84. `GET /api/plans/reports/progress`
+#### 85. `GET /api/plans/reports/progress`
 
 Plan progress report (Head Teacher, Senior Head Teacher): how far the lessons held follow the plans.
 
@@ -4290,7 +4319,7 @@ Answer `200`:
 }
 ```
 
-#### 85. `GET /api/plans/reports/requests`
+#### 86. `GET /api/plans/reports/requests`
 
 Plan edit requests report (Head Teacher, Senior Head Teacher).
 
@@ -4363,7 +4392,7 @@ Answer `200`:
 
 ### Results: rating, early warning and reports
 
-#### 86. `GET /api/results/rating/choices`
+#### 87. `GET /api/results/rating/choices`
 
 What the person may open in the rating: years, quarters, journals and classes.
 
@@ -4426,7 +4455,7 @@ Answer `200`:
 }
 ```
 
-#### 87. `GET /api/results/rating/subject`
+#### 88. `GET /api/results/rating/subject`
 
 The rating of one journal's students in a quarter.
 
@@ -4493,7 +4522,7 @@ Answer `200`:
 }
 ```
 
-#### 88. `GET /api/results/rating/class`
+#### 89. `GET /api/results/rating/class`
 
 The rating of one class in a quarter.
 
@@ -4546,7 +4575,7 @@ Answer `200`:
 }
 ```
 
-#### 89. `GET /api/results/rating/classes`
+#### 90. `GET /api/results/rating/classes`
 
 The ratings of the classes of a grade in a quarter.
 
@@ -4595,7 +4624,7 @@ Answer `200`:
 }
 ```
 
-#### 90. `GET /api/results/early-warning`
+#### 91. `GET /api/results/early-warning`
 
 The early-warning list: students whose results or attendance need attention, with the reasons.
 
@@ -4689,7 +4718,7 @@ Answer `200`:
 }
 ```
 
-#### 91. `POST /api/results/early-warning/handled`
+#### 92. `POST /api/results/early-warning/handled`
 
 Add a staff-only note and mark one reason of an entry "handled".
 
@@ -4715,7 +4744,7 @@ Answer `200`:
 }
 ```
 
-#### 92. `GET /api/results/reports/choices`
+#### 93. `GET /api/results/reports/choices`
 
 What the person may open in the results reports.
 
@@ -4766,7 +4795,7 @@ Answer `200`:
 }
 ```
 
-#### 93. `GET /api/results/reports/results-table`
+#### 94. `GET /api/results/reports/results-table`
 
 The results table of one class in a quarter (Head Teacher, Senior Head Teacher: their subjects).
 
@@ -4829,7 +4858,7 @@ Answer `200`:
 }
 ```
 
-#### 94. `GET /api/results/reports/subject-mastery`
+#### 95. `GET /api/results/reports/subject-mastery`
 
 Subject mastery for a subject in a quarter (Head Teacher, Senior Head Teacher).
 
@@ -4909,7 +4938,7 @@ Answer `200`:
 
 ### Group sets and moves
 
-#### 95. `POST /api/groups/{id}/members/{memberId}/move`
+#### 96. `POST /api/groups/{id}/members/{memberId}/move`
 
 Move the member’s row to another group of the set from a date. Answers the move by ids (`moveId`, the student, both groups, the date), never the student’s record. A past date is refused to a Head Teacher.
 
@@ -4949,7 +4978,7 @@ Answer `200`:
 }
 ```
 
-#### 96. `POST /api/groups/moves/{moveId}/change`
+#### 97. `POST /api/groups/moves/{moveId}/change`
 
 Change a scheduled group move (one that has not begun): another group or another date.
 
@@ -4988,7 +5017,7 @@ Answer `200`:
 }
 ```
 
-#### 97. `POST /api/groups/moves/{moveId}/cancel`
+#### 98. `POST /api/groups/moves/{moveId}/cancel`
 
 Cancel a scheduled group move: the student stays in the first group.
 
@@ -5017,7 +5046,7 @@ Answer `200`:
 }
 ```
 
-#### 98. `POST /api/groups/moves/{moveId}/undo`
+#### 99. `POST /api/groups/moves/{moveId}/undo`
 
 Undo a group move that has begun, with a reason: the student is back in the first group from the move’s date.
 
@@ -5048,7 +5077,7 @@ Answer `200`:
 }
 ```
 
-#### 99. `GET /api/groups/sets`
+#### 100. `GET /api/groups/sets`
 
 The group sets of the person’s subjects (Head Teacher: own branch; Senior Head Teacher: every branch) with the students placed, not placed and exempt in no group today. `key` is the id of the set’s first group, which the other calls of the set take. Filters: subject, grade, teacher, "with students not placed", archived.
 
@@ -5128,7 +5157,7 @@ Answer `200`:
 }
 ```
 
-#### 100. `GET /api/groups/{id}/set`
+#### 101. `GET /api/groups/{id}/set`
 
 One set on a date (`on`, today by default): its groups with their seats and sex rule, the students of its classes not placed on the date, and the exempt students in no group with the exemption’s kind and dates (never its reason). Names, UIDs and classes only.
 
@@ -5213,7 +5242,7 @@ Answer `200`:
 }
 ```
 
-#### 101. `POST /api/groups/{id}/set/automatic`
+#### 102. `POST /api/groups/{id}/set/automatic`
 
 "Place automatically": every student of the set not placed goes into the smallest suitable group from a date; exempt students are skipped. Answers who went where.
 
@@ -5242,7 +5271,7 @@ Answer `201`:
 }
 ```
 
-#### 102. `GET /api/groups/{id}/members`
+#### 103. `GET /api/groups/{id}/members`
 
 The members of one group of a set today and the planned ones: `id` is the member’s row, which a move, a take-out and a withdraw name; `moveId` is the group move that wrote the row (to change, cancel or undo it), `null` for a placement.
 
@@ -5280,7 +5309,7 @@ Answer `200`:
 }
 ```
 
-#### 103. `POST /api/groups/{id}/members`
+#### 104. `POST /api/groups/{id}/members`
 
 Put students not placed into the group from a date, all or none, with the same checks as on the set’s page (the student’s class, seats, the sex rule, the dates).
 
@@ -5301,9 +5330,9 @@ Request body (`application/json`):
 }
 ```
 
-Answer `201`: the same shape as the answer of #102.
+Answer `201`: the same shape as the answer of #103.
 
-#### 104. `POST /api/groups/{id}/members/{memberId}/withdraw`
+#### 105. `POST /api/groups/{id}/members/{memberId}/withdraw`
 
 Withdraw a planned placement of the group (one that has not begun).
 
@@ -5316,9 +5345,9 @@ Needs `X-Branch-Id`.
 
 No request body.
 
-Answer `200`: the same shape as the answer of #102.
+Answer `200`: the same shape as the answer of #103.
 
-#### 105. `POST /api/groups/{id}/members/{memberId}/take-out`
+#### 106. `POST /api/groups/{id}/members/{memberId}/take-out`
 
 "Take out of the group": with nothing entered for the student in the group’s journal, the placement is removed as if it never was; otherwise the student is taken out from a date (tomorrow by default; today only with nothing entered today). The student is then not placed until put into a group.
 
@@ -5355,7 +5384,7 @@ Answer `200`:
 
 ### Notifications
 
-#### 106. `GET /api/notifications`
+#### 107. `GET /api/notifications`
 
 The person’s latest notifications, newest first, and how many are unread: only those sent to them as a Teacher, Head Teacher or Senior Head Teacher. The notices of every branch.
 
@@ -5378,7 +5407,7 @@ Answer `200`:
 }
 ```
 
-#### 107. `POST /api/notifications/read-all`
+#### 108. `POST /api/notifications/read-all`
 
 Mark read every notification the list shows through the key; the others stay unread.
 
@@ -5388,7 +5417,7 @@ No request body.
 
 Answer `204`, no body.
 
-#### 108. `POST /api/notifications/{id}/read`
+#### 109. `POST /api/notifications/{id}/read`
 
 Mark one notification read. A notification the list does not show through the key answers 404 and stays unread.
 

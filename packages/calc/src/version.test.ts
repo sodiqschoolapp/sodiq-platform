@@ -44,6 +44,11 @@ const SOURCE_HASHES: readonly string[] = [
   // 11: task 11.57, the share of lessons filled of the journal discipline report
   // (`journalFilling`), approved by the owner on 7 December 2026; no existing formula changes.
   '1194b088f1ad69c5d84964bcaf1c88d14464c72cf02f21af0a20c515ef19c2ee',
+  // 12: the rating exam's total (the owner's spec change of 25 December 2026, approved in chat):
+  // the exam counts as score ÷ total × 100 (`workPercent`), a score and a total may have two
+  // decimals, and a stored record with no total is read out of 100; every result of an exam out of
+  // 100 is the same as in version 11.
+  'f3ae56a277580913832e8a00e20c6f0f23a3b2fcb87d2e70fa6b8fc74bcda815',
 ];
 
 const directory = new URL('./', import.meta.url);

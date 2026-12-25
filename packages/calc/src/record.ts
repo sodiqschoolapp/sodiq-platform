@@ -172,7 +172,13 @@ function ratingAt(value: unknown, path: string): RatingExamEntry | null {
   const entry = objectAt(value, path);
   switch (entry.kind) {
     case 'score':
-      return { kind: 'score', score: numberAt(entry.score, `${path}.score`) };
+      // A record stored before the owner's spec change of 25 December 2026 holds no total: every
+      // exam was out of 100 then, so its score is read out of 100 and gives the result it gave.
+      return {
+        kind: 'score',
+        score: numberAt(entry.score, `${path}.score`),
+        total: entry.total === undefined ? 100 : numberAt(entry.total, `${path}.total`),
+      };
     case 'did_not_sit':
     case 'exempt':
     case 'not_held':

@@ -1,6 +1,6 @@
 import {
-  RATING_SCORE_MAX,
   ratingDateSchema,
+  ratingTotalSchema,
   ratingEntrySaveSchema,
   ratingEntrySaveRequiredWhen,
   type JournalGrid,
@@ -14,8 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiFailure } from '@/api/failure';
 import { useConfirm } from '@/components/confirm-dialog';
 import { FailureAlert } from '@/components/failure-alert';
-import { DateField, NumberField, TextAreaField } from '@/components/field';
-import { wholeNumber } from '@/components/form/form-messages';
+import { DateField, Field, TextAreaField } from '@/components/field';
 import { requiredOf } from '@/components/form/use-record-form';
 import { ErrorState, EmptyState, LoadingOutline } from '@/components/states';
 import { Button } from '@/components/ui/button';
@@ -35,7 +34,9 @@ import {
   saveRatingEntry,
   setRatingDate,
   setRatingNotHeld,
+  setRatingTotal,
 } from './journal-api';
+import { readWorkAmount } from './work-amount';
 import { withViaKey } from '../../lib/via-key';
 
 /**
@@ -96,6 +97,8 @@ export function useRatingEntry(
     null,
   );
   const [examOpen, setExamOpen] = useState(false);
+  // The students whose scores are above a total refused as too low (`total_below_numbers`).
+  const [belowNames, setBelowNames] = useState<string | null>(null);
   const exam = grid.rating;
 
   const done = async () => {
@@ -207,6 +210,59 @@ export function useRatingEntry(
               setRatingDate(exam.journalId, exam.quarterId, { date, version: exam.version }),
             );
           }}
+          belowNames={belowNames}
+          onTotal={(total) => {
+            setBelowNames(null);
+            // As a work's total (`07`, The total): over scores it asks first, listing each
+            // percent before and after; below a score the server refuses and names the students.
+            mutate(async () => {
+              try {
+                return await setRatingTotal(exam.journalId, exam.quarterId, {
+                  total,
+                  version: exam.version,
+                });
+              } catch (error) {
+                const nameOf = (studentId: string) => {
+                  const found = grid.students.find((one) => one.id === studentId);
+                  return found === undefined ? '—' : `${found.lastName} ${found.firstName}`;
+                };
+                if (error instanceof ApiFailure && error.code === 'total_below_numbers') {
+                  setBelowNames(
+                    (error.details ?? [])
+                      .flatMap((detail) =>
+                        detail.recordId === undefined ? [] : [nameOf(detail.recordId)],
+                      )
+                      .join(', '),
+                  );
+                }
+                if (!(error instanceof ApiFailure) || error.code !== 'rating_exam_total_confirm')
+                  throw error;
+                const sure = await confirm({
+                  title: t('journal.works.confirmTotalTitle'),
+                  text: t('journal.works.confirmTotalText'),
+                  names: (error.details ?? []).flatMap((detail) =>
+                    detail.workScore === undefined || detail.recordId === undefined
+                      ? []
+                      : [
+                          t('journal.works.confirmTotalLine', {
+                            student: nameOf(detail.recordId),
+                            score: detail.workScore.score,
+                            before: detail.workScore.percentBefore ?? '—',
+                            after: detail.workScore.percentAfter ?? '—',
+                          }),
+                        ],
+                  ),
+                  action: t('journal.works.confirmTotalAction'),
+                });
+                if (!sure) return null;
+                return setRatingTotal(exam.journalId, exam.quarterId, {
+                  total,
+                  version: exam.version,
+                  confirm: true,
+                });
+              }
+            });
+          }}
           onNotHeld={(notHeld) => {
             mutate(async () => {
               try {
@@ -236,6 +292,7 @@ export function useRatingEntry(
           onClose={() => {
             setExamOpen(false);
             setFailure(null);
+            setBelowNames(null);
           }}
         />
       )}
@@ -277,8 +334,11 @@ function EntryDialog({
       : String(typed),
   );
   const [reason, setReason] = useState('');
-  const read = wholeNumber(score);
-  const valid = typeof read === 'number' && read >= 0 && read <= RATING_SCORE_MAX;
+  // A score from 0 up to the exam's total, with at most two digits after the point (the owner's
+  // spec change of 25 December 2026), read as a work's number is.
+  const amount = readWorkAmount(score, 0, exam.total);
+  const read = amount.kind === 'value' ? amount.value : null;
+  const valid = read !== null;
   // A correction's reason, asked once, is the reason of every entry it writes.
   const needsReason = stored !== null && correction === undefined;
   // Under a correction, "exempt" may be replaced by a mark (code review 1, finding 1).
@@ -293,7 +353,12 @@ function EntryDialog({
     requiredOf(ratingEntrySaveSchema, { entry: score, reason }, field, {
       read: (values) => ({
         studentId: student.id,
-        entry: { kind: 'score', score: wholeNumber(values.entry) },
+        entry: {
+          kind: 'score',
+          score: ((typed) => (typed.kind === 'value' ? typed.value : null))(
+            readWorkAmount(values.entry, 0, exam.total),
+          ),
+        },
         reason: values.reason.trim() === '' ? null : values.reason.trim(),
         version: null,
         correction: false,
@@ -323,14 +388,19 @@ function EntryDialog({
             <span data-stored-entry="true">{entryText(stored?.entry ?? null)}</span>
           </p>
           {exam.canEnter && (
-            <NumberField
+            <Field
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
               label={t('journal.rating.score')}
               value={score}
               required={entryRequired('entry')}
               error={
                 score === '' || valid
                   ? undefined
-                  : t('journal.rating.wholeNumber', { max: RATING_SCORE_MAX })
+                  : amount.kind === 'refused' && amount.reason === 'decimals'
+                    ? t('journal.refusals.decimals')
+                    : t('journal.works.amount', { total: exam.total })
               }
               onChange={(event) => {
                 setScore(event.target.value);
@@ -354,8 +424,7 @@ function EntryDialog({
                 <Button
                   disabled={busy || !valid || !ready}
                   onClick={() => {
-                    if (typeof read === 'number')
-                      onSave({ kind: 'score', score: read }, reasonText);
+                    if (read !== null) onSave({ kind: 'score', score: read }, reasonText);
                   }}
                 >
                   {t('journal.rating.saveScore')}
@@ -414,17 +483,26 @@ function EntryDialog({
                         : 'journal.rating.lineWithReason',
                       {
                         change:
-                          line.kind === 'exam'
-                            ? t('journal.rating.examLine', {
-                                date:
-                                  line.dateAfter === null
-                                    ? '—'
-                                    : schoolDateText(line.dateAfter, i18n.language),
+                          // A change of the total (the owner's spec change of 25 December 2026).
+                          line.kind === 'exam' &&
+                          line.totalBefore !== null &&
+                          line.totalAfter !== null &&
+                          line.totalBefore !== line.totalAfter
+                            ? t('journal.rating.totalLine', {
+                                before: line.totalBefore,
+                                after: line.totalAfter,
                               })
-                            : t('journal.rating.change', {
-                                before: entryText(line.before),
-                                after: entryText(line.after),
-                              }),
+                            : line.kind === 'exam'
+                              ? t('journal.rating.examLine', {
+                                  date:
+                                    line.dateAfter === null
+                                      ? '—'
+                                      : schoolDateText(line.dateAfter, i18n.language),
+                                })
+                              : t('journal.rating.change', {
+                                  before: entryText(line.before),
+                                  after: entryText(line.after),
+                                }),
                         reason: line.reason ?? '',
                         who: withViaKey(t, line.changedBy ?? '—', line.viaKey),
                         when: momentText(i18n.language, line.changedAt),
@@ -452,18 +530,26 @@ function ExamDialog({
   busy,
   failure,
   onDate,
+  onTotal,
   onNotHeld,
   onClose,
+  belowNames,
 }: {
   exam: RatingExam;
   busy: boolean;
   failure: unknown;
+  belowNames: string | null;
   onDate: (date: string | null) => void;
+  onTotal: (total: number) => void;
   onNotHeld: (notHeld: boolean) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const [date, setDate] = useState(exam.date ?? '');
+  // The exam's total (the owner's spec change of 25 December 2026), typed as a work's total.
+  const [total, setTotal] = useState(String(exam.total));
+  const typedTotal = readWorkAmount(total, 1, 1000);
+  const totalValue = typedTotal.kind === 'value' ? typedTotal.value : null;
   const title = t('journal.rating.examTitle');
   return (
     <Dialog
@@ -490,8 +576,44 @@ function ExamDialog({
               setDate(event.target.value);
             }}
           />
+          <Field
+            type="text"
+            autoComplete="off"
+            label={t('journal.rating.total')}
+            value={total}
+            required={requiredOf(ratingTotalSchema, { total }, 'total', {
+              read: () => ({ total: totalValue, version: null }),
+            })}
+            disabled={!exam.canSetTotal}
+            inputMode="decimal"
+            error={
+              total === '' || totalValue !== null
+                ? undefined
+                : typedTotal.kind === 'refused' && typedTotal.reason === 'decimals'
+                  ? t('journal.refusals.decimals')
+                  : t('journal.works.totalAmount')
+            }
+            onChange={(event) => {
+              setTotal(event.target.value);
+            }}
+          />
           {failure !== null && <FailureAlert error={failure} />}
+          {belowNames !== null && belowNames !== '' && (
+            <p className="text-sm" data-below-total="true">
+              {t('journal.works.aboveTotal', { names: belowNames })}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
+            {exam.canSetTotal && (
+              <Button
+                disabled={busy || totalValue === null || totalValue === exam.total}
+                onClick={() => {
+                  if (totalValue !== null) onTotal(totalValue);
+                }}
+              >
+                {t('journal.rating.saveTotal')}
+              </Button>
+            )}
             {exam.canSetDate && (
               <Button
                 disabled={busy || date === (exam.date ?? '')}

@@ -484,6 +484,7 @@ Not built yet: the substitute in the journal and the plan (tasks 6.3, 7.1b, 8.4,
 - A journal has one rating exam per quarter. Saving a second rating exam for the same journal in the same quarter is refused; cancel or change the first one, or take the tick off.
 - New quarter dates that would bring two rating exams of one journal into one quarter are refused, and the preview lists them.
 - A cancelled exam is no longer the rating exam: its panel shows no journals (the list is kept in the audit log).
+- The exam's total is not set here: each linked journal has its own total, set in the journal ("The rating exam's total" in `06-journal.md`).
 
 **What happens if…**
 

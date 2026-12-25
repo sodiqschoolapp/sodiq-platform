@@ -8,7 +8,7 @@ import type {
   JournalLesson,
   JournalStudent,
 } from '@sodiq/shared';
-import { classworkClosedFor, codedName, RATING_SCORE_MAX, timeText } from '@sodiq/shared';
+import { classworkClosedFor, codedName, timeText } from '@sodiq/shared';
 import type { TFunction } from 'i18next';
 import {
   AllCommunityModule,
@@ -425,20 +425,6 @@ function LessonHeader(
       )}
     </div>
   );
-}
-
-/**
- * A whole number typed in a cell: the rating exam score (`edge/journal`: "A rating exam score
- * takes whole numbers only"): the number, `null` for an emptied cell, or `undefined` for what is
- * refused.
- */
-export function typedScore(typed: unknown, total: number): number | null | undefined {
-  const text =
-    typeof typed === 'number' ? String(typed) : typeof typed === 'string' ? typed.trim() : '';
-  if (text === '') return null;
-  if (!/^\d+$/.test(text)) return undefined;
-  const value = Number(text);
-  return value <= total ? value : undefined;
 }
 
 /** What a teacher types for "not graded" in a work's cell (the owner, 20 November 2026). */
@@ -859,14 +845,18 @@ export function JournalGridView({
             headerComponent: TwoLineHeader,
             headerComponentParams: {
               label: t('journal.rating.column'),
+              // The date and, as a work's column, the total (the owner's spec change of 25
+              // December 2026).
               second:
                 exam === null
                   ? undefined
                   : exam.notHeld
                     ? t('journal.rating.notHeldShort')
-                    : exam.date === null
-                      ? t('journal.rating.noDate')
-                      : schoolDateText(exam.date, language, false),
+                    : `${
+                        exam.date === null
+                          ? t('journal.rating.noDate')
+                          : schoolDateText(exam.date, language, false)
+                      } · ${t('journal.grid.total', { total: exam.total })}`,
               ...(rating !== undefined
                 ? {
                     more: {
@@ -900,11 +890,14 @@ export function JournalGridView({
             valueSetter: (params) => {
               const row = params.data;
               if (rating === undefined || row?.kind !== 'student') return false;
-              const value = typedScore(params.newValue, RATING_SCORE_MAX);
-              if (value === undefined) {
-                onRefusedNumber?.({ reason: 'whole', min: 0, max: RATING_SCORE_MAX });
+              // From 0 up to the exam's total, with at most two digits after the point, read as a
+              // work's number (the owner's spec change of 25 December 2026).
+              const read = readWorkAmount(params.newValue, 0, rating.exam.total);
+              if (read.kind === 'refused') {
+                onRefusedNumber?.({ reason: read.reason, min: 0, max: rating.exam.total });
                 return false;
               }
+              const value = read.value;
               const before = ratingEntryOf(rating.exam, row.student.id)?.entry ?? null;
               const same =
                 before?.kind === 'score'
@@ -912,6 +905,24 @@ export function JournalGridView({
                   : value === null && before === null;
               if (!same) rating.score(row.student, value);
               return false;
+            },
+            // A score shows its percent beside it, as a work's number does (`07`, The total: "The
+            // system shows the percent next to the number"; the owner's spec change of 25 December
+            // 2026): the exam's figure of the server, never worked out here.
+            cellRenderer: (params: ICellRendererParams<GridRow>) => {
+              const row = params.data;
+              if (row?.kind !== 'student' || exam === null) return params.value as React.ReactNode;
+              const stored = ratingEntryOf(exam, row.student.id)?.entry ?? null;
+              if (stored?.kind !== 'score') return params.value as React.ReactNode;
+              const percent = figuresOf(row.student)?.ratingExam ?? null;
+              return (
+                <span data-score={stored.score}>
+                  {stored.score}
+                  {percent !== null && (
+                    <span className="ml-1 text-xs text-muted-foreground">{percent}%</span>
+                  )}
+                </span>
+              );
             },
             cellClass: (params) =>
               marked(params.data, (studentId) => ({ target: 'rating', studentId })),

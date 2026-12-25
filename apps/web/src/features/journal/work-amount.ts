@@ -14,8 +14,7 @@ export type AmountRefusalReason = 'decimals' | 'notNumber' | 'range';
 
 /** A refused number with what the cell's message names: the reason and the range. */
 export interface NumberRefusal {
-  /** `whole`: a rating exam score, whole numbers only (`edge/journal`). */
-  readonly reason: AmountRefusalReason | 'whole';
+  readonly reason: AmountRefusalReason;
   readonly min: number;
   readonly max: number;
 }
@@ -52,8 +51,6 @@ export function refusalText(t: TFunction, refusal: NumberRefusal): string {
       return t('journal.refusals.decimals');
     case 'notNumber':
       return t('journal.refusals.notNumber');
-    case 'whole':
-      return t('journal.rating.wholeNumber', { max: refusal.max });
     case 'range':
       return refusal.min === 0
         ? t('journal.works.amount', { total: refusal.max })

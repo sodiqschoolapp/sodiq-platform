@@ -967,6 +967,10 @@ describe('the edit period through the routes', () => {
         expect(
           codeOf(await calls.put(`${ratingBase}/date`, { date: '2026-10-20', version: 2 })),
         ).toBe('journal_locked');
+        // The owner's spec change of 25 December 2026: the total is set as the date is.
+        expect(
+          codeOf(await calls.put(`${ratingBase}/total`, { total: 80, version: 2, confirm: true })),
+        ).toBe('journal_locked');
         expect(
           codeOf(
             await calls.post(`${ratingBase}/entries`, {
@@ -1004,6 +1008,12 @@ describe('the edit period through the routes', () => {
           }),
         );
       });
+      // An unlock covers the entries, not the exam's own settings: the total stays refused.
+      await as(x.owner, x.branch, async (calls) => {
+        expect(
+          codeOf(await calls.put(`${ratingBase}/total`, { total: 80, version: 2, confirm: true })),
+        ).toBe('journal_locked');
+      });
       await as(x.vice, x.branch, async (calls) => {
         ok(
           await calls.post(`${ratingBase}/entries`, {
@@ -1014,6 +1024,11 @@ describe('the edit period through the routes', () => {
             correction: true,
           }),
         );
+        // The Academic Vice Principal sets the total after the lock, as the date.
+        const exam = ratingExamSchema.parse(
+          ok(await calls.put(`${ratingBase}/total`, { total: 80, version: 2, confirm: true })).body,
+        );
+        expect(exam.total).toBe(80);
       });
       const lines = await t.database.migrator
         .selectFrom('journal_rating_history')

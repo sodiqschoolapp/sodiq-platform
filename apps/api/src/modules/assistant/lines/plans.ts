@@ -154,7 +154,7 @@ export const PLANS_LINES: Readonly<Record<string, AssistantRouteLine>> = {
   'GET /api/journal/journals/:journalId/rating/:quarterId/students/:studentId/history': {
     group: 'journal',
     description:
-      'The history of one student’s rating exam entry in a journal and quarter, and of the exam’s date and "not held" mark: before, after, by whom and when.',
+      'The history of one student’s rating exam entry in a journal and quarter, and of the exam’s date, "not held" mark and total: before, after, by whom and when.',
   },
   'PUT /api/journal/journals/:journalId/rating/:quarterId/date': {
     kind: 'change',
@@ -174,11 +174,20 @@ export const PLANS_LINES: Readonly<Record<string, AssistantRouteLine>> = {
     outdatedCodes: RATING_OUTDATED,
     records: ['path:journalId'],
   },
+  'PUT /api/journal/journals/:journalId/rating/:quarterId/total': {
+    kind: 'change',
+    group: 'journal',
+    description:
+      'Sets the total of the rating exam of a journal in a quarter (100 until changed; 1 to 1000, at most two digits after the point): scores are out of it, as a work’s numbers are out of its total. Send the exam’s version. Below a stored score it is refused with total_below_numbers; with scores it is refused with rating_exam_total_confirm, showing each percent before and after: tell the person, who confirms it on the screen.',
+    basis: { kind: 'own' },
+    outdatedCodes: RATING_OUTDATED,
+    records: ['path:journalId'],
+  },
   'POST /api/journal/journals/:journalId/rating/:quarterId/entries': {
     kind: 'change',
     group: 'journal',
     description:
-      'Saves one student’s rating exam entry in a journal and quarter: a score, did not sit, exempt, or null to clear, with the entry’s version from the journal read. The journal’s teacher types scores and did not sit, the Academic Vice Principal sets exempt; a change over a stored entry or a correction (correction true) needs a reason.',
+      'Saves one student’s rating exam entry in a journal and quarter: a score from 0 up to the exam’s total (at most two digits after the point), did not sit, exempt, or null to clear, with the entry’s version from the journal read. The journal’s teacher types scores and did not sit, the Academic Vice Principal sets exempt; a change over a stored entry or a correction (correction true) needs a reason.',
     basis: { kind: 'own' },
     outdatedCodes: RATING_OUTDATED,
     records: ['body:studentId'],

@@ -131,7 +131,7 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 
 <!-- Sources: spec 07 (Entering data, Keyboard; The total), edge/journal (Entering), edge/calculation (a score with decimals); spec changes of 25 November 2026 (decimal scores, decimal totals); task 11.25b -->
 
-**What it is.** A classwork or homework number, and a work's total, may have up to two digits after a point: a teacher can give half points (7.5 out of 10 is 75%) or use a total of 7.5. A comma typed is read as the point (a phone set to Uzbek or Russian shows a comma on its keypad), on a phone and on a computer; the number is shown with a point. A number is kept exactly as typed and shown without trailing zeros (7.50 shows 7.5), on screen, in the cell's history, in the support view, in printed and exported journals and on the parents' pages and messages. Every percent and result is worked out exactly and rounded once, at the end, as before. The rating exam score stays a whole number from 0 to 100.
+**What it is.** A classwork or homework number, and a work's total, may have up to two digits after a point: a teacher can give half points (7.5 out of 10 is 75%) or use a total of 7.5. A comma typed is read as the point (a phone set to Uzbek or Russian shows a comma on its keypad), on a phone and on a computer; the number is shown with a point. A number is kept exactly as typed and shown without trailing zeros (7.50 shows 7.5), on screen, in the cell's history, in the support view, in printed and exported journals and on the parents' pages and messages. Every percent and result is worked out exactly and rounded once, at the end, as before. Since 25 December 2026 a rating exam score follows the same rule, out of the exam's total ("The rating exam's total" below).
 
 **Who can use it.** Whoever may type numbers and totals in the lesson.
 
@@ -148,7 +148,7 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 | 7.555 is typed | Refused in the cell: "At most two digits after the point." If it still reaches the server, it is refused and the support view shows it as sent. |
 | 6 out of a total of 7.5 | 80%. |
 | The total is changed to 9 while a student has 9.5 | Refused, and that student is listed. |
-| A rating exam score of 7.5 | Refused: whole numbers only. |
+| A rating exam score of 7.5 | Taken, as a work's number, when the exam's total is 7.5 or more. |
 
 ## Not graded
 
@@ -485,3 +485,47 @@ The Tutor's and the Class teacher's home shows, under today's list, **Absences w
 
 - *…someone types a mark in such a lesson through an old page?* It is refused: "This journal holds comments only".
 - *…entries are typed while the window is open?* Saving asks again with the new numbers.
+
+## The rating exam's total
+
+<!-- Sources: 07 (Entering data, Rating exam; The total), edge/calculation ("The rating exam"; "The total of a rating exam is changed after scores were entered, or one exam is shared by several classes"), edge/journal (typing a number), the owner's spec change of 25 December 2026 -->
+
+**What it is.** The rating exam has a total, as a classwork or a homework has. Scores are typed out of it, and the exam counts in the quarter result as its percent: 42 out of 50 counts as 84. Every exam is out of 100 until its total is changed.
+
+**Who can use it.**
+
+| Role | What the role may do | Where |
+| --- | --- | --- |
+| Teacher, Tutor, Class teacher | Change the total of the exam of a journal they teach, until the exam's lock | Own journals |
+| Academic Vice Principal | Change the total of any exam, also after the lock | Own branch |
+| Super Admin | As the Academic Vice Principal | Every branch |
+
+**How it works.**
+
+1. In the journal, the rating exam's column shows the exam date and the total under its title, for example "26 Oct · of 50".
+2. Press the button beside the column's title (**Rating exam**). The exam window opens.
+3. Type the total in **Total** and press **Save the total**.
+4. When students already have scores, a question lists each student with the score and the percent before and after. Press **Change total** to save it.
+
+**Rules.**
+
+- A total is from 1 to 1000, with at most two digits after the point (30, 12.5).
+- A score is from 0 up to the total, with at most two digits after the point (7.5 out of 12.5). A comma is read as the point.
+- "Did not sit" still counts as 0. "Exempt" and "not held" are unchanged.
+- The total is changed as the exam date is: by the journal's teacher until the exam's lock, by the Academic Vice Principal at any time. It is not changed in a closed quarter; in a reopened quarter only by the Academic Vice Principal.
+- When one exam is shared by several classes, each journal has its own total, set in that journal.
+- Every change of the total is in the exam's history and the audit log.
+- Every exam that existed before 25 December 2026 has the total 100, so no score or result changed.
+
+**What happens if…**
+
+| Case | What happens |
+| --- | --- |
+| A score above the total is typed | The cell refuses it and names the total; nothing is sent. |
+| The total is lowered below a score already typed | The change is refused, and the students whose scores are above the new total are listed. Change those scores first. |
+| The total is changed after scores were typed | The question shows the percents before and after; the scores stay as typed and their percents change. |
+| The total is typed with three digits after the point | The window says that at most two digits after the point are allowed. |
+
+**What the person sees.**
+
+- In the student's results and in the parents' portal the exam shows as "Rating exam: 42 / 50". Reports and exports show the exam's percent, as before.

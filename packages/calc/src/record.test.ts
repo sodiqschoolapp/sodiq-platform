@@ -37,7 +37,7 @@ const CLOSED: StudentQuarterInput = {
       homeworks: [{ score: 3, total: 10 }],
     },
   ],
-  ratingExam: { kind: 'score', score: 49 },
+  ratingExam: { kind: 'score', score: 49, total: 100 },
   quarterClosed: true,
   heldInJournals: 1,
   countsFrom: null,
@@ -181,6 +181,45 @@ describe('finalQuarterRecord', () => {
 
   it('refuses a record at leaving with no leaving date', () => {
     expect(codeOf(() => finalQuarterRecord(CLOSED, 'at_leaving'))).toBe('final_record_not_leaving');
+  });
+});
+
+// The owner's spec change of 25 December 2026: a rating exam has a total.
+describe('records of a rating exam with a total', () => {
+  it('stores the total with the score and compares the record read back as the same', () => {
+    const outOf50 = { ...CLOSED, ratingExam: { kind: 'score' as const, score: 24.5, total: 50 } };
+    const record = throughJson(finalQuarterRecord(outOf50, 'closing'));
+    expect(storedQuarterInputs(record).ratingExam).toEqual({
+      kind: 'score',
+      score: 24.5,
+      total: 50,
+    });
+    expect(recalculateAndCompare(record).same).toBe(true);
+    // 24.5 out of 50 is the 49 of the worked example: 55.6, shown 56, grade 3.
+    expect(storedQuarterOutcome(record)).toEqual(
+      storedQuarterOutcome(throughJson(finalQuarterRecord(CLOSED, 'closing'))),
+    );
+  });
+
+  it('reads a record stored before the total, with no total, as out of 100', () => {
+    const record = throughJson(finalQuarterRecord(CLOSED, 'closing')) as {
+      inputs: { ratingExam: Record<string, unknown> };
+    };
+    delete record.inputs.ratingExam.total;
+    expect(storedQuarterInputs(record).ratingExam).toEqual({
+      kind: 'score',
+      score: 49,
+      total: 100,
+    });
+    expect(recalculateAndCompare(record).same).toBe(true);
+  });
+
+  it('refuses a stored total that is not a number', () => {
+    const record = throughJson(finalQuarterRecord(CLOSED, 'closing')) as {
+      inputs: { ratingExam: Record<string, unknown> };
+    };
+    record.inputs.ratingExam.total = '100';
+    expect(codeOf(() => storedQuarterInputs(record))).toBe('record_shape');
   });
 });
 

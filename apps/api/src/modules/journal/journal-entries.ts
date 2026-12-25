@@ -226,7 +226,7 @@ export async function entriesFrom(
     select 'rating', e.id, e.branch_id, e.version,
       journal_rating_date(x.journal_id, x.quarter_id)::text, null, x.id, j.id,
       coalesce(cl.grade::text || ' ' || cl.name, g.name),
-      s.name_uz, s.name_ru, s.name_en, null, e.score::int, e.kind, null, null
+      s.name_uz, s.name_ru, s.name_en, null, e.score, e.kind, null, null
     from journal_rating_entries e
     join journal_rating_exams x on x.id = e.rating_exam_id
     join journals j on j.id = x.journal_id

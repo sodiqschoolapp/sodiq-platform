@@ -7,6 +7,7 @@ import {
   ratingExamSchema,
   ratingHistorySchema,
   ratingNotHeldSchema,
+  ratingTotalSchema,
   type JournalRatingParams,
   type JournalRatingStudentParams,
   type RatingDate,
@@ -28,7 +29,8 @@ import { OpenToKeys } from '../access/key-routes.js';
  * `edge/calculation`, "The rating exam", "The exam is not held for one
  * group"). The guard decides role and branch; the route decides the reader:
  * the journal's teacher today types scores and "did not sit", the Academic
- * Vice Principal sets "exempt" and "not held", either sets the hand date, and
+ * Vice Principal sets "exempt" and "not held", either sets the hand date and
+ * the total (as the date: the teacher until the exam's lock), and
  * anyone else is refused `rating_exam_scope`. The rating exam is read with the
  * journal grid; the history with the grid's scope.
  */
@@ -50,6 +52,20 @@ export class RatingController {
     @RequestId() requestId: string,
   ): Promise<RatingExam> {
     return this.rating.setDate(access, params.journalId, params.quarterId, input, requestId);
+  }
+
+  /** The exam's total (the owner's spec change of 25 December 2026): set as the hand date is. */
+  @Put(':journalId/rating/:quarterId/total')
+  @Requires('journal', 'edit')
+  @OpenToKeys()
+  @Returns(ratingExamSchema)
+  total(
+    @CurrentAccess() access: Access,
+    @ValidParams(journalRatingParamsSchema) params: JournalRatingParams,
+    @ValidBody(ratingTotalSchema) input: z.output<typeof ratingTotalSchema>,
+    @RequestId() requestId: string,
+  ): Promise<RatingExam> {
+    return this.rating.setTotal(access, params.journalId, params.quarterId, input, requestId);
   }
 
   @Put(':journalId/rating/:quarterId/not-held')

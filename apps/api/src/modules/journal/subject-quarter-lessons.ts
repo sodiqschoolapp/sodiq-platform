@@ -19,7 +19,7 @@ import {
   type JournalRow,
 } from './journal-grid.query.js';
 import { journalColumns } from './journal-works.query.js';
-import { entryOf } from './rating.js';
+import { calcEntryOf, entryOf } from './rating.js';
 
 /**
  * A student's lessons of one subject in one quarter across journals (task
@@ -472,7 +472,7 @@ export async function subjectQuarterLessons(
       ? []
       : await transaction
           .selectFrom('journal_rating_exams')
-          .select(['id', 'journal_id', 'not_held'])
+          .select(['id', 'journal_id', 'not_held', 'total'])
           .where(
             'journal_id',
             'in',
@@ -578,7 +578,8 @@ export async function subjectQuarterLessons(
       const stored = entries.find(
         (one) => one.rating_exam_id === exam.id && one.student_id === studentId,
       );
-      const entry = stored === undefined ? null : entryOf(stored);
+      // A score out of the exam's total (the owner's spec change of 25 December 2026).
+      const entry = stored === undefined ? null : calcEntryOf(entryOf(stored), exam.total);
       if (entry !== null) {
         ratingExam = entry;
         break;

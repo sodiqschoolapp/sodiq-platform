@@ -2,6 +2,13 @@
 
 The spec in `docs/spec/` was taken from the full spec document on 3 October 2026 (revision 88). Every later change to a spec file is listed here, newest first, with the date, what changed, why, and the files touched. Changes are made only with the `/spec-change` skill and the owner's approval.
 
+## 25 December 2026: the rating exam has a total
+
+- What changed: the rating exam gets a total, as a classwork or homework work has. The total is from 1 to 1000 with up to two digits after the point, 100 until it is changed; a score is from 0 up to the total with up to two digits after the point; "did not sit" still counts 0. The exam counts in the quarter result as its percent, score ÷ total × 100, exact, rounded once at the end like every result. The journal's teacher or the Academic Vice Principal sets the total of the journal's exam for the quarter, also when one exam is shared by several classes (each journal has its own total). The total is set as the exam's date is (the teacher until the exam's lock, the Academic Vice Principal at any time of an open quarter). Changing a total after scores exist follows the rule for works: the percents before and after are shown and confirmed, and the change is refused while a score is above the new total. The journal, the student's results, the portal and the digest show the score out of its total; exports and reports keep showing the exam's percent, as before. Before, the score was a whole number from 0 to 100 and there was no total.
+- Why: the owner, 25 December 2026, in chat: "The total of rating exam is automatically 100, right? So we should make it settable by teacher just like cw and hw scores"; the owner chose the same number rules as works, a total in each journal also for a shared exam, and showing score, total and percent, and asked for the change to be applied in the same session.
+- Not changed: one exam per journal and quarter; the exam date, "not held", "did not sit", "exempt", the edit period, unlocks, locks and closing; the weights. Every exam that existed before has the total 100, so no score, stored result or closed quarter changes.
+- Files: `docs/spec/07-journal.md` (Entering data, Rating exam), `docs/spec/edge-cases/journal.md` (typing a number: the rating exam score), `docs/spec/edge-cases/calculation.md` (The rating exam; a new row: a total changed after scores, a shared exam), `docs/spec/08-results-rating-analytics.md` (the student's page), `docs/spec/16-open-questions.md` (question 18); also `CLAUDE.md` (Exact arithmetic, Conventions) and `.claude/rules/journal.md`.
+
 ## 21 December 2026: ten Super Admins
 
 - What changed: at most 10 accounts can hold the Super Admin role at the same time. Before, at most 5.

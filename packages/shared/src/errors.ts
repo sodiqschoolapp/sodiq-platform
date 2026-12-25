@@ -1264,6 +1264,10 @@ export const ERROR_CODES = [
   'rating_exam_date_quarter',
   /** The entry was changed since it was read; the detail holds the stored one (task 8.2). */
   'rating_exam_stale',
+  /** A score above the exam's total (the owner's spec change of 25 December 2026; `journal_rating_above_total`, 0227). */
+  'rating_exam_above_total',
+  /** Scores exist: the details show each student's percent before and after, and the total is sent again with `confirm` (the owner's spec change of 25 December 2026). */
+  'rating_exam_total_confirm',
   /** The reader may not comment on that cell: whoever may enter it may comment on it (task 8.2, decision 10). */
   'comment_scope',
   /** A comment is on an attendance mark or a number that exists (07: "attached to any attendance mark or score"; task 8.2). */
@@ -1717,7 +1721,7 @@ export const errorDetailSchema = z.object({
     .object({
       entry: z
         .discriminatedUnion('kind', [
-          z.object({ kind: z.literal('score'), score: z.int().min(0).max(100) }),
+          z.object({ kind: z.literal('score'), score: workAmountSchema }),
           z.object({ kind: z.literal('did_not_sit') }),
           z.object({ kind: z.literal('exempt') }),
         ])

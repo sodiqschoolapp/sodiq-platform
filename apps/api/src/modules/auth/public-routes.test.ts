@@ -600,6 +600,7 @@ describe('the routes that work without sign-in', () => {
       'PUT /api/journal/comments',
       'PUT /api/journal/journals/:journalId/rating/:quarterId/date',
       'PUT /api/journal/journals/:journalId/rating/:quarterId/not-held',
+      'PUT /api/journal/journals/:journalId/rating/:quarterId/total',
       'PUT /api/journal/lessons/:lessonId/delivery',
       'PUT /api/journal/lessons/:lessonId/homework-given',
       'PUT /api/journal/lessons/:lessonId/plan-works/:planWorkId/title',

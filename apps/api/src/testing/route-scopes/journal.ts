@@ -214,6 +214,8 @@ export const JOURNAL_SCOPES: RouteScopes = {
   // teacher is refused too; the test proves the refusal outside the own journal.
   'PUT /api/journal/journals/:journalId/rating/:quarterId/not-held': entryLines,
   'POST /api/journal/journals/:journalId/rating/:quarterId/entries': entryLines,
+  // The owner's spec change of 25 December 2026: the total is set as the hand date is.
+  'PUT /api/journal/journals/:journalId/rating/:quarterId/total': entryLines,
   'PUT /api/journal/comments': entryLines,
 
   'POST /api/journal/lessons/:lessonId/unlocks': unlockRequestLines,

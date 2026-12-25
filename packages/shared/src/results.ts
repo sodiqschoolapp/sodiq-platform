@@ -231,7 +231,8 @@ export const studentResultLessonsSchema = z.object({
   /** The rating exam entry counted; `null` with none, or for a reader of attendance. */
   ratingExam: z
     .discriminatedUnion('kind', [
-      z.object({ kind: z.literal('score'), score: z.int().min(0).max(100) }),
+      // A score out of the exam's total (the owner's spec change of 25 December 2026).
+      z.object({ kind: z.literal('score'), score: workAmountSchema, total: workTotalAmountSchema }),
       z.object({ kind: z.literal('did_not_sit') }),
       z.object({ kind: z.literal('exempt') }),
       z.object({ kind: z.literal('not_held') }),

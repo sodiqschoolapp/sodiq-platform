@@ -77,7 +77,7 @@ describe('quarterResult', () => {
       input({
         weights: WITH_RATING,
         lessons: [lesson(1, [[15, 30]], [[3, 10]])],
-        ratingExam: { kind: 'score', score: 49 },
+        ratingExam: { kind: 'score', score: 49, total: 100 },
         quarterClosed: true,
       }),
     );
@@ -266,16 +266,72 @@ describe('quarterResult', () => {
       ).toBe('rating_exam_without_weight');
     });
 
-    it('refuses a score that is not a whole number from 0 to 100', () => {
-      expect(
-        codeOf(() => quarterResult(input({ ...base, ratingExam: { kind: 'score', score: 101 } }))),
-      ).toBe('out_of_range');
-      expect(
-        codeOf(() => quarterResult(input({ ...base, ratingExam: { kind: 'score', score: -1 } }))),
-      ).toBe('out_of_range');
-      expect(
-        codeOf(() => quarterResult(input({ ...base, ratingExam: { kind: 'score', score: 4.5 } }))),
-      ).toBe('not_whole_number');
+    // The owner's spec change of 25 December 2026: the exam has a total, as a work does, and
+    // counts as its percent, score ÷ total × 100.
+    it('counts a score out of a total of 100 exactly as before', () => {
+      const result = resultOf(
+        input({ ...base, ratingExam: { kind: 'score', score: 49, total: 100 } }),
+      );
+      expectExactly(result.averages.ratingExam, 49n);
+      // 20 + 10 + 6 + 19.6.
+      expectExactly(result.value, 278n, 5n);
+    });
+
+    it('counts a score as its percent of the total', () => {
+      const result = resultOf(
+        input({ ...base, ratingExam: { kind: 'score', score: 42, total: 50 } }),
+      );
+      expectExactly(result.averages.ratingExam, 84n);
+      // 20 + 10 + 6 + 33.6.
+      expectExactly(result.value, 348n, 5n);
+    });
+
+    it('takes a score and a total with two digits after the point, exactly', () => {
+      const result = resultOf(
+        input({ ...base, ratingExam: { kind: 'score', score: 8.25, total: 11 } }),
+      );
+      expectExactly(result.averages.ratingExam, 75n);
+      // 7.5 out of 12.5 is 60, as an exact fraction.
+      const half = resultOf(
+        input({ ...base, ratingExam: { kind: 'score', score: 7.5, total: 12.5 } }),
+      );
+      expectExactly(half.averages.ratingExam, 60n);
+      // 1 out of 3 is a third of 100: kept exact, never 33.33.
+      const third = resultOf(input({ ...base, ratingExam: { kind: 'score', score: 1, total: 3 } }));
+      expectExactly(third.averages.ratingExam, 100n, 3n);
+    });
+
+    it('gives the worked example of 07 with any total of the same percent', () => {
+      // 07, Calculation rules: 20 · 20 · 20 · 40 with attendance 100, classwork 50, homework 30
+      // and a rating exam of 49% give 55.6, shown as 56, grade 3.
+      const lessons = [lesson(1, [[1, 2]], [[3, 10]])];
+      for (const [score, total] of [
+        [49, 100],
+        [24.5, 50],
+        [490, 1000],
+      ] as const) {
+        const result = resultOf(
+          input({ weights: WITH_RATING, lessons, ratingExam: { kind: 'score', score, total } }),
+        );
+        expectExactly(result.value, 278n, 5n);
+        expect(result.shown).toBe(56n);
+        expect(result.grade).toBe(3);
+      }
+    });
+
+    it('refuses a score above the total, below 0, or with more than two decimals', () => {
+      const scoreOf = (score: number, total: number) =>
+        codeOf(() =>
+          quarterResult(input({ ...base, ratingExam: { kind: 'score', score, total } })),
+        );
+      expect(scoreOf(51, 50)).toBe('score_above_total');
+      expect(scoreOf(101, 100)).toBe('score_above_total');
+      expect(scoreOf(-1, 100)).toBe('score_below_zero');
+      expect(scoreOf(4.555, 10)).toBe('more_than_two_decimals');
+      expect(scoreOf(4, 10.555)).toBe('more_than_two_decimals');
+      expect(scoreOf(0.5, 0.5)).toBe('total_below_one');
+      expect(scoreOf(0, 0)).toBe('total_below_one');
+      expect(scoreOf(Number.NaN, 100)).toBe('not_whole_number');
     });
   });
 
@@ -374,7 +430,7 @@ describe('quarterResult', () => {
       input({
         weights: WITH_RATING,
         lessons: [lesson(1, [[30, 30]], [[1, 1]])],
-        ratingExam: { kind: 'score', score: 100 },
+        ratingExam: { kind: 'score', score: 100, total: 100 },
       }),
     );
     expectExactly(full.value, 100n);
@@ -460,7 +516,15 @@ function reference(value: QuarterResultInput): Ratio | null {
   if (value.weights.ratingExam !== null && value.ratingExam !== null) {
     const entry = value.ratingExam;
     if (entry.kind === 'score') {
-      parts.push([BigInt(value.weights.ratingExam), { num: BigInt(entry.score), den: 1n }]);
+      // score × 100 ÷ total, as a work's percent, from the hundredths drawn (an independent
+      // reading of the two decimals).
+      parts.push([
+        BigInt(value.weights.ratingExam),
+        {
+          num: BigInt(Math.round(entry.score * 100)) * 100n,
+          den: BigInt(Math.round(entry.total * 100)),
+        },
+      ]);
     } else if (entry.kind === 'did_not_sit') {
       parts.push([BigInt(value.weights.ratingExam), { num: 0n, den: 1n }]);
     }
@@ -523,7 +587,15 @@ const quarter = fc
     lessons: fc.array(fc.oneof(heldLesson, heldLesson, exemptLesson), { maxLength: 8 }),
     ratingExam: fc.option(
       fc.oneof(
-        fc.record({ kind: fc.constant('score' as const), score: fc.integer({ min: 0, max: 100 }) }),
+        // A score out of the exam's total (the owner's spec change of 25 December 2026), both
+        // with up to two digits after the point: drawn in hundredths.
+        fc.integer({ min: 100, max: 100_000 }).chain((totalHundredths) =>
+          fc.record({
+            kind: fc.constant('score' as const),
+            score: fc.integer({ min: 0, max: totalHundredths }).map((one) => one / 100),
+            total: fc.constant(totalHundredths / 100),
+          }),
+        ),
         fc.constantFrom(
           { kind: 'did_not_sit' as const },
           { kind: 'exempt' as const },

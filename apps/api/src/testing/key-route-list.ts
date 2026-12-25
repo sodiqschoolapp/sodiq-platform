@@ -118,6 +118,7 @@ export const KEY_ROUTES: Readonly<Record<string, string>> = {
   'PUT /api/journal/comments': JOURNAL,
   'PUT /api/journal/journals/:journalId/rating/:quarterId/date': JOURNAL,
   'PUT /api/journal/journals/:journalId/rating/:quarterId/not-held': JOURNAL,
+  'PUT /api/journal/journals/:journalId/rating/:quarterId/total': JOURNAL,
   'PUT /api/journal/lessons/:lessonId/delivery': JOURNAL,
   'PUT /api/journal/lessons/:lessonId/homework-given': JOURNAL,
   'PUT /api/journal/lessons/:lessonId/plan-works/:planWorkId/title': JOURNAL,

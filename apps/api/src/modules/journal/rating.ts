@@ -1,4 +1,10 @@
-import type { RatingEntryValue, RatingExam, Role } from '@sodiq/shared';
+import type { RatingExamEntry } from '@sodiq/calc';
+import {
+  RATING_TOTAL_DEFAULT,
+  type RatingEntryValue,
+  type RatingExam,
+  type Role,
+} from '@sodiq/shared';
 import { sql } from 'kysely';
 import type { Transaction } from '../../database/transactions.js';
 import type { Access } from '../access/permission.guard.js';
@@ -32,6 +38,8 @@ export interface RatingRow {
   readonly id: string;
   readonly examDate: string | null;
   readonly notHeld: boolean;
+  /** The exam's total (0227), 100 until changed. */
+  readonly total: number;
   readonly version: number;
 }
 
@@ -63,6 +71,16 @@ export const entryOf = (row: {
   if (row.kind === 'exempt') return { kind: 'exempt' };
   return null;
 };
+
+/**
+ * An entry as `packages/calc` takes it: a score out of the exam's total (the owner's spec change of
+ * 25 December 2026); the other kinds as they are.
+ */
+export const calcEntryOf = (
+  entry: RatingEntryValue | null,
+  total: number,
+): RatingExamEntry | null =>
+  entry === null ? null : entry.kind === 'score' ? { ...entry, total } : entry;
 
 /** The rights of the reader on a journal's rating exam today (`today` in branch time). */
 export function ratingRightsOf(
@@ -105,14 +123,26 @@ export async function ratingRowOf(
 ): Promise<RatingRow | null> {
   let query = transaction
     .selectFrom('journal_rating_exams')
-    .select(['id', sql<string | null>`exam_date::text`.as('exam_date'), 'not_held', 'version'])
+    .select([
+      'id',
+      sql<string | null>`exam_date::text`.as('exam_date'),
+      'not_held',
+      'total',
+      'version',
+    ])
     .where('journal_id', '=', journalId)
     .where('quarter_id', '=', quarterId);
   if (lock === 'update') query = query.forUpdate();
   const row = await query.executeTakeFirst();
   return row === undefined
     ? null
-    : { id: row.id, examDate: row.exam_date, notHeld: row.not_held, version: row.version };
+    : {
+        id: row.id,
+        examDate: row.exam_date,
+        notHeld: row.not_held,
+        total: row.total,
+        version: row.version,
+      };
 }
 
 /** The date in force and whether a linked exam gives it (`journal_rating_date`, 0120). */
@@ -231,10 +261,14 @@ export async function ratingExamOf(
     date,
     fromExam,
     notHeld: row?.notHeld ?? false,
+    total: row?.total ?? RATING_TOTAL_DEFAULT,
     version: row?.version ?? null,
     // Task 8.4 (decision 6): the teacher's date waits for no unlock; it is refused once locked.
     canSetDate:
       ((rights.teacher && lock.window === 'open') || rights.vicePrincipal !== null) && !fromExam,
+    // The owner's spec change of 25 December 2026: the total is set as the hand date is, also
+    // while a linked exam gives the date (each journal has its own total).
+    canSetTotal: (rights.teacher && lock.window === 'open') || rights.vicePrincipal !== null,
     canSetNotHeld: rights.vicePrincipal !== null,
     canEnter: rights.teacher && open && lock.window !== 'locked',
     canExempt: rights.vicePrincipal !== null && open,

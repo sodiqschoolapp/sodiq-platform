@@ -8229,9 +8229,10 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
                   ]
                 },
                 "score": {
-                  "type": "integer",
+                  "type": "number",
                   "minimum": 0,
-                  "maximum": 100
+                  "maximum": 1000,
+                  "multipleOf": 0.01
                 }
               },
               "required": [
@@ -23342,6 +23343,59 @@ export const GENERATED_TOOLS: Readonly<Record<string, GeneratedTool>> = {
       },
       "required": [
         "notHeld",
+        "version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "PUT /api/journal/journals/:journalId/rating/:quarterId/total": {
+    "name": "RatingController_total",
+    "method": "PUT",
+    "path": "/api/journal/journals/:journalId/rating/:quarterId/total",
+    "parameters": [
+      {
+        "name": "journalId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      {
+        "name": "quarterId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000,
+          "multipleOf": 0.01
+        },
+        "version": {
+          "nullable": true,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "confirm": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "total",
         "version"
       ],
       "additionalProperties": false

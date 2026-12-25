@@ -55,9 +55,15 @@ export interface QuarterLesson {
   readonly homeworks: readonly Work[];
 }
 
-/** The student's rating exam entry for the quarter. */
+/**
+ * The student's rating exam entry for the quarter. A score is out of the exam's total, as a work's
+ * number is out of the work's (the owner's spec change of 25 December 2026: `07`, Entering data,
+ * Rating exam; edge/calculation, "The rating exam"): both may have up to two digits after the point,
+ * and the exam counts as its percent, score ÷ total × 100. Before that change every exam was out of
+ * 100, which is the total of every entry written before it.
+ */
 export type RatingExamEntry =
-  | { readonly kind: 'score'; readonly score: number }
+  | { readonly kind: 'score'; readonly score: number; readonly total: number }
   | { readonly kind: 'did_not_sit' }
   | { readonly kind: 'exempt' }
   | { readonly kind: 'not_held' };
@@ -157,7 +163,7 @@ function percentsOf(works: readonly Work[]): Fraction[] {
 function ratingPart(entry: RatingExamEntry): Fraction | 'exempt' | 'not_held' {
   switch (entry.kind) {
     case 'score':
-      return Fraction.whole(wholeNumberIn(entry.score, 'ratingExam.score', 0n, 100n));
+      return workPercent(entry.score, entry.total);
     case 'did_not_sit':
       return Fraction.whole(0n);
     case 'exempt':

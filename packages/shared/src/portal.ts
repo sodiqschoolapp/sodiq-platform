@@ -256,7 +256,12 @@ export type PortalScore = z.infer<typeof portalScoreSchema>;
 
 /** The rating exam entry counted in the quarter. */
 export const portalRatingEntrySchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('score'), score: z.int().min(0).max(100) }),
+  // A score out of the exam's total (the owner's spec change of 25 December 2026).
+  z.strictObject({
+    kind: z.literal('score'),
+    score: workAmountSchema,
+    total: workTotalAmountSchema,
+  }),
   z.strictObject({ kind: z.literal('did_not_sit') }),
   z.strictObject({ kind: z.literal('exempt') }),
   z.strictObject({ kind: z.literal('not_held') }),

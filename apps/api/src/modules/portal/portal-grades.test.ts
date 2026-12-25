@@ -587,7 +587,7 @@ describe('the portal grades and attendance', () => {
     });
     // The 26th is exempt and left out: attendance (100 + 50) ÷ 2 = 75; classwork (40 + 80) ÷ 2 = 60.
     expect(maths?.figures).toMatchObject({ attendance: 75, classwork: 60, ratingExam: 77 });
-    expect(maths?.rating).toEqual({ kind: 'score', score: 77 });
+    expect(maths?.rating).toEqual({ kind: 'score', score: 77, total: 100 });
     expect(maths?.year).toBe(results.subjects[0]?.year ?? null);
     // The attendance-only subject: its average as the staff Attendance tab gives it, no result.
     const staffOnly = attendance.subjects.find((one) => one.subject.id === s.secondSubject)

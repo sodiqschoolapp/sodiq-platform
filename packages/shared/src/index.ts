@@ -2126,7 +2126,7 @@ export {
   commentResolutionSchema,
   RATING_ENTRY_KINDS,
   RATING_REASON_MAX_LENGTH,
-  RATING_SCORE_MAX,
+  RATING_TOTAL_DEFAULT,
   commentHistoryQuerySchema,
   commentHistorySchema,
   commentSaveSchema,
@@ -2142,6 +2142,7 @@ export {
   ratingExamSchema,
   ratingHistorySchema,
   ratingNotHeldSchema,
+  ratingTotalSchema,
   type CommentHistory,
   type CommentHistoryQuery,
   type CommentSave,
@@ -2160,6 +2161,7 @@ export {
   type RatingExam,
   type RatingHistory,
   type RatingNotHeld,
+  type RatingTotal,
 } from './journal-rating.js';
 export {
   WORK_CHANGES,

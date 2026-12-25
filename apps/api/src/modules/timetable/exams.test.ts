@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  ratingExamSchema,
   BRANCH_HEADER,
   NOTIFICATION_KINDS,
   dayAnswerSchema,
@@ -3825,6 +3826,49 @@ describe('exams in the timetable', () => {
       const hand = await t.put(path, s.branch, { date: '2026-10-20', version: null });
       expect(hand.status, JSON.stringify(hand.body)).toBe(200);
       expect(await inForce()).toBe('2026-10-20');
+    });
+
+    // The owner's spec change of 25 December 2026 (edge/calculation, "... or one exam is shared by
+    // several classes": "A shared exam has a total in each journal, set there").
+    it('lets each linked journal set its own total while the exam gives the date', async () => {
+      const s = await ratingScene();
+      saved(await create(s.branch, ratingOf(s, { classIds: [s.classId, s.otherClass] })));
+      const quarter = await t.database.migrator
+        .selectFrom('quarters')
+        .select('id')
+        .where('academic_year_id', '=', s.year)
+        .where('number', '=', 1)
+        .executeTakeFirstOrThrow();
+      const totalPath = (journal: string) =>
+        `/api/journal/journals/${journal}/rating/${quarter.id}/total`;
+      const maths = await t.put(totalPath(s.journals.maths), s.branch, {
+        total: 50,
+        version: null,
+      });
+      expect(maths.status, JSON.stringify(maths.body)).toBe(200);
+      expect(ratingExamSchema.parse(maths.body)).toMatchObject({
+        fromExam: true,
+        canSetDate: false,
+        canSetTotal: true,
+        total: 50,
+      });
+      const other = await t.put(totalPath(s.journals.otherMaths), s.branch, {
+        total: 80,
+        version: null,
+      });
+      expect(other.status, JSON.stringify(other.body)).toBe(200);
+      const totals = await t.database.migrator
+        .selectFrom('journal_rating_exams')
+        .select(['journal_id', 'total'])
+        .where('quarter_id', '=', quarter.id)
+        .where('journal_id', 'in', [s.journals.maths, s.journals.otherMaths])
+        .execute();
+      expect(new Map(totals.map((row) => [row.journal_id, row.total]))).toEqual(
+        new Map([
+          [s.journals.maths, 50],
+          [s.journals.otherMaths, 80],
+        ]),
+      );
     });
 
     it("leaves out a journal whose runs do not hold the exam's date (decision 4)", async () => {

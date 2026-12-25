@@ -581,6 +581,9 @@ const MESSAGE: Record<ErrorCode, string> = {
   rating_exam_not_member: 'The student is not in the journal from the exam date.',
   rating_exam_date_quarter: 'The date lies outside its quarter.',
   rating_exam_stale: 'The entry was changed since it was read.',
+  rating_exam_above_total: 'The score is above the total of the rating exam.',
+  rating_exam_total_confirm:
+    'Scores exist: confirm the new total of the rating exam; each percent before and after is listed.',
   comment_scope: 'The reader may not comment on that cell.',
   comment_no_value: 'The cell holds no value.',
   comment_stale: 'The comment was changed since it was read.',

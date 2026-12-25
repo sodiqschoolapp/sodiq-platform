@@ -2,19 +2,25 @@ import { z } from 'zod';
 import type { RequiredWhen } from './required-when.js';
 import { schoolDateSchema } from './academic-year.js';
 import { cellMarkerSchema, correctionSchema, editLockSchema } from './journal-correction.js';
+import { workAmountSchema, workTotalAmountSchema } from './work-amount.js';
 
 /**
  * The rating exam and comments of the journal (task 8.2, pull request #218).
  * `edge/calculation`, "The rating exam": "One column per rating journal and
  * quarter, with an exam date set by the teacher or the Academic Vice
- * Principal. Whole numbers from 0 to 100. ... Each student has a score, 'did
+ * Principal. ... Each student has a score, 'did
  * not sit' (counts 0, set by the teacher) or 'exempt' (set only by the
  * Academic Vice Principal). A late sitting or a retake replaces the score
  * with a required reason; history is kept." `07`, Entering data, Comments.
  */
 
-/** `edge/calculation`: "Whole numbers from 0 to 100" (`journal_rating_entries_score_check`, 0120). */
-export const RATING_SCORE_MAX = 100;
+/**
+ * The total of an exam until it is changed (the owner's spec change of 25 December 2026: `07`,
+ * Entering data, Rating exam: "Like a work, the exam has a total ... 100 until it is changed").
+ * A total is from 1 to 1000 and a score from 0 up to the total, both with at most two digits after
+ * the point, as a work's (`work_amount`, 0188; `journal_rating_exams.total`, 0227).
+ */
+export const RATING_TOTAL_DEFAULT = 100;
 
 /** The bound of a reason (`journal_rating_entries_reason_check`, 0120). */
 export const RATING_REASON_MAX_LENGTH = 500;
@@ -55,12 +61,28 @@ export const ratingNotHeldSchema = z.strictObject({
 
 export type RatingNotHeld = z.input<typeof ratingNotHeldSchema>;
 
+/**
+ * The exam's total (the owner's spec change of 25 December 2026), set as the hand date is: the
+ * journal's teacher until the exam's lock, the Academic Vice Principal at any time of an open
+ * quarter. As a work's total: refused below a score (`total_below_numbers`), and with scores it
+ * needs `confirm` (`rating_exam_total_confirm`, each percent before and after).
+ */
+export const ratingTotalSchema = z.strictObject({
+  total: workTotalAmountSchema,
+  version: versionSchema,
+  /** Sent after a `rating_exam_total_confirm`: the change of a total with scores. */
+  confirm: z.boolean().default(false),
+});
+
+export type RatingTotal = z.input<typeof ratingTotalSchema>;
+
 export const RATING_ENTRY_KINDS = ['score', 'did_not_sit', 'exempt'] as const;
 
 export type RatingEntryKind = (typeof RATING_ENTRY_KINDS)[number];
 
 export const ratingEntryValueSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('score'), score: z.int().min(0).max(RATING_SCORE_MAX) }),
+  // From 0 up to the exam's total (checked on the server): two digits after the point at most.
+  z.strictObject({ kind: z.literal('score'), score: workAmountSchema }),
   z.strictObject({ kind: z.literal('did_not_sit') }),
   z.strictObject({ kind: z.literal('exempt') }),
 ]);
@@ -112,10 +134,14 @@ export const ratingExamSchema = z.object({
   date: schoolDateSchema.nullable(),
   fromExam: z.boolean(),
   notHeld: z.boolean(),
+  /** The exam's total, 100 until changed (the owner's spec change of 25 December 2026). */
+  total: workTotalAmountSchema,
   /** `null` before the first write. */
   version: versionSchema,
   /** The reader may set the hand date: the journal's teacher today or the Academic Vice Principal, and no linked exam. */
   canSetDate: z.boolean(),
+  /** The reader may set the total: the journal's teacher until the lock, or the Academic Vice Principal. */
+  canSetTotal: z.boolean(),
   /** The reader may mark it "not held": the Academic Vice Principal. */
   canSetNotHeld: z.boolean(),
   /** The reader may type scores and "did not sit": the journal's teacher today, from the date. */
@@ -135,12 +161,12 @@ export const ratingExamSchema = z.object({
 
 export type RatingExam = z.infer<typeof ratingExamSchema>;
 
-/** One line of the history of a student's rating entry, or of the exam's date and "not held". */
+/** One line of the history of a student's rating entry, or of the exam's date, "not held" and total. */
 export const ratingHistorySchema = z.object({
   lines: z.array(
     z.object({
       version: z.int().min(1),
-      /** `entry` for a student's line; `exam` for a date or "not held". */
+      /** `entry` for a student's line; `exam` for a date, "not held" or the total. */
       kind: z.enum(['entry', 'exam']),
       before: ratingEntryValueSchema.nullable(),
       after: ratingEntryValueSchema.nullable(),
@@ -148,6 +174,9 @@ export const ratingHistorySchema = z.object({
       dateAfter: schoolDateSchema.nullable(),
       notHeldBefore: z.boolean().nullable(),
       notHeldAfter: z.boolean().nullable(),
+      /** The exam's total on a line of the exam (0227); `null` on a student's line and before 0227. */
+      totalBefore: workAmountSchema.nullable(),
+      totalAfter: workAmountSchema.nullable(),
       reason: z.string().nullable(),
       changedBy: z.string().nullable(),
       changedAt: z.iso.datetime(),

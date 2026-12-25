@@ -13,6 +13,19 @@ Newest entry first. Each finished task adds an entry: what was built, what was l
 - Tests: `teaching-home-day.test.ts` (a complete lesson with no topic is out of Unfinished and has nothing missing, while the journal's reminders still name it), `teaching-home.test.tsx`.
 - Left: `07`, Reminders still says the home page lists lessons with no topic; the owner runs `/spec-change` with the wording in the decision.
 
+## 25 December 2026: the rating exam has a total (spec change)
+
+- Changed: the rating exam has a total, set as a work's: 1 to 1000 with two digits after the point, 100 until changed; a score is from 0 up to it with two digits after the point, and the exam counts as score ÷ total × 100. Asked by the owner in chat on 25 December 2026, with the spec change and the code made in the same session; not a build-plan task, nothing to tick. Spec: `docs/spec-changes.md`, 25 December 2026. Decisions: `docs/decisions.md`, 25 December 2026.
+- Database: 0227 adds `journal_rating_exams.total` (100 for every existing exam), turns the entry's score and the history's scores into `work_amount`, keeps the total before and after in the exam's history, refuses a score above the total (`journal_rating_above_total`) and a total below a score (`journal_rating_total_below`), and follows the total in the exam's lock and in closed and reopened quarters.
+- `packages/calc` (version 12): the exam part is `workPercent(score, total)`; a stored record with no total is read out of 100. API: `PUT /api/journal/journals/:journalId/rating/:quarterId/total` (the journal's teacher until the lock, the Academic Vice Principal), refused `total_below_numbers` below a score and `rating_exam_total_confirm` over scores (asked as for a work), and a score above the total `rating_exam_above_total`. Web: the exam window's **Total**, "of 50" in the column's header, decimals typed in the cell, "42 / 50" in the student's results and the portal. Handbook: `06-journal.md`, "The rating exam's total".
+- Tests: `quarter.test.ts` and `record.test.ts` (failing first), `rating.database.test.ts`, `rating.test.ts` ("the rating exam total"), `journal-locks.test.ts` and `journal-locks.database.test.ts` (the total after the lock), `journal-closed-quarter.test.ts` (closed, and a reopened quarter through the database's guard), `exams.test.ts` (each linked journal keeps its own total), `rating-total.migration.test.ts` (the running version's connection writes after 0227), `scope-refusals.test.ts`, the route lists, `rating-entry.test.tsx` (the total, its question, the names above a refused total). Changed because the requirement changed: the tests that refused 101 as out of range and 7.5 as not whole, and `typedScore`'s tests (the helper was the exam's whole-number reader and is gone; the exam uses `readWorkAmount`).
+- Left as before: exports and reports show the exam's percent figure; a correction notice shows the score without its total.
+- Not done: same-moment tests of a total change against a score save (both lock the exam row, the routes in one order). A give-back of a voided entry locks the entry before the exam row, an order older than 0227 (`journal_rating_entries_write`, 0120), which can meet a score save of the same student; a change of its own.
+
+The next sessions must know:
+
+- A rating exam score is always read with its exam's total (`calcEntryOf` of `rating.ts`); never pass a stored score to `packages/calc` without it.
+
 ## 21 December 2026: a second developer in the loop
 
 - Changed: the loop counts the comments of two GitHub accounts, `abbosc` (the owner) and `mexriddin1` (the second developer), asked by the owner in chat. The bridge and Merge reviewed workflows, `merge-reviewed.ts`, `scripts/loop/task-state.mjs`, the heartbeat hook, the three skills, `docs/cloud-loop.md` (with both routine prompts) and `docs/deploy.md`. Decision: `docs/decisions.md`, 21 December 2026. Not a build-plan task: nothing to tick.

@@ -1304,6 +1304,11 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
     branch: 'request',
     roles: JOURNAL_WRITERS,
   },
+  // The owner's spec change of 25 December 2026: the rating exam's total.
+  'PUT /api/journal/journals/:journalId/rating/:quarterId/total': {
+    branch: 'request',
+    roles: JOURNAL_WRITERS,
+  },
   'POST /api/journal/journals/:journalId/rating/:quarterId/entries': {
     branch: 'request',
     roles: JOURNAL_WRITERS,

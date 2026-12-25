@@ -286,6 +286,164 @@ describe('the rating exam and comments', () => {
     });
   });
 
+  // The owner's spec change of 25 December 2026: `07`, Entering data, Rating exam; edge/calculation,
+  // "The total of a rating exam is changed after scores were entered, or one exam is shared by
+  // several classes".
+  describe('the rating exam total', () => {
+    it('is 100 until changed; the teacher sets it, scores are out of it and the grid counts the percent', async () => {
+      const owner = await account();
+      const s = await scene({ teacher: owner.account.id });
+      const audits = await ratingEntries();
+      await as(owner, s.branch, teacherIn(s), async (calls) => {
+        const fresh = await gridOf(calls, s);
+        expect(fresh.rating).toMatchObject({ total: 100, canSetTotal: true, version: null });
+        ok(await present(calls, s.lessons[0] ?? '', s.ahmedov));
+        const dated = ratingExamSchema.parse(
+          ok(await calls.put(`${base(s)}/date`, { date: '2026-10-26', version: null })),
+        );
+        expect(
+          codeOf(await calls.put(`${base(s)}/total`, { total: 0.5, version: dated.version })),
+        ).toBe('validation_failed');
+        expect(
+          codeOf(await calls.put(`${base(s)}/total`, { total: 30.125, version: dated.version })),
+        ).toBe('validation_failed');
+        expect(codeOf(await calls.put(`${base(s)}/total`, { total: 50, version: 99 }))).toBe(
+          'rating_exam_stale',
+        );
+        const set = ratingExamSchema.parse(
+          ok(await calls.put(`${base(s)}/total`, { total: 50, version: dated.version })),
+        );
+        expect(set.total).toBe(50);
+        const above = await calls.post(`${base(s)}/entries`, {
+          studentId: s.ahmedov,
+          entry: { kind: 'score', score: 50.5 },
+          reason: null,
+          version: null,
+        });
+        expect(codeOf(above)).toBe('rating_exam_above_total');
+        ok(
+          await calls.post(`${base(s)}/entries`, {
+            studentId: s.ahmedov,
+            entry: { kind: 'score', score: 42 },
+            reason: null,
+            version: null,
+          }),
+        );
+        // 42 out of 50 is 84: attendance 100 and the exam 84 with weights 20 and 40, the works left
+        // out: (20 × 100 + 40 × 84) ÷ 60 = 89.33, shown 89, grade 5, provisional (07, rules 7 and 8).
+        const grid = await gridOf(calls, s);
+        expect(grid.rating).toMatchObject({ total: 50 });
+        expect(grid.rating?.entries.map((one) => one.entry)).toEqual([
+          { kind: 'score', score: 42 },
+        ]);
+        expect(grid.students.find((one) => one.id === s.ahmedov)?.quarter).toMatchObject({
+          ratingExam: 84,
+          result: { kind: 'number', shown: 89, grade: 5, provisional: true },
+        });
+        // A score with two digits after the point, out of the total.
+        ok(
+          await calls.post(`${base(s)}/entries`, {
+            studentId: s.boboyev,
+            entry: { kind: 'score', score: 37.25 },
+            reason: null,
+            version: null,
+          }),
+        );
+        const both = await gridOf(calls, s);
+        // 37.25 out of 50 is exactly 74.5; the grid shows the whole percent.
+        expect(both.students.find((one) => one.id === s.boboyev)?.quarter?.ratingExam).toBe(75);
+      });
+      const entries = await t.database.migrator
+        .selectFrom('audit_log')
+        .select(['old_value', 'new_value'])
+        .where('action', '=', 'journal.rating_total')
+        .where('record_id', '=', s.journal)
+        .execute();
+      expect(entries).toEqual([{ old_value: { total: 100 }, new_value: { total: 50 } }]);
+      expect(await ratingEntries()).toBe(audits + 4);
+    });
+
+    it('refuses a total below a score, asks to confirm a change with scores, and keeps the change in the history', async () => {
+      const owner = await account();
+      const vice = await account();
+      const s = await scene({ teacher: owner.account.id });
+      const exam = await as(owner, s.branch, teacherIn(s), async (calls) => {
+        const dated = ratingExamSchema.parse(
+          ok(await calls.put(`${base(s)}/date`, { date: '2026-10-26', version: null })),
+        );
+        ratingExamSchema.parse(
+          ok(await calls.put(`${base(s)}/total`, { total: 50, version: dated.version })),
+        );
+        return ratingExamSchema.parse(
+          ok(
+            await calls.post(`${base(s)}/entries`, {
+              studentId: s.ahmedov,
+              entry: { kind: 'score', score: 42 },
+              reason: null,
+              version: null,
+            }),
+          ),
+        );
+      });
+      const before = await rowsOf(s.branch);
+      await as(vice, s.branch, viceIn(s), async (calls) => {
+        const below = await calls.put(`${base(s)}/total`, { total: 40, version: exam.version });
+        expect(codeOf(below)).toBe('total_below_numbers');
+        expect((below.body as { error: { details: unknown[] } }).error.details).toMatchObject([
+          { recordId: s.ahmedov, workScore: { score: 42, percentBefore: 84, percentAfter: null } },
+        ]);
+        const unconfirmed = await calls.put(`${base(s)}/total`, {
+          total: 84,
+          version: exam.version,
+        });
+        expect(codeOf(unconfirmed)).toBe('rating_exam_total_confirm');
+        expect((unconfirmed.body as { error: { details: unknown[] } }).error.details).toMatchObject(
+          [{ recordId: s.ahmedov, workScore: { score: 42, percentBefore: 84, percentAfter: 50 } }],
+        );
+        expect(await rowsOf(s.branch)).toEqual(before);
+        const confirmed = ratingExamSchema.parse(
+          ok(
+            await calls.put(`${base(s)}/total`, {
+              total: 84,
+              version: exam.version,
+              confirm: true,
+            }),
+          ),
+        );
+        expect(confirmed.total).toBe(84);
+        // The same total again changes nothing.
+        const same = ratingExamSchema.parse(
+          ok(
+            await calls.put(`${base(s)}/total`, {
+              total: 84,
+              version: confirmed.version,
+              confirm: true,
+            }),
+          ),
+        );
+        expect(same.version).toBe(confirmed.version);
+        const grid = await gridOf(calls, s);
+        expect(grid.students.find((one) => one.id === s.ahmedov)?.quarter?.ratingExam).toBe(50);
+        const history = ratingHistorySchema.parse(
+          ok(await calls.get(`${base(s)}/students/${s.ahmedov}/history`)),
+        );
+        expect(
+          history.lines
+            .filter(
+              (one) =>
+                one.kind === 'exam' &&
+                one.totalBefore !== null &&
+                one.totalBefore !== one.totalAfter,
+            )
+            .map((one) => [one.totalBefore, one.totalAfter]),
+        ).toEqual([
+          [100, 50],
+          [50, 84],
+        ]);
+      });
+    });
+  });
+
   describe('the date and the entries', () => {
     it('takes a score from the date, passes it to packages/calc and keeps the history', async () => {
       const owner = await account();
@@ -340,17 +498,16 @@ describe('the rating exam and comments', () => {
           reason: null,
           version: null,
         });
-        expect(codeOf(above)).toBe('validation_failed');
-        // Task 11.25b: the rating exam score stays whole (`edge/journal`: "A rating exam score takes
-        // whole numbers only"; `edge/calculation`, The rating exam), while a work's number takes two
-        // decimals.
-        const half = await calls.post(`${base(s)}/entries`, {
+        // The owner's spec change of 25 December 2026: a score is from 0 up to the exam's total, 100
+        // until it is changed, with at most two digits after the point, as a work's number.
+        expect(codeOf(above)).toBe('rating_exam_above_total');
+        const decimals = await calls.post(`${base(s)}/entries`, {
           studentId: s.boboyev,
-          entry: { kind: 'score', score: 7.5 },
+          entry: { kind: 'score', score: 7.555 },
           reason: null,
           version: null,
         });
-        expect(codeOf(half)).toBe('validation_failed');
+        expect(codeOf(decimals)).toBe('validation_failed');
         // Attendance 100 and the exam 49 with weights 20 and 40, the works left out:
         // (20 × 100 + 40 × 49) ÷ 60 = 66, provisional, grade 3 (07, rules 7 and 8).
         const grid = await gridOf(calls, s);
@@ -778,6 +935,9 @@ describe('the rating exam and comments', () => {
           expect(
             codeOf(await calls.put(`${path}/not-held`, { notHeld: true, version: null })),
           ).toBe('not_found');
+          expect(codeOf(await calls.put(`${path}/total`, { total: 50, version: null }))).toBe(
+            'not_found',
+          );
           expect(codeOf(await calls.post(`${path}/entries`, body))).toBe('not_found');
           expect(codeOf(await calls.get(`${path}/students/${s.ahmedov}/history`))).toBe(
             'not_found',

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import request, { type Response } from 'supertest';
 import {
+  ratingExamSchema,
   APP_VERSION,
   APP_VERSION_HEADER,
   BRANCH_HEADER,
@@ -514,6 +515,48 @@ describe('the journal of a closed quarter', () => {
     expect(await rowsOf(x.branch)).toEqual(before);
   });
 
+  // The owner's spec change of 25 December 2026 (0227): the total is changed as the date is; in a
+  // reopened quarter it is the Academic Vice Principal's only. The exam is dated late in the
+  // quarter, so its own lock is still ahead and the teacher's change reaches the database's guard of
+  // closed quarters (`journal_closed_quarter`), which refuses it.
+  it("refuses the teacher's rating exam total in a reopened quarter and takes the Academic Vice Principal's", async () => {
+    const x = await scene();
+    const ratingBase = `/api/journal/journals/${x.journal}/rating/${x.q1}`;
+    await as(x.owner, x.branch, async (calls) => {
+      ok(await calls.put(`${ratingBase}/date`, { date: '2026-10-30', version: null }));
+    });
+    await close(x);
+    await reopenQuarter(t.database, {
+      branchId: x.branch,
+      quarterId: x.q1,
+      journalId: x.journal,
+      accountId: x.vice.account.id,
+      at: '2026-10-31T19:00:00+05:00',
+    });
+    const before = await rowsOf(x.branch);
+    await as(
+      x.owner,
+      x.branch,
+      async (calls) => {
+        const refused = await calls.put(`${ratingBase}/total`, { total: 80, version: 2 });
+        expect(codeOf(refused)).toBe('journal_locked');
+      },
+      '2026-10-31T19:30:00+05:00',
+    );
+    expect(await rowsOf(x.branch)).toEqual(before);
+    await as(
+      x.vice,
+      x.branch,
+      async (calls) => {
+        const taken = ratingExamSchema.parse(
+          ok(await calls.put(`${ratingBase}/total`, { total: 80, version: 2 })).body,
+        );
+        expect(taken.total).toBe(80);
+      },
+      '2026-10-31T19:30:00+05:00',
+    );
+  });
+
   it('refuses an unlock request in a closed quarter and the approval of one sent before the close; its refusal still works (From 8.4)', async () => {
     const x = await scene();
     const ratingBase = `/api/journal/journals/${x.journal}/rating/${x.q1}`;
@@ -582,6 +625,8 @@ describe('the journal of a closed quarter', () => {
     await as(x.vice, x.branch, async (calls) => {
       closed(await calls.put(`${ratingBase}/date`, { date: '2026-10-26', version: 1 }));
       closed(await calls.put(`${ratingBase}/not-held`, { notHeld: true, version: 1 }));
+      // The owner's spec change of 25 December 2026: the total, as the date.
+      closed(await calls.put(`${ratingBase}/total`, { total: 80, version: 1, confirm: true }));
       closed(
         await calls.post(`${ratingBase}/entries`, {
           studentId: x.ahmedov,

@@ -22,6 +22,8 @@ interface Row {
 // this folder.
 const FOLLOW = '../../../apps/api/src/modules/journal/results-follow.test.ts';
 const LEAVING = '../../../apps/api/src/modules/journal/leaving-results.test.ts';
+// The owner's spec change of 25 December 2026: the rating exam's total.
+const RATING = '../../../apps/api/src/modules/journal/rating.test.ts';
 
 const EXEMPTIONS: readonly Row[] = [
   {
@@ -184,9 +186,17 @@ const CALCULATION: readonly Row[] = [
   },
   {
     case: 'The rating exam.',
-    rule: '761938e5a4d376d5',
-    tests: [['quarter.test.ts']],
+    rule: 'eb1a46827661d741',
+    tests: [['quarter.test.ts'], ['record.test.ts', 'records of a rating exam with a total']],
     tasks: ['8.2'],
+  },
+  {
+    // The owner's spec change of 25 December 2026: the exam's total, its change and a shared
+    // exam are the journal's; the percent is this module's.
+    case: 'The total of a rating exam is changed after scores were entered, or one exam is shared by several classes.',
+    rule: '32eb984a469e0c7d',
+    tests: [['quarter.test.ts'], [RATING, 'the rating exam total']],
+    tasks: [],
   },
   {
     case: 'A student is exempt on the exam day.',

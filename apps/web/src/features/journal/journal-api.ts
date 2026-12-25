@@ -41,6 +41,7 @@ import {
   type RatingDate,
   type RatingEntrySave,
   type RatingNotHeld,
+  type RatingTotal,
   type ScoresSave,
   type WorkAdd,
   type WorkRename,
@@ -422,6 +423,18 @@ export const saveScores = (lessonId: string, body: ScoresSave, key: string) =>
 export const setRatingDate = (journalId: string, quarterId: string, body: RatingDate) =>
   answerOf(
     api.PUT('/api/journal/journals/{journalId}/rating/{quarterId}/date', {
+      params: { header: branchHeader(), path: { journalId, quarterId } },
+      body,
+    }),
+  ).then((answer) => ratingExamSchema.parse(answer));
+
+/**
+ * The exam's total (the owner's spec change of 25 December 2026); `confirm` after a
+ * `total_confirm`.
+ */
+export const setRatingTotal = (journalId: string, quarterId: string, body: RatingTotal) =>
+  answerOf(
+    api.PUT('/api/journal/journals/{journalId}/rating/{quarterId}/total', {
       params: { header: branchHeader(), path: { journalId, quarterId } },
       body,
     }),

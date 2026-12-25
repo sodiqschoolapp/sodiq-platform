@@ -170,6 +170,7 @@ describe('OpenAPI document', () => {
         '/api/journal/journals/{journalId}/rating/{quarterId}/entries',
         '/api/journal/journals/{journalId}/rating/{quarterId}/not-held',
         '/api/journal/journals/{journalId}/rating/{quarterId}/students/{studentId}/history',
+        '/api/journal/journals/{journalId}/rating/{quarterId}/total',
         '/api/journal/journals/{journalId}/rating/{quarterId}/unlocks',
         '/api/journal/journals/{journalId}/roster-reports',
         '/api/journal/lessons-today',

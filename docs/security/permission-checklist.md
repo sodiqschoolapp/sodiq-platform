@@ -138,11 +138,11 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 
 ## The routes in numbers
 
-- Routes of the application: 618, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
-- Without sign-in: 8. For the own account: 25. The parent portal: 8. With a permission of the table: 576.
-- Open to integration keys: 108 (tasks 10.10 and 10.11).
-- Routes with a limit inside the route: 190.
-- Routes that take an id: 475, with 988 ids (branch 824, school 107, own 22, none 35).
+- Routes of the application: 619, each called by the role harness as the 15 roles, an account without a role, a Parent account (task 11.1) and nobody, in the own and in another branch.
+- Without sign-in: 8. For the own account: 25. The parent portal: 8. With a permission of the table: 577.
+- Open to integration keys: 109 (tasks 10.10 and 10.11).
+- Routes with a limit inside the route: 191.
+- Routes that take an id: 476, with 990 ids (branch 826, school 107, own 22, none 35).
 - Areas of the permission table: 82.
 
 ## Routes without a role
@@ -317,6 +317,7 @@ A request made with an integration key acts for the person it names, with only t
 | `PUT /api/journal/comments` | the journal: attendance, works and their totals, numbers, topics, comments |
 | `PUT /api/journal/journals/:journalId/rating/:quarterId/date` | the journal: attendance, works and their totals, numbers, topics, comments |
 | `PUT /api/journal/journals/:journalId/rating/:quarterId/not-held` | the journal: attendance, works and their totals, numbers, topics, comments |
+| `PUT /api/journal/journals/:journalId/rating/:quarterId/total` | the journal: attendance, works and their totals, numbers, topics, comments |
 | `PUT /api/journal/lessons/:lessonId/delivery` | the journal: attendance, works and their totals, numbers, topics, comments |
 | `PUT /api/journal/lessons/:lessonId/homework-given` | the journal: attendance, works and their totals, numbers, topics, comments |
 | `PUT /api/journal/lessons/:lessonId/plan-works/:planWorkId/title` | the journal: attendance, works and their totals, numbers, topics, comments |
@@ -720,6 +721,8 @@ For every route that lets in a role for less than its whole branch, the limit of
 | `PUT /api/journal/journals/:journalId/rating/:quarterId/date` | teacher | own_lessons | 07, Who can do what, Teacher: "Enters and edits in own journals inside the edit period"; Substitute teacher: "Enters for the substituted lesson only" | `src/modules/journal/scope-refusals.test.ts > refuses a teacher of another journal every write of the lesson, its rating exam and its comments, writing nothing` |
 | `PUT /api/journal/journals/:journalId/rating/:quarterId/not-held` | tutor, class_teacher | own_lessons | 07, Who can do what, Tutor: "Enters attendance in own Maʼnaviyat soati and Homework slot journals"; 02, Tutor: holds those lessons of own class | `src/modules/journal/scope-refusals.test.ts > refuses the %s of the class every write of a graded lesson of the class, its rating exam and its comments, writing nothing` |
 | `PUT /api/journal/journals/:journalId/rating/:quarterId/not-held` | teacher | own_lessons | 07, Who can do what, Teacher: "Enters and edits in own journals inside the edit period"; Substitute teacher: "Enters for the substituted lesson only" | `src/modules/journal/scope-refusals.test.ts > refuses a teacher of another journal every write of the lesson, its rating exam and its comments, writing nothing` |
+| `PUT /api/journal/journals/:journalId/rating/:quarterId/total` | tutor, class_teacher | own_lessons | 07, Who can do what, Tutor: "Enters attendance in own Maʼnaviyat soati and Homework slot journals"; 02, Tutor: holds those lessons of own class | `src/modules/journal/scope-refusals.test.ts > refuses the %s of the class every write of a graded lesson of the class, its rating exam and its comments, writing nothing` |
+| `PUT /api/journal/journals/:journalId/rating/:quarterId/total` | teacher | own_lessons | 07, Who can do what, Teacher: "Enters and edits in own journals inside the edit period"; Substitute teacher: "Enters for the substituted lesson only" | `src/modules/journal/scope-refusals.test.ts > refuses a teacher of another journal every write of the lesson, its rating exam and its comments, writing nothing` |
 | `PUT /api/journal/lessons/:lessonId/delivery` | tutor, class_teacher | own_lessons | 07, Who can do what, Tutor: "Enters attendance in own Maʼnaviyat soati and Homework slot journals"; 02, Tutor: holds those lessons of own class | `src/modules/journal/scope-refusals.test.ts > refuses the %s of the class every write of a graded lesson of the class, its rating exam and its comments, writing nothing` |
 | `PUT /api/journal/lessons/:lessonId/delivery` | teacher | own_lessons | 07, Who can do what, Teacher: "Enters and edits in own journals inside the edit period"; Substitute teacher: "Enters for the substituted lesson only" | `src/modules/journal/scope-refusals.test.ts > refuses a teacher of another journal every write of the lesson, its rating exam and its comments, writing nothing` |
 | `PUT /api/journal/lessons/:lessonId/homework-given` | tutor, class_teacher | own_lessons | 07, Who can do what, Tutor: "Enters attendance in own Maʼnaviyat soati and Homework slot journals"; 02, Tutor: holds those lessons of own class | `src/modules/journal/scope-refusals.test.ts > refuses the %s of the class every write of a graded lesson of the class, its rating exam and its comments, writing nothing` |
@@ -1646,6 +1649,8 @@ For every id a route takes, in its path, its query or its body, the record it na
 | `PUT /api/journal/journals/:journalId/rating/:quarterId/date` | `path:quarterId` | quarter | branch | `src/modules/journal/rating.test.ts > answers 404 for another branch’s journal, an unknown quarter and an unknown student` |
 | `PUT /api/journal/journals/:journalId/rating/:quarterId/not-held` | `path:journalId` | journal | branch | `src/modules/journal/rating.test.ts > answers 404 for another branch’s journal, an unknown quarter and an unknown student` |
 | `PUT /api/journal/journals/:journalId/rating/:quarterId/not-held` | `path:quarterId` | quarter | branch | `src/modules/journal/rating.test.ts > answers 404 for another branch’s journal, an unknown quarter and an unknown student` |
+| `PUT /api/journal/journals/:journalId/rating/:quarterId/total` | `path:journalId` | journal | branch | `src/modules/journal/rating.test.ts > answers 404 for another branch’s journal, an unknown quarter and an unknown student` |
+| `PUT /api/journal/journals/:journalId/rating/:quarterId/total` | `path:quarterId` | quarter | branch | `src/modules/journal/rating.test.ts > answers 404 for another branch’s journal, an unknown quarter and an unknown student` |
 | `PUT /api/journal/lessons/:lessonId/delivery` | `path:lessonId` | lesson | branch | `src/modules/plans/plan-delivery.test.ts > answers 404 for the delivery of another branch’s or an unknown lesson, leaving every row of both branches` |
 | `PUT /api/journal/lessons/:lessonId/homework-given` | `path:lessonId` | lesson | branch | `src/modules/plans/plan-delivery.test.ts > refuses a homework of another lesson, and 404s an unknown or other-branch homework` |
 | `PUT /api/journal/lessons/:lessonId/homework-given` | `body:planWorkIds` | plan work | branch | `src/modules/plans/plan-delivery.test.ts > refuses a homework of another lesson, and 404s an unknown or other-branch homework` |

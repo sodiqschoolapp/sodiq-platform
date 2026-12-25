@@ -247,7 +247,7 @@ describe('the student results of a group subject', () => {
       expect(lessons.status, JSON.stringify(lessons.body)).toBe(200);
       const trace = studentResultLessonsSchema.parse(lessons.body);
       expect(trace.reading).toBe('whole');
-      expect(trace.ratingExam).toEqual({ kind: 'score', score: 70 });
+      expect(trace.ratingExam).toEqual({ kind: 'score', score: 70, total: 100 });
       // Not the Tutor's class: no record to read.
       expect((await get(`/api/results/students/${s.qosimov}`)).status).toBe(403);
     });
