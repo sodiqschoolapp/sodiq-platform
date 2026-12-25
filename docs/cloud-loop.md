@@ -110,7 +110,7 @@ PGPASSWORD=sodiq_app_local psql -h 127.0.0.1 -U sodiq_app -d sodiq_dev -c "selec
 Then run pnpm lint, pnpm typecheck and pnpm test and report the results.
 ```
 
-Expected: `node --version` 24.x from `/opt/node24/bin`, `pnpm --version` 12.8.1 from `/opt/node24/bin`, one cluster `18 main 5432 online`, `accepting connections`, `1`, and three green runs. The session's own setup log (the box above the first answer) shows the setup script and the hook; a line starting with `!!` names a failed step.
+Expected: `node --version` 24.x from `/opt/node24/bin`, `pnpm --version` 12.10.1 from `/opt/node24/bin`, one cluster `18 main 5432 online`, `accepting connections`, `1`, and three green runs. The session's own setup log (the box above the first answer) shows the setup script and the hook; a line starting with `!!` names a failed step.
 
 What the first runs taught, and the fix for each:
 

@@ -5536,7 +5536,6 @@ export const en = {
       missingAttendance_other: 'Attendance of {{count}} students',
       missingNumbers_one: '{{count}} number',
       missingNumbers_other: '{{count}} numbers',
-      missingTopic: 'Topic',
       missingRating_one: 'Rating exam scores of {{count}} student',
       missingRating_other: 'Rating exam scores of {{count}} students',
       ratingExam: 'Rating exam',

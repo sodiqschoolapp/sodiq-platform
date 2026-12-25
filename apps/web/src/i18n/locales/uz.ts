@@ -5592,7 +5592,6 @@ export const uz: Texts<'one' | 'other'> = {
       missingAttendance_other: '{{count}} oʻquvchining davomati',
       missingNumbers_one: '{{count}} ta baho',
       missingNumbers_other: '{{count}} ta baho',
-      missingTopic: 'Mavzu',
       missingRating_one: '{{count}} oʻquvchining reyting imtihoni ballari',
       missingRating_other: '{{count}} oʻquvchining reyting imtihoni ballari',
       ratingExam: 'Reyting imtihoni',

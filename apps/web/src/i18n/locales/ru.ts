@@ -5882,7 +5882,6 @@ export const ru: Texts<'one' | 'few' | 'many' | 'other'> = {
       missingNumbers_few: '{{count}} оценки',
       missingNumbers_many: '{{count}} оценок',
       missingNumbers_other: '{{count}} оценки',
-      missingTopic: 'Тема',
       missingRating_one: 'Баллы рейтингового экзамена {{count}} ученика',
       missingRating_few: 'Баллы рейтингового экзамена {{count}} учеников',
       missingRating_many: 'Баллы рейтингового экзамена {{count}} учеников',

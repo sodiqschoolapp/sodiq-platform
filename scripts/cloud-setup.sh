@@ -65,7 +65,7 @@ step "pnpm of the pinned version"
 # npm runs pnpm's install step, so the real binary lands in /opt/node24/bin.
 # The preinstalled pnpm under /opt/node22/bin points there too, so the right
 # pnpm is found even on a PATH that has not been changed.
-PNPM_VERSION=$(python3 -c 'import json; print(json.load(open("package.json"))["packageManager"].split("@")[1])' 2>/dev/null || echo 12.8.1)
+PNPM_VERSION=$(python3 -c 'import json; print(json.load(open("package.json"))["packageManager"].split("@")[1])' 2>/dev/null || echo 12.10.1)
 if npm install -g --prefix /opt/node24 "pnpm@$PNPM_VERSION" >/dev/null 2>&1 && [ -x /opt/node24/bin/pnpm ]; then
   echo "/opt/node24/bin/pnpm is $(/opt/node24/bin/pnpm --version): $(head -c 2 "$(readlink -f /opt/node24/bin/pnpm)" | od -An -c | tr -d ' ')"
   [ -e /opt/node22/bin/pnpm ] && ln -sfn /opt/node24/bin/pnpm /opt/node22/bin/pnpm

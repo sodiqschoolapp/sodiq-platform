@@ -98,7 +98,7 @@ const unfinished = (n: number, fields: Partial<UnfinishedLesson> = {}): Unfinish
   subject: SUBJECT,
   status: 'in_progress',
   locked: false,
-  missing: { unmarked: 3, worksMissing: 0, noTopic: false },
+  missing: { unmarked: 3, worksMissing: 0 },
   locksAt: '2026-10-23T19:00:00.000Z',
   aboutToLock: false,
   unlock: null,
@@ -517,7 +517,7 @@ describe('the teaching home page (design D)', () => {
               startsAt: '2026-10-19T03:55:00.000Z',
               endsAt: '2026-10-19T04:40:00.000Z',
               journalId: uid(900),
-              missing: { unmarked: 2, worksMissing: 4, noTopic: true },
+              missing: { unmarked: 2, worksMissing: 4 },
             }),
             lesson(3, {
               start: 900,
@@ -537,7 +537,7 @@ describe('the teaching home page (design D)', () => {
         [...document.querySelectorAll('[data-home-today] [data-status] > span:first-child')].map(
           (one) => one.textContent,
         ),
-      ).toEqual(['Complete', 'Attendance of 2 students, 4 numbers, Topic']);
+      ).toEqual(['Complete', 'Attendance of 2 students, 4 numbers']);
     });
     // On a phone (design D): a short word at the right, what is missing under the lesson.
     expect(
@@ -546,7 +546,7 @@ describe('the teaching home page (design D)', () => {
       ),
     ).toEqual(['Complete', en.journal.lessonStatus.in_progress, en.home.teachingDay.later]);
     expect(document.querySelector('[data-home-today] [data-missing]')?.textContent).toBe(
-      'Attendance of 2 students, 4 numbers, Topic',
+      'Attendance of 2 students, 4 numbers',
     );
     // A lesson not started yet: "Later", no status.
     expect(document.querySelector(`[data-lesson="${uid(303)}"]`)?.textContent).toContain(
@@ -574,13 +574,12 @@ describe('the teaching home page (design D)', () => {
               unfinished(1, {
                 aboutToLock: true,
                 locksAt: '2026-10-20T19:00:00.000Z',
-                missing: { unmarked: 0, worksMissing: 4, noTopic: false },
+                missing: { unmarked: 0, worksMissing: 4 },
               }),
               unfinished(2, {
                 date: '2026-10-16',
                 locksAt: '2026-10-24T19:00:00.000Z',
-                missing: { unmarked: 0, worksMissing: 0, noTopic: true },
-                status: 'complete',
+                missing: { unmarked: 2, worksMissing: 0 },
               }),
               {
                 kind: 'rating',
@@ -613,7 +612,7 @@ describe('the teaching home page (design D)', () => {
       expect(soon?.textContent).toBe('Tomorrow 23:59');
       expect(soon?.getAttribute('title')).toBe('20 Oct 2026, 23:59');
       expect(rows[1]?.querySelector('[data-about-to-lock]')).toBeNull();
-      expect(rows[1]?.textContent).toContain('Topic');
+      expect(rows[1]?.textContent).toContain('Attendance of 2 students');
       expect(rows[1]?.textContent).toContain('Sat 24 October');
       expect(part.querySelector('[data-home-unfinished-note]')?.textContent).toBe(
         '3 lessons · soonest to lock first',

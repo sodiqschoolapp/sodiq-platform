@@ -141,7 +141,7 @@ export function JournalLink({
   );
 }
 
-/** What a held lesson lacks, in words ("Attendance of 3 students, 4 numbers, Topic"). */
+/** What a held lesson lacks, in words ("Attendance of 3 students, 4 numbers"). */
 function useMissingText() {
   const { t } = useTranslation();
   return (missing: HomeMissing): string =>
@@ -152,7 +152,6 @@ function useMissingText() {
       missing.worksMissing > 0
         ? t('home.teachingDay.missingNumbers', { count: missing.worksMissing })
         : null,
-      missing.noTopic ? t('home.teachingDay.missingTopic') : null,
     ]
       .filter((one) => one !== null)
       .join(', ');

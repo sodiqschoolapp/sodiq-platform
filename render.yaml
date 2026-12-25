@@ -20,7 +20,7 @@ services:
     region: frankfurt
     plan: 0.5c-512mb
     numInstances: 2
-    buildCommand: npx -y pnpm@12.8.1 install --frozen-lockfile && npx -y pnpm@12.8.1 turbo run build --filter=@sodiq/api --filter=@sodiq/web
+    buildCommand: npx -y pnpm@12.10.1 install --frozen-lockfile && npx -y pnpm@12.10.1 turbo run build --filter=@sodiq/api --filter=@sodiq/web
     startCommand: node --enable-source-maps apps/api/dist/main.js
     healthCheckPath: /api/health
     autoDeployTrigger: off
@@ -82,7 +82,7 @@ services:
     runtime: node
     region: frankfurt
     plan: 0.5c-512mb
-    buildCommand: npx -y pnpm@12.8.1 install --frozen-lockfile && npx -y pnpm@12.8.1 turbo run build --filter=@sodiq/api
+    buildCommand: npx -y pnpm@12.10.1 install --frozen-lockfile && npx -y pnpm@12.10.1 turbo run build --filter=@sodiq/api
     startCommand: node --enable-source-maps apps/api/dist/worker.js
     autoDeployTrigger: off
     maxShutdownDelaySeconds: 30

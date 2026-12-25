@@ -44,6 +44,11 @@ overrides:
   # exceljs uses it only in its streaming WorkbookReader (`unzip.Parse`, still in 0.12), which
   # the platform does not use. Remove once exceljs takes 0.12.4 or later.
   'unzipper@<0.12.4': ^0.12.4
+  # @nestjs/swagger takes es-toolkit below 1.53.1, which has a high audit finding
+  # (GHSA-mc5p-3gj7-h877, code injection through the options of `compat` `template`; fixed in
+  # 1.53.1), which turned CI red on 25 December 2026. Remove once the installed @nestjs/swagger
+  # takes 1.53.1 or later.
+  'es-toolkit@>=1.26.0 <1.53.1': ^1.53.2
   # @sentry/vite-plugin 5.4.1 (task 10.2a, plan review correction 6) takes
   # @sentry/bundler-plugins ^10.76.0; held at 10.76.2 (8 October 2026), a version at
   # least two weeks old, until a newer one has been out that long.

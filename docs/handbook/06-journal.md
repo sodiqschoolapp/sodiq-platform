@@ -177,7 +177,7 @@ In a subject whose codes the Super Admin switched on, a column header shows the 
 
 **What it is.** A panel that lists what a teacher still has to do: lessons with no attendance, works whose numbers are missing, lessons with no topic (graded subjects only), rating exam scores missing in the last two weeks of a quarter, and lessons about to lock.
 
-**Who can use it.** The teacher sees their own reminders on the teaching home, for the branch in use. The journal shows the reminders of that journal, folded under **Reminders**, to the readers of the whole journal and to a teacher of some of its lessons.
+**Who can use it.** The teacher sees their own reminders on the teaching home, for the branch in use, except "no topic", which only the journal shows (25 December 2026). The journal shows the reminders of that journal, folded under **Reminders**, to the readers of the whole journal and to a teacher of some of its lessons.
 
 **How it works.**
 

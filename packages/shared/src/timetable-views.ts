@@ -248,13 +248,13 @@ const homeAt = {
 
 /**
  * What a held lesson still lacks (task 11.45, design D): the facts of the one status reader
- * (`lessonStatuses`): students without attendance, numbers missing over the works it waits for,
- * and no topic (graded subjects only). `null` when nothing is missing.
+ * (`lessonStatuses`): students without attendance and numbers missing over the works it waits
+ * for. `null` when nothing is missing. A missing topic is not told on the home page (25 December
+ * 2026); the journal's reminders and the reports still tell it.
  */
 export const homeMissingSchema = z.object({
   unmarked: z.int().min(0),
   worksMissing: z.int().min(0),
-  noTopic: z.boolean(),
 });
 
 export type HomeMissing = z.infer<typeof homeMissingSchema>;
@@ -299,7 +299,7 @@ export const homeLessonUnlockSchema = z.object({
 
 /**
  * A row of Unfinished lessons (task 11.45, design D): a held lesson that counts for the reader
- * and is not complete or has no topic, or the rating exam of a journal the reader owns whose
+ * and is not complete, or the rating exam of a journal the reader owns whose
  * scores are missing in the last two weeks of its quarter (`07`, Reminders).
  */
 export const homeUnfinishedSchema = z.discriminatedUnion('kind', [
