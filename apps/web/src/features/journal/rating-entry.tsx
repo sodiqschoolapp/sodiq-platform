@@ -33,7 +33,6 @@ import {
   ratingHistoryQuery,
   saveRatingEntry,
   setRatingDate,
-  setRatingNotHeld,
   setRatingTotal,
 } from './journal-api';
 import { readWorkAmount } from './work-amount';
@@ -205,89 +204,76 @@ export function useRatingEntry(
           exam={exam}
           busy={isPending}
           failure={failure}
-          onDate={(date) => {
-            mutate(() =>
-              setRatingDate(exam.journalId, exam.quarterId, { date, version: exam.version }),
-            );
-          }}
           belowNames={belowNames}
-          onTotal={(total) => {
+          onSave={(change) => {
             setBelowNames(null);
-            // As a work's total (`07`, The total): over scores it asks first, listing each
-            // percent before and after; below a score the server refuses and names the students.
-            mutate(async () => {
-              try {
-                return await setRatingTotal(exam.journalId, exam.quarterId, {
-                  total,
-                  version: exam.version,
-                });
-              } catch (error) {
-                const nameOf = (studentId: string) => {
-                  const found = grid.students.find((one) => one.id === studentId);
-                  return found === undefined ? '—' : `${found.lastName} ${found.firstName}`;
-                };
-                if (error instanceof ApiFailure && error.code === 'total_below_numbers') {
-                  setBelowNames(
-                    (error.details ?? [])
-                      .flatMap((detail) =>
-                        detail.recordId === undefined ? [] : [nameOf(detail.recordId)],
-                      )
-                      .join(', '),
-                  );
+            // One save for the date and the total (the owner, 26 December 2026): the date first,
+            // then the total on the version the date's save gave.
+            mutate(
+              async () => {
+                let version = exam.version;
+                let saved: RatingExam | null = null;
+                if (change.date !== undefined) {
+                  saved = await setRatingDate(exam.journalId, exam.quarterId, {
+                    date: change.date,
+                    version,
+                  });
+                  version = saved.version;
                 }
-                if (!(error instanceof ApiFailure) || error.code !== 'rating_exam_total_confirm')
-                  throw error;
-                const sure = await confirm({
-                  title: t('journal.works.confirmTotalTitle'),
-                  text: t('journal.works.confirmTotalText'),
-                  names: (error.details ?? []).flatMap((detail) =>
-                    detail.workScore === undefined || detail.recordId === undefined
-                      ? []
-                      : [
-                          t('journal.works.confirmTotalLine', {
-                            student: nameOf(detail.recordId),
-                            score: detail.workScore.score,
-                            before: detail.workScore.percentBefore ?? '—',
-                            after: detail.workScore.percentAfter ?? '—',
-                          }),
-                        ],
-                  ),
-                  action: t('journal.works.confirmTotalAction'),
-                });
-                if (!sure) return null;
-                return setRatingTotal(exam.journalId, exam.quarterId, {
-                  total,
-                  version: exam.version,
-                  confirm: true,
-                });
-              }
-            });
-          }}
-          onNotHeld={(notHeld) => {
-            mutate(async () => {
-              try {
-                return await setRatingNotHeld(exam.journalId, exam.quarterId, {
-                  notHeld,
-                  version: exam.version,
-                });
-              } catch (error) {
-                if (!(error instanceof ApiFailure) || error.code !== 'rating_exam_entries') {
-                  throw error;
+                if (change.total === undefined) return saved;
+                const total = change.total;
+                try {
+                  return await setRatingTotal(exam.journalId, exam.quarterId, { total, version });
+                } catch (error) {
+                  // As a work's total (`07`, The total): over scores it asks first, listing each
+                  // percent before and after; below a score the server refuses and names the
+                  // students.
+                  const nameOf = (studentId: string) => {
+                    const found = grid.students.find((one) => one.id === studentId);
+                    return found === undefined ? '—' : `${found.lastName} ${found.firstName}`;
+                  };
+                  if (error instanceof ApiFailure && error.code === 'total_below_numbers') {
+                    setBelowNames(
+                      (error.details ?? [])
+                        .flatMap((detail) =>
+                          detail.recordId === undefined ? [] : [nameOf(detail.recordId)],
+                        )
+                        .join(', '),
+                    );
+                  }
+                  if (!(error instanceof ApiFailure) || error.code !== 'rating_exam_total_confirm')
+                    throw error;
+                  const sure = await confirm({
+                    title: t('journal.works.confirmTotalTitle'),
+                    text: t('journal.works.confirmTotalText'),
+                    names: (error.details ?? []).flatMap((detail) =>
+                      detail.workScore === undefined || detail.recordId === undefined
+                        ? []
+                        : [
+                            t('journal.works.confirmTotalLine', {
+                              student: nameOf(detail.recordId),
+                              score: detail.workScore.score,
+                              before: detail.workScore.percentBefore ?? '—',
+                              after: detail.workScore.percentAfter ?? '—',
+                            }),
+                          ],
+                    ),
+                    action: t('journal.works.confirmTotalAction'),
+                  });
+                  if (!sure) return null;
+                  return setRatingTotal(exam.journalId, exam.quarterId, {
+                    total,
+                    version,
+                    confirm: true,
+                  });
                 }
-                const count = error.details?.[0]?.count ?? 0;
-                const confirmed = await confirm({
-                  title: t('journal.rating.notHeldTitle'),
-                  text: t('journal.rating.notHeldConfirm', { count }),
-                  action: t('journal.rating.notHeld'),
-                });
-                if (!confirmed) return null;
-                return setRatingNotHeld(exam.journalId, exam.quarterId, {
-                  notHeld,
-                  version: exam.version,
-                  confirm: true,
-                });
-              }
-            });
+              },
+              {
+                onSuccess: (answer) => {
+                  if (answer !== null) setExamOpen(false);
+                },
+              },
+            );
           }}
           onClose={() => {
             setExamOpen(false);
@@ -524,14 +510,16 @@ function EntryDialog({
   );
 }
 
-/** The exam of the journal and quarter: its date by hand (or the linked exam's) and "not held". */
+/**
+ * The exam of the journal and quarter: its date by hand (or the linked exam's) and its total, with
+ * one Save (the owner, 26 December 2026). "Not held" is not offered here (the owner, 26 December
+ * 2026): the route and its rule stay.
+ */
 function ExamDialog({
   exam,
   busy,
   failure,
-  onDate,
-  onTotal,
-  onNotHeld,
+  onSave,
   onClose,
   belowNames,
 }: {
@@ -539,9 +527,8 @@ function ExamDialog({
   busy: boolean;
   failure: unknown;
   belowNames: string | null;
-  onDate: (date: string | null) => void;
-  onTotal: (total: number) => void;
-  onNotHeld: (notHeld: boolean) => void;
+  /** What changed: the date (`null` clears it) and the total; a field left out is unchanged. */
+  onSave: (change: { date?: string | null; total?: number }) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -550,6 +537,9 @@ function ExamDialog({
   const [total, setTotal] = useState(String(exam.total));
   const typedTotal = readWorkAmount(total, 1, 1000);
   const totalValue = typedTotal.kind === 'value' ? typedTotal.value : null;
+  const dateChanged = exam.canSetDate && date !== (exam.date ?? '');
+  const totalChanged = exam.canSetTotal && totalValue !== null && totalValue !== exam.total;
+  const totalRefused = exam.canSetTotal && total !== '' && totalValue === null;
   const title = t('journal.rating.examTitle');
   return (
     <Dialog
@@ -587,7 +577,7 @@ function ExamDialog({
             disabled={!exam.canSetTotal}
             inputMode="decimal"
             error={
-              total === '' || totalValue !== null
+              !totalRefused
                 ? undefined
                 : typedTotal.kind === 'refused' && typedTotal.reason === 'decimals'
                   ? t('journal.refusals.decimals')
@@ -603,44 +593,24 @@ function ExamDialog({
               {t('journal.works.aboveTotal', { names: belowNames })}
             </p>
           )}
-          <div className="flex flex-wrap gap-2">
-            {exam.canSetTotal && (
-              <Button
-                disabled={busy || totalValue === null || totalValue === exam.total}
-                onClick={() => {
-                  if (totalValue !== null) onTotal(totalValue);
-                }}
-              >
-                {t('journal.rating.saveTotal')}
-              </Button>
-            )}
-            {exam.canSetDate && (
-              <Button
-                disabled={busy || date === (exam.date ?? '')}
-                onClick={() => {
-                  onDate(date === '' ? null : date);
-                }}
-              >
-                {t('journal.rating.saveDate')}
-              </Button>
-            )}
-            {exam.canSetNotHeld && (
-              <Button
-                variant="secondary"
-                disabled={busy}
-                onClick={() => {
-                  onNotHeld(!exam.notHeld);
-                }}
-              >
-                {exam.notHeld ? t('journal.rating.undoNotHeld') : t('journal.rating.notHeld')}
-              </Button>
-            )}
-          </div>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             {t('journal.entry.close')}
           </Button>
+          {(exam.canSetDate || exam.canSetTotal) && (
+            <Button
+              disabled={busy || totalRefused || (!dateChanged && !totalChanged)}
+              onClick={() => {
+                onSave({
+                  ...(dateChanged ? { date: date === '' ? null : date } : {}),
+                  ...(totalChanged && totalValue !== null ? { total: totalValue } : {}),
+                });
+              }}
+            >
+              {t('journal.rating.save')}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

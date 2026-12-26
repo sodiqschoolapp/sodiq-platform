@@ -827,6 +827,26 @@ describe('a frozen permission table', () => {
     }
   });
 
+  // The owner, 26 December 2026: the rating exam's writes, for the journal's editors and the
+  // subject's Head Teachers.
+  it('gives the rating exam writes to the journal editors and the Head Teachers', () => {
+    const editors: readonly string[] = [
+      'super_admin',
+      'academic_vice_principal',
+      'tutor',
+      // The Class Teacher takes the Tutor's rows (`rows` of permissions.ts).
+      'class_teacher',
+      'senior_head_teacher',
+      'head_teacher',
+      'teacher',
+    ];
+    for (const role of ROLES) {
+      expect(PERMISSIONS.journal_rating[role], role).toEqual(
+        editors.includes(role) ? ['edit'] : [],
+      );
+    }
+  });
+
   it('gives the support view to the Super Admin and the Academic Vice Principal (task 8.9, decision 2)', () => {
     for (const role of ROLES) {
       expect(PERMISSIONS.journal_support[role], role).toEqual(
@@ -944,6 +964,7 @@ describe('a frozen permission table', () => {
       'journal_discipline',
       'journal_extensions',
       'journal_orphans',
+      'journal_rating',
       'journal_support',
       'journal_unlocks',
       'monitoring',

@@ -707,6 +707,21 @@ export const PERMISSIONS = freezeTable({
     teacher: ['view', 'edit', 'export'],
   }),
   /**
+   * The writes of a journal's rating exam: its date, total, "not held" and entries (the owner,
+   * 26 December 2026). The roles of `journal` edit and the Head Teacher and Senior Head Teacher,
+   * who oversee the exam of their subjects' journals as the Academic Vice Principal does (the
+   * date, the total, a correction with a reason); "exempt" and "not held" stay the Academic Vice
+   * Principal's, and every scope is decided in the route.
+   */
+  journal_rating: rows({
+    super_admin: ['edit'],
+    academic_vice_principal: ['edit'],
+    tutor: ['edit'],
+    senior_head_teacher: ['edit'],
+    head_teacher: ['edit'],
+    teacher: ['edit'],
+  }),
+  /**
    * The support view of one student, journal and date (task 8.9, pull
    * request #227, decision 2, Look first): edge/journal, "My grade
    * disappeared". It shows refusals and values an exemption hides; the

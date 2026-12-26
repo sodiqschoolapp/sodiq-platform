@@ -29,6 +29,7 @@ import {
   ratingDateOf,
   ratingExamOf,
   ratingRightsOf,
+  subjectOverseerOf,
   ratingRowOf,
   type RatingRights,
   type RatingRow,
@@ -101,7 +102,10 @@ export class RatingService {
     @Inject(Notifications) private readonly notifications: Notifications,
   ) {}
 
-  /** The hand-set date: the journal's teacher today or the Academic Vice Principal (decision 5). */
+  /**
+   * The hand-set date: the journal's teacher today or the Academic Vice Principal (decision 5), or
+   * the Head Teacher or Senior Head Teacher of the journal's subject (the owner, 26 December 2026).
+   */
   setDate(
     access: Access,
     journalId: string,
@@ -115,7 +119,7 @@ export class RatingService {
       quarterId,
       requestId,
       (_transaction, frame) => {
-        if (!frame.rights.teacher && frame.rights.vicePrincipal === null) throw scopeRefusal();
+        if (!frame.rights.teacher && frame.rights.overseer === null) throw scopeRefusal();
         return Promise.resolve();
       },
       async (transaction, scene) => {
@@ -128,7 +132,7 @@ export class RatingService {
         if (row.examDate === input.date) return;
         // Task 8.4 (decision 6): the teacher's date is refused once the exam is locked; the
         // Academic Vice Principal's takes no unlock.
-        if (scene.rights.vicePrincipal === null) {
+        if (scene.rights.overseer === null) {
           const locksAt = await lockOf(transaction, {
             kind: 'rating',
             journalId: scene.journal.id,
@@ -148,7 +152,7 @@ export class RatingService {
           actorId: scene.access.accountId,
           assignmentId: scene.rights.teacher
             ? entryAssignment(scene.access)
-            : (scene.rights.vicePrincipal ?? scene.access.assignmentId),
+            : (scene.rights.overseer ?? scene.access.assignmentId),
           action: 'journal.rating_date',
           record: { type: 'journal', id: journalId },
           oldValue: { date: row.examDate },
@@ -183,7 +187,7 @@ export class RatingService {
       quarterId,
       requestId,
       (_transaction, frame) => {
-        if (!frame.rights.teacher && frame.rights.vicePrincipal === null) throw scopeRefusal();
+        if (!frame.rights.teacher && frame.rights.overseer === null) throw scopeRefusal();
         return Promise.resolve();
       },
       async (transaction, scene) => {
@@ -192,7 +196,7 @@ export class RatingService {
           throw new ApiException('rating_exam_stale', 409);
         }
         if (row.total === input.total) return;
-        if (scene.rights.vicePrincipal === null) {
+        if (scene.rights.overseer === null) {
           const locksAt = await lockOf(transaction, {
             kind: 'rating',
             journalId: scene.journal.id,
@@ -244,7 +248,7 @@ export class RatingService {
           actorId: scene.access.accountId,
           assignmentId: scene.rights.teacher
             ? entryAssignment(scene.access)
-            : (scene.rights.vicePrincipal ?? scene.access.assignmentId),
+            : (scene.rights.overseer ?? scene.access.assignmentId),
           action: 'journal.rating_total',
           record: { type: 'journal', id: journalId },
           oldValue: { total: row.total },
@@ -336,7 +340,7 @@ export class RatingService {
       quarterId,
       requestId,
       async (transaction, frame) => {
-        if (!frame.rights.teacher && frame.rights.vicePrincipal === null) throw scopeRefusal();
+        if (!frame.rights.teacher && frame.rights.overseer === null) throw scopeRefusal();
         const existing = await ratingRowOf(transaction, journalId, quarterId);
         const storedBefore =
           existing === null
@@ -354,10 +358,14 @@ export class RatingService {
           input.entry?.kind === 'exempt' ||
           (storedBefore?.kind === 'exempt' && input.entry === null);
         const touchesExempt = setsExempt || storedBefore?.kind === 'exempt';
+        // "Exempt" is the Academic Vice Principal's on every path, a correction's too: the
+        // subject's Head Teachers correct scores and "did not sit" only (the owner, 26 December
+        // 2026).
+        if (touchesExempt && frame.rights.vicePrincipal === null) throw scopeRefusal();
         // Task 8.4: a correction of the Academic Vice Principal or the Super Admin carries the
         // entry's own reason (review correction 2) and takes no unlock.
         const corrector = input.correction
-          ? correctorAssignment(frame.access, frame.branchId)
+          ? (correctorAssignment(frame.access, frame.branchId) ?? frame.rights.overseer)
           : null;
         if (input.correction && corrector === null) {
           throw new ApiException('journal_correction_role', 403);
@@ -628,8 +636,15 @@ export class RatingService {
             facts,
             staffId,
             today,
+            headTeacher: await subjectOverseerOf(
+              transaction,
+              access,
+              branchId,
+              unlocked.subjectId,
+              quarterId,
+            ),
           });
-          if (!rights.teacher && rights.vicePrincipal === null) throw scopeRefusal();
+          if (!rights.teacher && rights.overseer === null) throw scopeRefusal();
           const scoped = await scope(transaction, { access, branchId, rights });
           // Task 9.2b (From 8.4; `edge/journal`, Closing and reopening): every write of the
           // rating exam, the date, "not held" and "exempt" too (which take no edit period), is

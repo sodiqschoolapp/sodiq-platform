@@ -156,6 +156,7 @@ const GRID: JournalGrid = {
 
 const ENTRIES = `POST /api/journal/journals/${JOURNAL}/rating/${QUARTER.id}/entries`;
 const TOTAL = `PUT /api/journal/journals/${JOURNAL}/rating/${QUARTER.id}/total`;
+const DATE = `PUT /api/journal/journals/${JOURNAL}/rating/${QUARTER.id}/date`;
 
 let totalSends = 0;
 
@@ -170,7 +171,7 @@ function open(
       json(sessionOf({ language, assignments: [{ role, branchId: NORTH.id }] })),
     [`GET /api/journal/journals/${JOURNAL}`]: () => json(grid),
     [ENTRIES]: () => json(EXAM),
-    [`PUT /api/journal/journals/${JOURNAL}/rating/${QUARTER.id}/date`]: () => json(EXAM),
+    [DATE]: () => json({ ...EXAM, date: '2026-10-28', version: 3 }),
     // The first send is asked about; the second, confirmed, is taken.
     [TOTAL]: (body) =>
       (body as { total: number }).total < 40
@@ -260,6 +261,37 @@ describe('the rating exam and comments in the grid', () => {
     expect(header?.textContent).toContain('of 50');
   });
 
+  // The owner, 26 December 2026: one Save for the date and the total, and no "Not held" button.
+  it('saves the date and then the total with one Save, on the version the date gave, and offers no "Not held"', async () => {
+    const calls = open();
+    fireEvent.click(await screen.findByRole('button', { name: en.journal.rating.examTitle }));
+    const dialog = await screen.findByRole('dialog', { name: en.journal.rating.examTitle });
+    expect(within(dialog).queryByRole('button', { name: en.journal.rating.notHeld })).toBeNull();
+    const save = within(dialog).getByRole('button', { name: en.journal.rating.save });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(en.journal.rating.date), {
+      target: { value: '2026-10-28' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(en.journal.rating.total), {
+      target: { value: '80' },
+    });
+    fireEvent.click(save);
+    const question = await screen.findByRole('alertdialog');
+    fireEvent.click(
+      within(question).getByRole('button', { name: en.journal.works.confirmTotalAction }),
+    );
+    await waitFor(() => {
+      expect(sent(calls, TOTAL)).toEqual([
+        { total: 80, version: 3 },
+        { total: 80, version: 3, confirm: true },
+      ]);
+    });
+    expect(sent(calls, DATE)).toEqual([{ date: '2026-10-28', version: 2 }]);
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: en.journal.rating.examTitle })).toBeNull();
+    });
+  });
+
   it('names the students whose scores are above a total refused as too low', async () => {
     const calls = open();
     fireEvent.click(await screen.findByRole('button', { name: en.journal.rating.examTitle }));
@@ -267,7 +299,7 @@ describe('the rating exam and comments in the grid', () => {
     fireEvent.change(within(dialog).getByLabelText(en.journal.rating.total), {
       target: { value: '30' },
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.rating.saveTotal }));
+    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.rating.save }));
     await waitFor(() => {
       expect(dialog.querySelector('[data-below-total]')?.textContent).toBe(
         en.journal.works.aboveTotal.replace('{{names}}', 'Zokirov Ali'),
@@ -284,7 +316,7 @@ describe('the rating exam and comments in the grid', () => {
     const dialog = await screen.findByRole('dialog', { name: en.journal.rating.examTitle });
     const field = within(dialog).getByLabelText<HTMLInputElement>(en.journal.rating.total);
     expect(field.value).toBe('50');
-    const save = within(dialog).getByRole('button', { name: en.journal.rating.saveTotal });
+    const save = within(dialog).getByRole('button', { name: en.journal.rating.save });
     expect((save as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(field, { target: { value: '80.555' } });
     expect(dialog.textContent).toContain(en.journal.refusals.decimals);

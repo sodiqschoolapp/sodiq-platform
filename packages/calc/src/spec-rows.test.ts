@@ -24,6 +24,7 @@ const FOLLOW = '../../../apps/api/src/modules/journal/results-follow.test.ts';
 const LEAVING = '../../../apps/api/src/modules/journal/leaving-results.test.ts';
 // The owner's spec change of 25 December 2026: the rating exam's total.
 const RATING = '../../../apps/api/src/modules/journal/rating.test.ts';
+const LOCKS = '../../../apps/api/src/modules/journal/journal-locks.test.ts';
 
 const EXEMPTIONS: readonly Row[] = [
   {
@@ -186,16 +187,25 @@ const CALCULATION: readonly Row[] = [
   },
   {
     case: 'The rating exam.',
-    rule: 'eb1a46827661d741',
-    tests: [['quarter.test.ts'], ['record.test.ts', 'records of a rating exam with a total']],
+    // The owner, 26 December 2026: the subject's Head Teachers set the date too.
+    rule: '3c74fcc55912d7b0',
+    tests: [
+      ['quarter.test.ts'],
+      ['record.test.ts', 'records of a rating exam with a total'],
+      [LOCKS, 'the routing, the rating exam, corrections of other writes and the ids'],
+    ],
     tasks: ['8.2'],
   },
   {
     // The owner's spec change of 25 December 2026: the exam's total, its change and a shared
     // exam are the journal's; the percent is this module's.
     case: 'The total of a rating exam is changed after scores were entered, or one exam is shared by several classes.',
-    rule: '32eb984a469e0c7d',
-    tests: [['quarter.test.ts'], [RATING, 'the rating exam total']],
+    rule: 'c57dad7a8e4df427',
+    tests: [
+      ['quarter.test.ts'],
+      [RATING, 'the rating exam total'],
+      [LOCKS, 'the routing, the rating exam, corrections of other writes and the ids'],
+    ],
     tasks: [],
   },
   {
