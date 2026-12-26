@@ -6,7 +6,7 @@ import {
   type Role,
 } from '@sodiq/shared';
 import { sql } from 'kysely';
-import type { Transaction } from '../../database/transactions.js';
+import { transactionMoment, type Transaction } from '../../database/transactions.js';
 import type { Access } from '../access/permission.guard.js';
 import { ownerOn, type OwnerFacts } from '../timetable/journal-owners.js';
 import { entersByRole } from './attendance-entry.js';
@@ -60,6 +60,57 @@ export interface RatingRights {
   readonly teacher: boolean;
   /** The Academic Vice Principal or the Super Admin: "exempt", "not held", the hand date. */
   readonly vicePrincipal: string | null;
+  /**
+   * Who oversees the exam (the owner, 26 December 2026): the Academic Vice Principal or the Super
+   * Admin, or the Head Teacher (own branch) or Senior Head Teacher of the journal's subject today.
+   * Sets the date and the total at any time of an open quarter and corrects entries with a
+   * reason; "exempt" and "not held" stay the Academic Vice Principal's.
+   */
+  readonly overseer: string | null;
+}
+
+/**
+ * The Head Teacher (of the branch) or Senior Head Teacher assignment of the reader that holds the
+ * journal's subject at the transaction's moment (`02`, Head Teachers: a subject passes from one to
+ * the next at a moment), among the assignments that permit the route; `null` when none does, and in
+ * a quarter that was ever closed (a reopened quarter stays a corrector's, as every entry's). The
+ * database decides the same in `journal_rating_overseer` and the entry guard (0228).
+ */
+export async function subjectOverseerOf(
+  transaction: Transaction,
+  access: Access,
+  branchId: string,
+  subjectId: string,
+  quarterId: string,
+): Promise<string | null> {
+  const branch = branchId.toLowerCase();
+  const heads = access.permitting.filter(
+    (one) =>
+      (one.role === 'head_teacher' && one.branchId === branch) ||
+      one.role === 'senior_head_teacher',
+  );
+  if (heads.length === 0) return null;
+  const closed = await sql<{ ever: boolean }>`
+    select quarter_ever_closed(${quarterId}::uuid) as ever
+  `.execute(transaction);
+  if (closed.rows[0]?.ever !== false) return null;
+  const moment = await transactionMoment(transaction);
+  const found = await transaction
+    .selectFrom('assignment_subjects')
+    .select('assignment_id')
+    .where(
+      'assignment_id',
+      'in',
+      heads.map((one) => one.id),
+    )
+    .where('subject_id', '=', subjectId)
+    .where('valid_from', '<=', moment)
+    .where((builder) =>
+      builder.or([builder('valid_until', 'is', null), builder('valid_until', '>', moment)]),
+    )
+    .orderBy('assignment_id')
+    .executeTakeFirst();
+  return found?.assignment_id ?? null;
 }
 
 export const entryOf = (row: {
@@ -91,6 +142,8 @@ export function ratingRightsOf(
     readonly facts: OwnerFacts;
     readonly staffId: string | null;
     readonly today: string;
+    /** The reader's Head Teacher assignment of the journal's subject (`subjectOverseerOf`). */
+    readonly headTeacher?: string | null;
   },
 ): RatingRights {
   const owner = ownerOn(
@@ -99,19 +152,27 @@ export function ratingRightsOf(
     input.facts.out,
     input.today,
   );
-  const teacher =
-    entersByRole(access, branchId) &&
+  // The journal's teacher today by the staff record alone, whatever the reader's roles.
+  const owns =
     input.staffId !== null &&
     owner !== null &&
     owner.kind !== 'none' &&
     owner.staffId === input.staffId;
+  const teacher = entersByRole(access, branchId) && owns;
   const vicePrincipal =
     access.permitting.find(
       (assignment) =>
         VICE_PRINCIPAL_ROLES.includes(assignment.role) &&
         (assignment.branchId === null || assignment.branchId === branchId.toLowerCase()),
     )?.id ?? null;
-  return { teacher, vicePrincipal };
+  // A Head Teacher who teaches the journal today is no overseer of it, with or without a Teacher
+  // role: nobody passes their own lock (`02`, Own requests; review of #491, as `teachesOrOwns` of a
+  // lesson's correction).
+  return {
+    teacher,
+    vicePrincipal,
+    overseer: vicePrincipal ?? (owns ? null : (input.headTeacher ?? null)),
+  };
 }
 
 /** The stored row of the journal and quarter; `null` before its first write. */
@@ -241,7 +302,7 @@ export async function ratingExamOf(
     enters: rights.teacher && date !== null && today >= date && row?.notHeld !== true,
     requests: input.requests,
     // The journal's teacher corrects nothing of their own: the unlock path (decision 17).
-    corrects: rights.vicePrincipal !== null && !rights.teacher && date !== null && today >= date,
+    corrects: rights.overseer !== null && !rights.teacher && date !== null && today >= date,
     nameOf: (accountId) => {
       const found = accountId === null ? undefined : approvers.get(accountId);
       return found?.name ?? found?.login ?? null;
@@ -265,10 +326,10 @@ export async function ratingExamOf(
     version: row?.version ?? null,
     // Task 8.4 (decision 6): the teacher's date waits for no unlock; it is refused once locked.
     canSetDate:
-      ((rights.teacher && lock.window === 'open') || rights.vicePrincipal !== null) && !fromExam,
+      ((rights.teacher && lock.window === 'open') || rights.overseer !== null) && !fromExam,
     // The owner's spec change of 25 December 2026: the total is set as the hand date is, also
     // while a linked exam gives the date (each journal has its own total).
-    canSetTotal: (rights.teacher && lock.window === 'open') || rights.vicePrincipal !== null,
+    canSetTotal: (rights.teacher && lock.window === 'open') || rights.overseer !== null,
     canSetNotHeld: rights.vicePrincipal !== null,
     canEnter: rights.teacher && open && lock.window !== 'locked',
     canExempt: rights.vicePrincipal !== null && open,

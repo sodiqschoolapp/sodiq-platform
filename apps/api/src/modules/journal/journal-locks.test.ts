@@ -118,7 +118,9 @@ describe('the edit period through the routes', () => {
    * 26 October at 08:00, owned by its teacher; the Head Teacher, the Senior Head Teacher and
    * the Academic Vice Principal of the subject, and a Head Teacher of another subject.
    */
-  async function scene(options: { rating?: boolean; subject?: string; senior?: boolean } = {}) {
+  async function scene(
+    options: { rating?: boolean; subject?: string; senior?: boolean; ownerTeacher?: boolean } = {},
+  ) {
     const owner = await account();
     const spare = await account();
     const head = await account();
@@ -152,7 +154,8 @@ describe('the edit period through the routes', () => {
         .where('number', '=', 1)
         .executeTakeFirstOrThrow()
     ).id;
-    for (const browser of [owner, spare])
+    // `ownerTeacher: false`: the journal's teacher holds no Teacher role (review of #491).
+    for (const browser of options.ownerTeacher === false ? [spare] : [owner, spare])
       await give(browser, { role: 'teacher', branchId: s.branch });
     await give(head, { role: 'head_teacher', branchId: s.branch, subjectIds: [s.subject] });
     // A subject has one Senior Head Teacher in the school: a second scene of it gives none.
@@ -1111,6 +1114,292 @@ describe('the edit period through the routes', () => {
       expect(await noticesOf(x.owner.account.id, 'journal.correction')).toEqual([
         expect.objectContaining({ before: '—', after: '68', reason: 'Sat the exam after all' }),
       ]);
+    });
+
+    // The owner, 26 December 2026: the Head Teacher and the Senior Head Teacher of the subject
+    // oversee the rating exam as the Academic Vice Principal does; "exempt" and "not held" stay
+    // the Academic Vice Principal's.
+    it("lets the subject's Head Teacher and Senior Head Teacher set the date and total and correct entries after the lock, and refuses a Head Teacher of another subject or branch", async () => {
+      const x = await scene({ rating: true });
+      const ratingBase = `/api/journal/journals/${x.journal}/rating/${x.q1}`;
+      await as(
+        x.owner,
+        x.branch,
+        async (calls) => {
+          ok(await calls.put(`${ratingBase}/date`, { date: '2026-10-19', version: null }));
+          ok(
+            await calls.post(`${ratingBase}/entries`, {
+              studentId: x.ahmedov,
+              entry: { kind: 'score', score: 50 },
+              reason: null,
+              version: null,
+            }),
+          );
+        },
+        LAST_MINUTE,
+      );
+      const version = await as(x.head, x.branch, async (calls) => {
+        const exam = (await gridOf(calls, x)).rating;
+        expect(exam).toMatchObject({
+          canSetDate: true,
+          canSetTotal: true,
+          canSetNotHeld: false,
+          canExempt: false,
+          canEnter: false,
+          lock: { canCorrect: true },
+        });
+        // A score without the correction is the teacher's; "exempt" and "not held" stay the
+        // Academic Vice Principal's.
+        expect(
+          codeOf(
+            await calls.post(`${ratingBase}/entries`, {
+              studentId: x.ahmedov,
+              entry: { kind: 'score', score: 55 },
+              reason: 'Marked again',
+              version: 1,
+            }),
+          ),
+        ).toBe('rating_exam_scope');
+        expect(
+          codeOf(
+            await calls.post(`${ratingBase}/entries`, {
+              studentId: x.ahmedov,
+              entry: { kind: 'exempt' },
+              reason: 'Excused',
+              version: 1,
+            }),
+          ),
+        ).toBe('rating_exam_scope');
+        expect(
+          codeOf(
+            await calls.put(`${ratingBase}/not-held`, {
+              notHeld: true,
+              version: exam?.version ?? null,
+              confirm: true,
+            }),
+          ),
+        ).toBe('rating_exam_scope');
+        // "Exempt" sent as a correction is the Academic Vice Principal's too (permission review).
+        expect(
+          codeOf(
+            await calls.post(`${ratingBase}/entries`, {
+              studentId: x.ahmedov,
+              entry: { kind: 'exempt' },
+              reason: 'Excused',
+              version: 1,
+              correction: true,
+            }),
+          ),
+        ).toBe('rating_exam_scope');
+        const corrected = ratingExamSchema.parse(
+          ok(
+            await calls.post(`${ratingBase}/entries`, {
+              studentId: x.ahmedov,
+              entry: { kind: 'score', score: 55.5 },
+              reason: 'Marked again',
+              version: 1,
+              correction: true,
+            }),
+          ).body,
+        );
+        const mine = corrected.entries.find((one) => one.studentId === x.ahmedov);
+        expect(mine?.entry).toEqual({ kind: 'score', score: 55.5 });
+        expect(mine?.marker?.kind).toBe('correction');
+        const totalled = ratingExamSchema.parse(
+          ok(
+            await calls.put(`${ratingBase}/total`, {
+              total: 80,
+              version: corrected.version,
+              confirm: true,
+            }),
+          ).body,
+        );
+        expect(totalled.total).toBe(80);
+        return totalled.version;
+      });
+      await as(x.otherHead, x.branch, async (calls) => {
+        expect(
+          codeOf(await calls.put(`${ratingBase}/total`, { total: 70, version, confirm: true })),
+        ).toBe('rating_exam_scope');
+        expect(codeOf(await calls.put(`${ratingBase}/date`, { date: '2026-10-20', version }))).toBe(
+          'rating_exam_scope',
+        );
+        expect(
+          codeOf(
+            await calls.post(`${ratingBase}/entries`, {
+              studentId: x.ahmedov,
+              entry: { kind: 'score', score: 60 },
+              reason: 'Marked again',
+              version: 2,
+              correction: true,
+            }),
+          ),
+        ).toBe('rating_exam_scope');
+      });
+      // The Head Teacher of the subject in another branch passes the guard here as a Teacher, and
+      // is refused as no teacher of this journal and no overseer of this branch.
+      const far = await account();
+      await give(far, { role: 'teacher', branchId: x.branch });
+      await give(far, {
+        role: 'head_teacher',
+        branchId: await t.newBranch(),
+        subjectIds: [x.subject],
+      });
+      await as(far, x.branch, async (calls) => {
+        expect(
+          codeOf(await calls.put(`${ratingBase}/total`, { total: 70, version, confirm: true })),
+        ).toBe('rating_exam_scope');
+        expect(
+          codeOf(
+            await calls.post(`${ratingBase}/entries`, {
+              studentId: x.ahmedov,
+              entry: { kind: 'score', score: 60 },
+              reason: 'Marked again',
+              version: 2,
+              correction: true,
+            }),
+          ),
+        ).toBe('rating_exam_scope');
+      });
+      await as(x.senior, x.branch, async (calls) => {
+        const dated = ratingExamSchema.parse(
+          ok(await calls.put(`${ratingBase}/date`, { date: '2026-10-20', version })).body,
+        );
+        expect(dated.date).toBe('2026-10-20');
+      });
+      expect(await noticesOf(x.owner.account.id, 'journal.correction')).toEqual([
+        expect.objectContaining({ before: '50', after: '55.5', reason: 'Marked again' }),
+      ]);
+      // The audit entries name the Head Teacher's appointment.
+      const named = await t.database.migrator
+        .selectFrom('audit_log')
+        .innerJoin('assignments', 'assignments.id', 'audit_log.assignment_id')
+        .select(['audit_log.action', 'assignments.role'])
+        .where('audit_log.actor_id', 'in', [x.head.account.id, x.senior.account.id])
+        .where('audit_log.action', 'in', [
+          'journal.rating_entry',
+          'journal.rating_total',
+          'journal.rating_date',
+        ])
+        .orderBy('audit_log.action')
+        .execute();
+      expect(named).toEqual([
+        { action: 'journal.rating_date', role: 'senior_head_teacher' },
+        { action: 'journal.rating_entry', role: 'head_teacher' },
+        { action: 'journal.rating_total', role: 'head_teacher' },
+      ]);
+    });
+
+    // The owner, 26 December 2026 (`02`, Own requests; spec review of #491): a Head Teacher who
+    // teaches the journal is its teacher there, and passes no lock of their own.
+    it("refuses the subject's Senior Head Teacher who teaches the journal the date, the total and a correction after its lock", async () => {
+      const x = await scene({ rating: true, senior: false });
+      await give(x.owner, { role: 'senior_head_teacher', subjectIds: [x.subject] });
+      const ratingBase = `/api/journal/journals/${x.journal}/rating/${x.q1}`;
+      await as(
+        x.owner,
+        x.branch,
+        async (calls) => {
+          ok(await calls.put(`${ratingBase}/date`, { date: '2026-10-19', version: null }));
+          ok(
+            await calls.post(`${ratingBase}/entries`, {
+              studentId: x.ahmedov,
+              entry: { kind: 'score', score: 50 },
+              reason: null,
+              version: null,
+            }),
+          );
+        },
+        LAST_MINUTE,
+      );
+      await as(x.owner, x.branch, async (calls) => {
+        const exam = (await gridOf(calls, x)).rating;
+        expect(exam).toMatchObject({
+          canSetDate: false,
+          canSetTotal: false,
+          lock: { canCorrect: false },
+        });
+        const version = exam?.version ?? null;
+        expect(
+          codeOf(await calls.put(`${ratingBase}/total`, { total: 80, version, confirm: true })),
+        ).toBe('journal_locked');
+        expect(codeOf(await calls.put(`${ratingBase}/date`, { date: '2026-10-20', version }))).toBe(
+          'journal_locked',
+        );
+        expect(
+          codeOf(
+            await calls.post(`${ratingBase}/entries`, {
+              studentId: x.ahmedov,
+              entry: { kind: 'score', score: 60 },
+              reason: 'Marked again',
+              version: 1,
+              correction: true,
+            }),
+          ),
+          // On their own journal they hold no corrector right: the teacher's unlock path.
+        ).toBe('journal_correction_role');
+      });
+      const exam = await t.database.migrator
+        .selectFrom('journal_rating_exams')
+        .select(['total', sql<string>`exam_date::text`.as('date')])
+        .where('journal_id', '=', x.journal)
+        .executeTakeFirstOrThrow();
+      expect(exam).toEqual({ total: 100, date: '2026-10-19' });
+    });
+
+    // Review of #491: the journal's teacher by the staff record, with no Teacher role, is no
+    // overseer of its exam either.
+    it("refuses the subject's Senior Head Teacher who teaches the journal without a Teacher role the date, the total and a correction after its lock", async () => {
+      const x = await scene({ rating: true, senior: false, ownerTeacher: false });
+      await give(x.owner, { role: 'senior_head_teacher', subjectIds: [x.subject] });
+      const ratingBase = `/api/journal/journals/${x.journal}/rating/${x.q1}`;
+      await as(
+        x.vice,
+        x.branch,
+        async (calls) => {
+          ok(await calls.put(`${ratingBase}/date`, { date: '2026-10-19', version: null }));
+        },
+        LAST_MINUTE,
+      );
+      await as(x.owner, x.branch, async (calls) => {
+        const exam = (await gridOf(calls, x)).rating;
+        expect(exam).toMatchObject({
+          canSetDate: false,
+          canSetTotal: false,
+          canEnter: false,
+          lock: { canCorrect: false },
+        });
+        const version = exam?.version ?? null;
+        expect(
+          codeOf(await calls.put(`${ratingBase}/total`, { total: 80, version, confirm: true })),
+        ).toBe('rating_exam_scope');
+        expect(codeOf(await calls.put(`${ratingBase}/date`, { date: '2026-10-20', version }))).toBe(
+          'rating_exam_scope',
+        );
+        expect(
+          codeOf(
+            await calls.post(`${ratingBase}/entries`, {
+              studentId: x.ahmedov,
+              entry: { kind: 'score', score: 60 },
+              reason: 'Marked again',
+              version: null,
+              correction: true,
+            }),
+          ),
+        ).toBe('rating_exam_scope');
+      });
+      const stored = await t.database.migrator
+        .selectFrom('journal_rating_exams')
+        .select(['total', sql<string>`exam_date::text`.as('date')])
+        .where('journal_id', '=', x.journal)
+        .executeTakeFirstOrThrow();
+      expect(stored).toEqual({ total: 100, date: '2026-10-19' });
+      const entries = await t.database.migrator
+        .selectFrom('journal_rating_entries')
+        .select('id')
+        .where('student_id', '=', x.ahmedov)
+        .execute();
+      expect(entries).toEqual([]);
     });
 
     it("refuses an Academic Vice Principal's correction of their own lesson and rating exam (own_request) and sends them to the unlock path, while another corrects (decision 17; code review 2, finding 1)", async () => {

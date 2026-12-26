@@ -148,6 +148,13 @@ const JOURNAL_WRITERS: readonly Role[] = [
   'teacher',
 ];
 
+/**
+ * The writers of a rating exam (the owner, 26 December 2026): `journal_rating` `edit`, the journal's
+ * writers and the subject's Head Teachers (the scope, the date, the total and the corrections, in
+ * the route).
+ */
+const RATING_WRITERS: readonly Role[] = [...JOURNAL_WRITERS, 'senior_head_teacher', 'head_teacher'];
+
 /** The senders of "Not in this group" (task 11.56): the roles of `journal` `edit`. */
 const ROSTER_REPORT_SENDERS = JOURNAL_WRITERS;
 /** The readers of the roster reports and of their handled mark (task 11.56). */
@@ -1298,20 +1305,20 @@ export const ROUTE_ACCESS: Record<string, ExpectedAccess> = {
   // Task 8.2: the rating exam and comments.
   'PUT /api/journal/journals/:journalId/rating/:quarterId/date': {
     branch: 'request',
-    roles: JOURNAL_WRITERS,
+    roles: RATING_WRITERS,
   },
   'PUT /api/journal/journals/:journalId/rating/:quarterId/not-held': {
     branch: 'request',
-    roles: JOURNAL_WRITERS,
+    roles: RATING_WRITERS,
   },
   // The owner's spec change of 25 December 2026: the rating exam's total.
   'PUT /api/journal/journals/:journalId/rating/:quarterId/total': {
     branch: 'request',
-    roles: JOURNAL_WRITERS,
+    roles: RATING_WRITERS,
   },
   'POST /api/journal/journals/:journalId/rating/:quarterId/entries': {
     branch: 'request',
-    roles: JOURNAL_WRITERS,
+    roles: RATING_WRITERS,
   },
   'GET /api/journal/journals/:journalId/rating/:quarterId/students/:studentId/history': {
     branch: 'request',

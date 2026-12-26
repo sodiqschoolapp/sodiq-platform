@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import request, { type Response } from 'supertest';
 import {
+  journalGridSchema,
   ratingExamSchema,
   APP_VERSION,
   APP_VERSION_HEADER,
@@ -555,6 +556,59 @@ describe('the journal of a closed quarter', () => {
       },
       '2026-10-31T19:30:00+05:00',
     );
+  });
+
+  // The owner, 26 December 2026, and the permission review of 0228: the subject's Head Teacher
+  // oversees the exam in an open quarter only; a reopened quarter stays the Academic Vice
+  // Principal's, for the date, the total and every correction.
+  it("refuses the subject's Head Teacher the exam's date, total and corrections in a reopened quarter", async () => {
+    const x = await scene();
+    const ratingBase = `/api/journal/journals/${x.journal}/rating/${x.q1}`;
+    await as(x.owner, x.branch, async (calls) => {
+      ok(await calls.put(`${ratingBase}/date`, { date: '2026-10-30', version: null }));
+    });
+    await close(x);
+    await reopenQuarter(t.database, {
+      branchId: x.branch,
+      quarterId: x.q1,
+      journalId: x.journal,
+      accountId: x.vice.account.id,
+      at: '2026-10-31T19:00:00+05:00',
+    });
+    const before = await rowsOf(x.branch);
+    await as(
+      x.head,
+      x.branch,
+      async (calls) => {
+        const grid = journalGridSchema.parse(
+          ok(await calls.get(`/api/journal/journals/${x.journal}`)).body,
+        );
+        expect(grid.rating).toMatchObject({
+          canSetDate: false,
+          canSetTotal: false,
+          lock: { canCorrect: false },
+        });
+        expect(
+          codeOf(await calls.put(`${ratingBase}/total`, { total: 80, version: 2, confirm: true })),
+        ).toBe('rating_exam_scope');
+        expect(
+          codeOf(await calls.put(`${ratingBase}/date`, { date: '2026-10-29', version: 2 })),
+        ).toBe('rating_exam_scope');
+        expect(
+          codeOf(
+            await calls.post(`${ratingBase}/entries`, {
+              studentId: x.ahmedov,
+              entry: { kind: 'score', score: 60 },
+              reason: 'Sat it late',
+              version: null,
+              correction: true,
+            }),
+          ),
+        ).toBe('rating_exam_scope');
+      },
+      '2026-10-31T19:30:00+05:00',
+    );
+    expect(await rowsOf(x.branch)).toEqual(before);
   });
 
   it('refuses an unlock request in a closed quarter and the approval of one sent before the close; its refusal still works (From 8.4)', async () => {

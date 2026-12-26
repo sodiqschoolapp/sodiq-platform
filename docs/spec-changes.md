@@ -2,6 +2,17 @@
 
 The spec in `docs/spec/` was taken from the full spec document on 3 October 2026 (revision 88). Every later change to a spec file is listed here, newest first, with the date, what changed, why, and the files touched. Changes are made only with the `/spec-change` skill and the owner's approval.
 
+## 26 December 2026: the subject's Head Teachers oversee the rating exam
+
+Asked by the owner in a session ("head teacher / senior head teacher should be able to renter scores for all journals under him"), with the answers: "Like the AVP", "Yes, date and total too".
+
+- `07`, Entering data, Rating exam: the Head Teacher of the subject in the branch and its Senior Head Teacher set the exam's date and total at any time of an open quarter and correct a score or "did not sit" with a reason, as the Academic Vice Principal does; "exempt" and "not held" stay the Academic Vice Principal's.
+- `02`, Head Teacher: the same line among what the role does.
+- `07`, Who can do what, the Head Teacher and Senior Head Teacher row: the same, with what stays the Academic Vice Principal's and the exam of a journal they teach themselves.
+- `edge/calculation`, "The rating exam." and "The total of a rating exam is changed…": the subject's Head Teachers named beside the Academic Vice Principal.
+
+A reopened quarter stays the Academic Vice Principal's, as for every journal entry. The window of the exam has one Save for the date and the total, and no "Not held" button for now (the owner, same day); the rule and its route stay.
+
 ## 25 December 2026: the rating exam has a total
 
 - What changed: the rating exam gets a total, as a classwork or homework work has. The total is from 1 to 1000 with up to two digits after the point, 100 until it is changed; a score is from 0 up to the total with up to two digits after the point; "did not sit" still counts 0. The exam counts in the quarter result as its percent, score ÷ total × 100, exact, rounded once at the end like every result. The journal's teacher or the Academic Vice Principal sets the total of the journal's exam for the quarter, also when one exam is shared by several classes (each journal has its own total). The total is set as the exam's date is (the teacher until the exam's lock, the Academic Vice Principal at any time of an open quarter). Changing a total after scores exist follows the rule for works: the percents before and after are shown and confirmed, and the change is refused while a score is above the new total. The journal, the student's results, the portal and the digest show the score out of its total; exports and reports keep showing the exam's percent, as before. Before, the score was a whole number from 0 to 100 and there was no total.

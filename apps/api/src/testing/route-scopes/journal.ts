@@ -125,6 +125,18 @@ const CELL_READERS = at(
   'answers every reader whose grid shows the cell, and refuses a %s of another class and a Head Teacher of another subject',
 );
 
+/**
+ * The owner, 26 December 2026: the Head Teacher (own branch) and the Senior Head Teacher of the
+ * journal's subject oversee its rating exam (the date, the total, corrections), "exempt" and "not
+ * held" excepted.
+ */
+const HEAD_RATING =
+  '07, Entering data, Rating exam: "The Head Teacher of the subject in the branch and its Senior Head Teacher oversee the exam as the Academic Vice Principal does"';
+const RATING_HEAD_REFUSED = at(
+  'src/modules/journal/journal-locks.test.ts',
+  "lets the subject's Head Teacher and Senior Head Teacher set the date and total and correct entries after the lock, and refuses a Head Teacher of another subject or branch",
+);
+
 /** The same limits for the Tutor and the Teacher on a write of a lesson, its rating exam or its comments. */
 const entryLines: readonly ScopeLine[] = [
   {
@@ -134,6 +146,17 @@ const entryLines: readonly ScopeLine[] = [
     refusedIn: [WRITES_TUTOR],
   },
   { roles: ['teacher'], scope: 'own_lessons', rule: TEACHER_ENTERS, refusedIn: [WRITES_TEACHER] },
+];
+
+/** A write of the rating exam: the entry lines and the subject's Head Teachers. */
+const ratingLines: readonly ScopeLine[] = [
+  ...entryLines,
+  {
+    roles: ['head_teacher', 'senior_head_teacher'],
+    scope: 'subjects',
+    rule: HEAD_RATING,
+    refusedIn: [RATING_HEAD_REFUSED],
+  },
 ];
 
 /** The four readers of a journal, as the grid decides them. */
@@ -209,13 +232,13 @@ export const JOURNAL_SCOPES: RouteScopes = {
   'POST /api/journal/lessons/:lessonId/not-graded': entryLines,
   'PUT /api/journal/lessons/:lessonId/delivery': entryLines,
   'PUT /api/journal/lessons/:lessonId/homework-given': entryLines,
-  'PUT /api/journal/journals/:journalId/rating/:quarterId/date': entryLines,
+  'PUT /api/journal/journals/:journalId/rating/:quarterId/date': ratingLines,
   // "Not held" is the Academic Vice Principal's (decision 7 of the rating exam, rating.service.ts): the journal's own
   // teacher is refused too; the test proves the refusal outside the own journal.
-  'PUT /api/journal/journals/:journalId/rating/:quarterId/not-held': entryLines,
-  'POST /api/journal/journals/:journalId/rating/:quarterId/entries': entryLines,
+  'PUT /api/journal/journals/:journalId/rating/:quarterId/not-held': ratingLines,
+  'POST /api/journal/journals/:journalId/rating/:quarterId/entries': ratingLines,
   // The owner's spec change of 25 December 2026: the total is set as the hand date is.
-  'PUT /api/journal/journals/:journalId/rating/:quarterId/total': entryLines,
+  'PUT /api/journal/journals/:journalId/rating/:quarterId/total': ratingLines,
   'PUT /api/journal/comments': entryLines,
 
   'POST /api/journal/lessons/:lessonId/unlocks': unlockRequestLines,

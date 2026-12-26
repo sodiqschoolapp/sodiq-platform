@@ -143,7 +143,7 @@ Neither was done by hand (owner, 29 October 2026, issue #42). In their place: th
 - Open to integration keys: 109 (tasks 10.10 and 10.11).
 - Routes with a limit inside the route: 191.
 - Routes that take an id: 476, with 990 ids (branch 826, school 107, own 22, none 35).
-- Areas of the permission table: 82.
+- Areas of the permission table: 83.
 
 ## Routes without a role
 
@@ -615,6 +615,7 @@ For every route that lets in a role for less than its whole branch, the limit of
 | `POST /api/journal/journals/:journalId/export` | spiritual_vice_principal | narrower | 02, Vice Principal for Spiritual and Moral Education: views attendance; 08, Who sees it: the Head Tutor and the Spiritual Vice Principal for attendance (journal decision 20: attendance only); an export holds what the role may see (edge/people) | `src/modules/journal/journal-exports.test.ts > writes attendance only for a reader of attendance, and refuses a month outside the quarter, a lesson reader, another branch and an unknown quarter` |
 | `POST /api/journal/journals/:journalId/rating/:quarterId/entries` | tutor, class_teacher | own_lessons | 07, Who can do what, Tutor: "Enters attendance in own Maʼnaviyat soati and Homework slot journals"; 02, Tutor: holds those lessons of own class | `src/modules/journal/scope-refusals.test.ts > refuses the %s of the class every write of a graded lesson of the class, its rating exam and its comments, writing nothing` |
 | `POST /api/journal/journals/:journalId/rating/:quarterId/entries` | teacher | own_lessons | 07, Who can do what, Teacher: "Enters and edits in own journals inside the edit period"; Substitute teacher: "Enters for the substituted lesson only" | `src/modules/journal/scope-refusals.test.ts > refuses a teacher of another journal every write of the lesson, its rating exam and its comments, writing nothing` |
+| `POST /api/journal/journals/:journalId/rating/:quarterId/entries` | head_teacher, senior_head_teacher | subjects | 07, Entering data, Rating exam: "The Head Teacher of the subject in the branch and its Senior Head Teacher oversee the exam as the Academic Vice Principal does" | `src/modules/journal/journal-locks.test.ts > lets the subject's Head Teacher and Senior Head Teacher set the date and total and correct entries after the lock, and refuses a Head Teacher of another subject or branch` |
 | `POST /api/journal/journals/:journalId/rating/:quarterId/unlocks` | tutor, class_teacher | own_lessons | 07, Who can do what, Tutor: "Enters attendance in own Maʼnaviyat soati and Homework slot journals"; 02, Tutor: holds those lessons of own class | `src/modules/journal/scope-refusals.test.ts > refuses the %s of the class every write of a graded lesson of the class, its rating exam and its comments, writing nothing` |
 | `POST /api/journal/journals/:journalId/rating/:quarterId/unlocks` | teacher | own_lessons | 07, Who can do what, Teacher: "Enters and edits in own journals inside the edit period"; Substitute teacher: "Enters for the substituted lesson only" | `src/modules/journal/scope-refusals.test.ts > refuses a teacher of another journal every write of the lesson, its rating exam and its comments, writing nothing` |
 | `POST /api/journal/journals/:journalId/rating/:quarterId/unlocks` | head_teacher, senior_head_teacher | own_lessons | 02, Head Teacher / Senior Head Teacher: "Also works as a Teacher"; an unlock is asked for a lesson or rating exam the person enters (task 8.4, decision 8) | `src/modules/journal/scope-refusals.test.ts > refuses a Head Teacher and a Senior Head Teacher of the subject an unlock of a lesson and of a rating exam they do not teach, writing nothing` |
@@ -719,10 +720,13 @@ For every route that lets in a role for less than its whole branch, the limit of
 | `PUT /api/journal/comments` | teacher | own_lessons | 07, Who can do what, Teacher: "Enters and edits in own journals inside the edit period"; Substitute teacher: "Enters for the substituted lesson only" | `src/modules/journal/scope-refusals.test.ts > refuses a teacher of another journal every write of the lesson, its rating exam and its comments, writing nothing` |
 | `PUT /api/journal/journals/:journalId/rating/:quarterId/date` | tutor, class_teacher | own_lessons | 07, Who can do what, Tutor: "Enters attendance in own Maʼnaviyat soati and Homework slot journals"; 02, Tutor: holds those lessons of own class | `src/modules/journal/scope-refusals.test.ts > refuses the %s of the class every write of a graded lesson of the class, its rating exam and its comments, writing nothing` |
 | `PUT /api/journal/journals/:journalId/rating/:quarterId/date` | teacher | own_lessons | 07, Who can do what, Teacher: "Enters and edits in own journals inside the edit period"; Substitute teacher: "Enters for the substituted lesson only" | `src/modules/journal/scope-refusals.test.ts > refuses a teacher of another journal every write of the lesson, its rating exam and its comments, writing nothing` |
+| `PUT /api/journal/journals/:journalId/rating/:quarterId/date` | head_teacher, senior_head_teacher | subjects | 07, Entering data, Rating exam: "The Head Teacher of the subject in the branch and its Senior Head Teacher oversee the exam as the Academic Vice Principal does" | `src/modules/journal/journal-locks.test.ts > lets the subject's Head Teacher and Senior Head Teacher set the date and total and correct entries after the lock, and refuses a Head Teacher of another subject or branch` |
 | `PUT /api/journal/journals/:journalId/rating/:quarterId/not-held` | tutor, class_teacher | own_lessons | 07, Who can do what, Tutor: "Enters attendance in own Maʼnaviyat soati and Homework slot journals"; 02, Tutor: holds those lessons of own class | `src/modules/journal/scope-refusals.test.ts > refuses the %s of the class every write of a graded lesson of the class, its rating exam and its comments, writing nothing` |
 | `PUT /api/journal/journals/:journalId/rating/:quarterId/not-held` | teacher | own_lessons | 07, Who can do what, Teacher: "Enters and edits in own journals inside the edit period"; Substitute teacher: "Enters for the substituted lesson only" | `src/modules/journal/scope-refusals.test.ts > refuses a teacher of another journal every write of the lesson, its rating exam and its comments, writing nothing` |
+| `PUT /api/journal/journals/:journalId/rating/:quarterId/not-held` | head_teacher, senior_head_teacher | subjects | 07, Entering data, Rating exam: "The Head Teacher of the subject in the branch and its Senior Head Teacher oversee the exam as the Academic Vice Principal does" | `src/modules/journal/journal-locks.test.ts > lets the subject's Head Teacher and Senior Head Teacher set the date and total and correct entries after the lock, and refuses a Head Teacher of another subject or branch` |
 | `PUT /api/journal/journals/:journalId/rating/:quarterId/total` | tutor, class_teacher | own_lessons | 07, Who can do what, Tutor: "Enters attendance in own Maʼnaviyat soati and Homework slot journals"; 02, Tutor: holds those lessons of own class | `src/modules/journal/scope-refusals.test.ts > refuses the %s of the class every write of a graded lesson of the class, its rating exam and its comments, writing nothing` |
 | `PUT /api/journal/journals/:journalId/rating/:quarterId/total` | teacher | own_lessons | 07, Who can do what, Teacher: "Enters and edits in own journals inside the edit period"; Substitute teacher: "Enters for the substituted lesson only" | `src/modules/journal/scope-refusals.test.ts > refuses a teacher of another journal every write of the lesson, its rating exam and its comments, writing nothing` |
+| `PUT /api/journal/journals/:journalId/rating/:quarterId/total` | head_teacher, senior_head_teacher | subjects | 07, Entering data, Rating exam: "The Head Teacher of the subject in the branch and its Senior Head Teacher oversee the exam as the Academic Vice Principal does" | `src/modules/journal/journal-locks.test.ts > lets the subject's Head Teacher and Senior Head Teacher set the date and total and correct entries after the lock, and refuses a Head Teacher of another subject or branch` |
 | `PUT /api/journal/lessons/:lessonId/delivery` | tutor, class_teacher | own_lessons | 07, Who can do what, Tutor: "Enters attendance in own Maʼnaviyat soati and Homework slot journals"; 02, Tutor: holds those lessons of own class | `src/modules/journal/scope-refusals.test.ts > refuses the %s of the class every write of a graded lesson of the class, its rating exam and its comments, writing nothing` |
 | `PUT /api/journal/lessons/:lessonId/delivery` | teacher | own_lessons | 07, Who can do what, Teacher: "Enters and edits in own journals inside the edit period"; Substitute teacher: "Enters for the substituted lesson only" | `src/modules/journal/scope-refusals.test.ts > refuses a teacher of another journal every write of the lesson, its rating exam and its comments, writing nothing` |
 | `PUT /api/journal/lessons/:lessonId/homework-given` | tutor, class_teacher | own_lessons | 07, Who can do what, Tutor: "Enters attendance in own Maʼnaviyat soati and Homework slot journals"; 02, Tutor: holds those lessons of own class | `src/modules/journal/scope-refusals.test.ts > refuses the %s of the class every write of a graded lesson of the class, its rating exam and its comments, writing nothing` |
@@ -2094,6 +2098,18 @@ Every area of `PERMISSIONS` (`packages/shared/src/permissions.ts`), the table th
 | super_admin | yes |  | yes |  |  |
 | principal | yes |  |  |  |  |
 | academic_vice_principal | yes |  | yes |  |  |
+
+### `journal_rating`
+
+| Role | view | create | edit | archive | export |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| super_admin |  |  | yes |  |  |
+| academic_vice_principal |  |  | yes |  |  |
+| tutor |  |  | yes |  |  |
+| class_teacher |  |  | yes |  |  |
+| senior_head_teacher |  |  | yes |  |  |
+| head_teacher |  |  | yes |  |  |
+| teacher |  |  | yes |  |  |
 
 ### `journal_support`
 

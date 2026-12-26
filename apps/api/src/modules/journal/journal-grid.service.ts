@@ -88,7 +88,7 @@ import { gridComments } from './comments.query.js';
 import { firstsOfDoubles } from './doubles.query.js';
 import { countsFromOf, goLiveOf } from './start-quarter.js';
 import { decisionsOf, type StoredDecision } from '../results/quarter-decisions.js';
-import { calcEntryOf, ratingExamOf, ratingRightsOf } from './rating.js';
+import { calcEntryOf, ratingExamOf, ratingRightsOf, subjectOverseerOf } from './rating.js';
 import { roleReadingOf, shapeOf, teaches, type JournalScopeKey } from './journal-scope.js';
 import {
   carriedInOf,
@@ -706,6 +706,14 @@ export class JournalGridReader {
               facts,
               staffId: ratingStaffId,
               today,
+              // The owner, 26 December 2026: the subject's Head Teachers oversee the exam.
+              headTeacher: await subjectOverseerOf(
+                transaction,
+                access,
+                branchId,
+                journal.subjectId,
+                quarter.id,
+              ),
             }),
             today,
             studentIds: students.map((student) => student.id),

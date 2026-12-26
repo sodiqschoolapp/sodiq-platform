@@ -789,7 +789,7 @@ describe('the edit period in the database', () => {
           .returning('id')
           .executeTakeFirstOrThrow(),
       );
-      return { id: row.id, student };
+      return { id: row.id, student, subject: rated };
     }
 
     const entry = (
@@ -1031,6 +1031,221 @@ describe('the edit period in the database', () => {
         .where('id', '=', one.id)
         .executeTakeFirstOrThrow();
       expect(row).toEqual({ not_held: true, date: '2026-10-15' });
+    });
+  });
+
+  // The owner, 26 December 2026 (0228): the Head Teacher (own branch) and the Senior Head Teacher
+  // of the journal's subject oversee its rating exam as the Academic Vice Principal does.
+  describe("the rating exam's Head Teachers", () => {
+    /** An account holding `role` with the subjects, from 1 September (until `until`). */
+    async function appoint(
+      role: 'head_teacher' | 'senior_head_teacher',
+      subjectId: string,
+      branch: string | null,
+      until: Date | null = null,
+    ): Promise<string> {
+      const accountId = await kit.load.classes.account();
+      const from = new Date('2026-09-01T00:00:00+05:00');
+      await database.migrator.transaction().execute(async (transaction) => {
+        const held = await transaction
+          .insertInto('assignments')
+          .values({
+            account_id: accountId,
+            role,
+            branch_id: branch,
+            valid_from: from,
+            valid_until: until,
+            created_at: from,
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        // Plain SQL: the trigger `assignment_subjects_fill` fills the other columns.
+        await sql`
+          insert into assignment_subjects (assignment_id, subject_id)
+          values (${held.id}::uuid, ${subjectId}::uuid)
+        `.execute(transaction);
+      });
+      return accountId;
+    }
+
+    async function exam() {
+      const { classId, student } = await scene();
+      const rated = await kit.load.classes.subject({ grades: [7], journalType: 'graded' });
+      await database.migrator
+        .updateTable('subjects')
+        .set({ rating_exam: true })
+        .where('id', '=', rated)
+        .execute();
+      const journal = await database.migrator
+        .insertInto('journals')
+        .values({
+          branch_id: north,
+          academic_year_id: year.year,
+          class_id: classId,
+          subject_id: rated,
+          runs: sql`'{[2026-09-01,)}'::datemultirange`,
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      const row = await inBranch(north, BEFORE, (transaction) =>
+        transaction
+          .insertInto('journal_rating_exams')
+          .values({
+            branch_id: north,
+            journal_id: journal.id,
+            quarter_id: year.quarters[0] ?? '',
+            exam_date: DAY,
+            version: 1,
+            changed_by: teacher.accountId,
+            changed_at: new Date(0),
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow(),
+      );
+      return { id: row.id, student, subject: rated };
+    }
+
+    const setExam = (examId: string, by: string, values: { total?: number; date?: string }) =>
+      inBranch(north, LOCKED, (transaction) =>
+        transaction
+          .updateTable('journal_rating_exams')
+          .set({
+            ...(values.total === undefined ? {} : { total: values.total }),
+            ...(values.date === undefined ? {} : { exam_date: values.date }),
+            changed_by: by,
+          })
+          .where('id', '=', examId)
+          .execute(),
+      );
+
+    const correct = (examId: string, student: string, by: string, reason: string | null) =>
+      inBranch(north, LOCKED, (transaction) =>
+        transaction
+          .insertInto('journal_rating_entries')
+          .values({
+            branch_id: north,
+            rating_exam_id: examId,
+            student_id: student,
+            kind: 'score',
+            score: 61.5,
+            reason,
+            version: 1,
+            changed_by: by,
+            changed_how: 'correction',
+            changed_at: new Date(0),
+          })
+          .returning('changed_how')
+          .executeTakeFirstOrThrow(),
+      );
+
+    it("takes the date, the total and a correction of the subject's Head Teacher and Senior Head Teacher once locked", async () => {
+      const one = await exam();
+      const head = await appoint('head_teacher', one.subject, north);
+      const senior = await appoint('senior_head_teacher', one.subject, null);
+      await setExam(one.id, head, { total: 80 });
+      await setExam(one.id, senior, { date: '2026-10-15' });
+      expect((await correct(one.id, one.student, head, 'Sat it late')).changed_how).toBe(
+        'correction',
+      );
+      const row = await database.migrator
+        .selectFrom('journal_rating_exams')
+        .select(['total', sql<string>`exam_date::text`.as('date')])
+        .where('id', '=', one.id)
+        .executeTakeFirstOrThrow();
+      expect(row).toEqual({ total: 80, date: '2026-10-15' });
+      const two = await exam();
+      const seniorTwo = await appoint('senior_head_teacher', two.subject, null);
+      expect((await correct(two.id, two.student, seniorTwo, 'Sat it late')).changed_how).toBe(
+        'correction',
+      );
+    });
+
+    it('refuses a correction of the Head Teacher without its reason', async () => {
+      const one = await exam();
+      const head = await appoint('head_teacher', one.subject, north);
+      expect((await refusal(correct(one.id, one.student, head, null))).constraint).toBe(
+        'journal_correction_reason',
+      );
+      expect((await refusal(correct(one.id, one.student, head, '  '))).constraint).toBe(
+        'journal_correction_reason',
+      );
+    });
+
+    // The permission review of 0228 (0229): "exempt" and "not held" stay the Academic Vice
+    // Principal's on every path.
+    it('refuses the Head Teacher "exempt" through a correction, a correction over "exempt", and "not held" once locked', async () => {
+      const one = await exam();
+      const head = await appoint('head_teacher', one.subject, north);
+      const write = (kind: string | null, how: string, by: string, moment = LOCKED) =>
+        inBranch(north, moment, (transaction) =>
+          transaction
+            .insertInto('journal_rating_entries')
+            .values({
+              branch_id: north,
+              rating_exam_id: one.id,
+              student_id: one.student,
+              kind,
+              score: null,
+              reason: 'Asked again',
+              version: 1,
+              changed_by: by,
+              changed_how: how,
+              changed_at: new Date(0),
+            })
+            .execute(),
+        );
+      expect((await refusal(write('exempt', 'correction', head))).constraint).toBe(
+        'journal_correction_role',
+      );
+      await write('exempt', 'entry', vice, LAST_MINUTE);
+      const over = (kind: string | null, score: number | null) =>
+        inBranch(north, LOCKED, (transaction) =>
+          transaction
+            .updateTable('journal_rating_entries')
+            .set({
+              kind,
+              score,
+              reason: 'Asked again',
+              changed_by: head,
+              changed_how: 'correction',
+            })
+            .where('rating_exam_id', '=', one.id)
+            .where('student_id', '=', one.student)
+            .execute(),
+        );
+      expect((await refusal(over('score', 61))).constraint).toBe('journal_correction_role');
+      expect((await refusal(over(null, null))).constraint).toBe('journal_correction_role');
+      const notHeld = (by: string) =>
+        inBranch(north, LOCKED, (transaction) =>
+          transaction
+            .updateTable('journal_rating_exams')
+            .set({ not_held: true, changed_by: by })
+            .where('id', '=', one.id)
+            .execute(),
+        );
+      expect((await refusal(notHeld(head))).constraint).toBe('journal_locked');
+      await notHeld(vice);
+    });
+
+    it('refuses a Head Teacher of another subject, of the subject in another branch, and one whose appointment ended', async () => {
+      const one = await exam();
+      const otherSubject = await kit.load.classes.subject({ grades: [7] });
+      const others = [
+        await appoint('head_teacher', otherSubject, north),
+        await appoint('head_teacher', one.subject, await insertBranch(database.migrator, 'Far')),
+        await appoint('head_teacher', one.subject, north, new Date('2026-10-20T00:00:00+05:00')),
+      ];
+      for (const other of others) {
+        expect((await refusal(setExam(one.id, other, { total: 80 }))).constraint).toBe(
+          'journal_locked',
+        );
+        expect((await refusal(setExam(one.id, other, { date: '2026-10-15' }))).constraint).toBe(
+          'journal_locked',
+        );
+        expect((await refusal(correct(one.id, one.student, other, 'Sat it late'))).constraint).toBe(
+          'journal_correction_role',
+        );
+      }
     });
   });
 

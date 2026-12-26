@@ -42,7 +42,7 @@ export class RatingController {
   ) {}
 
   @Put(':journalId/rating/:quarterId/date')
-  @Requires('journal', 'edit')
+  @Requires('journal_rating', 'edit')
   @OpenToKeys()
   @Returns(ratingExamSchema)
   date(
@@ -56,7 +56,7 @@ export class RatingController {
 
   /** The exam's total (the owner's spec change of 25 December 2026): set as the hand date is. */
   @Put(':journalId/rating/:quarterId/total')
-  @Requires('journal', 'edit')
+  @Requires('journal_rating', 'edit')
   @OpenToKeys()
   @Returns(ratingExamSchema)
   total(
@@ -69,7 +69,7 @@ export class RatingController {
   }
 
   @Put(':journalId/rating/:quarterId/not-held')
-  @Requires('journal', 'edit')
+  @Requires('journal_rating', 'edit')
   @OpenToKeys()
   @Returns(ratingExamSchema)
   notHeld(
@@ -83,7 +83,7 @@ export class RatingController {
 
   @Post(':journalId/rating/:quarterId/entries')
   @HttpCode(200)
-  @Requires('journal', 'edit')
+  @Requires('journal_rating', 'edit')
   @OpenToKeys()
   @Returns(ratingExamSchema)
   entry(
