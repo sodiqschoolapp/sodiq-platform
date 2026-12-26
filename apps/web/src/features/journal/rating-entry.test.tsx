@@ -292,6 +292,24 @@ describe('the rating exam and comments in the grid', () => {
     });
   });
 
+  it('holds Save back while the total is emptied, also when the date changed', async () => {
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: en.journal.rating.examTitle }));
+    const dialog = await screen.findByRole('dialog', { name: en.journal.rating.examTitle });
+    fireEvent.change(within(dialog).getByLabelText(en.journal.rating.date), {
+      target: { value: '2026-10-28' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(en.journal.rating.total), {
+      target: { value: '' },
+    });
+    const save = within(dialog).getByRole('button', { name: en.journal.rating.save });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(en.journal.rating.total), {
+      target: { value: '50' },
+    });
+    expect((save as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it('names the students whose scores are above a total refused as too low', async () => {
     const calls = open();
     fireEvent.click(await screen.findByRole('button', { name: en.journal.rating.examTitle }));

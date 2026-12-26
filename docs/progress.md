@@ -7,7 +7,8 @@ Newest entry first. Each finished task adds an entry: what was built, what was l
 - Changed: the Head Teacher and the Senior Head Teacher of a journal's subject set the rating exam's date and total and correct its scores with a reason, as the Academic Vice Principal does (owner, 26 December 2026; `docs/spec-changes.md`). New permission area `journal_rating` for the exam's four writes; migrations 0228 (`journal_rating_overseer`, the exam's two guards) and 0229 (the guards again, with "exempt", "not held" and a reopened quarter refused to the Head Teachers, found by the permission review). The exam window has one **Save** and no **Not held** button. Not a build-plan task: nothing to tick. Decisions: `docs/decisions.md`, 26 December 2026.
 - Tests: `permissions.test.ts`, `journal-locks.database.test.ts` ("the rating exam's Head Teachers"), `journal-locks.test.ts` (the Head Teacher, the Senior Head Teacher, a Head Teacher of another subject), `rating-entry.test.tsx` (one Save), the route lists and `spec-rows.test.ts`.
 - Left as before: "exempt" and "not held" are the Academic Vice Principal's; a reopened quarter is a corrector's. A Head Teacher who teaches the journal is its teacher there.
-- Not tested: a Head Teacher who is the journal's teacher (the code makes them the teacher only), a Head Teacher's key person, and a Senior Head Teacher in a second branch.
+- Not tested: a Head Teacher's key person, and a Senior Head Teacher in a second branch. A Head Teacher who teaches the journal is tested (`journal-locks.test.ts`, review of #491).
+- With the button gone, an exam already marked "not held" is put back only through the API.
 
 ## 25 December 2026: two audit findings (pnpm, es-toolkit)
 

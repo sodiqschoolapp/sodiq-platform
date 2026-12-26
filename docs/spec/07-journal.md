@@ -238,7 +238,7 @@ A journal of a comments-only subject (`05`, Subject; owner, 12 December 2026) sh
 | --- | --- |
 | Teacher | Enters and edits in own journals inside the edit period. |
 | Substitute teacher | Enters for the substituted lesson only. |
-| Head Teacher, Senior Head Teacher | View all journals of their subjects, a Head Teacher in own branch and a Senior Head Teacher in every branch; unlock lessons. |
+| Head Teacher, Senior Head Teacher | View all journals of their subjects, a Head Teacher in own branch and a Senior Head Teacher in every branch; unlock lessons. Oversee the rating exam of those journals as the Academic Vice Principal does: set its date and total and correct its scores with a reason; "exempt" and "not held" are not theirs, nor a reopened quarter, nor the exam of a journal they teach themselves (owner, 26 December 2026). |
 | Academic Vice Principal | Views all journals; corrects with a reason; unlocks; grants exemptions; closes quarters. |
 | Principal, Vice Principal for Spiritual and Moral Education, Head Tutor | View only (the last two see attendance). |
 | Tutor | Views journals of own class. Enters attendance in own Ma'naviyat soati and Homework slot journals. |

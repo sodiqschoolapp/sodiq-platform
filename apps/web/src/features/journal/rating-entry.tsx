@@ -539,7 +539,10 @@ function ExamDialog({
   const totalValue = typedTotal.kind === 'value' ? typedTotal.value : null;
   const dateChanged = exam.canSetDate && date !== (exam.date ?? '');
   const totalChanged = exam.canSetTotal && totalValue !== null && totalValue !== exam.total;
+  // A total emptied or refused holds Save back: it would save the date alone and drop the typed
+  // total without a word (review of #491).
   const totalRefused = exam.canSetTotal && total !== '' && totalValue === null;
+  const totalMissing = exam.canSetTotal && total === '';
   const title = t('journal.rating.examTitle');
   return (
     <Dialog
@@ -600,7 +603,7 @@ function ExamDialog({
           </Button>
           {(exam.canSetDate || exam.canSetTotal) && (
             <Button
-              disabled={busy || totalRefused || (!dateChanged && !totalChanged)}
+              disabled={busy || totalRefused || totalMissing || (!dateChanged && !totalChanged)}
               onClick={() => {
                 onSave({
                   ...(dateChanged ? { date: date === '' ? null : date } : {}),

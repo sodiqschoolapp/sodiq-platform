@@ -8,6 +8,7 @@ Asked by the owner in a session ("head teacher / senior head teacher should be a
 
 - `07`, Entering data, Rating exam: the Head Teacher of the subject in the branch and its Senior Head Teacher set the exam's date and total at any time of an open quarter and correct a score or "did not sit" with a reason, as the Academic Vice Principal does; "exempt" and "not held" stay the Academic Vice Principal's.
 - `02`, Head Teacher: the same line among what the role does.
+- `07`, Who can do what, the Head Teacher and Senior Head Teacher row: the same, with what stays the Academic Vice Principal's and the exam of a journal they teach themselves.
 - `edge/calculation`, "The rating exam." and "The total of a rating exam is changed…": the subject's Head Teachers named beside the Academic Vice Principal.
 
 A reopened quarter stays the Academic Vice Principal's, as for every journal entry. The window of the exam has one Save for the date and the total, and no "Not held" button for now (the owner, same day); the rule and its route stay.

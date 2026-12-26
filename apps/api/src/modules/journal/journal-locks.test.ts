@@ -1287,6 +1287,63 @@ describe('the edit period through the routes', () => {
       ]);
     });
 
+    // The owner, 26 December 2026 (`02`, Own requests; spec review of #491): a Head Teacher who
+    // teaches the journal is its teacher there, and passes no lock of their own.
+    it("refuses the subject's Senior Head Teacher who teaches the journal the date, the total and a correction after its lock", async () => {
+      const x = await scene({ rating: true, senior: false });
+      await give(x.owner, { role: 'senior_head_teacher', subjectIds: [x.subject] });
+      const ratingBase = `/api/journal/journals/${x.journal}/rating/${x.q1}`;
+      await as(
+        x.owner,
+        x.branch,
+        async (calls) => {
+          ok(await calls.put(`${ratingBase}/date`, { date: '2026-10-19', version: null }));
+          ok(
+            await calls.post(`${ratingBase}/entries`, {
+              studentId: x.ahmedov,
+              entry: { kind: 'score', score: 50 },
+              reason: null,
+              version: null,
+            }),
+          );
+        },
+        LAST_MINUTE,
+      );
+      await as(x.owner, x.branch, async (calls) => {
+        const exam = (await gridOf(calls, x)).rating;
+        expect(exam).toMatchObject({
+          canSetDate: false,
+          canSetTotal: false,
+          lock: { canCorrect: false },
+        });
+        const version = exam?.version ?? null;
+        expect(
+          codeOf(await calls.put(`${ratingBase}/total`, { total: 80, version, confirm: true })),
+        ).toBe('journal_locked');
+        expect(codeOf(await calls.put(`${ratingBase}/date`, { date: '2026-10-20', version }))).toBe(
+          'journal_locked',
+        );
+        expect(
+          codeOf(
+            await calls.post(`${ratingBase}/entries`, {
+              studentId: x.ahmedov,
+              entry: { kind: 'score', score: 60 },
+              reason: 'Marked again',
+              version: 1,
+              correction: true,
+            }),
+          ),
+          // On their own journal they hold no corrector right: the teacher's unlock path.
+        ).toBe('journal_correction_role');
+      });
+      const exam = await t.database.migrator
+        .selectFrom('journal_rating_exams')
+        .select(['total', sql<string>`exam_date::text`.as('date')])
+        .where('journal_id', '=', x.journal)
+        .executeTakeFirstOrThrow();
+      expect(exam).toEqual({ total: 100, date: '2026-10-19' });
+    });
+
     it("refuses an Academic Vice Principal's correction of their own lesson and rating exam (own_request) and sends them to the unlock path, while another corrects (decision 17; code review 2, finding 1)", async () => {
       const x = await scene({ rating: true });
       // The journal's teacher is an Academic Vice Principal of the branch too.

@@ -514,9 +514,9 @@ The Tutor's and the Class teacher's home shows, under today's list, **Absences w
 - A total is from 1 to 1000, with at most two digits after the point (30, 12.5).
 - A score is from 0 up to the total, with at most two digits after the point (7.5 out of 12.5). A comma is read as the point.
 - "Did not sit" still counts as 0. "Exempt" and "not held" are unchanged.
-- The total is changed as the exam date is: by the journal's teacher until the exam's lock, by the Academic Vice Principal, or the subject's Head Teacher or Senior Head Teacher, at any time.
-- The subject's Head Teacher and Senior Head Teacher also correct a score or "did not sit" after the exam date, with a reason, as the Academic Vice Principal does; the teacher is told. "Exempt" and "not held" stay the Academic Vice Principal's.
-- The exam window has no "Not held" button for now (the owner, 26 December 2026). It is not changed in a closed quarter; in a reopened quarter only by the Academic Vice Principal.
+- The total is changed as the exam date is: by the journal's teacher until the exam's lock, by the Academic Vice Principal, or the subject's Head Teacher or Senior Head Teacher, at any time. It is not changed in a closed quarter; in a reopened quarter only by the Academic Vice Principal.
+- The subject's Head Teacher and Senior Head Teacher also correct a score or "did not sit" after the exam date, with a reason, as the Academic Vice Principal does; the teacher is told. "Exempt" and "not held" stay the Academic Vice Principal's. On a journal they teach themselves they are its teacher: after the lock, an unlock as any teacher.
+- The exam window has no "Not held" button for now (the owner, 26 December 2026): an exam already marked "not held" is put back only through the API.
 - When one exam is shared by several classes, each journal has its own total, set in that journal.
 - Every change of the total is in the exam's history and the audit log.
 - Every exam that existed before 25 December 2026 has the total 100, so no score or result changed.
