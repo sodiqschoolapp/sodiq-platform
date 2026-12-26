@@ -118,7 +118,9 @@ describe('the edit period through the routes', () => {
    * 26 October at 08:00, owned by its teacher; the Head Teacher, the Senior Head Teacher and
    * the Academic Vice Principal of the subject, and a Head Teacher of another subject.
    */
-  async function scene(options: { rating?: boolean; subject?: string; senior?: boolean } = {}) {
+  async function scene(
+    options: { rating?: boolean; subject?: string; senior?: boolean; ownerTeacher?: boolean } = {},
+  ) {
     const owner = await account();
     const spare = await account();
     const head = await account();
@@ -152,7 +154,8 @@ describe('the edit period through the routes', () => {
         .where('number', '=', 1)
         .executeTakeFirstOrThrow()
     ).id;
-    for (const browser of [owner, spare])
+    // `ownerTeacher: false`: the journal's teacher holds no Teacher role (review of #491).
+    for (const browser of options.ownerTeacher === false ? [spare] : [owner, spare])
       await give(browser, { role: 'teacher', branchId: s.branch });
     await give(head, { role: 'head_teacher', branchId: s.branch, subjectIds: [s.subject] });
     // A subject has one Senior Head Teacher in the school: a second scene of it gives none.
@@ -1342,6 +1345,61 @@ describe('the edit period through the routes', () => {
         .where('journal_id', '=', x.journal)
         .executeTakeFirstOrThrow();
       expect(exam).toEqual({ total: 100, date: '2026-10-19' });
+    });
+
+    // Review of #491: the journal's teacher by the staff record, with no Teacher role, is no
+    // overseer of its exam either.
+    it("refuses the subject's Senior Head Teacher who teaches the journal without a Teacher role the date, the total and a correction after its lock", async () => {
+      const x = await scene({ rating: true, senior: false, ownerTeacher: false });
+      await give(x.owner, { role: 'senior_head_teacher', subjectIds: [x.subject] });
+      const ratingBase = `/api/journal/journals/${x.journal}/rating/${x.q1}`;
+      await as(
+        x.vice,
+        x.branch,
+        async (calls) => {
+          ok(await calls.put(`${ratingBase}/date`, { date: '2026-10-19', version: null }));
+        },
+        LAST_MINUTE,
+      );
+      await as(x.owner, x.branch, async (calls) => {
+        const exam = (await gridOf(calls, x)).rating;
+        expect(exam).toMatchObject({
+          canSetDate: false,
+          canSetTotal: false,
+          canEnter: false,
+          lock: { canCorrect: false },
+        });
+        const version = exam?.version ?? null;
+        expect(
+          codeOf(await calls.put(`${ratingBase}/total`, { total: 80, version, confirm: true })),
+        ).toBe('rating_exam_scope');
+        expect(codeOf(await calls.put(`${ratingBase}/date`, { date: '2026-10-20', version }))).toBe(
+          'rating_exam_scope',
+        );
+        expect(
+          codeOf(
+            await calls.post(`${ratingBase}/entries`, {
+              studentId: x.ahmedov,
+              entry: { kind: 'score', score: 60 },
+              reason: 'Marked again',
+              version: null,
+              correction: true,
+            }),
+          ),
+        ).toBe('rating_exam_scope');
+      });
+      const stored = await t.database.migrator
+        .selectFrom('journal_rating_exams')
+        .select(['total', sql<string>`exam_date::text`.as('date')])
+        .where('journal_id', '=', x.journal)
+        .executeTakeFirstOrThrow();
+      expect(stored).toEqual({ total: 100, date: '2026-10-19' });
+      const entries = await t.database.migrator
+        .selectFrom('journal_rating_entries')
+        .select('id')
+        .where('student_id', '=', x.ahmedov)
+        .execute();
+      expect(entries).toEqual([]);
     });
 
     it("refuses an Academic Vice Principal's correction of their own lesson and rating exam (own_request) and sends them to the unlock path, while another corrects (decision 17; code review 2, finding 1)", async () => {

@@ -262,7 +262,7 @@ describe('the rating exam and comments in the grid', () => {
   });
 
   // The owner, 26 December 2026: one Save for the date and the total, and no "Not held" button.
-  it('saves the date and then the total with one Save, on the version the date gave, and offers no "Not held"', async () => {
+  it('saves the total and then the date with one Save, on the version the total gave, and offers no "Not held"', async () => {
     const calls = open();
     fireEvent.click(await screen.findByRole('button', { name: en.journal.rating.examTitle }));
     const dialog = await screen.findByRole('dialog', { name: en.journal.rating.examTitle });
@@ -281,15 +281,37 @@ describe('the rating exam and comments in the grid', () => {
       within(question).getByRole('button', { name: en.journal.works.confirmTotalAction }),
     );
     await waitFor(() => {
-      expect(sent(calls, TOTAL)).toEqual([
-        { total: 80, version: 3 },
-        { total: 80, version: 3, confirm: true },
-      ]);
+      expect(sent(calls, DATE)).toEqual([{ date: '2026-10-28', version: 3 }]);
     });
-    expect(sent(calls, DATE)).toEqual([{ date: '2026-10-28', version: 2 }]);
+    expect(sent(calls, TOTAL)).toEqual([
+      { total: 80, version: 2 },
+      { total: 80, version: 2, confirm: true },
+    ]);
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: en.journal.rating.examTitle })).toBeNull();
     });
+  });
+
+  // Review of #491: a "no" to the total's question saves nothing, the date included.
+  it("saves neither the total nor the date when the total's question is declined", async () => {
+    const calls = open();
+    fireEvent.click(await screen.findByRole('button', { name: en.journal.rating.examTitle }));
+    const dialog = await screen.findByRole('dialog', { name: en.journal.rating.examTitle });
+    fireEvent.change(within(dialog).getByLabelText(en.journal.rating.date), {
+      target: { value: '2026-10-28' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(en.journal.rating.total), {
+      target: { value: '80' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: en.journal.rating.save }));
+    const question = await screen.findByRole('alertdialog');
+    fireEvent.click(within(question).getByRole('button', { name: en.confirm.cancel }));
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+    expect(sent(calls, TOTAL)).toEqual([{ total: 80, version: 2 }]);
+    expect(sent(calls, DATE)).toEqual([]);
+    expect(screen.getByRole('dialog', { name: en.journal.rating.examTitle })).toBeTruthy();
   });
 
   it('holds Save back while the total is emptied, also when the date changed', async () => {

@@ -152,24 +152,26 @@ export function ratingRightsOf(
     input.facts.out,
     input.today,
   );
-  const teacher =
-    entersByRole(access, branchId) &&
+  // The journal's teacher today by the staff record alone, whatever the reader's roles.
+  const owns =
     input.staffId !== null &&
     owner !== null &&
     owner.kind !== 'none' &&
     owner.staffId === input.staffId;
+  const teacher = entersByRole(access, branchId) && owns;
   const vicePrincipal =
     access.permitting.find(
       (assignment) =>
         VICE_PRINCIPAL_ROLES.includes(assignment.role) &&
         (assignment.branchId === null || assignment.branchId === branchId.toLowerCase()),
     )?.id ?? null;
-  // A Head Teacher who is the journal's teacher today is its teacher there: nobody passes their own
-  // lock (`02`, Own requests).
+  // A Head Teacher who teaches the journal today is no overseer of it, with or without a Teacher
+  // role: nobody passes their own lock (`02`, Own requests; review of #491, as `teachesOrOwns` of a
+  // lesson's correction).
   return {
     teacher,
     vicePrincipal,
-    overseer: vicePrincipal ?? (teacher ? null : (input.headTeacher ?? null)),
+    overseer: vicePrincipal ?? (owns ? null : (input.headTeacher ?? null)),
   };
 }
 

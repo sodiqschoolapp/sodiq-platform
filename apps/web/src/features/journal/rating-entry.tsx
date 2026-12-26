@@ -207,66 +207,69 @@ export function useRatingEntry(
           belowNames={belowNames}
           onSave={(change) => {
             setBelowNames(null);
-            // One save for the date and the total (the owner, 26 December 2026): the date first,
-            // then the total on the version the date's save gave.
+            // One save for the date and the total (the owner, 26 December 2026): the total first,
+            // so that a "no" to its question saves nothing (review of #491), then the date on the
+            // version the total's save gave.
+            const version = exam.version;
+            const saveTotal = async (total: number): Promise<RatingExam | null> => {
+              try {
+                return await setRatingTotal(exam.journalId, exam.quarterId, { total, version });
+              } catch (error) {
+                // As a work's total (`07`, The total): over scores it asks first, listing each
+                // percent before and after; below a score the server refuses and names the
+                // students.
+                const nameOf = (studentId: string) => {
+                  const found = grid.students.find((one) => one.id === studentId);
+                  return found === undefined ? '—' : `${found.lastName} ${found.firstName}`;
+                };
+                if (error instanceof ApiFailure && error.code === 'total_below_numbers') {
+                  setBelowNames(
+                    (error.details ?? [])
+                      .flatMap((detail) =>
+                        detail.recordId === undefined ? [] : [nameOf(detail.recordId)],
+                      )
+                      .join(', '),
+                  );
+                }
+                if (!(error instanceof ApiFailure) || error.code !== 'rating_exam_total_confirm')
+                  throw error;
+                const sure = await confirm({
+                  title: t('journal.works.confirmTotalTitle'),
+                  text: t('journal.works.confirmTotalText'),
+                  names: (error.details ?? []).flatMap((detail) =>
+                    detail.workScore === undefined || detail.recordId === undefined
+                      ? []
+                      : [
+                          t('journal.works.confirmTotalLine', {
+                            student: nameOf(detail.recordId),
+                            score: detail.workScore.score,
+                            before: detail.workScore.percentBefore ?? '—',
+                            after: detail.workScore.percentAfter ?? '—',
+                          }),
+                        ],
+                  ),
+                  action: t('journal.works.confirmTotalAction'),
+                });
+                if (!sure) return null;
+                return setRatingTotal(exam.journalId, exam.quarterId, {
+                  total,
+                  version,
+                  confirm: true,
+                });
+              }
+            };
             mutate(
               async () => {
-                let version = exam.version;
                 let saved: RatingExam | null = null;
-                if (change.date !== undefined) {
-                  saved = await setRatingDate(exam.journalId, exam.quarterId, {
-                    date: change.date,
-                    version,
-                  });
-                  version = saved.version;
+                if (change.total !== undefined) {
+                  saved = await saveTotal(change.total);
+                  if (saved === null) return null;
                 }
-                if (change.total === undefined) return saved;
-                const total = change.total;
-                try {
-                  return await setRatingTotal(exam.journalId, exam.quarterId, { total, version });
-                } catch (error) {
-                  // As a work's total (`07`, The total): over scores it asks first, listing each
-                  // percent before and after; below a score the server refuses and names the
-                  // students.
-                  const nameOf = (studentId: string) => {
-                    const found = grid.students.find((one) => one.id === studentId);
-                    return found === undefined ? '—' : `${found.lastName} ${found.firstName}`;
-                  };
-                  if (error instanceof ApiFailure && error.code === 'total_below_numbers') {
-                    setBelowNames(
-                      (error.details ?? [])
-                        .flatMap((detail) =>
-                          detail.recordId === undefined ? [] : [nameOf(detail.recordId)],
-                        )
-                        .join(', '),
-                    );
-                  }
-                  if (!(error instanceof ApiFailure) || error.code !== 'rating_exam_total_confirm')
-                    throw error;
-                  const sure = await confirm({
-                    title: t('journal.works.confirmTotalTitle'),
-                    text: t('journal.works.confirmTotalText'),
-                    names: (error.details ?? []).flatMap((detail) =>
-                      detail.workScore === undefined || detail.recordId === undefined
-                        ? []
-                        : [
-                            t('journal.works.confirmTotalLine', {
-                              student: nameOf(detail.recordId),
-                              score: detail.workScore.score,
-                              before: detail.workScore.percentBefore ?? '—',
-                              after: detail.workScore.percentAfter ?? '—',
-                            }),
-                          ],
-                    ),
-                    action: t('journal.works.confirmTotalAction'),
-                  });
-                  if (!sure) return null;
-                  return setRatingTotal(exam.journalId, exam.quarterId, {
-                    total,
-                    version,
-                    confirm: true,
-                  });
-                }
+                if (change.date === undefined) return saved;
+                return setRatingDate(exam.journalId, exam.quarterId, {
+                  date: change.date,
+                  version: saved?.version ?? version,
+                });
               },
               {
                 onSuccess: (answer) => {
